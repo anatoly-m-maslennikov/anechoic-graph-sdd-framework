@@ -67,24 +67,27 @@ class DatabaseServerTest(unittest.TestCase):
             set_graph(graph)
             generation = self.admit(client, payload)
             self.assertEqual([["hasEffects", False], ["unresolved", False]], _query(client, "SELECT status, dead_end FROM state_effect_findings ORDER BY status").json()["result"]["rows"])
-            invalid_state = deepcopy(graph)
-            invalid_state["state_effect_findings"][0][8] = "not JSON"
-            set_graph(invalid_state)
-            self.assertEqual(400, client.put("/generation", json=payload).status_code)
-            self.assertEqual([[2]], _query(client, "SELECT count(*) FROM state_effect_findings").json()["result"]["rows"])
-            bad = deepcopy(graph)
-            bad["read_issues"].append(["bad.py", "duplicate"])
-            set_graph(bad)
-            payload["snapshot"]["atoms"][0]["summary"] = "changed"
-            self.assertEqual(400, client.put("/generation", json=payload).status_code)
-            self.assertEqual([["one", "first"]], _query(client, "SELECT * FROM atoms").json()["result"]["rows"])
-            self.assertEqual([["bad.py", "unreadable"]], _query(client, "SELECT * FROM import_read_issues").json()["result"]["rows"])
-            self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
-            self.assert_property_graph(client)
-            set_graph(None)
-            self.assertNotEqual(generation, self.admit(client, payload))
-            self.assertEqual(400, _query(client, "SELECT * FROM import_nodes").status_code)
-            self.assertEqual(400, _query(client, "SELECT * FROM state_effect_findings").status_code)
+            self.assert_graph_rollback_and_refresh(client, payload, graph, generation, set_graph)
+
+    def assert_graph_rollback_and_refresh(self, client, payload, graph, generation, set_graph):
+        invalid_state = deepcopy(graph)
+        invalid_state["state_effect_findings"][0][8] = "not JSON"
+        set_graph(invalid_state)
+        self.assertEqual(400, client.put("/generation", json=payload).status_code)
+        self.assertEqual([[2]], _query(client, "SELECT count(*) FROM state_effect_findings").json()["result"]["rows"])
+        bad = deepcopy(graph)
+        bad["read_issues"].append(["bad.py", "duplicate"])
+        set_graph(bad)
+        payload["snapshot"]["atoms"][0]["summary"] = "changed"
+        self.assertEqual(400, client.put("/generation", json=payload).status_code)
+        self.assertEqual([["one", "first"]], _query(client, "SELECT * FROM atoms").json()["result"]["rows"])
+        self.assertEqual([["bad.py", "unreadable"]], _query(client, "SELECT * FROM import_read_issues").json()["result"]["rows"])
+        self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
+        self.assert_property_graph(client)
+        set_graph(None)
+        self.assertNotEqual(generation, self.admit(client, payload))
+        self.assertEqual(400, _query(client, "SELECT * FROM import_nodes").status_code)
+        self.assertEqual(400, _query(client, "SELECT * FROM state_effect_findings").status_code)
 
     def assert_property_graph(self, client):
         for label, target, target_key, expected in (
