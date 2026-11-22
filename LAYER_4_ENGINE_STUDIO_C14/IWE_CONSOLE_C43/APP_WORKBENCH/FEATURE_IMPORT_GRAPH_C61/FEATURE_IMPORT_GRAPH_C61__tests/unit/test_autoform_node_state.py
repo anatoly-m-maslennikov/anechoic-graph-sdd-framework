@@ -40,5 +40,5 @@ def test_state(tmp_path, numeric_env, monkeypatch):
 ''' % SOURCE)
             env = dict(os.environ, AUTOFORM_TEST_JOERN='1', AUTOFORM_REQUIRE_LEAN='1')
             env['PYTHONPATH'] = str(checkout / 'tests') + os.pathsep + env.get('PYTHONPATH', '')
-            subprocess.run([sys.executable, '-m', 'pytest', '-q', test], cwd=checkout,
+            subprocess.run([sys.executable, '-B', '-m', 'pytest', '-q', test], cwd=checkout,
                            env=env, check=True, timeout=900)
