@@ -39,7 +39,7 @@ class ReleaseInputsTests(unittest.TestCase):
             selected = release_inputs.read_release_selection(self.root)
             self.assertEqual(selected, release_inputs.read_release_selection(self.root, ".anechoic_anechoic"))
             self.assertEqual("AN-S-001@1", selected.manifest_ref)
-            self.assertEqual(56317, selected.parameters["project_mcp"]["http_port"])
+            self.assertEqual(62807, selected.parameters["project_mcp"]["http_port"])
             self.assertEqual(sha256(path.read_bytes()).hexdigest(), selected.manifest_sha256)
             expected = sha256(f"{self.root}\0.anechoic_anechoic".encode()).hexdigest()
             self.assertEqual(expected, selected.instance_id)
@@ -87,7 +87,7 @@ class ReleaseInputsTests(unittest.TestCase):
         selected = release_inputs.read_release_selection(root)
         self.assertEqual("Anechoic", selected.project_name)
         self.assertEqual("AN", selected.project_prefix)
-        self.assertEqual(56317, selected.parameters["project_mcp"]["http_port"])
+        self.assertEqual(62807, selected.parameters["project_mcp"]["http_port"])
 
     def test_release_port_is_left_for_the_callers_existing_validation(self):
         for value in (False, 0, 65536, "56317"):
