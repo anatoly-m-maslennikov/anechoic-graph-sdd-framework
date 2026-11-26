@@ -71,6 +71,27 @@ class LifecycleRouteMatrix(LifecycleRouteSupport, unittest.TestCase):
                 with self.subTest(template=template, contained=contained):
                     self._check_project_spec_template(template, contained)
 
+    def test_archive_rejects_manifest_property_with_a_plain_des_filename(self):
+        fixtures.NativeRevisionCarrierTests.setUp(self)
+        project = self.selection
+        owner = project.control_root / 'META_ONTOLOGY_C9'
+        header = canonical_native_header({
+            'identity': {'atom_id': 'AN-S-2'},
+            'context': {'container': {'component': 'C9'}, 'tier': 4, 'lens': 'DES', 'template': 'manifest_property'},
+            'state': {'status': 'active', 'version': 1, 'updated_at': '2026-01-01'},
+        })
+        canonical = native_carrier_path(header, 'Example', project_root=project.control_root,
+                                        owner_directory=owner)
+        path = canonical.with_name('AN-S-2-DES--example.md')
+        path.parent.mkdir(parents=True)
+        path.write_text('---\n' + yaml.safe_dump(header) + '---\n\n## Summary\n\nExample\n')
+        before = self.files(project)
+        capture = capture_native(project)
+        with self.assertRaisesRegex(InputError, 'path disagrees'):
+            change_spec_status(project, {'target': {'ref_id': 'AN-S-2', 'version': 1}, 'targetStatus': 'archived'},
+                               current_rows=capture.atoms, previous_capture=capture)
+        self.assertEqual(before, self.files(project))
+
     def _check_project_spec_template(self, template, contained):
         fixtures.NativeRevisionCarrierTests.setUp(self)
         project = self.selection

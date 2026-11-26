@@ -1,7 +1,6 @@
 """Own the accepted Project snapshot and serve queries over a private Unix socket."""
 
 import argparse
-from contextlib import asynccontextmanager
 from functools import partial
 import json
 import os
@@ -24,7 +23,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
 
 from ..model_host_CS5.model_host_CS5__shared import reviewed_native_model
 from ..structure_host_CS6.structure_host_CS6__shared import read_structure
-from .carrier_checkpoint import reuse_route
+from .carrier_checkpoint import initialize_checkpoint, reuse_route
+from .database_lifespan import database_lifespan
 from .database_route import database_route
 from .archive_generation import archive_pending, archive_route
 from .generation import FULL_GENERATION_BODY_LIMIT, replace_generation
@@ -72,6 +72,8 @@ def open_database(database_path=None, manifest_sha256=None, instance_id=None, jo
     try:
         connection.execute("BEGIN TRANSACTION")
         ingestion_issues.initialize(connection)
+        if database_path is None:
+            initialize_checkpoint(connection)
         connection.execute("COMMIT")
         if database_path is None:
             connection.execute('CREATE TABLE mrt_atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)')
@@ -244,14 +246,6 @@ def create_app(connection, instance_id, manifest_sha256, project_root=None, resu
     workspaces = ViewQueries(WorkspaceStore(project_root), connection, queries, sync_sources, project_root,
                              saved_queries=saved_queries) if project_root is not None else None
 
-    @asynccontextmanager
-    async def lifespan(_):
-        try:
-            yield
-        finally:
-            if history is not None:
-                history.close()
-
     async def health(request):
         with lock:
             row = connection.execute("SELECT id FROM ops_generation").fetchone()
@@ -276,7 +270,7 @@ def create_app(connection, instance_id, manifest_sha256, project_root=None, resu
         Route("/generation", _generation_route(connection, instance_id, manifest_sha256, lock, queries, workspaces, sync_sources), methods=["PUT"]),
         Route("/model", _artifact_route(connection, instance_id, lock)),
         Route("/structure", _artifact_route(connection, instance_id, lock)),
-    ], lifespan=lifespan)
+    ], lifespan=partial(database_lifespan, connection, lock, history))
 
 
 def _open_sources(args, parser):

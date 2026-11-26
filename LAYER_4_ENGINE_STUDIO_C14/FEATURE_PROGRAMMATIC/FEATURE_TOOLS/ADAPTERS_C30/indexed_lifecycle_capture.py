@@ -43,7 +43,7 @@ def capture_indexed_lifecycle(selection: Any, carriers, max_numbers, *, lenses=(
 
 
 def _validate_descriptors(selection, carriers):
-    fields = {"ref", "_exact_ref", "source_path", "_source_sha256", "version", "status",
+    fields = {"ref", "_exact_ref", "source_path", "version", "status",
               "status_group", "id", "owner_kind", "owner_ref", "read"}
     descriptors, paths, exacts = [], set(), set()
     for item in carriers:
@@ -66,10 +66,7 @@ def _validate_descriptors(selection, carriers):
                 or group != ('Current' if status in CURRENT_STATUSES[match[1]] else status.title() if status in ('draft', 'archived') else None)
                 or row['_exact_ref'] != derive_atom_ref(atom_id, version, status)
                 or row['ref'] != (atom_id if group == 'Current' else row['_exact_ref'])
-                or row['_exact_ref'] in exacts
-                or (row['_source_sha256'] is None and row['read'])
-                or (row['_source_sha256'] is not None and (not isinstance(row['_source_sha256'], str)
-                    or not re.fullmatch(r'[0-9a-f]{64}', row['_source_sha256'])))):
+                or row['_exact_ref'] in exacts):
             raise ValueError("Invalid indexed carrier identity")
         _container({str(row['owner_kind']).lower(): row['owner_ref']}, atom_id,
                    re.escape(selection.project_prefix) + r'-([STPC])-[0-9]+')
@@ -91,11 +88,12 @@ def _capture(selection, descriptors, max_numbers, lenses, max_archived_version):
         kind = item['owner_kind'].lower()
         if item['read']:
             row = by_path[item['source_path']]
-            if (any(row.get(key) != item[key] for key in ('ref', '_exact_ref', 'source_path', '_source_sha256', 'version', 'status', 'status_group', 'id'))
+            if (any(row.get(key) != item[key] for key in ('ref', '_exact_ref', 'source_path', 'version', 'status', 'status_group', 'id'))
                     or native_header_view(row['header_json']).get('context', {}).get('container') != {kind: item['owner_ref']}):
                 raise ValueError("Indexed carrier changed")
         else:
-            row = {key: item[key] for key in ('ref', '_exact_ref', 'source_path', '_source_sha256', 'version', 'status', 'status_group', 'id')}
+            row = {key: item[key] for key in ('ref', '_exact_ref', 'source_path', 'version', 'status', 'status_group', 'id')}
+            row['_source_sha256'] = None
             row['header_json'] = {'context': {'container': {kind: item['owner_ref']}}}
         rows.append(row)
         edges.append({'source_kind': 'Atom', 'source_ref': row['ref'], 'relation_type': 'CONTAINED_BY',

@@ -50,8 +50,7 @@ class NativeCaptureTests(NativeCaptureFixture, unittest.TestCase):
         path = self.write("AN-T-8--task.md", "AN-T-8", "active", 1)
         other = self.write("AN-T-9--other.md", "AN-T-9", "active", 1)
         descriptor = {"id": "AN-T-8", "ref": "AN-T-8", "_exact_ref": "AN-T-8@1",
-                      "source_path": path.relative_to(self.root).as_posix(),
-                      "_source_sha256": sha256(path.read_bytes()).hexdigest(), "version": 1,
+                      "source_path": path.relative_to(self.root).as_posix(), "version": 1,
                       "status": "active", "status_group": "Current", "owner_kind": "Component",
                       "owner_ref": "C0", "read": True}
         original = ReadContext.read
@@ -59,12 +58,17 @@ class NativeCaptureTests(NativeCaptureFixture, unittest.TestCase):
             self.assertNotEqual(source, other)
             return original(reader, source, **kwargs)
         with patch.object(ReadContext, "read", read):
+            path.write_text(path.read_text().replace("Example", "Changed"))
             capture = capture_indexed_lifecycle(self.selection, [descriptor], {"S": "0", "T": "9"}, lenses=["SPEC"])
             self.assertEqual({"S": 0, "T": 9}, capture.max_numbers)
+            self.assertEqual(sha256(path.read_bytes()).hexdigest(), capture.atoms[0]["_source_sha256"])
+            with self.assertRaisesRegex(ValueError, "changed"):
+                stale = descriptor | {"version": 2, "_exact_ref": "AN-T-8@2"}
+                capture_indexed_lifecycle(self.selection, [stale], {})
             with patch.object(ReadContext, "read", side_effect=AssertionError("unexpected content read")):
                 self.assertEqual(capture.atoms, revalidate_native(self.selection, capture).atoms)
             original_stat = path.stat()
-            path.write_text(path.read_text().replace("Example", "Changed"))
+            path.write_text(path.read_text().replace("Changed", "Another"))
             os.utime(path, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns))
             with self.assertRaisesRegex(ValueError, "changed"):
                 revalidate_native(self.selection, capture)

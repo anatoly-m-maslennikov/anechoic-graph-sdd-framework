@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 import duckdb
 from starlette.responses import JSONResponse
 
-from .carrier_checkpoint import read_checkpoint, update_checkpoint
+from .carrier_checkpoint import archive_checkpoint_paths, checkpoint_exists, update_checkpoint
 from .generation import GenerationBaseChanged, _digest
 from .ingestion_issues import archive_path, clear_archive_failure, duplicate_dependencies, replace_issues
 from .native_atoms import DuplicateNativeAtom, stage_atom_rows, validate_native_snapshot, write_staged_atoms
@@ -78,7 +78,7 @@ def change_archive_pending(connection, base, pending):
         if (row is None or row[0] != base or not has_table(connection, "native_graph", "int_labels")
                 or (not pending and not archive_pending(connection))):
             raise GenerationBaseChanged("Generation base changed or archive is complete")
-        if read_checkpoint(connection) is None:
+        if not checkpoint_exists(connection):
             raise ValueError("Archive transition requires a retained carrier checkpoint")
         if pending:
             backfill_archive_versions(connection)
@@ -167,13 +167,12 @@ def _remove_canonical_archive(connection):
 
 
 def _archive_checkpoint_paths(connection, data, *, replacing):
-    checkpoint = read_checkpoint(connection)
-    if checkpoint is None:
+    if not checkpoint_exists(connection):
         raise ValueError("Archive admission requires a retained carrier checkpoint")
     snapshot = data["snapshot"]
     paths = set(data["carrier_hashes"])
     if replacing:
-        removed = {path for path in checkpoint if archive_path(path)}
+        removed = archive_checkpoint_paths(connection)
         if duplicate_dependencies(connection, snapshot, removed):
             raise DeltaReconciliationRequired("Archive replacement touches a duplicate Atom group")
         paths.update(removed)

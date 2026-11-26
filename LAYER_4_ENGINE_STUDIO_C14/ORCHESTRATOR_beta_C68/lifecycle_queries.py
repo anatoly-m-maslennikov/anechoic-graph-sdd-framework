@@ -61,7 +61,7 @@ _SQL = '''WITH RECURSIVE
       coalesce((SELECT arg_max(number, (length(number), number)) FROM numbers WHERE family='T' AND number<>''), '0'),
       coalesce((SELECT arg_max(number, (length(number), number)) FROM numbers WHERE family='S' AND number<>''), '0'),
       coalesce((SELECT to_json(list(struct_pack(ref := ref, _exact_ref := exact_ref, source_path := path,
-        _source_sha256 := CASE WHEN should_read THEN json_extract_string((SELECT hashes FROM main.generation_carriers), '/' || replace(replace(path, '~', '~0'), '/', '~1')) ELSE NULL END, version := version, status := status, status_group := status_group,
+        version := version, status := status, status_group := status_group,
         id := id, owner_kind := owner_kind, owner_ref := owner_ref, read := should_read)))::VARCHAR
         FROM selected), '[]'),
       EXISTS(SELECT 1 FROM main.relations WHERE relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY') AND NOT derived
@@ -187,6 +187,8 @@ def requires_project_capture(job, context, control):
     if operation not in {"atom_lifecycle_promote_draft", "atom_lifecycle_change_status", "atom_lifecycle_archive"}:
         return False
     atom_id = ref.partition("@")[0]
+    archiving_spec = "-S-" in atom_id and (operation == "atom_lifecycle_archive"
+        or (operation == "atom_lifecycle_change_status" and job.arguments.get("targetStatus") == "archived"))
     control_path = PurePosixPath(control)
     custom = {PurePosixPath(directory, "CUSTOM_MODEL")
               for directory in ("__PROJECT_CONFIG", "002_PROJECT_CONFIG")}
@@ -197,7 +199,9 @@ def requires_project_capture(job, context, control):
             path = PurePosixPath(carrier["source_path"]).relative_to(control_path)
         except ValueError:
             continue
-        active_model = is_ontology_model_source(path) or path.parent in custom
+        # The archive writer rechecks the canonical filename against the live Header.
+        plain_des_archive = archiving_spec and path.parent.name == "_DES" and path.name.startswith(f"{atom_id}-DES--")
+        active_model = (not plain_des_archive and is_ontology_model_source(path)) or path.parent in custom
         scope = component_path(path, "C9")
         if ((carrier["status"] == "active" and active_model)
                 or (job.arguments.get("targetStatus") == "active"
