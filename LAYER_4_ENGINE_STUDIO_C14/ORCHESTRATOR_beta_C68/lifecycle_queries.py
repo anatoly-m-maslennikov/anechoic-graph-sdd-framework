@@ -199,7 +199,6 @@ def requires_project_capture(job, context, control):
             path = PurePosixPath(carrier["source_path"]).relative_to(control_path)
         except ValueError:
             continue
-        # The archive writer rechecks the canonical filename against the live Header.
         plain_des_archive = archiving_spec and path.parent.name == "_DES" and path.name.startswith(f"{atom_id}-DES--")
         active_model = (not plain_des_archive and is_ontology_model_source(path)) or path.parent in custom
         scope = component_path(path, "C9")
