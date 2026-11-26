@@ -29,7 +29,8 @@ class BetaLifecycleFamilies(unittest.IsolatedAsyncioTestCase):
             make_project(project)
             control = project / "_anechoic_anechoic"
             lens = "_DES/AN-S-2272-DES--declare-evaluation-decision-form.md"
-            source = ENGINE.parent / "_anechoic_anechoic/000_ANECHOIC_framework/LAYER_1_META_ONTOLOGY_C9" / lens
+            source = (ENGINE.parent / "_anechoic_anechoic/000_ANECHOIC_framework/SUPERLAYER_1_METHODOLOGY_SOURCES"
+                      / "LAYER_1_META_ONTOLOGY_C9/__DES" / Path(lens).name)
             shutil.copy2(source, control / ONTOLOGY / lens)
             source = ENGINE.parent / "_anechoic_anechoic/__PROJECT_CONFIG/AN-P-63-ACTION--author-atom-content-before-summary.md"
             shutil.copy2(source, control / "__PROJECT_CONFIG" / source.name)
