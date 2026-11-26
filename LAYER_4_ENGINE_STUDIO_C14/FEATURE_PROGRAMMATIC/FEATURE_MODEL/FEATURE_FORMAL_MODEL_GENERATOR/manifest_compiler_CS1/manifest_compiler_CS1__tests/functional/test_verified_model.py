@@ -100,22 +100,30 @@ example : atomHeaderValid {header with family := "OTHER"} = false := by decide
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_lean_rejects_unknown_relation_endpoint_with_source(self):
-        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
-        selected = read_active_model_sources(control, find_ontology_component(control))
-        records, originals, _ = admit_active_model_records(selected)
-        bindings = compile_native_bindings(records, originals)
-        subject, declaration = next((subject, declaration) for subject, declaration in bindings["declarations"]
-                                    if declaration["kind"] == "relation" and declaration["arguments"].get("source_endpoint"))
-        args = declaration["arguments"]
-        args["source_endpoint"]["entity_paths"] = ("MissingLeanEndpoint",)
-        for name, (catalog_args, reverse) in bindings["endpoints"].items():
-            if catalog_args["relation_name"] == args["relation_name"]:
-                bindings["endpoints"][name] = (args, reverse)
-        source = next(source for source, claim_subject, _ in records if claim_subject == subject)
+        nodes = [
+            (f"{name}.md", f"ANECHOIC_MODEL <+ {name}",
+             "from anechoic.formal_claims import declare_entity\n"
+             f"class {name}:\n    pass\n"
+             f"declare_entity(entity_name='{name}', entity_class={name})")
+            for name in ("Source", "Target")
+        ]
+        source = "links.md"
+        relation = (
+            "from anechoic.formal_claims import declare_relation\n"
+            "declare_relation(relation_name='LINKS', "
+            "source_endpoint={'level': 'instances', 'entity_paths': ('Source',)}, "
+            "target_endpoint={'level': 'instances', 'entity_paths': ('Target',)})"
+        )
+        subject = "ANECHOIC_MODEL <+ Relation//LINKS"
+        records = [*nodes, (source, subject, relation)]
+        verify_model_lean(records, compile_native_bindings(records, {}))
+
+        records[-1] = (source, subject, relation.replace("'Target'", "'MissingLeanEndpoint'"))
+        bindings = compile_native_bindings(records, {})
         with self.assertRaises(ValueError) as error:
             verify_model_lean(records, bindings)
-        self.assertIn(source, str(error.exception))
-        self.assertIn("unknown Relation endpoint MissingLeanEndpoint", str(error.exception))
+        self.assertIn(f"{source}: unknown Relation endpoint MissingLeanEndpoint", str(error.exception))
+        self.assertIn("Model.lean:", str(error.exception))
 
 if __name__ == "__main__":
     unittest.main()
