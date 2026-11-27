@@ -188,7 +188,8 @@ class NativeRealizationProjection:
             for kind, relative in owners:
                 nodes.extend(
                     connection.execute(
-                        "SELECT node_key, kind, language, relative_path, scan_status, package_key "
+                        "SELECT node_key, kind, language, relative_path, "
+                        "scan_status, package_key "
                         "FROM main.import_nodes WHERE kind = ? AND relative_path = ?",
                         [kind, relative],
                     ).fetchall()
@@ -196,14 +197,16 @@ class NativeRealizationProjection:
             traces, states = native_trace_snapshot(self._root, nodes)
             for _, kind, _, relative, _, _ in nodes:
                 connection.execute(
-                    "DELETE FROM main.implementation_rmedo WHERE owner_path = ?",
+                    "DELETE FROM main.implementation_rmedo "
+                    "WHERE owner_path = ?",
                     [relative],
                 )
                 if kind == "package":
                     states.setdefault(relative, "missing")
             if traces:
                 connection.executemany(
-                    "INSERT INTO main.implementation_rmedo VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO main.implementation_rmedo "
+                    "VALUES (?, ?, ?, ?, ?)",
                     traces,
                 )
             if states:
@@ -238,7 +241,8 @@ class NativeRealizationProjection:
         )
         retained.update(states)
         nodes = connection.execute(
-            "SELECT node_key, kind, language, relative_path, scan_status, package_key, package_type "
+            "SELECT node_key, kind, language, relative_path, scan_status, "
+            "package_key, package_type "
             "FROM main.import_nodes"
         ).fetchall()
         tests = connection.execute(

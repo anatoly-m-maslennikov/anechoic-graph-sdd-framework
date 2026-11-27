@@ -3,15 +3,16 @@
 import json
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # fmt: skip
-    ParsedCarrier,
-    component_contract_fences,
-    manifest_inputs,
-    manifest_purpose,
-    native_header_view,
-    parse_component_manifest,
-    source_markdown,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        ParsedCarrier,
+        component_contract_fences,
+        manifest_inputs,
+        manifest_purpose,
+        native_header_view,
+        parse_component_manifest,
+        source_markdown,
+    )  # fmt: skip
 
 
 def _component_manifest(row):
@@ -133,7 +134,8 @@ def _write_components(connection, rows, selection=None) -> None:
     )
     if manifests:
         connection.executemany(
-            "INSERT INTO main.components VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO main.components "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             manifests,
         )
 

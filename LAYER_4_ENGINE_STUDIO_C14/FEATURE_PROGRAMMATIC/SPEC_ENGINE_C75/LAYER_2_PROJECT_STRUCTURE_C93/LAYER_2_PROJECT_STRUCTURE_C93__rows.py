@@ -8,12 +8,13 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # fmt: skip
-    manifest_inputs,
-    manifest_purpose,
-    native_header_view,
-    spec_folder_layout,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        manifest_inputs,
+        manifest_purpose,
+        native_header_view,
+        spec_folder_layout,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     atom_reference__pub import derive_atom_ref  # fmt: skip
 

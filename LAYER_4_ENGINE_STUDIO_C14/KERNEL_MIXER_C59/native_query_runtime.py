@@ -122,7 +122,8 @@ class NativeQueryRuntime(
         storage = workbench.get("storage", "disk")
         if storage not in ("disk", "memory"):
             raise ValueError(
-                "Project Manifest runtime.iwe_console.storage must be disk or memory"
+                "Project Manifest runtime.iwe_console.storage "
+                "must be disk or memory"
             )
         options = {
             key: workbench[key]
@@ -137,7 +138,8 @@ class NativeQueryRuntime(
         spill = path.parent / "duckdb-temp"
         if path.resolve() != path or spill.resolve() != spill:
             raise ValueError(
-                "Workbench database and spill paths must use the Project runtime directory directly"
+                "Workbench database and spill paths must use the Project "
+                "runtime directory directly"
             )
         try:
             journal_disk = (

@@ -20,7 +20,8 @@ PLACEMENT_SUBJECT = re.compile(
     r"Atom(?:/\([^)]*\))*\.Header\.State\.Status(?:\s*:\s*[^/]+)?|"
     r"Atom/\(\.Header\.Context\.Role\s*:=\s*Plan\)\.Header\.State\.Status"
     r"\s*>\|\s*Status Group\s*:=\s*Backlog|"
-    r"Atom\.Header\.State\.Status\s*>\|\s*Status Group\s*:=\s*(?:Draft|Archived|Current))$"
+    r"Atom\.Header\.State\.Status\s*>\|\s*Status Group\s*:=\s*(?:"
+    r"Draft|Archived|Current))$"
 )
 
 

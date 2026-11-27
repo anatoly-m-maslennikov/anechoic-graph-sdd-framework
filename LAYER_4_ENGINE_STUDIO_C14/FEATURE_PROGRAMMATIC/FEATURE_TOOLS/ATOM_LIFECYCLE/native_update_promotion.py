@@ -91,7 +91,8 @@ def _check_ticket_companion(
             } and not child_path.is_relative_to(companion):
                 raise InputError(
                     "target",
-                    "Ticket descendants disagree with the companion directory.",
+                    "Ticket descendants disagree with "
+                    "the companion directory.",
                 )
             if child_path.is_relative_to(companion):
                 owner = (

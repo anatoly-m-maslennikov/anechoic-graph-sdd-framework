@@ -251,7 +251,8 @@ def mirror_change_log(
         if retained:
             connection.execute(
                 "INSERT INTO main.change_log "
-                "SELECT json_extract_string(value, '$.observed_at')::TIMESTAMPTZ, "
+                "SELECT json_extract_string(value, '$.observed_at')"
+                "::TIMESTAMPTZ, "
                 "json_extract_string(value, '$.operation'), "
                 "json_extract_string(value, '$.old_path'), "
                 "json_extract_string(value, '$.new_path') FROM json_each(?::JSON)",
