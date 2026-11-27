@@ -14,10 +14,10 @@ from mcp import types
 from mcp.client._memory import InMemoryTransport
 from mcp.client.session import ClientSession
 
-MCP = Path(__file__).resolve().parents[1]
-PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import load_host_runtime_config  # noqa: E402
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
+    load_host_runtime_config,
+)  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     RuntimeRequestContext,
     bind_request_context,
@@ -25,6 +25,9 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
 )
 from .shared_backend_fixture import backend_gateway  # noqa: E402
 from . import test_shared_gateway as shared_fixture  # noqa: E402
+
+MCP = Path(__file__).resolve().parents[1]
+PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
 
 
 class _ContextGateway(shared_fixture._Session):
@@ -105,7 +108,9 @@ class CallerContextE2ETests(unittest.IsolatedAsyncioTestCase):
             inputs.append(hook["hookSpecificOutput"]["updatedInput"])
         return inputs
 
-    async def test_hook_context_reaches_native_tool_for_two_concurrent_projects(self):
+    async def test_hook_context_reaches_native_tool_for_two_concurrent_projects(
+        self,
+    ):
         tool = types.Tool(
             name="echo",
             inputSchema={
@@ -124,31 +129,53 @@ class CallerContextE2ETests(unittest.IsolatedAsyncioTestCase):
         gateway = await self._gateway()
         self.assertEqual({}, self._run_hook({"tool_name": "unrelated"}))
 
-        async with InMemoryTransport(gateway.build_server(), raise_exceptions=True) as streams:
+        async with InMemoryTransport(
+            gateway.build_server(), raise_exceptions=True
+        ) as streams:
             async with ClientSession(*streams) as client:
                 await client.initialize()
                 listed = (await client.list_tools()).tools[0]
-                self.assertIn("caller_context", listed.input_schema["properties"])
+                self.assertIn(
+                    "caller_context", listed.input_schema["properties"]
+                )
                 inputs = self._hook_inputs()
                 _ContextGateway.barrier = asyncio.Barrier(2)
                 first, second = await asyncio.wait_for(
-                    asyncio.gather(*(client.call_tool("echo", arguments) for arguments in inputs)),
+                    asyncio.gather(
+                        *(
+                            client.call_tool("echo", arguments)
+                            for arguments in inputs
+                        )
+                    ),
                     timeout=3,
                 )
                 _ContextGateway.barrier = None
                 for index, response in enumerate((first, second)):
-                    self.assertFalse(response.is_error, response.structured_content)
-                    self.assertEqual(str(self.roots[index]), response.structured_content["root"])
-                    self.assertEqual(
-                        {"session_id": "native-session"}, response.structured_content["arguments"]
+                    self.assertFalse(
+                        response.is_error, response.structured_content
                     )
                     self.assertEqual(
-                        f"codex-{index}", response.structured_content["context_session"]
+                        str(self.roots[index]),
+                        response.structured_content["root"],
+                    )
+                    self.assertEqual(
+                        {"session_id": "native-session"},
+                        response.structured_content["arguments"],
+                    )
+                    self.assertEqual(
+                        f"codex-{index}",
+                        response.structured_content["context_session"],
                     )
                 stateless = await client.call_tool(
-                    "echo", {"project_root": str(self.roots[0]), "session_id": "native"}
+                    "echo",
+                    {
+                        "project_root": str(self.roots[0]),
+                        "session_id": "native",
+                    },
                 )
-                self.assertIsNone(stateless.structured_content["context_session"])
+                self.assertIsNone(
+                    stateless.structured_content["context_session"]
+                )
 
     async def _call_echo(self, gateway, root, context):
         return await gateway.call(

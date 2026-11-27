@@ -4,13 +4,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import parse_typed_manifest_node  # fmt: skip
 
 
-AXIOM = '''from anechoic.formal_claims import value
+AXIOM = """from anechoic.formal_claims import value
 from anechoic.model import Lens, Project, SpecAtom
 class Axiom(SpecAtom):
     tier = value(fixed=0)
     lens = value(fixed=Lens.SPEC)
     container_type = value(fixed=Project)
-'''
+"""
 
 
 class TypedManifestNodeTests(unittest.TestCase):
@@ -92,17 +92,26 @@ class TypedManifestNodeTests(unittest.TestCase):
                 parse_typed_manifest_node(source)
 
     def test_node_constraint_uses_imported_types(self):
-        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.typed_node_constraints import lower_node_constraints
-        text = "from anechoic.model import NodeConstraints, Atom, Project\nclass Constraints(NodeConstraints):\n    bearer = Atom\n    instance_relation_constraints = {'IS_CONTAINED_BY': {'target_entity_paths': (Project,), 'targets_per_source': 1}}\n"
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51 \
+            .FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1 \
+            .typed_node_constraints import lower_node_constraints  # fmt: skip
+
+        text = (
+            "from anechoic.model import NodeConstraints, Atom, Project\nclass "
+            "Constraints(NodeConstraints):\n    bearer = Atom\n    instance_"
+            "relation_constraints = {'IS_CONTAINED_BY': {'target_entity_"
+            "paths': (Project,), 'targets_per_source': 1}}\n"
+        )
         addresses = {
             "Atom": "Node//Artifact//Atom",
             "Project": "Node//Artifact//Component//Project",
         }
-        scope = 'MODEL//ANECHOIC <+ Node//Artifact//Atom.Constraints'
+        scope = "MODEL//ANECHOIC <+ Node//Artifact//Atom.Constraints"
         claim = lower_node_constraints(text, scope, addresses)
         self.assertIn("Node//Artifact//Component//Project", claim)
         flat = text + (
-            "    model_relation_constraints = {'IS_PROPERTY_OF': {'targets_per_source': 0}}\n"
+            "    model_relation_constraints = {'IS_PROPERTY_OF': {'targets_"
+            "per_source': 0}}\n"
             "    population_unique_constraints = ({'keys': ('Ref ID',)},)\n"
             "    instance_check = check_atom_identity\n"
         )
@@ -126,9 +135,12 @@ class TypedManifestNodeTests(unittest.TestCase):
             lower_node_constraints(flat, scope, addresses),
         )
         for source in (
-            dotted + '    instance_relation_constraints = {}\n',
-            dotted.replace('node.constraints.instance_relations', 'node.constraints.instance_relation_constraints'),
-            dotted.replace('bearer = Atom', 'node.constraints.bearer = Atom'),
+            dotted + "    instance_relation_constraints = {}\n",
+            dotted.replace(
+                "node.constraints.instance_relations",
+                "node.constraints.instance_relation_constraints",
+            ),
+            dotted.replace("bearer = Atom", "node.constraints.bearer = Atom"),
         ):
             with self.subTest(source=source), self.assertRaises(ValueError):
                 lower_node_constraints(source, scope, addresses)

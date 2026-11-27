@@ -15,16 +15,19 @@ import httpx2
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-APP = Path(__file__).resolve().parents[1]
-ROOT = APP.parents[2]
-TOOLS = APP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    extension_directory,
+)  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import MCP_PATH  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     create_shared_http_app as create_app,
 )
 from . import test_native_startup as fixtures  # noqa: E402
+
+APP = Path(__file__).resolve().parents[1]
+ROOT = APP.parents[2]
+TOOLS = APP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
 
 class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
@@ -53,7 +56,8 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
             f"projects_root={str(self.projects)!r}\n"
             "http_port=18092\n"
             "max_loaded_projects=2\n"
-            '[project_defaults]\nworkbench_storage="memory"\njournal_storage="files"\n',
+            '[project_defaults]\nworkbench_storage="memory"\njournal_'
+            'storage="files"\n',
             encoding="utf-8",
         )
 
@@ -108,45 +112,99 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
                     await session.__aexit__(None, None, None)
                     await transport.__aexit__(None, None, None)
 
-    async def test_frontdoor_routes_same_workspace_id_to_isolated_native_owners(self):
+    async def test_frontdoor_routes_same_workspace_id_to_isolated_native_owners(
+        self,
+    ):
         async with self._session() as session:
-            tools = {tool.name: tool for tool in (await session.list_tools()).tools}
-            self.assertIn("project_root", tools["query_schema"].input_schema["required"])
+            tools = {
+                tool.name: tool for tool in (await session.list_tools()).tools
+            }
+            self.assertIn(
+                "project_root", tools["query_schema"].input_schema["required"]
+            )
             self.assertIn("atom_lifecycle_update", tools)
             self.assertNotIn("workbench_archive_load", tools)
             await self._assert_missing_and_outside_roots(session)
-            retired = await session.call_tool("query_schema", {"project_root": str(self.legacy)})
+            retired = await session.call_tool(
+                "query_schema", {"project_root": str(self.legacy)}
+            )
             self.assertTrue(retired.is_error)
-            self.assertEqual(["invalid_project_root"], retired.structured_content["diagnostics"])
-            schemas = await asyncio.gather(*(
-                session.call_tool("query_schema", {"project_root": str(root)})
-                for root in self.projects_by_name.values()
-            ))
-            self.assertTrue(all(not response.is_error for response in schemas), schemas)
+            self.assertEqual(
+                ["invalid_project_root"],
+                retired.structured_content["diagnostics"],
+            )
+            schemas = await asyncio.gather(
+                *(
+                    session.call_tool(
+                        "query_schema", {"project_root": str(root)}
+                    )
+                    for root in self.projects_by_name.values()
+                )
+            )
+            self.assertTrue(
+                all(not response.is_error for response in schemas), schemas
+            )
             coordinator, owners = await self._assert_distinct_backends()
-            self.assertFalse((self.projects_by_name["alpha"] / ".anechoic_runtime/db/project.duckdb").exists())
-            self.assertTrue((self.projects_by_name["beta"] / ".anechoic_runtime/db/project.duckdb").is_file())
-            responses = await asyncio.gather(*(
-                session.call_tool("workspace_open", {
-                    "session_id": "same-id", "project_root": str(self.projects_by_name[name]),
-                }) for name in ("alpha", "beta")
-            ))
-            self.assertTrue(all(not response.is_error for response in responses), responses)
-            self.assertEqual(["alpha", "beta"], [r.structured_content["project_name"] for r in responses])
+            self.assertFalse(
+                (
+                    self.projects_by_name["alpha"]
+                    / ".anechoic_runtime/db/project.duckdb"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    self.projects_by_name["beta"]
+                    / ".anechoic_runtime/db/project.duckdb"
+                ).is_file()
+            )
+            responses = await asyncio.gather(
+                *(
+                    session.call_tool(
+                        "workspace_open",
+                        {
+                            "session_id": "same-id",
+                            "project_root": str(self.projects_by_name[name]),
+                        },
+                    )
+                    for name in ("alpha", "beta")
+                )
+            )
+            self.assertTrue(
+                all(not response.is_error for response in responses), responses
+            )
+            self.assertEqual(
+                ["alpha", "beta"],
+                [r.structured_content["project_name"] for r in responses],
+            )
             for root in self.projects_by_name.values():
                 workspaces = root / ".anechoic_runtime/iwe_console/workspaces"
                 self.assertEqual(1, len(list(workspaces.glob("*.json"))))
-            created = await session.call_tool("view_create", {
-                "project_root": str(self.projects_by_name["alpha"]), "workspace_id": "same-id",
-            })
+            created = await session.call_tool(
+                "view_create",
+                {
+                    "project_root": str(self.projects_by_name["alpha"]),
+                    "workspace_id": "same-id",
+                },
+            )
             self.assertFalse(created.is_error, created.structured_content)
-            states = await asyncio.gather(*(
-                session.call_tool("workspace_get", {
-                    "workspace_id": "same-id", "project_root": str(self.projects_by_name[name]),
-                }) for name in ("alpha", "beta")
-            ))
-            self.assertEqual([2, 1], [len(r.structured_content["views"]) for r in states])
-            await self._assert_manifest_drift_refused(session, coordinator, owners)
+            states = await asyncio.gather(
+                *(
+                    session.call_tool(
+                        "workspace_get",
+                        {
+                            "workspace_id": "same-id",
+                            "project_root": str(self.projects_by_name[name]),
+                        },
+                    )
+                    for name in ("alpha", "beta")
+                )
+            )
+            self.assertEqual(
+                [2, 1], [len(r.structured_content["views"]) for r in states]
+            )
+            await self._assert_manifest_drift_refused(
+                session, coordinator, owners
+            )
         for pid in [coordinator, *owners.values()]:
             await self._assert_exited(pid)
 
@@ -209,8 +267,10 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
     async def _backend_children(self, coordinator):
         status = await self.app.gateway.status()
         self.assertEqual(coordinator, status["pid"])
-        by_instance = {item["instance_id"]: item["pid"]
-                       for item in status["loaded_project_processes"]}
+        by_instance = {
+            item["instance_id"]: item["pid"]
+            for item in status["loaded_project_processes"]
+        }
         children = {}
         for root in self._expected_roots:
             selection = await self.app.gateway.select_project(str(root))
@@ -273,7 +333,8 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
         root = self.projects_by_name["alpha"]
         self.config_path.write_text(
             f"schema_version=1\n[shared_mcp]\nproject_root={str(root)!r}\nhttp_port=18092\n"
-            '[project_defaults]\nworkbench_storage="memory"\njournal_storage="files"\n'
+            '[project_defaults]\nworkbench_storage="memory"\njournal_'
+            'storage="files"\n'
         )
         async with self._session() as session:
             tools = {tool.name for tool in (await session.list_tools()).tools}

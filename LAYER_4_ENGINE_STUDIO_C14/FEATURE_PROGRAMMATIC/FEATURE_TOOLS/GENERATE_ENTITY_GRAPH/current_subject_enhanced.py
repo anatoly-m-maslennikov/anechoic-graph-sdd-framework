@@ -1,5 +1,9 @@
 "Compose a syntax graph from supplied current Atom Subjects, without history."
 
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    render_subject as _subject_render_subject,  # noqa: F401
+)
+
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import (
     Path as _subject_Path,
@@ -29,7 +33,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.GENERATE_ENTITY_GRAPH.\
     current_subject_formal import (
     _formal_relations as _formal_relations,
     _identifier as _identifier,
-    _subject_render_subject as _subject_render_subject,
     _source_sets as _source_sets,
 )  # fmt: skip
 

@@ -9,7 +9,10 @@ test('formats a DuckDB query in the Workbench layout', () => {
 });
 
 test('is idempotent and preserves nested SQL tokens', () => {
-  const source = "with source as (select \"FROM\", 'SELECT' as value from atoms where kind = 'claim') select value, (select count(*) from source where value = 'SELECT') as total from source where value is not null -- SELECT remains a comment\n;";
+  const source = "with source as (select \"FROM\", 'SELECT' as value " +
+    "from atoms where kind = 'claim') select value, " +
+    "(select count(*) from source where value = 'SELECT') as total " +
+    "from source where value is not null -- SELECT remains a comment\n;";
   const formatted = formatSql(source);
   assert.equal(formatSql(formatted), formatted);
   assert.match(formatted, /\"FROM\"/);

@@ -25,7 +25,7 @@ def _cleanup(process, selector):
         try:
             process.kill()
             process.wait(timeout=1)
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             pass
 
 
@@ -34,8 +34,12 @@ def _bounded_run(
 ) -> str:
     """Run a finite Docker command with bounded stdout and no stderr."""
     process = subprocess.Popen(
-        argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env=dict(env) if env else None, shell=False,
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=dict(env) if env else None,
+        shell=False,
     )
     selector = selectors.DefaultSelector()
     output = bytearray()
@@ -64,11 +68,13 @@ def _bounded_run(
             raise BackendError()
         return output.decode("utf-8")
     except (
-        OSError, UnicodeError, subprocess.TimeoutExpired, ValueError
+        OSError,
+        UnicodeError,
+        subprocess.TimeoutExpired,
+        ValueError,
     ) as error:
         if isinstance(error, BackendError):
             raise
         raise BackendError() from None
     finally:
         _cleanup(process, selector)
-

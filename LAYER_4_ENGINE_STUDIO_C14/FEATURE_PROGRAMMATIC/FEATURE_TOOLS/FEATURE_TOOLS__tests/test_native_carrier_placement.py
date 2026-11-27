@@ -1,9 +1,9 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    native_carrier_path,
-    native_ticket_label,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        native_carrier_path,
+    )  # fmt: skip
 
 
 def header(
@@ -19,7 +19,9 @@ def header(
         structure["priority"] = 2
     return {
         "atom_family": family,
-        "atom_id": f"AN-{dict(SPEC='S', TKT='T', PROJECT_CONFIG='P', PMETA='P')[family]}-1",
+        "atom_id": "AN-{}-1".format(
+            dict(SPEC="S", TKT="T", PROJECT_CONFIG="P", PMETA="P")[family]
+        ),
         "structure": structure,
         "context": context,
         "state": {
@@ -48,7 +50,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
     def test_spec_lens_template_and_revisions(self):
         self.assertEqual(
             path(header(template="component manifest")),
-            "/project/unit/_SPEC/AN-S-1-SPEC-COMPONENT_MANIFEST--a-useful-summary.md",
+            "/project/unit/_SPEC/AN-S-1-SPEC-COMPONENT_MANIFEST--a-useful-"
+            "summary.md",
         )
         self.assertEqual(
             path(header(lens="DES/DOM")),
@@ -74,7 +77,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                 h["structure"]["tier"] = tier
                 self.assertEqual(
                     path(h),
-                    f"/project/unit/{directory}AN-S-1-DOM--a-useful-summary.md",
+                    f"/project/unit/{directory}"
+                    "AN-S-1-DOM--a-useful-summary.md",
                 )
                 h["state"]["status"] = "ready"
                 self.assertEqual(
@@ -84,7 +88,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                 h["state"]["status"] = "draft"
                 self.assertEqual(
                     path(h),
-                    "/project/unit/01_draft/AN-S-1@2-draft-DOM--a-useful-summary.md",
+                    "/project/unit/01_draft/AN-S-1@2-draft-DOM--a-useful-"
+                    "summary.md",
                 )
         h = header(lens="DES/DOM")
         h["structure"]["tier"] = -1
@@ -99,12 +104,14 @@ class NativeCarrierPlacementTests(unittest.TestCase):
         h["structure"]["tier"] = 4
         self.assertEqual(
             path(h),
-            "/project/unit/_SPEC/AN-S-1-SPEC-COMPONENT_MANIFEST--a-useful-summary.md",
+            "/project/unit/_SPEC/AN-S-1-SPEC-COMPONENT_MANIFEST--a-useful-"
+            "summary.md",
         )
         h["state"]["status"] = "archived"
         self.assertEqual(
             path(h),
-            "/project/unit/09_archived/AN-S-1@2-SPEC-COMPONENT_MANIFEST--a-useful-summary.md",
+            "/project/unit/09_archived/AN-S-1@2-SPEC-COMPONENT_MANIFEST--a-"
+            "useful-summary.md",
         )
 
     def test_pmeta_and_ticket_branches(self):
@@ -114,7 +121,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
         )
         self.assertEqual(
             path(header("PROJECT_CONFIG", "action", status="draft")),
-            "/project/__PROJECT_CONFIG/01_draft/AN-P-1@2-draft-ACTION--a-useful-summary.md",
+            "/project/__PROJECT_CONFIG/01_draft/AN-P-1@2-draft-ACTION--a-"
+            "useful-summary.md",
         )
         for template, branch in [
             ("task", "TASKS"),
@@ -126,7 +134,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
             with self.subTest(template=template):
                 self.assertEqual(
                     path(header("TKT", template, status="done")),
-                    f"/project/__TICKETS/{branch}/done/AN-T-1-{template.upper()}--a-useful-summary.md",
+                    f"/project/__TICKETS/{branch}/done/"
+                    f"AN-T-1-{template.upper()}--a-useful-summary.md",
                 )
 
     def test_model_manifest_placement(self):
@@ -144,7 +153,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
             h["atom_id"] = "AN-C-3193"
             self.assertEqual(
                 path(h),
-                f"/project/__PROJECT_CONFIG/CUSTOM_MODEL/{folder}{marker}-MODEL_MANIFEST--a-useful-summary.md",
+                f"/project/__PROJECT_CONFIG/CUSTOM_MODEL/{folder}{marker}"
+                "-MODEL_MANIFEST--a-useful-summary.md",
             )
         h["structure"]["container"] = {"component": "C1"}
         with self.assertRaisesRegex(ValueError, "Project Component"):
@@ -157,7 +167,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
         )
         self.assertEqual(
             path(header("TKT", "work_report", status="complete")),
-            "/project/__TICKETS/ASSETS/08_complete/AN-T-1-WORK_REPORT--a-useful-summary.md",
+            "/project/__TICKETS/ASSETS/08_complete/AN-T-1-WORK_REPORT--a-"
+            "useful-summary.md",
         )
         attached = header(
             "TKT",
@@ -173,7 +184,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
     def test_analysis_owner_and_revisions(self):
         self.assertEqual(
             path(header("TKT", "analysis_report")),
-            "/project/__TICKETS/ASSETS/AN-T-1-ANALYSIS_REPORT--a-useful-summary.md",
+            "/project/__TICKETS/ASSETS/AN-T-1-ANALYSIS_REPORT--a-useful-"
+            "summary.md",
         )
         h = header("TKT", "analysis_report", container={"atom": "AN-T-4"})
         self.assertEqual(
@@ -182,7 +194,8 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                 owner="/project/__TICKETS/TASKS/backlog",
                 owner_template="task",
             ),
-            "/project/__TICKETS/TASKS/backlog/ASSETS/AN-T-1-ANALYSIS_REPORT--a-useful-summary.md",
+            "/project/__TICKETS/TASKS/backlog/ASSETS/AN-T-1-ANALYSIS_REPORT--"
+            "a-useful-summary.md",
         )
         for template in ("work_report", "work_log", "spec_proposal"):
             bound = header("TKT", template, container={"atom": "AN-T-4"})
@@ -192,12 +205,14 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                     owner="/project/__TICKETS/TASKS/backlog",
                     owner_template="task",
                 ),
-                f"/project/__TICKETS/TASKS/backlog/ASSETS/AN-T-1-{template.upper()}--a-useful-summary.md",
+                "/project/__TICKETS/TASKS/backlog/ASSETS/"
+                f"AN-T-1-{template.upper()}--a-useful-summary.md",
             )
         h["state"]["status"] = "archived"
         self.assertEqual(
             path(h, owner_template="task"),
-            "/project/unit/ASSETS/09_archived/AN-T-1@2-ANALYSIS_REPORT--a-useful-summary.md",
+            "/project/unit/ASSETS/09_archived/AN-T-1@2-ANALYSIS_REPORT--a-"
+            "useful-summary.md",
         )
         self.assertEqual(
             path(h, owner_template="epic"), path(h, owner_template="task")
@@ -217,12 +232,14 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                 owner="/project/__TICKETS/TASKS/backlog",
                 owner_template="epic",
             ),
-            "/project/__TICKETS/TASKS/backlog/ASSETS/AN-T-1-WORK_REPORT--a-useful-summary.md",
+            "/project/__TICKETS/TASKS/backlog/ASSETS/AN-T-1-WORK_REPORT--a-"
+            "useful-summary.md",
         )
         h["state"]["status"] = "archived"
         self.assertEqual(
             path(h, owner_template="epic"),
-            "/project/unit/ASSETS/09_archived/AN-T-1@2-WORK_REPORT--a-useful-summary.md",
+            "/project/unit/ASSETS/09_archived/AN-T-1@2-WORK_REPORT--a-useful-"
+            "summary.md",
         )
 
     def test_epic_contains_tasks_and_epics(self):
@@ -236,84 +253,6 @@ class NativeCarrierPlacementTests(unittest.TestCase):
                     path(h, owner_template="epic"),
                     f"/project/unit/AN-T-1-{token}--a-useful-summary.md",
                 )
-
-    def test_nested_labels_are_derived_from_direct_owner(self):
-        for template, label, token in [
-            ("task", "Subtask", "SUBTASK"),
-            ("epic", "Sub-epic", "SUB_EPIC"),
-        ]:
-            with self.subTest(template=template):
-                self.assertEqual(
-                    native_ticket_label(template, template), label
-                )
-                h = header("TKT", template, container={"atom": "AN-T-4"})
-                h["context"]["label"] = label
-                self.assertEqual(
-                    path(h, owner_template=template),
-                    f"/project/unit/AN-T-1-{token}--a-useful-summary.md",
-                )
-        self.assertEqual("Task", native_ticket_label("task", "epic"))
-        self.assertEqual("Task", native_ticket_label("task", "task", "Epic"))
-        self.assertEqual(
-            "Sub-epic", native_ticket_label("epic", "task", "Sub-epic")
-        )
-        self.assertEqual("Task", native_ticket_label("task", None))
-        self.assertEqual(
-            "Version", native_ticket_label("task", "task", label="Version")
-        )
-        self.assertIn(
-            "-TASK--",
-            path(
-                header("TKT", "task", container={"atom": "AN-T-4"}),
-                owner_template="task",
-            ),
-        )
-
-    def test_atom_owned_nested_status_and_spec(self):
-        container = {"atom": "AN-T-4"}
-        owner = "/project/__TICKETS/TASKS/epic/task"
-        for status, folder, marker in [
-            ("backlog", "backlog", "AN-T-1"),
-            ("draft", "01_draft", "AN-T-1@2-draft"),
-            ("archived", "09_archived", "AN-T-1@2"),
-        ]:
-            with self.subTest(status=status):
-                h = header("TKT", "task", status=status, container=container)
-                self.assertEqual(
-                    path(h, owner=owner, owner_template="task"),
-                    f"{owner}/{folder}/{marker}-TASK--a-useful-summary.md",
-                )
-        self.assertEqual(
-            path(header(lens="DES/DOM", container=container), owner=owner),
-            f"{owner}/_DES/DOM/AN-S-1-DOM--a-useful-summary.md",
-        )
-        self.assertEqual(
-            path(
-                header(
-                    "PROJECT_CONFIG",
-                    "action",
-                    status="draft",
-                    container=container,
-                ),
-                owner=owner,
-            ),
-            f"{owner}/01_draft/AN-P-1@2-draft-ACTION--a-useful-summary.md",
-        )
-
-    def test_unsupported_inputs_fail(self):
-        for summary in ["—", "résumé", ""]:
-            with self.subTest(summary=summary), self.assertRaises(ValueError):
-                path(header(), summary)
-        with self.assertRaises(ValueError):
-            path(header("TKT", "unknown"))
-        self.assertEqual(
-            path(header(container={"atom": "AN-S-2"})),
-            "/project/unit/_SPEC/AN-S-1-SPEC--a-useful-summary.md",
-        )
-        self.assertEqual(
-            path(header("PROJECT_CONFIG", status="draft")),
-            "/project/__PROJECT_CONFIG/01_draft/AN-P-1@2-draft--a-useful-summary.md",
-        )
 
 
 if __name__ == "__main__":

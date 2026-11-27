@@ -75,8 +75,10 @@ class RoleFormCompilationTests(unittest.TestCase):
     def test_property_form_roles_and_unknown_role_base(self):
         claim = (
             "from anechoic.formal_claims import declare_entity\n"
-            'declare_entity(entity_name="Form", relation_name="IS_PROPERTY_OF", '
-            'base_path="Atom.Header.Context", allowed_values=("Scope Delegation",), '
+            'declare_entity(entity_name="Form", relation_name="IS_PROPERTY_'
+            'OF", '
+            'base_path="Atom.Header.Context", allowed_values=("Scope '
+            'Delegation",), '
             'form_roles=("Method",))'
         )
         records = compile_role_form([row("R1", claim)])
@@ -91,8 +93,10 @@ class RoleFormCompilationTests(unittest.TestCase):
     def test_form_inherits_role_through_another_declared_class(self):
         parent = (
             "from anechoic.formal_claims import declare_entity\n"
-            "from anechoic.model import Method\nclass Intermediate(Method):\n    pass\n"
-            'declare_entity(entity_name="Intermediate", entity_class=Intermediate)'
+            "from anechoic.model import Method\nclass Intermediate(Method):\n "
+            "   pass\n"
+            'declare_entity(entity_name="Intermediate", entity_'
+            "class=Intermediate)"
         )
         records = compile_role_form(
             [

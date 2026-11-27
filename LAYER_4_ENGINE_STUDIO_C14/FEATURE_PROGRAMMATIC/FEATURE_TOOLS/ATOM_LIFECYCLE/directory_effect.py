@@ -1,5 +1,5 @@
-
 """Private directory carrier relocation under the lifecycle writer lock."""
+
 from __future__ import annotations
 
 import hashlib
@@ -7,9 +7,8 @@ import os
 import stat
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import CEILINGS  # fmt: skip
 
 from . import effects
 
@@ -103,7 +102,9 @@ def _read_tree(root: Path, path: Path) -> tuple[list[Path], dict[Path, str]]:
         os.close(parent)
 
 
-def _directory_change(root: Path, path: Path, result: effects.Result, create: bool) -> None:
+def _directory_change(
+    root: Path, path: Path, result: effects.Result, create: bool
+) -> None:
     parent = None
     committed = False
     target = None
@@ -116,7 +117,11 @@ def _directory_change(root: Path, path: Path, result: effects.Result, create: bo
             os.rmdir(name, dir_fd=parent)
         committed = True
         if create:
-            fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+            fd = os.open(
+                name,
+                os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                dir_fd=parent,
+            )
             os.close(fd)
         else:
             try:
@@ -125,7 +130,15 @@ def _directory_change(root: Path, path: Path, result: effects.Result, create: bo
                 pass
             else:
                 raise OSError("directory remains after removal")
-        effects._effect(result, operation, target, "known", "directory created" if create else "directory absent after removal")
+        effects._effect(
+            result,
+            operation,
+            target,
+            "known",
+            "directory created"
+            if create
+            else "directory absent after removal",
+        )
     except (OSError, ValueError) as exc:
         if committed:
             effects._effect(
@@ -191,8 +204,13 @@ def _copy_tree(
         result.errors.extend(created.errors)
 
 
-def _remove_tree(root: Path, source: Path, directories: list[Path],
-                 files: dict[Path, str], result: effects.Result) -> None:
+def _remove_tree(
+    root: Path,
+    source: Path,
+    directories: list[Path],
+    files: dict[Path, str],
+    result: effects.Result,
+) -> None:
     for path, digest in files.items():
         removed = effects.remove(root, source / path, digest)
         result.effects.extend(removed.effects)
@@ -267,10 +285,19 @@ def move_directory(
     if result.errors:
         return result
     try:
-        if _read_tree(root, destination) != (directories, targets) or _read_tree(root, source) != (directories, files):
+        if _read_tree(root, destination) != (
+            directories,
+            targets,
+        ) or _read_tree(root, source) != (directories, files):
             raise ValueError("directory carrier changed or readback differs")
     except (OSError, ValueError, RuntimeError) as exc:
-        effects._error(result, "stale_state" if isinstance(exc, ValueError) else "backend_failure", effects._message(exc))
+        effects._error(
+            result,
+            "stale_state"
+            if isinstance(exc, ValueError)
+            else "backend_failure",
+            effects._message(exc),
+        )
         return result
     _remove_tree(root, source, directories, files, result)
     return result

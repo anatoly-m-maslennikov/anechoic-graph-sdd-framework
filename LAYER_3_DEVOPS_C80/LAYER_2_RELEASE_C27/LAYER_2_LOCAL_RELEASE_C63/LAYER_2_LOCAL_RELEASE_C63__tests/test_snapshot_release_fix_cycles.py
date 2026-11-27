@@ -23,7 +23,10 @@ from .test_snapshot_release import SnapshotReleaseFixture
 _PROJECT_TOOLS = Path(
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
 )
-_IMAGE_CHECK = Path("LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image/test_fix.py")
+_IMAGE_CHECK = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__"
+    "tests/image/test_fix.py"
+)
 _CANARY_CHECK = (
     _PROJECT_TOOLS / "FEATURE_PROJECT_TOOLS__tests/test_release_canary.py"
 )
@@ -65,7 +68,9 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         self.assertEqual("stop before claim", result["error"], result)
         self.assertNotIn("delivery", self.journal())
 
-    def test_repeated_verifier_fixes_reuse_exact_image_and_allocate_one_version(self):
+    def test_repeated_verifier_fixes_reuse_exact_image_and_allocate_one_version(
+        self,
+    ):
         source_a = self.source_revision
         failed = self.attempt("image-tests", resume=False)
         self.assertEqual(
@@ -234,7 +239,8 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         old_runner = SnapshotReleaseRun._run_tests
         log = (
             self.root
-            / ".anechoic_tmp/simple_local_release/snapshot-static-tests-fixture.log"
+            / ".anechoic_tmp/simple_local_release/snapshot-static-tests-"
+            "fixture.log"
         )
 
         def write_gate_log(run, phase):
@@ -279,7 +285,9 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
             journal["done"].remove(_CANARY)
         self.state.write_text(json.dumps(journal))
 
-    def test_legacy_combined_success_migrates_both_proofs_and_checks_current_target(self):
+    def test_legacy_combined_success_migrates_both_proofs_and_checks_current_target(
+        self,
+    ):
         self.stop_before_claim()
         self.schema_one()
 

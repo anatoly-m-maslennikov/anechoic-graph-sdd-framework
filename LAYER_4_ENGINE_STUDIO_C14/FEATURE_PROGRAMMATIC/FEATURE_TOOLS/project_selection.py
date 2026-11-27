@@ -1,4 +1,3 @@
-
 """Resolve and bind one explicit Project without repository or sibling fallback.
 
 Selection is read-only.  Project Settings and the current Scope Unit
@@ -17,17 +16,32 @@ from pathlib import Path
 import re
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    read_settings_carrier,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_settings_carrier  # fmt: skip
 from types import MappingProxyType
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import CEILINGS, ReadContext, open_regular, protected
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ProjectSelectionError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ScopeDeclarationError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import bind_settings_selection, bound_selection
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ScopeUnitDeclarations, read_scope_unit_declarations
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        CEILINGS,
+        ReadContext,
+        open_regular,
+        protected,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import ProjectSelectionError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import ScopeDeclarationError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        bind_settings_selection,
+        bound_selection,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        ScopeUnitDeclarations,
+        read_scope_unit_declarations,
+    )  # fmt: skip
 
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_selection_boundary import (
@@ -214,7 +228,9 @@ def resolve_project(
         if control_root is None:
             candidates = _control_candidates(root)
             if len(candidates) != 1:
-                raise ProjectSelectionError("Project control root is missing or ambiguous")
+                raise ProjectSelectionError(
+                    "Project control root is missing or ambiguous"
+                )
             relative = candidates[0]
         else:
             relative = _control_relative(control_root)
@@ -229,16 +245,29 @@ def resolve_project(
             root, relative, control, reader, indexed_declarations, project_name
         )
         structure = declarations.as_structure()
-        boundary_proof = _declaration_boundary_proof(root, relative, structure["scope_units"], reader=reader)
+        boundary_proof = _declaration_boundary_proof(
+            root, relative, structure["scope_units"], reader=reader
+        )
         if reader.currentness()["state"] != "unchanged":
-            raise ProjectSelectionError("Project carriers changed during selection")
-        provenance = _selection_provenance(root, settings_path, settings, reader, declarations)
+            raise ProjectSelectionError(
+                "Project carriers changed during selection"
+            )
+        provenance = _selection_provenance(
+            root, settings_path, settings, reader, declarations
+        )
         return ProjectSelection(
-            root=root, control_root=control, control_relative=relative,
-            instance_id=_instance_id(root, relative), settings=settings, structure=structure,
-            declaration_paths=declarations.paths, declaration_source_pins=declarations.source_pins,
-            declaration_digest=declarations.digest, provenance=provenance,
-            host_root=root, _boundary_proof=boundary_proof,
+            root=root,
+            control_root=control,
+            control_relative=relative,
+            instance_id=_instance_id(root, relative),
+            settings=settings,
+            structure=structure,
+            declaration_paths=declarations.paths,
+            declaration_source_pins=declarations.source_pins,
+            declaration_digest=declarations.digest,
+            provenance=provenance,
+            host_root=root,
+            _boundary_proof=boundary_proof,
             root_declaration_path=declarations.root.source,
         )
     except ProjectSelectionError:
@@ -246,15 +275,14 @@ def resolve_project(
     except ScopeDeclarationError as error:
         raise ProjectSelectionError(str(error)) from error
     except (OSError, RuntimeError, TypeError, ValueError) as error:
-        raise ProjectSelectionError("Selected Project control is unavailable or unsafe") from error
+        raise ProjectSelectionError(
+            "Selected Project control is unavailable or unsafe"
+        ) from error
 
 
 @contextmanager
 def bind_selection(selection: ProjectSelection) -> Iterator[ProjectSelection]:
-    (
-        'Bind an already selected context for this startup/task and restore '
-        'it.'
-    )
+    "Bind an already selected context for this startup/task and restore it."
     if not isinstance(selection, ProjectSelection):
         raise ProjectSelectionError(
             "Only a validated ProjectSelection can be bound"
@@ -273,10 +301,7 @@ def _validate_bound_root(
 
 
 def active_selection(root: str | Path) -> ProjectSelection:
-    (
-        'Use the bound selection, refusing foreign roots; otherwise resolve '
-        'once.'
-    )
+    "Use the bound selection, refusing foreign roots; otherwise resolve once."
     selection = bound_selection(root)
     return selection if selection is not None else resolve_project(root)
 

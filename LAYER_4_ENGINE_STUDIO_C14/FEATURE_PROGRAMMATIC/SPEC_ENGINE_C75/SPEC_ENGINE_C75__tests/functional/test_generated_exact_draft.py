@@ -1,4 +1,5 @@
 """Run formal exact-Draft outcomes through the declared C16 CLI."""
+
 import hashlib
 import json
 import os
@@ -26,7 +27,8 @@ MANIFEST = {
 }
 SOLUTION = {
     "path": BASE
-    + "FEATURE_TOOLS_C16/01_draft/AN-S-5042@1-draft-DES-SOLUTION--update-one-exact-draft.md",
+    + "FEATURE_TOOLS_C16/01_draft/AN-S-5042@1-draft-DES-SOLUTION--update-one-"
+    "exact-draft.md",
     "atom_id": "AN-S-5042",
     "version": 1,
     "status": "draft",
@@ -43,7 +45,12 @@ def invoke(request, fault=None, target=None):
         "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli",
     ]
     if fault:
-        command = [sys.executable, '-B', '-P', '-c', """
+        command = [
+            sys.executable,
+            "-B",
+            "-P",
+            "-c",
+            """
 import os
 from pathlib import Path
 import runpy
@@ -71,21 +78,29 @@ def open_file(name, flags, mode=0o777, *, dir_fd=None):
     return original_open(name, flags, mode, dir_fd=dir_fd)
 os.replace, os.open = replace, open_file
 runpy.run_module('FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli', run_name='__main__')
-""", fault, str(target)]
+""",
+            fault,
+            str(target),
+        ]
     process = subprocess.run(
         command,
-        cwd=ENGINE, env={**os.environ, 'PYTHONPATH': str(ENGINE)}, input=json.dumps(request),
-        text=True, capture_output=True, timeout=30, check=True,
+        cwd=ENGINE,
+        env={**os.environ, "PYTHONPATH": str(ENGINE)},
+        input=json.dumps(request),
+        text=True,
+        capture_output=True,
+        timeout=30,
+        check=True,
     )
     return json.loads(process.stdout)
 
 
 def project(root):
-    (root / '.git').mkdir()
-    control = root / '.anechoic_test'
+    (root / ".git").mkdir()
+    control = root / ".anechoic_test"
     control.mkdir()
-    manifest = control / 'AN-S-1-PROJECT_MANIFEST--manifest.md'
-    manifest.write_text('project fixture')
+    manifest = control / "AN-S-1-PROJECT_MANIFEST--manifest.md"
+    manifest.write_text("project fixture")
     digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
     binding = {
         "root": str(root),
@@ -156,25 +171,56 @@ def update_request(binding, draft, changes, expected):
 
 class GeneratedExactDraftTests(unittest.TestCase):
     def test_generated_outcomes(self):
-        lean = os.environ.get('LEAN_BIN') or shutil.which('lean')
+        lean = os.environ.get("LEAN_BIN") or shutil.which("lean")
         if not lean:
-            self.skipTest('Lean unavailable')
-        report = verify_formal_chain(ROOT, 'C16', MANIFEST, solution=SOLUTION,
-                                     action='update_exact_draft', lean=lean)
-        self.assertEqual('compared', report['outcome'], report)
-        facts = report['evidence']['coverage']
-        self.assertTrue(all(fact['status'] == 'matched' for fact in facts), facts)
-        cases = {fact['output'] for fact in facts if fact.get('direction') == 'manifest_solution'}
-        self.assertEqual({'completed', 'preflight_rejected', 'write_rejected', 'effect_uncertain'}, cases)
-        variants = {'completed': ('body',), 'preflight_rejected': ('stale', 'unowned_relation', 'summary'),
-                    'write_rejected': ('write_rejected',), 'effect_uncertain': ('effect_uncertain',)}
-        for case, variant in ((case, variant) for case in sorted(cases) for variant in variants[case]):
-            with self.subTest(case=case, variant=variant), tempfile.TemporaryDirectory() as directory:
+            self.skipTest("Lean unavailable")
+        report = verify_formal_chain(
+            ROOT,
+            "C16",
+            MANIFEST,
+            solution=SOLUTION,
+            action="update_exact_draft",
+            lean=lean,
+        )
+        self.assertEqual("compared", report["outcome"], report)
+        facts = report["evidence"]["coverage"]
+        self.assertTrue(
+            all(fact["status"] == "matched" for fact in facts), facts
+        )
+        cases = {
+            fact["output"]
+            for fact in facts
+            if fact.get("direction") == "manifest_solution"
+        }
+        self.assertEqual(
+            {
+                "completed",
+                "preflight_rejected",
+                "write_rejected",
+                "effect_uncertain",
+            },
+            cases,
+        )
+        variants = {
+            "completed": ("body",),
+            "preflight_rejected": ("stale", "unowned_relation", "summary"),
+            "write_rejected": ("write_rejected",),
+            "effect_uncertain": ("effect_uncertain",),
+        }
+        for case, variant in (
+            (case, variant)
+            for case in sorted(cases)
+            for variant in variants[case]
+        ):
+            with (
+                self.subTest(case=case, variant=variant),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 self.check_variant(case, variant, Path(directory).resolve())
 
     def check_variant(self, case, variant, root):
         binding, draft = project(root)
-        path = root / draft['path']
+        path = root / draft["path"]
         before = path.read_bytes()
         before_files = {
             p.relative_to(root) for p in root.rglob("*") if p.is_file()
@@ -195,30 +241,37 @@ class GeneratedExactDraftTests(unittest.TestCase):
             update_request(binding, draft, changes, expected), fault, path
         )
         if fault:
-            self.assert_write_failure(case, draft, result, before, path.read_bytes())
-            self.assertEqual(before_files, {p.relative_to(root) for p in root.rglob('*') if p.is_file()})
-        elif case == 'completed':
-            self.assertEqual('completed', result['outcome'], result)
-            self.assertEqual(draft['ref_id'], result['artifact']['ref_id'])
-            self.assertEqual(draft['version'], result['artifact']['version'])
-            self.assertNotEqual(draft['updated_at'], result['artifact']['updated_at'])
-            self.assertIn(b'Saved', path.read_bytes())
+            self.assert_write_failure(
+                case, draft, result, before, path.read_bytes()
+            )
+            self.assertEqual(
+                before_files,
+                {p.relative_to(root) for p in root.rglob("*") if p.is_file()},
+            )
+        elif case == "completed":
+            self.assertEqual("completed", result["outcome"], result)
+            self.assertEqual(draft["ref_id"], result["artifact"]["ref_id"])
+            self.assertEqual(draft["version"], result["artifact"]["version"])
+            self.assertNotEqual(
+                draft["updated_at"], result["artifact"]["updated_at"]
+            )
+            self.assertIn(b"Saved", path.read_bytes())
         else:
-            if variant == 'stale':
-                self.assertEqual('source_changed', result['errors'][0]['code'])
+            if variant == "stale":
+                self.assertEqual("source_changed", result["errors"][0]["code"])
             else:
-                self.assertEqual('needs_input', result['outcome'])
-            if variant == 'summary':
-                self.assertIn('summary', result['requested_input'])
-            self.assertEqual([], result['effects'])
+                self.assertEqual("needs_input", result["outcome"])
+            if variant == "summary":
+                self.assertIn("summary", result["requested_input"])
+            self.assertEqual([], result["effects"])
             self.assertEqual(before, path.read_bytes())
 
     def assert_write_failure(self, case, draft, result, before, after):
-        self.assertEqual('failed', result['outcome'])
-        self.assertNotIn('artifact', result)
-        if case == 'write_rejected':
-            self.assertEqual('backend_failure', result['errors'][0]['code'])
-            self.assertEqual([], result['effects'])
+        self.assertEqual("failed", result["outcome"])
+        self.assertNotIn("artifact", result)
+        if case == "write_rejected":
+            self.assertEqual("backend_failure", result["errors"][0]["code"])
+            self.assertEqual([], result["effects"])
             self.assertEqual(before, after)
         else:
             self.assertEqual("effect_uncertain", result["errors"][0]["code"])
@@ -228,4 +281,4 @@ class GeneratedExactDraftTests(unittest.TestCase):
                 (receipt["operation"], receipt["target"], receipt["state"]),
             )
             self.assertNotEqual(before, after)
-            self.assertIn(b'Saved', after)
+            self.assertIn(b"Saved", after)

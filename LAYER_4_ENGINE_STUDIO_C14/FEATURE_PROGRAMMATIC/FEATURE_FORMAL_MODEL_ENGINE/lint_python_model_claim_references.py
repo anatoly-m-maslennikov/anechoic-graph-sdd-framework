@@ -1,30 +1,31 @@
 """Resolve declared Model addresses and qualifier references."""
+
 from __future__ import annotations
 from collections.abc import Collection, Mapping
 from dataclasses import replace
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    canonical_model_address,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    Name,
-    Path as SubjectPath,
-    Qualification,
-    RelationChain,
-    SelectionGroup,
-    SelectionSuffix,
-    namespace_local_expression,
-    parse_subject_expression,
-    render_subject,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import canonical_model_address  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        Name,
+        Path as SubjectPath,
+        Qualification,
+        RelationChain,
+        SelectionGroup,
+        SelectionSuffix,
+        namespace_local_expression,
+        parse_subject_expression,
+        render_subject,
+    )  # fmt: skip
 
 _MEMBERSHIP = re.compile(
-    r'/\(\.([A-Za-z_][A-Za-z_0-9. ]*)\s+in\s+'
+    r"/\(\.([A-Za-z_][A-Za-z_0-9. ]*)\s+in\s+"
     r'(?:\((?:[A-Za-z_][A-Za-z_0-9 ,\-]*|"[^"\n]+")\)|RMED)\)'
 )
 _SINGLETON_MEMBERSHIP = re.compile(
-    r'/\(\.([A-Za-z_][A-Za-z_0-9. ]*)\s+in\s+\(([A-Za-z_][A-Za-z_0-9 -]*)\)\)'
+    r"/\(\.([A-Za-z_][A-Za-z_0-9. ]*)\s+in\s+\(([A-Za-z_][A-Za-z_0-9 -]*)\)\)"
 )
 _PARTICIPANT = re.compile(
     r"^\$([A-Za-z_]\w*)\[<([A-Za-z_][A-Za-z_0-9 /]*)>(?:,\s*(.+))?\]$"
@@ -45,10 +46,7 @@ _QUALIFIED_REQUIREMENT_FORMS = re.compile(
 def _requirement_form_selection(
     address: str, exact_addresses: set[str]
 ) -> tuple[str, str] | None:
-    (
-        'Resolve a finite Requirement Form union only through exact '
-        'declarations.'
-    )
+    "Resolve a finite Requirement Form union only through exact declarations."
     match = _QUALIFIED_REQUIREMENT_FORMS.fullmatch(address)
     if match is None:
         return None
@@ -231,7 +229,11 @@ def _resolved_address(
     address = _initial_address(
         expression, declared, relations, aliases, address_bindings
     )
-    if address is None or isinstance(expression.head, SelectionGroup) and not expression.steps:
+    if (
+        address is None
+        or isinstance(expression.head, SelectionGroup)
+        and not expression.steps
+    ):
         return address
     qualifiers = []
     named_instance = False
@@ -297,5 +299,3 @@ def _validate_exact_qualifiers(text: str, declared: set[str]) -> None:
         qualifier = parent + "." + name
         if qualifier not in declared:
             raise ValueError(f"unknown qualifier Property: {qualifier}")
-
-

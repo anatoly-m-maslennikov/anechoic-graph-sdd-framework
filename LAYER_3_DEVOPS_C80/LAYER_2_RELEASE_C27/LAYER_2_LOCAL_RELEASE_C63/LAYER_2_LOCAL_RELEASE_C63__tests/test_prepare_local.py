@@ -1,7 +1,4 @@
-(
-    'Prepare a real temporary Git checkout without touching the source '
-    'repository.'
-)
+"Prepare a real temporary Git checkout without touching the source repository."
 
 from hashlib import sha256
 import json
@@ -132,51 +129,81 @@ class PrepareLocalTests(unittest.TestCase):
         )
         return reply
 
-    def test_release_port_prefers_mounted_settings_and_refuses_invalid_config(self):
-        from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import LocalReleaseError
-        from LAYER_2_LOCAL_RELEASE_C63.local_release_package_phases import project_port
+    def test_release_port_prefers_mounted_settings_and_refuses_invalid_config(
+        self,
+    ):
+        from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
+            LocalReleaseError,
+        )
+        from LAYER_2_LOCAL_RELEASE_C63.local_release_package_phases import (
+            project_port,
+        )
 
         selection = read_release_selection(self.root)
         self.assertEqual(35001, project_port(self.root, selection))
         config = self.root / ".anechoic_runtime_config.toml"
-        config.write_text('schema_version = 1\n[container]\nhttp_port = 7777\n')
+        config.write_text(
+            "schema_version = 1\n[container]\nhttp_port = 7777\n"
+        )
         self.assertEqual(7777, project_port(self.root, selection))
-        config.write_text('schema_version = 1\n[container]\nhttp_port = 0\n')
+        config.write_text("schema_version = 1\n[container]\nhttp_port = 0\n")
         with self.assertRaises(LocalReleaseError):
             project_port(self.root, selection)
 
-    def test_mounted_settings_control_isolated_port_without_manifest_rewrite(self):
+    def test_mounted_settings_control_isolated_port_without_manifest_rewrite(
+        self,
+    ):
         manifest = self.root / _MANIFEST
-        manifest.write_text(_CLAIM.replace("'project_mcp': {'http_port': 35001}, ", ""))
+        manifest.write_text(
+            _CLAIM.replace("'project_mcp': {'http_port': 35001}, ", "")
+        )
         _git(self.root, "add", _MANIFEST)
         _git(self.root, "commit", "--quiet", "-m", "manifest without port")
         self.base = _git(self.root, "rev-parse", "HEAD").decode().strip()
         config = self.root / ".anechoic_runtime_config.toml"
-        config.write_text('schema_version = 1\n[container]\nhttp_port = 7777\n')
+        config.write_text(
+            "schema_version = 1\n[container]\nhttp_port = 7777\n"
+        )
         (self.root / "edit.txt").write_text("requested")
         result = self.prepare("mounted", ("edit.txt",))
         self.assertEqual("completed", result["outcome"], result)
         checkout = Path(result["project_root"])
         self.assertEqual(39002, result["port"])
-        self.assertEqual(manifest.read_text(), (checkout / _MANIFEST).read_text())
-        self.assertIn("http_port = 39002", (checkout / config.name).read_text())
+        self.assertEqual(
+            manifest.read_text(), (checkout / _MANIFEST).read_text()
+        )
+        self.assertIn(
+            "http_port = 39002", (checkout / config.name).read_text()
+        )
         self.assertIn("http_port = 7777", config.read_text())
 
     def test_scoped_source_carries_ignored_mounted_settings(self):
         from unittest.mock import patch
-        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import prepare_local
-        from LAYER_2_LOCAL_RELEASE_C63.snapshot_inputs import _assert_source_clean
+        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
+            prepare_local,
+        )
+        from LAYER_2_LOCAL_RELEASE_C63.snapshot_inputs import (
+            _assert_source_clean,
+        )
 
-        (self.root / ".gitignore").write_text("/.anechoic_runtime_config.toml\n")
+        (self.root / ".gitignore").write_text(
+            "/.anechoic_runtime_config.toml\n"
+        )
         _git(self.root, "add", ".gitignore")
         _git(self.root, "commit", "--quiet", "-m", "ignore runtime settings")
         self.base = _git(self.root, "rev-parse", "HEAD").decode().strip()
         config = self.root / ".anechoic_runtime_config.toml"
-        config.write_text('schema_version = 1\n[container]\nhttp_port = 7777\n')
+        config.write_text(
+            "schema_version = 1\n[container]\nhttp_port = 7777\n"
+        )
         (self.root / "edit.txt").write_text("requested")
         with patch.object(Path, "home", return_value=self.scratch):
-            result = prepare_local(self.root, run_id="scoped", base=self.base,
-                                   changed_paths=["edit.txt"])
+            result = prepare_local(
+                self.root,
+                run_id="scoped",
+                base=self.base,
+                changed_paths=["edit.txt"],
+            )
         checkout = Path(result["project_root"])
         self.assertEqual(7777, result["port"])
         self.assertIn("http_port = 7777", (checkout / config.name).read_text())
@@ -203,8 +230,11 @@ class PrepareLocalTests(unittest.TestCase):
                 manifest.write_text(text, encoding="utf-8")
                 _rewrite_port(manifest, 35001, 39002)
                 self.assertEqual(
-                    text.replace("'project_mcp': {'http_port': 35001}",
-                                 "'project_mcp': {'http_port': 39002}", 1),
+                    text.replace(
+                        "'project_mcp': {'http_port': 35001}",
+                        "'project_mcp': {'http_port': 39002}",
+                        1,
+                    ),
                     manifest.read_text(encoding="utf-8"),
                 )
 
@@ -224,7 +254,10 @@ class PrepareLocalTests(unittest.TestCase):
         (self.root / ".env.local").write_text(
             "ignored fixture value", encoding="utf-8"
         )
-        source_head, source_index = _git(self.root, "rev-parse", "HEAD"), (self.root / ".git/index").read_bytes()
+        source_head, source_index = (
+            _git(self.root, "rev-parse", "HEAD"),
+            (self.root / ".git/index").read_bytes(),
+        )
         prepared = self.prepare(
             "prepare-1", ("edit.txt", "delete.txt", addition.name)
         )
@@ -232,25 +265,60 @@ class PrepareLocalTests(unittest.TestCase):
         checkout = Path(prepared["project_root"])
         self.assertFalse(checkout.is_relative_to(self.root))
         self.assertEqual(0o700, checkout.parent.stat().st_mode & 0o777)
-        self.assertEqual(prepared["revision"], _git(checkout, "rev-parse", "HEAD").decode().strip())
-        self.assertEqual(self.base, _git(checkout, "rev-parse", "HEAD^").decode().strip())
+        self.assertEqual(
+            prepared["revision"],
+            _git(checkout, "rev-parse", "HEAD").decode().strip(),
+        )
+        self.assertEqual(
+            self.base, _git(checkout, "rev-parse", "HEAD^").decode().strip()
+        )
         self.assertEqual(b"", _git(checkout, "status", "--porcelain"))
         self.assertEqual(b"", _git(checkout, "remote"))
-        self.assertEqual({"edit.txt", "delete.txt", addition.name, _MANIFEST},
-                         set(_git(checkout, "diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").decode().splitlines()))
-        self.assertEqual(b"requested edit", (checkout / "edit.txt").read_bytes())
-        self.assertEqual(b"explicit addition", (checkout / addition.name).read_bytes())
-        self.assertEqual(0o755, (checkout / addition.name).stat().st_mode & 0o777)
+        self.assertEqual(
+            {"edit.txt", "delete.txt", addition.name, _MANIFEST},
+            set(
+                _git(
+                    checkout,
+                    "diff-tree",
+                    "--no-commit-id",
+                    "--name-only",
+                    "-r",
+                    "HEAD",
+                )
+                .decode()
+                .splitlines()
+            ),
+        )
+        self.assertEqual(
+            b"requested edit", (checkout / "edit.txt").read_bytes()
+        )
+        self.assertEqual(
+            b"explicit addition", (checkout / addition.name).read_bytes()
+        )
+        self.assertEqual(
+            0o755, (checkout / addition.name).stat().st_mode & 0o777
+        )
         self.assertEqual(b"base", (checkout / "unrelated.txt").read_bytes())
         for name in ("delete.txt", "later.txt", ".env.local"):
             self.assertFalse((checkout / name).exists())
         selection = read_release_selection(checkout)
-        self.assertEqual(39002, selection.parameters["project_mcp"]["http_port"])
-        self.assertEqual(35001, selection.parameters["shared_mcp"]["http_port"])
-        self.assertIn("ProjectManifest(parameters={'project_mcp': {'http_port': 35001}})",
-                      (checkout / _MANIFEST).read_text(encoding="utf-8"))
-        self.assertEqual(prepared["manifest_sha256"], sha256((checkout / _MANIFEST).read_bytes()).hexdigest())
-        self.assertEqual(_CLAIM, (self.root / _MANIFEST).read_text(encoding="utf-8"))
+        self.assertEqual(
+            39002, selection.parameters["project_mcp"]["http_port"]
+        )
+        self.assertEqual(
+            35001, selection.parameters["shared_mcp"]["http_port"]
+        )
+        self.assertIn(
+            "ProjectManifest(parameters={'project_mcp': {'http_port': 35001}})",
+            (checkout / _MANIFEST).read_text(encoding="utf-8"),
+        )
+        self.assertEqual(
+            prepared["manifest_sha256"],
+            sha256((checkout / _MANIFEST).read_bytes()).hexdigest(),
+        )
+        self.assertEqual(
+            _CLAIM, (self.root / _MANIFEST).read_text(encoding="utf-8")
+        )
         self.assertEqual(source_head, _git(self.root, "rev-parse", "HEAD"))
         self.assertEqual(source_index, (self.root / ".git/index").read_bytes())
 

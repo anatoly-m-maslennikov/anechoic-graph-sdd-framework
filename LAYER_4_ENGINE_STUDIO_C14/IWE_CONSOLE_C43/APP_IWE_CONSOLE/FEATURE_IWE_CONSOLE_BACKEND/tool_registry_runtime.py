@@ -1,4 +1,3 @@
-
 """Load only the generated MCP Tool registry and dispatch registered Providers."""
 
 from __future__ import annotations
@@ -31,7 +30,13 @@ from .tool_registry_imports import provider_symbol
 
 
 _REGISTRY_KEYS = frozenset(
-    {"schema_version", "inventory_sha256", "mcp_blacklist", "providers", "public_tools"}
+    {
+        "schema_version",
+        "inventory_sha256",
+        "mcp_blacklist",
+        "providers",
+        "public_tools",
+    }
 )
 _GENERATED_PROVIDER_KEYS = frozenset(
     {"provider_id", "module", "factory", "descriptor_factory", "tools"}
@@ -301,7 +306,9 @@ def _public_names(
     return expected
 
 
-def load_active_registry(asset_root: Path, root: Path, gateway: Any) -> ActiveToolRegistry:
+def load_active_registry(
+    asset_root: Path, root: Path, gateway: Any
+) -> ActiveToolRegistry:
     try:
         registry_revision = inventory_digest(asset_root / REGISTRY_NAME)
         inventory = read_inventory(asset_root)
@@ -312,26 +319,54 @@ def load_active_registry(asset_root: Path, root: Path, gateway: Any) -> ActiveTo
             for entry, row in zip(inventory.providers, rows, strict=True)
         ]
         tools_by_provider = [tools for tools, _ in tool_results]
-        names = [name for _, provider_names in tool_results for name in provider_names]
+        names = [
+            name
+            for _, provider_names in tool_results
+            for name in provider_names
+        ]
         if len(names) != len(set(names)):
-            raise ToolRegistryAssetError("generated-tool-registry-tool-duplicates")
+            raise ToolRegistryAssetError(
+                "generated-tool-registry-tool-duplicates"
+            )
         blacklist = frozenset(inventory.blacklist)
-        valid_names = [tool.name for tools in tools_by_provider for tool in tools]
+        valid_names = [
+            tool.name for tools in tools_by_provider for tool in tools
+        ]
         if not valid_names:
-            raise ToolRegistryAssetError("generated-tool-registry-frontier-empty")
+            raise ToolRegistryAssetError(
+                "generated-tool-registry-frontier-empty"
+            )
         public = _public_names(value, valid_names, blacklist)
         bindings = tuple(
-            ProviderBinding(provider_symbol(asset_root, entry, "factory"), root, gateway)
+            ProviderBinding(
+                provider_symbol(asset_root, entry, "factory"), root, gateway
+            )
             for entry in inventory.providers
         )
         routes = {
-            tool.name: RegisteredTool(binding, _validator(tool.input_schema, "input"), _validator(tool.output_schema, "output"))
+            tool.name: RegisteredTool(
+                binding,
+                _validator(tool.input_schema, "input"),
+                _validator(tool.output_schema, "output"),
+            )
             for binding, tools in zip(bindings, tools_by_provider, strict=True)
-            for tool in tools if tool.name in public
+            for tool in tools
+            if tool.name in public
         }
-        tools = tuple(tool for tools in tools_by_provider for tool in tools if tool.name in public)
+        tools = tuple(
+            tool
+            for tools in tools_by_provider
+            for tool in tools
+            if tool.name in public
+        )
         active = ActiveToolRegistry(
-            tools, routes, bindings, blacklist, asset_root, registry_revision, inventory.digest
+            tools,
+            routes,
+            bindings,
+            blacklist,
+            asset_root,
+            registry_revision,
+            inventory.digest,
         )
         active.ensure_current()
         return active

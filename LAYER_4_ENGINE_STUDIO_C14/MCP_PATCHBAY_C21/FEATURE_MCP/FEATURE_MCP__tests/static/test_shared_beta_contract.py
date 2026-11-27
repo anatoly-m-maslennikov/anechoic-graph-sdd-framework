@@ -8,13 +8,13 @@ from mcp import types
 
 from API_MIXER_beta_C91.api import descriptors
 from API_MIXER_beta_C91.openapi import export_openapi
-from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
+from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+    SharedGatewayRefusal,
+    ToolProtocolError,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import take_caller_context
 from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import TOOL_REST_PATH
-from MCP_PATCHBAY_C21.FEATURE_MCP.shared_backend import (
-    SharedGatewayRefusal,
-    _raise_fault,
-)
+from MCP_PATCHBAY_C21.FEATURE_MCP.shared_backend import _raise_fault
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
     valid_tool_response,
 )

@@ -9,12 +9,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.dataclass_field_contract__pub import (
-    has_dataclass_field_contracts,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.legacy_relation__pub import (
-    emits_instance_inverse,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+    .dataclass_field_contract__pub \
+    import has_dataclass_field_contracts  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.legacy_relation__pub \
+    import emits_instance_inverse  # fmt: skip
 
 
 from .compiler_claim_support import (
@@ -25,16 +24,17 @@ from .compiler_claim_support import (
 )
 from .compiler_claim_property import compile_property
 
+
 def _aspect_statements(args: Mapping[str, Any]) -> tuple[str, str]:
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-        validate_aspect_instance,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+        import validate_aspect_instance  # fmt: skip
 
     try:
         address = validate_aspect_instance(dict(args))
     except ValueError:
         raise ValueError("invalid Aspect instance address") from None
     return address, f"({address}) ((INSTANCE_OF)) Aspect"
+
 
 def _compile_dataclass_fields(declaration, args):
     if set(args) - {
@@ -77,11 +77,17 @@ def _compile_dataclass_fields(declaration, args):
     if not isinstance(incoming, tuple):
         raise ValueError("incoming model relations must be a tuple")
     for relation in incoming:
-        if not isinstance(relation, dict) or set(relation) != {"source", "relation", "source_cardinality", "target_cardinality"}:
+        if not isinstance(relation, dict) or set(relation) != {
+            "source",
+            "relation",
+            "source_cardinality",
+            "target_cardinality",
+        }:
             raise ValueError("invalid incoming model relation")
-        result.append(f"{_name(relation['source'])} {{::{_count(relation['source_cardinality'])}}}(({_name(relation['relation'], relation=True)})){{::{_count(relation['target_cardinality'])}}} {_name(args['entity_name'])}")
+        result.append(
+            f"{_name(relation['source'])} {{::{_count(relation['source_cardinality'])}}}(({_name(relation['relation'], relation=True)})){{::{_count(relation['target_cardinality'])}}} {_name(args['entity_name'])}"
+        )
     return tuple(result)
-
 
 
 def _compile_axes(args):
@@ -105,7 +111,6 @@ def _compile_axes(args):
     return tuple(statements)
 
 
-
 def _compile_relation(args):
     name = _name(args["relation_name"], relation=True)
     statements = [f"Relation//{name}"]
@@ -117,7 +122,8 @@ def _compile_relation(args):
             )
         else:
             statements.append(
-                f"Relation//{inverse} ((IS_INVERSE_ALIAS_FOR)) Relation//{name}"
+                f"Relation//{inverse} ((IS_INVERSE_ALIAS_FOR)) Relation//"
+                f"{name}"
             )
     for key, relation in (
         ("axes", name),
@@ -133,7 +139,6 @@ def _compile_relation(args):
     return tuple(statements)
 
 
-
 def _compile_role_qualification(args, name):
     statements = [f"Atom.Header.Context.Role :: {name}"]
     axes = args.get("axes", {})
@@ -142,7 +147,8 @@ def _compile_role_qualification(args, name):
         if type(order) is not int or order < 1:
             raise ValueError("Role Order Number must be a positive integer")
         statements.append(
-            f"Atom/(.Header.Context.Role := {name}) >| (Role Order Number == {order})"
+            f"Atom/(.Header.Context.Role := {name}) >| (Role Order Number == "
+            f"{order})"
         )
     return tuple(statements)
 
@@ -166,9 +172,15 @@ def _compile_qualified(declaration, args, name):
     if qualifier == "Atom.Header.Context.Role":
         return _compile_role_qualification(args, name)
     if qualifier == "Atom.Header.Context.Form":
-        classes = [item for item in declaration["classes"] if item["name"] == args.get("entity_class")]
+        classes = [
+            item
+            for item in declaration["classes"]
+            if item["name"] == args.get("entity_class")
+        ]
         if len(classes) != 1 or len(classes[0]["bases"]) != 1:
-            raise ValueError("a Role-qualified Form requires exactly one base class")
+            raise ValueError(
+                "a Role-qualified Form requires exactly one base class"
+            )
         role = _name(classes[0]["bases"][0])
         if "form_roles" in args:
             statements = [
@@ -176,7 +188,10 @@ def _compile_qualified(declaration, args, name):
                 _form_role_statement(name, args["form_roles"]),
             ]
         else:
-            statements = [f"Atom/(.Header.Context.Role in ({role})).Header.Context.Form :: {name}"]
+            statements = [
+                f"Atom/(.Header.Context.Role in ({role})).Header.Context.Form "
+                f":: {name}"
+            ]
         if args.get("project_form_content"):
             statements.extend(
                 (
@@ -185,14 +200,20 @@ def _compile_qualified(declaration, args, name):
                 )
             )
         if content := args.get("form_content"):
-            prefix = f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form in ({name})).Content"
+            prefix = (
+                f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context."
+                f"Form in ({name})).Content"
+            )
             required = _name(content["required_value"])
-            statements.extend((f"{prefix}.{required}:: {{::1}}",
-                               f"{prefix}.{_name(content['no_children'])}.*[]{{::0}}",
-                               f"{prefix}.{_name(content['after'])} ;> {prefix}.{required}"))
+            statements.extend(
+                (
+                    f"{prefix}.{required}:: {{::1}}",
+                    f"{prefix}.{_name(content['no_children'])}.*[]{{::0}}",
+                    f"{prefix}.{_name(content['after'])} ;> {prefix}.{required}",
+                )
+            )
         return tuple(statements)
     return ()
-
 
 
 def compiler_model_statements(
@@ -209,9 +230,8 @@ def compiler_model_statements(
     if declaration["kind"] == "entity" and (
         "structure_paths" in args or "aspect_memberships" in args
     ):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-            validate_aspect_hierarchy,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+            .ADAPTERS_C30__shared import validate_aspect_hierarchy  # fmt: skip
 
         paths, memberships = validate_aspect_hierarchy(dict(args))
         return paths + tuple(
@@ -277,9 +297,9 @@ def compile_atom_dependencies_with_check(
     The consumer must bind the callback through its reviewed-claim boundary.
     """
     from copy import deepcopy
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.topic_dependencies__pub import (
-        validate_dependencies_claim,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+        .topic_dependencies__pub \
+        import validate_dependencies_claim  # fmt: skip
 
     check = validate_dependencies_claim(declaration)
     static = deepcopy(declaration)

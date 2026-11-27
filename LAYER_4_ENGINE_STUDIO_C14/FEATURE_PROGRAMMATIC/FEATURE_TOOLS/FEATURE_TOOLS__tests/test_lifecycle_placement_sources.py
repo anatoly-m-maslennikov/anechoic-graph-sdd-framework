@@ -40,7 +40,9 @@ class PlacementSourcesTests(unittest.TestCase):
                 "Active",
                 "## Claim\n### Formal Claim\n```python\n"
                 "from anechoic.formal_claims import declare_entity\n"
-                "declare_entity(entity_name='Form', relation_name='IS_PROPERTY_OF', base_path='Atom.Header.Context', allowed_values=('Plan',))\n```\n",
+                "declare_entity(entity_name='Form', relation_name='IS_"
+                "PROPERTY_OF', base_path='Atom.Header.Context', allowed_"
+                "values=('Plan',))\n```\n",
                 "ANECHOIC_MODEL <+ Atom.Header.Context.Form",
             )
         )

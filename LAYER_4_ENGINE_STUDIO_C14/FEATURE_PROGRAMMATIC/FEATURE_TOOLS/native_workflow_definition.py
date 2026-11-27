@@ -1,4 +1,5 @@
 """Check workflow and status specification pins in the selected native Project."""
+
 from __future__ import annotations
 
 import ast
@@ -9,29 +10,25 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    formal_claim,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    native_header_view,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    PROJECT_CONFIG_DIRECTORY,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model_ontology_path__pub import (
-    component_path,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import formal_claim  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import native_header_view  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import PROJECT_CONFIG_DIRECTORY  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model_ontology_path__pub \
+    import component_path  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_project_selection import (
     NativeProjectSelection,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_carrier,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS,
-    ReadContext,
-    protected,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_carrier  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        CEILINGS,
+        ReadContext,
+        protected,
+    )  # fmt: skip
 
 
 @dataclass(
@@ -165,48 +162,85 @@ def bind_native_workflow(
 
 
 STATUS_SPECIFICATIONS = {
-    'workflow': ('AN-S-1928@5',
-        '5baee5afaf1cc2577bb7e85fce2b2d78db4229d97033d40a4ef36674426b0fcb'),
-    'step': ('AN-S-1834@1',
-        'cf13a7f20adf79c318e0ea52dfb4466ef1bcec6f0eae4246935a31880c7ab9e2'),
-    'action': ('AN-S-1831@2',
-        'f2d16c77d8b2d9062c7c8221adbbb6eeb011dc5c2d6ec84da33eb6ae2fd1f81a'),
+    "workflow": (
+        "AN-S-1928@5",
+        "5baee5afaf1cc2577bb7e85fce2b2d78db4229d97033d40a4ef36674426b0fcb",
+    ),
+    "step": (
+        "AN-S-1834@1",
+        "cf13a7f20adf79c318e0ea52dfb4466ef1bcec6f0eae4246935a31880c7ab9e2",
+    ),
+    "action": (
+        "AN-S-1831@2",
+        "f2d16c77d8b2d9062c7c8221adbbb6eeb011dc5c2d6ec84da33eb6ae2fd1f81a",
+    ),
 }
 
 
 def bind_status_specifications(
-    selection: NativeProjectSelection, *, current_rows: Iterable[Mapping[str, object]],
+    selection: NativeProjectSelection,
+    *,
+    current_rows: Iterable[Mapping[str, object]],
 ) -> Callable[[], None]:
     """Bind the installed status operation to its exact native SPEC carriers."""
     rows = tuple(current_rows)
     roots = [str(selection.control_root), str(selection.manifest_path)]
     reader = ReadContext(roots=roots, limits=dict(CEILINGS))
-    _pinned_bytes(reader, selection.manifest_path, selection.manifest_ref, selection.manifest_sha256, metadata_guard=True)
+    _pinned_bytes(
+        reader,
+        selection.manifest_path,
+        selection.manifest_ref,
+        selection.manifest_sha256,
+        metadata_guard=True,
+    )
     refs = {str(selection.manifest_path): selection.manifest_ref}
     for kind, (ref, expected_body) in STATUS_SPECIFICATIONS.items():
         atom_id = ref.partition("@")[0]
-        selected = [row for row in rows if row.get("_exact_ref") == ref and row.get("status_group") == "Current"]
+        selected = [
+            row
+            for row in rows
+            if row.get("_exact_ref") == ref
+            and row.get("status_group") == "Current"
+        ]
         if len(selected) != 1:
-            raise NativeWorkflowDefinitionError(f"Missing or ambiguous native status specification {ref}")
+            raise NativeWorkflowDefinitionError(
+                f"Missing or ambiguous native status specification {ref}"
+            )
         row = selected[0]
         relative, digest = row.get("source_path"), row.get("_source_sha256")
         if not isinstance(relative, str) or not isinstance(digest, str):
-            raise NativeWorkflowDefinitionError(f"Invalid native status specification {ref}")
+            raise NativeWorkflowDefinitionError(
+                f"Invalid native status specification {ref}"
+            )
         path = Path(relative)
-        if (path.is_absolute() or ".." in path.parts or path.as_posix() != relative
-                or not path.is_relative_to(selection.control_relative)
-                or component_path(path.relative_to(selection.control_relative), "C58") is None
-                or path.suffix != ".md" or not path.name.startswith(atom_id + "-")):
-            raise NativeWorkflowDefinitionError(f"Invalid native status specification path {ref}")
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or path.as_posix() != relative
+            or not path.is_relative_to(selection.control_relative)
+            or component_path(
+                path.relative_to(selection.control_relative), "C58"
+            )
+            is None
+            or path.suffix != ".md"
+            or not path.name.startswith(atom_id + "-")
+        ):
+            raise NativeWorkflowDefinitionError(
+                f"Invalid native status specification path {ref}"
+            )
         full_path = selection.root / path
-        raw = _pinned_bytes(reader, full_path, ref, digest, metadata_guard=True)
+        raw = _pinned_bytes(
+            reader, full_path, ref, digest, metadata_guard=True
+        )
         if _check_header(full_path, raw, kind, ref).get("lens") != "DOM/MTD":
             raise NativeWorkflowDefinitionError(
                 f"Expected DOM/MTD Lens for native status specification {ref}"
             )
         _, delimiter, body = raw.partition(b"\n---\n")
         if not delimiter or sha256(body).hexdigest() != expected_body:
-            raise NativeWorkflowDefinitionError(f"Native status specification body differs for {ref}")
+            raise NativeWorkflowDefinitionError(
+                f"Native status specification body differs for {ref}"
+            )
         refs[str(full_path)] = ref
 
     def check() -> None:
@@ -301,4 +335,3 @@ def declared_release_entrypoint(selection, operation):
     if not script.is_file() or script.resolve() != script:
         raise ValueError("Declared release entrypoint is unavailable")
     return entrypoint
-

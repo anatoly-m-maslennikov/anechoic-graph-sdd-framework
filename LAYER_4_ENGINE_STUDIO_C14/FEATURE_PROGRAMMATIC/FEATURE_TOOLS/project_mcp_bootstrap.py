@@ -1,4 +1,3 @@
-
 """Copy the package-owned Project MCP bootstrap without activating it."""
 
 from __future__ import annotations
@@ -6,15 +5,17 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import stat
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import TemporaryBoundaryError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import atomic_tempfile
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import TemporaryBoundaryError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import atomic_tempfile  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_runtime import repository_root
 
 
 BOOTSTRAP_RELATIVE = Path(
     (
-        'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_m'
-        'cp.py'
+        "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_m"
+        "cp.py"
     )
 )
 TARGET_RELATIVE = Path(".anechoic_runtime/start_mcp.py")
@@ -46,7 +47,6 @@ def _regular(path: Path) -> None:
         raise ProjectMcpBootstrapError("project-mcp-bootstrap-source-unsafe")
 
 
-
 def _validate_bootstrap_source(package, source):
     cursor = package
     for component in BOOTSTRAP_RELATIVE.parts[:-1]:
@@ -65,7 +65,10 @@ def _validate_bootstrap_source(package, source):
     if not source.stat().st_mode & 0o111:
         raise ProjectMcpBootstrapError("project-mcp-bootstrap-source-unsafe")
 
-def deploy_project_mcp_bootstrap(project_root: Path | str, package_root: Path | str) -> Path:
+
+def deploy_project_mcp_bootstrap(
+    project_root: Path | str, package_root: Path | str
+) -> Path:
     """Refresh only the target bootstrap from one already-installed package.
 
     This copy deliberately does not import or execute the bootstrap, MCP, or
@@ -78,7 +81,9 @@ def deploy_project_mcp_bootstrap(project_root: Path | str, package_root: Path | 
     try:
         relative_package = package.relative_to(root)
     except ValueError as error:
-        raise ProjectMcpBootstrapError("project-mcp-bootstrap-package-unsafe") from error
+        raise ProjectMcpBootstrapError(
+            "project-mcp-bootstrap-package-unsafe"
+        ) from error
     if ".." in relative_package.parts:
         raise ProjectMcpBootstrapError("project-mcp-bootstrap-package-unsafe")
     cursor = root
@@ -96,7 +101,9 @@ def deploy_project_mcp_bootstrap(project_root: Path | str, package_root: Path | 
     try:
         payload = source.read_bytes()
         source_mode = stat.S_IMODE(source.stat().st_mode)
-        descriptor, temporary_name = atomic_tempfile(repository_root(root), target, "project_mcp_bootstrap")
+        descriptor, temporary_name = atomic_tempfile(
+            repository_root(root), target, "project_mcp_bootstrap"
+        )
         temporary = Path(temporary_name)
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(payload)
@@ -108,9 +115,11 @@ def deploy_project_mcp_bootstrap(project_root: Path | str, package_root: Path | 
     except (OSError, TemporaryBoundaryError) as error:
         try:
             temporary.unlink(missing_ok=True)
-        except (UnboundLocalError, OSError):
+        except UnboundLocalError, OSError:
             pass
-        raise ProjectMcpBootstrapError("project-mcp-bootstrap-copy-failed") from error
+        raise ProjectMcpBootstrapError(
+            "project-mcp-bootstrap-copy-failed"
+        ) from error
 
 
 __all__ = [

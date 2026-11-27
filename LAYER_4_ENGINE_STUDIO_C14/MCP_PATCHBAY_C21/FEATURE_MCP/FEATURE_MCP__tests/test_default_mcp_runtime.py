@@ -1,4 +1,5 @@
 """Check default startup and the injected Workbench fixture path."""
+
 from .native_query_test_support import local_gateway
 
 
@@ -15,6 +16,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 from unittest.mock import NonCallableMock
 from .example_project import project
+
 MCP = Path(__file__).resolve().parents[1]
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     ProjectAdmissionError,
@@ -94,16 +96,29 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 ClientSession(*streams) as client,
             ):
                 await client.initialize()
-                self.assertIn("query_run", {tool.name for tool in (await client.list_tools()).tools})
-                reply = await client.call_tool("query_run", {
-                    "sql": (
-                        'SELECT reference, "content.summary" FROM atoms ORDER '
-                        'BY reference'
-                    ),
-                    "result_delivery": "inline"})
+                self.assertIn(
+                    "query_run",
+                    {tool.name for tool in (await client.list_tools()).tools},
+                )
+                reply = await client.call_tool(
+                    "query_run",
+                    {
+                        "sql": (
+                            'SELECT reference, "content.summary" FROM atoms '
+                            "ORDER "
+                            "BY reference"
+                        ),
+                        "result_delivery": "inline",
+                    },
+                )
                 self.assertFalse(reply.is_error, reply.structured_content)
-                self.assertEqual([["EX-S-1", "Declare Example"], ["EX-T-1", "Example task"]],
-                                 reply.structured_content["rows"])
+                self.assertEqual(
+                    [
+                        ["EX-S-1", "Declare Example"],
+                        ["EX-T-1", "Example task"],
+                    ],
+                    reply.structured_content["rows"],
+                )
 
 
 if __name__ == "__main__":

@@ -4,12 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.DELEGATION_VERIFICATION_C89._package__shared import (
-    check_sibling_binding,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_cli_spec import (
-    _carrier,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_4_SPEC_COMPARISON_C88.DELEGATION_VERIFICATION_C89._package__shared \
+    import check_sibling_binding  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional \
+    .test_cli_spec import _carrier  # fmt: skip
 
 
 MANIFEST = """## Formal Manifest
@@ -45,12 +44,12 @@ component_workflow(component={component!r}, action='run', machine={{
         'done': {{'type': 'final'}}}}}})
 ```
 """
-BINDING = {'transport': 'in_process', 'entry': 'Orchestrator.run_worker'}
-INTERFACE = 'compiler_worker'
+BINDING = {"transport": "in_process", "entry": "Orchestrator.run_worker"}
+INTERFACE = "compiler_worker"
 
 
-def carriers(root, component, offset, io, trigger, effect, binding=''):
-    manifest, contract, solution = (f'AN-S-{offset + n}' for n in range(3))
+def carriers(root, component, offset, io, trigger, effect, binding=""):
+    manifest, contract, solution = (f"AN-S-{offset + n}" for n in range(3))
     return (
         _carrier(
             root,
@@ -87,7 +86,7 @@ class InProcessDelegationTests(unittest.TestCase):
             "lean"
         )
         if not self.lean:
-            self.skipTest('Lean executable unavailable')
+            self.skipTest("Lean executable unavailable")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -160,7 +159,7 @@ class InProcessDelegationTests(unittest.TestCase):
         )
 
     def test_rejects_non_sibling_and_undeclared_dependency(self):
-        path = self.root / self.provider[0]['path']
+        path = self.root / self.provider[0]["path"]
         original = path.read_text()
         path.write_text(
             original.replace(
@@ -182,11 +181,11 @@ class InProcessDelegationTests(unittest.TestCase):
 
 class HttpSiblingBindingTests(unittest.TestCase):
     def test_provider_route_map_and_list_require_requested_route(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if not lean:
-            self.skipTest('Lean executable unavailable')
-        route = 'query'
-        detail = {'interface': 'database', 'transport': 'http', 'route': route}
+            self.skipTest("Lean executable unavailable")
+        route = "query"
+        detail = {"interface": "database", "transport": "http", "route": route}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             caller = carriers(
@@ -216,39 +215,110 @@ class HttpSiblingBindingTests(unittest.TestCase):
                 (["archive"], "conflicting"),
             ):
                 with self.subTest(routes=routes):
-                    provider = carriers(root, 'C3', 4, {'server': {'database': {
-                        'transport': 'http', 'routes': routes}}},
-                        {'kind': 'trigger', 'target': 'database', 'detail': {
-                            'transport': 'http', 'route': route, 'operation': 'POST /database'}},
-                        {'kind': 'effect', 'target': 'C3', 'outcome': 'called'},
-                        ", interface='database', transport='http', route='query', operation='POST /database'")
-                    result = check_sibling_binding(root, caller, 'C3', provider, event='invoke',
-                                                   interface='database', route=route, lean=lean)
-                    self.assertEqual(expected, result['directions']['caller_manifest']['status'])
+                    provider = carriers(
+                        root,
+                        "C3",
+                        4,
+                        {
+                            "server": {
+                                "database": {
+                                    "transport": "http",
+                                    "routes": routes,
+                                }
+                            }
+                        },
+                        {
+                            "kind": "trigger",
+                            "target": "database",
+                            "detail": {
+                                "transport": "http",
+                                "route": route,
+                                "operation": "POST /database",
+                            },
+                        },
+                        {
+                            "kind": "effect",
+                            "target": "C3",
+                            "outcome": "called",
+                        },
+                        ", interface='database', transport='http', "
+                        "route='query', operation='POST /database'",
+                    )
+                    result = check_sibling_binding(
+                        root,
+                        caller,
+                        "C3",
+                        provider,
+                        event="invoke",
+                        interface="database",
+                        route=route,
+                        lean=lean,
+                    )
+                    self.assertEqual(
+                        expected,
+                        result["directions"]["caller_manifest"]["status"],
+                    )
 
     def test_named_call_selects_only_its_provider_operation(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if not lean:
-            self.skipTest('Lean executable unavailable')
-        route = 'POST /tools'
-        binding = {'transport': 'http', 'route': route}
-        effect = {'kind': 'effect', 'target': 'C3', 'outcome': 'called',
-                  'detail': {'interface': 'tools', 'action': 'run', **binding}}
+            self.skipTest("Lean executable unavailable")
+        route = "POST /tools"
+        binding = {"transport": "http", "route": route}
+        effect = {
+            "kind": "effect",
+            "target": "C3",
+            "outcome": "called",
+            "detail": {"interface": "tools", "action": "run", **binding},
+        }
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            caller = carriers(root, 'C2', 1, {'client': {'tools': {
-                'component': 'C3', 'transport': 'http', 'routes': [route]}}},
-                {'kind': 'trigger', 'target': 'caller'}, effect)
-            provider = carriers(root, 'C3', 4, {'server': {'tools': {
-                'transport': 'http', 'routes': [route, 'POST /other']}}},
-                {'kind': 'trigger', 'target': 'tools', 'detail': {'operation': 'run', **binding}},
-                {'kind': 'effect', 'target': 'C3', 'outcome': 'called'},
-                ", interface='tools', transport='http', route='POST /tools', operation='run'")
+            caller = carriers(
+                root,
+                "C2",
+                1,
+                {
+                    "client": {
+                        "tools": {
+                            "component": "C3",
+                            "transport": "http",
+                            "routes": [route],
+                        }
+                    }
+                },
+                {"kind": "trigger", "target": "caller"},
+                effect,
+            )
+            provider = carriers(
+                root,
+                "C3",
+                4,
+                {
+                    "server": {
+                        "tools": {
+                            "transport": "http",
+                            "routes": [route, "POST /other"],
+                        }
+                    }
+                },
+                {
+                    "kind": "trigger",
+                    "target": "tools",
+                    "detail": {"operation": "run", **binding},
+                },
+                {"kind": "effect", "target": "C3", "outcome": "called"},
+                ", interface='tools', transport='http', route='POST /tools', "
+                "operation='run'",
+            )
             for pin in provider[1:]:
-                path = root / pin['path']
+                path = root / pin["path"]
                 original = path.read_text()
-                second = original[original.index('```'):].replace("'run'", "'other'")
-                path.write_text(original + '\n' + second.replace(route, 'POST /other'))
+                second = original[original.index("```") :].replace(
+                    "'run'", "'other'"
+                )
+                path.write_text(
+                    original + "\n" + second.replace(route, "POST /other")
+                )
 
             def check(action):
                 return check_sibling_binding(
@@ -275,23 +345,52 @@ class HttpSiblingBindingTests(unittest.TestCase):
             )
 
     def test_http_route_and_unsupported_caller_route(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if not lean:
-            self.skipTest('Lean executable unavailable')
-        route = 'POST /jobs/build'
-        detail = {'interface': 'jobs', 'transport': 'http', 'route': route}
+            self.skipTest("Lean executable unavailable")
+        route = "POST /jobs/build"
+        detail = {"interface": "jobs", "transport": "http", "route": route}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            caller = carriers(root, 'C2', 1, {'client': {'jobs': {
-                'component': 'C3', 'transport': 'http', 'routes': [route]}}},
-                {'kind': 'trigger', 'target': 'caller'},
-                {'kind': 'effect', 'target': 'C3', 'outcome': 'called', 'detail': detail})
-            provider = carriers(root, 'C3', 4, {'server': {'jobs': {
-                'transport': 'http', 'routes': [route]}}},
-                {'kind': 'trigger', 'target': 'jobs', 'detail': {
-                    'transport': 'http', 'route': route, 'operation': 'run'}},
-                {'kind': 'effect', 'target': 'C3', 'outcome': 'called'},
-                ", interface='jobs', transport='http', route='POST /jobs/build', operation='run'")
+            caller = carriers(
+                root,
+                "C2",
+                1,
+                {
+                    "client": {
+                        "jobs": {
+                            "component": "C3",
+                            "transport": "http",
+                            "routes": [route],
+                        }
+                    }
+                },
+                {"kind": "trigger", "target": "caller"},
+                {
+                    "kind": "effect",
+                    "target": "C3",
+                    "outcome": "called",
+                    "detail": detail,
+                },
+            )
+            provider = carriers(
+                root,
+                "C3",
+                4,
+                {"server": {"jobs": {"transport": "http", "routes": [route]}}},
+                {
+                    "kind": "trigger",
+                    "target": "jobs",
+                    "detail": {
+                        "transport": "http",
+                        "route": route,
+                        "operation": "run",
+                    },
+                },
+                {"kind": "effect", "target": "C3", "outcome": "called"},
+                ", interface='jobs', transport='http', route='POST /jobs/"
+                "build', operation='run'",
+            )
 
             def check():
                 return check_sibling_binding(
@@ -306,18 +405,32 @@ class HttpSiblingBindingTests(unittest.TestCase):
                 )
 
             def statuses():
-                return {name: row['status'] for name, row in check()['directions'].items()}
+                return {
+                    name: row["status"]
+                    for name, row in check()["directions"].items()
+                }
 
-            matched = {'caller_manifest': 'matched', 'caller_contract': 'matched',
-                       'caller_solution': 'matched'}
+            matched = {
+                "caller_manifest": "matched",
+                "caller_contract": "matched",
+                "caller_solution": "matched",
+            }
             self.assertEqual(matched, statuses())
-            self.assertTrue(any('response' in item.lower() for item in check()['unmodeled']))
-            solution = root / provider[2]['path']
+            self.assertTrue(
+                any(
+                    "response" in item.lower() for item in check()["unmodeled"]
+                )
+            )
+            solution = root / provider[2]["path"]
             original = solution.read_text()
-            solution.write_text(original.replace(route, 'POST /jobs/other'))
-            self.assertEqual({**matched, 'caller_solution': 'conflicting'}, statuses())
+            solution.write_text(original.replace(route, "POST /jobs/other"))
+            self.assertEqual(
+                {**matched, "caller_solution": "conflicting"}, statuses()
+            )
             solution.write_text(original)
-            manifest = root / caller[0]['path']
-            manifest.write_text(manifest.read_text().replace(route, 'POST /jobs/other'))
+            manifest = root / caller[0]["path"]
+            manifest.write_text(
+                manifest.read_text().replace(route, "POST /jobs/other")
+            )
             with self.assertRaises(ValueError):
                 check()

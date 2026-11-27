@@ -5,7 +5,9 @@ import Lean
 namespace Before
 def openingLF : List Nat := [45, 45, 45, 10]
 def openingCRLF : List Nat := [45, 45, 45, 13, 10]
-def closingPatterns : List (List Nat) := [13, 10, 45, 45, 45, 13, 10] :: [13, 10, 45, 45, 45, 10] :: [10, 45, 45, 45, 13, 10] :: [10, 45, 45, 45, 10] :: []
+def closingPatterns : List (List Nat) :=
+  [13, 10, 45, 45, 45, 13, 10] :: [13, 10, 45, 45, 45, 10] ::
+  [10, 45, 45, 45, 13, 10] :: [10, 45, 45, 45, 10] :: []
 def closingLength (xs : List Nat) : Option Nat :=
   (closingPatterns.find? (fun p => xs.take p.length == p)).map List.length
 def findClosing : List Nat → Nat → Option (Nat × Nat)
@@ -17,7 +19,8 @@ def findClosing : List Nat → Nat → Option (Nat × Nat)
 def frontmatterBounds (raw : List Nat) : Option (Nat × Nat × Nat) := do
   let openingEnd ←
     if raw.take openingLF.length == openingLF then some openingLF.length
-    else if raw.take openingCRLF.length == openingCRLF then some openingCRLF.length
+    else if raw.take openingCRLF.length == openingCRLF then
+      some openingCRLF.length
     else none
   let (start, stop) ← findClosing raw 0
   return (openingEnd, start, stop)
@@ -31,7 +34,9 @@ end Before
 namespace Fixed
 def openingLF : List Nat := [45, 45, 45, 10]
 def openingCRLF : List Nat := [45, 45, 45, 13, 10]
-def closingPatterns : List (List Nat) := [13, 10, 45, 45, 45, 13, 10] :: [13, 10, 45, 45, 45, 10] :: [10, 45, 45, 45, 13, 10] :: [10, 45, 45, 45, 10] :: []
+def closingPatterns : List (List Nat) :=
+  [13, 10, 45, 45, 45, 13, 10] :: [13, 10, 45, 45, 45, 10] ::
+  [10, 45, 45, 45, 13, 10] :: [10, 45, 45, 45, 10] :: []
 def closingLength (xs : List Nat) : Option Nat :=
   (closingPatterns.find? (fun p => xs.take p.length == p)).map List.length
 def findClosing : List Nat → Nat → Option (Nat × Nat)
@@ -43,7 +48,8 @@ def findClosing : List Nat → Nat → Option (Nat × Nat)
 def frontmatterBounds (raw : List Nat) : Option (Nat × Nat × Nat) := do
   let openingEnd ←
     if raw.take openingLF.length == openingLF then some openingLF.length
-    else if raw.take openingCRLF.length == openingCRLF then some openingCRLF.length
+    else if raw.take openingCRLF.length == openingCRLF then
+      some openingCRLF.length
     else none
   let (start, stop) ← findClosing (raw.drop (openingEnd - 1)) (openingEnd - 1)
   return (openingEnd, start, stop)
@@ -64,7 +70,8 @@ def openingEnd (raw : List Nat) : Option Nat :=
 
 -- A closing line is exactly three hyphens with an LF or CRLF terminator.
 def closingEnd (raw : List Nat) (separator : Nat) : Option Nat := do
-  let afterSep ← if (raw.drop separator).take 2 == [13,10] then some (separator + 2)
+  let afterSep ← if (raw.drop separator).take 2 == [13,10] then
+      some (separator + 2)
     else if (raw.drop separator).take 1 == [10] then some (separator + 1)
     else none
   if (raw.drop afterSep).take 3 != [45,45,45] then none
@@ -74,7 +81,8 @@ def closingEnd (raw : List Nat) (separator : Nat) : Option Nat := do
 
 def bounds (raw : List Nat) : Option (Nat × Nat × Nat) := do
   let opening ← openingEnd raw
-  let start ← ((List.range raw.length).drop (opening - 1)).find? (fun i => (closingEnd raw i).isSome)
+  let start ← ((List.range raw.length).drop (opening - 1)).find?
+    (fun i => (closingEnd raw i).isSome)
   let stop ← closingEnd raw start
   some (opening, start, stop)
 
@@ -88,9 +96,10 @@ def body (raw : List Nat) : Outcome :=
   | none => .missingDelimiter
   | some (_, _, stop) => .body (raw.drop stop)
 
--- Project-level effect guarantee: these operations make no Project state changes,
--- filesystem accesses, or network accesses. This is an implementation obligation;
--- the pure definitions above do not establish it for the Python implementation.
+-- Project-level effect guarantee: these operations make no Project state
+-- changes, filesystem accesses, or network accesses. This is an implementation
+-- obligation; the pure definitions above do not establish it for the Python
+-- implementation.
 end CarrierBodyContract
 
 -- CRLF opening and closing, with an empty frontmatter and one body byte.
@@ -98,8 +107,10 @@ def regression : List Nat := [45,45,45,13,10,45,45,45,13,10,88]
 example : Before.frontmatterBounds regression = some (5, 3, 10) := by decide
 example : Fixed.frontmatterBounds regression = some (5, 4, 10) := by decide
 example : CarrierBodyContract.bounds regression = some (5, 4, 10) := by decide
-example : Before.frontmatterBounds regression ≠ CarrierBodyContract.bounds regression := by decide
-example : Fixed.frontmatterBounds regression = CarrierBodyContract.bounds regression := by decide
+example : Before.frontmatterBounds regression ≠
+    CarrierBodyContract.bounds regression := by decide
+example : Fixed.frontmatterBounds regression =
+    CarrierBodyContract.bounds regression := by decide
 example : Before.sourceBody regression "carrier.md" = .ok [88] := by rfl
 example : Fixed.sourceBody regression "carrier.md" = .ok [88] := by rfl
 #eval IO.println "carrier-crlf-bounds: old mismatch; fixed matches"

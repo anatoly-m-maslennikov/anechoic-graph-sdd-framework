@@ -1,4 +1,3 @@
-
 """Focused checks for the shared host HTTP boundary."""
 
 from __future__ import annotations
@@ -29,10 +28,17 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
 
 
 def _query_tool():
-    return types.Tool(name="query_run", inputSchema={
-        "type": "object", "properties": {"sql": {"type": "string"}, "project_root": {"type": "string"}},
-        "required": ["sql", "project_root"],
-    })
+    return types.Tool(
+        name="query_run",
+        inputSchema={
+            "type": "object",
+            "properties": {
+                "sql": {"type": "string"},
+                "project_root": {"type": "string"},
+            },
+            "required": ["sql", "project_root"],
+        },
+    )
 
 
 class FakeGateway:
@@ -112,57 +118,119 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
         self.app = create_app(self.config, gateway_factory=FakeGateway)
         self.gateway = FakeGateway.instances[-1]
 
-    async def test_current_gateway_starts_backend_and_preserves_selection_and_tool_replies(self):
+    async def test_current_gateway_starts_backend_and_preserves_selection_and_tool_replies(
+        self,
+    ):
         messages = []
         root = "/canonical/main"
-        project = {"project_name": "Main", "project_prefix": "MA", "instance_id": "a" * 64}
+        project = {
+            "project_name": "Main",
+            "project_prefix": "MA",
+            "instance_id": "a" * 64,
+        }
         tool = _query_tool()
 
         def backend(request):
             key = (request.method, request.url.path)
             data = json.loads(request.content) if request.content else None
             messages.append((key, data))
-            if key == ("POST", "/tools") and "project_root" not in data["arguments"]:
-                fault = {"scope": "project", "code": "missing_project_root", "message": "missing_project_root"}
-                return httpx2.Response(200, json={"error": fault, "project": None})
+            if (
+                key == ("POST", "/tools")
+                and "project_root" not in data["arguments"]
+            ):
+                fault = {
+                    "scope": "project",
+                    "code": "missing_project_root",
+                    "message": "missing_project_root",
+                }
+                return httpx2.Response(
+                    200, json={"error": fault, "project": None}
+                )
             result = {
                 ("GET", "/health"): {"pid": 101, "initialized": True},
-                ("GET", "/tools"): {"tools": [tool.model_dump(mode="json", by_alias=True)]},
+                ("GET", "/tools"): {
+                    "tools": [tool.model_dump(mode="json", by_alias=True)]
+                },
                 ("POST", "/selection"): project,
                 ("POST", "/tools"): {"value": {"rows": [[1]]}, "text": None},
             }[key]
             envelope = {"result": result}
             if key == ("POST", "/tools"):
-                envelope["project"] = {"prefix": "MA", "instance_id": project["instance_id"]}
+                envelope["project"] = {
+                    "prefix": "MA",
+                    "instance_id": project["instance_id"],
+                }
             return httpx2.Response(200, json=envelope)
 
         gateway = create_app(self.config).gateway
         self.addAsyncCleanup(gateway.close)
         socket = "/private/api.sock"
         with (
-            patch.object(gateway, "_start_backend", return_value=socket) as start,
-            patch.object(httpx2, "AsyncHTTPTransport", return_value=httpx2.MockTransport(backend)) as transport,
+            patch.object(
+                gateway, "_start_backend", return_value=socket
+            ) as start,
+            patch.object(
+                httpx2,
+                "AsyncHTTPTransport",
+                return_value=httpx2.MockTransport(backend),
+            ) as transport,
         ):
             await gateway.initialize()
             self.assertEqual([tool], gateway.tools)
             self.assertEqual(project, await gateway.select_project(root))
-            params = types.CallToolRequestParams(name="query_run", arguments={"sql": "SELECT 1", "project_root": root})
+            params = types.CallToolRequestParams(
+                name="query_run",
+                arguments={"sql": "SELECT 1", "project_root": root},
+            )
             response = await gateway.call(None, params)
             self.assertEqual({"rows": [[1]]}, response.structured_content)
-            refused = await gateway.call(None, types.CallToolRequestParams(name="query_run", arguments={"sql": "SELECT 1"}))
+            refused = await gateway.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_run", arguments={"sql": "SELECT 1"}
+                ),
+            )
             self.assertTrue(refused.is_error)
-            self.assertEqual(["missing_project_root"], refused.structured_content["diagnostics"])
+            self.assertEqual(
+                ["missing_project_root"],
+                refused.structured_content["diagnostics"],
+            )
         start.assert_awaited_once_with()
         transport.assert_called_once_with(uds=socket)
-        self.assertEqual([(("POST", "/selection"), {"project_root": root}), (("POST", "/tools"), {
-            "name": "query_run", "arguments": {"sql": "SELECT 1", "project_root": root}, "session_id": None, "public_base_url": None,
-        }), (("POST", "/tools"), {
-            "name": "query_run", "arguments": {"sql": "SELECT 1"}, "session_id": None, "public_base_url": None,
-        })], messages[-3:])
+        self.assertEqual(
+            [
+                (("POST", "/selection"), {"project_root": root}),
+                (
+                    ("POST", "/tools"),
+                    {
+                        "name": "query_run",
+                        "arguments": {"sql": "SELECT 1", "project_root": root},
+                        "session_id": None,
+                        "public_base_url": None,
+                    },
+                ),
+                (
+                    ("POST", "/tools"),
+                    {
+                        "name": "query_run",
+                        "arguments": {"sql": "SELECT 1"},
+                        "session_id": None,
+                        "public_base_url": None,
+                    },
+                ),
+            ],
+            messages[-3:],
+        )
 
-    async def test_web_and_mcp_refuse_foreign_and_missing_project_receipts(self):
+    async def test_web_and_mcp_refuse_foreign_and_missing_project_receipts(
+        self,
+    ):
         app = create_app(self.config)
-        selected = {"project_name": "Main", "project_prefix": "MA", "instance_id": "a" * 64}
+        selected = {
+            "project_name": "Main",
+            "project_prefix": "MA",
+            "instance_id": "a" * 64,
+        }
         arguments = {"project_root": "/canonical/main", "sql": "SELECT 1"}
         calls = []
 
@@ -170,36 +238,72 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
             data = json.loads(request.content)
             calls.append(request.url.path)
             if request.url.path == "/selection":
-                self.assertEqual(arguments["project_root"], data["project_root"])
+                self.assertEqual(
+                    arguments["project_root"], data["project_root"]
+                )
                 return httpx2.Response(200, json={"result": selected})
-            self.assertEqual(arguments["project_root"], data["arguments"]["project_root"])
-            self.assertEqual(selected["instance_id"], request.headers["X-Anechoic-Project-Instance"])
-            return httpx2.Response(200, json={"project": receipt, "result": {"value": {"rows": [["private"]]}, "text": None}})
+            self.assertEqual(
+                arguments["project_root"], data["arguments"]["project_root"]
+            )
+            self.assertEqual(
+                selected["instance_id"],
+                request.headers["X-Anechoic-Project-Instance"],
+            )
+            return httpx2.Response(
+                200,
+                json={
+                    "project": receipt,
+                    "result": {"value": {"rows": [["private"]]}, "text": None},
+                },
+            )
 
-        private = httpx2.AsyncClient(transport=httpx2.MockTransport(backend), base_url="http://coordinator")
+        private = httpx2.AsyncClient(
+            transport=httpx2.MockTransport(backend),
+            base_url="http://coordinator",
+        )
         app.gateway._http = await self.enterAsyncContext(private)
         url = "http://127.0.0.1:8092"
-        public = httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), base_url=url)
+        public = httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url=url
+        )
         client = await self.enterAsyncContext(public)
         app.gateway.tools = [_query_tool()]
         app.gateway.ready = True
-        async with (app.starlette_app.router.lifespan_context(app.starlette_app),
-                    streamable_http_client(url + MCP_PATH, http_client=client) as streams,
-                    ClientSession(*streams) as session):
+        async with (
+            app.starlette_app.router.lifespan_context(app.starlette_app),
+            streamable_http_client(
+                url + MCP_PATH, http_client=client
+            ) as streams,
+            ClientSession(*streams) as session,
+        ):
             await session.initialize()
-            for receipt in ({"prefix": "MA", "instance_id": "b" * 64}, {"prefix": "MA"}, None):
+            for receipt in (
+                {"prefix": "MA", "instance_id": "b" * 64},
+                {"prefix": "MA"},
+                None,
+            ):
                 with self.subTest(receipt=receipt):
                     calls.clear()
-                    web = await client.post("/anechoic/Main/api/run", json=arguments)
+                    web = await client.post(
+                        "/anechoic/Main/api/run", json=arguments
+                    )
                     self.assertEqual(502, web.status_code)
                     failure = web.json()
-                    self.assertEqual("project_receipt_mismatch", failure["code"])
-                    self.assertEqual("failed", failure["tool_result"]["outcome"])
+                    self.assertEqual(
+                        "project_receipt_mismatch", failure["code"]
+                    )
+                    self.assertEqual(
+                        "failed", failure["tool_result"]["outcome"]
+                    )
                     self.assertNotIn("private", web.text)
                     mcp = await session.call_tool("query_run", arguments)
                     self.assertTrue(mcp.is_error)
-                    self.assertEqual(failure["tool_result"], mcp.structured_content)
-                    self.assertEqual(["/selection", "/tools", "/selection", "/tools"], calls)
+                    self.assertEqual(
+                        failure["tool_result"], mcp.structured_content
+                    )
+                    self.assertEqual(
+                        ["/selection", "/tools", "/selection", "/tools"], calls
+                    )
             receipt = {"prefix": "MA", "instance_id": selected["instance_id"]}
             web = await client.post("/anechoic/Main/api/run", json=arguments)
             mcp = await session.call_tool("query_run", arguments)
@@ -241,9 +345,20 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual({"state": "pending"}, response.json())
 
     async def test_loopback_host_and_origin_guard_are_shared(self):
-        self.assertEqual(421, (await self.request(headers={"host": "attacker.invalid"})).status_code)
-        self.assertEqual(403, (await self.request(
-            headers={"origin": "https://attacker.invalid"})).status_code)
+        self.assertEqual(
+            421,
+            (
+                await self.request(headers={"host": "attacker.invalid"})
+            ).status_code,
+        )
+        self.assertEqual(
+            403,
+            (
+                await self.request(
+                    headers={"origin": "https://attacker.invalid"}
+                )
+            ).status_code,
+        )
         self.assertEqual(0, self.gateway.initialize_calls)
 
     async def test_health_snapshot_failure_is_safe_and_reported_unbound(self):
@@ -311,6 +426,7 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
                     await transport.__aexit__(None, None, None)
         self.assertEqual(1, self.gateway.initialize_calls)
         self.assertEqual(1, self.gateway.close_calls)
+
 
 if __name__ == "__main__":
     unittest.main()

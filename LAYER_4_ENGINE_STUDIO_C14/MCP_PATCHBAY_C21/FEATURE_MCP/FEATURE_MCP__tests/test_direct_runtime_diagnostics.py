@@ -1,4 +1,5 @@
 """Check the direct transport's degraded startup and binding recovery."""
+
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,7 +9,9 @@ from unittest.mock import Mock
 import httpx2
 from mcp.server.lowlevel import Server
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    HEALTH_PATH, BackendClient, create_http_app,
+    HEALTH_PATH,
+    BackendClient,
+    create_http_app,
 )
 
 

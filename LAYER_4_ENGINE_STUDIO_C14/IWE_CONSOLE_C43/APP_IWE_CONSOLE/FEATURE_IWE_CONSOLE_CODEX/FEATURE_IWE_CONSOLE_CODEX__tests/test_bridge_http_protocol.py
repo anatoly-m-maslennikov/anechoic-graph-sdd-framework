@@ -1,4 +1,3 @@
-
 """Real HTTP/SSE coverage for the one-Project Workbench Codex bridge.
 
 The app-server is an external executable fixture on ``PATH``.  The bridge,
@@ -14,7 +13,9 @@ import time
 import unittest
 from typing import Any
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.FEATURE_IWE_CONSOLE_CODEX__tests.bridge_http_support import BridgeHTTPFixture
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX \
+    .FEATURE_IWE_CONSOLE_CODEX__tests.bridge_http_support \
+    import BridgeHTTPFixture  # fmt: skip
 
 
 CODEX_ROOT = Path(__file__).resolve().parents[1]
@@ -301,10 +302,24 @@ class BridgeHTTPTests(BridgeHTTPFixture):
         self.assertTrue(
             any(item.startswith("mcp_servers.anechoic.url=") for item in argv)
         )
-        forbidden_flags = ("--model", "--tool", "--tools", "--auth", "--sandbox", "--approval")
-        self.assertFalse(any(item == flag or item.startswith(flag + "=") for item in argv for flag in forbidden_flags))
+        forbidden_flags = (
+            "--model",
+            "--tool",
+            "--tools",
+            "--auth",
+            "--sandbox",
+            "--approval",
+        )
+        self.assertFalse(
+            any(
+                item == flag or item.startswith(flag + "=")
+                for item in argv
+                for flag in forbidden_flags
+            )
+        )
         thread_starts = [
-            item for item in audit
+            item
+            for item in audit
             if item.get("in", {}).get("method") == "thread/start"
         ]
         self.assertEqual(1, len(thread_starts))

@@ -20,7 +20,7 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
 )
 
 from . import local_release_package_phases as package_phases
-from .local_release_gates import run_gate
+from .local_release_gates import GateRun, run_gate
 from .local_release_state import atomic_write, source_identity
 from .local_release_test_process import run_logged_test_process
 from .prepare_test_environment import check_locked_engine
@@ -99,8 +99,9 @@ def _verify_locked(root, selection, run_id, runner, lock_fd, result):
         raise LocalReleaseError("verify-image-run-id-exists") from error
     report = directory / "result.json"
     result["report_path"] = report.relative_to(root).as_posix()
-    gate = partial(
-        run_gate,
+    gate_run = GateRun(
+        root=root,
+        run_id=run_id,
         runner=runner,
         log_paths=result["test_log_paths"],
         verify=_verify_package,
@@ -108,9 +109,9 @@ def _verify_locked(root, selection, run_id, runner, lock_fd, result):
         named_file=NamedTemporaryFile,
         logged_process=partial(run_logged_test_process, lock_fd=lock_fd),
         failed_output=_failed_test_output,
-        source_bound=True,
         log_directory=_LOGS / run_id,
     )
+    gate = partial(run_gate, gate_run, source_bound=True)
     try:
         _verify_candidate(root, selection, run_id, runner, result, gate)
     except (
@@ -176,14 +177,12 @@ def _verify_candidate(root, selection, run_id, runner, result, gate):
         and (root / "LAYER_4_ENGINE_STUDIO_C14/.venv-dev/bin/python").is_file()
     ):
         check_locked_engine(root)
-    gate(root, "preflight", None, None, {}, selection, run_id)
+    gate("preflight", None, None, {}, selection)
     staging, package, package_identity, image = _prepare_candidate(
         root, selection, run_id, runner, result, provenance
     )
     result["failed_step"] = "verify_candidate_image"
-    endpoint = gate(
-        root, "image", image, package, package_identity, selection, run_id
-    )
+    endpoint = gate("image", image, package, package_identity, selection)
     _verify_package(package, package_identity)
     if (
         source_identity(root, root) != inputs

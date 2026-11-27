@@ -21,7 +21,10 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         self.assertNotIn("git config", contents)
         self.assertNotIn("no-install-recommends git", contents)
         self.assertIn("no-install-recommends ca-certificates", contents)
-        extension = "/opt/venv/lib/python3.14/site-packages/cryptography/hazmat/bindings/_rust.abi3.so"
+        extension = (
+            "/opt/venv/lib/python3.14/site-packages/cryptography/hazmat/"
+            "bindings/_rust.abi3.so"
+        )
         self.assertIn(
             f"strip --strip-unneeded -o /tmp/cryptography-rust.so {extension}",
             contents,
@@ -52,12 +55,14 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
             command[1:],
             [
                 "-B",
-                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/entrypoint.py",
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/entrypoint.py",
             ],
         )
         self.assertNotIn("workflow-orchestrator", dockerfile)
         self.assertNotIn(
-            "RUN /opt/venv/bin/python LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            "RUN /opt/venv/bin/python LAYER_4_ENGINE_STUDIO_C14/FEATURE_"
+            "PROGRAMMATIC/"
             "FEATURE_MCP/generate_tool_registry.py --package-root /workspace",
             dockerfile,
         )
@@ -65,7 +70,9 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
     def test_image_precompiles_only_the_current_runtime(self):
         dockerfile = _dockerfile()
         stages = re.findall(r"(?m)^FROM .+ AS (\w+)$", dockerfile)
-        self.assertEqual(["workbench_frontend", "runtime_build", "current"], stages)
+        self.assertEqual(
+            ["workbench_frontend", "runtime_build", "current"], stages
+        )
         _, current = dockerfile.split("FROM scratch AS current\n")
         prefix = "/workspace/.anechoic_tmp/python/bytecode"
         self.assertIn(
@@ -90,7 +97,8 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
     def test_image_copies_runtime_components_and_canonical_ca_skill(self):
         dockerfile = _dockerfile()
         self.assertIn(
-            "COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC",
+            "COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC ./LAYER_4_"
+            "ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC",
             dockerfile,
         )
         for component in ("MCP_PATCHBAY_C21", "IWE_CONSOLE_C43"):

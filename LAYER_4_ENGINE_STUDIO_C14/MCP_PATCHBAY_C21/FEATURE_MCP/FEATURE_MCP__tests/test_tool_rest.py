@@ -4,18 +4,18 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx2
+from pydantic import BaseModel, ConfigDict
 
-from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import BackendClient
-from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
-from MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import DirectGateway
-from MCP_PATCHBAY_C21.FEATURE_MCP.http_server import create_app as direct_app
-from MCP_PATCHBAY_C21.FEATURE_MCP.shared_http_server import (
-    create_app as shared_app,
+from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+    BackendClient,
+    DirectGateway,
+    ToolProtocolError,
+    create_http_app as direct_app,
+    create_shared_http_app as shared_app,
 )
 
 
@@ -36,6 +36,16 @@ FAULT = {
     "message": "The Project Workbench is unavailable",
     "tool_result": {"outcome": "failed", "diagnostics": ["unavailable"]},
 }
+
+
+class _Selection(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    root: Path
+    host_root: Path
+    project_prefix: str
+    project_name: str
+    instance_id: str
 
 
 def invocation(**changes):
@@ -208,7 +218,9 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         client, gateway = await self.shared(backend)
         response = await client.get("/tools")
         self.assertEqual(503, response.status_code)
-        self.assertEqual("shared_gateway_failure", response.json()["error"]["code"])
+        self.assertEqual(
+            "shared_gateway_failure", response.json()["error"]["code"]
+        )
         with self.assertRaises(ValueError):
             await gateway._load_catalog()
 
@@ -217,36 +229,54 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
 
         def backend(_request):
             return httpx2.Response(
-                200, json={"error": FAULT | {"scope": "tool"}, "project": receipt}
+                200,
+                json={"error": FAULT | {"scope": "tool"}, "project": receipt},
             )
 
         client, gateway = await self.shared(backend)
         for receipt, expected_status, expected_code in (
             (PROJECT, 200, FAULT["code"]),
             (None, 200, FAULT["code"]),
-            (PROJECT | {"instance_id": "b" * 64}, 502, "project_receipt_mismatch"),
+            (
+                PROJECT | {"instance_id": "b" * 64},
+                502,
+                "project_receipt_mismatch",
+            ),
             ({"instance_id": INSTANCE}, 502, "project_receipt_mismatch"),
         ):
             with self.subTest(receipt=receipt):
-                response = await client.post("/tools", json=invocation(), headers=BINDING)
+                response = await client.post(
+                    "/tools", json=invocation(), headers=BINDING
+                )
                 self.assertEqual(expected_status, response.status_code)
-                self.assertEqual(expected_code, response.json()["error"]["code"])
+                self.assertEqual(
+                    expected_code, response.json()["error"]["code"]
+                )
                 with self.assertRaises(ToolProtocolError) as caught:
-                    await gateway.call_tool(TOOL["name"], {}, project_instance_id=INSTANCE)
+                    await gateway.call_tool(
+                        TOOL["name"], {}, project_instance_id=INSTANCE
+                    )
                 self.assertEqual(expected_code, caught.exception.code)
-                self.assertEqual(response.json()["error"]["tool_result"], caught.exception.tool_result)
+                self.assertEqual(
+                    response.json()["error"]["tool_result"],
+                    caught.exception.tool_result,
+                )
 
     async def test_shared_limit_applies_after_inserting_trusted_origin(self):
         sizes = []
 
         def backend(request):
             sizes.append(len(request.content))
-            return httpx2.Response(200, json={"result": RESULT, "project": PROJECT})
+            return httpx2.Response(
+                200, json={"result": RESULT, "project": PROJECT}
+            )
 
         def encoded(size):
             def body(padding):
                 return json.dumps(
-                    invocation(public_base_url=None, arguments={"data": padding}),
+                    invocation(
+                        public_base_url=None, arguments={"data": padding}
+                    ),
                     separators=(",", ":"),
                 ).encode()
 
@@ -254,8 +284,12 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
 
         client, _ = await self.shared(backend)
         inserted = len(json.dumps(ORIGIN + "/")) - len("null")
-        good = await client.post("/tools", content=encoded(65_536 - inserted), headers=JSON_HEADERS)
-        bad = await client.post("/tools", content=encoded(65_537 - inserted), headers=JSON_HEADERS)
+        good = await client.post(
+            "/tools", content=encoded(65_536 - inserted), headers=JSON_HEADERS
+        )
+        bad = await client.post(
+            "/tools", content=encoded(65_537 - inserted), headers=JSON_HEADERS
+        )
         self.assertEqual(RESULT, good.json()["result"])
         self.assertEqual("invalid_tool_request", bad.json()["error"]["code"])
         self.assertEqual([65_536], sizes)
@@ -318,14 +352,14 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             return httpx2.Response(200, json={"result": RESULT})
 
         root = Path.cwd()
-        selection = SimpleNamespace(
+        selection = _Selection(
             root=root,
             host_root=Path(ROOT),
             project_prefix="AN",
             project_name="Project",
             instance_id=INSTANCE,
         )
-        owner = SimpleNamespace(start=lambda: None, selection=selection)
+        owner = Mock(spec=["selection", "start"], selection=selection)
         private = self.enterContext(
             httpx2.Client(
                 transport=httpx2.MockTransport(backend),

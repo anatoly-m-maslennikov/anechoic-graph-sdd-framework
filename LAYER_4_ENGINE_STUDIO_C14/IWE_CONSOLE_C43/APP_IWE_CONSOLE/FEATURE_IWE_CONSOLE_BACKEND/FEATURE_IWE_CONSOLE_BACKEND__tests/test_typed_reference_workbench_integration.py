@@ -16,15 +16,17 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
     def _create_folder(self, root):
         from pathlib import Path
 
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-            write_scope_unit_declarations,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS \
+            .FEATURE_PROJECT_TOOLS__tests \
+            .FEATURE_PROJECT_TOOLS__tests__shared \
+            import write_scope_unit_declarations  # fmt: skip
 
         root.mkdir()
         control = root / ".anechoic_anechoic"
         control.mkdir()
         (control / "anechoic_project_settings.toml").write_text(
-            '[project]\nname = "fixture"\n[artifacts.identity]\nproject_prefix = "CA"\n[paths]\ncontrol_root = ".anechoic_anechoic"\n'
+            '[project]\nname = "fixture"\n[artifacts.identity]\nproject_'
+            'prefix = "CA"\n[paths]\ncontrol_root = ".anechoic_anechoic"\n'
         )
         decl = write_scope_unit_declarations(
             root,
@@ -54,8 +56,27 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
             )
             return path
 
-        binding_body = '\n## Summary\n\nDeclare Named Selection\n\n## Claim\n\n### Formal Claim\n\n```python\nfrom anechoic.formal_claims import declare_entity\nfrom anechoic.model import Continuant\n\nclass NamedSelection(Continuant):\n    pass\n\ndeclare_entity(\n    entity_class=NamedSelection,\n    entity_name="Named Selection",\n    model_relation_constraints={"IS_PROPERTY_OF": {"targets_per_source": 0}},\n)\n```\n\n## Semantics\n\nA Named Selection names criteria for choosing members. Selected members retain their identity.\n'
-        dep_body = '\n## Summary\n\nDeclare Projection.Source.Named Selection\n\n## Claim\n\n### Formal Claim\n\n```python\nfrom anechoic.formal_claims import declare_entity\nfrom anechoic.model import NamedSelection\n\ndeclare_entity(\n    entity_name="Named Selection",\n    relation_name="IS_PROPERTY_OF",\n    base_path="Projection.Source",\n    property_occurrence_cardinality=1,\n    value_format=NamedSelection,\n    value_cardinality=1,\n    dependent_property_cardinality=0,\n)\n```\n\n'
+        binding_body = (
+            "\n## Summary\n\nDeclare Named Selection\n\n## Claim\n\n### "
+            "Formal Claim\n\n```python\nfrom anechoic.formal_claims import "
+            "declare_entity\nfrom anechoic.model import Continuant\n\nclass "
+            "NamedSelection(Continuant):\n    pass\n\ndeclare_entity(\n    "
+            'entity_class=NamedSelection,\n    entity_name="Named '
+            'Selection",\n    model_relation_constraints={"IS_PROPERTY_OF": '
+            '{"targets_per_source": 0}},\n)\n```\n\n## Semantics\n\nA Named '
+            "Selection names criteria for choosing members. Selected members "
+            "retain their identity.\n"
+        )
+        dep_body = (
+            "\n## Summary\n\nDeclare Projection.Source.Named Selection\n\n## "
+            "Claim\n\n### Formal Claim\n\n```python\nfrom anechoic.formal_"
+            "claims import declare_entity\nfrom anechoic.model import "
+            'NamedSelection\n\ndeclare_entity(\n    entity_name="Named '
+            'Selection",\n    relation_name="IS_PROPERTY_OF",\n    base_'
+            'path="Projection.Source",\n    property_occurrence_'
+            "cardinality=1,\n    value_format=NamedSelection,\n    value_"
+            "cardinality=1,\n    dependent_property_cardinality=0,\n)\n```\n\n"
+        )
         owner = write(
             "CA-R-2587", "ANECHOIC_MODEL <+ Named Selection", binding_body
         )

@@ -132,7 +132,9 @@ class KernelClient:
                 if code in errors:
                     raise errors[code](fault["message"])
                 if code in {"atom_not_found", "tool_input_invalid"}:
-                    raise ExplicitBlockingRuntimeFailure(code, fault["message"])
+                    raise ExplicitBlockingRuntimeFailure(
+                        code, fault["message"]
+                    )
         raise RuntimeError("Kernel operation failed; see process diagnostics")
 
     def wait(self):

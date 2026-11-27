@@ -43,10 +43,7 @@ ESLINT_CONFIGS = (
 
 
 def npm_static_commands(root):
-    (
-        'Find package-owned type checks and configured TypeScript lint '
-        'commands.'
-    )
+    "Find package-owned type checks and configured TypeScript lint commands."
     for name in CODE_ROOTS:
         for folder, dirs, files in os.walk(root / name, followlinks=False):
             dirs[:] = sorted(
@@ -96,10 +93,27 @@ def _run(label, command, root, timeout):
         return 1
 
 
+def _ruff_lint(root, ruff):
+    return _run(
+        "Ruff lint",
+        (
+            *ruff,
+            "check",
+            "--config",
+            ENGINE_CONFIG,
+            "--extend-select",
+            "F401,B006",
+            "--no-fix",
+            *CODE_ROOTS,
+        ),
+        root,
+        60,
+    )
+
+
 def _python_quality(root):
     ruff = (sys.executable, "-B", "-m", "ruff")
-    yield _run("Ruff lint", (*ruff, "check", "--config", ENGINE_CONFIG, "--extend-select",
-                            "F401,B006", "--no-fix", *CODE_ROOTS), root, 60)
+    yield _ruff_lint(root, ruff)
     path = root / ENGINE_CONFIG
     try:
         config = (

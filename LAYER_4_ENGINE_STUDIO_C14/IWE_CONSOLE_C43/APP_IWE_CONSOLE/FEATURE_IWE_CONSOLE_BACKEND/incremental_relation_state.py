@@ -1,4 +1,3 @@
-
 """Copy-on-write relation materialization for an incremental source batch."""
 
 from __future__ import annotations
@@ -9,9 +8,17 @@ from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    ATOM, SCOPE, _atom_facts, _materialized_row, _scope_facts,
-    _scope_references, _support_facts, _support_for_fact, _graph_sources,
-    _carrier_facts, _materialized_atom,
+    ATOM,
+    SCOPE,
+    _atom_facts,
+    _materialized_row,
+    _scope_facts,
+    _scope_references,
+    _support_facts,
+    _support_for_fact,
+    _graph_sources,
+    _carrier_facts,
+    _materialized_atom,
 )
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     RelationRegistry,
@@ -25,7 +32,12 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 )
 
 
-@dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid", arbitrary_types_allowed=True))
+@dataclass(
+    frozen=True,
+    config=ConfigDict(
+        strict=True, extra="forbid", arbitrary_types_allowed=True
+    ),
+)
 class RelationState:
     raw_by_path: InstanceOf[dict[str, dict]]
     refs: InstanceOf[dict[str, str]]
@@ -62,7 +74,12 @@ def _registry(
     contributions: Mapping[str, RegistryContribution],
 ) -> RelationRegistry:
     names, inverse, collisions = registry_from_contributions(contributions)
-    return RelationRegistry(frozenset(names), inverse, _unambiguous_aliases(contributions, names), frozenset(collisions))
+    return RelationRegistry(
+        frozenset(names),
+        inverse,
+        _unambiguous_aliases(contributions, names),
+        frozenset(collisions),
+    )
 
 
 def _fact_contributors(
@@ -225,19 +242,37 @@ def _delta_edge(
     return affected
 
 
-def _full_rows(raw_by_path, graph_paths, aliases, registry, outgoing, support, scopes):
+def _full_rows(
+    raw_by_path, graph_paths, aliases, registry, outgoing, support, scopes
+):
     atom_rows = {}
     for path, row in raw_by_path.items():
         graph = path in graph_paths
-        facts = (tuple(sorted((*outgoing.get((ATOM, row["ref"]), ()),
-                               *support.get((ATOM, row["ref"]), ()))))
-                 if graph else _carrier_facts(row, aliases, registry))
+        facts = (
+            tuple(
+                sorted(
+                    (
+                        *outgoing.get((ATOM, row["ref"]), ()),
+                        *support.get((ATOM, row["ref"]), ()),
+                    )
+                )
+            )
+            if graph
+            else _carrier_facts(row, aliases, registry)
+        )
         materialized = _materialized_atom(row, facts, graph=graph)
         if materialized is not None:
             atom_rows[path] = materialized
     scope_rows = {}
     for row in scopes:
-        facts = tuple(sorted((*outgoing.get((SCOPE, row["name"]), ()), *support.get((SCOPE, row["name"]), ()))))
+        facts = tuple(
+            sorted(
+                (
+                    *outgoing.get((SCOPE, row["name"]), ()),
+                    *support.get((SCOPE, row["name"]), ()),
+                )
+            )
+        )
         materialized = _materialized_row(SCOPE, row, facts)
         if materialized is not None:
             scope_rows[row["name"]] = materialized
@@ -245,7 +280,9 @@ def _full_rows(raw_by_path, graph_paths, aliases, registry, outgoing, support, s
 
 
 def _full_state(
-    atoms: list[dict], scopes: list[dict], compilation: RegistryCompilation | None = None,
+    atoms: list[dict],
+    scopes: list[dict],
+    compilation: RegistryCompilation | None = None,
     registry: RelationRegistry | None = None,
 ) -> RelationState:
     excluded_paths, duplicate_refs = _duplicate_membership(atoms)
@@ -263,10 +300,17 @@ def _full_state(
         contributions = {}
     _warn_colliding_uses(graph_atoms, registry.collisions)
     aliases = _scope_references(scopes)
-    raw_by_path = {row["source_path"]: row for row in atoms if isinstance(row.get("source_path"), str)}
+    raw_by_path = {
+        row["source_path"]: row
+        for row in atoms
+        if isinstance(row.get("source_path"), str)
+    }
     graph_paths = {row.get("source_path") for row in graph_atoms}
-    direct = {path: tuple(_atom_facts(row, aliases, registry))
-              for path, row in raw_by_path.items() if path in graph_paths}
+    direct = {
+        path: tuple(_atom_facts(row, aliases, registry))
+        for path, row in raw_by_path.items()
+        if path in graph_paths
+    }
     contributors = _fact_contributors(scopes, registry, direct)
     facts_by_endpoint = _facts_by_endpoint(contributors)
     outgoing: dict[tuple[str, str], set[tuple]] = {}
@@ -277,23 +321,54 @@ def _full_state(
         raw_by_path, graph_paths, aliases, registry, outgoing, support, scopes
     )
     return RelationState(
-        raw_by_path, {row["ref"]: row["source_path"] for row in graph_atoms if row["ref"] is not None}, direct,
-        {key: frozenset(value) for key, value in outgoing.items()}, atom_rows, tuple(raw_by_path),
-        scope_rows, tuple(scope_rows), _scope_signature(scopes), registry.names, dict(registry.inverse), dict(registry.aliases),
-        excluded_paths, duplicate_refs, contributions, registry.collisions, contributors,
-        facts_by_endpoint, {key: frozenset(value) for key, value in support.items()}, static_registry,
+        raw_by_path,
+        {
+            row["ref"]: row["source_path"]
+            for row in graph_atoms
+            if row["ref"] is not None
+        },
+        direct,
+        {key: frozenset(value) for key, value in outgoing.items()},
+        atom_rows,
+        tuple(raw_by_path),
+        scope_rows,
+        tuple(scope_rows),
+        _scope_signature(scopes),
+        registry.names,
+        dict(registry.inverse),
+        dict(registry.aliases),
+        excluded_paths,
+        duplicate_refs,
+        contributions,
+        registry.collisions,
+        contributors,
+        facts_by_endpoint,
+        {key: frozenset(value) for key, value in support.items()},
+        static_registry,
     )
 
 
-def _requires_full(state: RelationState, scopes: list[dict], changes: Mapping[str, dict | None]) -> bool:
+def _requires_full(
+    state: RelationState,
+    scopes: list[dict],
+    changes: Mapping[str, dict | None],
+) -> bool:
     if state.scope_signature != _scope_signature(scopes):
         return True
     changed_refs: dict[str, set[str]] = {}
     released_refs: set[str] = set()
     for path, new in changes.items():
         old = state.raw_by_path.get(path)
-        old_ref = old.get("ref") if old and old.get("status_group") != "Archived" else None
-        new_ref = new.get("ref") if new and new.get("status_group") != "Archived" else None
+        old_ref = (
+            old.get("ref")
+            if old and old.get("status_group") != "Archived"
+            else None
+        )
+        new_ref = (
+            new.get("ref")
+            if new and new.get("status_group") != "Archived"
+            else None
+        )
         if isinstance(new_ref, str):
             changed_refs.setdefault(new_ref, set()).add(path)
         if isinstance(old_ref, str) and old_ref != new_ref:
@@ -302,23 +377,41 @@ def _requires_full(state: RelationState, scopes: list[dict], changes: Mapping[st
         return True
     for path, new in changes.items():
         old = state.raw_by_path.get(path)
-        old_ref = old.get("ref") if old and old.get("status_group") != "Archived" else None
-        new_ref = new.get("ref") if new is not None and new.get("status_group") != "Archived" else None
+        old_ref = (
+            old.get("ref")
+            if old and old.get("status_group") != "Archived"
+            else None
+        )
+        new_ref = (
+            new.get("ref")
+            if new is not None and new.get("status_group") != "Archived"
+            else None
+        )
         if path in state.excluded_paths or any(
             isinstance(reference, str) and reference in state.duplicate_refs
             for reference in (old_ref, new_ref)
         ):
             return True
         owner = state.refs.get(new_ref) if isinstance(new_ref, str) else None
-        if old_ref != new_ref and owner is not None and owner != path and new_ref not in released_refs:
+        if (
+            old_ref != new_ref
+            and owner is not None
+            and owner != path
+            and new_ref not in released_refs
+        ):
             return True
-        if old_ref is not None and old_ref != new_ref and state.refs.get(old_ref) != path:
+        if (
+            old_ref is not None
+            and old_ref != new_ref
+            and state.refs.get(old_ref) != path
+        ):
             return True
     return False
 
 
 def _next_registry(
-    state: RelationState, changes: Mapping[str, dict | None],
+    state: RelationState,
+    changes: Mapping[str, dict | None],
 ) -> tuple[dict[str, RegistryContribution], RelationRegistry]:
     contributions = dict(state.registry_contributions)
     for path, row in changes.items():
@@ -333,7 +426,15 @@ def _next_registry(
 
 
 def _rows(state: RelationState) -> tuple[list[dict], list[dict]]:
-    return ([state.atom_rows[path] for path in state.atom_order if path in state.atom_rows],
-            [state.scope_rows[name] for name in state.scope_order if name in state.scope_rows])
-
-
+    return (
+        [
+            state.atom_rows[path]
+            for path in state.atom_order
+            if path in state.atom_rows
+        ],
+        [
+            state.scope_rows[name]
+            for name in state.scope_order
+            if name in state.scope_rows
+        ],
+    )

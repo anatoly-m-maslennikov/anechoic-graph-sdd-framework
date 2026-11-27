@@ -22,7 +22,8 @@ test('View directives ignore strings, comments and nested SQL', () => {
   assert.equal(consoleView('SELECT (SELECT 1 VIEW GRAPH)').kind, 'table');
 });
 
-test('recognizes View directives among SQL comments and keeps SQL expressions distinct', () => {
+test('recognizes View directives among SQL comments and keeps SQL ' +
+  'expressions distinct', () => {
   const cases = [
     ['SELECT 1 VIEW /* note */ GRAPH -- orientation', 'graph'],
     ["SELECT 1 /* outer /* nested */ ' */ VIEW GRAPH", 'graph'],
@@ -44,7 +45,8 @@ test('builder edits only outer LIMIT and preserves directives', () => {
   assert.equal(editConsoleSql(
     "SELECT * FROM atoms WHERE x = 1 OR y = 2 ORDER BY x",
       'template', "O'Reilly"),
-    `SELECT * FROM atoms WHERE (x = 1 OR y = 2) AND "header.context.template" = 'O''Reilly' ORDER BY x`);
+    `SELECT * FROM atoms WHERE (x = 1 OR y = 2) AND ` +
+    `"header.context.template" = 'O''Reilly' ORDER BY x`);
   const first = editConsoleSql('SELECT * FROM atoms', 'component', 'C1');
   assert.equal(editConsoleSql(first, "component", "C2"),
     `SELECT * FROM atoms WHERE "header.container.component" = 'C2'`);
@@ -59,7 +61,8 @@ test('builder edits only outer LIMIT and preserves directives', () => {
     'SELECT * FROM a UNION SELECT * FROM b', 'tier', '1'), /complex/);
 });
 
-test('changes and removes earlier builder controls after adding another filter', () => {
+test('changes and removes earlier builder controls after adding another' +
+  ' filter', () => {
   const source = 'SELECT reference, "header.tier" FROM atoms VIEW DOCUMENT';
   const byTier = editConsoleSql(source, 'tier', '-1');
   assert.match(byTier, /WHERE "header.tier" = -1/);
@@ -68,5 +71,6 @@ test('changes and removes earlier builder controls after adding another filter',
   assert.match(byAnotherTier,
     /WHERE "header.tier" = 1 AND "header.container.component" = 'C46'/);
   assert.equal(editConsoleSql(byAnotherTier, 'tier', ''),
-    `SELECT reference, "header.tier" FROM atoms WHERE "header.container.component" = 'C46' VIEW DOCUMENT`);
+    `SELECT reference, "header.tier" FROM atoms WHERE ` +
+    `"header.container.component" = 'C46' VIEW DOCUMENT`);
 });

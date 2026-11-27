@@ -67,9 +67,12 @@ class ResultColumnsTest(unittest.TestCase):
 
     def test_json_whitespace_nested_values_and_empty_maps(self):
         columns, count = self.metadata(
-            "SELECT ' { } '::JSON AS object, ' [ ] '::JSON AS array, 'null'::JSON AS nil, "
-            "'\"\"'::JSON AS text, MAP() AS mapping, '[null]'::JSON AS nested, "
-            "'{\"value\":null}'::JSON AS keyed, 'false'::JSON AS flag, '0'::JSON AS zero, "
+            "SELECT ' { } '::JSON AS object, ' [ ] '::JSON AS array, 'null'::"
+            "JSON AS nil, "
+            "'\"\"'::JSON AS text, MAP() AS mapping, '[null]'::JSON AS "
+            "nested, "
+            "'{\"value\":null}'::JSON AS keyed, 'false'::JSON AS flag, '0'::"
+            "JSON AS zero, "
             "'[]' AS literal_text, [NULL] AS one_item"
         )
         self.assertEqual(1, count)

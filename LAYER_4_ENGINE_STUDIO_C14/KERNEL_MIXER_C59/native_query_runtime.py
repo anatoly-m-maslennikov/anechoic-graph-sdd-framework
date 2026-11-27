@@ -1,4 +1,5 @@
 """Native Workbench query, projection, and persistence owner."""
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
@@ -17,14 +18,18 @@ from .import_cache import clear_import_sources
 from .import_tables import remove_imports
 from .native_query_projection import NativeQueryProjection
 from .native_query_rebuild import NativeQueryRebuild, QUERY_TABLES
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import NativeCapture
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    NativeCapture,
+)
 from .query_admission import is_duckdb_internal
 from .query_log import QueryLog
 from .query_store import QueryStore
 from .result_delivery import deliver, validate_delivery
 from .saved_queries import SavedQueryStore
 from .service_interface import ServiceInterface
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import SourceWatcher
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    SourceWatcher,
+)
 from .spec_trace import remove_native_traces
 from .statements import select_statement
 from .workspace import WorkspaceStore
@@ -45,7 +50,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
 )
 
 
-@dataclass(config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True), frozen=True)
+@dataclass(
+    config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
+    frozen=True,
+)
 class NativeQueryInputs:
     """Trusted startup inputs from the compiled native Model."""
 
@@ -56,7 +64,9 @@ class NativeQueryInputs:
     require_atom_state: bool = False
     require_atom_header: bool = False
     ticket_labels: tuple[str, ...] = ()
-    validate_project_spec: Callable[[str, dict[str, object], str, str | None], object] | None = None
+    validate_project_spec: (
+        Callable[[str, dict[str, object], str, str | None], object] | None
+    ) = None
     require_manifest_summary: bool = False
     status_domains: dict[str, set[str]] | None = None
 
@@ -76,14 +86,21 @@ class NativeQueryRuntime(
         paths = selection.parameters.get("paths", {})
         if not isinstance(paths, dict):
             raise ValueError("Project Manifest paths must be a mapping")
-        journal_root = paths.get("journal_root", (selection.control_relative / "_journal").as_posix())
+        journal_root = paths.get(
+            "journal_root",
+            (selection.control_relative / "_journal").as_posix(),
+        )
         journal_path = validated_journal_root(self._root, journal_root)
-        if (journal_path.parts[0].startswith((".anechoic_", "_anechoic_"))
-                and journal_path.parts[0] != selection.control_relative.name):
+        if (
+            journal_path.parts[0].startswith((".anechoic_", "_anechoic_"))
+            and journal_path.parts[0] != selection.control_relative.name
+        ):
             raise ValueError("Native Journal cannot use another records tree")
         self._journal_mode = journal_storage(selection.parameters)
         self._saved_queries = SavedQueryStore(
-            self._root, journal_root=journal_path.as_posix(), journal_mode=self._journal_mode,
+            self._root,
+            journal_root=journal_path.as_posix(),
+            journal_mode=self._journal_mode,
             read_journal_events=self._saved_journal_events,
         )
         self._workspaces = WorkspaceStore(self._root, transient_results=True)
@@ -107,20 +124,38 @@ class NativeQueryRuntime(
 
         storage = workbench.get("storage", "disk")
         if storage not in ("disk", "memory"):
-            raise ValueError("Project Manifest runtime.iwe_console.storage must be disk or memory")
-        options = {key: workbench[key] for key in ("result_ttl_seconds", "schema_mode", "inline_result_limit_kib")
-                   if key in workbench}
+            raise ValueError(
+                "Project Manifest runtime.iwe_console.storage must be disk or memory"
+            )
+        options = {
+            key: workbench[key]
+            for key in (
+                "result_ttl_seconds",
+                "schema_mode",
+                "inline_result_limit_kib",
+            )
+            if key in workbench
+        }
         path = migrate_project_database(self._root)
         spill = path.parent / "duckdb-temp"
         if path.resolve() != path or spill.resolve() != spill:
-            raise ValueError("Workbench database and spill paths must use the Project runtime directory directly")
+            raise ValueError(
+                "Workbench database and spill paths must use the Project runtime directory directly"
+            )
         try:
-            journal_disk = self._journal_mode == "duckdb" or pending_database_journal(self._root)
+            journal_disk = (
+                self._journal_mode == "duckdb"
+                or pending_database_journal(self._root)
+            )
             return QueryStore(
                 extension_directory=self._inputs.extension_directory,
                 database_path=path if storage == "disk" else None,
-                journal_path=path if journal_disk or (storage == "memory" and path.is_file()) else None,
-                journal_disk=journal_disk, native=True, **options,
+                journal_path=path
+                if journal_disk or (storage == "memory" and path.is_file())
+                else None,
+                journal_disk=journal_disk,
+                native=True,
+                **options,
             )
         except IOException as error:
             if "Could not set lock on file" in str(error):
@@ -148,7 +183,9 @@ class NativeQueryRuntime(
                         self.selection.control_relative,
                     )
                 ),
-                additional_directory=snapshot.parent if snapshot is not None else None,
+                additional_directory=snapshot.parent
+                if snapshot is not None
+                else None,
                 poll_bind_mount=poll_bind_mount,
             )
         else:
@@ -164,9 +201,15 @@ class NativeQueryRuntime(
         store = None
         try:
             runtime = self.selection.parameters.get("runtime", {})
-            workbench = runtime.get("iwe_console", runtime.get("workbench", {})) if isinstance(runtime, dict) else None
+            workbench = (
+                runtime.get("iwe_console", runtime.get("workbench", {}))
+                if isinstance(runtime, dict)
+                else None
+            )
             if not isinstance(workbench, dict):
-                raise ValueError("Project Manifest runtime.iwe_console must be a mapping")
+                raise ValueError(
+                    "Project Manifest runtime.iwe_console must be a mapping"
+                )
             self._realization_options = self._import_options(workbench)
             store = self._open_store(workbench)
             store.sync_work_journal(self._root)
@@ -178,18 +221,28 @@ class NativeQueryRuntime(
             def finish(graph, capture) -> None:
                 bindings = None
                 if prepared is None:
-                    remove_imports(store._connection, graph, mark_graph_changed=store.mark_graph_registration_changed)
+                    remove_imports(
+                        store._connection,
+                        graph,
+                        mark_graph_changed=store.mark_graph_registration_changed,
+                    )
                     clear_import_sources(store._connection)
                     remove_native_traces(store._connection)
                 else:
-                    bindings = realization_projection.publish(store, graph, prepared)
+                    bindings = realization_projection.publish(
+                        store, graph, prepared
+                    )
                 self._publish_realization_metadata(store, capture, bindings)
 
-            self._capture = self._project(store, use_retained=True, before_commit=finish)
+            self._capture = self._project(
+                store, use_retained=True, before_commit=finish
+            )
             store.sync_change_log(self._change_log, initialize=True)
-            store.record_query_attempts(self._query_log.bind(
-                lambda record: store.record_query_attempts([record])
-            ))
+            store.record_query_attempts(
+                self._query_log.bind(
+                    lambda record: store.record_query_attempts([record])
+                )
+            )
             self._workspaces.clear_transient_results()
             self._watch_thread = threading.Thread(
                 target=self._watch_sources,
@@ -214,13 +267,21 @@ class NativeQueryRuntime(
             if not isinstance(effect, dict):
                 return None
             operation, target = effect.get("operation"), effect.get("target")
-            if (operation not in ("create", "modify", "remove") or effect.get("state") != "known"
-                    or not isinstance(target, str) or not target):
+            if (
+                operation not in ("create", "modify", "remove")
+                or effect.get("state") != "known"
+                or not isinstance(target, str)
+                or not target
+            ):
                 return None
             path = PurePosixPath(target)
             if path.is_absolute() or ".." in path.parts:
                 return None
-            if effect.get("evidence") in ("directory", "directory created", "directory absent after removal"):
+            if effect.get("evidence") in (
+                "directory",
+                "directory created",
+                "directory absent after removal",
+            ):
                 continue
             key = "old_path" if operation == "remove" else "new_path"
             changes.append({key: target})
@@ -228,7 +289,11 @@ class NativeQueryRuntime(
 
     def _refresh_after_write(self, store: QueryStore, effects=None) -> None:
         try:
-            paths = self._lifecycle_atom_paths(effects) if effects is not None else None
+            paths = (
+                self._lifecycle_atom_paths(effects)
+                if effects is not None
+                else None
+            )
             if paths is None:
                 self._capture = self._project(store)
             elif paths:
@@ -244,7 +309,9 @@ class NativeQueryRuntime(
     def _transaction(store: QueryStore):
         connection = store._connection
         if not store._available:
-            raise WorkbenchUnavailableError("Workbench unavailable; restart required")
+            raise WorkbenchUnavailableError(
+                "Workbench unavailable; restart required"
+            )
         store._graph_registration_changed = False
         connection.execute("BEGIN TRANSACTION")
         try:
@@ -259,7 +326,9 @@ class NativeQueryRuntime(
                 store._available = False
                 raise
             if not store._available:
-                raise WorkbenchUnavailableError("Workbench unavailable; restart required") from error
+                raise WorkbenchUnavailableError(
+                    "Workbench unavailable; restart required"
+                ) from error
             raise
 
     def _start(self) -> None:
@@ -288,16 +357,26 @@ class NativeQueryRuntime(
         if self._store is None or self._capture is None:
             raise RuntimeError("Native query projection is unavailable")
         if not self._store._available:
-            raise WorkbenchUnavailableError("Workbench unavailable; restart required")
+            raise WorkbenchUnavailableError(
+                "Workbench unavailable; restart required"
+            )
         return self._store
 
     def status(self) -> dict[str, str]:
         self._owner()
         return {"mode": "live_index"}
 
-    def page(self, query_id: str, offset: int, page_size: int = 100, *, grid: object = None,
-             preview: int | None = None, result_delivery: str = "file",
-             result_format: str = "json_matrix") -> dict[str, Any]:
+    def page(
+        self,
+        query_id: str,
+        offset: int,
+        page_size: int = 100,
+        *,
+        grid: object = None,
+        preview: int | None = None,
+        result_delivery: str = "file",
+        result_format: str = "json_matrix",
+    ) -> dict[str, Any]:
         validate_delivery(result_delivery, result_format)
         store = self._owner()
         store.prune_results()
@@ -308,14 +387,22 @@ class NativeQueryRuntime(
             store, self.selection.root, result, result_delivery, result_format
         )
 
-    def check(self, sql: str, cursor_position: int | None = None) -> dict[str, Any]:
+    def check(
+        self, sql: str, cursor_position: int | None = None
+    ) -> dict[str, Any]:
         result = self._owner().check(select_statement(sql, cursor_position))
         result.pop("sql", None)
         return result
 
     def schema(self) -> dict[str, Any]:
         tables = self._owner().schema()["tables"]
-        return {"tables": {name: columns for name, columns in tables.items() if name in QUERY_TABLES}}
+        return {
+            "tables": {
+                name: columns
+                for name, columns in tables.items()
+                if name in QUERY_TABLES
+            }
+        }
 
     def close(self) -> None:
         self._watch_stop.set()

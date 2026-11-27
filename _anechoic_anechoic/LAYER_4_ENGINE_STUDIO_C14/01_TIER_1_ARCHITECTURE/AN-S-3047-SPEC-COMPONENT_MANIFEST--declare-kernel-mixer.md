@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 31
-  updated_at: '2026-11-27T17:35:19.540236+00:00'
+  version: 32
+  updated_at: '2026-11-27T18:18:31.817652+00:00'
 ---
 ## Summary
 
@@ -31,7 +31,10 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['ADAPTERS_C30__shared.component_contract_fences',
+{'code': {'imports': ['atom_reference__pub.is_native_atom_reference',
+                      'markdown_content__pub.summary_title',
+                      'ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared.ticket_status_options',
+                      'ADAPTERS_C30__shared.component_contract_fences',
                       'native_projection._write_components',
                       'package_audit._audit_rows',
                       'package_audit._contract_candidates',
@@ -54,6 +57,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.journal_storage',
                       'ADAPTERS_C30__shared.json_value',
                       'ADAPTERS_C30__shared.manifest_inputs',
+                      'ADAPTERS_C30__shared.ParsedCarrier',
                       'ADAPTERS_C30__shared.manifest_purpose',
                       'ADAPTERS_C30__shared.module_visibility',
                       'ADAPTERS_C30__shared.native_header_view',

@@ -64,10 +64,20 @@ class BatchGenerationTest(unittest.TestCase):
                 raise AssertionError("Full preparation blocked the Kernel")
             return prepare(*args)
 
-        with (tempfile.TemporaryDirectory(prefix="anechoic-generation-") as directory,
-              open_database() as connection,
-              TestClient(create_app(connection, data["instance_id"], data["receipt"]["manifest_sha256"])) as client,
-              ThreadPoolExecutor(max_workers=1) as executor):
+        with (
+            tempfile.TemporaryDirectory(
+                prefix="anechoic-generation-"
+            ) as directory,
+            open_database() as connection,
+            TestClient(
+                create_app(
+                    connection,
+                    data["instance_id"],
+                    data["receipt"]["manifest_sha256"],
+                )
+            ) as client,
+            ThreadPoolExecutor(max_workers=1) as executor,
+        ):
             first = client.put("/generation", json=data)
             self.assertEqual(200, first.status_code, first.text)
             descriptor = _stage(directory, _frames(data))
@@ -141,9 +151,19 @@ class BatchGenerationTest(unittest.TestCase):
 
     def test_admission_is_atomic_and_instance_checked_first(self):
         data = _native_generation()
-        with (tempfile.TemporaryDirectory(prefix="anechoic-generation-") as directory,
-              open_database() as connection,
-              TestClient(create_app(connection, data["instance_id"], data["receipt"]["manifest_sha256"])) as client):
+        with (
+            tempfile.TemporaryDirectory(
+                prefix="anechoic-generation-"
+            ) as directory,
+            open_database() as connection,
+            TestClient(
+                create_app(
+                    connection,
+                    data["instance_id"],
+                    data["receipt"]["manifest_sha256"],
+                )
+            ) as client,
+        ):
             frames = _frames(data)
             descriptor = _stage(directory, frames)
             request = {
@@ -159,26 +179,45 @@ class BatchGenerationTest(unittest.TestCase):
             )
             admitted = client.put("/generation", json=request)
             self.assertEqual(admitted.status_code, 200, admitted.text)
-            generation = admitted.json()['result']['generation']
+            generation = admitted.json()["result"]["generation"]
             descriptor = _stage(directory, frames + [["snapshot", "bad", []]])
             rejected = client.put(
                 "/generation", json=request | {"batch_artifact": descriptor}
             )
             self.assertEqual(rejected.status_code, 400, rejected.text)
-            self.assertEqual(client.get('/health').json()['result']['generation'], generation)
-            invalid_hashes = [frame for frame in frames if isinstance(frame, dict) or frame[0] != 'carrier_hashes'] + [['carrier_hashes', '', []]]
+            self.assertEqual(
+                client.get("/health").json()["result"]["generation"],
+                generation,
+            )
+            invalid_hashes = [
+                frame
+                for frame in frames
+                if isinstance(frame, dict) or frame[0] != "carrier_hashes"
+            ] + [["carrier_hashes", "", []]]
             descriptor = _stage(directory, invalid_hashes)
             rejected = client.put(
                 "/generation", json=request | {"batch_artifact": descriptor}
             )
             self.assertEqual(rejected.status_code, 400, rejected.text)
-            self.assertEqual(client.get('/health').json()['result']['generation'], generation)
+            self.assertEqual(
+                client.get("/health").json()["result"]["generation"],
+                generation,
+            )
             descriptor = _stage(directory, frames)
-            with patch((
-                'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.generation.rep'
-                'lace'
-            ),
-                       side_effect=ValueError("late admission failure")):
-                rejected = client.put("/generation", json=request | {"batch_artifact": descriptor})
+            with patch(
+                (
+                    "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71."
+                    "generation.rep"
+                    "lace"
+                ),
+                side_effect=ValueError("late admission failure"),
+            ):
+                rejected = client.put(
+                    "/generation",
+                    json=request | {"batch_artifact": descriptor},
+                )
             self.assertEqual(400, rejected.status_code, rejected.text)
-            self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
+            self.assertEqual(
+                generation,
+                client.get("/health").json()["result"]["generation"],
+            )

@@ -12,11 +12,18 @@ import httpx2
 
 def write_reviewed_declarations(control, root):
     """Create self-contained carriers from the pinned reviewed Model claims."""
-    assets = root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_GENERATED_MODEL_C52"
+    assets = (
+        root
+        / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/"
+        "LAYER_2_FORMAL_MODEL_C51/FEATURE_GENERATED_MODEL_C52"
+    )
     ontology = control / "LAYER_1_META_ONTOLOGY_C9"
     ontology.mkdir()
     rows = []
-    for name in ("native-graph-claims.json", "native-spec-template-claims.json"):
+    for name in (
+        "native-graph-claims.json",
+        "native-spec-template-claims.json",
+    ):
         rows.extend(json.loads((assets / name).read_text(encoding="utf-8")))
     for number, row in enumerate(rows, 10000):
         subject = row["subject"].replace("PMETA Atom", "Project Config Atom")
@@ -35,7 +42,9 @@ def write_reviewed_declarations(control, root):
             )
             claim = claim.replace(
                 "    family_marker: ClassVar[str]",
-                "    label: str | None = field(default=None, kw_only=True, metadata={'allowed_values': ('Task', 'Subtask', 'Sub-epic', 'Epic', 'Version')})\n    family_marker: ClassVar[str]",
+                "    label: str | None = field(default=None, kw_only=True, "
+                "metadata={'allowed_values': ('Task', 'Subtask', 'Sub-epic', "
+                "'Epic', 'Version')})\n    family_marker: ClassVar[str]",
             )
         if subject.endswith("//Component Manifest"):
             number = 3109
@@ -111,6 +120,6 @@ def wait_ready(process, client, log, socket):
                 return
         except httpx2.TransportError:
             pass
-        time.sleep(.05)
+        time.sleep(0.05)
     log.seek(0)
     raise AssertionError(f"Kernel did not start: {log.read()}")

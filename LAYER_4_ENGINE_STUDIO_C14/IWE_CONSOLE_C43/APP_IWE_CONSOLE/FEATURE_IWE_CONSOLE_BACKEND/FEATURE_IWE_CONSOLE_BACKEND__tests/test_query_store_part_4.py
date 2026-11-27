@@ -9,9 +9,9 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query_store_test_support import (
-    QueryStoreFixture,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests.query_store_test_support \
+    import QueryStoreFixture  # fmt: skip
 
 
 class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
@@ -41,6 +41,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         self._assert_graph_public_rows()
         self._assert_graph_hash_stability(atoms, scopes)
         self._assert_graph_paths()
+
     def _assert_graph_direct(self):
         direct = self.store.run(
             "FROM GRAPH_TABLE (anechoic "
@@ -67,13 +68,36 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         )["rows"]
         self.assertEqual(
             [
-                [".", "A.md", "A", {"CONTAINS": [{"kind": "Atom", "reference": "B", "derived": False}]}],
                 [
-                    ".", "B.md", "B",
+                    ".",
+                    "A.md",
+                    "A",
                     {
                         "CONTAINS": [
-                            {"kind": "Atom", "reference": "A", "derived": True},
-                            {"kind": "Atom", "reference": "C", "derived": False},
+                            {
+                                "kind": "Atom",
+                                "reference": "B",
+                                "derived": False,
+                            }
+                        ]
+                    },
+                ],
+                [
+                    ".",
+                    "B.md",
+                    "B",
+                    {
+                        "CONTAINS": [
+                            {
+                                "kind": "Atom",
+                                "reference": "A",
+                                "derived": True,
+                            },
+                            {
+                                "kind": "Atom",
+                                "reference": "C",
+                                "derived": False,
+                            },
                         ],
                         "DRAFT_LINK": [
                             {
@@ -85,15 +109,21 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
                     },
                 ],
             ],
-            [[path, filename, reference, json.loads(relations)]
-             for path, filename, reference, relations in public_rows],
+            [
+                [path, filename, reference, json.loads(relations)]
+                for path, filename, reference, relations in public_rows
+            ],
         )
         self.assertEqual(
             {},
-            json.loads(self.store.run((
-                'SELECT "header.relations" FROM atoms WHERE reference = '
-                "'A@2-draft'"
-            ))["rows"][0][0]),
+            json.loads(
+                self.store.run(
+                    (
+                        'SELECT "header.relations" FROM atoms WHERE reference = '
+                        "'A@2-draft'"
+                    )
+                )["rows"][0][0]
+            ),
         )
         self.assertEqual(
             {"OWNS": [{"kind": "Atom", "reference": "A", "derived": False}]},
@@ -113,13 +143,15 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
             "WHERE source_ref = 'A' AND target_ref = 'B'"
         )["rows"]
         self.assertEqual(
-            [[
-                self.mapping_hash({"kind": "Atom", "ref": "A"}),
-                self.mapping_hash({"kind": "Atom", "ref": "B"}),
-                self.mapping_hash(self.edge("Atom", "A", "Atom", "B")),
-                "A",
-                "B",
-            ]],
+            [
+                [
+                    self.mapping_hash({"kind": "Atom", "ref": "A"}),
+                    self.mapping_hash({"kind": "Atom", "ref": "B"}),
+                    self.mapping_hash(self.edge("Atom", "A", "Atom", "B")),
+                    "A",
+                    "B",
+                ]
+            ],
             mapping_hashes,
         )
         self.store.replace(atoms, scopes)
@@ -167,7 +199,6 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
             [["Atom", "A"], ["Atom", "B"], ["Atom", "C"]], reachable
         )
 
-
     def test_native_graph_ctes_select_labels_directions_and_isolated_seed(
         self,
     ) -> None:
@@ -210,6 +241,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         )["rows"]
         self.assertEqual([["Atom", "ISOLATED"]], isolated)
         self._assert_graph_aggregate()
+
     def _assert_graph_aggregate(self):
         aggregate = self.store.run(
             "WITH graph_edges AS (FROM GRAPH_TABLE (anechoic "
@@ -221,7 +253,6 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
             "ORDER BY graph_edges.source_ref"
         )["rows"]
         self.assertEqual([["A", 1], ["B", 1], ["C", 1]], aggregate)
-
 
     def test_result_delivery_is_lossless_and_refresh_failure_stops_service(
         self,
@@ -247,7 +278,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         )
         tables_before = self.store._connection.execute(
             (
-                'SELECT table_name FROM information_schema.tables WHERE '
+                "SELECT table_name FROM information_schema.tables WHERE "
                 "table_schema = 'workbench_results'"
             )
         ).fetchall()
@@ -257,7 +288,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
             tables_before,
             self.store._connection.execute(
                 (
-                    'SELECT table_name FROM information_schema.tables WHERE '
+                    "SELECT table_name FROM information_schema.tables WHERE "
                     "table_schema = 'workbench_results'"
                 )
             ).fetchall(),
@@ -282,4 +313,3 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
             WorkbenchUnavailableError, "restart required"
         ):
             self.store.run("SELECT 1")
-

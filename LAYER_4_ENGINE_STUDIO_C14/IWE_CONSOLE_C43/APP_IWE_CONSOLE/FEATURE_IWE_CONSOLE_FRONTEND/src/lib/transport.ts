@@ -26,12 +26,24 @@ export function toolFailure(value: unknown, message?
     'Invalid Workbench tool error response.', code || diagnosticCode);
 }
 
+function responseFailure(error: unknown): WorkbenchRequestError {
+  if (!isRecord(error) || typeof error.message !== 'string' ||
+      typeof error.code !== 'string' ||
+      (error.scope !== 'project' && error.scope !== 'tool')) {
+    throw new Error('Invalid Workbench error response.');
+  }
+  return toolFailure(error.tool_result, error.message, error.code);
+}
+
 export class HttpOperationCaller implements OperationCaller {
   constructor(private readonly projectInstance: string | undefined,
     private readonly projectRoot: string | null) {}
 
-  async call<T>(name: string, arguments_: Record<string, unknown>): Promise<T> {
-    if (!this.projectInstance || !/^[0-9a-f]{64}$/.test(this.projectInstance)) {
+  async call<T>(
+    name: string, arguments_: Record<string, unknown>
+  ): Promise<T> {
+    if (!this.projectInstance ||
+        !/^[0-9a-f]{64}$/.test(this.projectInstance)) {
       throw new Error('The Console page has no valid Project instance.');
     }
     const response = await fetch(TOOL_REST_PATH, {
@@ -55,12 +67,7 @@ export class HttpOperationCaller implements OperationCaller {
       'Invalid Workbench response: expected an object.');
     const { error, result, project } = envelope;
     if (!response.ok || 'error' in envelope) {
-      if (!isRecord(error) || typeof error.message !== 'string' ||
-          typeof error.code !== 'string' ||
-          (error.scope !== 'project' && error.scope !== 'tool')) {
-        throw new Error('Invalid Workbench error response.');
-      }
-      throw toolFailure(error.tool_result, error.message, error.code);
+      throw responseFailure(error);
     }
     if (!isRecord(result) || Object.keys(result).length !== 2 ||
         !isRecord(result.value) ||

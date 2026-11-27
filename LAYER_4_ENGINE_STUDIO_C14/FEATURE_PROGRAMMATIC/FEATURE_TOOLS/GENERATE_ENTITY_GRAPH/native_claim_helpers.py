@@ -4,6 +4,14 @@ from __future__ import annotations
 
 import json as json
 import re as re
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    Name as _subject_Name,  # noqa: F401
+    Path as _subject_Path,  # noqa: F401
+    Qualification as _subject_Qualification,  # noqa: F401
+    parse_subject_expression as _subject_parse_subject_expression,  # noqa: F401
+    render_subject as _subject_render_subject,  # noqa: F401
+)
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -29,15 +37,6 @@ from ._native_claim_helper_calls import (
 )
 from ._native_claim_special_fields import (
     _native_special_fields as _native_special_fields,
-)
-
-
-from ._native_claim_helper_calls import (
-    _subject_Name as _subject_Name,
-    _subject_Path as _subject_Path,
-    _subject_Qualification as _subject_Qualification,
-    _subject_parse_subject_expression as _subject_parse_subject_expression,
-    _subject_render_subject as _subject_render_subject,
 )
 
 

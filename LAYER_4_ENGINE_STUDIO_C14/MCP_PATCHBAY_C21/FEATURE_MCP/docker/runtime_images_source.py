@@ -12,13 +12,27 @@ import tomllib
 
 try:
     from .runtime_images_common import (
-        DOCKER_ROOT, ENGINE_ROOT, RETIRED_ASSETS, _GENERATED_ASSETS, _REQUIRED,
-        ImageError, _excluded_directory, _excluded_file, ready_predecessor,
+        DOCKER_ROOT,
+        ENGINE_ROOT,
+        RETIRED_ASSETS,
+        _GENERATED_ASSETS,
+        _REQUIRED,
+        ImageError,
+        _excluded_directory,
+        _excluded_file,
+        ready_predecessor,
     )
 except ImportError:
     from MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-        DOCKER_ROOT, ENGINE_ROOT, RETIRED_ASSETS, _GENERATED_ASSETS, _REQUIRED,
-        ImageError, _excluded_directory, _excluded_file, ready_predecessor,
+        DOCKER_ROOT,
+        ENGINE_ROOT,
+        RETIRED_ASSETS,
+        _GENERATED_ASSETS,
+        _REQUIRED,
+        ImageError,
+        _excluded_directory,
+        _excluded_file,
+        ready_predecessor,
     )
 
 _SOURCE_LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
@@ -29,8 +43,11 @@ _RELEASE_SELECTOR = "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
 class ImageSource:
     @staticmethod
     def _input_error():
-        return ImageError("IMAGE_INPUT_UNAVAILABLE",
-                          "Framework image inputs are unavailable or changed; supply a readable --source-root build closure")
+        return ImageError(
+            "IMAGE_INPUT_UNAVAILABLE",
+            "Framework image inputs are unavailable or changed; supply a "
+            "readable --source-root build closure",
+        )
 
     def _root(self) -> Path:
         try:
@@ -233,15 +250,20 @@ class ImageSource:
         retained = []
         for name in sorted(names):
             path = folder / name
-            if (_excluded_directory(name) or _excluded_file(name)
-                    or re.search(r"_beta_C[0-9]+\Z", name)):
+            if (
+                _excluded_directory(name)
+                or _excluded_file(name)
+                or re.search(r"_beta_C[0-9]+\Z", name)
+            ):
                 continue
             if path.is_symlink() or not path.is_dir():
                 raise self._input_error()
             retained.append(name)
         return retained
 
-    def _files(self, root: Path, selector: tuple[Path, ...]) -> tuple[Path, ...]:
+    def _files(
+        self, root: Path, selector: tuple[Path, ...]
+    ) -> tuple[Path, ...]:
         required = (
             tuple(self._file(root, relative) for relative in _REQUIRED)
             + selector
@@ -272,5 +294,8 @@ class ImageSource:
                     raise self._input_error()
                 selected.add(path)
         self._source_layer_files(root, selected, unavailable)
-        return tuple(sorted(selected, key=lambda path: path.relative_to(root).as_posix()))
-
+        return tuple(
+            sorted(
+                selected, key=lambda path: path.relative_to(root).as_posix()
+            )
+        )

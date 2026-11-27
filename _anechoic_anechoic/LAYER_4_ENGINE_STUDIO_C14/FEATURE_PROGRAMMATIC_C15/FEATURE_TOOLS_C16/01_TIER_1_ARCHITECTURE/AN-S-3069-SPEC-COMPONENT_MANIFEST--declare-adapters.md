@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 68
-  updated_at: '2026-11-27T17:35:19.540236+00:00'
+  version: 69
+  updated_at: '2026-11-27T18:18:31.817652+00:00'
 ---
 ## Summary
 
@@ -77,7 +77,8 @@ ComponentManifest(
                                'ADAPTERS_C30__shared.console_state_path',
                                'ADAPTERS_C30__shared.migrate_project_database',
                                'ADAPTERS_C30__shared.parse_carrier']},
-          'exports': {'ADAPTERS_C30__shared.component_contract_fences': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests', 'C59', 'C74', 'C83']},
+          'exports': {'ADAPTERS_C30__shared.parse_carrier_syntax': {'private': ['C19']},
+                      'ADAPTERS_C30__shared.component_contract_fences': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests', 'C59', 'C74', 'C83']},
                       'concern_path__pub.parse_concern_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'subject_notation__pub.MembershipPredicate': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'subject_notation__pub.SelectionSuffix': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
@@ -208,6 +209,7 @@ ComponentManifest(
                       'content_records__pub.records_by_path': 'public',
                       'content_records__pub.value_excluding_declared_children': 'public',
                       'markdown_content__pub.parse_content': {'private': ['C45']},
+                      'markdown_content__pub.summary_title': {'private': ['C59']},
                       'ADAPTERS_C30__shared.CURRENT_STATUSES': 'public',
                       'ADAPTERS_C30__shared.revalidate_native': 'public',
                       'source_row__pub.atom': 'public',
@@ -347,7 +349,7 @@ ComponentManifest(
                       'continuant_concern__pub.model_node_location': {'private': ['CS1']},
                       'continuant_concern__pub.validate_continuant_variant': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',
                                                                                           'CS1']},
-                      'atom_reference__pub.is_native_atom_reference': {'private': ['C53']},
+                      'atom_reference__pub.is_native_atom_reference': {'private': ['C53', 'C59']},
                       'spec_file_reader.read_spec_file': {'shared': ['C95']},
                       'ADAPTERS_C30__shared.GROUP_FIELDS': 'public',
                       'ADAPTERS_C30__shared.GROUP_ORDER': 'public',
@@ -372,6 +374,11 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.validate_directory_components': 'public',
                       'ADAPTERS_C30__shared.parse_settings_carrier': 'public',
                       'ADAPTERS_C30__shared.read_settings_carrier': 'public',
+                      'container_settings__pub.CONTAINER_SETTINGS_FILENAME': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker', 'C68']},
+                      'container_settings__pub.parse_container_settings': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker', 'C68']},
+                      'container_settings__pub.read_container_settings': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker']},
+                      'settings_carrier__pub.read_settings_carrier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker']},
+                      'settings_carrier__pub.parse_settings_carrier': {'shared': ['C68']},
                       'ADAPTERS_C30__shared.write_settings_carrier': 'public',
                       'carrier_syntax__pub.CarrierError': 'public',
                       'carrier_syntax__pub.UniqueSafeLoader': 'public',

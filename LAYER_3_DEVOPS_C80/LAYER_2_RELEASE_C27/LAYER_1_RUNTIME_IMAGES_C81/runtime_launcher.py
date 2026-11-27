@@ -41,6 +41,29 @@ def _launcher_command(
             / "MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py"
         ),
     ]
+    _append_launcher_options(
+        command,
+        image,
+        host_settings,
+        apply,
+        verify_mcp,
+        startup_timeout,
+        readiness_timeout,
+        mounted_folder,
+    )
+    return command
+
+
+def _append_launcher_options(
+    command,
+    image,
+    host_settings,
+    apply,
+    verify_mcp,
+    startup_timeout,
+    readiness_timeout,
+    mounted_folder,
+):
     if image is not None:
         command += ["--image", image]
     if startup_timeout is not None:
@@ -55,7 +78,6 @@ def _launcher_command(
         command.append("--apply")
     if verify_mcp:
         command.append("--verify-mcp")
-    return command
 
 
 def launch_shared_image(
@@ -95,6 +117,10 @@ def launch_shared_image(
         check=False,
         timeout=(startup_timeout or 420) + (readiness_timeout or 900) + 480,
     )
+    return _launcher_payload(result)
+
+
+def _launcher_payload(result: subprocess.CompletedProcess[str]) -> dict:
     try:
         payload = json.loads(result.stdout)
     except (ValueError, TypeError) as error:

@@ -7,21 +7,29 @@ import unittest
 sys.path.insert(0, str(TOOLS := Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(PROGRAMMATIC := TOOLS.parent))
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-    CONTENT_PROPERTY,
-    RECURSIVE_CONTENT,
-    NESTED_CONTENT,
-    NESTED_HEADER,
-    ROLE_HEADER,
-    ROLE,
-    HEADER_RELATIONS,
-    FORM_EXAMPLES,
-    ANALYSIS,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_content_constraints
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_header_constraints, load_header_constraints
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_role_form
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import status_memberships
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared import (
+        CONTENT_PROPERTY,
+        RECURSIVE_CONTENT,
+        NESTED_CONTENT,
+        NESTED_HEADER,
+        ROLE_HEADER,
+        ROLE,
+        HEADER_RELATIONS,
+        FORM_EXAMPLES,
+        ANALYSIS,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import compile_content_constraints  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import (
+        compile_header_constraints,
+        load_header_constraints,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import compile_role_form  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import status_memberships  # fmt: skip
 
 
 def _native_row(source, identifier="CA-R-1"):
@@ -148,7 +156,6 @@ declare_entity(entity_class=Decision, entity_name="Decision", qualification_prop
             ),
         )
 
-
     def test_header_relations_child_value_cardinality(self):
         native = HEADER_RELATIONS
         constraints = compile_header_constraints([_native_row(native)])
@@ -173,7 +180,6 @@ declare_entity(entity_class=Decision, entity_name="Decision", qualification_prop
                 for field, _, _ in validator.validate(empty, metadata=empty)
             )
         )
-
 
     def test_workflow_content_projection_keeps_form_ancestry(self):
         new = _native_row(
@@ -206,7 +212,6 @@ declare_entity(entity_name='Claim', relation_name='IS_PROPERTY_OF', base_path='W
                 ),
             )
 
-
     def test_role_and_content_consumers_match(self):
         self.assertEqual(
             [],
@@ -234,11 +239,25 @@ declare_entity(entity_name='Claim', relation_name='IS_PROPERTY_OF', base_path='W
             },
         )
         self.assertEqual(
-            {('form', 'Scope Delegation', ''),
-             *(('constraint', 'Scope Delegation', role) for role in
-               ('Requirement', 'Method', 'Evaluation', 'Delivery', 'Operations'))},
-            {(item['kind'], item['value'], item['role'])
-             for item in compile_role_form([_native_row(FORM_EXAMPLES[0][1], 'R')])},
+            {
+                ("form", "Scope Delegation", ""),
+                *(
+                    ("constraint", "Scope Delegation", role)
+                    for role in (
+                        "Requirement",
+                        "Method",
+                        "Evaluation",
+                        "Delivery",
+                        "Operations",
+                    )
+                ),
+            },
+            {
+                (item["kind"], item["value"], item["role"])
+                for item in compile_role_form(
+                    [_native_row(FORM_EXAMPLES[0][1], "R")]
+                )
+            },
         )
         self.assertEqual(
             {

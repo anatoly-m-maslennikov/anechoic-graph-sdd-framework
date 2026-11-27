@@ -98,7 +98,8 @@ class ShapeTranslationTests(unittest.TestCase):
                     {
                         "source": {"atom_id": "C"},
                         "field": "contract.fields.header",
-                        "message": "Lean shape differs from the normalized source",
+                        "message": "Lean shape differs from the normalized "
+                        "source",
                     },
                     result["issues"],
                 )

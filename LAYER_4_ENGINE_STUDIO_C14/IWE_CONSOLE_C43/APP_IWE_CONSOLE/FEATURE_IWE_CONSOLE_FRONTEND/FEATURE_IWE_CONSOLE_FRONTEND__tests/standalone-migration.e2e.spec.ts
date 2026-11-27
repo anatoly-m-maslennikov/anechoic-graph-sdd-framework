@@ -100,10 +100,7 @@ test('resumes a partial standalone migration without overwriting existing Views 
   const sessionKey = `anechoic.workbench.${root}.standalone-session`;
   const progressKey = `${sessionKey}.unbound-migrated.progress`;
   const progress = JSON.stringify({ first: { targetId: target.id, updated: true } });
-  const legacy = JSON.stringify({ activeId: 'second', tabs: [
-    { id: 'first', title: 'View 1', sql: 'SELECT 8 AS imported_once', cursor: 0, dirty: true, savedSql: '' },
-    { id: 'second', title: 'View 2', sql: 'SELECT 9 AS resumed_import', cursor: 0, dirty: true, savedSql: '' },
-  ] });
+  const legacy = partialLegacy();
   await page.addInitScript(({ entries }) => {
     for (const [key, value] of entries) localStorage.setItem(key, value);
   }, { entries: [[legacyKey, legacy], [sessionKey, workspace], [progressKey, progress]] });
@@ -121,12 +118,10 @@ test('resumes a partial standalone migration without overwriting existing Views 
   try {
     await page.goto(url); await expect(page.getByRole('alert')).toContainText('temporary import failure');
     let state = await call('workspace_get', { workspace_id: workspace });
-    expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
-    expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);
+    expectPreservedViews(state.views);
     failSecond = false; await page.reload(); await expect(editor(page)).toContainText('SELECT 9 AS resumed_import');
     state = await call('workspace_get', { workspace_id: workspace });
-    expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
-    expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);
+    expectPreservedViews(state.views);
     expect(state.views.filter((item: { sql: string }) =>
       item.sql === 'SELECT 9 AS resumed_import')).toHaveLength(1);
     expect(state.views).toHaveLength(3);
@@ -138,3 +133,15 @@ test('resumes a partial standalone migration without overwriting existing Views 
   } finally { await context.close(); }
 });
 
+
+function expectPreservedViews(views: { sql: string }[]) {
+  expect(views.filter(item => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
+  expect(views.filter(item => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);
+}
+
+function partialLegacy() {
+  return JSON.stringify({ activeId: 'second', tabs: [
+    { id: 'first', title: 'View 1', sql: 'SELECT 8 AS imported_once', cursor: 0, dirty: true, savedSql: '' },
+    { id: 'second', title: 'View 2', sql: 'SELECT 9 AS resumed_import', cursor: 0, dirty: true, savedSql: '' },
+  ] });
+}

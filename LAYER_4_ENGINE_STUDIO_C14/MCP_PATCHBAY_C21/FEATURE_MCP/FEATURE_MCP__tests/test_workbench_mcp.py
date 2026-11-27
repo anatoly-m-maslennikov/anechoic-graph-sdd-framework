@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import asyncio
@@ -11,7 +10,7 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
-MCP_ROOT = Path(__file__).resolve().parents[1]
+
 
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     CHECK,
@@ -28,7 +27,11 @@ from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CON
     WORKSPACE_OPEN,
     native_tools,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import ExplicitBlockingRuntimeFailure  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+    ExplicitBlockingRuntimeFailure,
+)  # noqa: E402
+
+MCP_ROOT = Path(__file__).resolve().parents[1]
 
 
 class FakeService:
@@ -164,9 +167,15 @@ class WorkbenchToolsTests(unittest.TestCase):
         self.assertTrue(
             (await owner.call(CHECK, {"sql": "SELECT 1"}))["valid"]
         )
-        saved = await owner.call(RUN, {
-            "sql": "SELECT 2", "cursor_position": 2, "save": True, "name": "saved",
-        })
+        saved = await owner.call(
+            RUN,
+            {
+                "sql": "SELECT 2",
+                "cursor_position": 2,
+                "save": True,
+                "name": "saved",
+            },
+        )
         self.assertEqual("q_1", saved["saved_query_id"])
         self.assertEqual(
             "w_1",
@@ -183,20 +192,35 @@ class WorkbenchToolsTests(unittest.TestCase):
         self.assertEqual(
             {"items": []}, await owner.call(SAVED_LIST, {"limit": 3})
         )
-        self.assertEqual("session-1", (await owner.call(WORKSPACE_OPEN, {"session_id": "session-1"}))["session_id"])
-        self.assertEqual("view_create", (await owner.call(VIEW_CREATE, {"workspace_id": "session-1"}))["operation"])
+        self.assertEqual(
+            "session-1",
+            (await owner.call(WORKSPACE_OPEN, {"session_id": "session-1"}))[
+                "session_id"
+            ],
+        )
+        self.assertEqual(
+            "view_create",
+            (await owner.call(VIEW_CREATE, {"workspace_id": "session-1"}))[
+                "operation"
+            ],
+        )
         self.assertEqual(
             "view_duplicate",
-            (await owner.call(VIEW_DUPLICATE, {
-                "workspace_id": "session-1", "view_id": "source-view",
-            }))['operation'],
+            (
+                await owner.call(
+                    VIEW_DUPLICATE,
+                    {
+                        "workspace_id": "session-1",
+                        "view_id": "source-view",
+                    },
+                )
+            )["operation"],
         )
         self.assertEqual(
             "query_log_list",
             (await owner.call(QUERY_LOG_LIST, {}))["operation"],
         )
         await owner.close()
-
 
     def test_native_descriptors_and_one_owner_handle_all_calls_and_close(self):
         self.assertEqual(
@@ -227,13 +251,55 @@ class WorkbenchToolsTests(unittest.TestCase):
 
         asyncio.run(self._exercise_calls(owner))
         self.assertEqual(
-            [(RUN, "SELECT 1", 100, None, False, None, None, "file", "json_matrix"), (PAGE, "q-1", 0, 1, None, "file", "json_matrix"), (CHECK, "SELECT 1", None),
-             (RUN, "SELECT 2", 100, 2, True, None, "saved", "file", "json_matrix"), (SAVE_VIEW, "SELECT 3", "view"),
-             (RUN, "SELECT 4", 100, None, True, None, "   ", "file", "json_matrix"), (LOAD, "q_2"),
-             (SCHEMA,), (SAVED_LIST, 3), (WORKSPACE_OPEN, {"session_id": "session-1"}),
-             (VIEW_CREATE, {"workspace_id": "session-1"}),
-             (VIEW_DUPLICATE, {"workspace_id": "session-1", "view_id": "source-view"}),
-             (QUERY_LOG_LIST, {})], fake.calls
+            [
+                (
+                    RUN,
+                    "SELECT 1",
+                    100,
+                    None,
+                    False,
+                    None,
+                    None,
+                    "file",
+                    "json_matrix",
+                ),
+                (PAGE, "q-1", 0, 1, None, "file", "json_matrix"),
+                (CHECK, "SELECT 1", None),
+                (
+                    RUN,
+                    "SELECT 2",
+                    100,
+                    2,
+                    True,
+                    None,
+                    "saved",
+                    "file",
+                    "json_matrix",
+                ),
+                (SAVE_VIEW, "SELECT 3", "view"),
+                (
+                    RUN,
+                    "SELECT 4",
+                    100,
+                    None,
+                    True,
+                    None,
+                    "   ",
+                    "file",
+                    "json_matrix",
+                ),
+                (LOAD, "q_2"),
+                (SCHEMA,),
+                (SAVED_LIST, 3),
+                (WORKSPACE_OPEN, {"session_id": "session-1"}),
+                (VIEW_CREATE, {"workspace_id": "session-1"}),
+                (
+                    VIEW_DUPLICATE,
+                    {"workspace_id": "session-1", "view_id": "source-view"},
+                ),
+                (QUERY_LOG_LIST, {}),
+            ],
+            fake.calls,
         )
         self.assertTrue(fake.closed)
 
@@ -248,29 +314,83 @@ class WorkbenchToolsTests(unittest.TestCase):
     def test_arguments_and_tool_name_are_strict(self):
         owner = WorkbenchTools(query_owner=FakeService())
         for name, arguments, message in (
-            (PAGE, {"query_id": "q", "offset": True}, "offset must be a non-negative integer"),
-            (PAGE, {"query_id": "q", "offset": -1}, "offset must be a non-negative integer"),
-            (PAGE, {"query_id": "q", "offset": 0, "page_size": True}, "page_size must be an integer"),
-            (PAGE, {"query_id": "q", "offset": 0, "unknown": 1}, (
-                'Expected query_id and optional pagination, grid and result '
-                'options'
-            )),
-            (RUN, {"sql": "SELECT 1", "page_size": True}, "page_size must be an integer"),
-            (RUN, {"sql": "SELECT 1", "name": "forbidden"}, "name is only valid when save is true"),
-            (RUN, {"sql": "SELECT 1", "save": "yes"}, "save must be a boolean"),
-            (RUN, {"sql": "SELECT 1", "preview": -1}, "preview must be a non-negative integer"),
-            (CHECK, {"sql": "SELECT 1", "name": "forbidden"}, "Expected only cursor_position and sql"),
-            (SAVE_VIEW, {"sql": "SELECT 1", "name": 1}, "name must be a string"),
+            (
+                PAGE,
+                {"query_id": "q", "offset": True},
+                "offset must be a non-negative integer",
+            ),
+            (
+                PAGE,
+                {"query_id": "q", "offset": -1},
+                "offset must be a non-negative integer",
+            ),
+            (
+                PAGE,
+                {"query_id": "q", "offset": 0, "page_size": True},
+                "page_size must be an integer",
+            ),
+            (
+                PAGE,
+                {"query_id": "q", "offset": 0, "unknown": 1},
+                (
+                    "Expected query_id and optional pagination, grid and "
+                    "result "
+                    "options"
+                ),
+            ),
+            (
+                RUN,
+                {"sql": "SELECT 1", "page_size": True},
+                "page_size must be an integer",
+            ),
+            (
+                RUN,
+                {"sql": "SELECT 1", "name": "forbidden"},
+                "name is only valid when save is true",
+            ),
+            (
+                RUN,
+                {"sql": "SELECT 1", "save": "yes"},
+                "save must be a boolean",
+            ),
+            (
+                RUN,
+                {"sql": "SELECT 1", "preview": -1},
+                "preview must be a non-negative integer",
+            ),
+            (
+                CHECK,
+                {"sql": "SELECT 1", "name": "forbidden"},
+                "Expected only cursor_position and sql",
+            ),
+            (
+                SAVE_VIEW,
+                {"sql": "SELECT 1", "name": 1},
+                "name must be a string",
+            ),
             ("query_unknown", {"sql": "SELECT 1"}, "Unknown Workbench tool"),
         ):
-            with self.subTest(name=name, arguments=arguments), self.assertRaises(ExplicitBlockingRuntimeFailure) as caught:
+            with (
+                self.subTest(name=name, arguments=arguments),
+                self.assertRaises(ExplicitBlockingRuntimeFailure) as caught,
+            ):
                 asyncio.run(owner.call(name, arguments))
             self.assertEqual("query_error", caught.exception.code)
             self.assertEqual(message, caught.exception.message)
         self.assertEqual([], owner._query_owner.calls)
 
-    def test_known_query_and_unavailable_failures_are_explicit_but_unexpected_failure_is_not(self):
-        owner = WorkbenchTools(query_owner=Mock(run=Mock(side_effect=QueryExecutionError("query failed: Parser Error"))))
+    def test_known_query_and_unavailable_failures_are_explicit_but_unexpected_failure_is_not(
+        self,
+    ):
+        owner = WorkbenchTools(
+            query_owner=Mock(
+                run=Mock(
+                    side_effect=QueryExecutionError(
+                        "query failed: Parser Error"
+                    )
+                )
+            )
+        )
         with self.assertRaises(ExplicitBlockingRuntimeFailure) as caught:
             asyncio.run(owner.call(RUN, {"sql": "SELECT FROM"}))
         self.assertEqual("query_error", caught.exception.code)
@@ -291,7 +411,10 @@ class WorkbenchToolsTests(unittest.TestCase):
         with self.assertRaises(ExplicitBlockingRuntimeFailure) as caught:
             asyncio.run(owner.call(RUN, {"sql": "SELECT unsupported"}))
         self.assertEqual("query_error", caught.exception.code)
-        self.assertEqual("query result delivery failed: unsupported value", caught.exception.message)
+        self.assertEqual(
+            "query result delivery failed: unsupported value",
+            caught.exception.message,
+        )
 
         owner._query_owner.run.side_effect = WorkbenchUnavailableError(
             "query store unavailable; Workbench restart required"
@@ -311,11 +434,17 @@ class WorkbenchToolsTests(unittest.TestCase):
         ):
             asyncio.run(owner.call(RUN, {"sql": "SELECT 1"}))
 
-        owner._query_owner.run.side_effect = RuntimeError("unexpected connector fault: restart required")
-        with self.assertRaisesRegex(RuntimeError, "unexpected connector fault"):
+        owner._query_owner.run.side_effect = RuntimeError(
+            "unexpected connector fault: restart required"
+        )
+        with self.assertRaisesRegex(
+            RuntimeError, "unexpected connector fault"
+        ):
             asyncio.run(owner.call(RUN, {"sql": "SELECT 1"}))
 
-        owner._query_owner.page = Mock(side_effect=ValueError("unknown query_id"))
+        owner._query_owner.page = Mock(
+            side_effect=ValueError("unknown query_id")
+        )
         with self.assertRaises(ExplicitBlockingRuntimeFailure) as caught:
             asyncio.run(owner.call(PAGE, {"query_id": "expired", "offset": 0}))
         self.assertEqual("query_error", caught.exception.code)

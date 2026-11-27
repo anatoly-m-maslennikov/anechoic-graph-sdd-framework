@@ -56,8 +56,10 @@ def initialize_journal(
     table = _table(database_path, journal_path)
     if writable:
         connection.execute(
-            f"CREATE TABLE IF NOT EXISTS {table} (record_id VARCHAR PRIMARY KEY, position BIGINT NOT NULL, "
-            "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON NOT NULL)"
+            f"CREATE TABLE IF NOT EXISTS {table} (record_id VARCHAR PRIMARY "
+            "KEY, position BIGINT NOT NULL, "
+            "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON "
+            "NOT NULL)"
         )
     exists = connection.execute(
         "SELECT 1 FROM information_schema.tables WHERE table_catalog = ? "
@@ -134,7 +136,8 @@ def _commit_record(connection, table, record_id, row: _JournalRecord):
     connection.execute("BEGIN TRANSACTION")
     try:
         connection.execute(
-            f"INSERT INTO {table} SELECT ?, coalesce(max(position), 0) + 1, ?, ?, ? FROM {table} "
+            f"INSERT INTO {table} SELECT ?, coalesce(max(position), 0) + 1, "
+            f"?, ?, ? FROM {table} "
             "ON CONFLICT (record_id) DO NOTHING",
             [
                 record_id,
@@ -193,7 +196,8 @@ def sync_journal(
 
 def journal_events(connection: Any, author: str) -> list[Any]:
     exists = connection.execute(
-        "SELECT 1 FROM information_schema.tables WHERE table_catalog = current_database() "
+        "SELECT 1 FROM information_schema.tables WHERE table_catalog = "
+        "current_database() "
         "AND table_schema = 'main' AND table_name = 'work_journal'"
     ).fetchone()
     if not exists:

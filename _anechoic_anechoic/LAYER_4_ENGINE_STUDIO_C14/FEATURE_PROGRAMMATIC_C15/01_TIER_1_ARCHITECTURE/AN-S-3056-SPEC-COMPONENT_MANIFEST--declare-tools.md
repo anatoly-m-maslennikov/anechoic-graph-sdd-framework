@@ -272,7 +272,7 @@ ComponentManifest(
                       'ATOM_LIFECYCLE.native_draft_revision._check_revision_headers': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
                       'ATOM_LIFECYCLE.native_replacement_promotion': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
                       'ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared.update_draft': {'private': ['C16']},
-                      'ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared.ticket_status_options': {'private': ['C68']},
+                      'ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared.ticket_status_options': {'private': ['C68', 'C59']},
                       'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validate_graph_rule_body': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/VALIDATE_ATOMS/validate_atoms_workers/validate_atoms_workers__tests']},
                       'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validated_graph_rule_payload': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/VALIDATE_ATOMS/validate_atoms_workers/validate_atoms_workers__tests']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.declaration_source_pins': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},

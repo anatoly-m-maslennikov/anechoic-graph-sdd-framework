@@ -2,6 +2,7 @@
 
 import unittest
 from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
@@ -31,10 +32,9 @@ class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
                 self.root,
             ),
             patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner."
-                "subprocess.run",
-                side_effect=lambda argv, **options: runner(
-                    argv, options["cwd"]
+                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess",
+                SimpleNamespace(
+                    run=lambda argv, **options: runner(argv, options["cwd"])
                 ),
             ),
         ):

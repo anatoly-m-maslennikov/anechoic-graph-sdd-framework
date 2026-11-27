@@ -1,4 +1,5 @@
 """Workbench interface operations."""
+
 from __future__ import annotations
 import sys
 from typing import Any
@@ -53,13 +54,21 @@ class ServiceInterface:
                     result |= {"outcome": "partial", "save_error": str(error)}
             self._log_attempt(selected, result_metadata(result))
             assert self._store is not None
-            return deliver(self._store, self._root, result, result_delivery, result_format, full=True)
+            return deliver(
+                self._store,
+                self._root,
+                result,
+                result_delivery,
+                result_format,
+                full=True,
+            )
         except ValueError as error:
             self._log_attempt(selected, failed_metadata(error))
             raise
         except (QueryExecutionError, WorkbenchUnavailableError) as error:
             self._log_attempt(selected, failed_metadata(error))
             raise
+
     def _run_store(
         self,
         selected: str,
@@ -83,12 +92,15 @@ class ServiceInterface:
             self._query_log.append_async(sql, metadata)
         except Exception as error:
             print(f"query log failed: {error}", file=sys.stderr)
+
     def _drop_result(self, query_id: str | None) -> None:
         if query_id is not None and self._store is not None:
             self._store.drop(query_id)
+
     def _unpin_result(self, query_id: str | None) -> None:
         if query_id is not None and self._store is not None:
             self._store.unpin(query_id)
+
     @staticmethod
     def _arguments(
         name: str,
@@ -103,6 +115,7 @@ class ServiceInterface:
         ):
             raise ValueError(f"invalid {name} arguments")
         return arguments
+
     @staticmethod
     def _limit(value: object, field: str = "limit") -> int:
         if (
@@ -146,42 +159,95 @@ class ServiceInterface:
                 args.get("name"),
             )
         if name == "view_duplicate":
-            args = self._arguments(name, arguments, {"workspace_id", "view_id"}, {"workspace_id", "view_id"})
-            return self._workspaces.duplicate(args["workspace_id"], args["view_id"])
+            args = self._arguments(
+                name,
+                arguments,
+                {"workspace_id", "view_id"},
+                {"workspace_id", "view_id"},
+            )
+            return self._workspaces.duplicate(
+                args["workspace_id"], args["view_id"]
+            )
         if name == "view_list":
             args = self._arguments(
                 name, arguments, {"workspace_id"}, {"workspace_id"}
             )
             return self._workspaces.list_views(args["workspace_id"])
         if name == "view_get":
-            args = self._arguments(name, arguments, {"workspace_id", "view_id"}, {"workspace_id", "view_id"})
-            return self._workspaces.get_view(args["workspace_id"], args["view_id"])
+            args = self._arguments(
+                name,
+                arguments,
+                {"workspace_id", "view_id"},
+                {"workspace_id", "view_id"},
+            )
+            return self._workspaces.get_view(
+                args["workspace_id"], args["view_id"]
+            )
         if name == "view_update":
-            args = self._arguments(name, arguments, {"workspace_id", "view_id", "sql", "cursor_position", "expected_revision"}, {"workspace_id", "view_id", "sql", "expected_revision"})
+            args = self._arguments(
+                name,
+                arguments,
+                {
+                    "workspace_id",
+                    "view_id",
+                    "sql",
+                    "cursor_position",
+                    "expected_revision",
+                },
+                {"workspace_id", "view_id", "sql", "expected_revision"},
+            )
             if "cursor_position" in args:
                 WorkspaceStore.cursor(args["cursor_position"])
             return self._workspaces.update(
-                args["workspace_id"], args["view_id"], args["sql"],
-                args["expected_revision"], args.get("cursor_position"),
+                args["workspace_id"],
+                args["view_id"],
+                args["sql"],
+                args["expected_revision"],
+                args.get("cursor_position"),
             )
 
     def interface_call(self, name: str, arguments: object) -> dict[str, Any]:  # noqa: C901
         """Perform one explicit Workspace/View action with strict backend validation."""
         with self._interface_lock:
-            if name in {"workspace_open", "workspace_list", "workspace_get", "view_create",
-                        "view_duplicate", "view_list", "view_get", "view_update"}:
+            if name in {
+                "workspace_open",
+                "workspace_list",
+                "workspace_get",
+                "view_create",
+                "view_duplicate",
+                "view_list",
+                "view_get",
+                "view_update",
+            }:
                 return self._interface_setup(name, arguments)
             if name == "view_run":
                 return self._view_run(arguments)
             if name == "view_check":
-                args = self._arguments(name, arguments, {"workspace_id", "view_id", "cursor_position"}, {"workspace_id", "view_id"})
-                view = self._workspaces.get_view(args["workspace_id"], args["view_id"])
-                return {"workspace_id": view["workspace_id"], "view_id": view["view_id"]} | self.check(view["sql"], args.get("cursor_position"))
+                args = self._arguments(
+                    name,
+                    arguments,
+                    {"workspace_id", "view_id", "cursor_position"},
+                    {"workspace_id", "view_id"},
+                )
+                view = self._workspaces.get_view(
+                    args["workspace_id"], args["view_id"]
+                )
+                return {
+                    "workspace_id": view["workspace_id"],
+                    "view_id": view["view_id"],
+                } | self.check(view["sql"], args.get("cursor_position"))
             if name == "view_fetch":
                 return self._view_fetch(arguments)
             if name == "view_focus":
-                args = self._arguments(name, arguments, {"workspace_id", "view_id"}, {"workspace_id", "view_id"})
-                return self._workspaces.focus(args["workspace_id"], args["view_id"])
+                args = self._arguments(
+                    name,
+                    arguments,
+                    {"workspace_id", "view_id"},
+                    {"workspace_id", "view_id"},
+                )
+                return self._workspaces.focus(
+                    args["workspace_id"], args["view_id"]
+                )
             if name == "view_rename":
                 args = self._arguments(
                     name,
@@ -193,14 +259,31 @@ class ServiceInterface:
                     args["workspace_id"], args["view_id"], args["name"]
                 )
             if name == "view_remove":
-                args = self._arguments(name, arguments, {"workspace_id", "view_id"}, {"workspace_id", "view_id"})
-                response, query_id = self._workspaces.remove(args["workspace_id"], args["view_id"])
+                args = self._arguments(
+                    name,
+                    arguments,
+                    {"workspace_id", "view_id"},
+                    {"workspace_id", "view_id"},
+                )
+                response, query_id = self._workspaces.remove(
+                    args["workspace_id"], args["view_id"]
+                )
                 self._unpin_result(query_id)
                 return response
             if name == "view_save":
-                args = self._arguments(name, arguments, {"workspace_id", "view_id"}, {"workspace_id", "view_id"})
-                view = self._workspaces.get_view(args["workspace_id"], args["view_id"])
-                return {"workspace_id": view["workspace_id"], "view_id": view["view_id"]} | self.save_view(view["sql"], view.get("name"))
+                args = self._arguments(
+                    name,
+                    arguments,
+                    {"workspace_id", "view_id"},
+                    {"workspace_id", "view_id"},
+                )
+                view = self._workspaces.get_view(
+                    args["workspace_id"], args["view_id"]
+                )
+                return {
+                    "workspace_id": view["workspace_id"],
+                    "view_id": view["view_id"],
+                } | self.save_view(view["sql"], view.get("name"))
             if name == "query_log_list":
                 args = self._arguments(name, arguments, {"limit"})
                 return self._query_log.list(args.get("limit", 20))
@@ -210,7 +293,19 @@ class ServiceInterface:
             raise ValueError("unknown Workbench interface operation")
 
     def _view_run(self, arguments: object) -> dict[str, Any]:
-        args = self._arguments("view_run", arguments, {"workspace_id", "view_id", "cursor_position", "preview", "save", "name"}, {"workspace_id", "view_id"})
+        args = self._arguments(
+            "view_run",
+            arguments,
+            {
+                "workspace_id",
+                "view_id",
+                "cursor_position",
+                "preview",
+                "save",
+                "name",
+            },
+            {"workspace_id", "view_id"},
+        )
         save = args.get("save", False)
         if type(save) is not bool:
             raise ValueError("save must be a boolean")
@@ -231,7 +326,9 @@ class ServiceInterface:
         self._unpin_result(prior)
         self._drop_result(prior)
         try:
-            result = self._run_store(selected, preview=preview, include_rows=False)
+            result = self._run_store(
+                selected, preview=preview, include_rows=False
+            )
             metadata = result_metadata(result)
             assert self._store is not None
             self._store.pin(metadata["query_id"])
@@ -251,8 +348,18 @@ class ServiceInterface:
         except ValueError as error:
             metadata, saved = failed_metadata(error), {}
         self._log_attempt(selected, metadata)
-        self._workspaces.set_result(args["workspace_id"], args["view_id"], metadata)
-        return {"workspace_id": view["workspace_id"], "view_id": view["view_id"], "revision": view["revision"]} | metadata | saved
+        self._workspaces.set_result(
+            args["workspace_id"], args["view_id"], metadata
+        )
+        return (
+            {
+                "workspace_id": view["workspace_id"],
+                "view_id": view["view_id"],
+                "revision": view["revision"],
+            }
+            | metadata
+            | saved
+        )
 
     def _view_fetch(self, arguments: object) -> dict[str, Any]:
         args = self._arguments(
@@ -272,10 +379,17 @@ class ServiceInterface:
         )
         if "grid" in args and not isinstance(args["grid"], dict):
             raise ValueError("grid must be an object")
-        validate_delivery(args.get("result_delivery", "file"), args.get("result_format", "json_matrix"))
+        validate_delivery(
+            args.get("result_delivery", "file"),
+            args.get("result_format", "json_matrix"),
+        )
         view = self._workspaces.get_view(args["workspace_id"], args["view_id"])
         result = view.get("result")
-        if not isinstance(result, dict) or result.get("status") != "success" or not isinstance(result.get("query_id"), str):
+        if (
+            not isinstance(result, dict)
+            or result.get("status") != "success"
+            or not isinstance(result.get("query_id"), str)
+        ):
             raise ValueError("view has no current result")
         page_size = self._limit(args.get("page_size", 100), "page_size")
         preview = QueryStore._preview(args.get("preview"))
@@ -284,8 +398,11 @@ class ServiceInterface:
         assert self._store is not None
         self._store.prune_results()
         page = self._store.page(
-            result["query_id"], offset, page_size=page_size,
-            preview=preview, grid=args.get("grid"),
+            result["query_id"],
+            offset,
+            page_size=page_size,
+            preview=preview,
+            grid=args.get("grid"),
         )
         page = deliver(
             self._store,

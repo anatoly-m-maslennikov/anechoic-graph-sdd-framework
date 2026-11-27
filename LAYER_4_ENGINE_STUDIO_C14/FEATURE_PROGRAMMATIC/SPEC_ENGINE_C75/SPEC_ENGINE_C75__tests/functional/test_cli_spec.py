@@ -3,8 +3,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88._package__shared import check_cli_spec
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import parse_cli_contract
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_4_SPEC_COMPARISON_C88._package__shared \
+    import check_cli_spec  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
+    import parse_cli_contract  # fmt: skip
 
 _MANIFEST = """## Formal Manifest
 
@@ -108,40 +112,83 @@ def _carrier(root, atom_id, template, owner, relations, body):
 
 class CliSpecTests(unittest.TestCase):
     def test_cli_chain_and_mutations(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pins = (
-                _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', _MANIFEST),
-                _carrier(root, 'AN-S-2', 'component_contract', 'C2', '{ANSWERS: [AN-S-1]}', _CONTRACT),
-                _carrier(root, 'AN-S-3', 'decision', 'C2', '{IS_SOLUTION_FOR: [AN-S-2@1]}', _SOLUTION),
+                _carrier(
+                    root, "AN-S-1", "component_manifest", "C1", "{}", _MANIFEST
+                ),
+                _carrier(
+                    root,
+                    "AN-S-2",
+                    "component_contract",
+                    "C2",
+                    "{ANSWERS: [AN-S-1]}",
+                    _CONTRACT,
+                ),
+                _carrier(
+                    root,
+                    "AN-S-3",
+                    "decision",
+                    "C2",
+                    "{IS_SOLUTION_FOR: [AN-S-2@1]}",
+                    _SOLUTION,
+                ),
             )
-            report = check_cli_spec(root, 'C2', *pins, interface='suite')
+            report = check_cli_spec(root, "C2", *pins, interface="suite")
             self.assertEqual(
-                {'manifest_contract': 'matched', 'manifest_solution': 'matched',
-                 'contract_solution': 'matched'},
-                {name: row['status'] for name, row in report['directions'].items()})
-            self.assertIn('state "running" as S1', report['mermaid'])
-            self.assertIn('S1 --> S2 : pass', report['mermaid'])
-            solution = root / pins[2]['path']
-            original = solution.read_text(encoding='utf-8')
+                {
+                    "manifest_contract": "matched",
+                    "manifest_solution": "matched",
+                    "contract_solution": "matched",
+                },
+                {
+                    name: row["status"]
+                    for name, row in report["directions"].items()
+                },
+            )
+            self.assertIn('state "running" as S1', report["mermaid"])
+            self.assertIn("S1 --> S2 : pass", report["mermaid"])
+            solution = root / pins[2]["path"]
+            original = solution.read_text(encoding="utf-8")
             for old, new, outcome in (
-                ("'exit_status_class': 'zero'", "'exit_status_class': 'nonzero'", 'conflicting'),
-                (", 'detail': {'exit_status_class': 'nonzero'}", '', 'unresolved'),
+                (
+                    "'exit_status_class': 'zero'",
+                    "'exit_status_class': 'nonzero'",
+                    "conflicting",
+                ),
+                (
+                    ", 'detail': {'exit_status_class': 'nonzero'}",
+                    "",
+                    "unresolved",
+                ),
             ):
                 with self.subTest(outcome=outcome):
-                    solution.write_text(original.replace(old, new, 1), encoding='utf-8')
-                    direction = check_cli_spec(root, 'C2', *pins, interface='suite')[
-                        'directions']['contract_solution']
-                    self.assertEqual(outcome, direction['status'])
+                    solution.write_text(
+                        original.replace(old, new, 1), encoding="utf-8"
+                    )
+                    direction = check_cli_spec(
+                        root, "C2", *pins, interface="suite"
+                    )["directions"]["contract_solution"]
+                    self.assertEqual(outcome, direction["status"])
 
     def test_cli_contract_rejects_nonliteral_or_ambiguous_outcomes(self):
-        declaration = ("declare_cli_contract(interface='test_suite', action='run', "
-                       "runner='uv', path='suite.py', outcomes=%s)")
-        for outcomes in ("{'ok': True}", "{'ok': 1}", "{'ok': 'zero', 'ok': 'nonzero'}",
-                         "{'ok': get_status()}"):
-            with self.subTest(outcomes=outcomes), self.assertRaises(ValueError):
+        declaration = (
+            "declare_cli_contract(interface='test_suite', action='run', "
+            "runner='uv', path='suite.py', outcomes=%s)"
+        )
+        for outcomes in (
+            "{'ok': True}",
+            "{'ok': 1}",
+            "{'ok': 'zero', 'ok': 'nonzero'}",
+            "{'ok': get_status()}",
+        ):
+            with (
+                self.subTest(outcomes=outcomes),
+                self.assertRaises(ValueError),
+            ):
                 parse_cli_contract(declaration % outcomes)
 
     def test_cli_exit_codes_distinguish_nonzero_values(self):
@@ -157,9 +204,25 @@ class CliSpecTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pins = (
-                _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', _MANIFEST),
-                _carrier(root, 'AN-S-2', 'component_contract', 'C2', '{ANSWERS: [AN-S-1]}', contract),
-                _carrier(root, 'AN-S-3', 'decision', 'C2', '{IS_SOLUTION_FOR: [AN-S-2@1]}', solution),
+                _carrier(
+                    root, "AN-S-1", "component_manifest", "C1", "{}", _MANIFEST
+                ),
+                _carrier(
+                    root,
+                    "AN-S-2",
+                    "component_contract",
+                    "C2",
+                    "{ANSWERS: [AN-S-1]}",
+                    contract,
+                ),
+                _carrier(
+                    root,
+                    "AN-S-3",
+                    "decision",
+                    "C2",
+                    "{IS_SOLUTION_FOR: [AN-S-2@1]}",
+                    solution,
+                ),
             )
             self.assertEqual(
                 "matched",
@@ -182,17 +245,24 @@ class CliSpecTests(unittest.TestCase):
             )
 
     def test_cli_contract_rejects_invalid_exit_codes(self):
-        declaration = ("declare_cli_contract(interface='suite', action='run', runner='uv', "
-                       "path='suite.py', exit_codes={'failed': %s})")
-        for code in ('True', '-1', '256', "'1'"):
+        declaration = (
+            "declare_cli_contract(interface='suite', action='run', "
+            "runner='uv', "
+            "path='suite.py', exit_codes={'failed': %s})"
+        )
+        for code in ("True", "-1", "256", "'1'"):
             with self.subTest(code=code), self.assertRaises(ValueError):
                 parse_cli_contract(declaration % code)
 
     def test_cli_required_effect_blocks_a_terminal_bypass(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
-        manifest = _MANIFEST.replace("'path': 'suite.py'", "'module': 'engine.suite'")
-        contract = _CONTRACT.replace("path='suite.py'", "module='engine.suite'").replace(
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
+        manifest = _MANIFEST.replace(
+            "'path': 'suite.py'", "'module': 'engine.suite'"
+        )
+        contract = _CONTRACT.replace(
+            "path='suite.py'", "module='engine.suite'"
+        ).replace(
             "outcomes={'succeeded': 'zero', 'failed': 'nonzero'}",
             "output='succeeded', must_effect=(('C2', 'succeeded'),)",
         )
@@ -221,17 +291,28 @@ class CliSpecTests(unittest.TestCase):
                     _QUERY_SOLUTION,
                 ),
             )
-            path = root / pins[2]['path']
-            initial = path.read_text(encoding='utf-8')
-            for body, expected in ((initial, 'matched'),
-                                   (initial.replace("'running': {'on': {", bypass, 1), 'conflicting')):
+            path = root / pins[2]["path"]
+            initial = path.read_text(encoding="utf-8")
+            for body, expected in (
+                (initial, "matched"),
+                (
+                    initial.replace("'running': {'on': {", bypass, 1),
+                    "conflicting",
+                ),
+            ):
                 with self.subTest(expected=expected):
-                    path.write_text(body, encoding='utf-8')
-                    report = check_cli_spec(root, 'C2', *pins, interface='suite')
-                    direction = report['directions']['contract_solution']
-                    self.assertEqual(expected, direction['status'])
-                    effect = next(row for row in direction['facts'] if row['key'] == 'must_effect')
-                    self.assertEqual(expected, effect['status'])
+                    path.write_text(body, encoding="utf-8")
+                    report = check_cli_spec(
+                        root, "C2", *pins, interface="suite"
+                    )
+                    direction = report["directions"]["contract_solution"]
+                    self.assertEqual(expected, direction["status"])
+                    effect = next(
+                        row
+                        for row in direction["facts"]
+                        if row["key"] == "must_effect"
+                    )
+                    self.assertEqual(expected, effect["status"])
 
     def test_cli_contract_requires_one_entry_point(self):
         declaration = (
@@ -251,11 +332,16 @@ class CliSpecTests(unittest.TestCase):
                 parse_cli_contract(declaration + entry + ")")
 
     def test_cli_subcommands_require_the_declared_first_dispatch(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
-        manifest = _MANIFEST.replace("'path': 'suite.py'", "'path': 'suite.py', 'subcommands': {'local': 'C2'}")
-        contract = _CONTRACT.replace("outcomes={'succeeded': 'zero', 'failed': 'nonzero'}",
-                                     "subcommands={'local': 'C2'}")
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
+        manifest = _MANIFEST.replace(
+            "'path': 'suite.py'",
+            "'path': 'suite.py', 'subcommands': {'local': 'C2'}",
+        )
+        contract = _CONTRACT.replace(
+            "outcomes={'succeeded': 'zero', 'failed': 'nonzero'}",
+            "subcommands={'local': 'C2'}",
+        )
         route = """'running': {'on': {'select': {'target': 'invoking', 'guard': {'type': 'matchesTrace',
             'params': {'kind': 'trigger', 'detail': {'command': 'local'}}}}}},
         'invoking': {'on': {'dispatch': {'target': 'reporting', 'guard': {'type': 'matchesTrace',
@@ -269,28 +355,60 @@ class CliSpecTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pins = (
-                _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', manifest),
-                _carrier(root, 'AN-S-2', 'component_contract', 'C2', '{ANSWERS: [AN-S-1]}', contract),
-                _carrier(root, 'AN-S-3', 'decision', 'C2', '{IS_SOLUTION_FOR: [AN-S-2@1]}', solution),
+                _carrier(
+                    root, "AN-S-1", "component_manifest", "C1", "{}", manifest
+                ),
+                _carrier(
+                    root,
+                    "AN-S-2",
+                    "component_contract",
+                    "C2",
+                    "{ANSWERS: [AN-S-1]}",
+                    contract,
+                ),
+                _carrier(
+                    root,
+                    "AN-S-3",
+                    "decision",
+                    "C2",
+                    "{IS_SOLUTION_FOR: [AN-S-2@1]}",
+                    solution,
+                ),
             )
-            path = root / pins[2]['path']
-            original = path.read_text(encoding='utf-8')
+            path = root / pins[2]["path"]
+            original = path.read_text(encoding="utf-8")
             for body, verdict in (
-                (original, 'matched'),
-                (original.replace("'kind': 'effect', 'target': 'C2'", "'kind': 'effect', 'target': 'C3'"), 'conflicting'),
-                (original.replace("'invoking': {'on': {", bypass), 'conflicting'),
-                (original.replace("'running': {'on': {'select':", generic), 'conflicting'),
+                (original, "matched"),
+                (
+                    original.replace(
+                        "'kind': 'effect', 'target': 'C2'",
+                        "'kind': 'effect', 'target': 'C3'",
+                    ),
+                    "conflicting",
+                ),
+                (
+                    original.replace("'invoking': {'on': {", bypass),
+                    "conflicting",
+                ),
+                (
+                    original.replace("'running': {'on': {'select':", generic),
+                    "conflicting",
+                ),
             ):
-                path.write_text(body, encoding='utf-8')
-                report = check_cli_spec(root, 'C2', *pins, interface='suite')
-                direction = report['directions']['contract_solution']
-                self.assertEqual(verdict, direction['status'])
+                path.write_text(body, encoding="utf-8")
+                report = check_cli_spec(root, "C2", *pins, interface="suite")
+                direction = report["directions"]["contract_solution"]
+                self.assertEqual(verdict, direction["status"])
 
     def test_query_checks_require_the_ranked_read_on_every_success_path(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
-        manifest = _MANIFEST.replace("'path': 'suite.py'", "'module': 'engine.suite', "
-                                     "'arguments': ['--query', '<text>'], 'output_fields': ['records', 'trace']")
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
+        manifest = _MANIFEST.replace(
+            "'path': 'suite.py'",
+            "'module': 'engine.suite', "
+            "'arguments': ['--query', '<text>'], 'output_fields': ['records', "
+            "'trace']",
+        )
         bypass = """'running': {'on': {
             'skip': {'target': 'reporting', 'guard': {'type': 'matchesTrace',
                 'params': {'kind': 'trigger'}}},"""
@@ -299,23 +417,68 @@ class CliSpecTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pins = (
-                _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', manifest),
-                _carrier(root, 'AN-S-2', 'component_contract', 'C2', '{ANSWERS: [AN-S-1]}', _QUERY_CONTRACT),
-                _carrier(root, 'AN-S-3', 'decision', 'C2', '{IS_SOLUTION_FOR: [AN-S-2@1]}', _QUERY_SOLUTION),
+                _carrier(
+                    root, "AN-S-1", "component_manifest", "C1", "{}", manifest
+                ),
+                _carrier(
+                    root,
+                    "AN-S-2",
+                    "component_contract",
+                    "C2",
+                    "{ANSWERS: [AN-S-1]}",
+                    _QUERY_CONTRACT,
+                ),
+                _carrier(
+                    root,
+                    "AN-S-3",
+                    "decision",
+                    "C2",
+                    "{IS_SOLUTION_FOR: [AN-S-2@1]}",
+                    _QUERY_SOLUTION,
+                ),
             )
-            report = check_cli_spec(root, 'C2', *pins, interface='suite')
-            self.assertTrue(all(item['status'] == 'matched' for item in report['directions'].values()))
-            solution = root / pins[2]['path']
-            original = solution.read_text(encoding='utf-8')
+            report = check_cli_spec(root, "C2", *pins, interface="suite")
+            self.assertTrue(
+                all(
+                    item["status"] == "matched"
+                    for item in report["directions"].values()
+                )
+            )
+            solution = root / pins[2]["path"]
+            original = solution.read_text(encoding="utf-8")
             for old, new, key, verdict in (
-                ('exact_name_match', 'body_match', 'guarantees.priority', 'conflicting'),
-                ("['trace', 'records']", "['records']", 'output_fields', 'conflicting'),
-                ("'running': {'on': {", bypass, 'guarantees.priority', 'unresolved'),
-                ("'idle': {'on': {", initial_bypass, 'interface', 'unresolved'),
+                (
+                    "exact_name_match",
+                    "body_match",
+                    "guarantees.priority",
+                    "conflicting",
+                ),
+                (
+                    "['trace', 'records']",
+                    "['records']",
+                    "output_fields",
+                    "conflicting",
+                ),
+                (
+                    "'running': {'on': {",
+                    bypass,
+                    "guarantees.priority",
+                    "unresolved",
+                ),
+                (
+                    "'idle': {'on': {",
+                    initial_bypass,
+                    "interface",
+                    "unresolved",
+                ),
             ):
                 with self.subTest(verdict=verdict):
-                    solution.write_text(original.replace(old, new, 1), encoding='utf-8')
-                    report = check_cli_spec(root, 'C2', *pins, interface='suite')
-                    facts = report['directions']['contract_solution']['facts']
-                    fact = next(row for row in facts if row['key'] == key)
-                    self.assertEqual(verdict, fact['status'])
+                    solution.write_text(
+                        original.replace(old, new, 1), encoding="utf-8"
+                    )
+                    report = check_cli_spec(
+                        root, "C2", *pins, interface="suite"
+                    )
+                    facts = report["directions"]["contract_solution"]["facts"]
+                    fact = next(row for row in facts if row["key"] == key)
+                    self.assertEqual(verdict, fact["status"])

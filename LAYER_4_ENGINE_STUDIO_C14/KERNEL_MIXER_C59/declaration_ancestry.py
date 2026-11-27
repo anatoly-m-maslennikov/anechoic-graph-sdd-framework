@@ -3,6 +3,7 @@
 This is deliberately not a CFEL evaluator. Inputs are already extracted Formal
 Claim statements; unrecognized expressions never introduce names or edges.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -40,41 +41,41 @@ class ProjectedStatement(Generic[S]):
 
 def _path(text: str) -> tuple[list[tuple[str, str, str]], str] | None:  # noqa: C901
     """Return named nodes and their incoming selectors; reject unsupported paths."""
-    match = re.match(rf'\s*({_NAME})(?=\s*(?:/|$))', text)
+    match = re.match(rf"\s*({_NAME})(?=\s*(?:/|$))", text)
     if not match:
         return None
-    nodes = [(match.group(1).strip(), '', '')]
+    nodes = [(match.group(1).strip(), "", "")]
     pos = match.end()
-    pending = ''
+    pending = ""
     while pos < len(text):
         while pos < len(text) and text[pos].isspace():
             pos += 1
         if pos == len(text):
             break
-        if text[pos] != '/':
+        if text[pos] != "/":
             return None
-        op = '//' if text.startswith('//', pos) else '/'
+        op = "//" if text.startswith("//", pos) else "/"
         pos += len(op)
-        if pos < len(text) and text[pos] == '(':
+        if pos < len(text) and text[pos] == "(":
             end = _selector_end(text, pos)
             if end is None:
                 return None
-            pending += '/' + text[pos:end]
+            pending += "/" + text[pos:end]
             pos = end
             continue
-        m = re.match(r'\s*([^/]+)', text[pos:])
+        m = re.match(r"\s*([^/]+)", text[pos:])
         if not m:
             return None
         name = m.group(1).strip()
-        if name.startswith('$'):
-            if '/' in text[pos + m.end():]:
+        if name.startswith("$"):
+            if "/" in text[pos + m.end() :]:
                 return None
             pos += m.end()
             break
-        if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9 -]*', name):
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9 -]*", name):
             return None
         nodes.append((name, op, pending))
-        pending = ''
+        pending = ""
         pos += m.end()
     return nodes, pending
 
@@ -82,9 +83,9 @@ def _path(text: str) -> tuple[list[tuple[str, str, str]], str] | None:  # noqa: 
 def _selector_end(text: str, pos: int) -> int | None:
     depth = 0
     while pos < len(text):
-        if text[pos] == '(':
+        if text[pos] == "(":
             depth += 1
-        if text[pos] == ')':
+        if text[pos] == ")":
             depth -= 1
         pos += 1
         if depth == 0:
@@ -106,12 +107,13 @@ def _form_role_constraints(
     constraints: list[tuple[S, str, frozenset[str]]] = []
     for statement, source in items:
         match = re.fullmatch(
-            r'\s*Atom/\(\.Header\.(?:Context\.)?Form\s*:=\s*([^()]+)\)//\$[A-Za-z_][A-Za-z_0-9]*'
-            r'\.Header\.(?:Context\.)?Role\s*::\s*\[\s*in\s*\(([^()]*)\)\s*\]\s*\{::1\}\s*', statement,
+            r"\s*Atom/\(\.Header\.(?:Context\.)?Form\s*:=\s*([^()]+)\)//\$[A-Za-z_][A-Za-z_0-9]*"
+            r"\.Header\.(?:Context\.)?Role\s*::\s*\[\s*in\s*\(([^()]*)\)\s*\]\s*\{::1\}\s*",
+            statement,
         )
         if match:
             form, value = match.groups()
-            roles = filters('/(.Header.Role in (' + value + '))', 'Role')
+            roles = filters("/(.Header.Role in (" + value + "))", "Role")
             if roles is not None:
                 constraints.append((source, form.strip(), roles))
         population = re.fullmatch(
@@ -122,7 +124,10 @@ def _form_role_constraints(
             variable, form = population.groups()
             populations.append((source, variable, form.strip()))
     for statement, source in items:
-        match = re.fullmatch(r'\s*\$([A-Za-z_][A-Za-z_0-9]*)\.Header\.(?:Context\.)?Role\s*==\s*([A-Za-z_][A-Za-z_0-9 ]*)\s*', statement)
+        match = re.fullmatch(
+            r"\s*\$([A-Za-z_][A-Za-z_0-9]*)\.Header\.(?:Context\.)?Role\s*==\s*([A-Za-z_][A-Za-z_0-9 ]*)\s*",
+            statement,
+        )
         if match:
             variable, role = match.groups()
             constraints.extend(
@@ -140,7 +145,9 @@ def compile_ancestry(
     items = tuple(statements)
     form_roles = _form_role_constraints(items)
     aliases, parsed_items, relations, direct_statements = _collect_items(items)
-    edges, bindings, properties = _compile_edges(aliases, parsed_items, relations)
+    edges, bindings, properties = _compile_edges(
+        aliases, parsed_items, relations
+    )
     result = _direct_projections(direct_statements, form_roles)
     _project_properties(properties, edges, bindings, result)
     return tuple(result)
@@ -155,7 +162,7 @@ def _collect_items(items):
         relation = _REL.fullmatch(statement)
         if relation:
             child_name, _, parent_path = relation.groups()
-            parent = _path(parent_path) if '$' not in parent_path else None
+            parent = _path(parent_path) if "$" not in parent_path else None
             if parent:
                 nodes, trailing = parent
                 aliases[child_name.strip()].add((child_name.strip(),))
@@ -177,7 +184,9 @@ def _collect_items(items):
         )
         parsed = _path(statement[: prop.start()] if prop else statement)
         if not parsed:
-            if statement.startswith("Atom") and not re.match(r"Atom/\*", statement):
+            if statement.startswith("Atom") and not re.match(
+                r"Atom/\*", statement
+            ):
                 direct_statements.append((statement, source))
             continue
         nodes, trailing = parsed
@@ -212,9 +221,12 @@ def _compile_edges(aliases, parsed_items, relations):
             edges[child].append((address, selector, source))
             address = child
         if prop:
-            suffix = statement[prop.start():]
+            suffix = statement[prop.start() :]
             properties.append((statement, source, address, trailing, suffix))
-            binding = re.match(r'^\.Header\.(?:Context\.)?(Role|Form)\s*::\s*\[\s*in\s*\(([^()]*)\)\s*\]', suffix)
+            binding = re.match(
+                r"^\.Header\.(?:Context\.)?(Role|Form)\s*::\s*\[\s*in\s*\(([^()]*)\)\s*\]",
+                suffix,
+            )
             if binding:
                 field, raw = binding.groups()
                 vals = frozenset(
@@ -249,7 +261,7 @@ def _direct_projections(direct_statements, form_roles):
         )
         if prop and statement.startswith("Atom/"):
             try:
-                selected_forms = filters(statement[:prop.start()], 'Form')
+                selected_forms = filters(statement[: prop.start()], "Form")
                 for owner, form, allowed in form_roles:
                     if owner == source and selected_forms == frozenset({form}):
                         roles = _intersect(roles, allowed)
@@ -270,8 +282,9 @@ def _direct_projections(direct_statements, form_roles):
 
 def _project_properties(properties, edges, bindings, result):
     from .declaration_cfel import _filter_groups
+
     for original, source, address, trailing, suffix in properties:
-        if original.startswith('Atom') and address == ('Atom',):
+        if original.startswith("Atom") and address == ("Atom",):
             continue
         for selectors, provenance, names in _ancestry_paths(
             edges, address, frozenset()
@@ -322,11 +335,11 @@ def _apply_bindings(address, names, bindings, roles, forms):
     binding_sources = []
     for node in names:
         for field, values, binding_source in bindings.get(node, ()):
-            if field == 'Role':
+            if field == "Role":
                 roles = _intersect(roles, values)
             else:
                 forms = _intersect(forms, values)
             binding_sources.append(binding_source)
-    if not any(field == 'Form' for field, _, _ in bindings.get(address, ())):
+    if not any(field == "Form" for field, _, _ in bindings.get(address, ())):
         roles = frozenset()
     return roles, forms, binding_sources

@@ -1,9 +1,13 @@
 import unittest
 from unittest.mock import patch
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import SourceReaderFixture
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_atom
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture \
+    import SourceReaderFixture  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared import write_atom  # fmt: skip
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # fmt: skip
 
 
 class ArchiveOnDemandTest(SourceReaderFixture, unittest.TestCase):
@@ -29,10 +33,12 @@ class ArchiveOnDemandTest(SourceReaderFixture, unittest.TestCase):
     def test_catalog_load_file_then_folder_and_rebuild(self):
         original = self.reader._read_source
         read = []
+
         def recording(path, *args, **kwargs):
             read.append(path)
             return original(path, *args, **kwargs)
-        with patch.object(self.reader, '_read_source', recording):
+
+        with patch.object(self.reader, "_read_source", recording):
             rows, _ = self.reader.capture()
         self.assertNotIn(self.one, read)
         self.assertNotIn(self.two, read)
@@ -40,19 +46,42 @@ class ArchiveOnDemandTest(SourceReaderFixture, unittest.TestCase):
             set(self.reader.archive_catalog()),
             {self.relative(self.one), self.relative(self.two)},
         )
-        self.assertEqual({(r[0], r[1]) for r in self.reader.archive_reservations('CA-R-100')}, {('CA-R-100', 1), ('CA-R-100', 2)})
-        self.assertGreaterEqual(self.reader.max_atom_number('R'), 100)
+        self.assertEqual(
+            {
+                (r[0], r[1])
+                for r in self.reader.archive_reservations("CA-R-100")
+            },
+            {("CA-R-100", 1), ("CA-R-100", 2)},
+        )
+        self.assertGreaterEqual(self.reader.max_atom_number("R"), 100)
         rows, _ = self.reader.capture(
             self.reader.load_archive_file(self.relative(self.one))
         )
-        self.assertEqual([r['ref'] for r in rows if r['status_group'] == 'Archived'], ['CA-R-100@1'])
-        third = write_atom(self.folder / 'CA-R-100-RULE--third@9.md', 'CA-R-100', status='Archived', version=9)
+        self.assertEqual(
+            [r["ref"] for r in rows if r["status_group"] == "Archived"],
+            ["CA-R-100@1"],
+        )
+        third = write_atom(
+            self.folder / "CA-R-100-RULE--third@9.md",
+            "CA-R-100",
+            status="Archived",
+            version=9,
+        )
         rows, _ = self.reader.capture(
             self.reader.load_archive_folder(self.relative(self.folder))
         )
-        self.assertIn(('CA-R-100', 9, self.relative(third)), self.reader.archive_reservations('CA-R-100'))
-        self.assertEqual(self.reader.archive_reservations('CA-R-100', unloaded_only=True), ())
-        self.assertEqual({r['ref'] for r in rows if r['status_group'] == 'Archived'}, {'CA-R-100@1', 'CA-R-100@2', 'CA-R-100@9'})
+        self.assertIn(
+            ("CA-R-100", 9, self.relative(third)),
+            self.reader.archive_reservations("CA-R-100"),
+        )
+        self.assertEqual(
+            self.reader.archive_reservations("CA-R-100", unloaded_only=True),
+            (),
+        )
+        self.assertEqual(
+            {r["ref"] for r in rows if r["status_group"] == "Archived"},
+            {"CA-R-100@1", "CA-R-100@2", "CA-R-100@9"},
+        )
         self.assertEqual(
             self.reader.load_archive_folder(self.relative(self.folder)), []
         )
@@ -62,14 +91,17 @@ class ArchiveOnDemandTest(SourceReaderFixture, unittest.TestCase):
         rows, _ = self.reader.capture(
             self.reader.load_archive_folder(self.relative(self.folder))
         )
-        self.assertIn('CA-R-101@1', {r['ref'] for r in rows})
+        self.assertIn("CA-R-101@1", {r["ref"] for r in rows})
         fourth.unlink()
         self.reader.capture(
             [{"operation": "remove", "old_path": self.relative(fourth)}]
         )
         self.reader.release_cache()
         rows, _ = self.reader.capture()
-        self.assertEqual({r['ref'] for r in rows if r['status_group'] == 'Archived'}, {'CA-R-100@1', 'CA-R-100@2', 'CA-R-100@9'})
+        self.assertEqual(
+            {r["ref"] for r in rows if r["status_group"] == "Archived"},
+            {"CA-R-100@1", "CA-R-100@2", "CA-R-100@9"},
+        )
 
     def test_projection_is_not_hidden_and_unload_takes_effect_on_reread(self):
         projection = write_atom(
@@ -228,5 +260,5 @@ class ArchiveOnDemandTest(SourceReaderFixture, unittest.TestCase):
         )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

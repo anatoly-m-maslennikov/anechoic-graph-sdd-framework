@@ -24,8 +24,8 @@ from .warm_worker_process import process_environment, stop_process
 
 ORCHESTRATOR = "ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
 DATABASE = (
-    'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__'
-    'shared'
+    "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__"
+    "shared"
 )
 _PROFILES = {
     "dev-local": ("memory", "files", "skip"),
@@ -83,10 +83,16 @@ def socket_path(value):
     path = Path(value)
     parent = path.parent
     info = parent.stat()
-    if (not path.is_absolute() or str(path) != value or os.path.lexists(path)
-            or parent.resolve(strict=True) != parent or parent.is_symlink()
-            or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
-            or stat.S_IMODE(info.st_mode) & 0o077):
+    if (
+        not path.is_absolute()
+        or str(path) != value
+        or os.path.lexists(path)
+        or parent.resolve(strict=True) != parent
+        or parent.is_symlink()
+        or not stat.S_ISDIR(info.st_mode)
+        or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) & 0o077
+    ):
         raise ValueError("Socket directory is unavailable or unsafe")
     return path
 
@@ -114,8 +120,8 @@ def _resolve_profile(storage, journal_storage):
     if workbench == "disk" and archives == "skip" and profile != "dev-local":
         raise ValueError(
             (
-                'Skipping archives with disk storage requires the dev-local '
-                'profile'
+                "Skipping archives with disk storage requires the dev-local "
+                "profile"
             )
         )
     return workbench, journal, archives
@@ -179,8 +185,23 @@ def _peer(module, path, instance_id, stop, *args):
     if os.path.lexists(path):
         raise ValueError("Beta peer socket already exists")
     process = subprocess.Popen(
-        [sys.executable, "-B", "-P", "-m", module, "--socket", str(path), "--instance-id", instance_id, *args],
-        cwd=ENGINE, env=process_environment(), stdin=subprocess.DEVNULL, stdout=sys.stderr, start_new_session=True,
+        [
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            module,
+            "--socket",
+            str(path),
+            "--instance-id",
+            instance_id,
+            *args,
+        ],
+        cwd=ENGINE,
+        env=process_environment(),
+        stdin=subprocess.DEVNULL,
+        stdout=sys.stderr,
+        start_new_session=True,
     )
     try:
         with httpx2.Client(
@@ -302,8 +323,19 @@ def _database_args(
 
 
 @contextmanager
-def open_project_peers(path, instance_id, binding, stop, *, watch_code=False, storage="disk",
-                       journal_storage="files", journal_relative=None, result_ttl_seconds=None, warm_worker=None):
+def open_project_peers(
+    path,
+    instance_id,
+    binding,
+    stop,
+    *,
+    watch_code=False,
+    storage="disk",
+    journal_storage="files",
+    journal_relative=None,
+    result_ttl_seconds=None,
+    warm_worker=None,
+):
     """Start and check the selected Project peers, then reap both on exit."""
     binding = ProjectBinding.model_validate(binding)
     storage, journal_storage, archives = _resolve_profile(
@@ -329,16 +361,49 @@ def open_project_peers(path, instance_id, binding, stop, *, watch_code=False, st
     )
     watch = ("--watch-code",) if watch_code else ()
     archive_args = ("--skip-archives",) if archives == "skip" else ()
-    worker_args = ("--worker-socket", warm_worker[0], "--worker-load-seconds", str(warm_worker[1])) if warm_worker else ()
+    worker_args = (
+        (
+            "--worker-socket",
+            warm_worker[0],
+            "--worker-load-seconds",
+            str(warm_worker[1]),
+        )
+        if warm_worker
+        else ()
+    )
     stream = binding_file.open("x", encoding="utf-8")
     try:
         with stream:
             stream.write(binding.model_dump_json())
-        with _peer(DATABASE, database, instance_id, stop, "--manifest-sha256", binding.manifest_sha256, *db_args) as kernel:
-            with _peer(ORCHESTRATOR, orchestrator, instance_id, stop, "--binding-file", str(binding_file),
-                       "--database-socket", str(database), *watch, *archive_args, *worker_args) as jobs:
+        with _peer(
+            DATABASE,
+            database,
+            instance_id,
+            stop,
+            "--manifest-sha256",
+            binding.manifest_sha256,
+            *db_args,
+        ) as kernel:
+            with _peer(
+                ORCHESTRATOR,
+                orchestrator,
+                instance_id,
+                stop,
+                "--binding-file",
+                str(binding_file),
+                "--database-socket",
+                str(database),
+                *watch,
+                *archive_args,
+                *worker_args,
+            ) as jobs:
                 binding_file.unlink()
-                yield ProjectPeers(database_socket=str(database), orchestrator_socket=str(orchestrator),
-                                   binding=binding, kernel=kernel, orchestrator=jobs)
+                yield ProjectPeers(
+                    database_socket=str(database),
+                    orchestrator_socket=str(orchestrator),
+                    binding=binding,
+                    kernel=kernel,
+                    orchestrator=jobs,
+                )
     finally:
         binding_file.unlink(missing_ok=True)

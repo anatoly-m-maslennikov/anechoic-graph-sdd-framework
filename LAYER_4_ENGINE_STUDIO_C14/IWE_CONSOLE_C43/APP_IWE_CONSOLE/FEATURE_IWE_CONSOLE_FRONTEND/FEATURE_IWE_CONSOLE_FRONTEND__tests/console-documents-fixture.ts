@@ -8,10 +8,22 @@ export async function mockDocuments(page: Page, graph = false, refs =
   const run = { status: 'success', query_id: 'q1', revision: 1 };
   const views = [{ id: 'v1', name: 'Source', sql:
     `SELECT reference FROM atoms${graph ? ' VIEW GRAPH' : ''}`, cursor_position: 0, revision: 1, result: run }];
-  let active = 'v1';
-  const state = () => ({ project_name: 'Fixture', workspace_id: 'test', active_view_id: active, views });
+  const selected = { active: 'v1' };
+  const state = () => ({ project_name: 'Fixture', workspace_id: 'test', active_view_id: selected.active, views });
   const result = () => ({ query_id: 'q1', columns: [{ name: 'ref', type: 'VARCHAR', has_values: true }],
     rows: refs.map((ref) => [ref]), row_count: refs.length, offset: 0, page_size: 100, has_more: false });
+  await routeDocuments(page, refs, requests, views, run, selected, state, result);
+  return requests;
+}
+
+async function routeDocuments(
+  page: Page, refs: string[], requests: string[],
+  views: { id: string; name: string; sql: string; cursor_position: number;
+    revision: number; result: { status: string; query_id: string;
+      revision: number } }[],
+  run: { status: string; query_id: string; revision: number },
+  selected: { active: string }, state: () => object, result: () => object,
+) {
   await page.route('**/tools', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
@@ -23,19 +35,15 @@ export async function mockDocuments(page: Page, graph = false, refs =
       case 'query_saved_list': case 'query_log_list': value = { items: [] }; break;
       case 'workspace_get': case 'workspace_open': value = state(); break;
       case 'view_fetch': {
-        const grid = args.grid as { group_by?: unknown } | undefined;
-        value = {
-          ...result(), ...(Boolean(grid?.group_by) &&
-            { groups: refs.map((ref) => ({ value: ref, count: 1 })) }),
-        };
+        value = documentGrid(result(), refs, args.grid);
         break;
       }
-      case 'view_focus': active = args.view_id as string; value = state(); break;
+      case 'view_focus': selected.active = args.view_id as string; value = state(); break;
       case 'view_create':
-        active = `v${views.length + 1}`;
-        views.push({ id: active, name: args.name as string, sql: '',
+        selected.active = `v${views.length + 1}`;
+        views.push({ id: selected.active, name: args.name as string, sql: '',
           cursor_position: 0, revision: 1, result: run });
-        value = { ...state(), view_id: active }; break;
+        value = { ...state(), view_id: selected.active }; break;
       case 'view_update': {
         const view = views.find((item) => item.id === args.view_id)!;
         view.sql = args.sql as string; view.revision++; value = view; break;
@@ -50,7 +58,12 @@ export async function mockDocuments(page: Page, graph = false, refs =
     }
     await route.fulfill({ json: toolReply(route, value) });
   });
-  return requests;
+}
+
+function documentGrid(result: object, refs: string[], input: unknown) {
+  const grid = input as { group_by?: unknown } | undefined;
+  return { ...result, ...(Boolean(grid?.group_by) &&
+    { groups: refs.map((ref) => ({ value: ref, count: 1 })) }) };
 }
 
 function documentResponse(ref: string) {

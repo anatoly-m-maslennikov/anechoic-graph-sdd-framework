@@ -93,8 +93,10 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture):
     def test_colon_and_literal_list_filters_are_not_global(self) -> None:
         declaration = self.declaration(
             "CA-R-2",
-            "property_rule(address='Atom/(.Header.Role: Plan).Content.Objective', values='1')\n"
-            "property_rule(address='Atom/(.Header.Role in (Plan, Concern)).Content.Scope', values='0..1')",
+            "property_rule(address='Atom/(.Header.Role: Plan).Content."
+            "Objective', values='1')\n"
+            "property_rule(address='Atom/(.Header.Role in (Plan, Concern))."
+            "Content.Scope', values='0..1')",
         )
         schema = compile_content_schema([declaration])
         plan = self.atom(
@@ -129,7 +131,8 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture):
     ) -> None:
         declaration = self.declaration(
             "CA-R-2",
-            "property_rule(address='Atom/(.Header.Context.Role in RMED)/(.Header.Context.Form: Policy)"
+            "property_rule(address='Atom/(.Header.Context.Role in RMED)/(."
+            "Header.Context.Form: Policy)"
             ".Content.Objective', values='1')",
         )
         schema = compile_content_schema([declaration])
@@ -200,8 +203,10 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture):
     ) -> None:
         declaration = self.declaration(
             "CA-R-3",
-            "property_rule(address='Atom.Content.Claim', value_format='', occurrences='1', values='0')\n"
-            "allowed_children(address='Atom.Content.Claim', names=('Formal Claim', 'Prose Claim'), "
+            "property_rule(address='Atom.Content.Claim', value_format='', "
+            "occurrences='1', values='0')\n"
+            "allowed_children(address='Atom.Content.Claim', names=('Formal "
+            "Claim', 'Prose Claim'), "
             "occurrences='1..2', name_format='string')",
         )
         atom = self.atom(

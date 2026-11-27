@@ -218,7 +218,8 @@ class SourceSchemaAudit:
         elif kind == "heading" and not low <= len(present) <= high:
             add(
                 "content." + label,
-                f"Content {label} requires {low}..{high} occurrences ({source})",
+                f"Content {label} requires {low}..{high} occurrences ({source}"
+                ")",
             )
         elif kind in {"value", "heading_value"}:
             if kind == "heading_value" and not present:
@@ -230,5 +231,6 @@ class SourceSchemaAudit:
             if not low <= count <= high:
                 add(
                     "content." + label,
-                    f"Content {label} requires {low}..{high} direct Markdown values ({source})",
+                    f"Content {label} requires {low}..{high} direct Markdown "
+                    f"values ({source})",
                 )

@@ -1,4 +1,5 @@
 """Read the current release places from Scope Unit Declarations."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -64,8 +65,14 @@ def resolve_methodology_layout(project_root: Path | str) -> MethodologyLayout:
     framework = unit("FRAMEWORK_METHODOLOGY")
     sources = unit("METHODOLOGY_SOURCES")
     applicable = unit("APPLICABLE_METHODOLOGY")
-    if sources.get("parent") != "FRAMEWORK_METHODOLOGY" or applicable.get("parent") != "FRAMEWORK_METHODOLOGY":
-        raise ValueError("Methodology source and applicable places must belong to FRAMEWORK_METHODOLOGY")
+    if (
+        sources.get("parent") != "FRAMEWORK_METHODOLOGY"
+        or applicable.get("parent") != "FRAMEWORK_METHODOLOGY"
+    ):
+        raise ValueError(
+            "Methodology source and applicable places must belong to "
+            "FRAMEWORK_METHODOLOGY"
+        )
     source = _relative(root, sources.get("authority_path"))
     product = _relative(root, framework.get("delivery_path"))
     copied = _relative(root, sources.get("delivery_path"))
@@ -73,15 +80,32 @@ def resolve_methodology_layout(project_root: Path | str) -> MethodologyLayout:
     installed = _relative(
         root, (control / "000_ANECHOIC_framework").as_posix()
     )
-    if not Path(source).is_relative_to(control) or Path(source).is_relative_to(Path(installed)):
-        raise ValueError("Release sources must be Project authority, not installed Methodology")
-    if Path(copied).parent != Path(product) or Path(compiled).parent != Path(product):
-        raise ValueError("Methodology source and applicable deliveries must be product children")
+    if not Path(source).is_relative_to(control) or Path(source).is_relative_to(
+        Path(installed)
+    ):
+        raise ValueError(
+            "Release sources must be Project authority, not installed "
+            "Methodology"
+        )
+    if Path(copied).parent != Path(product) or Path(compiled).parent != Path(
+        product
+    ):
+        raise ValueError(
+            "Methodology source and applicable deliveries must be product "
+            "children"
+        )
     if Path(product).is_relative_to(control) or Path(source).is_relative_to(
         Path(product)
     ):
         raise ValueError(
             "Methodology product must not enclose Project authority"
         )
-    return MethodologyLayout(source, product, copied, compiled, control.as_posix(), installed,
-                             selection.declaration_digest)
+    return MethodologyLayout(
+        source,
+        product,
+        copied,
+        compiled,
+        control.as_posix(),
+        installed,
+        selection.declaration_digest,
+    )

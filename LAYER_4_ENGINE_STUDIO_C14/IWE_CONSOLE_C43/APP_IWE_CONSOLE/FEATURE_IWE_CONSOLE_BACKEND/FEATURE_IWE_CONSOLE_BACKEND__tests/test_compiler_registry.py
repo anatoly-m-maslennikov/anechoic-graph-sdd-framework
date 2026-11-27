@@ -68,7 +68,8 @@ declare_relation(relation_name="IS_PROPERTY_OF", inverse_alias="HAS_PROPERTY",
             with self.subTest(relation=relation):
                 source = (
                     "from anechoic.formal_claims import declare_relation\n"
-                    f"declare_relation(relation_name='{relation}', inverse_alias='{inverse}', "
+                    f"declare_relation(relation_name='{relation}', inverse_"
+                    f"alias='{inverse}', "
                     "source_endpoint={'level': 'instances'}, "
                     "target_endpoint={'level': 'model_entities_or_instances'})"
                 )

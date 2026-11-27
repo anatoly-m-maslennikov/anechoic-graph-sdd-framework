@@ -21,7 +21,12 @@ def workspace(client, operation, arguments):
 
 class GenerationRefreshTest(unittest.TestCase):
     def test_model_targets_refresh_all_model_results_on_same_generation(self):
-        with TemporaryDirectory(dir="/tmp") as directory, _server(None, "--project-root", str(Path(directory).resolve())) as client:
+        with (
+            TemporaryDirectory(dir="/tmp") as directory,
+            _server(
+                None, "--project-root", str(Path(directory).resolve())
+            ) as client,
+        ):
             generation = _generation()
             original = client.put("/generation", json=generation).json()[
                 "result"
@@ -61,31 +66,91 @@ class GenerationRefreshTest(unittest.TestCase):
                     )
                     self.assertNotIn(unrelated, refreshed["result_ids"])
                     for row in results:
-                        page = client.post("/database", json=BINDING | {
-                            "query_id": refreshed["result_ids"][row["query_id"]], "offset": 0, "page_size": 10})
-                        self.assertEqual(row["rows"], page.json()["result"]["rows"])
+                        page = client.post(
+                            "/database",
+                            json=BINDING
+                            | {
+                                "query_id": refreshed["result_ids"][
+                                    row["query_id"]
+                                ],
+                                "offset": 0,
+                                "page_size": 10,
+                            },
+                        )
+                        self.assertEqual(
+                            row["rows"], page.json()["result"]["rows"]
+                        )
 
-    def test_failed_refresh_preserves_generation_cache_and_view_then_success_rekeys(self):
-        with TemporaryDirectory(dir="/tmp") as directory, _server(None, "--project-root", str(Path(directory).resolve())) as client:
-            original = client.put("/generation", json=_generation()).json()["result"]["generation"]
-            first = _query(client, "SELECT reference FROM atoms ORDER BY reference", page_size=2).json()["result"]
-            opened = workspace(client, "workspace_open", {"session_id": "refresh-test"}).json()["result"]
-            view = {"workspace_id": opened["workspace_id"], "view_id": opened["active_view_id"]}
-            updated = workspace(client, "view_update", view | {"sql": "SELECT reference FROM atoms", "expected_revision": 0})
+    def test_failed_refresh_preserves_generation_cache_and_view_then_success_rekeys(
+        self,
+    ):
+        with (
+            TemporaryDirectory(dir="/tmp") as directory,
+            _server(
+                None, "--project-root", str(Path(directory).resolve())
+            ) as client,
+        ):
+            original = client.put("/generation", json=_generation()).json()[
+                "result"
+            ]["generation"]
+            first = _query(
+                client,
+                "SELECT reference FROM atoms ORDER BY reference",
+                page_size=2,
+            ).json()["result"]
+            opened = workspace(
+                client, "workspace_open", {"session_id": "refresh-test"}
+            ).json()["result"]
+            view = {
+                "workspace_id": opened["workspace_id"],
+                "view_id": opened["active_view_id"],
+            }
+            updated = workspace(
+                client,
+                "view_update",
+                view
+                | {
+                    "sql": "SELECT reference FROM atoms",
+                    "expected_revision": 0,
+                },
+            )
             self.assertEqual(200, updated.status_code, updated.text)
             run = workspace(client, "view_run", view).json()["result"]
-            for invalid in (first["query_id"], "workbench_results", "missing_table", 3):
-                rejected = client.put("/generation", json=_generation() | {"refresh_target": invalid})
+            for invalid in (
+                first["query_id"],
+                "workbench_results",
+                "missing_table",
+                3,
+            ):
+                rejected = client.put(
+                    "/generation",
+                    json=_generation() | {"refresh_target": invalid},
+                )
                 self.assertEqual(400, rejected.status_code, rejected.text)
             candidate = _generation()
-            candidate["snapshot"]["atoms"] = [{"reference": str(i), "summary": "s"} for i in range(1001)]
-            failed = client.put("/generation", json=candidate | {"refresh_target": "all"})
+            candidate["snapshot"]["atoms"] = [
+                {"reference": str(i), "summary": "s"} for i in range(1001)
+            ]
+            failed = client.put(
+                "/generation", json=candidate | {"refresh_target": "all"}
+            )
             self.assertEqual(400, failed.status_code, failed.text)
             self.assertIn("1000 rows", failed.text)
-            self.assertEqual(original, client.get("/health").json()["result"]["generation"])
-            self.assertEqual([["one"]], _query(client, "SELECT reference FROM atoms").json()["result"]["rows"])
+            self.assertEqual(
+                original, client.get("/health").json()["result"]["generation"]
+            )
+            self.assertEqual(
+                [["one"]],
+                _query(client, "SELECT reference FROM atoms").json()["result"][
+                    "rows"
+                ],
+            )
             for query_id in (first["query_id"], run["query_id"]):
-                page = client.post("/database", json=BINDING | {"query_id": query_id, "offset": 0, "page_size": 2})
+                page = client.post(
+                    "/database",
+                    json=BINDING
+                    | {"query_id": query_id, "offset": 0, "page_size": 2},
+                )
                 self.assertEqual(200, page.status_code, page.text)
             self.assertEqual(
                 run["query_id"],
@@ -102,10 +167,29 @@ class GenerationRefreshTest(unittest.TestCase):
             self.assertEqual(200, success.status_code, success.text)
             result = success.json()["result"]
             self.assertNotEqual(original, result["generation"])
-            self.assertEqual({first["query_id"], run["query_id"]}, set(result["result_ids"]))
-            self.assertEqual(result["result_ids"][run["query_id"]], workspace(client, "view_fetch", view).json()["result"]["query_id"])
+            self.assertEqual(
+                {first["query_id"], run["query_id"]}, set(result["result_ids"])
+            )
+            self.assertEqual(
+                result["result_ids"][run["query_id"]],
+                workspace(client, "view_fetch", view).json()["result"][
+                    "query_id"
+                ],
+            )
             for query_id in (first["query_id"], run["query_id"]):
-                old = client.post("/database", json=BINDING | {"query_id": query_id, "offset": 0, "page_size": 2})
+                old = client.post(
+                    "/database",
+                    json=BINDING
+                    | {"query_id": query_id, "offset": 0, "page_size": 2},
+                )
                 self.assertEqual(400, old.status_code, old.text)
-                new = client.post("/database", json=BINDING | {"query_id": result["result_ids"][query_id], "offset": 0, "page_size": 2})
+                new = client.post(
+                    "/database",
+                    json=BINDING
+                    | {
+                        "query_id": result["result_ids"][query_id],
+                        "offset": 0,
+                        "page_size": 2,
+                    },
+                )
                 self.assertEqual([["new"]], new.json()["result"]["rows"])

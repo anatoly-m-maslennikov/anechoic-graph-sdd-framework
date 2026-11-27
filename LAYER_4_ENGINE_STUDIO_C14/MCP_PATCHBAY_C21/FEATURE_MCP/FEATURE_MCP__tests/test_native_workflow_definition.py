@@ -8,11 +8,14 @@ import unittest
 
 import yaml
 
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+    resolve_native_project,
+)  # noqa: E402
+
 MCP = Path(__file__).resolve().parents[1]
 STUDIO = MCP.parents[1]
 PROGRAMMATIC = STUDIO / "FEATURE_PROGRAMMATIC"
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import resolve_native_project  # noqa: E402
 
 
 class NativeWorkflowStatusIntegrationTests(unittest.TestCase):
@@ -60,12 +63,9 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
     def _install_status_fixture(self):
         control = ".anechoic_anechoic"
         ontology = Path(control) / "LAYER_2_META_METHODOLOGY_C58/_DOM/MTD"
-        source = (
-            STUDIO.parent
-            / (
-                '_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58'
-                '/_DOM/MTD'
-            )
+        source = STUDIO.parent / (
+            "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58"
+            "/_DOM/MTD"
         )
         refs = ("AN-S-1928@5", "AN-S-1834@1", "AN-S-1831@2")
         rows = []
@@ -89,14 +89,27 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
     def test_status_action_uses_native_specifications(self):
         from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
         from .test_native_query_stdio import _native_inputs
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import polling_source_watcher
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+            polling_source_watcher,
+        )
 
         self._install_status_fixture()
-        path = self._write(f'{self.control}/__TKT/TASKS/AN-T-4-TASK--verify.md', {
-            'identity': {'atom_id': 'AN-T-4'},
-            'context': {'template': 'TASK', 'container': {'component': 'C0'}},
-            'state': {'status': 'active', 'version': 3, 'updated_at': '2026-11-19T00:00:00Z'},
-        }, '## Summary\n\nVerify the status action.\n')
+        path = self._write(
+            f"{self.control}/__TKT/TASKS/AN-T-4-TASK--verify.md",
+            {
+                "identity": {"atom_id": "AN-T-4"},
+                "context": {
+                    "template": "TASK",
+                    "container": {"component": "C0"},
+                },
+                "state": {
+                    "status": "active",
+                    "version": 3,
+                    "updated_at": "2026-11-19T00:00:00Z",
+                },
+            },
+            "## Summary\n\nVerify the status action.\n",
+        )
         self.enterContext(polling_source_watcher())
         owner = NativeQueryOwner(self.selection, _native_inputs())
         self.addCleanup(owner.close)
@@ -113,24 +126,40 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
             owner.run(pins_sql, result_delivery="inline")["rows"],
         )
         ticket_sql = (
-            'SELECT a.relative_path, a."header.state.status", a."header.state.version", r.exact_ref '
-            'FROM atoms a JOIN native_references r USING (relative_path) '
+            'SELECT a.relative_path, a."header.state.status", a."header.state.'
+            'version", r.exact_ref '
+            "FROM atoms a JOIN native_references r USING (relative_path) "
             "WHERE r.stable_ref = 'AN-T-4'"
         )
-        self.assertEqual([[
-            f'{self.control}/__TKT/TASKS', 'active', 3, 'AN-T-4@3',
-        ]], owner.run(ticket_sql, result_delivery='inline')['rows'])
-        outcome = owner.lifecycle('atom_lifecycle_change_status', {
-            'target': {'ref_id': 'AN-T-4', 'version': 3}, 'targetStatus': 'Backlog',
-        })
-        self.assertEqual('completed', outcome['outcome'], outcome)
+        self.assertEqual(
+            [
+                [
+                    f"{self.control}/__TKT/TASKS",
+                    "active",
+                    3,
+                    "AN-T-4@3",
+                ]
+            ],
+            owner.run(ticket_sql, result_delivery="inline")["rows"],
+        )
+        outcome = owner.lifecycle(
+            "atom_lifecycle_change_status",
+            {
+                "target": {"ref_id": "AN-T-4", "version": 3},
+                "targetStatus": "Backlog",
+            },
+        )
+        self.assertEqual("completed", outcome["outcome"], outcome)
         self.assertFalse(path.exists())
-        self.assertTrue((path.parent / 'backlog' / path.name).is_file())
-        self.assertEqual(expected_pins, owner.run(pins_sql, result_delivery='inline')['rows'])
-        ticket, = owner.run(ticket_sql, result_delivery='inline')['rows']
-        self.assertEqual('AN-T-4@3', ticket[3])
-        self.assertEqual('backlog', ticket[1])
-        self.assertIn('/TASKS/backlog', ticket[0])
+        self.assertTrue((path.parent / "backlog" / path.name).is_file())
+        self.assertEqual(
+            expected_pins,
+            owner.run(pins_sql, result_delivery="inline")["rows"],
+        )
+        (ticket,) = owner.run(ticket_sql, result_delivery="inline")["rows"]
+        self.assertEqual("AN-T-4@3", ticket[3])
+        self.assertEqual("backlog", ticket[1])
+        self.assertIn("/TASKS/backlog", ticket[0])
 
     def test_lifecycle_cannot_revise_or_promote_installed_status_pin(self):
         from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner

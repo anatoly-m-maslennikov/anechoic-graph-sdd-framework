@@ -80,8 +80,20 @@ export async function lifecycleFixture(page: Page,
   const calls: { operation: string; arguments: any; reply: any }[] = [];
   const docs = lifecycleDocuments(family, hasDraft,
     options.highestVersion ?? 1, ticketStatuses);
-  const { stable, exact, draftVersion, publishStatus } = docs;
+  const { stable, exact } = docs;
   const table = lifecycleTable(options.inline ? exact : stable, options.inline);
+  await routeLifecycle(page, family, ticketStatuses, options, calls, docs, table);
+  return { calls, stable, exact };
+}
+
+async function routeLifecycle(
+  page: Page, family: string, ticketStatuses: string[] | undefined,
+  options: { refuseSave?: boolean; refuseCreate?: boolean },
+  calls: { operation: string; arguments: any; reply: any }[],
+  docs: ReturnType<typeof lifecycleDocuments>,
+  table: ReturnType<typeof lifecycleTable>,
+) {
+  const { stable, exact, draftVersion, publishStatus } = docs;
   await page.route('**/tools', async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
@@ -118,7 +130,6 @@ export async function lifecycleFixture(page: Page,
     calls.push({ operation: name, arguments: args, reply: result });
     return route.fulfill({ json: toolReply(route, result) });
   });
-  return { calls, stable, exact };
 }
 
 function requestedTool(request: Request): string | undefined {

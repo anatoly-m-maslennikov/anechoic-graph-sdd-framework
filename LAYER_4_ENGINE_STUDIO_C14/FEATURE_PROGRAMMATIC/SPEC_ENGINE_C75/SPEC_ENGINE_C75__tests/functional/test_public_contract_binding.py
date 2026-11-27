@@ -2,20 +2,22 @@ import os
 import shutil
 import unittest
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    normalize_claim,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88._package__shared import (
-    _binding_directions,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
+    import normalize_claim  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_4_SPEC_COMPARISON_C88._package__shared \
+    import _binding_directions  # fmt: skip
 
 
 CLI = (
-    "declare_cli_contract(interface='command_line', action='run', command='build', "
+    "declare_cli_contract(interface='command_line', action='run', "
+    "command='build', "
     "arguments=('--project',), outcomes={'done': 'zero'})"
 )
 IN_PROCESS = (
-    "declare_trace_contract(interface='worker', action='run', transport='in_process', "
+    "declare_trace_contract(interface='worker', action='run', transport='in_"
+    "process', "
     "cases={'done': {}})"
 )
 
@@ -54,13 +56,13 @@ class PublicContractBindingTests(unittest.TestCase):
 
     def test_embedded_contract_rejects_implementation_bindings(self):
         for language, source, binding in (
-            ('python cli', CLI, "runner='uv', path='run.py'"),
-            ('python cli', CLI, "runner='uv', module='engine.run'"),
-            ('python cli', CLI, "subcommands={'build': 'C2'}"),
-            ('python trace', IN_PROCESS, "entry='worker.run'"),
+            ("python cli", CLI, "runner='uv', path='run.py'"),
+            ("python cli", CLI, "runner='uv', module='engine.run'"),
+            ("python cli", CLI, "subcommands={'build': 'C2'}"),
+            ("python trace", IN_PROCESS, "entry='worker.run'"),
         ):
             with self.subTest(binding=binding):
-                _, error = normalize((language, f'{source[:-1]}, {binding})'))
+                _, error = normalize((language, f"{source[:-1]}, {binding})"))
                 self.assertIsNotNone(error)
         for language, source in (
             ("python cli", CLI),
@@ -71,10 +73,10 @@ class PublicContractBindingTests(unittest.TestCase):
                 self.assertIsNotNone(error)
 
     def test_manifest_entry_is_checked_against_the_solution(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean unavailable')
-        contract, error = normalize(('python trace', IN_PROCESS))
+            self.skipTest("Lean unavailable")
+        contract, error = normalize(("python trace", IN_PROCESS))
         self.assertIsNone(error)
         sources = dict.fromkeys(("manifest", "contract", "solution"), "source")
         server = {"transport": "in_process", "entry": "worker.run"}
@@ -89,7 +91,9 @@ class PublicContractBindingTests(unittest.TestCase):
         }
 
         def compare():
-            return _binding_directions(sources, claims, contract, workflow, lean)
+            return _binding_directions(
+                sources, claims, contract, workflow, lean
+            )
 
         matched = compare()
         self.assertTrue(

@@ -1,4 +1,5 @@
 """Check Package coverage for embedded Component Contracts."""
+
 from collections import defaultdict
 from types import SimpleNamespace
 from unittest import TestCase
@@ -16,9 +17,17 @@ from .test_component_projection import IDENTITY
 class EmbeddedContractAuditTests(TestCase):
     def test_embedded_contract_supersedes_legacy_and_uses_exact_pin(self):
         def row(ref, template, body, tier):
-            return {'ref': ref, '_exact_ref': ref + '@2', 'status_group': 'Current',
-                    'tier': tier, 'source_path': ref + '.md', '_content_bytes': body.encode(),
-                    'header_json': {'context': {'template': template, 'lens': 'SPEC'}}}
+            return {
+                "ref": ref,
+                "_exact_ref": ref + "@2",
+                "status_group": "Current",
+                "tier": tier,
+                "source_path": ref + ".md",
+                "_content_bytes": body.encode(),
+                "header_json": {
+                    "context": {"template": template, "lens": "SPEC"}
+                },
+            }
 
         legacy = row("AN-S-4", "component_contract", "", 0)
         manifest = row(
@@ -49,11 +58,24 @@ class EmbeddedContractAuditTests(TestCase):
             return_value={"ref_id": "AN-S-4@2"},
         ):
             _, contracts = _contract_candidates(selection, capture)
-            self.assertEqual(['AN-S-3@2'], contracts['C3'])
-            pins = defaultdict(list, {'pkg': [('implements', 'AN-S-3@2')]})
-            rows = _audit_rows([('key', 'pkg')], {}, pins, {}, selection, {},
-                               {'pkg': contracts['C3']}, set(), set(), set(), defaultdict(set))
-            self.assertEqual([{'ref': 'AN-S-3@2', 'covered': True}], json.loads(rows[0][-1]))
-            manifest['_content_bytes'] = IDENTITY.encode()
+            self.assertEqual(["AN-S-3@2"], contracts["C3"])
+            pins = defaultdict(list, {"pkg": [("implements", "AN-S-3@2")]})
+            rows = _audit_rows(
+                [("key", "pkg")],
+                {},
+                pins,
+                {},
+                selection,
+                {},
+                {"pkg": contracts["C3"]},
+                set(),
+                set(),
+                set(),
+                defaultdict(set),
+            )
+            self.assertEqual(
+                [{"ref": "AN-S-3@2", "covered": True}], json.loads(rows[0][-1])
+            )
+            manifest["_content_bytes"] = IDENTITY.encode()
             _, contracts = _contract_candidates(selection, capture)
-            self.assertEqual(['AN-S-4@2'], contracts['C3'])
+            self.assertEqual(["AN-S-4@2"], contracts["C3"])

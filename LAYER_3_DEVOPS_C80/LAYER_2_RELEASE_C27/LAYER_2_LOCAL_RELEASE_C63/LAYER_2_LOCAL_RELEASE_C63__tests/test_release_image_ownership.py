@@ -1,6 +1,5 @@
 """Owned orphan discovery never upgrades missing or foreign ownership claims."""
 
-
 from __future__ import annotations
 
 import fcntl
@@ -62,8 +61,10 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
             f"anechoic-runtime:beta-{prior[7:]}",
         ]
         used_tags = [f"anechoic-runtime:test-{used[7:]}"]
-        next_tags = [f"anechoic-runtime:beta-next-{own_next[7:]}",
-                     f"anechoic-runtime:0.4.4.73-beta-next-2026-11-22_12-14-30Z-{own_next[7:19]}"]
+        next_tags = [
+            f"anechoic-runtime:beta-next-{own_next[7:]}",
+            f"anechoic-runtime:0.4.4.73-beta-next-2026-11-22_12-14-30Z-{own_next[7:19]}",
+        ]
         for image, labels, tags in (
             (own_test, owner, own_tags),
             (foreign_beta, foreign, beta_tags),
@@ -76,8 +77,14 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
             docker.image_tags[image] = tags
         docker.references.add(used)
         cleanup = Cleanup(owner=owner)
-        cleanup_obsolete_images(fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup, docker.run,
-                                previous_image=prior)
+        cleanup_obsolete_images(
+            fixtures.ROOT,
+            fixtures.CURRENT,
+            fixtures.FINGER,
+            cleanup,
+            docker.run,
+            previous_image=prior,
+        )
         removals = {
             call[3:] for call in docker.calls if call[1:3] == ("image", "rm")
         }
@@ -116,7 +123,9 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         )
         self.assertTrue(cleanup.pending)
 
-    def test_ready_predecessor_is_kept_and_older_owned_image_removed(self) -> None:
+    def test_ready_predecessor_is_kept_and_older_owned_image_removed(
+        self,
+    ) -> None:
         docker = OwnedDocker()
         prior, older = ("sha256:" + char * 64 for char in ("1", "2"))
         owner = owner_labels(fixtures.ROOT, "c" * 64, ".anechoic_anechoic")
@@ -124,8 +133,14 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
             docker.images[image] = fixtures.FINGER
             docker.metadata_overrides[image] = owner
         cleanup = Cleanup(owner=owner)
-        cleanup_obsolete_images(fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup,
-                                docker.run, previous_image=prior)
+        cleanup_obsolete_images(
+            fixtures.ROOT,
+            fixtures.CURRENT,
+            fixtures.FINGER,
+            cleanup,
+            docker.run,
+            previous_image=prior,
+        )
         self.assertNotIn(("docker", "image", "rm", prior), docker.calls)
         self.assertNotIn(("docker", "image", "rm", older), docker.calls)
         self.assertFalse(cleanup.pending)
@@ -139,10 +154,18 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
                 if inventory_fails:
                     docker.fail = ("docker", "image", "ls", "--all")
                 cleanup = Cleanup(owner=owner, images={image})
-                cleanup_obsolete_images(fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup,
-                                        docker.run, previous_image=image)
+                cleanup_obsolete_images(
+                    fixtures.ROOT,
+                    fixtures.CURRENT,
+                    fixtures.FINGER,
+                    cleanup,
+                    docker.run,
+                    previous_image=image,
+                )
                 self.assertEqual(inventory_fails, cleanup.pending)
-                self.assertFalse(any(call[-1] == image for call in docker.calls))
+                self.assertFalse(
+                    any(call[-1] == image for call in docker.calls)
+                )
 
     def test_owned_orphan_removed_without_container_link_or_commit_gate(
         self,
@@ -254,20 +277,32 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         )
         self.assertNotIn(("docker", "image", "rm", image), docker.calls)
 
-    def test_unowned_orphan_and_linked_image_are_retained_pending(self) -> None:
+    def test_unowned_orphan_and_linked_image_are_retained_pending(
+        self,
+    ) -> None:
         for linked in (False, True):
             with self.subTest(linked=linked):
                 docker = OwnedDocker()
                 image = "sha256:" + "1" * 64
                 docker.images[image] = "1" * 64
-                cleanup = Cleanup(owner=owner_labels(fixtures.ROOT, "c" * 64, ".anechoic_anechoic"))
+                cleanup = Cleanup(
+                    owner=owner_labels(
+                        fixtures.ROOT, "c" * 64, ".anechoic_anechoic"
+                    )
+                )
                 if linked:
                     cleanup.images.add(image)
                 cleanup_obsolete_images(
-                    fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup, docker.run
+                    fixtures.ROOT,
+                    fixtures.CURRENT,
+                    fixtures.FINGER,
+                    cleanup,
+                    docker.run,
                 )
                 self.assertTrue(cleanup.pending)
-                self.assertNotIn(("docker", "image", "rm", image), docker.calls)
+                self.assertNotIn(
+                    ("docker", "image", "rm", image), docker.calls
+                )
 
     def test_owned_image_with_container_use_is_preserved_pending(self) -> None:
         docker = OwnedDocker()
@@ -278,7 +313,11 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         docker.metadata_overrides[image] = owner
         cleanup = Cleanup(owner=owner)
         cleanup_obsolete_images(
-            fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup, docker.run
+            fixtures.ROOT,
+            fixtures.CURRENT,
+            fixtures.FINGER,
+            cleanup,
+            docker.run,
         )
         self.assertFalse(cleanup.pending)
         self.assertNotIn(("docker", "image", "rm", image), docker.calls)
@@ -306,7 +345,9 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         }
         self.assertEqual(removed, set(images[:2]))
 
-    def test_fallback_retains_first_two_owned_images_in_docker_order(self) -> None:
+    def test_fallback_retains_first_two_owned_images_in_docker_order(
+        self,
+    ) -> None:
         docker = OwnedDocker()
         images = ["sha256:" + char * 64 for char in "321"]
         owner = owner_labels(fixtures.ROOT, "c" * 64, ".anechoic_anechoic")
@@ -314,8 +355,16 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
             docker.images[image] = fixtures.FINGER
             docker.metadata_overrides[image] = owner
         cleanup = Cleanup(owner=owner)
-        cleanup_obsolete_images(fixtures.ROOT, fixtures.CURRENT, fixtures.FINGER, cleanup, docker.run)
-        removed = {call[-1] for call in docker.calls if call[1:3] == ("image", "rm")}
+        cleanup_obsolete_images(
+            fixtures.ROOT,
+            fixtures.CURRENT,
+            fixtures.FINGER,
+            cleanup,
+            docker.run,
+        )
+        removed = {
+            call[-1] for call in docker.calls if call[1:3] == ("image", "rm")
+        }
         self.assertEqual(removed, {images[2]})
 
 

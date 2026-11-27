@@ -42,7 +42,7 @@ def _read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _check_frontend(frontend: Path) -> str:
+def _check_frontend_lock(frontend: Path) -> None:
     manifest = _read_json(frontend / "package.json")
     lock = _read_json(frontend / "package-lock.json")["packages"]
     for group in (
@@ -73,12 +73,36 @@ def _check_frontend(frontend: Path) -> str:
         observed = _read_json(installed)["version"]
         if observed != locked["version"]:
             raise ValueError(
-                f"{location} is {observed}; package-lock.json pins {locked['version']}"
+                f"{location} is {observed}; "
+                f"package-lock.json pins {locked['version']}"
             )
-    _run(("npm", "ls", "--all", "--include=dev", "--offline", "--ignore-scripts",
-          "--no-update-notifier", "--logs-max=0"), frontend)
-    _run(("node", "--input-type=module", "-e",
-          'import "rollup"; import { transformSync } from "esbuild"; transformSync("0");'), frontend)
+
+
+def _check_frontend(frontend: Path) -> str:
+    _check_frontend_lock(frontend)
+    _run(
+        (
+            "npm",
+            "ls",
+            "--all",
+            "--include=dev",
+            "--offline",
+            "--ignore-scripts",
+            "--no-update-notifier",
+            "--logs-max=0",
+        ),
+        frontend,
+    )
+    _run(
+        (
+            "node",
+            "--input-type=module",
+            "-e",
+            'import "rollup"; import { transformSync } from "esbuild"; '
+            'transformSync("0");',
+        ),
+        frontend,
+    )
     return "Locked Workbench frontend dependencies are ready"
 
 
@@ -93,7 +117,8 @@ def _check_duckpgq(root: Path, extensions: Path) -> str:
     ]
     if len(pins) != 1 or duckdb.__version__ != pins[0]:
         raise ValueError(
-            f"DuckDB {duckdb.__version__} does not match the engine pin ({', '.join(pins)})"
+            f"DuckDB {duckdb.__version__} does not match the engine pin "
+            f"({', '.join(pins)})"
         )
     with duckdb.connect(
         ":memory:",
@@ -106,14 +131,18 @@ def _check_duckpgq(root: Path, extensions: Path) -> str:
         connection.execute("LOAD duckpgq")
         connection.execute("SET active_grammar_extensions = ['duckpgq']")
         loaded = connection.execute(
-            "SELECT extension_version FROM duckdb_extensions() WHERE extension_name = 'duckpgq' AND loaded"
+            "SELECT extension_version FROM duckdb_extensions() WHERE "
+            "extension_name = 'duckpgq' AND loaded"
         ).fetchone()
         if loaded != (DUCKPGQ_VERSION,):
             observed = loaded[0] if loaded else "unknown"
             raise ValueError(
                 f"Loaded DuckPGQ {observed}; expected {DUCKPGQ_VERSION}"
             )
-    return f"DuckPGQ {DUCKPGQ_VERSION} loaded in DuckDB {duckdb.__version__} from {extensions}"
+    return (
+        f"DuckPGQ {DUCKPGQ_VERSION} loaded in DuckDB {duckdb.__version__} "
+        f"from {extensions}"
+    )
 
 
 def _check_chromium(frontend: Path, probe: Path, browsers: Path) -> str:
@@ -139,7 +168,8 @@ def run_preflight(root: Path, report: dict) -> int:
         (
             _check_frontend,
             (frontend,),
-            f"Locked frontend dependencies unavailable. Run `npm ci` in {frontend}",
+            "Locked frontend dependencies unavailable. Run `npm ci` in "
+            f"{frontend}",
         ),
         (
             _check_duckpgq,

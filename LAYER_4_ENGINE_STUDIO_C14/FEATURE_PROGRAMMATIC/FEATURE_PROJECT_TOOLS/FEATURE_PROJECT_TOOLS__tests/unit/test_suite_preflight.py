@@ -96,7 +96,7 @@ class PreflightTests(unittest.TestCase):
                 call("SET active_grammar_extensions = ['duckpgq']"),
                 call(
                     (
-                        'SELECT extension_version FROM duckdb_extensions() '
+                        "SELECT extension_version FROM duckdb_extensions() "
                         "WHERE extension_name = 'duckpgq' AND loaded"
                     )
                 ),
@@ -150,7 +150,13 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual("1", environment[preflight.IMAGE_DEADLINES])
 
     def test_cli_reports_failed_prerequisites_without_discovering_tests(self):
-        argv = ["suite", "--phase", "preflight", "--project-root", str(self.root)]
+        argv = [
+            "suite",
+            "--phase",
+            "preflight",
+            "--project-root",
+            str(self.root),
+        ]
         extensions = self.root / "custom-extensions"
         with (
             patch.object(runner.sys, "argv", argv),

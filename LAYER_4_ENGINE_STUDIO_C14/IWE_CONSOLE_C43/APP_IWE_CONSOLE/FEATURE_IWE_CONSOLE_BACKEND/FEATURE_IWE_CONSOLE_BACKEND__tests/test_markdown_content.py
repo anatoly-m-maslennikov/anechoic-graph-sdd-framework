@@ -241,7 +241,8 @@ Meaning.
             self._row(
                 role="Method",
                 form="Policy",
-                content_markdown="## Summary\n\nSummary.\n\n## Claim\n\nLegacy prose.\n",
+                content_markdown="## Summary\n\nSummary.\n\n## Claim\n\n"
+                "Legacy prose.\n",
             ),
             self._schema(),
         )
@@ -253,7 +254,8 @@ Meaning.
             self._row(
                 role="Requirement",
                 form="Rule",
-                content_markdown="## Claim\n\n### Prose Claim\n\nKnown claim.\n",
+                content_markdown="## Claim\n\n### Prose Claim\n\nKnown claim."
+                "\n",
             ),
             self._schema(),
         )
@@ -304,7 +306,8 @@ Meaning.
                 self._row(
                     role="Requirement",
                     form="Rule",
-                    content_markdown="## Summary\n\nFirst.\n\n## Summary\n\nSecond.\n",
+                    content_markdown="## Summary\n\nFirst.\n\n## Summary\n\n"
+                    "Second.\n",
                 ),
                 self._schema(),
             )

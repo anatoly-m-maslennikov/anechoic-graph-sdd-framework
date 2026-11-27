@@ -31,8 +31,12 @@ def stage_current(root):
             ENGINE / component,
             engine / component,
             ignore=shutil.ignore_patterns(
-                "__pycache__", "*__tests", ".venv*", "node_modules",
-                "fixtures", ".git",
+                "__pycache__",
+                "*__tests",
+                ".venv*",
+                "node_modules",
+                "fixtures",
+                ".git",
             ),
         )
     return engine
@@ -49,8 +53,12 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
             parameters = StdioServerParameters(
                 command=sys.executable,
                 args=[
-                    "-B", "-P", "-m", "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-                    "--project-root", str(selected),
+                    "-B",
+                    "-P",
+                    "-m",
+                    "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                    "--project-root",
+                    str(selected),
                 ],
                 cwd=engine.parent,
                 env={
@@ -67,13 +75,15 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
                 ClientSession(*streams) as client,
             ):
                 await client.initialize()
-                tools = {tool.name for tool in (await client.list_tools()).tools}
+                tools = {
+                    tool.name for tool in (await client.list_tools()).tools
+                }
                 self.assertLessEqual(
                     {"query_run", "query_page", "workspace_open", "view_run"},
                     tools,
                 )
                 arguments = {
-                    "sql": 'SELECT reference FROM atoms ORDER BY reference',
+                    "sql": "SELECT reference FROM atoms ORDER BY reference",
                     "page_size": 1,
                     "result_delivery": "inline",
                 }

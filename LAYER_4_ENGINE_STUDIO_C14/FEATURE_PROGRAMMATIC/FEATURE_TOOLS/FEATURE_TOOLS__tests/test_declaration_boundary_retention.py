@@ -29,7 +29,8 @@ class DeclarationBoundaryRetentionTests(unittest.TestCase):
         (self.control / "anechoic_project_settings.toml").write_text(
             '[project]\nname="anechoic"\nkey="test"\nrepository_slug="test"\n'
             '[paths]\ncontrol_root=".anechoic_anechoic"\n'
-            '[artifacts.identity]\nproject_prefix="CA"\n[authority_modes]\ndefault="casual"\n'
+            '[artifacts.identity]\nproject_prefix="CA"\n[authority_modes]\n'
+            'default="casual"\n'
         )
         self.declarations = write_scope_unit_declarations(
             self.root,

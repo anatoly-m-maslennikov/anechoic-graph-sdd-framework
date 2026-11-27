@@ -43,9 +43,16 @@ class SavedQueryRoutesTest(unittest.TestCase):
         return response.json()["result"]
 
     def page(self, client, query_id, **options):
-        return client.post("/database", json=BINDING | {
-            "query_id": query_id, "offset": 0, "page_size": 10, **options,
-        })
+        return client.post(
+            "/database",
+            json=BINDING
+            | {
+                "query_id": query_id,
+                "offset": 0,
+                "page_size": 10,
+                **options,
+            },
+        )
 
     def view(self, client, sql):
         workspace = self.result(
@@ -131,7 +138,11 @@ class SavedQueryRoutesTest(unittest.TestCase):
 
     def test_view_run_saves_bookmark_and_view_save_only_snapshots(self):
         client = self.server()
-        raw = self.result(_workspace(client, "view_save", {"sql": "SELECT missing", "name": "Raw"}))
+        raw = self.result(
+            _workspace(
+                client, "view_save", {"sql": "SELECT missing", "name": "Raw"}
+            )
+        )
         self.saved(client, raw, "SELECT missing", "view", "Raw")
         self.assertEqual(
             [], self.result(_workspace(client, "query_log_list", {}))["items"]
@@ -141,7 +152,11 @@ class SavedQueryRoutesTest(unittest.TestCase):
         self.result(
             _workspace(client, "view_rename", view | {"name": "View name"})
         )
-        run = self.result(_workspace(client, "view_run", view | {"save": True, "name": "Bookmark"}))
+        run = self.result(
+            _workspace(
+                client, "view_run", view | {"save": True, "name": "Bookmark"}
+            )
+        )
         self.assertEqual("success", run["status"])
         self.assertNotIn("rows", run)
         self.saved(client, run, _SQL, "query", "Bookmark")
@@ -153,7 +168,12 @@ class SavedQueryRoutesTest(unittest.TestCase):
         self.assertEqual(
             snapshot, self.saved(client, snapshot, _SQL, "view", "View name")
         )
-        self.assertEqual(1, len(self.result(_workspace(client, "query_log_list", {}))["items"]))
+        self.assertEqual(
+            1,
+            len(
+                self.result(_workspace(client, "query_log_list", {}))["items"]
+            ),
+        )
         for args in (
             view | {"sql": "SELECT 1"},
             view | {"name": "Other"},
@@ -164,15 +184,38 @@ class SavedQueryRoutesTest(unittest.TestCase):
             self.assertEqual(
                 400, _workspace(client, "view_save", args).status_code
             )
-        self.assertEqual(403, _workspace(client, "view_save", view, instance="foreign").status_code)
-        self.assertEqual(400, _workspace(client, "view_run", view | {"name": "Other"}).status_code)
-        self.result(_workspace(client, "view_update", view | {"sql": "SELECT missing", "expected_revision": 1}))
+        self.assertEqual(
+            403,
+            _workspace(
+                client, "view_save", view, instance="foreign"
+            ).status_code,
+        )
+        self.assertEqual(
+            400,
+            _workspace(
+                client, "view_run", view | {"name": "Other"}
+            ).status_code,
+        )
+        self.result(
+            _workspace(
+                client,
+                "view_update",
+                view | {"sql": "SELECT missing", "expected_revision": 1},
+            )
+        )
         failed = self.result(
             _workspace(client, "view_run", view | {"save": True})
         )
         self.assertEqual("failed", failed["status"])
         self.assertNotIn("saved_query_id", failed)
-        self.assertEqual(3, len(self.result(_workspace(client, "query_saved_list", {}))["items"]))
+        self.assertEqual(
+            3,
+            len(
+                self.result(_workspace(client, "query_saved_list", {}))[
+                    "items"
+                ]
+            ),
+        )
 
     def assert_partial(self, result):
         self.assertEqual("partial", result["outcome"])

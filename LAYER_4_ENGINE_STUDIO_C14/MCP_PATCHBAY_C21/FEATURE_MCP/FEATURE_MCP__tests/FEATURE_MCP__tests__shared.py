@@ -28,8 +28,8 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.packaged_image_fixture__pub
 )
 
 ROOT = Path(__file__).resolve().parents[4]
-CONTROL = '_anechoic_anechoic'
-ONTOLOGY = Path('ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9')
+CONTROL = "_anechoic_anechoic"
+ONTOLOGY = Path("ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9")
 
 
 def project(root):
@@ -44,10 +44,13 @@ def project(root):
         )
     )
     for relative in (
-        "01_TIER_1_ARCHITECTURE/AN-S-3039-SPEC-COMPONENT_MANIFEST--declare-engine-studio.md",
-        "01_TIER_1_ARCHITECTURE/AN-S-4909-SPEC-COMPONENT_MANIFEST--declare-ontology-score.md",
+        "01_TIER_1_ARCHITECTURE/AN-S-3039-SPEC-COMPONENT_MANIFEST--declare-"
+        "engine-studio.md",
+        "01_TIER_1_ARCHITECTURE/AN-S-4909-SPEC-COMPONENT_MANIFEST--declare-"
+        "ontology-score.md",
         ONTOLOGY.parent
-        / "01_TIER_1_ARCHITECTURE/AN-S-3040-SPEC-COMPONENT_MANIFEST--declare-meta-ontology.md",
+        / "01_TIER_1_ARCHITECTURE/AN-S-3040-SPEC-COMPONENT_MANIFEST--declare-"
+        "meta-ontology.md",
     ):
         dest = control / relative
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -98,7 +101,8 @@ def write_manifest(
         f"---\n{yaml.safe_dump(header)}---\n\n## Claim\n\n### Formal Claim\n\n```python\n"
         "from anechoic.formal_claims import declare_entity\n"
         "from anechoic.model import ProjectManifest\n"
-        f"declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name={name!r}, "
+        "declare_entity(entity_name='Project Manifest', "
+        f"instance=ProjectManifest(name={name!r}, "
         f"prefix={prefix!r}{runtime}))\n```\n",
         encoding="utf-8",
     )
@@ -123,19 +127,40 @@ def run_workbench_browser(case, selection=()):
     }
     launch = run_browser(
         case.container,
-        ["node", str(frontend / "FEATURE_IWE_CONSOLE_FRONTEND__tests/pinned_chromium_probe.ts")],
-        cwd=frontend, env=environment, bounded_timeout=None,
+        [
+            "node",
+            str(
+                frontend
+                / "FEATURE_IWE_CONSOLE_FRONTEND__tests/pinned_chromium_probe."
+                "ts"
+            ),
+        ],
+        cwd=frontend,
+        env=environment,
+        bounded_timeout=None,
     )
-    case.assertEqual(0, launch.returncode,
-                     f"Pinned Chromium could not launch. Run the image tests in a host context that permits "
-                     f"Chromium processes.\n{launch.stdout}{launch.stderr}")
+    case.assertEqual(
+        0,
+        launch.returncode,
+        f"Pinned Chromium could not launch. Run the image tests in a host context that permits "
+        f"Chromium processes.\n{launch.stdout}{launch.stderr}",
+    )
     print(f"Pinned Chromium {launch.stdout.strip()}", flush=True)
     reports = repository / ".anechoic_tmp/test_reports"
     reports.mkdir(parents=True, exist_ok=True)
     output = tempfile.mkdtemp(prefix="workbench-browser-", dir=reports)
-    command = ["node", "node_modules/@playwright/test/cli.js", "test", "--config",
-               "FEATURE_IWE_CONSOLE_FRONTEND__tests/playwright.config.ts", "--output", output,
-               "--trace", "retain-on-failure", *selection]
+    command = [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "--config",
+        "FEATURE_IWE_CONSOLE_FRONTEND__tests/playwright.config.ts",
+        "--output",
+        output,
+        "--trace",
+        "retain-on-failure",
+        *selection,
+    ]
     if environment[IMAGE_DEADLINES] == "1":
         command.extend(("--global-timeout", "115000"))
     try:

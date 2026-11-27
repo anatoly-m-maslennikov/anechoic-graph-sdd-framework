@@ -1,4 +1,5 @@
 """Select generation-pinned lifecycle context from the private database."""
+
 from contextlib import closing
 import json
 from pathlib import PurePosixPath
@@ -18,7 +19,7 @@ _ALLOCATION_REFERENCES = """
     FROM main.ops_ingestion_issues WHERE source IN ('atom', 'archive')
 """
 
-_SQL = '''WITH RECURSIVE
+_SQL = """WITH RECURSIVE
     native AS (
       SELECT a.reference AS ref, n.exact_ref AS exact_ref,
         split_part(n.exact_ref, '@', 1) AS id,
@@ -68,7 +69,8 @@ _SQL = '''WITH RECURSIVE
         WHERE parent.id={target_lit} AND (parent.ref={exact_lit} OR parent.status_group='Current')), 
       coalesce((SELECT to_json(list(DISTINCT lens))::VARCHAR FROM main.lifecycle_lenses WHERE lens IS NOT NULL), '[]'),
       {archive_version} AS max_archived_version
-    FROM main.int_lifecycle_generation g'''
+    FROM main.int_lifecycle_generation g"""
+
 
 def _literal(value):
     return "'" + value.replace("'", "''") + "'"
@@ -92,14 +94,14 @@ def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
         raise ValueError("Invalid Project prefix")
     if not isinstance(name, str) or not isinstance(arguments, dict):
         raise ValueError("Invalid lifecycle query arguments")
-    target = arguments.get('target', arguments.get('sourceCurrent', {}))
-    target = target.get('ref_id', '') if isinstance(target, dict) else ''
-    new = arguments.get('newAtom', {})
-    container = new.get('container', {}) if isinstance(new, dict) else {}
-    owner = container.get('atom', '') if isinstance(container, dict) else ''
+    target = arguments.get("target", arguments.get("sourceCurrent", {}))
+    target = target.get("ref_id", "") if isinstance(target, dict) else ""
+    new = arguments.get("newAtom", {})
+    container = new.get("container", {}) if isinstance(new, dict) else {}
+    owner = container.get("atom", "") if isinstance(container, dict) else ""
     if not isinstance(target, str) or not isinstance(owner, str):
         raise ValueError("Invalid lifecycle selector")
-    target_id = target.split('@', 1)[0]
+    target_id = target.split("@", 1)[0]
     target_lit, exact_lit, owner_lit = map(
         _literal, (target_id, target, owner)
     )
@@ -108,9 +110,13 @@ def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
         and isinstance(new, dict)
         and bool(new)
     )
-    sources = "('AN-S-1928','AN-S-1834','AN-S-1831')" if name == 'atom_lifecycle_change_status' else "('')"
+    sources = (
+        "('AN-S-1928','AN-S-1834','AN-S-1831')"
+        if name == "atom_lifecycle_change_status"
+        else "('')"
+    )
     numbers = "TRUE" if is_create else "FALSE"
-    template = new.get('template') if isinstance(new, dict) else None
+    template = new.get("template") if isinstance(new, dict) else None
     needs_model = (
         is_create
         and name == "atom_lifecycle_create_draft"
@@ -121,12 +127,29 @@ def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
         and name
         in {"atom_lifecycle_promote_draft", "atom_lifecycle_change_status"}
     )
-    model_sql = "json_merge_patch(g.model::JSON, '{\"declarations\":null,\"ticket_labels\":null}')::VARCHAR" if needs_model else 'NULL'
-    archive_version = (f"COALESCE((SELECT max_version FROM main.ops_archive_versions WHERE atom_id={target_lit}), 0)::VARCHAR"
-                       if archive_versions else "'0'")
-    return _SQL.format(prefix=prefix, target_lit=target_lit, exact_lit=exact_lit, owner_lit=owner_lit,
-                       sources=sources, numbers=numbers, model_sql=model_sql,
-                       allocation_refs=_allocation_references(archive_versions), archive_version=archive_version)
+    model_sql = (
+        'json_merge_patch(g.model::JSON, \'{"declarations":null,"ticket_'
+        "labels\":null}')::VARCHAR"
+        if needs_model
+        else "NULL"
+    )
+    archive_version = (
+        "COALESCE((SELECT max_version FROM main.ops_archive_versions WHERE "
+        f"atom_id={target_lit}), 0)::VARCHAR"
+        if archive_versions
+        else "'0'"
+    )
+    return _SQL.format(
+        prefix=prefix,
+        target_lit=target_lit,
+        exact_lit=exact_lit,
+        owner_lit=owner_lit,
+        sources=sources,
+        numbers=numbers,
+        model_sql=model_sql,
+        allocation_refs=_allocation_references(archive_versions),
+        archive_version=archive_version,
+    )
 
 
 def ticket_allocation(
@@ -195,7 +218,16 @@ def archive_versions_available(socket_path, instance_id):
     ) == [[True]]
 
 
-def lifecycle_context(socket_path, instance_id, base, prefix, name, arguments, *, archive_versions=False):
+def lifecycle_context(
+    socket_path,
+    instance_id,
+    base,
+    prefix,
+    name,
+    arguments,
+    *,
+    archive_versions=False,
+):
     sql = lifecycle_sql(
         prefix, name, arguments, archive_versions=archive_versions
     )
@@ -211,7 +243,18 @@ def lifecycle_context(socket_path, instance_id, base, prefix, name, arguments, *
         raise ValueError(
             "Kernel generation changed before lifecycle context query"
         )
-    _, structure, model, labels, ticket, spec, carriers, descendants, lenses, archived_version = rows[0]
+    (
+        _,
+        structure,
+        model,
+        labels,
+        ticket,
+        spec,
+        carriers,
+        descendants,
+        lenses,
+        archived_version,
+    ) = rows[0]
     model = json.loads(model) if model is not None else None
     structure, labels, carriers, lenses = map(
         json.loads, (structure, labels, carriers, lenses)
@@ -232,9 +275,16 @@ def lifecycle_context(socket_path, instance_id, base, prefix, name, arguments, *
         )
     ):
         raise ValueError("Kernel returned invalid lifecycle context")
-    return {'structure': structure, 'model': model, 'ticket_labels': labels, 'max_numbers': {'T': ticket, 'S': spec},
-            'carriers': carriers, 'has_descendants': descendants, 'lenses': lenses,
-            'max_archived_version': int(archived_version)}
+    return {
+        "structure": structure,
+        "model": model,
+        "ticket_labels": labels,
+        "max_numbers": {"T": ticket, "S": spec},
+        "carriers": carriers,
+        "has_descendants": descendants,
+        "lenses": lenses,
+        "max_archived_version": int(archived_version),
+    }
 
 
 def requires_project_capture(job, context, control):
@@ -245,7 +295,8 @@ def requires_project_capture(job, context, control):
         return False
     if "-T-" in ref:
         return context["has_descendants"] and operation in {
-            "atom_lifecycle_promote_draft", "atom_lifecycle_change_status",
+            "atom_lifecycle_promote_draft",
+            "atom_lifecycle_change_status",
         }
     if operation not in {
         "atom_lifecycle_promote_draft",
@@ -254,7 +305,8 @@ def requires_project_capture(job, context, control):
     }:
         return False
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-        is_ontology_model_source, ontology_component_path,
+        is_ontology_model_source,
+        ontology_component_path,
     )
 
     atom_id = ref.partition("@")[0]
@@ -266,21 +318,35 @@ def requires_project_capture(job, context, control):
         )
     )
     control_path = PurePosixPath(control)
-    custom = {PurePosixPath(directory, "CUSTOM_MODEL")
-              for directory in ("__PROJECT_CONFIG", "002_PROJECT_CONFIG")}
+    custom = {
+        PurePosixPath(directory, "CUSTOM_MODEL")
+        for directory in ("__PROJECT_CONFIG", "002_PROJECT_CONFIG")
+    }
     for carrier in context["carriers"]:
         if carrier["id"] != atom_id:
             continue
         try:
-            path = PurePosixPath(carrier["source_path"]).relative_to(control_path)
+            path = PurePosixPath(carrier["source_path"]).relative_to(
+                control_path
+            )
         except ValueError:
             continue
-        plain_des_archive = archiving_spec and path.parent.name == "_DES" and path.name.startswith(f"{atom_id}-DES--")
-        active_model = (not plain_des_archive and is_ontology_model_source(path)) or path.parent in custom
+        plain_des_archive = (
+            archiving_spec
+            and path.parent.name == "_DES"
+            and path.name.startswith(f"{atom_id}-DES--")
+        )
+        active_model = (
+            not plain_des_archive and is_ontology_model_source(path)
+        ) or path.parent in custom
         scope = ontology_component_path(path)
-        if ((carrier["status"] == "active" and active_model)
-                or (job.arguments.get("targetStatus") == "active"
-                    and (scope is not None or any(path.is_relative_to(root) for root in custom)))):
+        if (carrier["status"] == "active" and active_model) or (
+            job.arguments.get("targetStatus") == "active"
+            and (
+                scope is not None
+                or any(path.is_relative_to(root) for root in custom)
+            )
+        ):
             return True
     return False
 

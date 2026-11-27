@@ -46,15 +46,25 @@ def _lifecycle_target(name, arguments):
         raise InputError(
             field,
             (
-                'Installed status definitions can change only with their '
-                'runtime binding.'
+                "Installed status definitions can change only with their "
+                "runtime binding."
             ),
         )
     return field, ref
 
 
-def _dispatch_lifecycle(selection, name, arguments, rows, structure_snapshot, *,
-                        previous_capture, ticket_labels, validate_project_spec, indexed_task=None):
+def _dispatch_lifecycle(
+    selection,
+    name,
+    arguments,
+    rows,
+    structure_snapshot,
+    *,
+    previous_capture,
+    ticket_labels,
+    validate_project_spec,
+    indexed_task=None,
+):
     from .ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
         archive_ticket,
         change_ticket_status,
@@ -69,12 +79,27 @@ def _dispatch_lifecycle(selection, name, arguments, rows, structure_snapshot, *,
     )
 
     if name == "atom_lifecycle_create_asset":
-        return create_asset(selection, arguments, current_rows=rows, previous_capture=previous_capture)
+        return create_asset(
+            selection,
+            arguments,
+            current_rows=rows,
+            previous_capture=previous_capture,
+        )
     field, ref = _lifecycle_target(name, arguments)
     if name == "atom_lifecycle_update" and field == "target":
-        return update_draft(selection, arguments, current_rows=rows, previous_capture=previous_capture)
+        return update_draft(
+            selection,
+            arguments,
+            current_rows=rows,
+            previous_capture=previous_capture,
+        )
     if name == "atom_lifecycle_direct_update":
-        return direct_update(selection, arguments, current_rows=rows, previous_capture=previous_capture)
+        return direct_update(
+            selection,
+            arguments,
+            current_rows=rows,
+            previous_capture=previous_capture,
+        )
     if field == "sourceCurrent":
         return create_draft(
             selection,
@@ -87,15 +112,42 @@ def _dispatch_lifecycle(selection, name, arguments, rows, structure_snapshot, *,
             indexed_task=indexed_task,
         )
     if name == "atom_lifecycle_promote_draft":
-        return promote_draft(selection, arguments, current_rows=rows, structure_snapshot=structure_snapshot,
-                             previous_capture=previous_capture,
-                             validate_project_spec_model=validate_project_spec)
-    if isinstance(ref, str) and ref.startswith(f"{selection.project_prefix}-S-"):
-        return _change_spec_lifecycle(selection, name, arguments, rows, structure_snapshot, ref, validate_project_spec, previous_capture)
+        return promote_draft(
+            selection,
+            arguments,
+            current_rows=rows,
+            structure_snapshot=structure_snapshot,
+            previous_capture=previous_capture,
+            validate_project_spec_model=validate_project_spec,
+        )
+    if isinstance(ref, str) and ref.startswith(
+        f"{selection.project_prefix}-S-"
+    ):
+        return _change_spec_lifecycle(
+            selection,
+            name,
+            arguments,
+            rows,
+            structure_snapshot,
+            ref,
+            validate_project_spec,
+            previous_capture,
+        )
     if name == "atom_lifecycle_archive":
-        return archive_ticket(selection, arguments, current_rows=rows, previous_capture=previous_capture)
+        return archive_ticket(
+            selection,
+            arguments,
+            current_rows=rows,
+            previous_capture=previous_capture,
+        )
     definition = bind_status_specifications(selection, current_rows=rows)
-    return change_ticket_status(selection, arguments, current_rows=rows, check_definition=definition, previous_capture=previous_capture)
+    return change_ticket_status(
+        selection,
+        arguments,
+        current_rows=rows,
+        check_definition=definition,
+        previous_capture=previous_capture,
+    )
 
 
 def _change_spec_lifecycle(
@@ -168,17 +220,41 @@ def execute_native_lifecycle(
                     components=indexed_task["component_ids"]
                 )
             else:
-                snapshot = read_structure(snapshot_path) if snapshot_path is not None else None
+                snapshot = (
+                    read_structure(snapshot_path)
+                    if snapshot_path is not None
+                    else None
+                )
         except (OSError, RuntimeError, TypeError, ValueError) as error:
-            raise SourceChanged("Structure snapshot is unavailable or invalid.") from error
-        return _dispatch_lifecycle(selection, name, arguments, capture.atoms if capture is not None else [], snapshot,
-                                   previous_capture=previous_capture, ticket_labels=ticket_labels,
-                                   validate_project_spec=validate_project_spec, indexed_task=indexed_task)
+            raise SourceChanged(
+                "Structure snapshot is unavailable or invalid."
+            ) from error
+        return _dispatch_lifecycle(
+            selection,
+            name,
+            arguments,
+            capture.atoms if capture is not None else [],
+            snapshot,
+            previous_capture=previous_capture,
+            ticket_labels=ticket_labels,
+            validate_project_spec=validate_project_spec,
+            indexed_task=indexed_task,
+        )
     except InputError as error:
-        return result(outcome="needs_input", requested_input=error.requested_input)
+        return result(
+            outcome="needs_input", requested_input=error.requested_input
+        )
     except SourceChanged as error:
-        return result(errors=[{"code": "source_changed", "message": str(error)}])
+        return result(
+            errors=[{"code": "source_changed", "message": str(error)}]
+        )
     except NativeWorkflowDefinitionError as error:
-        return result(outcome="blocked", errors=[{
-            "code": "definition_revalidation_required", "message": str(error),
-        }])
+        return result(
+            outcome="blocked",
+            errors=[
+                {
+                    "code": "definition_revalidation_required",
+                    "message": str(error),
+                }
+            ],
+        )

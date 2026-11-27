@@ -15,16 +15,24 @@ from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CON
     SourceReaderFixture,
 )  # noqa: E402
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.content_schema_fixture import (
-    ContentSchemaFixture, RMED_CLAIM, SUMMARY_CLAIM, python_claim_body,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests.content_schema_fixture import (
+        ContentSchemaFixture,
+        RMED_CLAIM,
+        SUMMARY_CLAIM,
+        python_claim_body,
+    )  # fmt: skip
 
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 ASSETS = (
     Path(__file__).resolve().parent / "assets" / "content_declaration_schema"
 )
-SEALED_MODEL = APP_ROOT.parent / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecycle_schema_declarations/04_requirement"
+SEALED_MODEL = (
+    APP_ROOT.parent
+    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/"
+    "lifecycle_schema_declarations/04_requirement"
+)
 
 
 class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
@@ -39,7 +47,8 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
             atom_id="CA-R-8",
             form="Declaration",
             body=python_claim_body(
-                "property_rule(address='Workflow.Content.Mermaid Scheme', values='1')"
+                "property_rule(address='Workflow.Content.Mermaid Scheme', "
+                "values='1')"
             ),
         )
         self.reader.capture()
@@ -51,7 +60,8 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
             atom_id="CA-R-9",
             form="Declaration",
             body=python_claim_body(
-                "subject_path(address='Atom/(.Header.Role := Operations)/Workflow')"
+                "subject_path(address='Atom/(.Header.Role := Operations)/"
+                "Workflow')"
             ),
         )
         relative = ancestry.relative_to(self.root).as_posix()
@@ -66,7 +76,6 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
         self.assertIsNone(self.reader.capture_delta)
         self.assertEqual(initial_shape, self.reader.content_schema.shape)
 
-
     def test_declared_children_produce_rmed_claim_columns_and_keep_legacy_prose(
         self,
     ) -> None:
@@ -74,7 +83,8 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
         schema = compile_content_schema([declaration])
         atom = self.atom(
             "CA-R-4",
-            body="## Claim\n\nFirst line.\n### Unregistered heading\n\nSecond line.\n",
+            body="## Claim\n\nFirst line.\n### Unregistered heading\n\nSecond "
+            "line.\n",
         )
 
         self.assertEqual(
@@ -84,19 +94,21 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
         self.assertEqual(
             {
                 "content.claim.formal_claim": None,
-                "content.claim.prose_claim": "First line.\n### Unregistered heading\n\nSecond line.",
+                "content.claim.prose_claim": "First line.\n### Unregistered "
+                "heading\n\nSecond line.",
             },
             content_columns(atom, schema),
         )
-
 
     def test_prose_claim_keeps_undeclared_children_and_uses_exact_declared_spans(
         self,
     ) -> None:
         declaration = self.declaration(
             "CA-R-3",
-            "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim.Prose Claim', values='1')\n"
-            "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim.Prose Claim.Structured Section', "
+            "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim."
+            "Prose Claim', values='1')\n"
+            "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim."
+            "Prose Claim.Structured Section', "
             "values='0..1')",
         )
         schema = compile_content_schema([declaration])
@@ -142,12 +154,12 @@ Keep this heading.""",
             values["content.claim.prose_claim.structured_section"],
         )
 
-
     def test_generic_property_keeps_undeclared_children_and_separates_declared_child(
         self,
     ) -> None:
         body = (
-            "## Operation\r\n\r\nPrepare.\r\n\r\n### Action\r\n\r\nRun it.\r\n\r\n"
+            "## Operation\r\n\r\nPrepare.\r\n\r\n### Action\r\n\r\nRun it.\r\n"
+            "\r\n"
             "### Steps\r\n\r\n1. Verify.\r\n"
         )
         operation = self.declaration(
@@ -157,12 +169,14 @@ Keep this heading.""",
         declared_action = self.declaration(
             "CA-R-3",
             "property_rule(address='Atom.Content.Operation', values='1')\n"
-            "property_rule(address='Atom.Content.Operation.Action', values='1')",
+            "property_rule(address='Atom.Content.Operation.Action', "
+            "values='1')",
         )
 
         self.assertEqual(
             {
-                "content.operation": "Prepare.\r\n\r\n### Action\r\n\r\nRun it.\r\n\r\n### Steps\r\n\r\n1. Verify."
+                "content.operation": "Prepare.\r\n\r\n### Action\r\n\r\nRun "
+                "it.\r\n\r\n### Steps\r\n\r\n1. Verify."
             },
             content_columns(
                 self.atom("CA-R-4", body=body),
@@ -171,7 +185,8 @@ Keep this heading.""",
         )
         self.assertEqual(
             {
-                "content.operation": "Prepare.\r\n\r\n### Steps\r\n\r\n1. Verify.",
+                "content.operation": "Prepare.\r\n\r\n### Steps\r\n\r\n1. "
+                "Verify.",
                 "content.operation.action": "Run it.",
             },
             content_columns(
@@ -183,18 +198,29 @@ Keep this heading.""",
     def test_generic_property_reconstructs_no_span_public_records(
         self,
     ) -> None:
-        body = "## Operation\r\n\r\nPrepare.\r\n\r\n### Presentation\r\n\r\nKeep it.\r\n"
+        body = (
+            "## Operation\r\n\r\nPrepare.\r\n\r\n### Presentation\r\n\r\nKeep "
+            "it.\r\n"
+        )
         row = self.atom("CA-R-4", body=body)
         row["content_properties_json"] = parse_content(body)
-        schema = compile_content_schema([
-            self.declaration("CA-R-3", "property_rule(address='Atom.Content.Operation', values='1')"),
-        ])
-
-        self.assertEqual(
-            {"content.operation": "Prepare.\r\n\r\n### Presentation\r\n\r\nKeep it."},
-            content_columns(row, schema),
+        schema = compile_content_schema(
+            [
+                self.declaration(
+                    "CA-R-3",
+                    "property_rule(address='Atom.Content.Operation', "
+                    "values='1')",
+                ),
+            ]
         )
 
+        self.assertEqual(
+            {
+                "content.operation": "Prepare.\r\n\r\n### Presentation\r\n\r\n"
+                "Keep it."
+            },
+            content_columns(row, schema),
+        )
 
     def test_prose_claim_with_only_declared_child_keeps_empty_parent(
         self,
@@ -203,13 +229,18 @@ Keep this heading.""",
             [
                 self.declaration(
                     "CA-R-3",
-                    "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim.Prose Claim', values='1')\n"
-                    "property_rule(address='Atom/(.Header.Role in RMED).Content.Claim.Prose Claim.Structured Section', "
+                    "property_rule(address='Atom/(.Header.Role in RMED)."
+                    "Content.Claim.Prose Claim', values='1')\n"
+                    "property_rule(address='Atom/(.Header.Role in RMED)."
+                    "Content.Claim.Prose Claim.Structured Section', "
                     "values='1')",
                 )
             ]
         )
-        body = "## Claim\r\n\r\n### Prose Claim\r\n\r\n#### Structured Section\r\n\r\nOnly child.\r\n"
+        body = (
+            "## Claim\r\n\r\n### Prose Claim\r\n\r\n#### Structured Section\r"
+            "\n\r\nOnly child.\r\n"
+        )
 
         self.assertEqual(
             {
@@ -218,7 +249,6 @@ Keep this heading.""",
             },
             content_columns(self.atom("CA-R-4", body=body), schema),
         )
-
 
     def test_undeclared_headings_stay_inside_markdown_and_normalized_declared_duplicates_fail(
         self,
@@ -245,13 +275,17 @@ Keep this heading.""",
             content_columns({**duplicate, "status_group": "Archived"}, schema),
         )
 
-
-    def test_real_current_model_declarations_compile_and_record_provenance(self) -> None:
+    def test_real_current_model_declarations_compile_and_record_provenance(
+        self,
+    ) -> None:
         rows = self._current_model_rows()
         requirement = self.atom(
-            "CA-R-fixture", form="Rule",
-            body="## Summary\n\nOne.\n### Presentation heading\n\nStill Summary.\n"
-            "## Claim\n\n### Prose Claim\n\nText.\n#### Prose heading\n\nStill prose.\n"
+            "CA-R-fixture",
+            form="Rule",
+            body="## Summary\n\nOne.\n### Presentation heading\n\nStill "
+            "Summary.\n"
+            "## Claim\n\n### Prose Claim\n\nText.\n#### Prose heading\n\n"
+            "Still prose.\n"
             "```text\n## Fenced heading\n```\n",
         )
         schema = self._compile_model_rows([*rows, requirement])
@@ -280,7 +314,13 @@ Keep this heading.""",
         )
         asset = schema.asset()
         self.assertGreaterEqual(len(asset["content_declaration_sources"]), 6)
-        self.assertIn("CA-R-2500", {source["reference"] for source in asset["content_declaration_sources"]})
+        self.assertIn(
+            "CA-R-2500",
+            {
+                source["reference"]
+                for source in asset["content_declaration_sources"]
+            },
+        )
         self.assertEqual(
             "VARCHAR",
             next(
@@ -290,7 +330,6 @@ Keep this heading.""",
             ),
         )
         json.dumps(asset)
-
 
     def test_prepared_header_grouping_keeps_the_real_content_schema(
         self,
@@ -325,7 +364,6 @@ Keep this heading.""",
         )
         self.assertEqual(before.shape, after.shape)
 
-
     def test_declaration_provenance_does_not_change_the_schema_shape(
         self,
     ) -> None:
@@ -336,6 +374,7 @@ Keep this heading.""",
 
         self.assertEqual(original.shape, replaced.shape)
         self.assertNotEqual(original.asset(), replaced.asset())
+
 
 if __name__ == "__main__":
     unittest.main()

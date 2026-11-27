@@ -1,4 +1,5 @@
 """Exercise partial startup and conditional Archived admission."""
+
 import asyncio
 from copy import deepcopy
 import json
@@ -75,9 +76,16 @@ class ArchiveGenerationTest(unittest.TestCase):
             )
             frames.append(["carrier_hashes", "", list(hashes.items())])
             descriptor = _stage(directory, frames)
-            request = {**BINDING, "base_generation": base, "snapshot_sha256": _digest(archive)}
-            rejected = client.put("/generation/archive", json=request | {
-                "batch_artifact": descriptor | {"sha256": "a" * 64}})
+            request = {
+                **BINDING,
+                "base_generation": base,
+                "snapshot_sha256": _digest(archive),
+            }
+            rejected = client.put(
+                "/generation/archive",
+                json=request
+                | {"batch_artifact": descriptor | {"sha256": "a" * 64}},
+            )
             self.assertEqual(400, rejected.status_code, rejected.text)
             self.assertTrue(
                 client.get("/health").json()["result"]["archive_pending"]
@@ -107,10 +115,20 @@ class ArchiveGenerationTest(unittest.TestCase):
             response = client.put("/generation", json=data)
             self.assertEqual(200, response.status_code, response.text)
             base = response.json()["result"]["generation"]
-            self.assertTrue(client.get("/health").json()["result"]["archive_pending"])
-            request = {**BINDING, "base_generation": base, "snapshot": archive,
-                       "snapshot_sha256": _digest(archive), "carrier_hashes": hashes}
-            stale = client.put("/generation/archive", json=request | {"base_generation": "stale"})
+            self.assertTrue(
+                client.get("/health").json()["result"]["archive_pending"]
+            )
+            request = {
+                **BINDING,
+                "base_generation": base,
+                "snapshot": archive,
+                "snapshot_sha256": _digest(archive),
+                "carrier_hashes": hashes,
+            }
+            stale = client.put(
+                "/generation/archive",
+                json=request | {"base_generation": "stale"},
+            )
             self.assertEqual(409, stale.status_code, stale.text)
             invalid = deepcopy(request)
             invalid["snapshot"]["atoms"][0]["relative_path"] = data[
@@ -122,27 +140,54 @@ class ArchiveGenerationTest(unittest.TestCase):
             invalid["snapshot_sha256"] = _digest(invalid["snapshot"])
             refused = client.put("/generation/archive", json=invalid)
             self.assertEqual(400, refused.status_code, refused.text)
-            self.assertTrue(client.get("/health").json()["result"]["archive_pending"])
+            self.assertTrue(
+                client.get("/health").json()["result"]["archive_pending"]
+            )
             admitted = client.put("/generation/archive", json=request)
             self.assertEqual(200, admitted.status_code, admitted.text)
             self.assertNotEqual(base, admitted.json()["result"]["generation"])
-            self.assertFalse(client.get("/health").json()["result"]["archive_pending"])
-            rows = _query(client, (
-                'SELECT stable_ref, exact_ref FROM mrt_atom_references ORDER '
-                'BY exact_ref'
-            ))
-            self.assertEqual([[None, "AN-T-1@1"], ["AN-T-1", "AN-T-1@2"]], rows.json()["result"]["rows"])
-            hashes_result = _query(client, "SELECT hashes FROM generation_carriers")
-            checkpoint = json.loads(hashes_result.json()["result"]["rows"][0][0])
+            self.assertFalse(
+                client.get("/health").json()["result"]["archive_pending"]
+            )
+            rows = _query(
+                client,
+                (
+                    "SELECT stable_ref, exact_ref FROM mrt_atom_references "
+                    "ORDER "
+                    "BY exact_ref"
+                ),
+            )
+            self.assertEqual(
+                [[None, "AN-T-1@1"], ["AN-T-1", "AN-T-1@2"]],
+                rows.json()["result"]["rows"],
+            )
+            hashes_result = _query(
+                client, "SELECT hashes FROM generation_carriers"
+            )
+            checkpoint = json.loads(
+                hashes_result.json()["result"]["rows"][0][0]
+            )
             self.assertEqual(2, len(checkpoint))
-            findings = _query(client, "SELECT source_key, status FROM code_access_findings")
-            self.assertEqual([["module:pkg/a.py", "denied"]], findings.json()["result"]["rows"])
-            graph = _query(client, (
-                'FROM GRAPH_TABLE (anechoic MATCH '
-                '(s:Reference)-[e:CONTAINED_BY]->(t:Reference) COLUMNS (s.ref '
-                'AS source, t.ref AS target)) ORDER BY source'
-            ))
-            self.assertEqual([["AN-T-1", "C00"], ["AN-T-1@1", "C00"]], graph.json()["result"]["rows"])
+            findings = _query(
+                client, "SELECT source_key, status FROM code_access_findings"
+            )
+            self.assertEqual(
+                [["module:pkg/a.py", "denied"]],
+                findings.json()["result"]["rows"],
+            )
+            graph = _query(
+                client,
+                (
+                    "FROM GRAPH_TABLE (anechoic MATCH "
+                    "(s:Reference)-[e:CONTAINED_BY]->(t:Reference) COLUMNS (s."
+                    "ref "
+                    "AS source, t.ref AS target)) ORDER BY source"
+                ),
+            )
+            self.assertEqual(
+                [["AN-T-1", "C00"], ["AN-T-1@1", "C00"]],
+                graph.json()["result"]["rows"],
+            )
 
     def test_preparation_allows_reads_and_rejects_stale_result(self):
         data, archive, hashes = _partial()
@@ -159,8 +204,13 @@ class ArchiveGenerationTest(unittest.TestCase):
             response = await client.put("/generation", json=data)
             self.assertEqual(200, response.status_code, response.text)
             base = response.json()["result"]["generation"]
-            request = {**BINDING, "base_generation": base, "snapshot": archive,
-                       "snapshot_sha256": _digest(archive), "carrier_hashes": hashes}
+            request = {
+                **BINDING,
+                "base_generation": base,
+                "snapshot": archive,
+                "snapshot_sha256": _digest(archive),
+                "carrier_hashes": hashes,
+            }
             with patch.object(archive_generation, "_prepare_archive", held):
                 task = asyncio.create_task(
                     client.put("/generation/archive", json=request)
@@ -169,8 +219,17 @@ class ArchiveGenerationTest(unittest.TestCase):
                     self.assertTrue(await asyncio.to_thread(entered.wait, 2))
                     health = await asyncio.wait_for(client.get("/health"), 1)
                     self.assertTrue(health.json()["result"]["archive_pending"])
-                    changed = await asyncio.wait_for(client.put("/generation/archive", json={
-                        **BINDING, "base_generation": base, "unchanged": True}), 1)
+                    changed = await asyncio.wait_for(
+                        client.put(
+                            "/generation/archive",
+                            json={
+                                **BINDING,
+                                "base_generation": base,
+                                "unchanged": True,
+                            },
+                        ),
+                        1,
+                    )
                     self.assertEqual(200, changed.status_code, changed.text)
                 finally:
                     release.set()
@@ -179,8 +238,15 @@ class ArchiveGenerationTest(unittest.TestCase):
             self.assertEqual(
                 "generation_base_changed", stale.json()["error"]["code"]
             )
-            self.assertFalse((await client.get("/health")).json()["result"]["archive_pending"])
-            rows = await client.post("/database", json={**BINDING, "sql": "SELECT count(*) FROM atoms"})
+            self.assertFalse(
+                (await client.get("/health")).json()["result"][
+                    "archive_pending"
+                ]
+            )
+            rows = await client.post(
+                "/database",
+                json={**BINDING, "sql": "SELECT count(*) FROM atoms"},
+            )
             self.assertEqual([[1]], rows.json()["result"]["rows"])
 
         with open_database() as connection:

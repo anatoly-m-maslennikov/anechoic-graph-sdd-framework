@@ -102,7 +102,8 @@ class RoleDirectorySourceTests(unittest.TestCase):
             role_source(self.root, role, selected.get(role), f"CA-R-80{index}")
         rules = ((self.generic,) if generic else ()) + self.status
         (self.root / "CA-D-7913.md").write_text(
-            "---\natom_id: CA-D-7913\nrole: Delivery\nform: File Layout\nstatus: Active\nversion: 2\n"
+            "---\natom_id: CA-D-7913\nrole: Delivery\nform: File Layout\n"
+            "status: Active\nversion: 2\n"
             "topics:\n  main_subject: ANECHOIC_MODEL <+ Carrier\n---\n"
             + native_body(rules)
         )

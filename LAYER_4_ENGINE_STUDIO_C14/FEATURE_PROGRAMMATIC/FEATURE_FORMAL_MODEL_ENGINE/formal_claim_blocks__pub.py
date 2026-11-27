@@ -9,7 +9,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
 def formal_claim_blocks(
     body: str, *, model_class_bindings=None, skip_typed_model_properties=False
 ) -> tuple[str, ...]:
-    """Read model fences at Claim/Formal Claim in the compiler's statement format."""
+    """Read Claim/Formal Claim model fences in compiler statement format."""
     blocks: list[str] = []
     for language, text in formal_claim_fences(body):
         if language != "python":

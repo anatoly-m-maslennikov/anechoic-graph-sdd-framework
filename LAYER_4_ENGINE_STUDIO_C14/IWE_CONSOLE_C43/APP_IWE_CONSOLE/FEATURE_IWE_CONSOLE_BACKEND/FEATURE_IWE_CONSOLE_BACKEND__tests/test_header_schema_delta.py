@@ -37,19 +37,40 @@ class HeaderSchemaDeltaTests(unittest.TestCase):
         )
         self.assertNotIn("contributions", vars(candidate))
 
-    def test_delta_matches_full_for_parent_mapping_empty_values_and_types(self) -> None:
-        first = row("a.md", {
-            "context": {"id": 123}, "nullable": None, "empty": "",
-            "when": dt.date(2026, 11, 7), "flag": True, "relations": {},
-        })
-        second = row("b.md", {
-            "context": {}, "nullable": None, "empty": None,
-            "when": dt.date(2026, 11, 7), "flag": True,
-        })
-        changed = row("b.md", {
-            "context": {}, "nullable": "", "empty": [],
-            "when": "2026-11-07", "flag": 1,
-        })
+    def test_delta_matches_full_for_parent_mapping_empty_values_and_types(
+        self,
+    ) -> None:
+        first = row(
+            "a.md",
+            {
+                "context": {"id": 123},
+                "nullable": None,
+                "empty": "",
+                "when": dt.date(2026, 11, 7),
+                "flag": True,
+                "relations": {},
+            },
+        )
+        second = row(
+            "b.md",
+            {
+                "context": {},
+                "nullable": None,
+                "empty": None,
+                "when": dt.date(2026, 11, 7),
+                "flag": True,
+            },
+        )
+        changed = row(
+            "b.md",
+            {
+                "context": {},
+                "nullable": "",
+                "empty": [],
+                "when": "2026-11-07",
+                "flag": 1,
+            },
+        )
         current = {"a.md": first, "b.md": second}
         state = HeaderSchemaState.from_atoms(list(current.values()))
         candidate = state.updated({"b.md": second}, {"b.md": changed})

@@ -6,7 +6,9 @@ from unittest.mock import patch
 
 
 class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
-    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.test_native_import_graph import NativeImportGraphTests as Fixture
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.test_native_import_graph import (
+        NativeImportGraphTests as Fixture,
+    )
 
     _write = Fixture._write
     _source = Fixture._source
@@ -38,7 +40,8 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
             types.CallToolRequestParams(
                 name="query_run",
                 arguments={
-                    "sql": "SELECT * FROM state_effect_findings WHERE relative_path = 'src/effects.py' "
+                    "sql": "SELECT * FROM state_effect_findings WHERE "
+                    "relative_path = 'src/effects.py' "
                     "ORDER BY action, status",
                     "result_delivery": "inline",
                     "result_format": "json_matrix",
@@ -79,8 +82,10 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
                 types.CallToolRequestParams(
                     name="query_run",
                     arguments={
-                        "sql": "SELECT json_array_length(violations) FROM state_effect_findings "
-                        "WHERE relative_path = 'src/RIGHT_C2/effects.py' AND action = 'action'",
+                        "sql": "SELECT json_array_length(violations) FROM "
+                        "state_effect_findings "
+                        "WHERE relative_path = 'src/RIGHT_C2/effects.py' AND "
+                        "action = 'action'",
                         "result_delivery": "inline",
                     },
                 ),
@@ -107,8 +112,8 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
         self._source("src/a.py", "x = 1\n")
         with patch(
             (
-                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.stat'
-                'e_effects.shutil.which'
+                "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.stat"
+                "e_effects.shutil.which"
             ),
             return_value=None,
         ):
@@ -119,8 +124,8 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
                     name="query_run",
                     arguments={
                         "sql": (
-                            'SELECT source_key, status, detail FROM '
-                            'state_effect_findings WHERE relative_path = '
+                            "SELECT source_key, status, detail FROM "
+                            "state_effect_findings WHERE relative_path = "
                             "'src/a.py'"
                         ),
                         "result_delivery": "inline",
@@ -143,7 +148,7 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
         import asyncio
         from mcp import types
 
-        source = self._source('src/a.py', 'x = 1\n')
+        source = self._source("src/a.py", "x = 1\n")
 
         def analyze(root, sources, ownership=None):
             return [
@@ -164,28 +169,50 @@ class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
                 if path == "src/a.py"
             ]
 
-        with patch('KERNEL_MIXER_C59.boundary_tables.analyze_state', side_effect=analyze):
+        with patch(
+            "KERNEL_MIXER_C59.boundary_tables.analyze_state",
+            side_effect=analyze,
+        ):
             gateway = await self._gateway()
 
             async def rows():
-                response = await gateway.call(None, types.CallToolRequestParams(name='query_run', arguments={
-                    'sql': 'SELECT detail FROM state_effect_findings', 'result_delivery': 'inline',
-                }))
-                self.assertFalse(response.is_error, response.structured_content)
-                return response.structured_content['rows']
+                response = await gateway.call(
+                    None,
+                    types.CallToolRequestParams(
+                        name="query_run",
+                        arguments={
+                            "sql": "SELECT detail FROM state_effect_findings",
+                            "result_delivery": "inline",
+                        },
+                    ),
+                )
+                self.assertFalse(
+                    response.is_error, response.structured_content
+                )
+                return response.structured_content["rows"]
 
             original = await rows()
             self.assertEqual(1, len(original))
-            source.write_text('x = 2\n', encoding='utf-8')
+            source.write_text("x = 2\n", encoding="utf-8")
             async with asyncio.timeout(6):
                 while await rows() == original:
-                    await asyncio.sleep(.03)
+                    await asyncio.sleep(0.03)
             changed = await rows()
-            result = await gateway.call(None, types.CallToolRequestParams(
-                name='query_rebuild', arguments={'target': 'state_effect_findings'}))
+            result = await gateway.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_rebuild",
+                    arguments={"target": "state_effect_findings"},
+                ),
+            )
             self.assertFalse(result.is_error, result.structured_content)
             self.assertEqual(changed, await rows())
             await gateway.close()
             disabled = await self._gateway(enabled=False)
-            schema = await disabled.call(None, types.CallToolRequestParams(name='query_schema', arguments={}))
-            self.assertNotIn('state_effect_findings', schema.structured_content['tables'])
+            schema = await disabled.call(
+                None,
+                types.CallToolRequestParams(name="query_schema", arguments={}),
+            )
+            self.assertNotIn(
+                "state_effect_findings", schema.structured_content["tables"]
+            )

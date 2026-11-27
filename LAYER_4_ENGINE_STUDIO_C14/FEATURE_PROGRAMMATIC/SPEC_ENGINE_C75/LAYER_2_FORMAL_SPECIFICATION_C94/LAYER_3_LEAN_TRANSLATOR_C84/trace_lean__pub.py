@@ -11,9 +11,14 @@ _JSON_INTEGER_RULE = """def exactInteger (value : Lean.Json) : Option Int := do
 
 
 def _details(detail):
-    return '[' + ', '.join(
-        f'({lean_string(json.dumps(key))}, {lean_string(json.dumps(value, separators=(",", ":")))})'
-        for key, value in sorted(detail.items())) + ']'
+    return (
+        "["
+        + ", ".join(
+            f"({lean_string(json.dumps(key))}, {lean_string(json.dumps(value, separators=(',', ':')))})"
+            for key, value in sorted(detail.items())
+        )
+        + "]"
+    )
 
 
 def _bindings(values):
@@ -28,11 +33,13 @@ def _bindings(values):
 
 
 def _effect(effect):
-    return f'⟨{lean_string(effect[0])}, {lean_string(effect[1])}, {_details(effect[2] if len(effect) == 3 else {})}⟩'
+    return f"⟨{lean_string(effect[0])}, {lean_string(effect[1])}, {_details(effect[2] if len(effect) == 3 else {})}⟩"
 
 
 def _effect_rules():
-    return _JSON_INTEGER_RULE + """def exactNatural (value : Lean.Json) : Option Nat := do
+    return (
+        _JSON_INTEGER_RULE
+        + """def exactNatural (value : Lean.Json) : Option Nat := do
   let number ← exactInteger value
   if number < 0 then none else some number.toNat
 def upperBound (value : String) : Option Nat := do
@@ -60,10 +67,11 @@ def implies (actual required : Effect) : Bool :=
   actual.observed == required.observed && actual.outcome == required.outcome &&
   required.detail.all (fun pair => actual.detail.any (fun found => found.1 == pair.1 && detailImplies found.2 pair.2))
 """
+    )
 
 
 def _edges(states):
-    final = {state['name'] for state in states if state['final']}
+    final = {state["name"] for state in states if state["final"]}
     edges = []
     for state in states:
         for transition in state["transitions"]:
@@ -94,7 +102,7 @@ def _edges(states):
 
 
 def _rules(count):
-    return f'''def selected (e : Edge) : Bool := e.kind == "output" && e.final && (e.wildcard || e.outcome == output)
+    return f"""def selected (e : Edge) : Bool := e.kind == "output" && e.final && (e.wildcard || e.outcome == output)
 def reachable (start : String) (removed : Option Effect) : List String :=
   (List.range {count}).foldl (fun reached _ =>
     edges.foldl (fun seen e =>
@@ -130,16 +138,22 @@ def orderStatus (order : Effect × Effect) : String :=
            (detailImplies found.2 pair.2 || detailImplies pair.2 found.2))) && reached.contains e.source &&
        edges.any (fun terminal => selected terminal && after.contains terminal.source))
        then "conflicting" else "matched"
-'''
+"""
 
 
 def _program(contract, workflow):
-    states = workflow['states']
-    effects = ', '.join(_effect(effect) for effect in contract.get('must_effect', []))
-    forbidden = ', '.join(lean_string(target) for target in contract.get('forbid_effect', []))
-    orders = ', '.join(f'({_effect(before)}, {_effect(after)})'
-                       for before, after in contract.get('must_precede', []))
-    return f'''import Lean
+    states = workflow["states"]
+    effects = ", ".join(
+        _effect(effect) for effect in contract.get("must_effect", [])
+    )
+    forbidden = ", ".join(
+        lean_string(target) for target in contract.get("forbid_effect", [])
+    )
+    orders = ", ".join(
+        f"({_effect(before)}, {_effect(after)})"
+        for before, after in contract.get("must_precede", [])
+    )
+    return f"""import Lean
 {_effect_rules()}structure Edge where
   source : String
   target : String
@@ -157,21 +171,21 @@ def _program(contract, workflow):
 
 def edges : List Edge := [{_edges(states)}]
 def hasBindings : Bool := edges.any (fun e => !e.bind.isEmpty || !e.sameAs.isEmpty)
-def initial : String := {lean_string(workflow['initial'])}
-def actionWide : Bool := {str('output' not in contract).lower()}
-def output : String := {lean_string(contract.get('output', ''))}
+def initial : String := {lean_string(workflow["initial"])}
+def actionWide : Bool := {str("output" not in contract).lower()}
+def output : String := {lean_string(contract.get("output", ""))}
 def effects : List Effect := [{effects}]
 def forbidden : List String := [{forbidden}]
 def orders : List (Effect × Effect) := [{orders}]
 {_rules(len(states))}def terminalStatus : String :=
   if hasBindings then "unresolved" else
   let reached := reachable initial none
-  if {str(any(state['final'] and state['name'] == workflow['initial'] for state in states)).lower()} ||
+  if {str(any(state["final"] and state["name"] == workflow["initial"] for state in states)).lower()} ||
      edges.any (fun e => e.final && reached.contains e.source && e.kind != "output") then "conflicting"
   else if edges.any (fun e => e.final && reached.contains e.source && e.missingOutcome) then "unresolved"
   else if edges.any (fun e => (actionWide || selected e) && e.final && reached.contains e.source)
        then "matched" else "unresolved"
 def actionStatus : String :=
-  if {lean_string(contract['action'])} == {lean_string(workflow['action'])} then "matched" else "conflicting"
+  if {lean_string(contract["action"])} == {lean_string(workflow["action"])} then "matched" else "conflicting"
 #eval IO.println (Lean.toJson (actionStatus :: effects.map effectStatus ++ forbidden.map forbiddenStatus ++ orders.map orderStatus ++ [terminalStatus])).compress
-'''
+"""

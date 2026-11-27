@@ -81,17 +81,26 @@ def descriptor():
     return types.Tool(
         name=QUERY_TEMPLATE,
         description=(
-            "Run a named native Atom query through query_run. Small results default to inline CSV. "
+            "Run a named native Atom query through query_run. Small results "
+            "default to inline CSV. "
             "get_atom and get_atom_state "
-            "take a stable or exact reference. find_atoms searches Current summaries, IDs and paths "
-            "using literal text. list_versions takes a stable reference. list_atoms and count_atoms "
-            "filter by family, kind or statuses. count_atoms includes archived Atoms unless filtered "
+            "take a stable or exact reference. find_atoms searches Current "
+            "summaries, IDs and paths "
+            "using literal text. list_versions takes a stable reference. list_"
+            "atoms and count_atoms "
+            "filter by family, kind or statuses. count_atoms includes "
+            "archived Atoms unless filtered "
             "and can group by status, status_group or kind. "
             "list_tickets lists Tasks and Epics with optional "
-            "parent, kind, label and statuses. list_relations takes a reference and defaults to outgoing. "
-            "count_relations_by_type groups relation counts by type and derived flag. "
-            "fetch_contracts returns the Component Manifest when it has an embedded Contract; fetch_solutions returns Active Tier 0 Solution Atoms owned by the Component. "
-            "Both accept a Component name or ID in component, as do get_component_manifest and get_component_purpose."
+            "parent, kind, label and statuses. list_relations takes a "
+            "reference and defaults to outgoing. "
+            "count_relations_by_type groups relation counts by type and "
+            "derived flag. "
+            "fetch_contracts returns the Component Manifest when it has an "
+            "embedded Contract; fetch_solutions returns Active Tier 0 "
+            "Solution Atoms owned by the Component. "
+            "Both accept a Component name or ID in component, as do get_"
+            "component_manifest and get_component_purpose."
         ),
         input_schema={
             "type": "object",
@@ -107,12 +116,29 @@ def descriptor():
                 "family": {"type": "string", "enum": list(_FAMILIES)},
                 "group_by": {"type": "string", "enum": list(_GROUPS)},
                 "parent": {"type": "string", "pattern": r"^[A-Z]+-T-[0-9]+$"},
-                "statuses": {"type": "array", "minItems": 1, "uniqueItems": True,
-                             "items": {"type": "string", "enum": _STATUSES}},
-                "direction": {"type": "string", "enum": ["outgoing", "incoming"]},
-                "component": _TEXT | {"description": "Component name or ID, such as Kernel Mixer or C59."},
-                **{key: _RUN_SCHEMA["properties"][key] for key in _RESULT_OPTIONS},
-                "result_format": {**_RUN_SCHEMA["properties"]["result_format"], "default": "csv"},
+                "statuses": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": True,
+                    "items": {"type": "string", "enum": _STATUSES},
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": ["outgoing", "incoming"],
+                },
+                "component": _TEXT
+                | {
+                    "description": "Component name or ID, such as Kernel "
+                    "Mixer or C59."
+                },
+                **{
+                    key: _RUN_SCHEMA["properties"][key]
+                    for key in _RESULT_OPTIONS
+                },
+                "result_format": {
+                    **_RUN_SCHEMA["properties"]["result_format"],
+                    "default": "csv",
+                },
             },
             "required": ["template"],
             "additionalProperties": False,
@@ -129,8 +155,10 @@ def _literal(value: str) -> str:
 
 def _kind_filter(template, kind):
     if template == "list_tickets" and kind == "epic":
-        return (f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
-                f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))")
+        return (
+            f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
+            f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))"
+        )
     return f"{_TEMPLATE} = {_literal(kind)}"
 
 
@@ -153,8 +181,10 @@ def _inventory(template, arguments, columns):
     if "parent" in arguments:
         filters.append(
             "EXISTS (SELECT 1 FROM relations AS edge "
-            "WHERE edge.source_kind = 'Atom' AND edge.source_ref = a.reference "
-            "AND edge.target_kind = 'Atom' AND edge.relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY') "
+            "WHERE edge.source_kind = 'Atom' AND edge.source_ref = a."
+            "reference "
+            "AND edge.target_kind = 'Atom' AND edge.relation_type IN ('IS_"
+            "CONTAINED_BY', 'CONTAINED_BY') "
             f"AND NOT edge.derived AND edge.target_ref = {_literal(arguments['parent'])})"
         )
     if "statuses" in arguments:
@@ -199,9 +229,11 @@ def _component(template, arguments):
             "json_extract_string(to_json(a), '$.\"header.context.tier\"'))"
         )
         where = (
-            "a.status_group = 'Current' AND split_part(a.reference, '-', 2) = 'S' "
+            "a.status_group = 'Current' AND split_part(a.reference, '-', 2) = "
+            "'S' "
             f"AND {_STATUS} = 'active' AND {tier} = '0' AND lower({_TEMPLATE}) = 'solution' "
-            "AND EXISTS (SELECT 1 FROM relations AS edge WHERE edge.source_ref = a.reference "
+            "AND EXISTS (SELECT 1 FROM relations AS edge WHERE edge.source_"
+            "ref = a.reference "
             "AND edge.source_kind = 'Atom' AND edge.target_kind = 'Component' "
             f"AND edge.relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY') AND NOT edge.derived AND edge.target_ref = {cid})"
         )
@@ -226,8 +258,10 @@ def _query_parts(template, arguments):
         order = f"{_NUMBER} DESC, r.exact_ref"
     elif template == "find_atoms":
         text = _literal(arguments["text"])
-        where = (f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
-                 f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))")
+        where = (
+            f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
+            f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))"
+        )
         order = "ref"
     elif template in _INVENTORIES:
         columns, where, group, order = _inventory(template, arguments, columns)

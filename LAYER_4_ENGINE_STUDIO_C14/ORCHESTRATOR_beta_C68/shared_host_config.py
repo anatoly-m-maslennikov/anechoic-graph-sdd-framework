@@ -7,7 +7,8 @@ import os
 from pathlib import Path
 import stat
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME, parse_container_settings,
+    CONTAINER_SETTINGS_FILENAME,
+    parse_container_settings,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings_carrier__pub import (
     parse_settings_carrier,
@@ -106,9 +107,13 @@ def _parse(source, raw):
         if root == root.parent:
             raise ValueError("host_configuration_invalid")
         return Config(
-            source, sha256(raw).hexdigest(), root,
-            settings.mode == "project", settings.max_loaded_projects,
-            settings.workbench_storage, settings.journal_storage,
+            source,
+            sha256(raw).hexdigest(),
+            root,
+            settings.mode == "project",
+            settings.max_loaded_projects,
+            settings.workbench_storage,
+            settings.journal_storage,
             settings.log_level,
         )
     allowed = {"schema_version", "shared_mcp", "project_defaults", "logging"}

@@ -1,21 +1,23 @@
 """Extract executable inputs and observations from pinned Console Draft claims."""
+
 import json
 import sys
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared import (
-    load_boundary_model,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_3_LEAN_TRANSLATOR_C84._package__shared import (
-    compile_lean,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83._package__shared \
+    import load_boundary_model  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_3_LEAN_TRANSLATOR_C84._package__shared \
+    import compile_lean  # fmt: skip
 
 
 def pinned_console_claims(root):
     base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/"
     manifest = {
         "path": base
-        + "01_draft/AN-S-3060@12-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console-frontend.md",
+        + "01_draft/AN-S-3060@12-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-"
+        "console-frontend.md",
         "atom_id": "AN-S-3060",
         "version": 12,
         "status": "draft",
@@ -23,7 +25,8 @@ def pinned_console_claims(root):
     }
     solution = {
         "path": base
-        + "FEATURE_IWE_CONSOLE_FRONTEND_C46/01_draft/AN-S-5037@1-draft-DES-SOLUTION--render-console-view.md",
+        + "FEATURE_IWE_CONSOLE_FRONTEND_C46/01_draft/AN-S-5037@1-draft-DES-"
+        "SOLUTION--render-console-view.md",
         "atom_id": "AN-S-5037",
         "version": 1,
         "status": "draft",
@@ -50,7 +53,8 @@ def pinned_patchbay_claims(root):
     }
     solution = {
         "path": base
-        + "MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--forward-a-console-document.md",
+        + "MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--forward-"
+        "a-console-document.md",
         "atom_id": "AN-S-5044",
         "version": 1,
         "status": "draft",
@@ -75,17 +79,17 @@ def _outputs_after(states, start):
             continue
         visited.add(name)
         for edge in states[name]:
-            if edge['expect']['kind'] == 'output':
-                outputs.add(edge['expect']['outcome'])
+            if edge["expect"]["kind"] == "output":
+                outputs.add(edge["expect"]["outcome"])
             else:
-                pending.append(edge['target'])
+                pending.append(edge["target"])
     return outputs
 
 
 def _case_inputs(action, states, initial, selecting):
     inputs = {}
     for edge in states[initial]:
-        if not selecting and edge['expect']['kind'] != 'trigger':
+        if not selecting and edge["expect"]["kind"] != "trigger":
             continue
         for name in _outputs_after(states, edge["target"]):
             if selecting and edge["event"] != name:
@@ -93,23 +97,38 @@ def _case_inputs(action, states, initial, selecting):
                     f"{action}: binding {edge['event']} leads to {name}"
                 )
             if name in inputs:
-                raise ValueError(f'{action}: ambiguous input for {name}')
-            inputs[name] = edge['expect'].get('detail', {})
+                raise ValueError(f"{action}: ambiguous input for {name}")
+            inputs[name] = edge["expect"].get("detail", {})
     return inputs
 
 
 def observable_cases(claims, action, selecting=False):
-    contract = claims['contract'] if selecting else claims['contract']['operations'][action]
-    workflow = claims['solution'] if selecting else claims['solution']['operations'][action]
-    cases = contract['cases']
-    if selecting and (contract['action'] != action or workflow['action'] != action):
-        raise ValueError(f'{action}: claim actions differ')
-    states = {state['name']: state['transitions'] for state in workflow['states']}
-    initial = workflow['initial']
+    contract = (
+        claims["contract"]
+        if selecting
+        else claims["contract"]["operations"][action]
+    )
+    workflow = (
+        claims["solution"]
+        if selecting
+        else claims["solution"]["operations"][action]
+    )
+    cases = contract["cases"]
+    if selecting and (
+        contract["action"] != action or workflow["action"] != action
+    ):
+        raise ValueError(f"{action}: claim actions differ")
+    states = {
+        state["name"]: state["transitions"] for state in workflow["states"]
+    }
+    initial = workflow["initial"]
     binding = None
     if selecting:
-        if len(states[initial]) != 1 or states[initial][0]['target'] != 'selecting':
-            raise ValueError(f'{action}: expected one trigger to selecting')
+        if (
+            len(states[initial]) != 1
+            or states[initial][0]["target"] != "selecting"
+        ):
+            raise ValueError(f"{action}: expected one trigger to selecting")
         trigger = states[initial][0]
         if (
             trigger["expect"]["kind"] != "trigger"
@@ -133,14 +152,27 @@ def observable_cases(claims, action, selecting=False):
     if outputs != {case["output"] for case in cases}:
         raise ValueError(f"{action}: contract and workflow outputs differ")
     for case in cases:
-        name = case['output']
+        name = case["output"]
         if name not in inputs:
-            raise ValueError(f'{action}: no input reaches {name}')
-        obligations = {key: case.get(key, []) for key in ('must_effect', 'forbid_effect', 'must_precede', 'same_values')}
-        required = obligations['must_effect']
-        result = {'name': name, 'input': inputs[name], 'effect': required[-1] if required else None, **obligations}
+            raise ValueError(f"{action}: no input reaches {name}")
+        obligations = {
+            key: case.get(key, [])
+            for key in (
+                "must_effect",
+                "forbid_effect",
+                "must_precede",
+                "same_values",
+            )
+        }
+        required = obligations["must_effect"]
+        result = {
+            "name": name,
+            "input": inputs[name],
+            "effect": required[-1] if required else None,
+            **obligations,
+        }
         if binding is not None:
-            result['binding'] = binding
+            result["binding"] = binding
         yield result
 
 
@@ -148,7 +180,7 @@ def main():
     root = Path(__file__).resolve().parents[5]
     actions = sys.argv[1:]
     output = {}
-    if any(action != 'forward_console_document' for action in actions):
+    if any(action != "forward_console_document" for action in actions):
         claims = pinned_console_claims(root)
         output.update(
             {
@@ -165,5 +197,5 @@ def main():
     print(json.dumps(output))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

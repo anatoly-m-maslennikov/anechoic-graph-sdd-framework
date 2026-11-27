@@ -213,7 +213,9 @@ def _ticket_blob(output, oid):
     header, separator, output = output.partition(b"\n")
     fields = header.split()
     if (
-        not separator or len(fields) != 3 or fields[0].decode() != oid
+        not separator
+        or len(fields) != 3
+        or fields[0].decode() != oid
         or fields[1] != b"blob"
     ):
         raise PublicReleaseError("invalid Git ticket batch")
@@ -229,9 +231,14 @@ def _ticket_evidence(root: Path, candidates) -> list[_CompletedTicket]:
     if candidates:
         try:
             batch = subprocess.run(
-                ("git", "cat-file", "--batch"), cwd=root,
-                input="".join(f"{oid}\n" for _, oid, _, _ in candidates).encode(),
-                capture_output=True, check=False, timeout=120,
+                ("git", "cat-file", "--batch"),
+                cwd=root,
+                input="".join(
+                    f"{oid}\n" for _, oid, _, _ in candidates
+                ).encode(),
+                capture_output=True,
+                check=False,
+                timeout=120,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise PublicReleaseError(
@@ -255,9 +262,19 @@ def _ticket_evidence(root: Path, candidates) -> list[_CompletedTicket]:
             if header is None:
                 continue
             front = header[1].replace("\r\n", "\n")
-            if (not re.search(rf"""(?m)^atom_id:[ \t]*(['"]?){re.escape(ticket_id)}\1[ \t]*$""", front)
-                    or not re.search(rf"""(?m)^  template:[ \t]*(['"]?){kind}\1[ \t]*$""", front)
-                    or not re.search(r"""(?m)^state:[ \t]*\n(?:  [^\n]*\n)*?  status:[ \t]*(['"]?)done\1[ \t]*$""", front)):
+            if (
+                not re.search(
+                    rf"""(?m)^atom_id:[ \t]*(['"]?){re.escape(ticket_id)}\1[ \t]*$""",
+                    front,
+                )
+                or not re.search(
+                    rf"""(?m)^  template:[ \t]*(['"]?){kind}\1[ \t]*$""", front
+                )
+                or not re.search(
+                    r"""(?m)^state:[ \t]*\n(?:  [^\n]*\n)*?  status:[ \t]*(['"]?)done\1[ \t]*$""",
+                    front,
+                )
+            ):
                 continue
             if ticket_id in seen:
                 raise PublicReleaseError(
@@ -272,17 +289,23 @@ def _draft_example(base: str, head: str) -> dict[str, object]:
     return {
         "base_commit": base,
         "head_commit": head,
-        "changes": [{
-            "title": "brief history bullet",
-            "details": "detailed PR description",
-            "evidence": ["ticket ID or changed path"],
-            "highlight": True,
-        }],
+        "changes": [
+            {
+                "title": "brief history bullet",
+                "details": "detailed PR description",
+                "evidence": ["ticket ID or changed path"],
+                "highlight": True,
+            }
+        ],
     }
 
 
 def run_public_release(
-    root: Path | str, *, run_id: str, base_ref: str = "origin/main", head_ref: str = "amm/dev",
+    root: Path | str,
+    *,
+    run_id: str,
+    base_ref: str = "origin/main",
+    head_ref: str = "amm/dev",
     content_draft: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """Return evidence for review, or render drafts from a pinned reviewed mapping."""
@@ -301,17 +324,31 @@ def run_public_release(
     base, head = _commit(root, base_ref), _commit(root, head_ref)
     merge_base = _git(root, "merge-base", base, head).strip()
     try:
-        version = tomllib.loads(_git(root, "show", f"{head}:version.toml"))["framework"]["version"]
-        if not isinstance(version, str) or re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", version) is None:
+        version = tomllib.loads(_git(root, "show", f"{head}:version.toml"))[
+            "framework"
+        ]["version"]
+        if (
+            not isinstance(version, str)
+            or re.fullmatch(r"[0-9]+(?:\.[0-9]+){2,3}", version) is None
+        ):
             raise ValueError
     except (KeyError, TypeError, ValueError, tomllib.TOMLDecodeError) as error:
-        raise PublicReleaseError("head version.toml must declare a framework version") from error
-    fields = dict(run_id=run_id, base_commit=base, head_commit=head,
-                  merge_base=merge_base, version=version)
+        raise PublicReleaseError(
+            "head version.toml must declare a framework version"
+        ) from error
+    fields = dict(
+        run_id=run_id,
+        base_commit=base,
+        head_commit=head,
+        merge_base=merge_base,
+        version=version,
+    )
     if content_draft is not None:
         description, history = _draft(content_draft, base, head, version)
         return _CompletedRelease(
-            **fields, pr_description=description, version_history_entry=history,
+            **fields,
+            pr_description=description,
+            version_history_entry=history,
         ).model_dump()
     candidates = _ticket_candidates(root, merge_base, head)
     return _ReleaseReview(
@@ -321,7 +358,12 @@ def run_public_release(
         instructions=_REVIEW_INSTRUCTIONS,
         diff_stat_argv=["git", "diff", "--stat", merge_base, head, "--"],
         diff_name_status_argv=[
-            "git", "diff", "--name-status", merge_base, head, "--"
+            "git",
+            "diff",
+            "--name-status",
+            merge_base,
+            head,
+            "--",
         ],
         content_draft_schema=_draft_example(base, head),
     ).model_dump()

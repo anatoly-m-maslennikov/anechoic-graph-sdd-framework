@@ -122,10 +122,13 @@ class PlacementTest(unittest.TestCase):
     def test_summary_punctuation_serializes_to_ascii_kebab_case(self):
         summaries = {
             "Deliver DuckDB Atom, Content Property, and relation records": "deliver-duckdb-atom-content-property-and-relation-records",
-            "Preserve governed Atom data and reuse native SQL.": "preserve-governed-atom-data-and-reuse-native-sql",
-            "Verify installed Workbench and query_run": "verify-installed-workbench-and-query-run",
+            "Preserve governed Atom data and reuse native SQL.": "preserve-"
+            "governed-atom-data-and-reuse-native-sql",
+            "Verify installed Workbench and query_run": "verify-installed-"
+            "workbench-and-query-run",
             "hello / world": "hello-world",
-            "Follow the Operator's priorities": "follow-the-operator-s-priorities",
+            "Follow the Operator's priorities": "follow-the-operator-s-"
+            "priorities",
         }
         for summary, slug in summaries.items():
             with self.subTest(summary=summary):

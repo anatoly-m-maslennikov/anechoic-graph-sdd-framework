@@ -1,4 +1,5 @@
 """Exercise the actual Tool callback across the HTTP boundary."""
+
 from unittest.mock import Mock, NonCallableMock
 
 from pathlib import Path
@@ -9,15 +10,18 @@ import httpx2
 from starlette.applications import Starlette
 from starlette.routing import Route
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_tool_api import (
-    BackendToolAPI,
-)
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session import (
-    ProjectToolSession, ToolProtocolError as SessionError,
-)
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_runtime import (
-    ToolInputValidationError, ToolRegistryStaleError,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .backend_tool_api import BackendToolAPI  # fmt: skip
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .project_tool_session import (
+        ProjectToolSession,
+        ToolProtocolError as SessionError,
+    )  # fmt: skip
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .tool_registry_runtime import (
+        ToolInputValidationError,
+        ToolRegistryStaleError,
+    )  # fmt: skip
 
 
 class Registry:
@@ -69,12 +73,10 @@ def envelope(name):
 
 class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
     def test_status_aliases_dispatch_and_descriptors(self):
-        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_operations import (
-            WorkbenchOperations,
-        )
-        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_tools import (
-            native_tools,
-        )
+        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+            .workbench_operations import WorkbenchOperations  # fmt: skip
+        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+            .workbench_tools import native_tools  # fmt: skip
 
         operations = WorkbenchOperations(
             query_owner=NonCallableMock(
@@ -89,8 +91,8 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
 
     def test_status_blacklist_blocks_both_names(self):
         module = (
-            'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe'
-            'nd_tool_api'
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe"
+            "nd_tool_api"
         )
         selection = NonCallableMock(
             spec_set=["root", "parameters"], root=Path("/test"), parameters={}
@@ -121,7 +123,8 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
         ) as client:
             with patch(
                 (
-                    "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.b"
+                    "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_"
+                    "BACKEND.b"
                     "ackend_tool_api.report_failure"
                 ),
                 return_value=(None, None),
@@ -134,7 +137,9 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                     ("missing", 200, "tool_unavailable"),
                 ):
                     with self.subTest(name=name):
-                        response = await client.post("/tools", json=envelope(name))
+                        response = await client.post(
+                            "/tools", json=envelope(name)
+                        )
                         self.assertEqual(response.status_code, status)
                         if code is None:
                             self.assertEqual(
@@ -154,7 +159,11 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                         )
                 response = await client.post("/tools", json={})
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )
                 response = await client.post("/tools", content="{")
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )

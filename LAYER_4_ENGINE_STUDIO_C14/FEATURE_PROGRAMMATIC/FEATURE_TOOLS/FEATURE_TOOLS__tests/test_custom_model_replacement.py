@@ -51,8 +51,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
             carrier("AN-C-1", "model_manifest", "active", 2, "Declare Axiom")
         )
         self.new = (
-            root
-            / "01_draft/AN-C-2@1-draft-MANIFEST_NODE--declare-axiom-spec-template.md"
+            root / "01_draft/AN-C-2@1-draft-MANIFEST_NODE--declare-axiom-spec-"
+            "template.md"
         )
         self.new.write_text(
             carrier(
@@ -62,7 +62,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
                 1,
                 "Declare Axiom Spec Template",
                 "relations:\n  IS_REPLACEMENT_FOR:\n  - AN-C-1\n",
-                "```python anechoic-edsl\nfrom anechoic.model import SpecAtom\nclass Axiom(SpecAtom):\n    pass\n```",
+                "```python anechoic-edsl\nfrom anechoic.model import "
+                "SpecAtom\nclass Axiom(SpecAtom):\n    pass\n```",
             )
         )
         self.target = {

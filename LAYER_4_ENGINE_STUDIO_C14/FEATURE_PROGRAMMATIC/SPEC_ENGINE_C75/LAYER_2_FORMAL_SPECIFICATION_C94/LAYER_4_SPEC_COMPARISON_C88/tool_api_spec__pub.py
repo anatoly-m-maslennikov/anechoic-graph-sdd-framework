@@ -2,9 +2,8 @@
 
 from ..LAYER_1_DIAGNOSTICS_C90._package__shared import finding
 from ..LAYER_2_SPEC_READING_C83._package__shared import load_boundary_model
-from ..LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    select_formal_claims,
-)
+from ..LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
+    import select_formal_claims  # fmt: skip
 from ..LAYER_3_LEAN_TRANSLATOR_C84._package__shared import compile_lean
 from ..LAYER_3_MERMAID_RENDERER_C87._package__shared import render_solution
 from .direct_comparison import report_comparison
@@ -19,16 +18,20 @@ _UNRENDERED = object()
 
 
 def _tool_contract(claim):
-    profiles = claim.get('operations', {'': claim})
-    contracts = [profile for profile in profiles.values()
-                 if 'facts' in profile and profile.get('profile') != 'http'
-                 and profile.get('operation') == 'POST /tools']
+    profiles = claim.get("operations", {"": claim})
+    contracts = [
+        profile
+        for profile in profiles.values()
+        if "facts" in profile
+        and profile.get("profile") != "http"
+        and profile.get("operation") == "POST /tools"
+    ]
     return contracts[0] if len(contracts) == 1 else {}
 
 
 def _tool_solution(workflow, operation, action, expected=None):
-    if 'operations' in workflow:
-        profiles = workflow['operations']
+    if "operations" in workflow:
+        profiles = workflow["operations"]
         if action is None:
             candidates = [
                 facts
@@ -102,19 +105,36 @@ def compare_tool_api_spec(
     }
     unclassified = obligations["solution"].pop("_unclassified_terminal", False)
     if mermaid is _UNRENDERED:
-        mermaid = render_solution(model, claims.get('solution'), action=action)
+        mermaid = render_solution(model, claims.get("solution"), action=action)
     report = compare_obligations(sources, obligations, lean=lean)
-    conflicts = [finding(sources['solution'], key, f'Solution declares inconsistent {key}: {value["conflicting_values"]}')
-                 for key, value in obligations['solution'].items()
-                 if isinstance(value, dict) and 'conflicting_values' in value]
-    unresolved = list(compiled['unresolved'])
+    conflicts = [
+        finding(
+            sources["solution"],
+            key,
+            f"Solution declares inconsistent {key}: {value['conflicting_values']}",
+        )
+        for key, value in obligations["solution"].items()
+        if isinstance(value, dict) and "conflicting_values" in value
+    ]
+    unresolved = list(compiled["unresolved"])
     if unclassified:
-        unresolved.append(finding(sources['solution'], 'http_outcome',
-                                  'Solution has an unclassified terminal output'))
-    report.update(issues=[*compiled['issues'], *conflicts], unresolved=unresolved,
-                  unmodeled_tool_api=extra, mermaid=mermaid)
+        unresolved.append(
+            finding(
+                sources["solution"],
+                "http_outcome",
+                "Solution has an unclassified terminal output",
+            )
+        )
+    report.update(
+        issues=[*compiled["issues"], *conflicts],
+        unresolved=unresolved,
+        unmodeled_tool_api=extra,
+        mermaid=mermaid,
+    )
     if conflicts:
-        report['status'] = 'conflicting'
-    if report['status'] == 'matched' and (report['issues'] or report['unresolved'] or extra):
-        report['status'] = 'unresolved'
+        report["status"] = "conflicting"
+    if report["status"] == "matched" and (
+        report["issues"] or report["unresolved"] or extra
+    ):
+        report["status"] = "unresolved"
     return report_comparison(model, report, action=action)

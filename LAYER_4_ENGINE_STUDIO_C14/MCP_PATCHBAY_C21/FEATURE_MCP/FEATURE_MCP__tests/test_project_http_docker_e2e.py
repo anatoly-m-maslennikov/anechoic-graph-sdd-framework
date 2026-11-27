@@ -40,7 +40,9 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         image_environment = self._docker(
             "image", "inspect", "--format", "{{json .Config.Env}}", image
         )
-        self.assertIn("ANECHOIC_RUNTIME_STACK=current", json.loads(image_environment))
+        self.assertIn(
+            "ANECHOIC_RUNTIME_STACK=current", json.loads(image_environment)
+        )
         root = Path(
             self.enterContext(
                 tempfile.TemporaryDirectory(prefix="anechoic-project-http-")
@@ -55,14 +57,17 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         url = self._start(image, root)
         try:
             timeout = httpx2.Timeout(image_timeout(5), read=image_timeout(30))
-            async with httpx2.AsyncClient(trust_env=False, timeout=timeout) as http:
+            async with httpx2.AsyncClient(
+                trust_env=False, timeout=timeout
+            ) as http:
                 await self._ready(http, url)
                 query_id = await self._first_page(http, url)
                 processes = await asyncio.to_thread(
                     self._docker, "top", self.container, "-eo", "pid,args"
                 )
                 mcp_processes = [
-                    line for line in processes.splitlines()
+                    line
+                    for line in processes.splitlines()
                     if "-m MCP_PATCHBAY_C21.FEATURE_MCP.server" in line
                     and "--transport streamable-http" in line
                 ]
@@ -70,7 +75,10 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
                 await self._assert_page(http, url, query_id)
         except Exception:
             with suppress(OSError, subprocess.SubprocessError, AssertionError):
-                print(self._docker("logs", "--tail", "45", self.container), file=sys.stderr)
+                print(
+                    self._docker("logs", "--tail", "45", self.container),
+                    file=sys.stderr,
+                )
             raise
 
     def _docker(self, *arguments, timeout=10):
@@ -166,10 +174,17 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         return reply.structured_content
 
     async def _first_page(self, http, url):
-        result = await self._mcp_call(http, url, "query_run", {
-            "sql": "SELECT marker FROM (VALUES (100), (200)) AS fixture(marker) ORDER BY marker",
-            "result_delivery": "inline", "page_size": 1,
-        })
+        result = await self._mcp_call(
+            http,
+            url,
+            "query_run",
+            {
+                "sql": "SELECT marker FROM (VALUES (100), (200)) AS "
+                "fixture(marker) ORDER BY marker",
+                "result_delivery": "inline",
+                "page_size": 1,
+            },
+        )
         self.assertEqual([[100]], result["rows"])
         self.assertTrue(result["has_more"])
         return result["query_id"]

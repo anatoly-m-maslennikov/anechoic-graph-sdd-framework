@@ -1,4 +1,5 @@
 """Compiler refresh preserves state and admits an optional native delta."""
+
 from copy import deepcopy
 from hashlib import sha256
 import json
@@ -67,7 +68,10 @@ class CompilerRefreshTest(unittest.TestCase):
         archive = data["snapshot"]["atoms"][1]
         archive_path = archive["relative_path"] + "/" + archive["filename"]
         data["carrier_hashes"] = {path: "a" * 64, archive_path: "c" * 64}
-        with open_database() as connection, TestClient(create_app(connection, "instance", PIN)) as client:
+        with (
+            open_database() as connection,
+            TestClient(create_app(connection, "instance", PIN)) as client,
+        ):
             response = client.put("/generation", json=data)
             self.assertEqual(200, response.status_code, response.text)
             base = response.json()["result"]["generation"]
@@ -82,29 +86,96 @@ class CompilerRefreshTest(unittest.TestCase):
             response = client.put("/generation/compiler", json=payload)
             self.assertEqual(200, response.status_code, response.text)
             generation = response.json()["result"]["generation"]
-            self.assertEqual(2, connection.execute("SELECT count(*) FROM mrt_atoms").fetchone()[0])
-            self.assertEqual({path: "a" * 64, archive_path: "c" * 64}, client.get("/generation/reuse", params=BINDING).json()["result"]["carrier_hashes"])
-            self.assertEqual(updated["model"], connection.execute("SELECT model FROM ops_generation").fetchone()[0])
+            self.assertEqual(
+                2,
+                connection.execute(
+                    "SELECT count(*) FROM mrt_atoms"
+                ).fetchone()[0],
+            )
+            self.assertEqual(
+                {path: "a" * 64, archive_path: "c" * 64},
+                client.get("/generation/reuse", params=BINDING).json()[
+                    "result"
+                ]["carrier_hashes"],
+            )
+            self.assertEqual(
+                updated["model"],
+                connection.execute(
+                    "SELECT model FROM ops_generation"
+                ).fetchone()[0],
+            )
             stale = client.put("/generation/compiler", json=payload)
-            self.assertEqual((409, "generation_base_changed"), (stale.status_code, stale.json()["error"]["code"]))
-            changed = atom | {"summary": "changed", "version": 3, "exact_ref": "AN-T-1@3"}
-            part = delta(generation, [[atom["relative_path"], atom["filename"]]], [changed], edges("AN-T-1"))
+            self.assertEqual(
+                (409, "generation_base_changed"),
+                (stale.status_code, stale.json()["error"]["code"]),
+            )
+            changed = atom | {
+                "summary": "changed",
+                "version": 3,
+                "exact_ref": "AN-T-1@3",
+            }
+            part = delta(
+                generation,
+                [[atom["relative_path"], atom["filename"]]],
+                [changed],
+                edges("AN-T-1"),
+            )
             part["carrier_hashes"] = {path: "b" * 64}
-            part["snapshot_sha256"] = _digest({key: part[key] for key in ("paths", "snapshot", "carrier_hashes")})
-            refresh = request(generation, updated) | {"delta": {key: part[key] for key in ("paths", "snapshot", "snapshot_sha256", "carrier_hashes")}}
-            self.assert_invalid_delta_preserves_generation(client, connection, refresh, generation)
+            part["snapshot_sha256"] = _digest(
+                {
+                    key: part[key]
+                    for key in ("paths", "snapshot", "carrier_hashes")
+                }
+            )
+            refresh = request(generation, updated) | {
+                "delta": {
+                    key: part[key]
+                    for key in (
+                        "paths",
+                        "snapshot",
+                        "snapshot_sha256",
+                        "carrier_hashes",
+                    )
+                }
+            }
+            self.assert_invalid_delta_preserves_generation(
+                client, connection, refresh, generation
+            )
             response = client.put("/generation/compiler", json=refresh)
             self.assertEqual(200, response.status_code, response.text)
             generation = response.json()["result"]["generation"]
-            self.assertEqual("changed", connection.execute((
-                'SELECT "content.summary" FROM mrt_atoms WHERE reference = '
-                "'AN-T-1'"
-            )).fetchone()[0])
-            self.assertEqual({path: "b" * 64, archive_path: "c" * 64}, client.get("/generation/reuse", params=BINDING).json()["result"]["carrier_hashes"])
-            connection.execute("ALTER TABLE mrt_atoms ADD COLUMN unexpected VARCHAR")
-            rejected = client.put("/generation/compiler", json=request(generation, updated))
-            self.assertEqual((409, "model_columns_changed"), (rejected.status_code, rejected.json()["error"]["code"]))
-            self.assertEqual(generation, connection.execute("SELECT id FROM ops_generation").fetchone()[0])
+            self.assertEqual(
+                "changed",
+                connection.execute(
+                    (
+                        'SELECT "content.summary" FROM mrt_atoms WHERE '
+                        "reference = "
+                        "'AN-T-1'"
+                    )
+                ).fetchone()[0],
+            )
+            self.assertEqual(
+                {path: "b" * 64, archive_path: "c" * 64},
+                client.get("/generation/reuse", params=BINDING).json()[
+                    "result"
+                ]["carrier_hashes"],
+            )
+            connection.execute(
+                "ALTER TABLE mrt_atoms ADD COLUMN unexpected VARCHAR"
+            )
+            rejected = client.put(
+                "/generation/compiler", json=request(generation, updated)
+            )
+            self.assertEqual(
+                (409, "model_columns_changed"),
+                (rejected.status_code, rejected.json()["error"]["code"]),
+            )
+            self.assertEqual(
+                generation,
+                connection.execute("SELECT id FROM ops_generation").fetchone()[
+                    0
+                ],
+            )
 
     def test_rejects_incompatible_relations(self):
         data = base_generation()
@@ -141,7 +212,10 @@ class CompilerRefreshTest(unittest.TestCase):
             atom["relative_path"] + "/" + atom["filename"]: "a" * 64
             for atom in data["snapshot"]["atoms"]
         }
-        with open_database() as connection, TestClient(create_app(connection, "instance", PIN)) as client:
+        with (
+            open_database() as connection,
+            TestClient(create_app(connection, "instance", PIN)) as client,
+        ):
             initial = client.put("/generation", json=data)
             self.assertEqual(200, initial.status_code, initial.text)
             base = initial.json()["result"]["generation"]
@@ -156,20 +230,51 @@ class CompilerRefreshTest(unittest.TestCase):
             response = client.put("/generation/compiler", json=payload)
             self.assertEqual(200, response.status_code, response.text)
             base = response.json()["result"]["generation"]
-            self.assertTrue(client.get("/generation/reuse", params=BINDING).json()["result"]["archive_pending"])
-            self.assertEqual([(1,)], connection.execute((
-                'SELECT count(*) FROM native_graph.int_reference WHERE ref = '
-                "'C42'"
-            )).fetchall())
-            self.assertEqual(2, connection.execute("SELECT count(*) FROM mrt_atoms").fetchone()[0])
+            self.assertTrue(
+                client.get("/generation/reuse", params=BINDING).json()[
+                    "result"
+                ]["archive_pending"]
+            )
+            self.assertEqual(
+                [(1,)],
+                connection.execute(
+                    (
+                        "SELECT count(*) FROM native_graph.int_reference "
+                        "WHERE ref = "
+                        "'C42'"
+                    )
+                ).fetchall(),
+            )
+            self.assertEqual(
+                2,
+                connection.execute(
+                    "SELECT count(*) FROM mrt_atoms"
+                ).fetchone()[0],
+            )
             payload["base_generation"] = base
             model = json.loads(payload["compiler"]["model"])
             prefix = "Node//Artifact//Atom//"
             model["bindings"]["declarations"] = [
-                [name, {"kind": "entity", "arguments": {"entity_name": "Status", "entity_kind": "Property", "relation_name": "IS_PROPERTY_OF",
-                    "base_path": "Node//Artifact//Atom.Header.State", "applies_to_entity_classes": [prefix + name], "allowed_values": values}}]
-                for name, values in (("Spec Atom", ["active", "archived"]), ("Ticket Atom", ["done", "archived"]),
-                                     ("Project Config Atom", ["active", "archived"]))]
+                [
+                    name,
+                    {
+                        "kind": "entity",
+                        "arguments": {
+                            "entity_name": "Status",
+                            "entity_kind": "Property",
+                            "relation_name": "IS_PROPERTY_OF",
+                            "base_path": "Node//Artifact//Atom.Header.State",
+                            "applies_to_entity_classes": [prefix + name],
+                            "allowed_values": values,
+                        },
+                    },
+                ]
+                for name, values in (
+                    ("Spec Atom", ["active", "archived"]),
+                    ("Ticket Atom", ["done", "archived"]),
+                    ("Project Config Atom", ["active", "archived"]),
+                )
+            ]
             payload["compiler"]["model"] = json.dumps(model)
             payload["compiler"]["receipt"]["model_descriptor_sha256"] = sha256(
                 payload["compiler"]["model"].encode()
@@ -177,4 +282,9 @@ class CompilerRefreshTest(unittest.TestCase):
             rejected = client.put("/generation/compiler", json=payload)
             self.assertEqual(400, rejected.status_code, rejected.text)
             self.assertIn("Status", rejected.text)
-            self.assertEqual(base, connection.execute("SELECT id FROM ops_generation").fetchone()[0])
+            self.assertEqual(
+                base,
+                connection.execute("SELECT id FROM ops_generation").fetchone()[
+                    0
+                ],
+            )

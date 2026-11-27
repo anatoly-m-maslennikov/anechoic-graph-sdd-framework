@@ -117,8 +117,10 @@ class CompilerProjectionTests(unittest.TestCase):
                     SOURCE,
                 ),
                 (
-                    "Atom/(.Header.Context.Role in (Plan)).Header.Context.Plan."
-                    "*[in (Work Sequence Number, AI Agent Confidence Threshold)]{::1..2}",
+                    "Atom/(.Header.Context.Role in (Plan)).Header.Context."
+                    "Plan."
+                    "*[in (Work Sequence Number, AI Agent Confidence "
+                    "Threshold)]{::1..2}",
                     SOURCE,
                 ),
             ),

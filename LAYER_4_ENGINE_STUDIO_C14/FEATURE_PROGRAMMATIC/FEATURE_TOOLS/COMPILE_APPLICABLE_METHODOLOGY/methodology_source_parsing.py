@@ -5,26 +5,24 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import (
-    atom_identifier,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    matches_named_value,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    Name as _subject_Name,
-    Path as _subject_Path,
-    RelationChain as _subject_RelationChain,
-    SubjectNotationError as _subject_SubjectNotationError,
-    parse_subject_expression as _subject_parse_subject_expression,
-    render_subject as _subject_render_subject,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub \
+    import atom_identifier  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import matches_named_value  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        Name as _subject_Name,
+        Path as _subject_Path,
+        RelationChain as _subject_RelationChain,
+        SubjectNotationError as _subject_SubjectNotationError,
+        parse_subject_expression as _subject_parse_subject_expression,
+        render_subject as _subject_render_subject,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     header_scalar,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_conflicts import (
-    sha256_bytes,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY \
+    .methodology_conflicts import sha256_bytes  # fmt: skip
 
 
 class CompileError(Exception):
@@ -238,13 +236,19 @@ def term_definition_subject(
             subject or "", subject_profile="approved"
         ).expression
         expression, namespace = _term_namespace(expression)
-        steps = expression.steps if isinstance(expression, _subject_Path) else ()
+        steps = (
+            expression.steps if isinstance(expression, _subject_Path) else ()
+        )
         legacy_prefix = (
             matches_named_value(role, "Requirement")
             and isinstance(expression, _subject_Path)
-            and isinstance(expression.head, _subject_Name) and expression.head.value == "Entity"
-            and [(step.operator, step.operand.value) for step in steps[:-1]
-                 if isinstance(step.operand, _subject_Name)]
+            and isinstance(expression.head, _subject_Name)
+            and expression.head.value == "Entity"
+            and [
+                (step.operator, step.operand.value)
+                for step in steps[:-1]
+                if isinstance(step.operand, _subject_Name)
+            ]
             == [("/", "Object"), ("/", "Continuant"), ("/", "Term")]
             and len(steps) == 4
         )

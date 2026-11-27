@@ -1,25 +1,36 @@
-
 """Compile a bounded subset of explicit Header property declarations.
 
 Compile explicit property, direct-value and child cardinality and literal value domains.
 """
+
 import re
 
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import iter_formal_claims
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_native_model_claim
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import iter_formal_claims  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_native_model_claim  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.cardinality__pub import (
     cardinality_bounds,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import matches_named_value
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import GROUP_FIELDS, ROLE_FIELDS, header_value, path_value
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import matches_named_value  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        GROUP_FIELDS,
+        ROLE_FIELDS,
+        header_value,
+        path_value,
+    )  # fmt: skip
 
-_PATH = r'[A-Za-z][A-Za-z0-9_ ]*(?:\.[A-Za-z][A-Za-z0-9_ ]*)*'
+_PATH = r"[A-Za-z][A-Za-z0-9_ ]*(?:\.[A-Za-z][A-Za-z0-9_ ]*)*"
 _SELECTED = r'(?:"[^"\r\n]+"|[A-Za-z][A-Za-z0-9 &_-]*)'
-_SELECTOR = (rf'(?:/\(\s*\.Header\.(?:Context\.)?(Role|Form)\s*'
-             rf'((?::=|:)\s*{_SELECTED}|in\s*\(\s*{_SELECTED}\s*\))\s*\))?')
+_SELECTOR = (
+    rf"(?:/\(\s*\.Header\.(?:Context\.)?(Role|Form)\s*"
+    rf"((?::=|:)\s*{_SELECTED}|in\s*\(\s*{_SELECTED}\s*\))\s*\))?"
+)
 
 
 def _path(value):
@@ -69,9 +80,9 @@ def _logical_groups(metadata, role):
             projection[group] = values
     for group, fields in ROLE_FIELDS.items():
         if matches_named_value(role, group.capitalize()):
-            values = _group(metadata, f'context.{group}', fields)
+            values = _group(metadata, f"context.{group}", fields)
             if values:
-                projection.setdefault('context', {})[group] = values
+                projection.setdefault("context", {})[group] = values
     return projection
 
 
@@ -117,9 +128,9 @@ def _native_header_target(args, source):
 
 def _native_header_records(code, source):
     declaration = parse_native_model_claim(code)
-    if declaration is None or declaration['kind'] != 'entity':
+    if declaration is None or declaration["kind"] != "entity":
         return set()
-    args = declaration['arguments']
+    args = declaration["arguments"]
     target = _native_header_target(args, source)
     if target is None:
         return set()
@@ -129,13 +140,31 @@ def _native_header_records(code, source):
         records.add(
             ("property", path, selector, selected, str(occurrence), source)
         )
-    if (cardinality := args.get('value_cardinality')) is not None:
-        records.add(('value', path, selector, selected, cardinality_bounds(cardinality), source))
-    if (children := args.get('allowed_dependent_property_names')):
-        low, high = cardinality_bounds(args['dependent_property_cardinality'])
+    if (cardinality := args.get("value_cardinality")) is not None:
+        records.add(
+            (
+                "value",
+                path,
+                selector,
+                selected,
+                cardinality_bounds(cardinality),
+                source,
+            )
+        )
+    if children := args.get("allowed_dependent_property_names"):
+        low, high = cardinality_bounds(args["dependent_property_cardinality"])
         if high is not None:
             names = tuple(sorted(_path(child) for child in children))
-            records.add(('children', path, selector, selected, (low, high, *names), source))
+            records.add(
+                (
+                    "children",
+                    path,
+                    selector,
+                    selected,
+                    (low, high, *names),
+                    source,
+                )
+            )
     if (
         cardinality := args.get("dependent_property_value_cardinality")
     ) is not None:
@@ -149,9 +178,9 @@ def _native_header_records(code, source):
                 source,
             )
         )
-    if path not in {'role', 'form', 'status'}:
-        for value in args.get('allowed_values', ()):
-            records.add(('domain', path, selector, selected, value, source))
+    if path not in {"role", "form", "status"}:
+        for value in args.get("allowed_values", ()):
+            records.add(("domain", path, selector, selected, value, source))
     return records
 
 
@@ -198,20 +227,36 @@ class HeaderConstraints:
                 errors.append(
                     (
                         field,
-                        f"Header {path} requires property cardinality {count} ({source}).",
+                        f"Header {path} requires property cardinality {count} "
+                        f"({source}).",
                         None,
                     )
                 )
         for path, selector, selected, values, source in self.domains:
-            if selector and not matches_named_value(view.get(selector), selected):
+            if selector and not matches_named_value(
+                view.get(selector), selected
+            ):
                 continue
             present, current = _value(metadata, path)
-            named = _path(path) in {'role', 'form', 'status'}
+            named = _path(path) in {"role", "form", "status"}
             actual = current if isinstance(current, list) else [current]
-            if present and any(not isinstance(item, str) or not any(
-                matches_named_value(item, value) if named else item == value for value in values
-            ) for item in actual):
-                errors.append((path, f'Header {path} must use a declared value ({source}).', values))
+            if present and any(
+                not isinstance(item, str)
+                or not any(
+                    matches_named_value(item, value)
+                    if named
+                    else item == value
+                    for value in values
+                )
+                for item in actual
+            ):
+                errors.append(
+                    (
+                        path,
+                        f"Header {path} must use a declared value ({source}).",
+                        values,
+                    )
+                )
         errors.extend(self._validate_children(view, metadata))
         errors.extend(self._validate_values(view, metadata))
         return errors
@@ -252,7 +297,8 @@ class HeaderConstraints:
                     )
                     yield (
                         field,
-                        f"Header {field} requires value cardinality {expected} ({source}).",
+                        f"Header {field} requires value cardinality {expected}"
+                        f" ({source}).",
                         None,
                     )
 
@@ -282,48 +328,108 @@ class HeaderConstraints:
             low, high, *names = value
             keys = set(group) if isinstance(group, dict) else set()
             if not low <= len(keys) <= high or keys - set(names):
-                yield path, f'Header {path} requires {low}..{high} children from {", ".join(names)} ({source}).', None
+                yield (
+                    path,
+                    f"Header {path} requires {low}..{high} children from {', '.join(names)} ({source}).",
+                    None,
+                )
 
 
 def load_header_constraints(records, source_ids):  # noqa: C901
     if not isinstance(records, list):
-        raise ValueError('invalid Header constraint records')
+        raise ValueError("invalid Header constraint records")
     seen, properties, domains, children, values = set(), [], {}, [], []
     for row in records:
-        if not isinstance(row, dict) or set(row) != {'kind', 'path', 'selector', 'selected', 'value', 'source'}:
-            raise ValueError('invalid Header constraint record')
-        kind, path, selector, selected, value, source = (row[k] for k in ('kind', 'path', 'selector', 'selected', 'value', 'source'))
-        if (any(not isinstance(v, str) for v in (kind, path, selector, selected, source))
-                or kind not in {'property', 'domain', 'children', 'value'}
-                or not re.fullmatch(r'[a-z0-9_]+(?:\.[a-z0-9_]+)*(?:\.\*)?' if kind == 'value'
-                                    else r'[a-z0-9_]+(?:\.[a-z0-9_]+)*', path)
-                or selector not in {'', 'role', 'form'} or bool(selector) != bool(selected)
-                or source not in source_ids):
-            raise ValueError('invalid Header constraint record')
-        if kind == 'value':
-            if (not isinstance(value, (list, tuple)) or len(value) != 2 or type(value[0]) is not int
-                    or value[0] < 0 or (value[1] is not None and
-                        (type(value[1]) is not int or value[1] < value[0]))):
-                raise ValueError('invalid Header value constraint')
+        if not isinstance(row, dict) or set(row) != {
+            "kind",
+            "path",
+            "selector",
+            "selected",
+            "value",
+            "source",
+        }:
+            raise ValueError("invalid Header constraint record")
+        kind, path, selector, selected, value, source = (
+            row[k]
+            for k in (
+                "kind",
+                "path",
+                "selector",
+                "selected",
+                "value",
+                "source",
+            )
+        )
+        if (
+            any(
+                not isinstance(v, str)
+                for v in (kind, path, selector, selected, source)
+            )
+            or kind not in {"property", "domain", "children", "value"}
+            or not re.fullmatch(
+                r"[a-z0-9_]+(?:\.[a-z0-9_]+)*(?:\.\*)?"
+                if kind == "value"
+                else r"[a-z0-9_]+(?:\.[a-z0-9_]+)*",
+                path,
+            )
+            or selector not in {"", "role", "form"}
+            or bool(selector) != bool(selected)
+            or source not in source_ids
+        ):
+            raise ValueError("invalid Header constraint record")
+        if kind == "value":
+            if (
+                not isinstance(value, (list, tuple))
+                or len(value) != 2
+                or type(value[0]) is not int
+                or value[0] < 0
+                or (
+                    value[1] is not None
+                    and (type(value[1]) is not int or value[1] < value[0])
+                )
+            ):
+                raise ValueError("invalid Header value constraint")
             value = tuple(value)
-        elif kind == 'children':
-            if (not isinstance(value, (list, tuple)) or len(value) < 3
-                    or any(type(bound) is not int for bound in value[:2]) or not 0 <= value[0] <= value[1]
-                    or any(not isinstance(name, str) or not re.fullmatch(r'[a-z0-9_]+', name) for name in value[2:])):
-                raise ValueError('invalid Header child constraint')
+        elif kind == "children":
+            if (
+                not isinstance(value, (list, tuple))
+                or len(value) < 3
+                or any(type(bound) is not int for bound in value[:2])
+                or not 0 <= value[0] <= value[1]
+                or any(
+                    not isinstance(name, str)
+                    or not re.fullmatch(r"[a-z0-9_]+", name)
+                    for name in value[2:]
+                )
+            ):
+                raise ValueError("invalid Header child constraint")
             value = tuple(value)
-        elif not isinstance(value, str) or not value or (kind == 'property' and value not in {'0', '1'}):
-            raise ValueError('invalid Header constraint value')
+        elif (
+            not isinstance(value, str)
+            or not value
+            or (kind == "property" and value not in {"0", "1"})
+        ):
+            raise ValueError("invalid Header constraint value")
         key = (kind, path, selector, selected, value, source)
         if key in seen:
-            raise ValueError('duplicate Header constraint record')
+            raise ValueError("duplicate Header constraint record")
         seen.add(key)
-        if kind == 'property':
+        if kind == "property":
             properties.append((path, selector, selected, value, source))
-        elif kind == 'children':
+        elif kind == "children":
             children.append((path, selector, selected, value, source))
-        elif kind == 'value':
+        elif kind == "value":
             values.append((path, selector, selected, value, source))
         else:
-            domains.setdefault((path, selector, selected, source), set()).add(value)
-    return HeaderConstraints(tuple(properties), tuple((*key[:3], frozenset(items), key[3]) for key, items in sorted(domains.items())), tuple(children), tuple(values))
+            domains.setdefault((path, selector, selected, source), set()).add(
+                value
+            )
+    return HeaderConstraints(
+        tuple(properties),
+        tuple(
+            (*key[:3], frozenset(items), key[3])
+            for key, items in sorted(domains.items())
+        ),
+        tuple(children),
+        tuple(values),
+    )

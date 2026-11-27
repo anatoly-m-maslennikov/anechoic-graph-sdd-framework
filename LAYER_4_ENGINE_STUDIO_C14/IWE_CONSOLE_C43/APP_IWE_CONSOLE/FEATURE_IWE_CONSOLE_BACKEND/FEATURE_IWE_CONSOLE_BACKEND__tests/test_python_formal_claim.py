@@ -35,7 +35,8 @@ class PythonFormalClaimTest(unittest.TestCase):
     def test_native_property_reaches_content_compiler(self):
         python = (
             "from anechoic.formal_claims import Cardinality, declare_entity\n"
-            'declare_entity(entity_name="Semantics", relation_name="IS_PROPERTY_OF", '
+            'declare_entity(entity_name="Semantics", relation_name="IS_'
+            'PROPERTY_OF", '
             'base_path="Atom.Content", value_format="markdown", '
             "value_cardinality=Cardinality(minimum=0, maximum=1))"
         )
@@ -46,7 +47,8 @@ class PythonFormalClaimTest(unittest.TestCase):
         prefix = "Atom/(.Header.Context.Role in RMED).Content.Claim"
         python = (
             f'property_rule(address={prefix!r}, value_format="", occurrences="1", values="0")\n'
-            f'allowed_children(address={prefix!r}, names=("Formal Claim", "Prose Claim"), '
+            f'allowed_children(address={prefix!r}, names=("Formal Claim", '
+            '"Prose Claim"), '
             'occurrences="1..2", name_format="string")'
         )
         schema = compile_content_schema([declaration("python", python)])
@@ -70,8 +72,10 @@ class PythonFormalClaimTest(unittest.TestCase):
     def test_relation_inverse_is_visible_to_registry(self):
         native = (
             "from anechoic.formal_claims import declare_relation\n"
-            'declare_relation(relation_name="PRECEDES", inverse_alias="FOLLOWS", '
-            'source_endpoint={"level": "instances"}, target_endpoint={"level": "instances"})'
+            'declare_relation(relation_name="PRECEDES", inverse_'
+            'alias="FOLLOWS", '
+            'source_endpoint={"level": "instances"}, target_endpoint={"level":'
+            ' "instances"})'
         )
         python = (
             'relation(source="Relation//PRECEDES", name="HAS_INVERSE", '
@@ -89,7 +93,8 @@ class PythonFormalClaimTest(unittest.TestCase):
     ):
         claim = (
             "from anechoic.formal_claims import declare_relation\n"
-            'declare_relation(relation_name="PRECEDES", inverse_alias="FOLLOWS", '
+            'declare_relation(relation_name="PRECEDES", inverse_'
+            'alias="FOLLOWS", '
             'source_endpoint={"level": %r}, target_endpoint={"level": %r})'
         )
         with patch(
@@ -123,8 +128,10 @@ class PythonFormalClaimTest(unittest.TestCase):
 
     def test_legacy_fence_does_not_supply_model_statements(self):
         body = (
-            "## Claim\n### Formal Claim\n```CFEL\nAtom.Content.Legacy[string];\n```\n"
-            '```python\nproperty_rule(address="Atom.Content.Summary", value_format="markdown")\n```\n'
+            "## Claim\n### Formal Claim\n```CFEL\nAtom.Content."
+            "Legacy[string];\n```\n"
+            '```python\nproperty_rule(address="Atom.Content.Summary", value_'
+            'format="markdown")\n```\n'
         )
         self.assertEqual(
             ("Atom.Content.Summary:: [markdown]",), formal_claim_blocks(body)

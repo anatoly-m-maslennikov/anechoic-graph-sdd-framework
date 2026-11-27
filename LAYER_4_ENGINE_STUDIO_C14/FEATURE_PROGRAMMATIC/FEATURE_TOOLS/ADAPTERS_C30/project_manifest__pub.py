@@ -143,17 +143,21 @@ def _manifest_fields(carrier):
         )
     else:
         if formal_claim(carrier.body, required=False) is not None:
-            raise ProjectSelectionError("Ambiguous Project Manifest declarations")
+            raise ProjectSelectionError(
+                "Ambiguous Project Manifest declarations"
+            )
         fields = parse_manifest_declaration(
             source,
             entity_name="Component Manifest",
             class_name="ComponentManifest",
             wrapped=False,
         )
-    if (
-        not {"name", "prefix"} <= fields.keys()
-        or fields.keys() - {"name", "prefix", "parameters", "lens_whitelist"}
-    ):
+    if not {"name", "prefix"} <= fields.keys() or fields.keys() - {
+        "name",
+        "prefix",
+        "parameters",
+        "lens_whitelist",
+    }:
         raise ProjectSelectionError("Invalid Project Manifest fields")
     if isinstance(parameters := fields.get("parameters"), dict):
         _normalize_parameters(parameters)
@@ -163,13 +167,17 @@ def _manifest_fields(carrier):
 def _parameter_table(parameters, name):
     table = parameters.setdefault(name, {})
     if not isinstance(table, dict):
-        raise ProjectSelectionError(f"Project Manifest {name} must be a mapping")
+        raise ProjectSelectionError(
+            f"Project Manifest {name} must be a mapping"
+        )
     return table
 
 
 def _move_parameter(source, key, target, name):
     if name in target:
-        raise ProjectSelectionError(f"Duplicate Project Manifest parameter: {key}")
+        raise ProjectSelectionError(
+            f"Duplicate Project Manifest parameter: {key}"
+        )
     target[name] = source.pop(key)
 
 
@@ -185,25 +193,35 @@ def _normalize_parameters(parameters):
     if isinstance(runtime, dict):
         if "journal.storage" in runtime:
             _move_parameter(
-                runtime, "journal.storage",
-                _parameter_table(runtime, "journal"), "storage",
+                runtime,
+                "journal.storage",
+                _parameter_table(runtime, "journal"),
+                "storage",
             )
         if "duck_db.storage" in runtime:
-            workbench = "workbench" if (
-                "workbench" in runtime and "iwe_console" not in runtime
-            ) else "iwe_console"
+            workbench = (
+                "workbench"
+                if ("workbench" in runtime and "iwe_console" not in runtime)
+                else "iwe_console"
+            )
             _move_parameter(
-                runtime, "duck_db.storage",
-                _parameter_table(runtime, workbench), "storage",
+                runtime,
+                "duck_db.storage",
+                _parameter_table(runtime, workbench),
+                "storage",
             )
     if isinstance(mcp, dict) and "inline_result_limit_kib" in mcp:
         runtime = _parameter_table(parameters, "runtime")
-        workbench = "workbench" if (
-            "workbench" in runtime and "iwe_console" not in runtime
-        ) else "iwe_console"
+        workbench = (
+            "workbench"
+            if ("workbench" in runtime and "iwe_console" not in runtime)
+            else "iwe_console"
+        )
         _move_parameter(
-            mcp, "inline_result_limit_kib",
-            _parameter_table(runtime, workbench), "inline_result_limit_kib",
+            mcp,
+            "inline_result_limit_kib",
+            _parameter_table(runtime, workbench),
+            "inline_result_limit_kib",
         )
 
 

@@ -5,13 +5,22 @@ from __future__ import annotations
 import re
 from collections.abc import Collection, Callable, Mapping
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.dataclass_field_contract__pub import validate_field_contracts
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+    .dataclass_field_contract__pub import validate_field_contracts  # fmt: skip
 
 
-def lint_native_model_claim(declaration: dict, *, declared_addresses: Collection[str],
-                            relation_names: Collection[str], path: str, first_line: int,
-                            resolve_address: Callable, simple_address: Callable, canonical_address: Callable,
-                            python_class_bindings: Mapping[str, Collection[str]] | None = None) -> tuple[str, ...]:
+def lint_native_model_claim(
+    declaration: dict,
+    *,
+    declared_addresses: Collection[str],
+    relation_names: Collection[str],
+    path: str,
+    first_line: int,
+    resolve_address: Callable,
+    simple_address: Callable,
+    canonical_address: Callable,
+    python_class_bindings: Mapping[str, Collection[str]] | None = None,
+) -> tuple[str, ...]:
     declared, canonical, class_names = _catalog(
         declared_addresses, simple_address, canonical_address
     )
@@ -32,16 +41,38 @@ def lint_native_model_claim(declaration: dict, *, declared_addresses: Collection
     )
     if result:
         return result
-    result = _validate_fallback(args, relation_names, canonical_address, canonical,
-                                simple_address, declared, error)
+    result = _validate_fallback(
+        args,
+        relation_names,
+        canonical_address,
+        canonical,
+        simple_address,
+        declared,
+        error,
+    )
     if result:
         return result
-    result = _validate_population(args, canonical_address, canonical, resolve_address,
-                                  declared, relation_names, error)
+    result = _validate_population(
+        args,
+        canonical_address,
+        canonical,
+        resolve_address,
+        declared,
+        relation_names,
+        error,
+    )
     if result:
         return result
-    return _validate_paths(declaration, args, relation_names, resolve_address,
-                           canonical_address, canonical, declared, error)
+    return _validate_paths(
+        declaration,
+        args,
+        relation_names,
+        resolve_address,
+        canonical_address,
+        canonical,
+        declared,
+        error,
+    )
 
 
 def _catalog(declared_addresses, simple_address, canonical_address):
@@ -135,8 +166,15 @@ def _validate_imports(
     return ()
 
 
-def _validate_claim(declaration, args, python_class_bindings, canonical_address,
-                    canonical, class_names, error):
+def _validate_claim(
+    declaration,
+    args,
+    python_class_bindings,
+    canonical_address,
+    canonical,
+    class_names,
+    error,
+):
     try:
         validate_field_contracts(declaration)
     except ValueError as failure:
@@ -146,7 +184,14 @@ def _validate_claim(declaration, args, python_class_bindings, canonical_address,
     if result:
         return result
 
-    return _validate_imports(declaration, python_class_bindings, canonical_address, canonical, class_names, error)
+    return _validate_imports(
+        declaration,
+        python_class_bindings,
+        canonical_address,
+        canonical,
+        class_names,
+        error,
+    )
 
 
 def _validate_fallback_chain(
@@ -168,7 +213,7 @@ def _validate_fallback_chain(
             if canonical_address(project["project_entity"]) not in canonical:
                 return error(
                     (
-                        'unknown Project model address: '
+                        "unknown Project model address: "
                         f"{project['project_entity']}"
                     )
                 )
@@ -257,7 +302,15 @@ def _validate_population(
     return ()
 
 
-def _validate_model_addresses(paths, canonical_address, canonical, resolve_address, declared, relation_names, error):
+def _validate_model_addresses(
+    paths,
+    canonical_address,
+    canonical,
+    resolve_address,
+    declared,
+    relation_names,
+    error,
+):
     for address in paths:
         if not isinstance(address, str):
             return error("Model address must be a string")
@@ -295,9 +348,25 @@ def _collect_relation_constraints(args, paths, relations, error):
     return ()
 
 
-def _validate_paths(declaration, args, relation_names, resolve_address,
-                    canonical_address, canonical, declared, error):
-    paths = [args[key] for key in ("base_path", "qualification_property_path", "population_entity_path") if key in args]
+def _validate_paths(
+    declaration,
+    args,
+    relation_names,
+    resolve_address,
+    canonical_address,
+    canonical,
+    declared,
+    error,
+):
+    paths = [
+        args[key]
+        for key in (
+            "base_path",
+            "qualification_property_path",
+            "population_entity_path",
+        )
+        if key in args
+    ]
     for pair in args.get("ordered_dependent_property_pairs", ()):
         paths.extend(
             f"{args['base_path']}.{args['entity_name']}.{name}"
@@ -322,7 +391,15 @@ def _validate_paths(declaration, args, relation_names, resolve_address,
     result = _collect_relation_constraints(args, paths, relations, error)
     if result:
         return result
-    result = _validate_model_addresses(paths, canonical_address, canonical, resolve_address, declared, relation_names, error)
+    result = _validate_model_addresses(
+        paths,
+        canonical_address,
+        canonical,
+        resolve_address,
+        declared,
+        relation_names,
+        error,
+    )
     if result:
         return result
     if declaration["kind"] == "entity" and args.get("relation_name"):
