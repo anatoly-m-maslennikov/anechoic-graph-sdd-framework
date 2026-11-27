@@ -1,4 +1,4 @@
-"""Default single-Project MCP and web calls share a separate Backend process."""
+"Default single-Project MCP and web calls share a separate Backend process."
 
 import asyncio
 from dataclasses import replace

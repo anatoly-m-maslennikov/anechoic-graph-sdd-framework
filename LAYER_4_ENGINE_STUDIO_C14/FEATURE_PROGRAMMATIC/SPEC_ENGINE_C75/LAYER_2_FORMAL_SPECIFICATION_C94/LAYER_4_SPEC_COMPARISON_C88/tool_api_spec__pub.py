@@ -1,4 +1,4 @@
-"""Check the formal Manifest, Contract and Solution for a Tool API invocation."""
+"Check the formal Manifest, Contract and Solution for a Tool API invocation."
 
 from ..LAYER_1_DIAGNOSTICS_C90._package__shared import finding
 from ..LAYER_2_SPEC_READING_C83._package__shared import load_boundary_model
@@ -66,7 +66,7 @@ def check_tool_api_spec(
     action=None,
     lean="lean",
 ):
-    """Compare an exact specification chain and keep unmodeled obligations visible."""
+    "Compare an exact specification chain and keep unmodeled obligations visible."
     model = select_formal_claims(
         load_boundary_model(root, component_id, manifest, contract, solution),
         action,

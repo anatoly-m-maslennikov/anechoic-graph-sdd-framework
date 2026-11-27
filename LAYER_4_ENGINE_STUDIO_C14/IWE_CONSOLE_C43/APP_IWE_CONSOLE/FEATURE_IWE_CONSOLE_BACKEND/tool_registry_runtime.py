@@ -1,4 +1,4 @@
-"""Load only the generated MCP Tool registry and dispatch registered Providers."""
+"Load only the generated MCP Tool registry and dispatch registered Providers."
 
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ class ToolInputValidationError(ValueError):
 
 
 class ToolOutputValidationError(RuntimeError):
-    """A Provider returned data outside its registered generic Tool contract."""
+    "A Provider returned data outside its registered generic Tool contract."
 
 
 async def _await(value: Any) -> Any:

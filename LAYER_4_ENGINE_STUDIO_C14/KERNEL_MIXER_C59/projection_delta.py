@@ -106,7 +106,7 @@ def _delta_snapshot(
     header_schema: HeaderSchema,
     content_schema: ContentSchema,
 ) -> ProjectionSnapshot:
-    """Copy and patch public maps from already-materialized changed source rows."""
+    "Copy and patch public maps from already-materialized changed source rows."
     if (
         not _same_header_layout(previous.header_schema, header_schema)
         or previous.content_schema.shape != content_schema.shape
@@ -257,7 +257,7 @@ def apply(
     *,
     delta: MaterializationDelta | None = None,
 ) -> tuple[ProjectionSnapshot, ProjectionChange]:
-    """Delete changed public rows before inserting their replacements in one transaction."""
+    "Delete changed public rows before inserting their replacements in one transaction."
     current = (
         _delta_snapshot(previous, delta, header_schema, content_schema)
         if delta is not None

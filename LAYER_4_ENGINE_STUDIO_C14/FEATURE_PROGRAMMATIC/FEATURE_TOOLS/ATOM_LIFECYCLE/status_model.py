@@ -23,7 +23,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
 
 
 def status_memberships(body):
-    """Read Status values from native Property Declarations without translating them."""
+    """Read Status values from native Property Declarations as authored."""
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
         import iter_formal_claims  # fmt: skip
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
@@ -64,15 +64,7 @@ def _text(value: object) -> bool:
     return isinstance(value, str) and bool(value) and value == value.strip()
 
 
-def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
-    if (
-        not isinstance(data, dict)
-        or set(data) != {"schema", "sources", "declarations"}
-        or data["schema"] != 1
-        or type(data["schema"]) is not int
-    ):
-        raise StatusModelError("Invalid Status model schema")
-    sources = data["sources"]
+def _source_ids(sources):
     if not isinstance(sources, list) or not sources:
         raise StatusModelError("Status model requires sources")
     ids: set[str] = set()
@@ -87,6 +79,18 @@ def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
         ):
             raise StatusModelError("Invalid or duplicate Status source")
         ids.add(source["atom_id"])
+    return ids
+
+
+def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"schema", "sources", "declarations"}
+        or data["schema"] != 1
+        or type(data["schema"]) is not int
+    ):
+        raise StatusModelError("Invalid Status model schema")
+    ids = _source_ids(data["sources"])
     declarations = data["declarations"]
     if not isinstance(declarations, list) or not declarations:
         raise StatusModelError("Status model requires declarations")
@@ -202,7 +206,7 @@ def load_status_model(path: Path) -> StatusModel:
 
 
 def _staged_declarations(root: Path) -> list[Path]:
-    """Find current Status declarations solely in the supplied staged sources."""
+    """Find current Status declarations in the supplied staged sources."""
     if not root.is_dir():
         raise StatusModelError(f"{root}: staged model root is not a directory")
     found = []

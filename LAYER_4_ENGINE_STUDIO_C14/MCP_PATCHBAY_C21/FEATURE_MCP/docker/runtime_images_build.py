@@ -45,7 +45,7 @@ class ImageBuild:
     def _build(
         self, identity: ImageIdentity, *, use_packaged_assets: bool
     ) -> str:
-        """Build one image, then add its inspect-derived display tag if safe."""
+        "Build one image, then add its inspect-derived display tag if safe."
         self._current(identity, use_packaged_assets=use_packaged_assets)
         try:
             parent = self._build_parent()

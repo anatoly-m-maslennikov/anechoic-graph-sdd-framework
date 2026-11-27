@@ -68,7 +68,7 @@ def _requested_port(value: object) -> int | None:
 def _configured_port(
     selection: object, requested_port: int | None, settings=None
 ) -> int:
-    """Read the sole Project-owned HTTP port and check an optional assertion."""
+    "Read the sole Project-owned HTTP port and check an optional assertion."
     parameters = selection.parameters
     project_mcp = (
         parameters.get("project_mcp")
@@ -146,7 +146,7 @@ def _launch_options(
 
 
 class Launcher:
-    """Bounded Project MCP start-or-reuse coordinator with an injectable backend."""
+    "Bounded Project MCP start-or-reuse coordinator with an injectable backend."
 
     def __init__(self, backend=None) -> None:
         self.backend = backend
@@ -349,7 +349,7 @@ class Launcher:
         lock_held: bool = False,
         readiness_timeout=None,
     ) -> dict[str, Any]:
-        """Inspect, start once, and health-check one already identified runtime."""
+        "Inspect, start once, and health-check one already identified runtime."
 
         lock = (
             nullcontext()
@@ -427,7 +427,7 @@ class Launcher:
         build_if_missing=True,
         build_timeout=600,
     ):
-        """Return one safe result; never stop, replace, or retry a live runtime."""
+        "Return one safe result; never stop, replace, or retry a live runtime."
         try:
             requested_port = _requested_port(port)
         except LaunchError as error:

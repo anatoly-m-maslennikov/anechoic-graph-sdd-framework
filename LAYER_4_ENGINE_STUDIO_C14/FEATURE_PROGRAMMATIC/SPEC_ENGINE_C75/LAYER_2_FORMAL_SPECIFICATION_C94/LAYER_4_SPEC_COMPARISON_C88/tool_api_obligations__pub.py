@@ -5,7 +5,7 @@ from ..LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
 
 
 def manifest_tool_api(api):
-    """Return modeled invocation fields and the remaining Tool API declarations."""
+    "Return modeled invocation fields and the remaining Tool API declarations."
     observed = {}
     routes = http_routes(api["routes"]) if "routes" in api else {}
     invoke = next(
@@ -55,7 +55,7 @@ def manifest_tool_api(api):
 
 
 def contract_tool_api(claim):
-    """Project the Contract operation, named public facts and response outcomes."""
+    "Project the Contract operation, named public facts and response outcomes."
     return {
         "operation": [claim["operation"]],
         **dict(claim["facts"]),

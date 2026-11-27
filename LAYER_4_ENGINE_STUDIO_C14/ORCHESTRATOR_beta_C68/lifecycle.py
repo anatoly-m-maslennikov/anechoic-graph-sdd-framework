@@ -46,7 +46,7 @@ LIFECYCLE_TOOLS = frozenset(
 
 
 class ArchiveHistoryPending(ValueError):
-    """The operation requires more than the admitted Archive version checkpoint."""
+    "The operation requires more than the admitted Archive version checkpoint."
 
 
 class _NativeLifecycle(BaseModel):
@@ -393,7 +393,7 @@ class LifecycleJobs:
         )
 
     def _require_lifecycle_coverage(self, *, dispatched=False):
-        """Check the queue after the epoch so newly restored coverage cannot bypass recovery."""
+        "Check the queue after the epoch so newly restored coverage cannot bypass recovery."
         managed = self.thread is not None or self.watcher.observer is not None
         if managed and (
             self.watcher.capture_epoch(dispatched=dispatched) is None

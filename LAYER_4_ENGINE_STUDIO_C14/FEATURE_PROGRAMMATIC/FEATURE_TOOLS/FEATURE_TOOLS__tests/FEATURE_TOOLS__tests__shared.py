@@ -1,4 +1,4 @@
-"""Build the legacy candidate schema for regression tests with staged sources."""
+"Build the legacy candidate schema for regression tests with staged sources."
 
 from __future__ import annotations
 

@@ -50,7 +50,7 @@ SECURITY = TransportSecuritySettings(
 
 
 class LoopbackGuard:
-    """Apply loopback Host and Origin admission before the MCP ASGI application."""
+    "Apply loopback Host and Origin admission before the MCP ASGI application."
 
     def __init__(self, app):
         self.app = app
@@ -80,7 +80,7 @@ class LoopbackGuard:
 
 
 def _accepts_html(value):
-    """Honor explicit text/html only when its quality is not lower than JSON."""
+    "Honor explicit text/html only when its quality is not lower than JSON."
     if not isinstance(value, str):
         return False
     html_quality = None

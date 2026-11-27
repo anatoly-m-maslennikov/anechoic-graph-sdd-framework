@@ -127,7 +127,7 @@ def _remove_header_path(metadata, path):
 
 
 def same_authored_carrier(left_raw, right_raw, model):
-    "Compare authored properties and body, excluding revision-generated fields."
+    "Compare authored properties and body, excluding generated fields."
 
     def normalized(raw):  # noqa: C901
         parsed = parse_carrier(raw, Path("<carrier>"))
@@ -186,18 +186,59 @@ def _render_fields(fields, body, model):
     return schema, fields
 
 
+def _updated_header(metadata, fields, schema, newline, is_new):
+    if (
+        getattr(schema, "header_relation_rules", None) is not None
+        and fields.get("relations") == {}
+    ):
+        metadata.pop("relations", None)
+        fields = {
+            key: value for key, value in fields.items() if key != "relations"
+        }
+    _apply_fields(metadata, fields)
+    if is_new:
+        if not metadata["identity"]:
+            del metadata["identity"]
+        metadata = {
+            key: metadata[key] for key in GROUP_ORDER if key in metadata
+        } | {
+            key: value
+            for key, value in metadata.items()
+            if key not in GROUP_ORDER
+        }
+    ordering = getattr(schema, "header_ordering", None)
+    if ordering is not None:
+        from .header_ordering import order_header
+
+        order_header(metadata, ordering)
+    carrier_read_view(metadata)
+    try:
+        header = yaml.safe_dump(
+            metadata,
+            allow_unicode=True,
+            sort_keys=False,
+            default_flow_style=False,
+        )
+    except yaml.YAMLError as error:
+        raise ValueError(
+            "Header values cannot be serialized safely."
+        ) from error
+    prefix = "---" + newline + header.replace("\n", newline) + "---" + newline
+    return prefix
+
+
 def render_carrier(
     raw: bytes | None,
     fields: dict[str, Any],
     *,
     body: str | None = None,
     model=None,
-) -> bytes:  # noqa: C901
+) -> bytes:
     """Apply supplied logical fields; an omitted body keeps the original bytes.
 
-    Field keys use Header names or dotted paths. Existing equivalent aliases are
-    updated together; absent aliases are never added. New Carriers use grouped
-    Header paths. Header YAML is reserialized when fields are supplied.
+    Field keys use Header names or dotted paths. Existing equivalent aliases
+    are updated together; absent aliases are never added. New Carriers use
+    grouped Header paths. Header YAML is reserialized when fields are supplied.
     """
     schema, fields = _render_fields(fields, body, model)
     if raw is None:
@@ -208,46 +249,8 @@ def render_carrier(
     else:
         metadata, prefix, original_body, newline = _source_parts(raw)
     if fields or raw is None:
-        if (
-            getattr(schema, "header_relation_rules", None) is not None
-            and fields.get("relations") == {}
-        ):
-            metadata.pop("relations", None)
-            fields = {
-                key: value
-                for key, value in fields.items()
-                if key != "relations"
-            }
-        _apply_fields(metadata, fields)
-        if raw is None:
-            if not metadata["identity"]:
-                del metadata["identity"]
-            metadata = {
-                key: metadata[key] for key in GROUP_ORDER if key in metadata
-            } | {
-                key: value
-                for key, value in metadata.items()
-                if key not in GROUP_ORDER
-            }
-        ordering = getattr(schema, "header_ordering", None)
-        if ordering is not None:
-            from .header_ordering import order_header
-
-            order_header(metadata, ordering)
-        carrier_read_view(metadata)
-        try:
-            header = yaml.safe_dump(
-                metadata,
-                allow_unicode=True,
-                sort_keys=False,
-                default_flow_style=False,
-            )
-        except yaml.YAMLError as error:
-            raise ValueError(
-                "Header values cannot be serialized safely."
-            ) from error
-        prefix = (
-            "---" + newline + header.replace("\n", newline) + "---" + newline
+        prefix = _updated_header(
+            metadata, fields, schema, newline, raw is None
         )
     assert prefix is not None
     result = (prefix + (original_body if body is None else body)).encode(

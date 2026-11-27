@@ -1,4 +1,4 @@
-"""Atomically replace addressed native carriers without rebuilding the graph."""
+"Atomically replace addressed native carriers without rebuilding the graph."
 
 from collections import Counter
 import json

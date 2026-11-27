@@ -40,7 +40,7 @@ _Metadata = Annotated[dict[str, Any], WrapValidator(preserve_mapping)]
 
 
 def query_candidates(selection, **filters):
-    """Select indexed carriers without walking the Project's Atom directories."""
+    "Select indexed carriers without walking the Project's Atom directories."
     reader = query_reader()
     rows = reader.lifecycle_candidates(selection, **filters)
     found = {}
@@ -127,7 +127,7 @@ def select_context(
     *,
     expected_version: int | None = None,
 ) -> SourceContext:
-    """Select Current Atom context from the bound Workbench index without reading its Carrier."""
+    "Select Current Atom context from the bound Workbench index without reading its Carrier."
     atom_id, qualified, _ = _selector(selection, ref_id, expected_version)
     reader = query_reader()
     if reader is None or qualified is not None:
@@ -174,7 +174,7 @@ def _candidate_paths(
     *,
     references: tuple[str, ...] = (),
 ) -> tuple[Path, ...]:
-    """Discover just this identity in declared authoring roots, without following links."""
+    "Discover just this identity in declared authoring roots, without following links."
     prefix = re.compile(
         r"^(?:[1-9][0-9]*-)?" + re.escape(atom_id) + r"(?=@|-|\.)"
     )

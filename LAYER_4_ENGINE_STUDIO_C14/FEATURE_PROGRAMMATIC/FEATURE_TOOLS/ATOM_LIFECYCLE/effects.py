@@ -80,7 +80,7 @@ def _effect(
 
 
 def _parent(root: Path, path: Path) -> tuple[int, str, str]:
-    """Open each directory without following symlinks and retain the parent fd."""
+    "Open each directory without following symlinks and retain the parent fd."
     root = Path(os.path.abspath(root))
     path = Path(path)
     if not path.is_absolute():
@@ -148,7 +148,7 @@ def _reader(path: Path):
 
 
 def publication_guard():
-    """Keep paired lifecycle effects invisible to the Workbench watcher until complete."""
+    "Keep paired lifecycle effects invisible to the Workbench watcher until complete."
     from .source import query_reader
 
     reader = query_reader()

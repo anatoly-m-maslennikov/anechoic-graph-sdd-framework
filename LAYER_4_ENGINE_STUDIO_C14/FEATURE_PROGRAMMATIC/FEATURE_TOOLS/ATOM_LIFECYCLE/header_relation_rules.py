@@ -31,10 +31,7 @@ def _claim_rows(rows):
                 yield source, subject, claim
 
 
-def compile_header_relation_rules(rows):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
-        .relation_declaration_catalog__pub \
-        import build_relation_declaration_catalog  # fmt: skip
+def _collect_rules(rows):
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
         import canonical_model_address  # fmt: skip
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
@@ -66,6 +63,15 @@ def compile_header_relation_rules(rows):
             "Atom/(.Header.Context.Role:=Plan)/(.Header.Context.Form:=Work "
             "Report)"
         ] = "WorkReport"
+    return records, contracts, kinds, entity_rules, subjects
+
+
+def compile_header_relation_rules(rows):
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+        .relation_declaration_catalog__pub \
+        import build_relation_declaration_catalog  # fmt: skip
+
+    records, contracts, kinds, entity_rules, subjects = _collect_rules(rows)
     if not contracts:
         return None
     if len(contracts) != 1:
@@ -77,6 +83,21 @@ def compile_header_relation_rules(rows):
         if not inverse and "derived_from" not in args
     )
     group = contracts[0]
+    _validate_group_shape(group)
+    contract = {
+        "names": names,
+        "entries": group.get("dependent_property_cardinality"),
+        "targets": group.get("dependent_property_value_cardinality"),
+        "endpoints": {name: registry[name][0] for name in names},
+        "kinds": kinds,
+        "entity_rules": entity_rules,
+        "subjects": subjects,
+    }
+    load_header_relation_rules(contract)
+    return contract
+
+
+def _validate_group_shape(group):
     shape = tuple(
         group.get(key)
         for key in (
@@ -99,17 +120,6 @@ def compile_header_relation_rules(rows):
         raise ValueError(
             "Header Relations must declare a group of string names and targets"
         )
-    contract = {
-        "names": names,
-        "entries": group.get("dependent_property_cardinality"),
-        "targets": group.get("dependent_property_value_cardinality"),
-        "endpoints": {name: registry[name][0] for name in names},
-        "kinds": kinds,
-        "entity_rules": entity_rules,
-        "subjects": subjects,
-    }
-    load_header_relation_rules(contract)
-    return contract
 
 
 def load_header_relation_rules(contract):

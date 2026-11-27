@@ -115,7 +115,7 @@ class _Snapshot(DirectorySnapshot):
 
 
 class _ProofEmitter(PollingEmitter):
-    """Extend the snapshot and dispatch order of the pinned Watchdog emitter."""
+    "Extend the snapshot and dispatch order of the pinned Watchdog emitter."
 
     def __init__(self, *args, entries, coverage, archive, **kwargs):
         super().__init__(*args, **kwargs)
@@ -191,7 +191,7 @@ class _ProofEmitter(PollingEmitter):
         )
 
     def _queue_version_changes(self, previous, current):
-        """Queue edits with restored mtime at stable paths and preserve move events."""
+        "Queue edits with restored mtime at stable paths and preserve move events."
         for path in previous.paths & current.paths:
             old, new = previous.stat_info(path), current.stat_info(path)
             if (old.st_dev, old.st_ino, old.st_size, old.st_mtime_ns) == (

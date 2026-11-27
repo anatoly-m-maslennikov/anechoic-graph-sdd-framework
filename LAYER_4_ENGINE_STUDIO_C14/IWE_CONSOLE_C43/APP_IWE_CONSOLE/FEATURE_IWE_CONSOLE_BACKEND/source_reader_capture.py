@@ -160,7 +160,7 @@ class SourceReaderCapture:
         affected: set[Path],
         previous: dict[Path, tuple[tuple[int, ...], dict[str, Any]]],
     ) -> set[Path]:
-        """Drop a cached path that disappeared before its move event arrived."""
+        "Drop a cached path that disappeared before its move event arrived."
         references = {
             row["ref"]
             for path in affected

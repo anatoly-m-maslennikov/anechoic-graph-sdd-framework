@@ -1,4 +1,4 @@
-"""Extract executable inputs and observations from pinned Console Draft claims."""
+"Extract executable inputs and observations from pinned Console Draft claims."
 
 import json
 import sys

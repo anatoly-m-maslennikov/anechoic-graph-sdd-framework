@@ -1,4 +1,4 @@
-"""Persist admitted carrier changes and fold them into the startup checkpoint."""
+"Persist admitted carrier changes and fold them into the startup checkpoint."
 
 from collections import defaultdict
 from hashlib import sha256
@@ -28,7 +28,7 @@ _EFFECTIVE_DIGESTS = f"""SELECT d.path, d.folder, d.digest FROM main.ops_generat
 
 
 def initialize_checkpoint(connection, objects=None):
-    """Create checkpoint tables and migrate legacy rows in the caller's transaction."""
+    "Create checkpoint tables and migrate legacy rows in the caller's transaction."
     if objects is None:
         objects = main_objects(connection)
     connection.execute("""CREATE TABLE IF NOT EXISTS main.ops_generation_carrier_digests
@@ -255,7 +255,7 @@ def _touched_folders(connection, scope=None):
 
 
 def fold_checkpoint(connection):
-    """Fold pending paths and their folder digests in the caller's transaction."""
+    "Fold pending paths and their folder digests in the caller's transaction."
     touched = _touched_folders(connection)
     if not touched:
         return

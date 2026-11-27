@@ -97,7 +97,7 @@ class SourceWatcher(WatcherCode, FileSystemEventHandler):
         self.observer = observer
 
     def restore_foreground(self):
-        """Reestablish polling after an emitter stopped, then request reconciliation."""
+        "Reestablish polling after an emitter stopped, then request reconciliation."
         observer = self.observer
         if _observer_running(observer):
             return
@@ -118,7 +118,7 @@ class SourceWatcher(WatcherCode, FileSystemEventHandler):
             self._queue_recovery()
 
     def start_ticket_watch(self):
-        """Start optional native notifications after the foreground in phased mode."""
+        "Start optional native notifications after the foreground in phased mode."
         with self._archive_lock:
             if not self._proof.closed and self.ticket_observer is None:
                 self.ticket_observer = self._start_ticket_observer()
@@ -130,7 +130,7 @@ class SourceWatcher(WatcherCode, FileSystemEventHandler):
         return bool(self.archive_roots())
 
     def watch_archives(self):
-        """Start the archive baseline on the background lane before it captures."""
+        "Start the archive baseline on the background lane before it captures."
         with self._archive_lock:
             if self._proof.closed or not self.defer_archives:
                 return False
@@ -161,14 +161,14 @@ class SourceWatcher(WatcherCode, FileSystemEventHandler):
         )
 
     def capture_fence(self, epoch, *, archive=False, timeout=45, run_id=None):
-        """Wait for a normal poll that began after capture and dispatched its changes."""
+        "Wait for a normal poll that began after capture and dispatched its changes."
         observer = self.archive_observer if archive else self.observer
         return self._proof.fence(
             observer, epoch, archive=archive, timeout=timeout, run_id=run_id
         )
 
     def replay_fence(self, epoch, *, timeout=45, run_id=None):
-        """Wait for post-capture polling to dispatch changes to the foreground queue."""
+        "Wait for post-capture polling to dispatch changes to the foreground queue."
         return self._proof.fence(
             self.observer,
             epoch,

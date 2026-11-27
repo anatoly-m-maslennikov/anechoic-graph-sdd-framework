@@ -1,4 +1,4 @@
-"""Measure public queries during candidate Archive work and Ticket ingestion."""
+"Measure public queries during candidate Archive work and Ticket ingestion."
 
 from concurrent.futures import ThreadPoolExecutor
 import json

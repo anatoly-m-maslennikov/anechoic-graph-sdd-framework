@@ -1,4 +1,4 @@
-"""Incremental Workbench graph/public projection checks against real DuckPGQ."""
+"Incremental Workbench graph/public projection checks against real DuckPGQ."
 
 from __future__ import annotations
 

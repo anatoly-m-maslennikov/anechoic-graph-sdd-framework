@@ -1,4 +1,4 @@
-"""Explicit Project-scoped Docker lifecycle; never creates Workflow requests."""
+"Explicit Project-scoped Docker lifecycle; never creates Workflow requests."
 
 import argparse
 import hashlib
@@ -188,7 +188,7 @@ class Runtime:
 
     @staticmethod
     def _http_publisher_admitted(status, port):
-        """Require the exact host binding before advertising an HTTP endpoint."""
+        "Require the exact host binding before advertising an HTTP endpoint."
         services = status.get("services") if isinstance(status, dict) else None
         if not isinstance(services, list):
             return False

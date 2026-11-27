@@ -72,7 +72,7 @@ def _unique_object(pairs):
 
 
 class ProjectMcpBackend:
-    """Default seam: build/inspect/start one HTTP MCP service, never a worker."""
+    "Default seam: build/inspect/start one HTTP MCP service, never a worker."
 
     def __init__(
         self,
@@ -265,7 +265,7 @@ class ProjectMcpBackend:
     def _projection_matches_selection(
         row: Mapping[str, Any], selection: object
     ) -> bool:
-        """Require the narrow inspect projection to bind exactly one Project mount."""
+        "Require the narrow inspect projection to bind exactly one Project mount."
         if set(row) != _PROJECTED_INSPECT_KEYS:
             return False
         config = row.get("Config")
@@ -423,7 +423,7 @@ class ProjectMcpBackend:
 
     @staticmethod
     def _compose_file(value: Path | str) -> Path:
-        """Admit one regular, absolute Compose carrier before invoking Docker."""
+        "Admit one regular, absolute Compose carrier before invoking Docker."
         try:
             compose = Path(value)
             if (

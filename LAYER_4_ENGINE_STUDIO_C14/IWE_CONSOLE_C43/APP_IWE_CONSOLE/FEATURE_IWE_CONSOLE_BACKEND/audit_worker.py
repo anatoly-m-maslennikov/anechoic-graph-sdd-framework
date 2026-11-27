@@ -1,4 +1,4 @@
-"""Compute source diagnostics away from the query and lifecycle response path."""
+"Compute source diagnostics away from the query and lifecycle response path."
 
 from __future__ import annotations
 
@@ -234,7 +234,7 @@ class AuditWorker:
             self._pending_snapshot = None
 
     def capture_paths(self, paths: set[str] | None) -> set[str] | None:
-        """Include invalidated and queued deltas in the newest captured state."""
+        "Include invalidated and queued deltas in the newest captured state."
         with self._condition:
             return _merge_paths(self._pending_paths, paths)
 
@@ -362,7 +362,7 @@ class AuditWorker:
             return done
 
     def status(self) -> dict[str, Any]:
-        """Expose pending work and terminal errors without affecting source refresh."""
+        "Expose pending work and terminal errors without affecting source refresh."
         with self._condition:
             return {
                 "audits_pending": (

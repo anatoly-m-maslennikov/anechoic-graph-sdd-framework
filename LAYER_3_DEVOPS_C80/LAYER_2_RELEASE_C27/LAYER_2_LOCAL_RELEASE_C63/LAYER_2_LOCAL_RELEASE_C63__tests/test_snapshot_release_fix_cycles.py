@@ -1,4 +1,4 @@
-"""A sealed source fix can continue a Snapshot Local Release with its evidence."""
+"A sealed source fix can continue a Snapshot Local Release with its evidence."
 
 import json
 import unittest

@@ -132,7 +132,7 @@ def _refresh_support(
     *,
     active: bool,
 ) -> set[tuple[str, str]]:
-    """Replace this fact's support edges without enumerating unrelated facts."""
+    "Replace this fact's support edges without enumerating unrelated facts."
     inverse = registry.inverse.get(fact[2])
     if inverse is None:
         return set()

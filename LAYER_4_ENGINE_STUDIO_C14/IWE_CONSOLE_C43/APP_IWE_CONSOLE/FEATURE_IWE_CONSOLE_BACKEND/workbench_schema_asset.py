@@ -1,4 +1,4 @@
-"""Compile and validate the delivered, source-derived Workbench schema asset."""
+"Compile and validate the delivered, source-derived Workbench schema asset."
 
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def schema_asset(
     atoms: list[dict[str, Any]],
     compilation: SchemaCompilation,
 ) -> bytes:
-    """Serialize a deterministic schema asset without retaining source bodies."""
+    "Serialize a deterministic schema asset without retaining source bodies."
     payload: dict[str, Any] = {
         "schema_version": 2,
         "modes": {

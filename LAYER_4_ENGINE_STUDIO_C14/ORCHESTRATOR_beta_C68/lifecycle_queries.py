@@ -87,7 +87,7 @@ def _allocation_references(archive_versions):
 
 
 def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
-    """Build a single SELECT so every returned value belongs to one generation."""
+    "Build a single SELECT so every returned value belongs to one generation."
     if not isinstance(prefix, str) or not re.fullmatch(
         r"[A-Z][A-Z0-9]*", prefix
     ):

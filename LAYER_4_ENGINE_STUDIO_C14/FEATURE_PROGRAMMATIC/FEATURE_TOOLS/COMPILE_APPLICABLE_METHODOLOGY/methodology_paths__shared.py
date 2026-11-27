@@ -229,7 +229,7 @@ def methodology_paths(root: Path) -> MethodologyPaths:
 def declaration_source_pins(
     root: Path, places: MethodologyPaths
 ) -> dict[str, str]:
-    """Return the current declaration-Atom frontier as path-to-byte-digest pins."""
+    "Return the current declaration-Atom frontier as path-to-byte-digest pins."
     if configured_control_root(root) != places.control_root:
         raise CompileError(
             "source-frontier-changed",
@@ -308,7 +308,7 @@ def _source_layer_authorities(names, by_name, places):
 def source_layer_paths(
     root: Path, places: MethodologyPaths
 ) -> dict[str, Path]:
-    """Resolve the three physical source-layer roots from current declarations."""
+    "Resolve the three physical source-layer roots from current declarations."
     if configured_control_root(root) != places.control_root:
         raise CompileError(
             "source-frontier-changed",
@@ -380,7 +380,7 @@ def parse_toml(path: Path, code: str) -> dict[str, object]:
 def framework_settings_carriers(
     root: Path, places: MethodologyPaths
 ) -> tuple[Path, Path]:
-    """Return the default and one D359-authoritative instance Settings Carriers."""
+    "Return the default and one D359-authoritative instance Settings Carriers."
     layers = source_layer_paths(root, places)
     return (
         root / layers["CORE_META_MODEL"] / DEFAULT_SETTINGS_NAME,
@@ -389,7 +389,7 @@ def framework_settings_carriers(
 
 
 def safe_framework_settings_carrier(root: Path, path: Path) -> bool:
-    """Return whether an optional carrier is present, refusing symlink escapes."""
+    "Return whether an optional carrier is present, refusing symlink escapes."
     try:
         relative = path.relative_to(root)
     except ValueError as error:
@@ -506,7 +506,7 @@ def extension_selections(settings: Mapping[str, object]) -> dict[str, str]:
 def source_state_snapshot(
     root: Path, places: MethodologyPaths | None = None
 ) -> dict[str, str]:
-    """Capture every governed source/settings byte so new input also invalidates staging."""
+    "Capture every governed source/settings byte so new input also invalidates staging."
     places = places or methodology_paths(root)
     source_root = root / places.source
     if not source_root.is_dir():

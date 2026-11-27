@@ -228,7 +228,7 @@ def compiler_model_statements(
     *,
     model_class_bindings: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
-    """Return bounded compiler statements from an already parsed native Claim."""
+    "Return bounded compiler statements from an already parsed native Claim."
     args = declaration["arguments"]
     if declaration["kind"] == "entity" and has_dataclass_field_contracts(
         declaration
