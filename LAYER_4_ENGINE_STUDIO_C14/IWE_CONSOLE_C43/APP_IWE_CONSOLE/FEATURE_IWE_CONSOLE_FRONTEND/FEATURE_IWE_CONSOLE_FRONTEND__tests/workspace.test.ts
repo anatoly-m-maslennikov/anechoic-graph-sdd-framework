@@ -25,7 +25,8 @@ test('a new empty view starts clean', () => {
   assert.equal(tab.name, undefined);
 });
 
-test('single-statement save does not mark a multi-statement view clean', () => {
+test('single-statement save does not mark a multi-statement ' +
+  'view clean', () => {
   const tab = { id: 'a', title: 'Worksheet 1', sql:
     'SELECT 1; SELECT 2', cursor: 0, dirty: true };
   assert.equal(cleanAfterSave(tab, 'SELECT 1').dirty, true);
@@ -33,7 +34,8 @@ test('single-statement save does not mark a multi-statement view clean', () => {
     'SELECT 1' }, 'SELECT 1').dirty, false);
 });
 
-test('persisted workspaces keep scripts and sync state but never result rows', () => {
+test('persisted workspaces keep scripts and sync state but ' +
+  'never result rows', () => {
   const raw = persistable([{
     id: 'a', title: 'One', name: 'Daily report', sql: 'SELECT 1', cursor: 8,
     dirty: true, syncDirty: false, result: queryResult('result', [[1]]),
@@ -44,7 +46,8 @@ test('persisted workspaces keep scripts and sync state but never result rows', (
       false, savedSql: undefined }], activeId: 'a' });
 });
 
-test('historical generated tab names become Views without losing the draft', () => {
+test('historical generated tab names become Views without ' +
+  'losing the draft', () => {
   const result = restore(JSON.stringify({
     activeId: 'old', tabs: [{ id: 'old', title:
     'Worksheet 2', sql: 'SELECT 42', cursor:
@@ -65,7 +68,8 @@ test('bound drafts use their own Project and Workspace key', () => {
   );
 });
 
-test('copies Workbench preferences while giving IWE Console values precedence', () => {
+test('copies Workbench preferences while giving IWE Console ' +
+  'values precedence', () => {
   const key = `${storageKey('anechoic', 'chat-a')}:preferences`;
   const oldKey = 'anechoic.workbench.anechoic.workspace.chat-a:preferences';
   const entries = new Map([[oldKey, '{"theme":"dark"}']]);
@@ -88,7 +92,8 @@ test('copies Workbench preferences while giving IWE Console values precedence', 
   assert.equal(readConsoleStorage(fullStorage, key), '{"theme":"dark"}');
 });
 
-test('polling a result-free bound View does not dereference a missing local result', () => {
+test('polling a result-free bound View does not dereference ' +
+  'a missing local result', () => {
   const { tabs } = workspaceTabs({ active_view_id: 'a', views:
     [{ id: 'a', sql: '', cursor_position: 0, revision: 0 }] });
   assert.equal(tabs[0].id, 'a');
@@ -112,7 +117,8 @@ test('polling leaves an unsynced draft on its original revision', () => {
   assert.equal(tab.serverRevision, 3);
 });
 
-test('polling a rebuilt View keeps its unsynced draft and follows the new result', () => {
+test('polling a rebuilt View keeps its unsynced draft and ' +
+  'follows the new result', () => {
   const result = { query_id: 'new', status: 'success' } satisfies ViewResult;
   const state = { active_view_id: 'a', views: [{ id: 'a', sql:
     'SELECT remote', cursor_position: 0, revision: 3, result }] };
@@ -137,7 +143,8 @@ test('polling a rebuilt View keeps its unsynced draft and follows the new result
     result: fetched }]).tabs[0].result, fetched);
 });
 
-test('an acknowledged draft remains permanently unsaved after workspace polling', () => {
+test('an acknowledged draft remains permanently unsaved ' +
+  'after workspace polling', () => {
   const result = { ...queryResult('retained', [[42]]),
     status: 'success' } satisfies QueryResult & ViewResult;
   const saved: SavedIdentity = { saved_query_id: 'previous',
@@ -158,7 +165,8 @@ test('an acknowledged draft remains permanently unsaved after workspace polling'
   assert.equal(tabs[0].saved, saved);
 });
 
-test('a stale poll cannot overwrite an acknowledged permanent-unsaved draft', () => {
+test('a stale poll cannot overwrite an acknowledged ' +
+  'permanent-unsaved draft', () => {
   const state = { active_view_id: 'a', views: [{ id: 'a', sql:
     'SELECT before', cursor_position: 0, revision: 2 }] };
   const { tabs } = workspaceTabs(state, [{ id:

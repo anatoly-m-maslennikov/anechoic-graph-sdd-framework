@@ -23,78 +23,28 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests import (
     test_native_lifecycle_draft as fixtures,
 )
 
-SOURCE_0 = (
-    "---\natom_family: SPEC\natom_id: AN-S-3196\ncontainer:\n  component: C9\n"
-    "tier: 2\ncontext:\n  lens: SPEC\nstate:\n  status: active\n  version: 1\n"
-    "  updated_at: '2026-11-21T18:17:21+00:00'\n---\n\n## Summary\n\nDeclare "
-    "Applicable Principle\n\n## Claim scope\n\nMODEL//ANECHOIC <+ Node//"
-    "Artifact//Atom//Spec Atom//Applicable Principle\n\n## Claim\n\n### Prose "
-    "Claim\n\nThe Applicable Principle Template guides Project decisions when "
-    "its\napplicability conditions hold.\n\n### Formal Claim\n\n```python\n"
-    "from anechoic.formal_claims import declare_entity\nfrom anechoic.model "
-    "import SpecAtom\n\nclass ApplicablePrinciple(SpecAtom):\n    pass\n\n"
-    "declare_entity(\n    entity_name='Applicable Principle',\n    entity_"
-    "class=ApplicablePrinciple,\n    entity_kind='Primary',\n)\n```\n"
+
+# fmt: off
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
+    ._replacement_promotion_fixture import (
+    ReplacementFixture,
+    TicketReplacementFixture,
 )
-SOURCE_1 = (
-    "---\natom_family: SPEC\natom_id: AN-S-3302\ncontainer:\n  component: C9\n"
-    "tier: 2\ncontext:\n  lens: SPEC\nstate:\n  status: active\n  version: 1\n"
-    "  updated_at: '2026-11-22T00:43:18.850641+00:00'\n---\n\n## Summary\n\n"
-    "Set the Applicable Principle encapsulation\n\n## Claim scope\n\nMODEL//"
-    "ANECHOIC <+ Node//Artifact//Atom//Spec Atom//Applicable Principle."
-    "Encapsulation\n\n## Claim\n\n### Formal Claim\n\n```python\nfrom "
-    "anechoic.formal_claims import declare_entity\n\ndeclare_entity(\n    "
-    "entity_name='Encapsulation',\n    entity_kind='Property',\n    relation_"
-    "name='IS_PROPERTY_OF',\n    base_path='Node//Artifact//Atom',\n    value_"
-    "format=str,\n    allowed_values=('white_box', 'black_box'),\n    field_"
-    "options={'class_var': True, 'default': 'black_box'},\n    applies_to_"
-    "entity_classes=('Node//Artifact//Atom//Spec Atom//Applicable "
-    "Principle',),\n)\n```\n"
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
+    ._replacement_promotion_sources import (
+    SOURCE_0,
+    SOURCE_1,
+    SOURCE_2,
 )
-SOURCE_2 = (
-    "---\natom_family: SPEC\natom_id: AN-S-3196\ncontainer:\n  component: C9\n"
-    "tier: 2\ncontext:\n  lens: SPEC\n  template: manifest_node\nrelations:\n "
-    " IS_REPLACEMENT_FOR:\n  - AN-S-3302\nstate:\n  status: draft\n  version: "
-    "3\n  updated_at: '2026-11-24T16:58:01.502301+00:00'\n---\n\n## Summary\n"
-    "\nDeclare Applicable Principle\n\n## Claim scope\n\nMODEL//ANECHOIC <+ "
-    "Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//"
-    "Applicable Principle\n\n## Claim\n\n### Prose Claim\n\nThe Applicable "
-    "Principle Template guides Project decisions when its\napplicability "
-    "conditions hold.\n\n## Formal Manifest\n\n```python anechoic-edsl\n# "
-    "Anechoic Python eDSL\n\nfrom anechoic.model import SpecAtom\n\nclass "
-    "ApplicablePrinciple(SpecAtom):\n    pass\n```\n"
-)
+# fmt: on
 
 
 class ReplacementPromotionTests(
-    fixtures.NativeRevisionCarrierTests, unittest.TestCase
+    ReplacementFixture, fixtures.NativeRevisionCarrierTests, unittest.TestCase
 ):
     def setUp(self):
         super().setUp()
-        root = self.control / "UNIT_C9"
-        self.paths = [
-            root / "_SPEC/AN-S-3196-SPEC--declare-applicable-principle.md",
-            root / "_SPEC/AN-S-3302-SPEC--set-the-applicable-principle-"
-            "encapsulation.md",
-            root / "01_draft/AN-S-3196@3-draft-SPEC-MANIFEST_NODE--declare-"
-            "applicable-principle.md",
-        ]
-        for path, text in zip(
-            self.paths, (SOURCE_0, SOURCE_1, SOURCE_2), strict=False
-        ):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text)
-        self.params = {
-            "target": {"ref_id": "AN-S-3196@3-draft", "version": 3},
-            "targetStatus": "ready",
-        }
-
-    def promote(self):
-        return promote_draft(
-            self.selection,
-            self.params,
-            current_rows=capture_native(self.selection).atoms,
-        )
+        self.prepare_replacement()
 
     def test_actual_c9_revision_archives_both_predecessors(self):
         result = self.promote()
@@ -120,21 +70,6 @@ class ReplacementPromotionTests(
             self.promote()
         self.assertTrue(self.paths[0].exists())
         self.assertTrue(self.paths[2].exists())
-
-    def archive_predecessor(self):
-        archived = (
-            self.control
-            / "UNIT_C9/09_archived/AN-S-3302@1-SPEC--set-the-applicable-"
-            "principle-encapsulation.md"
-        )
-        archived.parent.mkdir(parents=True)
-        archived.write_text(
-            self.paths[1]
-            .read_text()
-            .replace("status: active", "status: archived")
-        )
-        self.paths[1].unlink()
-        return archived
 
     def test_revision_retains_adopted_link_to_archived_predecessor(self):
         relation = "relations:\n  IS_REPLACEMENT_FOR:\n  - AN-S-3302\n"
@@ -335,17 +270,9 @@ class ReplacementPromotionTests(
         self.assertFalse((self.control / "UNIT_C9/02_ready").exists())
 
 
-class TicketReplacementTests(fixtures.NewNativeTaskTests, unittest.TestCase):
-    def add_replacement(self, draft):
-        import yaml
-
-        _, text, body = draft.read_text().split("---", 2)
-        header = yaml.safe_load(text)
-        header["relations"] = {"IS_REPLACEMENT_FOR": ["AN-T-1"]}
-        draft.write_text(
-            "---\n" + yaml.safe_dump(header, sort_keys=False) + "---" + body
-        )
-
+class TicketReplacementTests(
+    TicketReplacementFixture, fixtures.NewNativeTaskTests, unittest.TestCase
+):
     def test_first_ticket_archives_explicit_predecessor(self):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
             .ATOM_LIFECYCLE__shared import create_draft  # fmt: skip
@@ -375,46 +302,8 @@ class TicketReplacementTests(fixtures.NewNativeTaskTests, unittest.TestCase):
     def test_ticket_tree_checks_and_archives_child_replacement_predecessor(
         self,
     ):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
-            .ATOM_LIFECYCLE__shared import create_draft  # fmt: skip
-
-        parent = create_draft(
-            self.selection, self.new, current_rows=self.rows
-        )["savedDraft"]
-        child = create_draft(
-            self.selection,
-            {
-                "newAtom": {
-                    "template": "task",
-                    "container": {"atom": parent["atom_id"]},
-                    "body": "\n## Summary\n\nChild\n",
-                }
-            },
-            current_rows=capture_native(self.selection).atoms,
-        )["savedDraft"]
-        child_path = self.root / child["path"]
-        self.add_replacement(child_path)
-        params = {
-            "target": {"ref_id": parent["ref_id"], "version": 1},
-            "targetStatus": "backlog",
-        }
-        original = self.path.read_text()
-        backlog = self.path.parent / "backlog" / self.path.name
-        backlog.parent.mkdir()
-        backlog.write_text(
-            original.replace("status: active", "status: backlog")
-        )
-        self.path.unlink()
-        with self.assertRaisesRegex(InputError, "Current Ready or Active"):
-            promote_draft(
-                self.selection,
-                params,
-                current_rows=capture_native(self.selection).atoms,
-            )
-        self.assertTrue(backlog.exists())
-        self.assertTrue(child_path.exists())
-        backlog.unlink()
-        self.path.write_text(original)
+        child_path, params = self.prepare_ticket_tree()
+        self.assert_backlog_refused(child_path, params)
         result = promote_draft(
             self.selection,
             params,

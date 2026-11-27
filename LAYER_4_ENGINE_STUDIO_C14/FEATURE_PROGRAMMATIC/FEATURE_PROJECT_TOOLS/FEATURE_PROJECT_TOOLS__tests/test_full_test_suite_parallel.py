@@ -5,18 +5,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import threading
-import time
 import unittest
 from unittest.mock import patch
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
     import test_full_test_suite as fixtures  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import APP
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    ._parallel_suite_support import ParallelSuiteSupport  # fmt: skip
 
 full = fixtures.full
 
 
-class FullTestSuiteParallelTests(unittest.TestCase):
+class FullTestSuiteParallelTests(ParallelSuiteSupport, unittest.TestCase):
     def setUp(self):
         self.enterContext(
             patch.dict("os.environ", {"ANECHOIC_TEST_FANOUT": "2"})
@@ -24,34 +25,6 @@ class FullTestSuiteParallelTests(unittest.TestCase):
         self.case = fixtures.FullTestSuiteTests(methodName="runTest")
         self.case.setUp()
         self.addCleanup(self.case.doCleanups)
-
-    def _ordinary_modules(self, count: int) -> list[Path]:
-        return [
-            self.case.file(
-                "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_"
-                "PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_unit_"
-                f"{number}.py"
-            )
-            for number in range(count)
-        ]
-
-    def _docker_modules(self, count: int) -> list[Path]:
-        return [
-            self.case.file(
-                str(APP / f"FEATURE_MCP__tests/test_{number}_docker_e2e.py")
-            )
-            for number in range(count)
-        ]
-
-    def _long_host_modules(self) -> list[Path]:
-        return [
-            self.case.file(str(full.MCP_TESTS / name))
-            for name in (
-                "test_selected_subject_apply.py",
-                "test_subject_publication_confirmation.py",
-                "test_subject_publication_gateway.py",
-            )
-        ]
 
     def test_browser_suite_finishes_before_other_workers_start(self):
         browser = self.case.file(
@@ -72,21 +45,6 @@ class FullTestSuiteParallelTests(unittest.TestCase):
                 full._run_modules(self.case.root, [ordinary, browser], {}, []),
             )
         self.assertEqual([browser, ordinary], observed)
-
-    def _assert_success_output(self, modules: list[Path]) -> None:
-        for module in modules:
-            relative = module.relative_to(self.case.root)
-            self.assertIn(
-                f"Test module FINISH: {relative}\noutput:{module.name}\nModule time: {relative}: 0.250s\n",
-                self.case.output.getvalue(),
-            )
-            self.assertIn(
-                f"errors:{module.name}\n", self.case.errors.getvalue()
-            )
-        self.assertIn(
-            "Modules: 12; tests run: 12; skipped: 0; failed modules: 0",
-            self.case.output.getvalue(),
-        )
 
     def test_parallel_worker_bounds_keep_one_image(self) -> None:
         modules = (
@@ -109,29 +67,7 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             threading.Event(),
         )
 
-        def execute(root, module, environment):
-            lane = (
-                "docker" if full._docker_module(root, module) else "ordinary"
-            )
-            print(f"Test module START: {module.relative_to(root)}", flush=True)
-            with lock:
-                active[lane] += 1
-                peak[lane] = max(peak[lane], active[lane])
-                if sum(active.values()) == 4:
-                    ready.set()
-            self.assertTrue(release.wait(5))
-            with lock:
-                active[lane] -= 1
-            self.assertEqual("one-image", environment["ANECHOIC_IMAGE"])
-            return (
-                True,
-                1,
-                0,
-                f"output:{module.name}\n",
-                f"errors:{module.name}\n",
-                0.25,
-                None,
-            )
+        execute = self._parallel_worker(active, peak, lock, ready, release)
 
         with (
             patch.object(full, "_run_static_checks", return_value=0),
@@ -197,26 +133,9 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             threading.Event(),
         )
 
-        def execute(_root, module, _environment):
-            print(
-                f"Test module START: {module.relative_to(self.case.root)}",
-                flush=True,
-            )
-            calls.append(module)
-            if module == critical:
-                critical_started.set()
-                self.assertTrue(critical_release.wait(5))
-                critical_done.set()
-                return (
-                    False,
-                    1,
-                    0,
-                    "critical-output\n",
-                    "critical-error\n",
-                    0.0,
-                    "critical failed",
-                )
-            return True, 1, 0, "", "", 0.0, None
+        execute = self._critical_worker(
+            calls, critical, critical_started, critical_release, critical_done
+        )
 
         with (
             patch.object(full, "_run_static_checks", return_value=0),
@@ -239,44 +158,6 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             self.case.output.getvalue(),
         )
 
-    def _interrupt_when_queued(
-        self, pending, ready, release, canceled, watchers
-    ):
-        self.assertTrue(ready.wait(5))
-        queued = [future for future in pending if not future.running()]
-        queued_modules = [pending[future] for future in queued]
-        self.assertEqual(6, len(queued))
-        self.assertEqual(
-            4,
-            sum(
-                not full._docker_module(self.case.root, module)
-                for module in queued_modules
-            ),
-        )
-        self.assertEqual(
-            2,
-            sum(
-                full._docker_module(self.case.root, module)
-                for module in queued_modules
-            ),
-        )
-
-        def release_after_cancellation():
-            deadline = time.monotonic() + 3
-            while (
-                not all(future.cancelled() for future in queued)
-                and time.monotonic() < deadline
-            ):
-                time.sleep(0.01)
-            if all(future.cancelled() for future in queued):
-                canceled.set()
-            release.set()
-
-        watcher = threading.Thread(target=release_after_cancellation)
-        watchers.append(watcher)
-        watcher.start()
-        raise KeyboardInterrupt
-
     def test_interrupt_cancels_queued_modules_in_both_worker_lanes(self):
         self._ordinary_modules(6)
         self._docker_modules(4)
@@ -288,13 +169,7 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             threading.Event(),
         )
 
-        def execute(_root, module, _environment):
-            with lock:
-                started.append(module)
-                if len(started) == 4:
-                    ready.set()
-            self.assertTrue(release.wait(10))
-            return True, 1, 0, "", "", 0.0, None
+        execute = self._interrupt_worker(started, lock, ready, release)
 
         def interrupted(pending):
             self._interrupt_when_queued(
@@ -303,6 +178,7 @@ class FullTestSuiteParallelTests(unittest.TestCase):
 
         try:
             with (
+                patch.object(full, "_run_static_checks", return_value=0),
                 patch.object(full, "run_module", side_effect=execute),
                 patch.object(full, "as_completed", side_effect=interrupted),
                 patch.object(

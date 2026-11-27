@@ -344,7 +344,7 @@ ComponentManifest(
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.discover_frontier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.load_active_registry': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.native_tools': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
-                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
+                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'C91', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/static']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.shared_project_catalog': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfig': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfigError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},

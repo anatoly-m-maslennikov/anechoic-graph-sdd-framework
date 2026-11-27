@@ -283,13 +283,13 @@ class ImportGraphCases2:
         ]
         with (
             patch(
-                "KERNEL_MIXER_C59.native_query_projection.native_trace_"
-                "snapshot",
+                "KERNEL_MIXER_C59.native_realization_projection."
+                "native_trace_snapshot",
                 return_value=(replacement, {"src/app": "valid"}),
             ),
             patch(
-                "KERNEL_MIXER_C59.native_query_projection.replace_package_"
-                "audit",
+                "KERNEL_MIXER_C59.native_realization_projection."
+                "replace_package_audit",
                 side_effect=RuntimeError("audit failed"),
             ),
         ):

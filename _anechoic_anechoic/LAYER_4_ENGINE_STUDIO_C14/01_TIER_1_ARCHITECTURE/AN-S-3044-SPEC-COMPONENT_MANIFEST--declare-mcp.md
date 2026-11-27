@@ -199,10 +199,11 @@ ComponentManifest(
                                'FEATURE_TOOLS__tests__shared.select_legacy_project',
                                'model_host_CS2__shared.reviewed_native_model']},
           'exports': {
+                      'FEATURE_MCP.tool_rest.Invocation': {'private': ['C91']},
                       'FEATURE_MCP.shared_tool_contract.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
                       'FEATURE_MCP.shared_gateway_support.valid_tool_response': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
                       'FEATURE_MCP.shared_backend._raise_fault': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
-                      'FEATURE_MCP.http_paths.TOOL_REST_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'FEATURE_MCP.http_paths.TOOL_REST_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static', 'C91']},
                       'FEATURE_MCP.caller_context.take_caller_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},'docker.docker__shared.SharedLaunchError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'docker.docker__shared.prepare_config': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.http_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},

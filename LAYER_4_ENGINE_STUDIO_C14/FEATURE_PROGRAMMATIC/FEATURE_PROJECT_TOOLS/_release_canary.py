@@ -440,28 +440,7 @@ def _start_canary_container(
     *,
     skip_archives=False,
 ) -> None:
-    _copy_tree(package, project)
-    control = project / selection["control_root"]
-    _copy_tree(
-        root / selection["control_root"], control, skip_archives=skip_archives
-    )
-    manifest = root / selection["manifest_path"]
-    root_atoms = [manifest] if manifest.parent == root else []
-    root_atoms.extend(
-        path for path in root.iterdir() if project_goal_filename(path.name)
-    )
-    for source in root_atoms:
-        destination = project / source.name
-        if (
-            source.is_symlink()
-            or not source.is_file()
-            or destination.exists()
-            or destination.is_symlink()
-        ):
-            raise CanaryError("canary-copy-unsafe")
-        shutil.copyfile(source, destination)
-    _copy_runtime_settings(root, project, selection)
-    _verify_manifest(project, selection)
+    _stage_canary_project(root, selection, package, project, skip_archives)
     subprocess.run(
         ["git", "init", "--quiet", str(project)],
         cwd=root,
@@ -475,7 +454,19 @@ def _start_canary_container(
             "utf-8"
         )
     ).hexdigest()
-    command = [
+    command = _canary_command(project, selection, cidfile, image, instance_id)
+    subprocess.run(
+        command,
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=image_timeout(30),
+    )
+
+
+def _canary_command(project, selection, cidfile, image, instance_id):
+    return [
         "docker",
         "run",
         "-d",
@@ -517,14 +508,31 @@ def _start_canary_container(
         image,
         "mcp-http",
     ]
-    subprocess.run(
-        command,
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=image_timeout(30),
+
+
+def _stage_canary_project(root, selection, package, project, skip_archives):
+    _copy_tree(package, project)
+    control = project / selection["control_root"]
+    _copy_tree(
+        root / selection["control_root"], control, skip_archives=skip_archives
     )
+    manifest = root / selection["manifest_path"]
+    root_atoms = [manifest] if manifest.parent == root else []
+    root_atoms.extend(
+        path for path in root.iterdir() if project_goal_filename(path.name)
+    )
+    for source in root_atoms:
+        destination = project / source.name
+        if (
+            source.is_symlink()
+            or not source.is_file()
+            or destination.exists()
+            or destination.is_symlink()
+        ):
+            raise CanaryError("canary-copy-unsafe")
+        shutil.copyfile(source, destination)
+    _copy_runtime_settings(root, project, selection)
+    _verify_manifest(project, selection)
 
 
 def _await_canary(
@@ -549,26 +557,7 @@ def _await_canary(
                     raise CanaryError("local-release-canary-health-degraded")
         except OSError, ValueError:
             pass
-        inspect_timeout = (
-            None
-            if startup_timeout is None
-            else max(0.01, min(30, deadline - time.monotonic()))
-        )
-        running = subprocess.run(
-            [
-                "docker",
-                "container",
-                "inspect",
-                "--format",
-                "{{.State.Running}}",
-                container,
-            ],
-            cwd=root,
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=inspect_timeout,
-        ).stdout.strip()
+        running = _canary_running(root, container, startup_timeout, deadline)
         if running != "true":
             raise CanaryError("local-release-canary-container-exited")
         time.sleep(min(2, max(0, deadline - time.monotonic())))
@@ -580,6 +569,30 @@ def _await_canary(
     if not _mcp_ready(port, query_timeout, query_enabled=query_enabled):
         raise CanaryError("local-release-canary-mcp-failed")
     return base + "/anechoic/mcp"
+
+
+def _canary_running(root, container, startup_timeout, deadline):
+    inspect_timeout = (
+        None
+        if startup_timeout is None
+        else max(0.01, min(30, deadline - time.monotonic()))
+    )
+    running = subprocess.run(
+        [
+            "docker",
+            "container",
+            "inspect",
+            "--format",
+            "{{.State.Running}}",
+            container,
+        ],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=inspect_timeout,
+    ).stdout.strip()
+    return running
 
 
 def _remove_canary_container(

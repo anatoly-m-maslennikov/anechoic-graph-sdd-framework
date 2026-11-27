@@ -32,6 +32,18 @@ def image_timeout(seconds: float, environment=None) -> float | None:
     )
 
 
+def _image_command_environment():
+    environment = {
+        **os.environ,
+        "UV_PROJECT_ENVIRONMENT": str(CODE_ROOT / ".venv-dev"),
+        "PYTHONPATH": str(CODE_ROOT),
+    }
+    environment.pop("PYTHONHOME", None)
+    environment.pop("VIRTUAL_ENV", None)
+    environment[IMAGE_DEADLINES] = image_deadline_mode(environment)
+    return environment
+
+
 def _image_command(
     root: Path, operation: str, attempt: str, *arguments: str
 ) -> str:
@@ -60,14 +72,7 @@ def _image_command(
         attempt,
         *arguments,
     )
-    environment = {
-        **os.environ,
-        "UV_PROJECT_ENVIRONMENT": str(CODE_ROOT / ".venv-dev"),
-        "PYTHONPATH": str(CODE_ROOT),
-    }
-    environment.pop("PYTHONHOME", None)
-    environment.pop("VIRTUAL_ENV", None)
-    environment[IMAGE_DEADLINES] = image_deadline_mode(environment)
+    environment = _image_command_environment()
     result = subprocess.run(
         argv,
         cwd=CODE_ROOT,

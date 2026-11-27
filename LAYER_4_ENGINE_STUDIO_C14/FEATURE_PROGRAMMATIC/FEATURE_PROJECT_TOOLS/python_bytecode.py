@@ -16,129 +16,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_comments import (
     CODE_ROOTS,
 )
 
-PYTHON = re.compile(r"^(?:.*/)?python(?:\d+(?:\.\d+)*)?(?:\.exe)?$")
-BOUNDARY = re.compile(r"(?:^|/)\.anechoic_tmp(?:/|$)")
-ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
-SHORT_OPTIONS = re.compile(r"^-[bBdEhiIOPqRsSuvVx]+$")
+from ._bytecode_command import unsafe as unsafe
+
 DOCKER_COMMAND = re.compile(
     r"^(?:RUN(?: --\S+)*|ENTRYPOINT|CMD|HEALTHCHECK(?: --\S+)* CMD)\s+"
 )
-
-
-def safe_prefix(value):
-    return bool(BOUNDARY.search(value)) and ".." not in Path(value).parts
-
-
-def _python_options(args):
-    flags, prefix = set(), None
-    position = 0
-    while position < len(args):
-        arg = args[position]
-        if arg in {"-m", "-c", "-", "--"} or not arg.startswith("-"):
-            break
-        if arg in {"-X", "-W"}:
-            position += 1
-            value = args[position] if position < len(args) else ""
-            if arg == "-X" and value.startswith("pycache_prefix="):
-                prefix = value.split("=", 1)[1]
-        elif arg.startswith("-Xpycache_prefix="):
-            prefix = arg.split("=", 1)[1]
-        elif SHORT_OPTIONS.fullmatch(arg):
-            flags.update(arg[1:])
-        elif arg in {
-            "--version",
-            "--help",
-            "--help-env",
-            "--help-xoptions",
-            "--help-all",
-        }:
-            flags.add("h")
-        position += 1
-    return flags, prefix, args[position:]
-
-
-def _uv_command(command, environment):
-    if (
-        Path(command[0]).name in {"uv", "uv.exe"}
-        and len(command) > 1
-        and command[1] in {"run", "sync", "pip"}
-    ):
-        python_index = next(
-            (
-                i
-                for i, item in enumerate(command[2:], 2)
-                if PYTHON.fullmatch(item)
-            ),
-            len(command),
-        )
-        compile_option = next(
-            (
-                item
-                for item in reversed(command[:python_index])
-                if item in {"--compile-bytecode", "--no-compile-bytecode"}
-            ),
-            "",
-        )
-        compile_requested = environment.get("UV_COMPILE_BYTECODE", "") in {
-            "1",
-            "true",
-            "yes",
-        }
-        if (
-            compile_option == "--compile-bytecode"
-            or not compile_option
-            and compile_requested
-        ):
-            return None
-        command = command[python_index:] if command[1] == "run" else []
-    return command
-
-
-def unsafe(tokens):
-    environment = {}
-    for index, token in enumerate(tokens):
-        if ASSIGNMENT.match(token):
-            key, value = token.split("=", 1)
-            environment[key] = value
-        elif Path(token).name not in {
-            "env",
-            "-S",
-            "exec",
-            "command",
-            "if",
-            "then",
-            "do",
-            "CMD",
-        }:
-            break
-    else:
-        return False
-    command = tokens[index:]
-    command = _uv_command(command, environment)
-    if command is None:
-        return True
-    if not command or not PYTHON.fullmatch(command[0]):
-        return False
-    flags, prefix, target = _python_options(command[1:])
-    if target[:1] == ["<spread>"] or flags & {"h", "V"}:
-        return False
-    if not flags & {"E", "I"}:
-        prefix = (
-            environment.get("PYTHONPYCACHEPREFIX", "")
-            if prefix is None
-            else prefix
-        )
-        if environment.get("PYTHONDONTWRITEBYTECODE") and target[:2] not in (
-            ["-m", "compileall"],
-            ["-m", "py_compile"],
-        ):
-            return False
-    contained = safe_prefix(prefix or "")
-    if target[:2] in (["-m", "compileall"], ["-m", "py_compile"]):
-        return (
-            not contained or target[1] == "compileall" and "-b" in target[2:]
-        )
-    return "B" not in flags and not contained
 
 
 def literal(node):
@@ -165,57 +47,66 @@ def literal(node):
     return "<dynamic>"
 
 
+def _command_argument(node):
+    name = (
+        node.func.attr
+        if isinstance(node.func, ast.Attribute)
+        else getattr(node.func, "id", "")
+    )
+    if name in {
+        "run",
+        "Popen",
+        "call",
+        "check_call",
+        "check_output",
+        "bounded_run",
+        "execv",
+        "execve",
+        "execvp",
+        "execvpe",
+    }:
+        return (
+            node.args[1]
+            if name.startswith("exec") and len(node.args) > 1
+            else node.args[0]
+        )
+    return None
+
+
+def _compile_writes_default(node):
+    return (
+        isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "py_compile"
+        and node.func.attr == "compile"
+        and len(node.args) == 1
+        and not any(
+            item.arg == "cfile"
+            and not (
+                isinstance(item.value, ast.Constant)
+                and item.value.value is None
+            )
+            for item in node.keywords
+        )
+    )
+
+
 def python_findings(source):
     tree = ast.parse(source)
     found = []
     for node in ast.walk(tree):
         value = None
         if isinstance(node, ast.Call) and node.args:
-            name = (
-                node.func.attr
-                if isinstance(node.func, ast.Attribute)
-                else getattr(node.func, "id", "")
-            )
-            if name in {
-                "run",
-                "Popen",
-                "call",
-                "check_call",
-                "check_output",
-                "bounded_run",
-                "execv",
-                "execve",
-                "execvp",
-                "execvpe",
-            }:
-                value = (
-                    node.args[1]
-                    if name.startswith("exec") and len(node.args) > 1
-                    else node.args[0]
-                )
-                if isinstance(value, ast.Constant) and isinstance(
-                    value.value, str
-                ):
-                    found.extend(
-                        value.lineno + line - 1
-                        for line in shell_findings(value.value)
-                    )
-            elif (
-                isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "py_compile"
-                and name == "compile"
-                and len(node.args) == 1
-                and not any(
-                    item.arg == "cfile"
-                    and not (
-                        isinstance(item.value, ast.Constant)
-                        and item.value.value is None
-                    )
-                    for item in node.keywords
-                )
-            ):
+            value = _command_argument(node)
+            if _compile_writes_default(node):
                 found.append(node.lineno)
+            if isinstance(value, ast.Constant) and isinstance(
+                value.value, str
+            ):
+                found.extend(
+                    value.lineno + line - 1
+                    for line in shell_findings(value.value)
+                )
         elif isinstance(node, ast.Assign):
             if any(
                 isinstance(target, ast.Name)

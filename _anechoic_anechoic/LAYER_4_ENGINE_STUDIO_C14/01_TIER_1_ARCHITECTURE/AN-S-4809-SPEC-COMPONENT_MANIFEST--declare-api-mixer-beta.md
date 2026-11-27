@@ -37,7 +37,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['openapi.export_openapi']}, 'exports': {'api.descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']}, 'openapi.export_openapi': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests']}}},
+{'code': {'imports': {'only': ['openapi.export_openapi', 'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool', 'FEATURE_MCP.http_paths.TOOL_REST_PATH', 'FEATURE_MCP.tool_rest.Invocation']}, 'exports': {'api.descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']}, 'openapi.export_openapi': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/static']}}},
  'io': {'server': {'project_api': {'transport': 'http',
                                    'socket': 'private Unix socket',
                                    'runner': 'managed_python',

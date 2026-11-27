@@ -26,7 +26,8 @@ test('completes values from actual dotted Header Status columns', () => {
     "SELECT * FROM atoms WHERE header_status = 'Act", 47, schema), null);
 });
 
-test('matches SQL-escaped status prefixes without changing their source value', () => {
+test('matches SQL-escaped status prefixes without changing ' +
+  'their source value', () => {
   const schema = { tables: { atoms: [
     { name: 'header.state.status', type:
       'VARCHAR', values: ["O'Reilly", 'Open'] },
@@ -36,7 +37,8 @@ test('matches SQL-escaped status prefixes without changing their source value', 
     text.length, schema)?.values, ["O'Reilly"]);
 });
 
-test('replaces the complete Status literal when the SQL token extends beyond the cursor', () => {
+test('replaces the complete Status literal when the SQL ' +
+  'token extends beyond the cursor', () => {
   const schema = { tables: { atoms: [{ name: 'header.state.status',
     type: 'VARCHAR', values: ['Active'] }] } };
   const text = `SELECT * FROM atoms WHERE "header.state.status" = 'Active'`;

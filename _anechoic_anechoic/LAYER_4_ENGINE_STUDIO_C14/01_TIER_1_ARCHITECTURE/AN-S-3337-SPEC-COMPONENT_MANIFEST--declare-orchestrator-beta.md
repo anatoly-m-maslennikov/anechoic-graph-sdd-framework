@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 33
-  updated_at: "2026-11-27T18:25:19.395007+00:00"
+  status: "active"
+  version: 34
+  updated_at: "2026-11-27T19:16:14.474556+00:00"
 ---
 ## Summary
 
@@ -71,8 +71,6 @@ ComponentManifest(
  'io': {'server': {'project_peer_owner': {'transport': 'cli',
                                           'runner': 'managed_python',
                                           'module': 'ORCHESTRATOR_beta_C68.project_peer_owner',
-                                          'stack': 'beta_next',
-                                          'supervisor': 'C21',
                                           'arguments': 'selected Project '
                                                        'binding and peer '
                                                        'settings',
@@ -84,8 +82,6 @@ ComponentManifest(
                                                       'Unix socket',
                                          'runner': 'managed_python',
                                          'module': 'ORCHESTRATOR_beta_C68.shared_peer_owner',
-                                         'stack': 'beta_next',
-                                         'supervisor': 'C21',
                                          'arguments': ['--socket',
                                                        '<owner-socket>',
                                                        '--host-settings',
@@ -169,7 +165,7 @@ ComponentManifest(
 
 #### Guarantee
 
-For `beta_next`, own the selected Project's peer pair and warm Worker.
+For standalone operation, own the selected Project's peer pair and warm Worker.
 Report readiness after its bound peers start. Stop them with their owner.
 Apply AN-S-5192 to shared-mode Project selection, status, and leases.
 
