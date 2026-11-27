@@ -92,12 +92,19 @@ time.sleep(60)
 INTERRUPT_DRIVER = """
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(sys.argv[1]) / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"))
-from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import run_logged_test_process
+release_tools = Path(sys.argv[1]) / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
+sys.path.insert(0, str(release_tools))
+from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import (
+    run_logged_test_process,
+)
 root = Path(sys.argv[2])
 with (root / 'tests.log').open('w+b') as log:
     try:
-        run_logged_test_process((sys.executable, '-B', '-u', '-c', sys.argv[3], str(root), sys.argv[4]), root, log)
+        command = (
+            sys.executable, '-B', '-u', '-c', sys.argv[3], str(root),
+            sys.argv[4],
+        )
+        run_logged_test_process(command, root, log)
     except KeyboardInterrupt:
         print('interrupted')
         raise SystemExit(130)
@@ -110,7 +117,7 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
 
-    def test_output_is_logged_and_forwarded_before_child_exit_with_bounded_tail(
+    def test_output_is_logged_and_forwarded_before_exit_with_bounded_tail(
         self,
     ) -> None:
         ready = threading.Event()
