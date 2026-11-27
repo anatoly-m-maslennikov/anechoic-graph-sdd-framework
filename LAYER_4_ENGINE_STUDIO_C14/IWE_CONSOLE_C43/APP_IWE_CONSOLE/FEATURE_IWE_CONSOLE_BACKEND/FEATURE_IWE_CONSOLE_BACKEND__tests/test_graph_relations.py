@@ -8,10 +8,14 @@ from pathlib import Path
 import unittest
 
 
-APP_ROOT = Path(__file__).resolve().parents[3]
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
+    FEATURE_IWE_CONSOLE_BACKEND__tests._graph_relation_fixtures \
+    import GraphRelationFixtures  # fmt: skip
+from KERNEL_MIXER_C59.graph_store import graph_relations
+from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
 
-from KERNEL_MIXER_C59.graph_store import graph_relations  # noqa: E402
-from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
+
+APP_ROOT = Path(__file__).resolve().parents[3]
 
 
 def extension_directory(root: Path) -> Path:
@@ -24,89 +28,20 @@ def extension_directory(root: Path) -> Path:
     )
 
 
-class GraphRelationsTests(unittest.TestCase):
+class GraphRelationsTests(GraphRelationFixtures, unittest.TestCase):
     def setUp(self) -> None:
         self.store = QueryStore(
             extension_directory=extension_directory(APP_ROOT.parents[1])
         )
         self.addCleanup(self.store.close)
 
-    @staticmethod
-    def atom(ref: str, edges: list[dict], *, version: int = 1) -> dict:
-        return {
-            "source_path": f"{ref}.md",
-            "status_group": "Current",
-            "id": ref,
-            "ref": ref,
-            "version": version,
-            "status": "Active",
-            "current_scope_unit": None,
-            "claim_target_scope_unit": None,
-            "role": "Requirement",
-            "form": "Declaration",
-            "tier": 1,
-            "updated_at": None,
-            "header_json": {},
-            "content_markdown": "",
-            "content_properties_json": [],
-            "relation_edges_json": edges,
-            "hash": ref,
-        }
-
-    @staticmethod
-    def scope(name: str, edges: list[dict]) -> dict:
-        return {
-            "name": name,
-            "scope_unit_id": None,
-            "parent_name": None,
-            "declared_label": None,
-            "ordered": False,
-            "order_number": None,
-            "declaration_source_path": f"{name}.md",
-            "declaration_version": 1,
-            "relation_edges_json": edges,
-            "hash": name,
-        }
-
-    @staticmethod
-    def edge(
-        source_kind: str,
-        source_ref: str,
-        target_kind: str,
-        target_ref: str,
-        relation_type: str,
-        derived: bool = False,
-    ) -> dict:
-        return {
-            "source_kind": source_kind,
-            "source_ref": source_ref,
-            "target_kind": target_kind,
-            "target_ref": target_ref,
-            "relation_type": relation_type,
-            "derived": derived,
-        }
-
     def test_reads_outgoing_native_edges_with_typed_references(self) -> None:
+        forward = self.edge("Atom", "A", "Atom", "B", "CONTAINS")
+        reverse = self.edge("Atom", "B", "Scope Unit", "A", "CONTAINS", True)
+        dependency = self.edge("Scope Unit", "A", "Atom", "A", "DEPENDS_ON")
         self.store.replace(
-            [
-                self.atom(
-                    "A", [self.edge("Atom", "A", "Atom", "B", "CONTAINS")]
-                ),
-                self.atom(
-                    "B",
-                    [
-                        self.edge(
-                            "Atom", "B", "Scope Unit", "A", "CONTAINS", True
-                        )
-                    ],
-                ),
-            ],
-            [
-                self.scope(
-                    "A",
-                    [self.edge("Scope Unit", "A", "Atom", "A", "DEPENDS_ON")],
-                )
-            ],
+            [self.atom("A", [forward]), self.atom("B", [reverse])],
+            [self.scope("A", [dependency])],
         )
 
         self.assertEqual(
@@ -164,10 +99,9 @@ class GraphRelationsTests(unittest.TestCase):
         connection = self.store._connection
         query = "SELECT * FROM relations ORDER BY source_ref, target_ref"
         self.assertEqual([], connection.execute(query).fetchall())
-        initial = [
-            self.atom("A", [self.edge("Atom", "A", "Atom", "B", "LINKS")])
-        ]
-        self.store.replace(initial, [], relation_types={"LINKS"})
+        edge = self.edge("Atom", "A", "Atom", "B", "LINKS")
+        initial = self.atom("A", [edge])
+        self.store.replace([initial], [], relation_types={"LINKS"})
         self.assertEqual(
             [("Atom", "A", "Atom", "B", "LINKS", False)],
             connection.execute(query).fetchall(),
@@ -179,9 +113,8 @@ class GraphRelationsTests(unittest.TestCase):
                 version=2,
             )
         ]
-        self.assertTrue(
-            self.store.apply(updated, [], relation_types={"LINKS"})
-        )
+        applied = self.store.apply(updated, [], relation_types={"LINKS"})
+        self.assertTrue(applied)
         self.assertEqual(
             [("Atom", "A", "Atom", "C", "LINKS", True)],
             connection.execute(query).fetchall(),
@@ -190,16 +123,15 @@ class GraphRelationsTests(unittest.TestCase):
         self.assertEqual(
             [["Atom", "A", "Atom", "C", "LINKS", True]], result["rows"]
         )
-        changed_type = [
+        new_atoms = [
             self.atom(
                 "A",
                 [self.edge("Atom", "A", "Atom", "D", "CONTAINS")],
                 version=3,
             )
         ]
-        self.assertTrue(
-            self.store.apply(changed_type, [], relation_types={"CONTAINS"})
-        )
+        applied = self.store.apply(new_atoms, [], relation_types={"CONTAINS"})
+        self.assertTrue(applied)
         self.assertEqual(
             [("Atom", "A", "Atom", "D", "CONTAINS", False)],
             connection.execute(query).fetchall(),
@@ -207,7 +139,7 @@ class GraphRelationsTests(unittest.TestCase):
         self.store.replace([], [], relation_types=set())
         self.assertEqual([], connection.execute(query).fetchall())
 
-    def test_incremental_apply_updates_graph_without_reinserting_unrelated_atom(
+    def test_incremental_updates_graph_without_reinserting_unrelated_atom(
         self,
     ) -> None:
         relation_types = {"CONTAINS", "IS_CONTAINED_BY", "LINKS"}
@@ -296,6 +228,15 @@ class GraphRelationsTests(unittest.TestCase):
             },
             json.loads(relations["C"]),
         )
+        self._assert_retargeted_graph()
+        self.assertEqual(
+            unrelated_before,
+            self.store._connection.execute(
+                "SELECT rowid, hash FROM atoms WHERE reference = 'UNRELATED'"
+            ).fetchone(),
+        )
+
+    def _assert_retargeted_graph(self):
         self.assertEqual(
             {
                 ("Atom", "A"): {
@@ -313,12 +254,6 @@ class GraphRelationsTests(unittest.TestCase):
                 },
             },
             graph_relations(self.store._connection, has_edges=True),
-        )
-        self.assertEqual(
-            unrelated_before,
-            self.store._connection.execute(
-                "SELECT rowid, hash FROM atoms WHERE reference = 'UNRELATED'"
-            ).fetchone(),
         )
 
     def _assert_links_removed(self, relation_types):
