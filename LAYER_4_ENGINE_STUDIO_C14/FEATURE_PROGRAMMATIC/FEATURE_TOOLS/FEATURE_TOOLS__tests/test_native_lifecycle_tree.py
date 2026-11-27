@@ -167,7 +167,8 @@ class NativeDirectUpdateTests(NativeUpdateSupport, unittest.TestCase):
                 )
                 nested = self.write(
                     prefix
-                    + f"/done/AN-T-{number + 1}-TASK--done/backlog/AN-T-{number + 4}-SUBTASK--nested.md",
+                    + f"/done/AN-T-{number + 1}-TASK--done/backlog/AN-T-"
+                    f"{number + 4}-SUBTASK--nested.md",
                     f"AN-T-{number + 4}",
                     {"atom": f"AN-T-{number + 1}"},
                 )

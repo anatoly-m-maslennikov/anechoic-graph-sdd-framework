@@ -108,7 +108,8 @@ MACHINE = {
 def solution(machine):
     return (
         "## Claim\n\n### Formal Claim\n\n```python\n"
-        f"component_workflow(component='C2', action='invoke', machine={machine!r})\n```\n"
+        "component_workflow(component='C2', action='invoke', machine="
+        f"{machine!r})\n```\n"
     )
 
 

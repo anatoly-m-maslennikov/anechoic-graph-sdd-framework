@@ -248,7 +248,8 @@ def read_accepted_model(socket_path, instance_id):
             except AttributeError, ValueError:
                 reason = None
             print(
-                f"Using the bundled Model: {reason or 'Project Model asset is unavailable'}",
+                "Using the bundled Model: "
+                f"{reason or 'Project Model asset is unavailable'}",
                 file=sys.stderr,
             )
             return None

@@ -234,7 +234,8 @@ test('native bridge rejects missing host context before tool calls',
   });
   try {
     await host.frame.getByRole('alert').getByText(
-      'Native IWE Console binding requires session_id and project_root.').waitFor(
+      'Native IWE Console binding requires session_id and project_root.'
+      ).waitFor(
         );
     assert.deepEqual(host.calls, []);
   } finally {
@@ -251,7 +252,8 @@ test('native bridge rejects a missing project name before tool calls',
   });
   try {
     await host.frame.getByRole('alert').getByText(
-      'Native IWE Console binding requires the initial Workspace project name.').waitFor(
+      'Native IWE Console binding requires the initial Workspace project name.'
+      ).waitFor(
         );
     assert.deepEqual(host.calls, []);
   } finally {

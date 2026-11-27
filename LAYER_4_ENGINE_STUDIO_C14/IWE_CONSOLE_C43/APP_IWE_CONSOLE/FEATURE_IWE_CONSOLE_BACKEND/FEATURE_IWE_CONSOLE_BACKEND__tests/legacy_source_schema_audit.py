@@ -213,7 +213,8 @@ class SourceSchemaAudit:
             ):
                 add(
                     "content." + label,
-                    f"Content {label} requires {low}..{high} unique children from {', '.join(allowed)} ({source})",
+                    f"Content {label} requires {low}..{high} unique children "
+                    f"from {', '.join(allowed)} ({source})",
                 )
         elif kind == "heading" and not low <= len(present) <= high:
             add(

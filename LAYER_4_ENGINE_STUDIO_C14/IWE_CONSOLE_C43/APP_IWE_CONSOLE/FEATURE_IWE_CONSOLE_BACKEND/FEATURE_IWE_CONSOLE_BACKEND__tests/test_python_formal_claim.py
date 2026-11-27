@@ -46,7 +46,8 @@ class PythonFormalClaimTest(unittest.TestCase):
     def test_content_schema_keeps_constraints_and_source(self):
         prefix = "Atom/(.Header.Context.Role in RMED).Content.Claim"
         python = (
-            f'property_rule(address={prefix!r}, value_format="", occurrences="1", values="0")\n'
+            f'property_rule(address={prefix!r}, value_format="", '
+            'occurrences="1", values="0")\n'
             f'allowed_children(address={prefix!r}, names=("Formal Claim", '
             '"Prose Claim"), '
             'occurrences="1..2", name_format="string")'
@@ -160,7 +161,8 @@ class PythonFormalClaimTest(unittest.TestCase):
     ):
         literal = r'"a#b; c\"#d"'
         python = (
-            f'set_value(address="Thing.Value", value={literal!r})  # not a value\n'
+            f'set_value(address="Thing.Value", value={literal!r})  # not a '
+            "value\n"
             'order_before(first="Thing", second="Other")'
         )
         statements = declaration_statements(declaration("python", python))

@@ -131,7 +131,8 @@ def _reject_unsupported_filters(groups: Sequence[str]) -> None:
         known = re.match(r"\.Header\.(?:Context\.)?(Role|Form)\b", expression)
         if known is not None:
             raise ValueError(
-                f"unsupported Content declaration Header.{known.group(1)} filter: {expression}"
+                f"unsupported Content declaration Header.{known.group(1)} "
+                f"filter: {expression}"
             )
         raise ValueError(
             f"unsupported Content declaration selector: {expression}"

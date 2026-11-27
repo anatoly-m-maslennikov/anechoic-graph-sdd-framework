@@ -266,7 +266,8 @@ def _reject_unreviewed_dependencies(
                 == "dependencies_are_distinct"
             ):
                 raise ValueError(
-                    f"{row['source_path']}: Atom Dependencies check requires {_DEPENDENCIES_SUBJECT}"
+                    f"{row['source_path']}: Atom Dependencies check requires "
+                    f"{_DEPENDENCIES_SUBJECT}"
                 )
 
 
@@ -310,7 +311,8 @@ def _dependencies_declaration(rows):
         != DEPENDENCIES_CLAIM_SHA256
     ):
         raise ValueError(
-            f"{selected['source_path']}: Atom Dependencies differs from the reviewed Python Claim"
+            f"{selected['source_path']}: Atom Dependencies differs from the "
+            "reviewed Python Claim"
         )
     verify_packaged_dependencies_check()
     return selected["source_path"]

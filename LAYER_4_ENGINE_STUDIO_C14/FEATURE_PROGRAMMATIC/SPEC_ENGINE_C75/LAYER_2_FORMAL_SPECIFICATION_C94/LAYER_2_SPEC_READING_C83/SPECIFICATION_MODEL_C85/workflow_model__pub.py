@@ -307,6 +307,7 @@ def _validate_references(initial, states):
             refs = set(transition["expect"].get("same_as", {}).values())
             if missing := sorted(refs - bound[name]):
                 raise ValueError(
-                    f"state {name}, event {transition['event']}: binding {missing[0]!r} "
+                    f"state {name}, event {transition['event']}: binding "
+                    f"{missing[0]!r} "
                     "must be set on every path by an earlier event"
                 )

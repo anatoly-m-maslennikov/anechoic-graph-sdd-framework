@@ -330,7 +330,8 @@ class HeaderConstraints:
             if not low <= len(keys) <= high or keys - set(names):
                 yield (
                     path,
-                    f"Header {path} requires {low}..{high} children from {', '.join(names)} ({source}).",
+                    f"Header {path} requires {low}..{high} children from "
+                    f"{', '.join(names)} ({source}).",
                     None,
                 )
 

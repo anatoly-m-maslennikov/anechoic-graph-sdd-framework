@@ -66,9 +66,8 @@ def render_scope_declaration(
     )
     return (
         header
-        + f"## Summary\n\nDeclare {name}\n\n## Claim\n\n### Formal Claim\n\n```python\n"
-        + claim
-        + "\n```\n"
+        + f"## Summary\n\nDeclare {name}\n\n## Claim\n\n### Formal Claim\n\n"
+        "```python\n" + claim + "\n```\n"
     )
 
 
@@ -97,10 +96,12 @@ def _scope_claim(
             fields.append(f"order_number={order_number}")
         if parent:
             fields.append(
-                f"container={_quoted(project_name if parent == PROJECT else parent)}"
+                "container="
+                f"{_quoted(project_name if parent == PROJECT else parent)}"
             )
     return (
         f"from anechoic.model import {kind}\n"
         "from anechoic.formal_claims import declare_entity\n"
-        f"declare_entity(entity_name={_quoted(name)}, instance={kind}({', '.join(fields)}))"
+        f"declare_entity(entity_name={_quoted(name)}, instance={kind}("
+        f"{', '.join(fields)}))"
     )

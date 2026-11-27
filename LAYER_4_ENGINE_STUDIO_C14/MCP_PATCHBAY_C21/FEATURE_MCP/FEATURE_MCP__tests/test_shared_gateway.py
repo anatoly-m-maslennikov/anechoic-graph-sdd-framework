@@ -131,7 +131,8 @@ class SharedGatewayTests(unittest.IsolatedAsyncioTestCase):
     def _config(self, max_loaded):
         self.config_path.write_text(
             "schema_version=1\n[shared_mcp]\n"
-            f'projects_root="{self.projects}"\nhttp_port=8092\nmax_loaded_projects={max_loaded}\n'
+            f'projects_root="{self.projects}"\nhttp_port=8092\nmax_loaded_'
+            f"projects={max_loaded}\n"
         )
 
     async def _gateway(self):

@@ -74,7 +74,8 @@ def _validate_package_inputs(expected):
         "version.toml",
         *child_inputs,
         "SKILLS/ane/SKILL.md",
-        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane/SKILL.md",
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/"
+        "FEATURE_SKILLS/ane/SKILL.md",
         _BOOTSTRAP.as_posix(),
         *_GENERATED_ASSETS,
     ):
@@ -130,7 +131,7 @@ def _prepare_package(
 
 
 def _launcher_image(selection) -> str | None:
-    """Read only this selected instance's observation; never scan legacy state."""
+    """Read the selected instance's observation directly."""
     try:
         record = _project_path(
             selection.root,
@@ -230,7 +231,7 @@ def _failed_test_output(
     log_path: str | None = None,
     named_temporary_file: Any = tempfile.NamedTemporaryFile,
 ) -> str:
-    """Retain complete failed-suite output separately from the bounded report."""
+    """Retain the full failed-suite output outside the bounded report."""
     streams = {
         name: str(getattr(result, name, "") or "")
         for name in ("stdout", "stderr")

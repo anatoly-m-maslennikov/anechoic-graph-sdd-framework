@@ -56,7 +56,8 @@ def _check_replacement_activation(activating, rows, archived=()):
                 ):
                     raise common.InputError(
                         "targetStatus",
-                        f"Replacement-linked Atoms {row['id']} and {target} cannot both be Active.",
+                        f"Replacement-linked Atoms {row['id']} and {target} "
+                        "cannot both be Active.",
                     )
 
 

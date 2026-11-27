@@ -2,7 +2,6 @@
 
 import unittest
 from importlib import import_module
-from types import SimpleNamespace
 from unittest.mock import patch
 
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
@@ -31,12 +30,7 @@ class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
                 "COMMAND_ROOT",
                 self.root,
             ),
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess",
-                SimpleNamespace(
-                    run=lambda argv, **options: runner(argv, options["cwd"])
-                ),
-            ),
+            self._patch_host_commands(runner),
         ):
             result = run_local_release(
                 self.root, run_id="missing-preflight-engine"

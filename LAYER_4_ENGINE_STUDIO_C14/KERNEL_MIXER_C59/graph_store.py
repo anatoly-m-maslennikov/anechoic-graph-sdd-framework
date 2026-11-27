@@ -143,7 +143,8 @@ def graph_relations(
     for (relation_type,) in descriptions:
         rows = connection.execute(
             "FROM GRAPH_TABLE (anechoic "
-            f"MATCH (source:Reference)-[edge:{quote_identifier(relation_type)}]->(target:Reference) "
+            f"MATCH (source:Reference)-[edge:{quote_identifier(relation_type)}"
+            "]->(target:Reference) "
             "COLUMNS (source.kind AS source_kind, source.ref AS source_ref, "
             "target.kind AS target_kind, target.ref AS target_ref, edge."
             "derived AS derived)) "

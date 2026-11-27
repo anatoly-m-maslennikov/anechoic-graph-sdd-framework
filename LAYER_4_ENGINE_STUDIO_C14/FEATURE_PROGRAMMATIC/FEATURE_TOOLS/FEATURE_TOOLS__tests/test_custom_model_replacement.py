@@ -40,7 +40,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
         ):
             return (
                 f"---\natom_family: PROJECT_CONFIG\natom_id: {atom_id}\n"
-                f"structure:\n  container:\n    component: C00\ncontext:\n  template: {template}\n"
+                "structure:\n  container:\n    component: C00\ncontext:\n  "
+                f"template: {template}\n"
                 f"{relation}state:\n  status: {status}\n  version: {version}\n"
                 "  updated_at: '2026-01-01T00:00:00+00:00'\n---\n\n"
                 f"## Summary\n\n{summary}\n\n## Formal Manifest\n\n{manifest}\n"

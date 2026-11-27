@@ -62,7 +62,10 @@ class ModelValidationRegressions(unittest.TestCase):
     )
     def test_shape_rejects_type_parameters_on_either_class(self):
         for record, subtype in (("Atom[T]", "Plan"), ("Atom", "Plan[T]")):
-            source = f"class {record}:\n    header: Header\n\nclass {subtype}(Atom):\n    pass\n"
+            source = (
+                f"class {record}:\n    header: Header\n\nclass {subtype}"
+                "(Atom):\n    pass\n"
+            )
             with (
                 self.subTest(source=source),
                 self.assertRaisesRegex(

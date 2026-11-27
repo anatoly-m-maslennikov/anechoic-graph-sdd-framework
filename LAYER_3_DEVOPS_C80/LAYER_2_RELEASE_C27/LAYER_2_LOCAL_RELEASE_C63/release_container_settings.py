@@ -12,8 +12,8 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
 _SETTINGS_CLI = (
     Path(__file__).resolve().parents[3]
     / "LAYER_4_ENGINE_STUDIO_C14"
-    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/container_settings_cli."
-    "py"
+    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30"
+    / "container_settings_cli.py"
 )
 
 

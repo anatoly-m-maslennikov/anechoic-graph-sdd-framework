@@ -71,7 +71,8 @@ def _compile_dataclass_fields(declaration, args):
         value_format = _format(field["annotation"])
         value_count = _count(meta["value_cardinality"])
         result.append(
-            f"{address}{{::{occurrence_count}}} :: [{value_format}]{{::{value_count}}}"
+            f"{address}{{::{occurrence_count}}} :: [{value_format}]{{::"
+            f"{value_count}}}"
         )
     incoming = args.get("incoming_model_relations", ())
     if not isinstance(incoming, tuple):
@@ -85,7 +86,11 @@ def _compile_dataclass_fields(declaration, args):
         }:
             raise ValueError("invalid incoming model relation")
         result.append(
-            f"{_name(relation['source'])} {{::{_count(relation['source_cardinality'])}}}(({_name(relation['relation'], relation=True)})){{::{_count(relation['target_cardinality'])}}} {_name(args['entity_name'])}"
+            f"{_name(relation['source'])} {{::"
+            f"{_count(relation['source_cardinality'])}}}(("
+            f"{_name(relation['relation'], relation=True)})){{::"
+            f"{_count(relation['target_cardinality'])}}} "
+            f"{_name(args['entity_name'])}"
         )
     return tuple(result)
 
@@ -133,7 +138,8 @@ def _compile_relation(args):
         if not isinstance(values, Mapping) or (values and not relation):
             raise ValueError(f"invalid {key}")
         statements.extend(
-            f"Relation//{_name(relation, relation=True)} >| {_name(axis)} == {_name(value)}"
+            f"Relation//{_name(relation, relation=True)} >| {_name(axis)} == "
+            f"{_name(value)}"
             for axis, value in values.items()
         )
     return tuple(statements)
@@ -209,7 +215,8 @@ def _compile_qualified(declaration, args, name):
                 (
                     f"{prefix}.{required}:: {{::1}}",
                     f"{prefix}.{_name(content['no_children'])}.*[]{{::0}}",
-                    f"{prefix}.{_name(content['after'])} ;> {prefix}.{required}",
+                    f"{prefix}.{_name(content['after'])} ;> {prefix}."
+                    f"{required}",
                 )
             )
         return tuple(statements)

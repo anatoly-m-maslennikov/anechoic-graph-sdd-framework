@@ -1,10 +1,10 @@
 from __future__ import annotations
 from dataclasses import field
 
-from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from .atom_fields import (
+    _STRICT,
     AtomConcernContext as AtomConcernContext,
     AtomContainer as AtomContainer,
     AtomContent as AtomContent,
@@ -31,8 +31,6 @@ from .value_formats import (
     StringValueFormat as StringValueFormat,
 )
 
-
-_STRICT = ConfigDict(strict=True, extra="forbid")
 
 
 @dataclass(config=_STRICT)

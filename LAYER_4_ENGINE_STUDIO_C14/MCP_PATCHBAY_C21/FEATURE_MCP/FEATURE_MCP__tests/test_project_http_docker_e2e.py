@@ -90,7 +90,8 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         )
         if result.returncode:
             self.fail(
-                f"docker {arguments[0]} failed ({result.returncode}): {result.stdout}{result.stderr}"
+                f"docker {arguments[0]} failed ({result.returncode}): "
+                f"{result.stdout}{result.stderr}"
             )
         return (
             result.stdout.strip()

@@ -150,7 +150,8 @@ def write_scope_unit_declarations(
             ]["authority_path"]
         )
         filename = (
-            f"{row['atom_id']}-{_slug(row['scope_unit_name'])}-SCOPE_UNIT_DECLARATION--"
+            f"{row['atom_id']}-{_slug(row['scope_unit_name'])}-SCOPE_UNIT_"
+            "DECLARATION--"
             f"declare-{_slug(row['scope_unit_name'])}.md"
         )
         target = (

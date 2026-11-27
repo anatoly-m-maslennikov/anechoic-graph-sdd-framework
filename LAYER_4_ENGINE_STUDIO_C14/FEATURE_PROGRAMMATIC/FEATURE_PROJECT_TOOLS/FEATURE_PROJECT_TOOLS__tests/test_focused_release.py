@@ -63,7 +63,8 @@ class FocusedReleaseTests(unittest.TestCase):
                 (
                     "import unittest\nclass Test(unittest.TestCase):\n def "
                     "test_one(self):\n"
-                    f"  with open({str(marker)!r}, 'a', encoding='utf-8') as output: output.write('ran\\n')\n"
+                    f"  with open({str(marker)!r}, 'a', encoding='utf-8') as "
+                    "output: output.write('ran\\n')\n"
                 ),
             )
         for name in ("test_suite__pub.py", "test_suite__shared.py"):
@@ -118,7 +119,8 @@ class FocusedReleaseTests(unittest.TestCase):
                 "import unittest\n"
                 "class Test(unittest.TestCase):\n"
                 " def test_one(self):\n"
-                f"  with open({str(marker)!r}, 'a', encoding='utf-8') as output: output.write('ran\\n')\n"
+                f"  with open({str(marker)!r}, 'a', encoding='utf-8') as "
+                "output: output.write('ran\\n')\n"
                 f"  self.assertTrue({success!r})\n"
             )
 

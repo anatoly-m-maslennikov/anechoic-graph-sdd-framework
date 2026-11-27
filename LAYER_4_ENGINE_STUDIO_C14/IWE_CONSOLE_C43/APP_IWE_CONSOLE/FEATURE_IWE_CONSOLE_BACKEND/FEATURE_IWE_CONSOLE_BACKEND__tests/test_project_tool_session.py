@@ -34,7 +34,8 @@ def _project(parent, name):
         "---\n\n## Claim\n\n### Formal Claim\n\n```python\n"
         "from anechoic.formal_claims import declare_entity\n"
         "from anechoic.model import ProjectManifest\n"
-        f"declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name={name!r}, prefix={prefix!r}))\n"
+        "declare_entity(entity_name='Project Manifest', "
+        f"instance=ProjectManifest(name={name!r}, prefix={prefix!r}))\n"
         "```\n",
         encoding="utf-8",
     )

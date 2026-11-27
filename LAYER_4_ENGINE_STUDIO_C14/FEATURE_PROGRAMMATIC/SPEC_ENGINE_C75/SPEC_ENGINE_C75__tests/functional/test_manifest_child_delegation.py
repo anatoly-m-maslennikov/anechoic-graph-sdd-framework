@@ -246,7 +246,10 @@ class ManifestChildTests(unittest.TestCase):
                         "done": states["done"],
                     },
                 }
-                replacement = f"component_workflow(component='C1', action='run', machine={machine!r})\n"
+                replacement = (
+                    "component_workflow(component='C1', action='run', "
+                    f"machine={machine!r})\n"
+                )
                 solution_path.write_text(original.replace(source, replacement))
                 child_path.write_text(
                     child.replace(

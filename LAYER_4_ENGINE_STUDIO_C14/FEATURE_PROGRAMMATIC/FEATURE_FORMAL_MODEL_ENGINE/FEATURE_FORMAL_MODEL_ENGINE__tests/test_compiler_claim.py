@@ -79,7 +79,8 @@ declare_entity(entity_name="Dependencies", relation_name="IS_PROPERTY_OF",
         claim = (
             "from anechoic.formal_claims import declare_entity\n"
             "from anechoic.model import Aspect\n"
-            f"declare_entity(entity_name='Query Processing', instance=Aspect(address={address!r}))\n"
+            "declare_entity(entity_name='Query Processing', "
+            f"instance=Aspect(address={address!r}))\n"
         )
         self.assertEqual(
             (address, f"({address}) ((INSTANCE_OF)) Aspect"), _compile(claim)

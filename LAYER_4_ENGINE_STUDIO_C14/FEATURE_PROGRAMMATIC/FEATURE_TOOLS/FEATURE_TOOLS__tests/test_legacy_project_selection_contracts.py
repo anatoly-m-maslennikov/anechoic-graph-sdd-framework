@@ -33,8 +33,10 @@ class ProjectStateTests(unittest.TestCase):
             control = root / f".anechoic_{name}"
             control.mkdir(parents=True)
             (control / "anechoic_project_settings.toml").write_text(
-                f'[paths]\ncontrol_root=".anechoic_{name}"\n[project]\nname="{name}"\n'
-                f"[project_mcp]\nhttp_port={56317 if name == 'alpha' else 56318}\n"
+                f'[paths]\ncontrol_root=".anechoic_{name}"\n[project]\nname="'
+                f'{name}"\n'
+                "[project_mcp]\nhttp_port="
+                f"{56317 if name == 'alpha' else 56318}\n"
             )
             write_scope_unit_declarations(root, control_root=control)
             selections.append(resolve_project(root))
@@ -63,7 +65,8 @@ class ProjectSelectionTests(unittest.TestCase):
         carrier = root / control
         carrier.mkdir(parents=True)
         (carrier / "anechoic_project_settings.toml").write_text(
-            f'[paths]\ncontrol_root = "{control}"\n[project]\nname = "{root.name}"\n'
+            f'[paths]\ncontrol_root = "{control}"\n[project]\nname = "'
+            f'{root.name}"\n'
             f"[project_mcp]\nhttp_port = {port}\n",
             encoding="utf-8",
         )
@@ -179,7 +182,8 @@ class ProjectContextTests(unittest.TestCase):
             control = root / (".anechoic_" + name)
             control.mkdir(parents=True)
             (control / "anechoic_project_settings.toml").write_text(
-                f'[project]\nname="{name}"\nkey="{name}"\nrepository_slug="{name}"\n'
+                f'[project]\nname="{name}"\nkey="{name}"\nrepository_slug="'
+                f'{name}"\n'
                 f'[paths]\ncontrol_root=".anechoic_{name}"\n'
                 f'[artifacts.identity]\nproject_prefix="{name.upper()}"\n'
                 '[artifact_timestamps]\ntimezone="UTC"\n'

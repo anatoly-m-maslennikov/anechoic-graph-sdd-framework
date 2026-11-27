@@ -159,7 +159,8 @@ class _CanaryProject:
             timeout=image_timeout(10),
         )
         raise RuntimeError(
-            f"Canary Workbench failed to become ready\n{logs.stdout}{logs.stderr}"
+            f"Canary Workbench failed to become ready\n{logs.stdout}"
+            f"{logs.stderr}"
         )
 
     @classmethod

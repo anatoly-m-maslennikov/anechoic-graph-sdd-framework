@@ -39,7 +39,8 @@ def _manifest(
         "## Component Identity\n\n```python\nfrom anechoic.model import "
         "ComponentManifest\n"
         "ComponentManifest(component_id='C15', name='Sample')\n```\n\n"
-        f"## Component Boundaries\n\n```python\n{boundaries}\n```\n\n## Component Contract\n"
+        f"## Component Boundaries\n\n```python\n{boundaries}\n```\n\n## "
+        "Component Contract\n"
     )
     return body + "".join(
         f"\n```{language}\n{claim}\n```\n" for claim in claims

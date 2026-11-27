@@ -108,7 +108,8 @@ class NestedHeaderReaderTests(unittest.TestCase):
             name,
             atom_id,
             form="Declaration",
-            body=f"## Claim\n\n### Formal Claim\n\n```python\n{statement}\n```\n",
+            body=f"## Claim\n\n### Formal Claim\n\n```python\n{statement}\n"
+            "```\n",
         )
 
     def test_nested_and_flat_headers_keep_typed_values_and_raw_properties(

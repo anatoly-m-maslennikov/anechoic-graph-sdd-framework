@@ -47,7 +47,8 @@ class FunctionalPhaseTest(unittest.TestCase):
                 path,
                 "import unittest\nclass Test(unittest.TestCase):\n def test_"
                 "one(self):\n"
-                f'  with open({str(marker)!r}, "a") as f: f.write("{path}\\n")\n',
+                f'  with open({str(marker)!r}, "a") as f: f.write("{path}'
+                '\\n")\n',
             )
         self.file("LAYER_4_ENGINE_STUDIO_C14/unused.py", "import os\n")
         self.config(paths)

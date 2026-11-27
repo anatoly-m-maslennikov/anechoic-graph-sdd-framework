@@ -471,7 +471,8 @@ class LifecycleSocketTests(unittest.TestCase):
         for number in ("00099", "100"):
             atom = f"AN-T-{number}"
             (archive / f"{atom}@1-TASK--archived.md").write_text(
-                f"---\natom_family: TKT\natom_id: {atom}\ncontainer: {{component: C00}}\n"
+                f"---\natom_family: TKT\natom_id: {atom}\ncontainer: "
+                f"{{component: C00}}\n"
                 "priority: 2\ncontext: {template: task}\nstate: {status: "
                 "archived, version: 1, "
                 "updated_at: '2026-11-23T00:00:00Z'}\n---\n\n## Summary\n\n"

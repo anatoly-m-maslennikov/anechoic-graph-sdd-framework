@@ -54,7 +54,8 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         beta_tags = [
             f"anechoic-runtime:beta-{foreign_beta[7:]}",
             "anechoic-browser-parity-app:fixture",
-            f"anechoic-runtime:0.4.4.73-beta-2026-11-22_12-14-30Z-{foreign_beta[7:19]}",
+            "anechoic-runtime:0.4.4.73-beta-2026-11-22_12-14-30Z-"
+            f"{foreign_beta[7:19]}",
         ]
         prior_tags = [
             f"anechoic-runtime:prod-{prior[7:]}",
@@ -63,7 +64,8 @@ class ReleaseImageOwnershipTests(unittest.TestCase):
         used_tags = [f"anechoic-runtime:test-{used[7:]}"]
         next_tags = [
             f"anechoic-runtime:beta-next-{own_next[7:]}",
-            f"anechoic-runtime:0.4.4.73-beta-next-2026-11-22_12-14-30Z-{own_next[7:19]}",
+            "anechoic-runtime:0.4.4.73-beta-next-2026-11-22_12-14-30Z-"
+            f"{own_next[7:19]}",
         ]
         for image, labels, tags in (
             (own_test, owner, own_tags),

@@ -248,7 +248,8 @@ class DockerBrowserAndMcpCases:
                 }
                 sql = (
                     f'SELECT reference, "header.state.status" FROM atoms '
-                    f"WHERE reference IN ('{atom}', '{atom}@{original['version']}')"
+                    f"WHERE reference IN ('{atom}', '{atom}@"
+                    f"{original['version']}')"
                 )
                 started = monotonic()
                 refused = await call(
@@ -278,7 +279,8 @@ class DockerBrowserAndMcpCases:
                 relation_sql = (
                     "SELECT source_ref, target_ref FROM relations WHERE "
                     "source_kind = 'Atom' "
-                    f"AND source_ref = '{replacement['atom_id']}' AND target_kind = 'Atom' "
+                    f"AND source_ref = '{replacement['atom_id']}' AND target_"
+                    "kind = 'Atom' "
                     f"AND target_ref = '{atom}' AND relation_type = 'IS_REPLACEMENT_FOR' AND NOT derived"
                 )
                 await asyncio.to_thread(

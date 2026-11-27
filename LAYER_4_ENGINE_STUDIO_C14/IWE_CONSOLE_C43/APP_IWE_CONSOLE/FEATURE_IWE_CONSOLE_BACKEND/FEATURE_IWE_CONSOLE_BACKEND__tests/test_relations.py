@@ -34,7 +34,10 @@ def atom(ref, *, relation=None, form="Rule", body="## Claim\nOne claim.\n"):
 
 
 def relation_declaration(ref, name, binding=""):
-    body = f'## Claim\n\n### Formal Claim\n\n```python\nsubject_path(address="Relation//{name}")\n{binding}\n```\n'
+    body = (
+        "## Claim\n\n### Formal Claim\n\n```python\nsubject_"
+        f'path(address="Relation//{name}")\n{binding}\n```\n'
+    )
     row = atom(ref, form="Declaration", body=body)
     row["header_json"]["subjects"] = {
         "active": "ANECHOIC_MODEL <+ CFEL <+ Relation//" + name,

@@ -88,7 +88,8 @@ class AtomDocumentTests(unittest.TestCase):
     def write_carrier(self, name, version, status):
         (self.root / name).write_text(
             f"---\natom_family: TKT\natom_id: AN-T-1\ncontainer: {{component: C00}}\n"
-            f"priority: 2\ncontext: {{template: task}}\nstate: {{status: {status}, version: {version}, "
+            f"priority: 2\ncontext: {{template: task}}\nstate: {{status: "
+            f"{status}, version: {version}, "
             "updated_at: '2026-11-23T00:00:00Z'}\n---\n\n## Summary\n\nHello."
             "\n",
             encoding="utf-8",

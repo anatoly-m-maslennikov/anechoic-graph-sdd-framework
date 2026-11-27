@@ -115,7 +115,8 @@ def discover_test_modules(root: Path) -> list[Path]:
             for entry in directories:
                 if (Path(folder) / entry).is_symlink():
                     raise OSError(
-                        f"source test directory is a symbolic link: {Path(folder) / entry}"
+                        "source test directory is a symbolic link: "
+                        f"{Path(folder) / entry}"
                     )
             for filename in filenames:
                 path = Path(folder) / filename
@@ -494,7 +495,8 @@ def _run_modules(
     if failed:
         print("Failed test modules: " + ", ".join(failed), file=sys.stderr)
     print(
-        f"Modules: {len(modules)}; tests run: {tests}; skipped: {skipped}; failed modules: {len(failed)}"
+        f"Modules: {len(modules)}; tests run: {tests}; skipped: {skipped}; "
+        f"failed modules: {len(failed)}"
     )
     return int(bool(failed))
 

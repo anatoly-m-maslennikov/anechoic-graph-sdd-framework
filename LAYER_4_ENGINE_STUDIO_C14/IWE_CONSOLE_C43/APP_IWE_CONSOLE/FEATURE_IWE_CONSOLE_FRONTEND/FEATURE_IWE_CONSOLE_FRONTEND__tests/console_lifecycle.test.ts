@@ -10,7 +10,8 @@ const doc: AtomDocumentData = { ref_id: 'AN-T-1@2-draft',
   status: 'draft', filename: '', body: 'old', updated_at:
     'one', history: [], relations: [], contained: [] };
 
-test('serializes changes made during a save and advances the expected timestamp',
+test(
+  'serializes changes made during a save and advances the expected timestamp',
   async () => {
   const calls: Record<string, unknown>[] = [];
   let release!: (value: unknown) => void;

@@ -332,7 +332,8 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
     async def test_single_project_mcp_and_workbench_schema(self):
         root = self.projects_by_name["alpha"]
         self.config_path.write_text(
-            f"schema_version=1\n[shared_mcp]\nproject_root={str(root)!r}\nhttp_port=18092\n"
+            f"schema_version=1\n[shared_mcp]\nproject_root={str(root)!r}\n"
+            "http_port=18092\n"
             '[project_defaults]\nworkbench_storage="memory"\njournal_'
             'storage="files"\n'
         )

@@ -58,7 +58,8 @@ def create_tables(connection: Any) -> None:
     for table in TABLES:
         connection.execute(f"DROP TABLE IF EXISTS main.{table}")
         connection.execute(
-            f"CREATE TABLE main.{table} ({', '.join(f'{name} VARCHAR' for name in COLUMNS)})"
+            f"CREATE TABLE main.{table} ("
+            f"{', '.join(f'{name} VARCHAR' for name in COLUMNS)})"
         )
 
 
@@ -190,7 +191,8 @@ def _affected_revisions(
         arguments,
     ).fetchall()
     current = connection.execute(
-        f"SELECT atom_id, version FROM ({revision_query(connection)}) WHERE {path_filter}",
+        f"SELECT atom_id, version FROM ({revision_query(connection)}) WHERE "
+        f"{path_filter}",
         arguments,
     ).fetchall()
     return {

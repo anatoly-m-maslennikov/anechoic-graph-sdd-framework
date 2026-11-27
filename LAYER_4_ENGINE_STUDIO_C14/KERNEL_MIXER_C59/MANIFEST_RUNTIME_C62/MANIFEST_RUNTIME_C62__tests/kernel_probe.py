@@ -58,9 +58,11 @@ def write_reviewed_declarations(control, root):
             else f"reviewed-{number}"
         )
         (ontology / f"AN-S-{number}-SPEC--{name}.md").write_text(
-            f"---\natom_family: SPEC\natom_id: AN-S-{number}\ntier: 2\ncontainer:\n  component: C9\n"
+            f"---\natom_family: SPEC\natom_id: AN-S-{number}\ntier: 2\n"
+            "container:\n  component: C9\n"
             f"context:\n  lens: SPEC\nstate:\n  status: active\n  version: 1\n  updated_at: '2026-11-19T00:00:00Z'\n---\n\n"
-            f"## Claim scope\n\n{subject}\n\n## Claim\n\n### Formal Claim\n\n```python\n{claim}\n```\n",
+            f"## Claim scope\n\n{subject}\n\n## Claim\n\n### Formal Claim\n\n"
+            f"```python\n{claim}\n```\n",
             encoding="utf-8",
         )
 

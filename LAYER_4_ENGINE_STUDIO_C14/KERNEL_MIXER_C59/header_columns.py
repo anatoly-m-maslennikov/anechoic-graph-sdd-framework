@@ -209,7 +209,8 @@ class HeaderSchemaState:
             previous = names.setdefault(name, path)
             if previous != path:
                 raise ValueError(
-                    f"Header SQL column collision: {'.'.join(previous)} and {'.'.join(path)} -> {name}"
+                    f"Header SQL column collision: {'.'.join(previous)} and "
+                    f"{'.'.join(path)} -> {name}"
                 )
             formats = self.format_counts.get(path, {})
             columns.append(

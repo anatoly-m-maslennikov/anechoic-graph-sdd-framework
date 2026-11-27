@@ -11,9 +11,12 @@ const cases = formalCases<Case>('edit_console_builder', 'run_console_builder',
   'select_console_view', 'inspect_console_diagnostics');
 
 const builderEvents = {
-  view_update: ['update_requested', 'update_returned', 'C21.view_update', 'succeeded'],
-  view_run: ['run_requested', 'run_returned', 'C21.view_run.query_id', 'returned'],
-  view_fetch: ['fetch_requested', 'first_page_received', 'C21.view_fetch', 'succeeded'],
+  view_update: ['update_requested', 'update_returned',
+    'C21.view_update', 'succeeded'],
+  view_run: ['run_requested', 'run_returned',
+    'C21.view_run.query_id', 'returned'],
+  view_fetch: ['fetch_requested', 'first_page_received',
+    'C21.view_fetch', 'succeeded'],
 } as const;
 type BuilderObservation =
   | { phase: 'request' | 'response'; request:
@@ -26,12 +29,15 @@ function observeBuilderDisplay() {
     .reportBuilderDisplay;
   const seen = new Set<string>();
   new MutationObserver(() => {
-    const cells = Array.from(document.querySelectorAll('[role="grid"] .tabulator-cell'));
+    const cells = Array.from(document.querySelectorAll(
+        '[role="grid"] .tabulator-cell'));
     if (cells.length !== 4 || !cells[2].checkVisibility()) return;
-    const [viewId, revision, queryId, sql] = cells.map(cell => cell.textContent ?? '');
+    const [viewId, revision, queryId,
+      sql] = cells.map(cell => cell.textContent ?? '');
     if (!viewId || !revision || !queryId || !sql || seen.has(queryId)) return;
     seen.add(queryId);
-    void report({ view_id: viewId, revision: Number(revision), query_id: queryId, sql });
+    void report({ view_id: viewId,
+        revision: Number(revision), query_id: queryId, sql });
   }).observe(document, { childList: true, characterData:
     true, subtree: true, attributes: true });
 }
@@ -47,7 +53,8 @@ async function observeBuilder(page: Page) {
   }
   page.on('request', request => record(request, 'request'));
   page.on('requestfinished', request => record(request, 'response'));
-  await page.exposeFunction('reportBuilderDisplay', (detail: Record<string, unknown>) => {
+  await page.exposeFunction('reportBuilderDisplay',
+    (detail: Record<string, unknown>) => {
     observations.push({ phase: 'display', detail });
   });
   await page.addInitScript(observeBuilderDisplay);
@@ -66,7 +73,8 @@ async function builderEffect(observation:
   if (!response?.ok()) return;
   const { result } = await response.json();
   const detail = result?.value;
-  if (!detail || operation === 'view_run' && (typeof detail.query_id !== 'string' ||
+  if (!detail || operation === 'view_run' && (
+      typeof detail.query_id !== 'string' ||
     !detail.query_id.trim())) return;
   return [returned, [target, outcome, detail]];
 }
@@ -85,17 +93,20 @@ async function builderFixture(page: Page, fault?: 'revision' | 'query_id') {
     switch (name) {
       case 'query_schema': reply = { tables: {} }; break;
       case 'iwe_console_status': reply = { mode: 'unavailable' }; break;
-      case 'query_saved_list': case 'query_log_list': reply = { items: [] }; break;
+      case 'query_saved_list': case 'query_log_list': reply = { items: [] };
+      break;
       case 'workspace_open': case 'workspace_get': reply = workspace; break;
       case 'view_update':
-        view.sql = args.sql as string; view.revision++; reply = { ...view }; break;
+        view.sql = args.sql as string;
+        view.revision++; reply = { ...view }; break;
       case 'view_run':
         run = { view_id: args.view_id as string, revision: view.revision,
           query_id: `query-${view.revision}`, sql: view.sql };
         reply = { status: 'success', ...run, revision:
           fault === 'revision' ? run.revision - 1 : run.revision }; break;
       case 'view_fetch':
-        reply = { query_id: fault === 'query_id' ? 'stale-query' : run.query_id,
+        reply = {
+          query_id: fault === 'query_id' ? 'stale-query' : run.query_id,
           columns: ['view_id', 'revision', 'query_id', 'sql'].map(
             name => ({ name, type: 'VARCHAR', has_values: true })),
           rows: [[run.view_id, run.revision, run.query_id,
@@ -106,7 +117,8 @@ async function builderFixture(page: Page, fault?: 'revision' | 'query_id') {
     return route.fulfill({ json: toolReply(route, reply) });
   });
   await page.goto(process.env.WORKBENCH_E2E_URL!);
-  await expect(page.getByRole('textbox', { name: 'Query editor' })).toHaveText(view.sql);
+  await expect(page.getByRole('textbox',
+      { name: 'Query editor' })).toHaveText(view.sql);
   return { view, observations };
 }
 
@@ -124,19 +136,23 @@ for (const scenario of cases.run_console_builder) {
     ]) {
       const start = observations.length;
       const base = view.revision;
-      await builder.getByLabel(field).fill(value); await builder.getByLabel(field).blur();
+      await builder.getByLabel(field).fill(value);
+      await builder.getByLabel(field).blur();
       await expect(editor).toContainText(fragment);
       const queryId = `query-${base + 1}`;
       await expect(cells.nth(2)).toHaveText(queryId);
       await expect.poll(() => observations.some(entry =>
-        entry.phase === 'display' && entry.detail.query_id === queryId)).toBe(true);
+        entry.phase === 'display' && entry.detail.query_id === queryId
+        )).toBe(true);
       const effects = (await Promise.all(observations.slice(start).map(
         builderEffect))).filter(effect => effect !== undefined);
       checkObservedEffects(scenario, effects.map(([, effect]) => effect));
       const values: Record<string, Record<string, unknown>> = {};
-      for (const [name, [, , detail]] of effects) values[name] ??= detail ?? {};
+      for (const [name, [, ,
+          detail]] of effects) values[name] ??= detail ?? {};
       checkObservedValues(scenario, {
-        edited_run: { view_id: view.id, sql: await editor.innerText(), revision: base },
+        edited_run: { view_id: view.id,
+          sql: await editor.innerText(), revision: base },
         ...values,
       });
     }
@@ -165,7 +181,8 @@ for (const scenario of cases.run_console_builder) {
       expect(observations.some(item => item.phase === 'display')).toBe(false);
       expect(observations.flatMap(item => item.phase === 'request' ?
         [item.operation] : [])).toEqual(fault === 'revision'
-        ? ['view_update', 'view_run'] : ['view_update', 'view_run', 'view_fetch']);
+        ? ['view_update', 'view_run'] : ['view_update',
+          'view_run', 'view_fetch']);
     });
   }
 }
@@ -201,7 +218,8 @@ async function mockOperations(page: import(
         view.sql = args.sql as string; view.revision++; value = view; break;
       case 'workspace_open': case 'workspace_get': value = workspace; break;
       case 'query_schema': value = { tables: {} }; break;
-      case 'query_saved_list': case 'query_log_list': value = { items: [] }; break;
+      case 'query_saved_list': case 'query_log_list': value = { items: [] };
+      break;
       default: return route.fallback();
     }
     return route.fulfill({ json: toolReply(route, value) });
@@ -232,8 +250,10 @@ for (const { name, input, effect } of cases.select_console_view) {
     if (error) {
       await expect(page.getByRole('alert')).toHaveText(error);
       await expect(page.locator('.document-stack')).toHaveCount(0);
-      await expect(page.getByRole('region', { name: 'Atom Graph' })).toHaveCount(0);
-    } else if (kind === 'table') await expect(page.getByRole('grid')).toBeVisible();
+      await expect(page.getByRole('region',
+          { name: 'Atom Graph' })).toHaveCount(0);
+    } else if (kind === 'table') await expect(
+      page.getByRole('grid')).toBeVisible();
     else if (kind === 'document') await expect(
       page.locator('.document-stack')).toBeVisible();
     else if (kind === 'structure') await expect(page.getByText(
@@ -252,20 +272,25 @@ for (const { name, input, effect } of cases.inspect_console_diagnostics) {
     await page.goto(process.env.WORKBENCH_E2E_URL!);
     await page.getByRole('tab', { name: 'Diagnostics' }).click();
     const panel = page.getByRole('region', { name: 'Diagnostics' });
-    if (effect[2].runtime) await expect(panel).toContainText(effect[2].runtime);
+    if (effect[2].runtime) await expect(
+      panel).toContainText(effect[2].runtime);
     if (input.target) {
       await panel.getByRole('button', { name: input.target === 'all' ?
-        'Rebuild Project database from source' : 'Rebuild Realization Graph' }).click();
+        'Rebuild Project database from source' : 'Rebuild Realization Graph'
+        }).click();
       if (effect[2].error) await expect(panel.getByRole(
         'alert')).toHaveText(effect[2].error);
-      else await expect(panel.getByRole('status')).toHaveText(effect[2].message);
+      else await expect(panel.getByRole('status'
+        )).toHaveText(effect[2].message);
     }
     if (effect[2].worker) await expect(panel.getByText(
       effect[2].worker, { exact: true })).toBeVisible();
     if (effect[2].issue) {
-      await panel.getByText('Ingestion issues', { exact: true }).last().click();
+      await panel.getByText('Ingestion issues',
+        { exact: true }).last().click();
       await expect(panel).toContainText(effect[2].issue);
-      await expect(panel.getByRole('button', { name: effect[2].ref })).toBeVisible();
+      await expect(panel.getByRole('button',
+          { name: effect[2].ref })).toBeVisible();
     }
   });
 }

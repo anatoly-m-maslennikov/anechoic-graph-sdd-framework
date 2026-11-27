@@ -13,6 +13,7 @@ import re
 from typing import Generic, Iterable, Iterator, TypeVar
 
 from .declaration_cfel import filters
+from .declaration_path import _path
 
 S = TypeVar("S")
 _NAME = r"[A-Za-z_][A-Za-z_0-9 -]*?"
@@ -37,60 +38,6 @@ class ProjectedStatement(Generic[S]):
     provenance: tuple[S, ...] = ()
     original_statement: str = ""
     constraints: str = ""
-
-
-def _path(text: str) -> tuple[list[tuple[str, str, str]], str] | None:  # noqa: C901
-    """Return named nodes and their incoming selectors; reject unsupported paths."""
-    match = re.match(rf"\s*({_NAME})(?=\s*(?:/|$))", text)
-    if not match:
-        return None
-    nodes = [(match.group(1).strip(), "", "")]
-    pos = match.end()
-    pending = ""
-    while pos < len(text):
-        while pos < len(text) and text[pos].isspace():
-            pos += 1
-        if pos == len(text):
-            break
-        if text[pos] != "/":
-            return None
-        op = "//" if text.startswith("//", pos) else "/"
-        pos += len(op)
-        if pos < len(text) and text[pos] == "(":
-            end = _selector_end(text, pos)
-            if end is None:
-                return None
-            pending += "/" + text[pos:end]
-            pos = end
-            continue
-        m = re.match(r"\s*([^/]+)", text[pos:])
-        if not m:
-            return None
-        name = m.group(1).strip()
-        if name.startswith("$"):
-            if "/" in text[pos + m.end() :]:
-                return None
-            pos += m.end()
-            break
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9 -]*", name):
-            return None
-        nodes.append((name, op, pending))
-        pending = ""
-        pos += m.end()
-    return nodes, pending
-
-
-def _selector_end(text: str, pos: int) -> int | None:
-    depth = 0
-    while pos < len(text):
-        if text[pos] == "(":
-            depth += 1
-        if text[pos] == ")":
-            depth -= 1
-        pos += 1
-        if depth == 0:
-            break
-    return None if depth else pos
 
 
 def _intersect(
@@ -166,11 +113,7 @@ def _collect_items(items):
             if parent:
                 nodes, trailing = parent
                 aliases[child_name.strip()].add((child_name.strip(),))
-                address = (nodes[0][0],)
-                aliases[nodes[0][0]].add(address)
-                for name, op, _ in nodes[1:]:
-                    address += (op, name)
-                    aliases[name].add(address)
+                _add_aliases(aliases, nodes)
                 relations.append((child_name.strip(), nodes, trailing, source))
             continue
         prop = next(
@@ -192,14 +135,18 @@ def _collect_items(items):
         nodes, trailing = parsed
         if statement.startswith("Atom") and (not prop or len(nodes) == 1):
             direct_statements.append((statement, source))
-        address: tuple[str, ...] = (nodes[0][0],)
-        aliases[nodes[0][0]].add(address)
-        for name, op, _ in nodes[1:]:
-            address += (op, name)
-            aliases[name].add(address)
+        _add_aliases(aliases, nodes)
         parsed_items.append((statement, source, prop, nodes, trailing))
 
     return aliases, parsed_items, relations, direct_statements
+
+
+def _add_aliases(aliases, nodes):
+    address = (nodes[0][0],)
+    aliases[nodes[0][0]].add(address)
+    for name, op, _ in nodes[1:]:
+        address += (op, name)
+        aliases[name].add(address)
 
 
 def _resolve(aliases, name):

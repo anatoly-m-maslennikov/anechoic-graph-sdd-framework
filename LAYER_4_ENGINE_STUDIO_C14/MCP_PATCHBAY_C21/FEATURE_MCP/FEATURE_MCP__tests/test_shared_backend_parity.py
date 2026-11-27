@@ -122,7 +122,8 @@ class SharedBackendParityTests(unittest.IsolatedAsyncioTestCase):
     async def _gateway(self, max_loaded: int = 2):
         self.config_path.write_text(
             "schema_version=1\n[shared_mcp]\n"
-            f'projects_root="{self.projects}"\nhttp_port=8092\nmax_loaded_projects={max_loaded}\n'
+            f'projects_root="{self.projects}"\nhttp_port=8092\nmax_loaded_'
+            f"projects={max_loaded}\n"
         )
         return await self.enterAsyncContext(
             backend_gateway(

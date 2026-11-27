@@ -29,6 +29,26 @@ def _cleanup(process, selector):
             pass
 
 
+def _read_stdout(selector, deadline):
+    output = bytearray()
+    while selector.get_map():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise BackendError()
+        for key, _ in selector.select(remaining):
+            chunk = os.read(
+                key.fileobj.fileno(),
+                min(65536, _MAX_STDOUT + 1 - len(output)),
+            )
+            if not chunk:
+                selector.unregister(key.fileobj)
+                continue
+            output.extend(chunk)
+            if len(output) > _MAX_STDOUT:
+                raise BackendError()
+    return output
+
+
 def _bounded_run(
     argv: list[str], *, timeout: float, env: Mapping[str, str] | None = None
 ) -> str:
@@ -42,27 +62,12 @@ def _bounded_run(
         shell=False,
     )
     selector = selectors.DefaultSelector()
-    output = bytearray()
     deadline = time.monotonic() + timeout
     try:
         if process.stdout is None:
             raise BackendError()
         selector.register(process.stdout, selectors.EVENT_READ)
-        while selector.get_map():
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise BackendError()
-            for key, _ in selector.select(remaining):
-                chunk = os.read(
-                    key.fileobj.fileno(),
-                    min(65536, _MAX_STDOUT + 1 - len(output)),
-                )
-                if not chunk:
-                    selector.unregister(key.fileobj)
-                    continue
-                output.extend(chunk)
-                if len(output) > _MAX_STDOUT:
-                    raise BackendError()
+        output = _read_stdout(selector, deadline)
         remaining = deadline - time.monotonic()
         if remaining <= 0 or process.wait(timeout=remaining) != 0:
             raise BackendError()

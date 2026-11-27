@@ -111,9 +111,8 @@ def _promote_revision(
         )
     previous_suffix = previous_path.name[len(atom_id) :]
     archive_path = (
-        root
-        / ARCHIVE_DIRECTORY
-        / f"{atom_id}@{previous['version']}{previous_suffix if typed else suffix}"
+        root / ARCHIVE_DIRECTORY / f"{atom_id}@{previous['version']}"
+        f"{previous_suffix if typed else suffix}"
     )
     destination = (
         root

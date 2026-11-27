@@ -111,7 +111,8 @@ def compare_tool_api_spec(
         finding(
             sources["solution"],
             key,
-            f"Solution declares inconsistent {key}: {value['conflicting_values']}",
+            f"Solution declares inconsistent {key}: "
+            f"{value['conflicting_values']}",
         )
         for key, value in obligations["solution"].items()
         if isinstance(value, dict) and "conflicting_values" in value

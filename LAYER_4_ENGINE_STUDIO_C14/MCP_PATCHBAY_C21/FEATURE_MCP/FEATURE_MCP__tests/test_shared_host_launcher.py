@@ -42,7 +42,8 @@ class SharedHostLauncherTests(unittest.TestCase):
         )
         self.settings.parent.mkdir()
         self.settings.write_text(
-            f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\n'
+            'schema_version = 1\n[shared_mcp]\nprojects_root = "'
+            f'{self.projects}"\n'
             "http_port = 54321\nmax_loaded_projects = 2\n",
             encoding="utf-8",
         )
@@ -124,7 +125,8 @@ class SharedHostLauncherTests(unittest.TestCase):
     def test_single_project_mount_and_cold_start_budget(self):
         root = self.projects / "alpha"
         self.settings.write_text(
-            f'schema_version=1\n[shared_mcp]\nproject_root="{root}"\nhttp_port=54321\n'
+            f'schema_version=1\n[shared_mcp]\nproject_root="{root}"\nhttp_'
+            "port=54321\n"
         )
         result = SharedMcpLauncher().prepare(self.settings, IMAGE)
         self.assertEqual(
@@ -235,7 +237,8 @@ class SharedHostLauncherTests(unittest.TestCase):
         ):
             field = "project_root" if single else "projects_root"
             self.settings.write_text(
-                f'schema_version=1\n[shared_mcp]\n{field}="{root}"\nhttp_port=54321\n'
+                f'schema_version=1\n[shared_mcp]\n{field}="{root}"\nhttp_'
+                "port=54321\n"
             )
             launcher = SharedMcpLauncher(
                 runner=FakeRunner(self._config()),

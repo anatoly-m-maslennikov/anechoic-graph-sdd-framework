@@ -185,7 +185,8 @@ def _inventory(template, arguments, columns):
             "reference "
             "AND edge.target_kind = 'Atom' AND edge.relation_type IN ('IS_"
             "CONTAINED_BY', 'CONTAINED_BY') "
-            f"AND NOT edge.derived AND edge.target_ref = {_literal(arguments['parent'])})"
+            "AND NOT edge.derived AND edge.target_ref = "
+            f"{_literal(arguments['parent'])})"
         )
     if "statuses" in arguments:
         statuses = ", ".join(map(_literal, arguments["statuses"]))
@@ -209,7 +210,8 @@ def _component(template, arguments):
     cid = (
         _literal(label.upper())
         if re.fullmatch(r"[Cc][0-9]+", label)
-        else f"(SELECT component_id FROM components WHERE lower(name) = lower({_literal(label)}))"
+        else "(SELECT component_id FROM components WHERE lower(name) = lower("
+        f"{_literal(label)}))"
     )
     columns = f"r.exact_ref, {_SUMMARY}, {_PATH}"
     order = "r.exact_ref"
@@ -299,7 +301,8 @@ def run_arguments(arguments: dict) -> dict:
     )
     if fields - allowed or required - fields:
         raise ValueError(
-            f"Invalid arguments for {template}. Supported fields: {', '.join(TEMPLATES[template])}"
+            f"Invalid arguments for {template}. Supported fields: "
+            f"{', '.join(TEMPLATES[template])}"
         )
 
     table, columns, where, group, order = _query_parts(template, arguments)

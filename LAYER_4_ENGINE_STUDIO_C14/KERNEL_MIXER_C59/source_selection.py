@@ -13,7 +13,8 @@ def first_reference_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         reference = row.get("ref")
         if reference is not None and reference in seen:
             print(
-                f"Workbench: {row.get('source_path')}: duplicate reference {reference}; "
+                f"Workbench: {row.get('source_path')}: duplicate reference "
+                f"{reference}; "
                 f"already loaded from {seen[reference]}; skipped",
                 file=sys.stderr,
             )

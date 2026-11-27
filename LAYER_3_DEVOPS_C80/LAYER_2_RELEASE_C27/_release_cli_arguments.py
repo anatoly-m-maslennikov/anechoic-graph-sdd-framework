@@ -80,7 +80,9 @@ def _operation_arguments(command, operation):
             required=True,
             dest="changed_paths",
             metavar="PATH",
-            help="literal repository-relative file addition, edit, or deletion",
+            help=(
+                "literal repository-relative file addition, edit, or deletion"
+            ),
         )
         command.add_argument(
             "--port",

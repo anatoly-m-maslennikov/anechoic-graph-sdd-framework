@@ -147,7 +147,7 @@ def _sibling_import(target, level, owner, roots, modules):
 
 
 def check(repo_root: Path) -> int:
-    """Print cross-child import sites and return the number of violations/errors."""
+    """Print cross-child import violations and return the error count."""
     repo_root = Path(repo_root)
     roots = {name: repo_root / name for name in PYTHON_CHILD_ROOTS}
     paths = {
@@ -178,7 +178,8 @@ def check(repo_root: Path) -> int:
                 sibling = _sibling_import(target, level, owner, roots, modules)
                 if sibling:
                     print(
-                        f"{path.relative_to(repo_root)}:{line}: cross-child import {target} ({sibling})",
+                        f"{path.relative_to(repo_root)}:{line}: "
+                        f"cross-child import {target} ({sibling})",
                         file=sys.stderr,
                     )
                     errors += 1

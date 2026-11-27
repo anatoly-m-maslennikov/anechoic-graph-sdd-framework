@@ -322,14 +322,17 @@ def prepare(root, *, write_carrier=None):
 
 def carrier(number, status, summary):
     return (
-        f"---\nidentity: {{atom_id: AN-T-{number}}}\ncontext: {{container: {{component: C00}}}}\n"
-        f"state: {{status: {status}, version: 1}}\n---\n\n## Summary\n\n{summary}\n"
+        f"---\nidentity: {{atom_id: AN-T-{number}}}\ncontext: {{container: "
+        f"{{component: C00}}}}\n"
+        f"state: {{status: {status}, version: 1}}\n---\n\n## Summary\n\n"
+        f"{summary}\n"
     )
 
 
 def canonical_carrier(number, status, summary):
     return (
-        f"---\natom_family: TKT\natom_id: AN-T-{number}\ncontainer: {{component: C00}}\npriority: 2\n"
+        f"---\natom_family: TKT\natom_id: AN-T-{number}\ncontainer: "
+        f"{{component: C00}}\npriority: 2\n"
         f"context: {{template: task}}\nstate: {{status: {status}, version: 1, "
         "updated_at: '2026-11-23T00:00:00Z'}\n---\n\n## Summary\n\n"
         + summary

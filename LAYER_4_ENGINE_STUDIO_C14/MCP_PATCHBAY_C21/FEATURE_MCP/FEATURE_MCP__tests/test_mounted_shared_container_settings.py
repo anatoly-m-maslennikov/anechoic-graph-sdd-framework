@@ -26,7 +26,8 @@ class MountedSharedContainerSettingsTests(unittest.TestCase):
         self,
     ):
         self.carrier.write_text(
-            f'schema_version = 1\n[container]\nhttp_port = 7777\nimage = "{self.image}"\n'
+            'schema_version = 1\n[container]\nhttp_port = 7777\nimage = "'
+            f'{self.image}"\n'
             'docker_context = "configured-context"\nmode = "projects"\n'
             "startup_timeout_seconds = 120\nreadiness_timeout_seconds = 240\n"
             'workbench_storage = "memory"\njournal_storage = "duckdb"\n'

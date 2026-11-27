@@ -10,14 +10,13 @@ import re
 import sys
 from typing import Any, Callable, Iterable, Literal
 from urllib.parse import parse_qs, urlparse
+
+from .saved_query_record import _SavedQueryRow, _is_uuid7
 import uuid
 
-from pydantic import BaseModel, ConfigDict
 
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    console_state_path,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import console_state_path  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     configured_journal_root,
     validated_journal_root,
@@ -35,18 +34,6 @@ _LEGACY_FILE = re.compile(
     r"^(?P<id>[qw]_[0-9a-f]{32})\.(?P<extension>sql|json)$"
 )
 _JOURNAL_AUTHOR = "workbench-saved-items"
-
-
-class _SavedQueryRow(BaseModel):
-    model_config = ConfigDict(
-        strict=True, extra="forbid", hide_input_in_errors=True
-    )
-
-    saved_query_id: str
-    kind: Literal["query", "view", "worksheet"]
-    sql: str
-    saved_at: str
-    name: str | None = None
 
 
 class SavedQueryStore:
@@ -333,11 +320,3 @@ class SavedQueryStore:
                 for item in items[:limit]
             ]
         }
-
-
-def _is_uuid7(value: str) -> bool:
-    try:
-        parsed = uuid.UUID(value)
-    except ValueError:
-        return False
-    return parsed.version == 7 and str(parsed) == value

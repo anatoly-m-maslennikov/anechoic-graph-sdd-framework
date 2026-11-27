@@ -96,8 +96,10 @@ def _carrier(root, atom_id, template, owner, relations, body):
         "solution": 0,
     }[template.casefold()]
     path.write_text(
-        f"---\natom_family: SPEC\natom_id: {atom_id}\ncontainer: {{component: {owner}}}"
-        f"\ntier: {tier}\ncontext: {{template: {template}}}\nrelations: {relations}"
+        f"---\natom_family: SPEC\natom_id: {atom_id}\ncontainer: {{component: "
+        f"{owner}}}"
+        f"\ntier: {tier}\ncontext: {{template: {template}}}\nrelations: "
+        f"{relations}"
         "\nstate: {status: active, version: 1}\n---\n\n" + body,
         encoding="utf-8",
     )

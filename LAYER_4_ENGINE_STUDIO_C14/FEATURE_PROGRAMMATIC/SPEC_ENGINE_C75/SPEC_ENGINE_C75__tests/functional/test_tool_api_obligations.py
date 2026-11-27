@@ -503,7 +503,10 @@ class ToolApiObligationTests(unittest.TestCase):
 
     def test_unclassified_terminal_in_public_formal_chain(self):
         def body(language, source):
-            return f"## Claim\n\n### Formal Claim\n\n```{language}\n{source}\n```\n"
+            return (
+                f"## Claim\n\n### Formal Claim\n\n```{language}\n{source}\n"
+                "```\n"
+            )
 
         contract = (
             "declare_tool_api_contract(operation='POST /tools', "

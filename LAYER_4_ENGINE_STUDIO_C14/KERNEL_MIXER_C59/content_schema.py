@@ -7,44 +7,44 @@ from pydantic.dataclasses import dataclass
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import field
-import json
 from pathlib import Path
-import re
 from typing import Annotated, Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared import (
-    formal_claim_blocks,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    content_record_span,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    records_by_path,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    is_current_requirement_declaration,
-    matches_carrier_label,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE \
+    .FEATURE_FORMAL_MODEL_ENGINE__shared \
+    import formal_claim_blocks  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import content_record_span  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import records_by_path  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import is_current_requirement_declaration  # fmt: skip
 
 from .content_values import (
     _legacy_prose_claim as _legacy_prose_claim,
     _prose_claim as _prose_claim,
     _value,
 )
+from .content_schema_asset import ContentSchemaAsset
+from .content_schema_types import _source
+from .content_schema_rules import _statement_rules
 from .declaration_ancestry import compile_ancestry
+from .content_schema_types import (
+    DeclarationSource as DeclarationSource,
+    ContentRule as ContentRule,
+    ContentColumn as ContentColumn,
+    FormalStatement as FormalStatement,
+)
 from .declaration_cfel import (
-    container as _container,
-    filters as _filters,
-    intersect_selectors,
     model_statements as _model_statements,
-    segments as _segments,
     selector_key,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    content_lines,
-    parse_content,
-    source_markdown,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        content_lines,
+        parse_content,
+        source_markdown,
+    )  # fmt: skip
 
 
 def _retain_mapping(value, handler):
@@ -53,60 +53,7 @@ def _retain_mapping(value, handler):
 
 
 @dataclass(config=ConfigDict(strict=True, extra="forbid"), frozen=True)
-class DeclarationSource:
-    """One Current Declaration which contributed to the compiled schema."""
-
-    reference: str | None
-    version: int | None
-    source_path: str | None
-
-    def asset(self) -> dict[str, object]:
-        return {
-            "reference": self.reference,
-            "version": self.version,
-            "source_path": self.source_path,
-        }
-
-
-FormalStatement = tuple[str, DeclarationSource]
-
-
-@dataclass(config=ConfigDict(strict=True, extra="forbid"), frozen=True)
-class ContentRule:
-    """A literal declared Content path and its narrow applicability."""
-
-    path: tuple[str, ...]
-    roles: frozenset[str] | None
-    forms: frozenset[str] | None
-    value_bearing: bool
-    source: DeclarationSource
-    prohibited: bool = False
-    provenance: tuple[DeclarationSource, ...] = ()
-
-    def applies(self, row: Mapping[str, Any]) -> bool:
-        return (
-            self.roles is None
-            or matches_carrier_label(row.get("role"), self.roles)
-        ) and (
-            self.forms is None
-            or matches_carrier_label(row.get("form"), self.forms)
-        )
-
-
-@dataclass(config=ConfigDict(strict=True, extra="forbid"), frozen=True)
-class ContentColumn:
-    """One declared scalar Markdown property exposed as a VARCHAR column."""
-
-    path: tuple[str, ...]
-    name: str
-    rules: tuple[ContentRule, ...]
-
-    def applies(self, row: Mapping[str, Any]) -> bool:
-        return any(rule.applies(row) for rule in self.rules)
-
-
-@dataclass(config=ConfigDict(strict=True, extra="forbid"), frozen=True)
-class ContentSchema:
+class ContentSchema(ContentSchemaAsset):
     """The reproducible Content portion of the public atoms schema."""
 
     columns: tuple[ContentColumn, ...]
@@ -150,7 +97,7 @@ class ContentSchema:
         )
 
     def values(self, row: Mapping[str, Any]) -> dict[str, str | None]:
-        """Extract declared Content values and reject duplicate declared headings."""
+        """Extract Content values; reject duplicate declared headings."""
         records = row.get("content_properties_json")
         body = source_markdown(row)
         if not isinstance(records, list):
@@ -182,27 +129,11 @@ class ContentSchema:
             )
             for column, applies, children in layout
         }
-        header = row.get("header_json")
-        context = (
-            header.get("context") if isinstance(header, Mapping) else None
-        )
-        if (
-            "content.summary" in projected
-            and isinstance(context, Mapping)
-            and context.get("template") == "component_seed_manifest"
-        ):
-            projected["content.summary"] = next(
-                (
-                    record["heading"]
-                    for record in records
-                    if record.get("heading_level") == 1
-                ),
-                projected["content.summary"],
-            )
+        _project_seed_title(row, records, projected)
         return projected
 
     def validate(self, row: Mapping[str, Any]) -> None:
-        """Check duplicate declared paths without extracting every SQL column."""
+        """Check duplicate declared paths without extracting SQL columns."""
         records = row.get("content_properties_json")
         if not isinstance(records, list):
             body = source_markdown(row)
@@ -225,7 +156,8 @@ class ContentSchema:
             _, declared = self._layout(row)
             if conflict := next(iter(sorted(duplicates & declared)), None):
                 raise ValueError(
-                    f"duplicate declared content property: {'.'.join(conflict)}"
+                    "duplicate declared content property: "
+                    f"{'.'.join(conflict)}"
                 )
 
     def _layout(
@@ -259,47 +191,9 @@ class ContentSchema:
         self._layouts[key] = result
         return result
 
-    def asset(self) -> dict[str, object]:
-        return {
-            "version": 1,
-            "content_columns": [
-                {
-                    "path": list(column.path),
-                    "name": column.name,
-                    "format": "VARCHAR",
-                    "rules": [
-                        {
-                            "roles": sorted(rule.roles)
-                            if rule.roles is not None
-                            else None,
-                            "forms": sorted(rule.forms)
-                            if rule.forms is not None
-                            else None,
-                            "source": rule.source.asset(),
-                            "provenance": [
-                                source.asset() for source in rule.provenance
-                            ],
-                        }
-                        for rule in column.rules
-                    ],
-                }
-                for column in self.columns
-            ],
-            "content_declaration_sources": [
-                source.asset() for source in self.sources
-            ],
-        }
-
-    def write(self, path: Path | None) -> None:
-        if path is not None:
-            path.write_text(
-                json.dumps(self.asset(), ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8",
-            )
-
 
 def content_schema_asset_path(database_path: Path | None) -> Path | None:
-    """Keep the independently rebuildable Content schema beside the projection."""
+    """Keep the rebuildable Content schema beside the projection."""
     return (
         database_path.parent / "content-schema.json"
         if database_path is not None
@@ -310,7 +204,7 @@ def content_schema_asset_path(database_path: Path | None) -> Path | None:
 def compile_content_schema(
     atom_rows: Sequence[Mapping[str, Any]],
 ) -> ContentSchema:
-    """Compile only named declarations; headings and constraints do not create paths."""
+    """Compile named declarations; headings and constraints create no paths."""
     return content_schema_from_statements(
         statement
         for row in atom_rows
@@ -381,22 +275,6 @@ def _schema_from_rules(rules: Iterable[ContentRule]) -> ContentSchema:
     return ContentSchema(columns, unique_rules, sources)
 
 
-def _source(row: Mapping[str, Any]) -> DeclarationSource:
-    reference = row.get("ref")
-    atom_id = row.get("id")
-    source_path = row.get("source_path")
-    version = row.get("version")
-    return DeclarationSource(
-        reference
-        if isinstance(reference, str)
-        else atom_id
-        if isinstance(atom_id, str)
-        else None,
-        version if type(version) is int else None,
-        source_path if isinstance(source_path, str) else None,
-    )
-
-
 def _declared_children(
     rules: Sequence[ContentRule],
     parent_path: tuple[str, ...],
@@ -407,63 +285,6 @@ def _declared_children(
         for rule in rules
         if rule.applies(row) and rule.path[:-1] == parent_path
     )
-
-
-def _statement_rules(
-    statement: str,
-    source: DeclarationSource,
-    inherited_roles: frozenset[str] | None,
-    inherited_forms: frozenset[str] | None,
-    provenance: tuple[DeclarationSource, ...],
-) -> list[ContentRule]:
-    if (
-        not statement.startswith("Atom")
-        or ";>" in statement
-        or "((" in statement
-    ):
-        return []
-    content = statement.find(".Content")
-    if content < 0:
-        return []
-    prefix, tail = statement[:content], statement[content + len(".Content") :]
-    segments, remainder = _segments(tail)
-    if not segments:
-        return []
-    roles = intersect_selectors(_filters(prefix, "Role"), inherited_roles)
-    forms = intersect_selectors(_filters(prefix, "Form"), inherited_forms)
-    if segments[-1] in {"*", "**"}:
-        if re.match(r"\s*\[\s*\]\s*\{\s*::\s*0\s*\}", remainder):
-            return [
-                ContentRule(
-                    tuple(segments),
-                    roles,
-                    forms,
-                    False,
-                    source,
-                    prohibited=True,
-                    provenance=provenance,
-                )
-            ]
-        return [
-            ContentRule(
-                tuple(segments),
-                roles,
-                forms,
-                not _container(remainder),
-                source,
-                provenance=provenance,
-            )
-        ]
-    return [
-        ContentRule(
-            tuple(segments),
-            roles,
-            forms,
-            not _container(remainder),
-            source,
-            provenance=provenance,
-        )
-    ]
 
 
 def _source_key(source: DeclarationSource) -> tuple[str, int, str]:
@@ -484,3 +305,21 @@ def _rule_key(rule: ContentRule) -> tuple[object, ...]:
         _source_key(rule.source),
         tuple(_source_key(source) for source in rule.provenance),
     )
+
+
+def _project_seed_title(row, records, projected):
+    header = row.get("header_json")
+    context = header.get("context") if isinstance(header, Mapping) else None
+    if (
+        "content.summary" in projected
+        and isinstance(context, Mapping)
+        and context.get("template") == "component_seed_manifest"
+    ):
+        projected["content.summary"] = next(
+            (
+                record["heading"]
+                for record in records
+                if record.get("heading_level") == 1
+            ),
+            projected["content.summary"],
+        )

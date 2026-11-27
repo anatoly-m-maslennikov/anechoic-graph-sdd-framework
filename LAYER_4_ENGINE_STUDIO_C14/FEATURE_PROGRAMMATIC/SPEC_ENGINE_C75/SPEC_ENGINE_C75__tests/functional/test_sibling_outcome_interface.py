@@ -100,7 +100,8 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
         manifest.write_text(
             manifest.read_text().replace(
                 "'server': {'render': {",
-                f"'server': {{'{interface}': {{'transport': 'http'}}, '{action}': {{",
+                f"'server': {{'{interface}': {{'transport': 'http'}}, '"
+                f"{action}': {{",
             )
         )
         for pin in (self.provider[1], self.provider[2], self.caller[2]):
@@ -137,7 +138,8 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             solution.read_text().replace(
                 "'start': {'on': {'show':",
                 f"'start': {{'on': {{'request': {{'target': 'running', "
-                f"'guard': {{'type': 'matchesTrace', 'params': {{'kind': 'trigger', 'target': '{interface}', "
+                f"'guard': {{'type': 'matchesTrace', 'params': {{'kind': "
+                f"'trigger', 'target': '{interface}', "
                 "'detail': {'transport': 'http', 'route': 'GET /jobs/worker-"
                 "runs'}}}}}}, "
                 "'running': {'on': {'show':",

@@ -120,7 +120,8 @@ def _report_imports(ownership, sources, occurrences, component):
             and source.status != "parsed"
         ):
             print(
-                f"{path}: import analysis {source.status}: {source.error_message or 'source unavailable'}",
+                f"{path}: import analysis {source.status}: "
+                f"{source.error_message or 'source unavailable'}",
                 file=sys.stderr,
             )
             failed = True
@@ -134,7 +135,8 @@ def _report_imports(ownership, sources, occurrences, component):
         ):
             continue
         print(
-            f"{path}:{line}:{column + 1}: import {status}: {written} ({reason})",
+            f"{path}:{line}:{column + 1}: import {status}: {written} ({reason}"
+            ")",
             file=sys.stderr,
         )
         failed |= status in {"denied", "undeclared_bypass"}
@@ -168,7 +170,8 @@ def _report(rows):
             failed = True
         for violation in json.loads(violations):
             print(
-                f"{path}:{violation['line']}: state {violation['kind']} denied in "
+                f"{path}:{violation['line']}: state {violation['kind']} "
+                "denied in "
                 f"{action} ({violation['name']})",
                 file=sys.stderr,
             )

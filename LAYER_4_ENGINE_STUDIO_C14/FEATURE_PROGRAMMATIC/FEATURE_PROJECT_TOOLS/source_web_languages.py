@@ -64,7 +64,7 @@ class _InlineScripts(HTMLParser):
 
 
 def web_language_findings(root: Path, path: Path) -> list[str]:
-    "Report JavaScript files and inline scripts in one authored inventory path."
+    "Report JavaScript files and inline scripts in the same inventory."
     suffix = path.suffix.lower()
     if suffix in JAVASCRIPT_SUFFIXES:
         return [f"{path}: authored JavaScript source must use TypeScript"]

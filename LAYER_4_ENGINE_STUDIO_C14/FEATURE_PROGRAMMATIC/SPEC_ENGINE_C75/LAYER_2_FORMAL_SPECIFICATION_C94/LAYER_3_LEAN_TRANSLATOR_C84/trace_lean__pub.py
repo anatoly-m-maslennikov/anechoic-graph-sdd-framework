@@ -14,7 +14,8 @@ def _details(detail):
     return (
         "["
         + ", ".join(
-            f"({lean_string(json.dumps(key))}, {lean_string(json.dumps(value, separators=(',', ':')))})"
+            f"({lean_string(json.dumps(key))}, "
+            f"{lean_string(json.dumps(value, separators=(',', ':')))})"
             for key, value in sorted(detail.items())
         )
         + "]"
@@ -33,7 +34,10 @@ def _bindings(values):
 
 
 def _effect(effect):
-    return f"⟨{lean_string(effect[0])}, {lean_string(effect[1])}, {_details(effect[2] if len(effect) == 3 else {})}⟩"
+    return (
+        f"⟨{lean_string(effect[0])}, {lean_string(effect[1])}, "
+        f"{_details(effect[2] if len(effect) == 3 else {})}⟩"
+    )
 
 
 def _effect_rules():

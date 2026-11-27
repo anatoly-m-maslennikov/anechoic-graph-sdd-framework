@@ -211,7 +211,8 @@ class StructureTests(StructureFixture, unittest.TestCase):
         project.write_text(
             PROJECT.read_text().replace(
                 "parameters={",
-                f"parameters={{\n        'project': {{'lens_groups': {groups!r}}},",
+                f"parameters={{\n        'project': {{'lens_groups': "
+                f"{groups!r}}},",
                 1,
             )
         )

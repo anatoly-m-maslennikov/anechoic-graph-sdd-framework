@@ -267,10 +267,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
 
         output = io.StringIO()
         with (
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess.run",
-                side_effect=lambda argv, **kwargs: runner(argv, kwargs["cwd"]),
-            ),
+            self._patch_host_commands(runner),
             patch(
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_progress.COMMAND_ROOT",
                 self.root,
@@ -327,10 +324,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, "bounded tail", "")
 
         with (
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess.run",
-                side_effect=lambda argv, **kwargs: runner(argv, kwargs["cwd"]),
-            ),
+            self._patch_host_commands(runner),
             patch(
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_progress.COMMAND_ROOT",
                 self.root,
@@ -526,19 +520,11 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
             phases.append(phase)
             log.write(f"{phase} evidence\n".encode())
             output = (
-                "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/"
-                "mcp\n"
+                "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/mcp\n"
                 if phase == "canary"
                 else ""
             )
             return subprocess.CompletedProcess(argv, 0, output, "")
-
-        original_run = subprocess.run
-
-        def run(argv, **kwargs):
-            if argv[0] in ("git", "docker"):
-                return runner(argv, self.root)
-            return original_run(argv, **kwargs)
 
         with (
             patch.dict(
@@ -553,10 +539,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_progress.COMMAND_ROOT",
                 self.root,
             ),
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess.run",
-                side_effect=run,
-            ),
+            self._patch_host_commands(runner),
             patch(
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.run_logged_"
                 "test_process",

@@ -61,7 +61,8 @@ class RuntimeSelectionTests(unittest.TestCase):
         (control / "anechoic_project_settings.toml").write_text(
             '[project]\nname="Anechoic"\nkey="anechoic"\nrepository_'
             'slug="anechoic"\n'
-            f'[paths]\ncontrol_root="{declared or name}"\n[artifacts.identity]\nproject_prefix="CA"\n',
+            f'[paths]\ncontrol_root="{declared or name}"\n[artifacts.'
+            'identity]\nproject_prefix="CA"\n',
             encoding="utf-8",
         )
         write_scope_unit_declarations(self.root, control_root=control)

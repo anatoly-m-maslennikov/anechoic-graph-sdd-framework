@@ -31,7 +31,8 @@ declare_entity(entity_name="Status", relation_name="IS_PROPERTY_OF", base_path="
             with self.subTest(name=name):
                 code = (
                     "from anechoic.formal_claims import declare_relation\n"
-                    f'declare_relation(relation_name={name!r}, source_endpoint={{"level": "instances"}}, '
+                    f"declare_relation(relation_name={name!r}, source_"
+                    f'endpoint={{"level": "instances"}}, '
                     f'target_endpoint={{"level": "instances"}}'
                 )
 

@@ -5,10 +5,11 @@ import re
 import sys
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_carrier_syntax,
-    parse_content,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+    .ADAPTERS_C30__shared import (
+        parse_carrier_syntax,
+        parse_content,
+    )  # fmt: skip
 
 _ID = re.compile(r"[A-Z][A-Z0-9]*-S-[0-9]+")
 

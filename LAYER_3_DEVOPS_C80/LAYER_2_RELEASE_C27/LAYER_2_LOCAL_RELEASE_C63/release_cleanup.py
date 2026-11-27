@@ -1,4 +1,4 @@
-"""Retire only inspected obsolete resources belonging to the selected Project."""
+"""Retire proven obsolete resources belonging to the selected Project."""
 
 from pathlib import Path
 import re
@@ -39,22 +39,13 @@ def _owned(row: Container, root: Path, project_id: str, control: str) -> bool:
     )
 
 
-def _remove_container(
-    root: Path,
-    runner: Runner | None,
-    identifier: str,
-    project_id: str,
-    control: str,
-    current_image: str,
-    fingerprint: str,
-    cleanup: Cleanup,
-) -> None:
+def _inspect_container(root, runner, identifier):
     projection = (
         '{"Image":{{json .Image}},"State":{"Running":{{json .State.Running}},'
         '"Status":{{json .State.Status}}},"Config":{"Labels":{{json .Config.'
         "Labels}}}}"
     )
-    row = Container.model_validate_json(
+    return Container.model_validate_json(
         run_docker(
             root,
             runner,
@@ -65,6 +56,19 @@ def _remove_container(
             identifier,
         )
     )
+
+
+def _remove_container(
+    root: Path,
+    runner: Runner | None,
+    identifier: str,
+    project_id: str,
+    control: str,
+    current_image: str,
+    fingerprint: str,
+    cleanup: Cleanup,
+) -> None:
+    row = _inspect_container(root, runner, identifier)
     if not _owned(row, root, project_id, control):
         cleanup.notes.append(
             f"Container {identifier} retained: Project ownership unproven."
@@ -92,6 +96,23 @@ def _remove_container(
     )
 
 
+def _list_project_containers(root, runner, project_id):
+    return _identifiers(
+        run_docker(
+            root,
+            runner,
+            "container",
+            "ls",
+            "--all",
+            "--no-trunc",
+            "--filter",
+            f"label=org.anechoic.project={project_id}",
+            "--quiet",
+        ),
+        IDENTIFIER,
+    )
+
+
 def cleanup_stopped_containers(
     root: Path,
     project_id: str,
@@ -105,20 +126,7 @@ def cleanup_stopped_containers(
     if cleanup is None:
         cleanup = Cleanup(owner=owner_labels(root, project_id, control))
     try:
-        identifiers = _identifiers(
-            run_docker(
-                root,
-                runner,
-                "container",
-                "ls",
-                "--all",
-                "--no-trunc",
-                "--filter",
-                f"label=org.anechoic.project={project_id}",
-                "--quiet",
-            ),
-            IDENTIFIER,
-        )
+        identifiers = _list_project_containers(root, runner, project_id)
     except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
         cleanup.pending = True
         cleanup.notes.append(

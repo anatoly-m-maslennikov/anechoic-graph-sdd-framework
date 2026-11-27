@@ -126,7 +126,10 @@ def create_project_spec(selection, values, validate, previous_capture=None):
             ) from error
         if capture.errors:
             raise common.SourceChanged("Native carrier capture is incomplete.")
-        atom_id = f"{selection.project_prefix}-S-{common.next_native_number(selection, capture, 'S')}"
+        atom_id = (
+            f"{selection.project_prefix}-S-"
+            f"{common.next_native_number(selection, capture, 'S')}"
+        )
         header = canonical_native_header(
             {
                 "identity": {"atom_id": atom_id},

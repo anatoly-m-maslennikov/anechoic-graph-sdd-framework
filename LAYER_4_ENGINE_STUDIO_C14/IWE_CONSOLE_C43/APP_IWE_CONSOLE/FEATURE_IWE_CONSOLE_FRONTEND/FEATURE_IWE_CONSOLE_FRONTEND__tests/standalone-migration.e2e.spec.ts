@@ -89,7 +89,8 @@ async function createImportedView(workspace: string) {
 
 test('resumes a partial standalone migration without overwriting existing Views or duplicate acknowledgements',
   async ({ browser }) => {
-  const context = await browser.newContext(); const page = await context.newPage(
+  const context = await browser.newContext();
+  const page = await context.newPage(
     ); const workspace = `standalone-existing-${Date.now()}`;
   const root = new URL(url).searchParams.get('project_root') ?? projectName;
   const opened = await call('workspace_open', { session_id: workspace }); const initial = opened.views[0];
@@ -135,13 +136,17 @@ test('resumes a partial standalone migration without overwriting existing Views 
 
 
 function expectPreservedViews(views: { sql: string }[]) {
-  expect(views.filter(item => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
-  expect(views.filter(item => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);
+  expect(views.filter(item => item.sql === 'SELECT 7 AS existing_view'
+    )).toHaveLength(1);
+  expect(views.filter(item => item.sql === 'SELECT 8 AS imported_once'
+    )).toHaveLength(1);
 }
 
 function partialLegacy() {
   return JSON.stringify({ activeId: 'second', tabs: [
-    { id: 'first', title: 'View 1', sql: 'SELECT 8 AS imported_once', cursor: 0, dirty: true, savedSql: '' },
-    { id: 'second', title: 'View 2', sql: 'SELECT 9 AS resumed_import', cursor: 0, dirty: true, savedSql: '' },
+    { id: 'first', title: 'View 1', sql: 'SELECT 8 AS imported_once',
+      cursor: 0, dirty: true, savedSql: '' },
+    { id: 'second', title: 'View 2', sql: 'SELECT 9 AS resumed_import',
+      cursor: 0, dirty: true, savedSql: '' },
   ] });
 }

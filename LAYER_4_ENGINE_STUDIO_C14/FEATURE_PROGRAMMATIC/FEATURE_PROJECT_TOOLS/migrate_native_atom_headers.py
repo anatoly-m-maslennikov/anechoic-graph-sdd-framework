@@ -8,7 +8,6 @@ until every admitted path, Header, and exact reference has passed preflight.
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -16,6 +15,19 @@ import re
 import shutil
 
 import yaml
+
+if __name__ == "__main__":
+    import _migrate_native_atom_rules as rules
+else:
+    from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import (
+        _migrate_native_atom_rules as rules,
+    )
+
+adjust_status = rules.adjust_status
+carrier_destination = rules.carrier_destination
+convert_tier = rules.convert_tier
+spec_destination = rules.spec_destination
+timestamp_fallback = rules.timestamp_fallback
 
 REPO = Path(__file__).resolve().parents[3]
 EXCLUDED = {
@@ -57,151 +69,7 @@ def load_codecs():
     return native_header_view, canonical_native_header
 
 
-def timestamp_fallback(metadata, path):
-    state = metadata.get("state", {})
-    original = state.get("updated_at")
-    try:
-        timestamp = (
-            datetime.fromisoformat(original.replace("Z", "+00:00"))
-            if isinstance(original, str)
-            else original
-        )
-    except ValueError:
-        timestamp = None
-    fallback = None
-    if not isinstance(timestamp, datetime) or timestamp.utcoffset() is None:
-        fallback = datetime.fromtimestamp(
-            path.stat().st_mtime, timezone.utc
-        ).isoformat()
-        state["updated_at"] = fallback
-    return original, fallback
-
-
-def convert_tier(metadata, view, family, was_core, old_ref, recovery, rel):
-    if family != "SPEC":
-        return None, None
-    tier = view["context"].get("tier")
-    tier_source = "core" if was_core else None
-    if tier is None:
-        tier = recovery.get(old_ref, 2)
-        tier_source = "recovered" if old_ref in recovery else "defaulted"
-    if type(tier) is not int:
-        raise ValueError(f"Invalid Tier for {rel}: {tier!r}")
-    structure = metadata.get(
-        "structure",
-        metadata if "atom_family" in metadata else metadata["context"],
-    )
-    structure["tier"] = tier
-    return tier, tier_source
-
-
-def adjust_status(metadata, view, family, old_status, rel):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-        import native_ticket_asset  # fmt: skip
-
-    relations = metadata.get("relations", {})
-    if "REFERENCES" in relations:
-        if "IS_REFERENCE" in relations:
-            raise ValueError(f"Conflicting reference relations: {rel}")
-        relations["IS_REFERENCE"] = relations.pop("REFERENCES")
-    state = view["state"]
-    if family == "TKT" and old_status == "active":
-        state["status"] = "in_queue"
-    if (
-        family == "TKT"
-        and old_status == "done"
-        and "component" in view["context"]["container"]
-        and native_ticket_asset(view["context"].get("template"))
-    ):
-        state["status"] = "complete"
-
-
-def carrier_destination(
-    source, rel, new, view, family, tier, atom_id, old_ref
-):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-        import (
-            COMPLETE_DIRECTORY,
-            DRAFT_DIRECTORY,
-            TICKET_DIRECTORY,
-            native_ticket_asset,
-        )  # fmt: skip
-
-    suffix = re.sub(
-        r"^" + re.escape(atom_id) + r"(?:@\d+(?:-draft)?)?", "", rel.name
-    )
-    if suffix == rel.name or not suffix.endswith(".md"):
-        raise ValueError(f"Unsupported carrier filename: {rel}")
-    status = view["state"]["status"].lower()
-    marker = old_ref if status in {"draft", "archived"} else atom_id
-    new = new.with_name(marker + suffix)
-    container = view["context"]["container"]
-    if status == "complete" and family == "TKT":
-        new = Path(TICKET_DIRECTORY, "ASSETS", COMPLETE_DIRECTORY, new.name)
-    elif rel.parts[0] == NESTED_CONTROL:
-        if (
-            family == "TKT"
-            and status == "in_queue"
-            and "component" in container
-            and native_ticket_asset(view["context"].get("template"))
-        ):
-            new = Path(TICKET_DIRECTORY, "ASSETS", new.name)
-        elif (
-            family == "SPEC"
-            and status == "draft"
-            and rel.parent.name == "000_draft"
-        ):
-            owner = Path(*rel.parts[1:-2])
-            if (
-                owner.name.rpartition("_")[2] != container.get("component")
-                or not (source / owner).is_dir()
-            ):
-                raise ValueError(f"Unknown nested SPEC owner: {rel}")
-            new = owner / DRAFT_DIRECTORY / new.name
-        else:
-            raise ValueError(f"Unmapped nested native carrier: {rel}")
-    return spec_destination(rel, new, view, family, tier)
-
-
-def spec_destination(rel, new, view, family, tier):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-        import (
-            READY_DIRECTORY,
-            active_spec_directories,
-            spec_lens_directories,
-        )  # fmt: skip
-
-    status = view["state"]["status"].lower()
-    container = view["context"]["container"]
-    if (
-        family != "SPEC"
-        or "component" not in container
-        or status in {"draft", "archived"}
-    ):
-        return new
-    ready = status == "ready"
-    if not ready and tier < -1:
-        return new
-    lens = spec_lens_directories(view["context"]["lens"])
-    if not ready and tier == -1:
-        if container["component"] != "C00":
-            raise ValueError(f"Non-project Tier -1 requires review: {rel}")
-        return Path(new.name)
-    legacy_lens = (f"_{lens[0]}", *lens[1:])
-    owner = new.parent
-    if ready and owner.name == READY_DIRECTORY:
-        owner = owner.parent
-    for folder in (lens, legacy_lens, active_spec_directories(1, lens)):
-        if owner.parts[-len(folder) :] == folder:
-            owner = owner.parents[len(folder) - 1]
-            break
-    folders = (
-        (READY_DIRECTORY,) if ready else active_spec_directories(tier, lens)
-    )
-    return owner.joinpath(*folders, new.name)
-
-
-def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
+def read_carrier(path):
     raw = path.read_bytes()
     match = BOUNDARY.match(raw)
     if not match:
@@ -215,16 +83,10 @@ def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
         )
     ):
         return None
-    original, fallback = timestamp_fallback(metadata, path)
-    structure = metadata.get(
-        "structure",
-        metadata if "atom_family" in metadata else metadata.get("context", {}),
-    )
-    was_core = structure.get("tier") == "core"
-    if was_core:
-        structure["tier"] = 1
-    native_header_view, canonical_native_header = header_codecs
-    view = native_header_view(metadata)
+    return raw, match, metadata
+
+
+def carrier_family(view):
     family = view.get("atom_family")
     if family is None:
         family = {
@@ -235,6 +97,25 @@ def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
         }[view["identity"]["atom_id"].split("-")[-2]]
     elif family == "PMETA":
         family = "PROJECT_CONFIG"
+    return family
+
+
+def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
+    carrier = read_carrier(path)
+    if carrier is None:
+        return None
+    raw, match, metadata = carrier
+    original, fallback = timestamp_fallback(metadata, path)
+    structure = metadata.get(
+        "structure",
+        metadata if "atom_family" in metadata else metadata.get("context", {}),
+    )
+    was_core = structure.get("tier") == "core"
+    if was_core:
+        structure["tier"] = 1
+    native_header_view, canonical_native_header = header_codecs
+    view = native_header_view(metadata)
+    family = carrier_family(view)
     state, atom_id = view["state"], view["identity"]["atom_id"]
     old_ref, old_status = reference(atom_id, state), state["status"]
     if old_ref in refs:
@@ -250,6 +131,36 @@ def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
     new = carrier_destination(
         source, rel, new, view, family, tier, atom_id, old_ref
     )
+    return carrier_record(
+        raw,
+        match,
+        header,
+        rel,
+        new,
+        old_ref,
+        old_status,
+        state,
+        tier_source,
+        tier,
+        original,
+        fallback,
+    )
+
+
+def carrier_record(
+    raw,
+    match,
+    header,
+    rel,
+    new,
+    old_ref,
+    old_status,
+    state,
+    tier_source,
+    tier,
+    original,
+    fallback,
+):
     newline = b"\r\n" if raw.startswith(b"---\r\n") else b"\n"
     encoded = (
         yaml.safe_dump(header, sort_keys=False, allow_unicode=True)
@@ -274,7 +185,7 @@ def convert_carrier(source, path, rel, new, recovery, refs, header_codecs):
     return new, result, record
 
 
-def preflight(source, entries, recovery, header_codecs):
+def directory_renames():
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
         import (
             ARCHIVE_DIRECTORY,
@@ -293,6 +204,11 @@ def preflight(source, entries, recovery, header_codecs):
         "999_archived": ARCHIVE_DIRECTORY,
         "99_archived": ARCHIVE_DIRECTORY,
     }
+    return renames, COMPLETE_DIRECTORY
+
+
+def preflight(source, entries, recovery, header_codecs):
+    renames, complete_directory = directory_renames()
     paths, carriers, refs, destinations = {}, {}, {}, {}
     for path in entries:
         rel = path.relative_to(source)
@@ -301,7 +217,7 @@ def preflight(source, entries, recovery, header_codecs):
             renames.get(rel.name, rel.name) if admitted(rel) else rel.name
         )
         if rel == Path("__TKT/ASSETS/done"):
-            new = parent / COMPLETE_DIRECTORY
+            new = parent / complete_directory
         if path.is_file() and path.suffix == ".md" and admitted(rel):
             converted = convert_carrier(
                 source, path, rel, new, recovery, refs, header_codecs

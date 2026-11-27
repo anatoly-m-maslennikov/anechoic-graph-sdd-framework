@@ -35,7 +35,7 @@ _DOMAINS = ("runtime", "image", "canary", "environment")
 def phase_inputs(
     root, runner_root, *, revision=None, external=True, cache=None
 ):
-    """Fingerprint the phase inputs, with an optional cache for one direct release invocation."""
+    """Fingerprint phase inputs, with an optional per-release cache."""
     digests = {domain: sha256() for domain in _DOMAINS}
     for domain, digest in digests.items():
         _add(digest, ("local-release-inputs-v1", domain))

@@ -226,7 +226,8 @@ def read_checkpoint(connection, scope=None):
     if checkpoint_exists(connection):
         return dict(
             connection.execute(
-                f"SELECT path, digest FROM ({_EFFECTIVE_DIGESTS}) WHERE {_scope_filter(scope)}"
+                f"SELECT path, digest FROM ({_EFFECTIVE_DIGESTS}) WHERE "
+                f"{_scope_filter(scope)}"
             ).fetchall()
         )
     return None
@@ -297,7 +298,8 @@ def _read_folders(connection, witness, hashes, scope=None):
         return None
     folders = dict(
         connection.execute(
-            f"SELECT folder, digest FROM ops_generation_folder_hashes WHERE {_scope_filter(scope)}"
+            "SELECT folder, digest FROM ops_generation_folder_hashes WHERE "
+            f"{_scope_filter(scope)}"
         ).fetchall()
     )
     touched = _touched_folders(connection, scope)

@@ -115,7 +115,8 @@ def _require_sibling(caller, provider, interface, route, *, transport=None):
         or caller["component_id"] == provider_id
     ):
         raise ValueError(
-            f"{provider_id} is not a declared sibling of {caller['component_id']}"
+            f"{provider_id} is not a declared sibling of "
+            f"{caller['component_id']}"
         )
     boundaries = caller["manifest"]["boundaries"]
     io = boundaries.get("io") if isinstance(boundaries, dict) else None
@@ -124,7 +125,8 @@ def _require_sibling(caller, provider, interface, route, *, transport=None):
         clients, provider_id, interface, route, transport=transport
     ):
         raise ValueError(
-            f"{caller['component_id']} does not declare client {provider_id}.{interface}"
+            f"{caller['component_id']} does not declare client {provider_id}."
+            f"{interface}"
         )
 
 

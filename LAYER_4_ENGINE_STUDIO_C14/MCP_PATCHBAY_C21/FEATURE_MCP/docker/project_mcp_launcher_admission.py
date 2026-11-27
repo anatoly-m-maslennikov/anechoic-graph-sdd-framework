@@ -21,8 +21,8 @@ def _labels(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
 def _project_mount_is_exact(row: Mapping[str, Any], selection: object) -> bool:
     """Validate a raw inspect mount when Docker supplied one.
 
-    The injected contract fake deliberately omits `Mounts`; real `docker inspect`
-    rows carry it and are consequently checked here.
+    The injected contract fake omits `Mounts`; real `docker inspect` rows
+    carry it and are checked here.
     """
     if "Mounts" not in row:
         return True
@@ -144,21 +144,7 @@ def _attribution(
     }
 
 
-def _admit_runtime(
-    rows: object,
-    selection: object,
-    image_id: str,
-    fingerprint: str,
-    requested_port: int,
-):
-    """Return absent, a ready candidate, or its terminal safe condition."""
-    if not isinstance(rows, list):
-        return "DOCKER_PUBLICATION_FAILED"
-    if not rows:
-        return "absent"
-    if len(rows) != 1 or not isinstance(rows[0], Mapping):
-        return "DOCKER_PUBLICATION_FAILED"
-    row = rows[0]
+def _runtime_condition(row, selection, image_id, fingerprint):
     labels = _labels(row)
     instance = getattr(selection, "instance_id", None)
     if (
@@ -180,6 +166,27 @@ def _admit_runtime(
         and health.get("Status") == "healthy"
     ):
         return "RUNTIME_UNHEALTHY"
+    return None
+
+
+def _admit_runtime(
+    rows: object,
+    selection: object,
+    image_id: str,
+    fingerprint: str,
+    requested_port: int,
+):
+    """Return absent, a ready candidate, or its terminal safe condition."""
+    if not isinstance(rows, list):
+        return "DOCKER_PUBLICATION_FAILED"
+    if not rows:
+        return "absent"
+    if len(rows) != 1 or not isinstance(rows[0], Mapping):
+        return "DOCKER_PUBLICATION_FAILED"
+    row = rows[0]
+    condition = _runtime_condition(row, selection, image_id, fingerprint)
+    if condition is not None:
+        return condition
     publisher = _publisher(row)
     if publisher is None:
         return "DOCKER_PUBLICATION_FAILED"

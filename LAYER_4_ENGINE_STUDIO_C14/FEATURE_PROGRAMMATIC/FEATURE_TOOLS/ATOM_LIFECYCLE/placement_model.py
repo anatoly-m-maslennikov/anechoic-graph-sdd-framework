@@ -303,7 +303,8 @@ def _compile_placement_records(
             if folder == "<status folder>":
                 if status not in status_folders:
                     raise ValueError(
-                        f"{entry['role']}: Status order is missing for {status}"
+                        f"{entry['role']}: Status order is missing for "
+                        f"{status}"
                     )
                 folder, order_source = status_folders[status]
                 sources[order_source] = by_id[order_source]

@@ -242,7 +242,10 @@ class WorkflowTransitionSyntaxTests(unittest.TestCase):
         ]
         compiled = []
         for branch in branches:
-            source = f"component_workflow(component='C45', action='invoke', machine={machine(branch)!r})"
+            source = (
+                "component_workflow(component='C45', action='invoke', "
+                f"machine={machine(branch)!r})"
+            )
             parsed = parse_workflow(source)
             workflow = compile_workflow(parsed["machine"])
             model = {

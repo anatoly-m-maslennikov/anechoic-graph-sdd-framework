@@ -67,7 +67,8 @@ class LeanTranslationTests(unittest.TestCase):
                 "python trace",
                 (
                     'declare_trace_contract(action="run", output="done", '
-                    f'must_effect=(("store", "saved", {{"detail": {value!r}}}),))'
+                    f'must_effect=(("store", "saved", {{"detail": {value!r}'
+                    f"}}),))"
                 ),
             )
         ]

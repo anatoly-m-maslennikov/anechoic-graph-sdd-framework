@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import subprocess
 import stat
-from types import SimpleNamespace
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 
@@ -363,9 +363,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
         runner, _ = self._runner()
         calls, probes = [], []
 
-        def host(argv, **kwargs):
-            if argv[-1] != "--help":
-                return runner(argv, kwargs["cwd"])
+        def probe(argv, **kwargs):
             self.assertEqual(source, kwargs["cwd"])
             self.assertEqual(str(engine), kwargs["env"]["PYTHONPATH"])
             self.assertEqual(str(engine / ".venv-dev/bin/python"), argv[0])
@@ -380,10 +378,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
             phase = argv[argv.index("--phase") + 1]
             calls.append((phase, argv))
             log.write(f"{phase} verification\n".encode())
-            endpoint = (
-                "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/"
-                "mcp\n"
-            )
+            endpoint = "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/mcp\n"
             if phase == failed_phase:
                 return subprocess.CompletedProcess(
                     argv, 1, f"{phase} failed", ""
@@ -400,10 +395,7 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_progress.COMMAND_ROOT",
                 self.root,
             ),
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.subprocess.run",
-                side_effect=host,
-            ),
+            self._patch_host_commands(runner, help_probe=probe),
             patch(
                 "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.run_logged_"
                 "test_process",

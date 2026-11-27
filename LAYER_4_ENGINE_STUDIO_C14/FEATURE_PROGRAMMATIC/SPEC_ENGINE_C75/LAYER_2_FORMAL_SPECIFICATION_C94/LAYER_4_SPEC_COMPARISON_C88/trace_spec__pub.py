@@ -286,13 +286,19 @@ def _manifest_contract(cases, contract, lean):
                         candidates = ", ".join(
                             _effect(item) for item in modeled
                         )
-                        condition = f"([{candidates}] : List Effect).any (fun actual => implies actual {_effect(value)})"
+                        condition = (
+                            f"([{candidates}] : List Effect).any (fun actual "
+                            f"=> implies actual {_effect(value)})"
+                        )
                     else:
                         candidates = ", ".join(
                             lean_string(item)
                             for item in (*modeled, *action_wide)
                         )
-                        condition = f"([{candidates}] : List String).contains {lean_string(value)}"
+                        condition = (
+                            f"([{candidates}] : List String).contains "
+                            f"{lean_string(value)}"
+                        )
                     expressions.append(
                         f'if {condition} then "matched" else "conflicting"'
                     )

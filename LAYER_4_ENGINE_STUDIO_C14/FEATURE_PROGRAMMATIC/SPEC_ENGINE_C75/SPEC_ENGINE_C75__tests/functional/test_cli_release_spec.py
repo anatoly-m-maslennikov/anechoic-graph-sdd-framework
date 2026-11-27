@@ -82,7 +82,8 @@ def _release_workflow(
     machine = {"id": "release", "initial": "idle", "states": states}
     return (
         f"## Claim\n\n### Formal Claim\n\n```python\n"
-        f"component_workflow(component='C2', action='run', machine={machine!r})\n```\n"
+        f"component_workflow(component='C2', action='run', machine={machine!r}"
+        ")\n```\n"
     )
 
 

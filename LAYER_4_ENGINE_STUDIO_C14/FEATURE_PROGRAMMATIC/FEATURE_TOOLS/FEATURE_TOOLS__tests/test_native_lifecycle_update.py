@@ -45,7 +45,8 @@ class NativeDirectUpdateTests(NativeUpdateSupport, unittest.TestCase):
             ("AN-T-3", "ISSUES", "question", "resolved", "done"),
         ):
             path = self.write(
-                f"001_TICKETS/{branch}/{atom_id}-{template.upper()}--example.md",
+                f"001_TICKETS/{branch}/{atom_id}-{template.upper()}--example."
+                "md",
                 atom_id,
             )
             _, header, body = path.read_text().split("---", 2)

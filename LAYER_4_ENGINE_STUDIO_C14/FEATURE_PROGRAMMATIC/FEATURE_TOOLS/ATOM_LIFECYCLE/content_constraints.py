@@ -371,11 +371,14 @@ class ContentConstraints:
                     or len(actual) != len(set(actual))
                 ):
                     raise ValueError(
-                        f"Content {'.'.join(path)} requires {low}..{high} unique children from {', '.join(children)} ({source})"
+                        f"Content {'.'.join(path)} requires {low}..{high} "
+                        f"unique children from {', '.join(children)} ({source}"
+                        ")"
                     )
             elif kind == "heading" and not low <= paths.count(path) <= high:
                 raise ValueError(
-                    f"Content {'.'.join(path)} requires {low}..{high} occurrences ({source})"
+                    f"Content {'.'.join(path)} requires {low}..{high} "
+                    f"occurrences ({source})"
                 )
             elif kind in {"value", "heading_value"}:
                 if path not in paths:
@@ -393,7 +396,8 @@ class ContentConstraints:
                 )
                 if not low <= count <= high:
                     raise ValueError(
-                        f"Content {'.'.join(path)} requires {low}..{high} direct Markdown values ({source})"
+                        f"Content {'.'.join(path)} requires {low}..{high} "
+                        f"direct Markdown values ({source})"
                     )
 
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
@@ -405,7 +409,8 @@ class ContentConstraints:
             relevant = [name for name in actual if name in ordered_names]
             if relevant != order_properties(relevant, pairs):
                 raise ValueError(
-                    f"Content {'.'.join(path) or 'root'} Properties are out of order ({source})"
+                    f"Content {'.'.join(path) or 'root'} Properties are out "
+                    f"of order ({source})"
                 )
 
 

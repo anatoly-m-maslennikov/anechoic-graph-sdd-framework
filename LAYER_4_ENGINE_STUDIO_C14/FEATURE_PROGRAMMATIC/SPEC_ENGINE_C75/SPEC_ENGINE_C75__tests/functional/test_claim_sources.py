@@ -47,7 +47,8 @@ class ClaimSourceTests(unittest.TestCase):
             "effect=(('log', 'written'),))"
         )
         digest = self.write(
-            f"## Claim\n\n### Formal Claim\n\n```python trace\n{first}\n```\n\n~~~PYTHON TRACE\n{second}\n~~~\n"
+            f"## Claim\n\n### Formal Claim\n\n```python trace\n{first}\n```\n"
+            f"\n~~~PYTHON TRACE\n{second}\n~~~\n"
         )
         _, declaration, issues = load_formal_claim(
             self.root, "C1", "contract", self.pin
@@ -119,7 +120,8 @@ class ClaimSourceTests(unittest.TestCase):
         for language, claim, category in samples:
             with self.subTest(claim=claim):
                 digest = self.write(
-                    f"## Claim\n\n### Formal Claim\n\n```{language}\n{claim}\n```\n"
+                    f"## Claim\n\n### Formal Claim\n\n```{language}\n{claim}\n"
+                    "```\n"
                 )
                 _, declaration, _ = load_formal_claim(
                     self.root, "C1", "contract", self.pin

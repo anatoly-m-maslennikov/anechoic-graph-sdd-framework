@@ -2,7 +2,8 @@ import { expect, test } from '@playwright/test';
 import { toolReply, toolRequest } from './tool_rest_fixture';
 import { refuseRebuild } from './console-diagnostics-fixture';
 
-test('diagnostics displays health and reports both rebuild outcomes', async ({ page }) => {
+test('diagnostics displays health and reports both rebuild outcomes',
+  async ({ page }) => {
   const targets: string[] = [];
   const statusRequests: Record<string, unknown>[] = [];
   let unhealthy = false;
@@ -24,7 +25,8 @@ test('diagnostics displays health and reports both rebuild outcomes', async ({ p
         unhealthy = true; value = { outcome: 'completed' }; break;
       case 'workspace_open': case 'workspace_get': value = workspace; break;
       case 'query_schema': value = { tables: [] }; break;
-      case 'query_saved_list': case 'query_log_list': value = { items: [] }; break;
+      case 'query_saved_list': case 'query_log_list': value = { items: [] };
+      break;
       default: return route.fallback();
     }
     return route.fulfill({ json: toolReply(route, value) });

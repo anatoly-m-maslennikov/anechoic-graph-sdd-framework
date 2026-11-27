@@ -28,7 +28,8 @@ def declaration(number, name, base_path, extra="", *, values=1):
         "from anechoic.model import Concern\n"
         f'declare_entity(entity_name={name!r}, relation_name="IS_PROPERTY_'
         f'OF", base_path={base_path!r}, '
-        f"property_occurrence_cardinality=1, value_cardinality={values}, {extra})\n```\n"
+        f"property_occurrence_cardinality=1, value_cardinality={values}, "
+        f"{extra})\n```\n"
     ).encode()
     return {
         "id": reference,
@@ -89,7 +90,8 @@ def auditor(*, container_constraint=False):
         root.mkdir()
         for row in declarations:
             header = (
-                f"---\natom_id: {row['id']}\nrole: Requirement\nform: Declaration\n"
+                f"---\natom_id: {row['id']}\nrole: Requirement\nform: "
+                "Declaration\n"
                 "status: Active\nversion: 1\n---\n"
             )
             (root / row["source_path"]).write_bytes(
@@ -97,10 +99,12 @@ def auditor(*, container_constraint=False):
             )
         for index, (name, base, qualification) in enumerate(role_claims, 20):
             (root / f"CA-R-{index}.md").write_text(
-                f"---\natom_id: CA-R-{index}\nrole: Requirement\nform: Declaration\n"
+                f"---\natom_id: CA-R-{index}\nrole: Requirement\nform: "
+                "Declaration\n"
                 "status: Active\nversion: 1\n---\n## Claim\n### Formal Claim\n"
                 "```python\n"
-                f"from anechoic.model import {base}\nclass {name}({base}):\n    pass\n"
+                f"from anechoic.model import {base}\nclass {name}({base}):\n  "
+                "  pass\n"
                 "from anechoic.formal_claims import declare_entity\n"
                 f'declare_entity(entity_name="{name}", entity_class={name}, '
                 f'qualification_property_path="{qualification}")\n```\n',

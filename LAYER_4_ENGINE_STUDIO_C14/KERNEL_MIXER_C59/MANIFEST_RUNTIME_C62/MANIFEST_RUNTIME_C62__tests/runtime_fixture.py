@@ -127,6 +127,8 @@ def _tampering_popen(target, generations):
 
         def tamper(*args, bound_target=_target, **kwargs):
             stdout, stderr = communicate(*args, **kwargs)
+            if process.returncode != 0:
+                return stdout, stderr
             if bound_target in {"structure", "fingerprint"}:
                 result = json.loads(stdout)
                 if bound_target == "structure":

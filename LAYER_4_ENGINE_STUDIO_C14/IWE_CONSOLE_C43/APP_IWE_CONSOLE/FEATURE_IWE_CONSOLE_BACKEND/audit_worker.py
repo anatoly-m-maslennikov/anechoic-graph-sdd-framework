@@ -337,7 +337,8 @@ class AuditWorker:
                 print(
                     f"Workbench INFO atom_audit paths={len(selected)} "
                     f"mode={'full' if paths is None else 'delta'} "
-                    f"read_ms={read_seconds * 1000:.1f} compute_ms={compute_seconds * 1000:.1f} "
+                    f"read_ms={read_seconds * 1000:.1f} compute_ms="
+                    f"{compute_seconds * 1000:.1f} "
                     f"publish_wait_and_commit_ms={publish_seconds * 1000:.1f} "
                     f"elapsed_ms={elapsed_ms:.1f}",
                     flush=True,

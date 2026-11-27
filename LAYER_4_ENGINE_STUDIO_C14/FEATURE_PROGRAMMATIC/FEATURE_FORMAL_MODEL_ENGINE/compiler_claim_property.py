@@ -29,13 +29,15 @@ def _dependent_statements(address, args):
         else:
             selector = _format(name_format) if name_format is not None else ""
         statements.append(
-            f"{address}.*[{selector}]{{::{_count(args['dependent_property_cardinality'])}}}"
+            f"{address}.*[{selector}]{{::"
+            f"{_count(args['dependent_property_cardinality'])}}}"
         )
     if "recursive_dependent_property_cardinality" in args:
         name_format = args.get("recursive_dependent_property_name_format")
         selector = _format(name_format) if name_format is not None else ""
         statements.append(
-            f"{address}.**[{selector}]{{::{_count(args['recursive_dependent_property_cardinality'])}}}"
+            f"{address}.**[{selector}]{{::"
+            f"{_count(args['recursive_dependent_property_cardinality'])}}}"
         )
     if value_format := args.get("recursive_dependent_property_value_format"):
         statements.append(f"{address}.** :: [{_format(value_format)}]")
@@ -54,7 +56,8 @@ def _additional_statements(address, args):
         )
     for first, second in args.get("ordered_dependent_property_pairs", ()):
         statements.append(
-            f"{ordering_address}.{_name(first)} ;> {ordering_address}.{_name(second)}"
+            f"{ordering_address}.{_name(first)} ;> {ordering_address}."
+            f"{_name(second)}"
         )
     value_format = args.get("dependent_property_value_format")
     if value_format or "dependent_property_value_cardinality" in args:
@@ -135,7 +138,10 @@ def compile_property(declaration, args, name, model_class_bindings):
         ):
             raise ValueError("unsupported Property class selection")
         roles = ", ".join(_name(role) for role in classes)
-        base = f"Atom/(.Header.Context.Role in ({roles})).{base.removeprefix('Atom.')}"
+        base = (
+            f"Atom/(.Header.Context.Role in ({roles}))."
+            f"{base.removeprefix('Atom.')}"
+        )
 
     if forms := args.get("applies_to_forms"):
         import json
@@ -143,7 +149,8 @@ def compile_property(declaration, args, name, model_class_bindings):
         role = _name(args["applies_to_role"])
         role = json.dumps(role) if " " in role else role
         bases = [
-            f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form in ({_name(form)})).Header.State"
+            f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form "
+            f"in ({_name(form)})).Header.State"
             for form in forms
         ]
     else:
@@ -167,7 +174,9 @@ def compile_property(declaration, args, name, model_class_bindings):
     if groups := args.get("status_groups"):
         role = _name(args["applies_to_entity_classes"][0])
         statements.extend(
-            f"Atom/(.Header.Context.Role := {role})/(.Header.State.Status := {_name(status)}).Header.State.Status >| Status Group == {_name(group)}"
+            f"Atom/(.Header.Context.Role := {role})/(.Header.State.Status := "
+            f"{_name(status)}).Header.State.Status >| Status Group == "
+            f"{_name(group)}"
             for status, group in groups.items()
         )
     if args.get("fallback_property_name"):

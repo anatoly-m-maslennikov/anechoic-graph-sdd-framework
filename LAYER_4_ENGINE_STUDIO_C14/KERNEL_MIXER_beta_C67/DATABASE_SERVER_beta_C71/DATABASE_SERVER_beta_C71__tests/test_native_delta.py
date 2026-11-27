@@ -635,7 +635,8 @@ class NativeDeltaTest(unittest.TestCase):
                 )
                 rows = _query(
                     client,
-                    f"SELECT \"header.state.version\" FROM atoms WHERE reference='{ref}'",
+                    'SELECT "header.state.version" FROM atoms WHERE '
+                    f"reference='{ref}'",
                 )
                 self.assertEqual([[2]], rows.json()["result"]["rows"])
                 base = self.send(client, delta(base, [key], [], []))

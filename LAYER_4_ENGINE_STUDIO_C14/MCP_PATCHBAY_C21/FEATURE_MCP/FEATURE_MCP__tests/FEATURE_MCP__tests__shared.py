@@ -98,7 +98,8 @@ def write_manifest(
     }
     runtime = f", parameters={parameters!r}" if parameters is not None else ""
     path.write_text(
-        f"---\n{yaml.safe_dump(header)}---\n\n## Claim\n\n### Formal Claim\n\n```python\n"
+        f"---\n{yaml.safe_dump(header)}---\n\n## Claim\n\n### Formal Claim\n\n"
+        "```python\n"
         "from anechoic.formal_claims import declare_entity\n"
         "from anechoic.model import ProjectManifest\n"
         "declare_entity(entity_name='Project Manifest', "

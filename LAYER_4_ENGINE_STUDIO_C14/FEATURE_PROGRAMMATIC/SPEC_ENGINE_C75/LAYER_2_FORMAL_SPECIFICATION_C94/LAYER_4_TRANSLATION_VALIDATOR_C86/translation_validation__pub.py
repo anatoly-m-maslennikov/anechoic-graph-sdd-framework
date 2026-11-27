@@ -127,7 +127,8 @@ def _check_framing(model, checks, actual, issues, unresolved):
                 finding(
                     source,
                     role,
-                    f"Framing passed {len(witnesses) // 2} byte witnesses. Unbounded equivalence remains unverified.",
+                    f"Framing passed {len(witnesses) // 2} byte witnesses. "
+                    "Unbounded equivalence remains unverified.",
                 )
             )
 

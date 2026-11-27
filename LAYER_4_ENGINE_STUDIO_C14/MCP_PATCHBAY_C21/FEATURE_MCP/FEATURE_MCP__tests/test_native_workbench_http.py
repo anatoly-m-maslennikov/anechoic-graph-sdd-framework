@@ -377,7 +377,8 @@ class NativeWorkbenchHttpTests(
         if body is None:
             body = (
                 f"## Claim\n\n### Formal Claim\n\n```python\n"
-                f"release_command(operation={operation!r}, entrypoint={entrypoint!r})\n```\n"
+                f"release_command(operation={operation!r}, entrypoint="
+                f"{entrypoint!r})\n```\n"
             )
         self._write(
             f"__PROJECT_CONFIG/{atom_id}-WORKFLOW--{operation}.md",

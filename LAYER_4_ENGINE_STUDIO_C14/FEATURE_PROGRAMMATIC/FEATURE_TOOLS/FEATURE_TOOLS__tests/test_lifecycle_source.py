@@ -133,7 +133,10 @@ class SourceTest(unittest.TestCase):
         folder = folder or self.folder
         folder.mkdir(parents=True, exist_ok=True)
         if grouped:
-            header = f"identity:\n  id: {identity}\nstate:\n  version: {version}\n  status: {status}\n"
+            header = (
+                f"identity:\n  id: {identity}\nstate:\n  version: {version}\n "
+                f" status: {status}\n"
+            )
         else:
             header = (
                 f"atom_id: {identity}\nversion: {version}\nstatus: {status}\n"
