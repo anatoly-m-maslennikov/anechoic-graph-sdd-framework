@@ -12,7 +12,9 @@ class ReleaseImportNamespaceTests(unittest.TestCase):
         code = """
 import sys
 before = list(sys.path)
-from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import run_local_release
+from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
+    run_local_release,
+)
 assert sys.path == before
 assert not any(name == "local_release" or name.startswith("local_release_")
                or name.startswith("release_") for name in sys.modules)

@@ -9,16 +9,16 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from LAYER_2_LOCAL_RELEASE_C63.release_cleanup import (  # noqa: E402
+from LAYER_2_LOCAL_RELEASE_C63.release_cleanup import (
     cleanup_obsolete_images,
     cleanup_stopped_containers,
 )
-from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (  # noqa: E402
+from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     Cleanup,
     FINGERPRINT,
     SCHEMA,
 )
-from LAYER_2_LOCAL_RELEASE_C63.release_cleanup_images import (  # noqa: E402
+from LAYER_2_LOCAL_RELEASE_C63.release_cleanup_images import (
     record_ready_images,
 )
 
@@ -186,7 +186,7 @@ class ReleaseCleanupTests(unittest.TestCase):
             0,
         )
 
-    def test_in_use_candidate_and_unowned_matching_fingerprint_images_are_preserved(
+    def test_preserves_in_use_candidate_and_unowned_matching_images(
         self,
     ) -> None:
         docker = DockerFixture()
@@ -201,7 +201,7 @@ class ReleaseCleanupTests(unittest.TestCase):
             any(argv[1:3] == ("image", "rm") for argv in docker.calls)
         )
 
-    def test_failed_discovery_inspection_and_removal_are_reported_without_retry(
+    def test_reports_discovery_inspection_and_removal_without_retry(
         self,
     ) -> None:
         for command in (

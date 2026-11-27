@@ -1,30 +1,31 @@
-"""The concrete Local release flow, without running Docker or installing packages."""
+"""Test Local Release without Docker or package installation."""
 
 from __future__ import annotations
 
-import json
 import subprocess
 import stat
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from ._simple_release_order_cases import ImageOrderCases
+from ._simple_release_source_suite_cases import SourceSuiteCases
+
 
 from LAYER_2_LOCAL_RELEASE_C63 import (  # noqa: E402
     local_release_package_phases as package_phases,
 )
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
-    LocalReleaseRun,
     run_local_release,
 )  # noqa: E402
 
 
-from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.LAYER_2_LOCAL_RELEASE_C63__tests__shared import (
-    SimpleReleaseFixture,
-)  # noqa: E402
+from .LAYER_2_LOCAL_RELEASE_C63__tests__shared import SimpleReleaseFixture
 
 
-class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
+class SimpleLocalReleaseTests(
+    ImageOrderCases, SourceSuiteCases, SimpleReleaseFixture, unittest.TestCase
+):
     def test_package_byte_or_mode_drift_refuses_before_installed_clear(self):
         prepare = package_phases._prepare_package
         for field in ("bytes", "mode"):
@@ -121,130 +122,6 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
         self.assertEqual(1, len(stages))
         self.assertFalse(stages[0].exists())
         self.assertFalse((self.root / ".anechoic_install").exists())
-
-    def _assert_candidate_image_order(self, events, result):
-        prepared, rechecked, installed = self.image_factory.call_args_list
-        self.assertEqual(prepared, rechecked)
-        self.assertEqual({"project_root": self.root}, installed.kwargs)
-        self.assertEqual(
-            [unittest.mock.call(use_packaged_assets=True)] * 4,
-            self.image.identity.call_args_list,
-        )
-        source, temporary = prepared.args
-        self.assertTrue(
-            source.is_relative_to(
-                self.root / ".anechoic_tmp/simple_local_release"
-            )
-        )
-        self.assertEqual(source.parent / "image_builds", temporary)
-        self.assertEqual(
-            self.runtime / "simple_local_release/package", installed.args[0]
-        )
-        self.assertLess(
-            events.index("preflight-green"), events.index("static-green")
-        )
-        self.assertLess(
-            events.index("static-green"), events.index("functional-green")
-        )
-        self.assertLess(
-            events.index("functional-green"), events.index("candidate-resolve")
-        )
-        self.assertLess(
-            events.index("candidate-resolve"),
-            events.index("image-tests-green"),
-        )
-        self.assertLess(
-            events.index("image-tests-green"), events.index("canary-green")
-        )
-        self.assertLess(
-            events.index("canary-green"), events.index("candidate-recheck")
-        )
-        self.assertLess(
-            events.index("candidate-recheck"),
-            events.index("installed-resolve"),
-        )
-        self.assertLess(
-            events.index("installed-resolve"), events.index("launch")
-        )
-        self.assertLess(
-            events.index("launch"), events.index("post-smoke-image-cleanup")
-        )
-        self.assertEqual(
-            "http://127.0.0.1:49152/anechoic/mcp", result["canary_endpoint"]
-        )
-
-    def test_image_is_verified_before_replacement_and_installed_launch_cannot_build(
-        self,
-    ):
-        events = []
-
-        def resolve(**kwargs):
-            if kwargs == {"use_packaged_assets": True}:
-                events.append("candidate-resolve")
-                self.assertEqual(
-                    "obsolete", (self.installed / "old.txt").read_text()
-                )
-                self.assertFalse(
-                    (self.runtime / "simple_local_release/package").exists()
-                )
-                self.assertFalse((self.root / ".agents/skills/ane").exists())
-            else:
-                self.assertEqual(
-                    {"explicit_id": self.image_id, "build_if_missing": False},
-                    kwargs,
-                )
-                if (self.runtime / "simple_local_release/package").is_dir():
-                    events.append("installed-resolve")
-                else:
-                    events.append("candidate-recheck")
-                    self.assertEqual(
-                        "obsolete", (self.installed / "old.txt").read_text()
-                    )
-            return self.image_id
-
-        self.image.resolve.side_effect = resolve
-        runner, _ = self._runner()
-
-        def record(argv, cwd):
-            result = runner(argv, cwd)
-            if "--phase" in argv:
-                phase = argv[argv.index("--phase") + 1]
-                bump = "0.4.1" if phase == "preflight" else "0.4.1.1"
-                self.assertIn(
-                    f'version = "{bump}"',
-                    (self.root / "version.toml").read_text(),
-                )
-                if phase in {"image-tests", "canary"}:
-                    self.assertEqual(
-                        "obsolete", (self.installed / "old.txt").read_text()
-                    )
-                    self.assertEqual(
-                        self.image_id,
-                        argv[argv.index("--candidate-image") + 1],
-                    )
-                if phase == "canary":
-                    self.assertEqual(
-                        "image-order", argv[argv.index("--run-id") + 1]
-                    )
-                events.append(f"{phase}-green")
-            elif argv[:3] == ("docker", "image", "ls"):
-                events.append("post-smoke-image-cleanup")
-            return result
-
-        def start(root, selection, image, fingerprint, port, runner, **kwargs):
-            events.append("launch")
-            self.assertEqual(
-                (self.root, self.image_id, "b" * 64, 12345),
-                (root, image, fingerprint, port),
-            )
-            return "http://localhost:12345/mcp"
-
-        self.start_container.side_effect = start
-        result = run_local_release(
-            self.root, run_id="image-order", runner=record
-        )
-        self.assertEqual("completed", result["outcome"], result)
-        self._assert_candidate_image_order(events, result)
 
     def test_functional_failure_stops_before_build_install_and_production_tag(
         self,
@@ -349,117 +226,6 @@ class SimpleLocalReleaseTests(SimpleReleaseFixture, unittest.TestCase):
             )
         )
         self.assertEqual("obsolete", (self.installed / "old.txt").read_text())
-        self.start_container.assert_not_called()
-
-    def _release_from_source_suite(self, choices, failed_phase=None):
-        source = self.root / "source"
-        source.mkdir()
-        engine = source / "LAYER_4_ENGINE_STUDIO_C14"
-        options = {
-            "source_root": source,
-            "canary_root": self.root,
-            "canary_settings_sha256": "e" * 64,
-        }
-        runner, _ = self._runner()
-        calls, probes = [], []
-
-        def probe(argv, **kwargs):
-            self.assertEqual(source, kwargs["cwd"])
-            self.assertEqual(str(engine), kwargs["env"]["PYTHONPATH"])
-            self.assertEqual(str(engine / ".venv-dev/bin/python"), argv[0])
-            self.assertIn("-B", argv)
-            probes.append(argv)
-            return subprocess.CompletedProcess(
-                argv, 0, f"options:\n  --phase {{{choices}}}\n", ""
-            )
-
-        def gate(argv, cwd, log, **kwargs):
-            self.assertEqual(source, cwd)
-            phase = argv[argv.index("--phase") + 1]
-            calls.append((phase, argv))
-            log.write(f"{phase} verification\n".encode())
-            endpoint = "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/mcp\n"
-            if phase == failed_phase:
-                return subprocess.CompletedProcess(
-                    argv, 1, f"{phase} failed", ""
-                )
-            return subprocess.CompletedProcess(
-                argv, 0, endpoint if phase in {"image", "canary"} else "", ""
-            )
-
-        with (
-            patch.object(
-                LocalReleaseRun, "_test_gate_options", return_value=options
-            ),
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_progress.COMMAND_ROOT",
-                self.root,
-            ),
-            self._patch_host_commands(runner, help_probe=probe),
-            patch(
-                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.run_logged_"
-                "test_process",
-                side_effect=gate,
-            ),
-        ):
-            result = run_local_release(
-                self.root, run_id="source-gate-capabilities"
-            )
-        return result, calls, probes
-
-    def test_legacy_source_suite_runs_combined_verification_once(self):
-        result, calls, probes = self._release_from_source_suite(
-            "preflight,static,functional,unit,image"
-        )
-        self.assertEqual("completed", result["outcome"], result)
-        self.assertEqual(
-            ["preflight", "static", "functional", "image"],
-            [phase for phase, _ in calls],
-        )
-        self.assertEqual(1, len(probes))
-        argv = calls[-1][1]
-        self.assertEqual(
-            self.image_id, argv[argv.index("--candidate-image") + 1]
-        )
-        self.assertEqual(
-            str(self.root), argv[argv.index("--canary-project-root") + 1]
-        )
-        self.assertIn("--canary-package", argv)
-        self.assertEqual(
-            "e" * 64,
-            json.loads(argv[argv.index("--canary-selection") + 1])[
-                "runtime_settings_sha256"
-            ],
-        )
-        self.assertEqual(
-            "http://127.0.0.1:49152/anechoic/mcp", result["canary_endpoint"]
-        )
-        self.assertEqual(
-            result["test_log_paths"]["image"],
-            result["test_log_paths"]["canary"],
-        )
-
-    def test_current_source_suite_canary_failure_does_not_run_combined_verification(
-        self,
-    ):
-        result, calls, probes = self._release_from_source_suite(
-            "preflight,static,functional,unit,image,image-tests,canary",
-            failed_phase="canary",
-        )
-        self.assertEqual(
-            ("failed", "verify_candidate_canary"),
-            (result["outcome"], result["failed_step"]),
-            result,
-        )
-        self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
-            [phase for phase, _ in calls],
-        )
-        self.assertEqual(2, len(probes))
-        self.assertNotEqual(
-            result["test_log_paths"]["image"],
-            result["test_log_paths"]["canary"],
-        )
         self.start_container.assert_not_called()
 
     def test_image_preparation_failure_preserves_previous_installation(self):
