@@ -13,10 +13,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_runtime import repository_root
 
 
 BOOTSTRAP_RELATIVE = Path(
-    (
-        "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_m"
-        "cp.py"
-    )
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+    "docker/start_mcp.py"
 )
 TARGET_RELATIVE = Path(".anechoic_runtime/start_mcp.py")
 
@@ -66,16 +64,7 @@ def _validate_bootstrap_source(package, source):
         raise ProjectMcpBootstrapError("project-mcp-bootstrap-source-unsafe")
 
 
-def deploy_project_mcp_bootstrap(
-    project_root: Path | str, package_root: Path | str
-) -> Path:
-    """Refresh only the target bootstrap from one already-installed package.
-
-    This copy deliberately does not import or execute the bootstrap, MCP, or
-    Workflow code.  Existing runtime configuration and state remain untouched.
-    """
-
-    root, package = Path(project_root), Path(package_root)
+def _package_bootstrap(root: Path, package: Path) -> Path:
     _directory(root)
     _directory(package)
     try:
@@ -92,6 +81,20 @@ def deploy_project_mcp_bootstrap(
         _directory(cursor)
     source = package / BOOTSTRAP_RELATIVE
     _validate_bootstrap_source(package, source)
+    return source
+
+
+def deploy_project_mcp_bootstrap(
+    project_root: Path | str, package_root: Path | str
+) -> Path:
+    """Refresh only the target bootstrap from one already-installed package.
+
+    This copy deliberately does not import or execute the bootstrap, MCP, or
+    Workflow code.  Existing runtime configuration and state remain untouched.
+    """
+
+    root, package = Path(project_root), Path(package_root)
+    source = _package_bootstrap(root, package)
     runtime = root / TARGET_RELATIVE.parent
     if runtime.exists() or runtime.is_symlink():
         _directory(runtime)

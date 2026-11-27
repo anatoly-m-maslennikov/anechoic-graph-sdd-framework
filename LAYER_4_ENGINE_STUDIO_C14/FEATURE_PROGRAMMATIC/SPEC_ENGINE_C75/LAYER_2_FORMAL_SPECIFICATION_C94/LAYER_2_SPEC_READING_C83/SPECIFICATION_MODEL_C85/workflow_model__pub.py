@@ -27,15 +27,7 @@ def parse_workflow(source):
             "Expected component_workflow(component=..., action=..., machine=.."
             "., startup=...)"
         )
-    for node in ast.walk(call):
-        if isinstance(node, ast.Dict):
-            keys = [
-                key.value
-                for key in node.keys
-                if isinstance(key, ast.Constant) and isinstance(key.value, str)
-            ]
-            if len(keys) != len(node.keys) or len(set(keys)) != len(keys):
-                raise ValueError("Workflow objects require unique string keys")
+    _validate_object_keys(call)
     values = {item.arg: ast.literal_eval(item.value) for item in call.keywords}
     if (
         not isinstance(values["component"], str)
@@ -45,26 +37,41 @@ def parse_workflow(source):
         or not isinstance(values["machine"], dict)
     ):
         raise ValueError("Invalid Component, action, or statechart")
-    if "startup" in values:
-        startup = values["startup"]
-        if not isinstance(startup, dict) or set(startup) != {
-            "required_arguments"
-        }:
-            raise ValueError("startup must contain only required_arguments")
-        arguments = startup["required_arguments"]
-        if (
-            not isinstance(arguments, list)
-            or any(
-                not isinstance(arg, str)
-                or not re.fullmatch(r"--[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", arg)
-                for arg in arguments
-            )
-            or len(set(arguments)) != len(arguments)
-        ):
-            raise ValueError(
-                "required_arguments must contain unique CLI option names"
-            )
+    _validate_startup(values)
     return values
+
+
+def _validate_object_keys(call):
+    for node in ast.walk(call):
+        if isinstance(node, ast.Dict):
+            keys = [
+                key.value
+                for key in node.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
+            ]
+            if len(keys) != len(node.keys) or len(set(keys)) != len(keys):
+                raise ValueError("Workflow objects require unique string keys")
+
+
+def _validate_startup(values):
+    if "startup" not in values:
+        return
+    startup = values["startup"]
+    if not isinstance(startup, dict) or set(startup) != {"required_arguments"}:
+        raise ValueError("startup must contain only required_arguments")
+    arguments = startup["required_arguments"]
+    if (
+        not isinstance(arguments, list)
+        or any(
+            not isinstance(arg, str)
+            or not re.fullmatch(r"--[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", arg)
+            for arg in arguments
+        )
+        or len(set(arguments)) != len(arguments)
+    ):
+        raise ValueError(
+            "required_arguments must contain unique CLI option names"
+        )
 
 
 def _fields(value, allowed, where):
@@ -307,7 +314,7 @@ def _validate_references(initial, states):
             refs = set(transition["expect"].get("same_as", {}).values())
             if missing := sorted(refs - bound[name]):
                 raise ValueError(
-                    f"state {name}, event {transition['event']}: binding "
-                    f"{missing[0]!r} "
+                    f"state {name}, event {transition['event']}: "
+                    f"binding {missing[0]!r} "
                     "must be set on every path by an earlier event"
                 )

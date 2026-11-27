@@ -3,6 +3,7 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { bindWorkspace, monitorWorkspace } from './app_bootstrap';
+  import { serverViewChanges } from './app_server_view';
   import { standaloneContext } from './standalone_context';
   import { performAction, fetchViewResult, resultPager, synchronizeDraft, gridCommands, type Tab } from './app_actions';
   import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SqlEditor, SyncStatus, ViewTabs } from './lib/lib__shared';
@@ -11,7 +12,8 @@
   import type { AtomDocumentData, ConsoleView } from './lib/lib__shared';
   import type { Command, PreferenceCommand, NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
 
-  const props: { caller: OperationCaller; native?: NativeBootstrap } = $props();
+  const props: { caller: OperationCaller; native?: NativeBootstrap } =
+    $props();
   const caller = props.caller;
   const native = props.native;
   let browserStorageUnavailable = $state(false);
@@ -19,7 +21,8 @@
     if (browserStorageUnavailable) return;
     try { return operation(); } catch { browserStorageUnavailable = true; }
   }
-  const standalone = native === undefined ? standaloneContext(browserStorage) : undefined;
+  const standalone = native === undefined ?
+    standaloneContext(browserStorage) : undefined;
   let projectName = $state('');
   const workspaceId = native?.sessionId ?? standalone!.workspaceId;
   const embedded = native !== undefined || standalone?.embedded === true;
@@ -33,8 +36,10 @@
   let active = $derived(tabs.find((tab) => tab.id === activeId)); let commands = $derived(buildCommands());
   let check = $derived(active?.check && active.check.sql === active.sql ? active.check : undefined);
 
-  const nav = new ConsoleNavigation(caller, () => activeId, openAtomTab, () => view = 'view');
-  const rebuild = (target: string) => api.rebuild(target).finally(refreshStatus);
+  const nav = new ConsoleNavigation(caller, () => activeId, openAtomTab,
+    () => view = 'view');
+  const rebuild = (target: string) =>
+    api.rebuild(target).finally(refreshStatus);
   async function openAtomTab(ref: string) {
     if (!await addView('last', ref)) return;
     await tick();
@@ -49,7 +54,8 @@
       edit(setConsoleView(sql, kind), 0);
     } catch (error) { fail(active.id, error); }
   }
-  const message = (error: unknown) => error instanceof Error ? error.message : 'Request failed';
+  const message = (error: unknown) =>
+    error instanceof Error ? error.message : 'Request failed';
   function tabById(id: string) { return tabs.find((tab) => tab.id === id); }
   function tabName(tab: Tab) { return tab.name || tab.title; }
   function updateTab(id: string, changes: Partial<Tab>) { tabs = tabs.map((tab) => tab.id === id ? { ...tab, ...changes } : tab); }
@@ -81,15 +87,9 @@
     if (next === 'diagnostics') void refreshStatus();
   }
   function applyServerView(server: WorkspaceView, replace = false) {
-    const current = tabById(server.id); if (!current) return;
-    if (!replace && (current.syncDirty || current.dirty) && server.sql !== current.sql) {
-      updateTab(server.id, { ...(server.name === undefined ? { name: undefined } : { name: server.name }), run: server.result, serverSql: server.sql, serverRevision: server.revision });
-      return;
-    }
-    updateTab(server.id, {
-      ...(server.name === undefined ? { name: undefined } : { name: server.name }), revision: server.revision, run: server.result,
-      ...(replace ? { sql: server.sql, savedSql: server.sql, cursor: server.cursor_position, dirty: false, syncDirty: false, conflict: false, result: undefined, check: undefined, serverSql: undefined, serverRevision: undefined } : {}),
-    });
+    const current = tabById(server.id);
+    if (current) updateTab(server.id,
+      serverViewChanges(current, server, replace));
   }
   function fetchRemoteResult(id: string) {
     const tab = tabById(id); const queryId = tab?.run?.query_id;

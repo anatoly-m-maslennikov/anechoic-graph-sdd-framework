@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-import os
-import re
 from typing import AbstractSet, Any, Iterable, Mapping
 
 from .audit_storage import (
@@ -16,17 +14,13 @@ from .audit_storage import (
     COLUMNS as COLUMNS,
 )
 from .audit_content_query import query_content_rows as query_content_rows
-from . import audit_storage
+from . import audit_revisions, audit_storage
+from .audit_content_issues import _content_issues
+from .audit_collection import _collect_sources
+from .audit_placement import _check_placement
 
 from .errors import WorkbenchUnavailableError
-from .content_schema import ContentSchema, _declared_children, _value
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-    import records_by_path  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-    import (
-        content_lines,
-        source_markdown,
-    )  # fmt: skip
+from .content_schema import ContentSchema
 from .source_inventory import (
     filename_candidate,
     filename_role_matches,
@@ -131,75 +125,12 @@ def revision_query(connection: Any, *, stable_only: bool = True) -> str:
     )
 
 
-def _affected_revisions(
-    connection: Any, paths: tuple[str, ...]
-) -> set[tuple[str, int]]:
-    if not paths:
-        return set()
-    arguments = [
-        [Path(path).parent.as_posix() for path in paths],
-        [Path(path).name for path in paths],
-    ]
-    path_filter = (
-        "(relative_path, filename) IN "
-        "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))"
-    )
-    previous = connection.execute(
-        f"SELECT observed, try_cast(expected AS BIGINT) FROM "
-        f"main.atom_duplicate_revision_issues "
-        f"WHERE issue_category = 'duplicate_atom_revision' AND {path_filter}",
-        arguments,
-    ).fetchall()
-    current = connection.execute(
-        f"SELECT atom_id, version FROM ({revision_query(connection)}) WHERE "
-        f"{path_filter}",
-        arguments,
-    ).fetchall()
-    return {
-        (identity, version)
-        for identity, version in [*previous, *current]
-        if identity is not None and version is not None
-    }
+def _affected_revisions(connection, paths):
+    return audit_revisions.affected(connection, paths, revision_query)
 
 
-def _refresh_revision_issues(
-    connection: Any, affected: set[tuple[str, int]] | None
-) -> None:
-    if affected is not None and not affected:
-        return
-    arguments: list[Any] = []
-    restriction = ""
-    if affected is not None:
-        keys = sorted(affected)
-        arguments = [
-            [identity for identity, _ in keys],
-            [version for _, version in keys],
-        ]
-        connection.execute(
-            "DELETE FROM main.atom_duplicate_revision_issues WHERE "
-            "issue_category = 'duplicate_atom_revision' "
-            "AND (observed, try_cast(expected AS BIGINT)) IN "
-            "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))",
-            arguments,
-        )
-        restriction = (
-            "AND (atom_id, version) IN "
-            "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))"
-        )
-    connection.execute(
-        f"INSERT INTO main.atom_duplicate_revision_issues "
-        f"WITH revisions AS ({revision_query(connection)}), collisions AS ("
-        "SELECT atom_id, version FROM revisions "
-        "WHERE regexp_full_match(atom_id, '.+-[A-Z]-[0-9]+') AND version > 0 "
-        f"{restriction} GROUP BY atom_id, version HAVING count(*) > 1) "
-        "SELECT revisions.reference, revisions.relative_path, "
-        "revisions.filename, "
-        "'duplicate_atom_revision', 'atom_id,version', revisions.atom_id, "
-        "cast(revisions.version AS VARCHAR), 'Multiple Atom files share "
-        "this Atom ID and Version.' "
-        "FROM revisions JOIN collisions USING (atom_id, version)",
-        arguments,
-    )
+def _refresh_revision_issues(connection, affected):
+    return audit_revisions.refresh(connection, affected, revision_query)
 
 
 def collect_issues(
@@ -219,144 +150,30 @@ def collect_issues(
     placement_audit=None,
     schema_invalid=frozenset(),
 ) -> dict[str, list[tuple[str | None, ...]]]:
-    scope_paths = {
-        key: item["authority_path"]
-        for item in scopes
-        for key in (item["scope_unit_name"], item["scope_unit_id"])
-        if isinstance(key, str)
-    }
+    scope_paths = _scope_paths(scopes)
     scope_paths[project_scope_id] = control_root.relative_to(root).as_posix()
     paths = (
         source_paths
         if selected is None
         else {root / path for path in selected}
     )
-    result: dict[str, list[tuple[str | None, ...]]] = {
-        table: [] for table in TABLES
-    }
-    layouts: dict[
-        tuple[str | None, str | None], dict[tuple[str, ...], str]
-    ] = {}
-    prefix = re.escape(project_scope_id.removesuffix("-SU-00"))
-    atom_name = re.compile(rf"(?:[1-9][0-9]*-)?{prefix}-[A-Z]-[0-9]+")
-    for path in sorted(paths & source_paths):
-        row = cached.get(path, (None, None))[1]
-        relative = path.relative_to(root)
-        public = public_atoms.get((relative.parent.as_posix(), path.name))
-        diagnostic = diagnostics.get(path)
-        if (
-            row is None
-            and path not in schema_invalid
-            and not atom_name.match(path.name)
-        ):
-            continue
-        issues = issues_for_source(
-            relative.as_posix(),
-            row,
-            diagnostic,
-            scope_paths=scope_paths,
-            role_folders=role_folders,
-            schema_error=path in schema_invalid,
-            schema_audit=schema_audit,
-            placement_audit=placement_audit,
-        )
-        if (
-            row is not None
-            and row.get("status_group") != "Archived"
-            and path in accepted
-            and not issues[SCHEMA_ISSUES]
-            and not diagnostic
-        ):
-            issues[SCHEMA_ISSUES].extend(
-                _content_issues(relative, row, schema, public, layouts)
-            )
-        for table, records in issues.items():
-            result[table].extend(records)
-    return result
-
-
-def _content_issues(
-    path: Path,
-    row: Mapping[str, Any],
-    schema: ContentSchema | None,
-    public: Mapping[str, Any] | None,
-    layouts: dict[tuple[str | None, str | None], dict[tuple[str, ...], str]],
-) -> list[tuple[str | None, ...]]:
-    reference = row.get("ref") if isinstance(row.get("ref"), str) else None
-    prefix = (
-        reference,
-        path.parent.as_posix(),
-        path.name,
-        "query_inaccessible_atom",
+    return _collect_sources(
+        (root, paths & source_paths, cached, diagnostics, accepted),
+        (scope_paths, project_scope_id, schema, public_atoms),
+        (role_folders, schema_audit, placement_audit),
+        schema_invalid,
+        (issues_for_source, _content_issues),
+        (TABLES, SCHEMA_ISSUES),
     )
-    if public is None:
-        return [
-            (
-                *prefix,
-                None,
-                None,
-                None,
-                "Accepted Atom source has no queryable row.",
-            )
-        ]
-    if schema is None:
-        return []
-    role = row.get("role") if isinstance(row.get("role"), str) else None
-    form = row.get("form") if isinstance(row.get("form"), str) else None
-    key = (role, form)
-    if key not in layouts:
-        layouts[key] = {
-            rule.path: "content." + ".".join(rule.path)
-            for rule in schema.rules
-            if rule.value_bearing
-            and rule.applies(row)
-            and not any(part in {"*", "**"} for part in rule.path)
-        }
-    records = row.get("content_properties_json")
-    if not isinstance(records, list):
-        return []
-    present = {
-        tuple(record["property_path"])
-        for record in records
-        if isinstance(record, dict)
-        and isinstance(record.get("property_path"), list)
-        and all(isinstance(part, str) for part in record["property_path"])
+
+
+def _scope_paths(scopes):
+    return {
+        key: item["authority_path"]
+        for item in scopes
+        for key in (item["scope_unit_name"], item["scope_unit_id"])
+        if isinstance(key, str)
     }
-    candidates = [
-        (column_path, name)
-        for column_path, name in layouts[key].items()
-        if (
-            column_path in present
-            or column_path[-1:] == ("prose_claim",)
-            and column_path[:-1] in present
-        )
-    ]
-    if not candidates:
-        return []
-    records_by_path_map = records_by_path(records)
-    body = source_markdown(row)
-    lines = content_lines(body) if body is not None else None
-    result = []
-    for column_path, name in candidates:
-        expected = _value(
-            records_by_path_map,
-            column_path,
-            True,
-            _declared_children(schema.rules, column_path, row),
-            lines,
-        )
-        actual = public.get(name)
-        if actual != expected:
-            result.append(
-                (
-                    *prefix,
-                    name,
-                    _text(actual),
-                    _text(expected),
-                    "Declared Content differs from the query projection.",
-                )
-            )
-    return result
 
 
 def issues_for_source(
@@ -374,30 +191,9 @@ def issues_for_source(
         table: [] for table in TABLES
     }
     file = Path(path)
-    relative = file.parent.as_posix()
     reference = row.get("ref") if row else None
     reference = reference if isinstance(reference, str) else None
-
-    def add(
-        table: str,
-        category: str,
-        property: str | None,
-        observed: object,
-        expected: object,
-        message: str,
-    ) -> None:
-        result[table].append(
-            (
-                reference,
-                relative,
-                file.name,
-                category,
-                property,
-                _text(observed),
-                _text(expected),
-                message,
-            )
-        )
+    add = _issue_recorder(result, reference, file.parent.as_posix(), file.name)
 
     if diagnostic:
         if schema_error:
@@ -428,81 +224,47 @@ def issues_for_source(
     return result
 
 
+def _issue_recorder(result, reference, relative, filename):
+    def add(
+        table: str,
+        category: str,
+        property: str | None,
+        observed: object,
+        expected: object,
+        message: str,
+    ) -> None:
+        result[table].append(
+            (
+                reference,
+                relative,
+                filename,
+                category,
+                property,
+                _text(observed),
+                _text(expected),
+                message,
+            )
+        )
+
+    return add
+
+
 def _placement_issues(
     row, file, scope_paths, role_folders, placement_audit, add, result
 ):
-    header = row.get("header_json")
-    if not isinstance(header, dict):
-        return
-    _, destination = header_value(header, "destination")
-    declared = (
-        destination.get("file") if isinstance(destination, dict) else None
+    return _check_placement(
+        row,
+        file,
+        scope_paths,
+        role_folders,
+        placement_audit,
+        add,
+        result,
+        header_value,
+        _declared_filename_issue,
+        DECLARED_CARRIER_ISSUES,
+        PHYSICAL_CARRIER_ISSUES,
     )
-    declared = declared if isinstance(declared, dict) else {}
-    declared_path = declared.get("path")
-    expected_name, expected_path = (
-        placement_audit(row) if placement_audit is not None else (None, None)
-    )
-    if expected_name is not None and declared.get("name") != expected_name:
-        add(
-            DECLARED_CARRIER_ISSUES,
-            "declared_carrier_inconsistency",
-            "file.name",
-            declared.get("name"),
-            expected_name,
-            "Declared filename differs from the placement formula.",
-        )
-    elif expected_name is None and (
-        issue := _declared_filename_issue(
-            declared.get("name"), declared_path, row, role_folders
-        )
-    ):
-        add(DECLARED_CARRIER_ISSUES, "declared_carrier_inconsistency", *issue)
-    _, container = header_value(header, "container")
-    owner = (
-        container.get("scope_unit") if isinstance(container, dict) else None
-    )
-    owner_path = scope_paths.get(owner) if isinstance(owner, str) else None
-    if expected_path is not None and declared_path != expected_path:
-        add(
-            DECLARED_CARRIER_ISSUES,
-            "declared_carrier_inconsistency",
-            "file.path",
-            declared_path,
-            expected_path,
-            "Declared path differs from the placement formula.",
-        )
-    elif (
-        expected_path is None
-        and owner_path is not None
-        and isinstance(declared_path, str)
-        and not Path(os.path.normpath(declared_path)).is_relative_to(
-            Path(os.path.normpath(owner_path))
-        )
-    ):
-        add(
-            DECLARED_CARRIER_ISSUES,
-            "declared_carrier_inconsistency",
-            "file.path",
-            declared_path,
-            owner_path,
-            "Declared carrier path is outside its owning Scope Unit.",
-        )
-    if not result[DECLARED_CARRIER_ISSUES]:
-        for key, actual in (
-            ("name", file.name),
-            ("path", file.parent.as_posix()),
-        ):
-            expected = declared.get(key)
-            if expected != actual:
-                add(
-                    PHYSICAL_CARRIER_ISSUES,
-                    "physical_carrier_mismatch",
-                    f"file.{key}",
-                    actual,
-                    expected,
-                    f"Actual carrier {key} differs from its declaration.",
-                )
 
 
 def _declared_filename_issue(
@@ -530,6 +292,21 @@ def _declared_filename_issue(
         )
     if not isinstance(name, str):
         return None
+    if issue := _filename_identity_issue(name, row):
+        return issue
+    role = row.get("role")
+    marker = filename_marker(Path(name))
+    if marker and isinstance(role, str) and role and marker != role[0].upper():
+        return (
+            "file.name",
+            name,
+            role,
+            "Declared filename role conflicts with Header Role.",
+        )
+    return None
+
+
+def _filename_identity_issue(name, row):
     identity = row.get("id")
     if (
         isinstance(identity, str)
@@ -542,15 +319,6 @@ def _declared_filename_issue(
             name,
             identity,
             "Declared filename identifies a different Atom.",
-        )
-    role = row.get("role")
-    marker = filename_marker(Path(name))
-    if marker and isinstance(role, str) and role and marker != role[0].upper():
-        return (
-            "file.name",
-            name,
-            role,
-            "Declared filename role conflicts with Header Role.",
         )
     return None
 

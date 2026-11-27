@@ -1,167 +1,37 @@
-"""Trusted internal DuckPGQ mappings for the Workbench public row projection."""
+"""Trusted DuckPGQ mappings for the public row projection."""
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from collections.abc import Iterable, Mapping
-from pydantic import ConfigDict, WrapValidator
-from pydantic.dataclasses import dataclass
 import hashlib
-from typing import Annotated, Any, TypeVar
+from typing import Any
 
+from .graph_query import read_relations
+from .graph_facts import _updated_edges
+from .graph_facts import (
+    GraphState as GraphState,
+    Edge as Edge,
+    Reference as Reference,
+    _EDGE_KEYS as _EDGE_KEYS,
+    edge_records as edge_records,
+    _adjust_counts as _adjust_counts,
+    _contribution_counts as _contribution_counts,
+    quote_identifier as quote_identifier,
+)
 from .graph_import_projection import add_import_projection
 from .index_delta import MaterializationDelta
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    canonical,
-)
-
-
-_EDGE_KEYS = (
-    "source_kind",
-    "source_ref",
-    "target_kind",
-    "target_ref",
-    "relation_type",
-    "derived",
-)
-_EDGE_FIELDS = frozenset(_EDGE_KEYS)
-Edge = tuple[str, str, str, str, str, bool]
-Reference = tuple[str, str]
-T = TypeVar("T")
-
-
-def _preserve(value, handler):
-    handler(value)
-    return value
-
-
-@dataclass(
-    config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
-    frozen=True,
-)
-class GraphState:
-    references: Annotated[frozenset[Reference], WrapValidator(_preserve)]
-    edges: Annotated[dict[str, frozenset[Edge]], WrapValidator(_preserve)]
-    tables: Annotated[dict[str, str], WrapValidator(_preserve)]
-    reference_counts: Annotated[dict[Reference, int], WrapValidator(_preserve)]
-    edge_counts: Annotated[dict[Edge, int], WrapValidator(_preserve)]
-
-
-def quote_identifier(name: str) -> str:
-    if not isinstance(name, str) or not name or "\x00" in name:
-        raise ValueError("invalid generated identifier")
-    return '"' + name.replace('"', '""') + '"'
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import canonical  # fmt: skip
 
 
 def _hash(payload: Mapping[str, object]) -> str:
     return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
 
 
-def edge_records(
-    rows: Iterable[Mapping[str, object]],
-) -> list[tuple[str, str, str, str, str, bool]]:
-    records = []
-    for row in rows:
-        if row.get("_graph_excluded"):
-            continue
-        edges = row.get("relation_edges_json", [])
-        if not isinstance(edges, list):
-            raise ValueError("relation_edges_json must be a list")
-        for edge in edges:
-            if not isinstance(edge, Mapping) or set(edge) != _EDGE_FIELDS:
-                raise ValueError(
-                    "relation edge must contain exactly the declared fields"
-                )
-            relation_type = edge["relation_type"]
-            endpoint_values = (
-                edge["source_kind"],
-                edge["source_ref"],
-                edge["target_kind"],
-                edge["target_ref"],
-            )
-            if (
-                not isinstance(relation_type, str)
-                or not relation_type
-                or not all(isinstance(value, str) for value in endpoint_values)
-            ):
-                raise ValueError(
-                    "relation edge endpoints and type must be non-empty "
-                    "strings"
-                )
-            if not all(endpoint_values) or type(edge["derived"]) is not bool:
-                raise ValueError(
-                    "relation edge endpoints must be non-empty and derived "
-                    "must be boolean"
-                )
-            records.append((*endpoint_values, relation_type, edge["derived"]))
-    return records
-
-
-def _contribution_counts(
-    atoms: Iterable[Mapping[str, object]],
-    scopes: Iterable[Mapping[str, object]],
-    edges: Iterable[Edge],
-) -> tuple[Counter[Reference], Counter[Edge]]:
-    """Count node and edge contributions without collapsing duplicate source facts."""
-    references: Counter[Reference] = Counter()
-    for row in atoms:
-        if row.get("_graph_excluded"):
-            continue
-        references.update(row.get("_graph_references", ()))
-        if isinstance(ref := row.get("ref"), str):
-            references[("Atom", ref)] += 1
-    for row in scopes:
-        if isinstance(name := row.get("name"), str):
-            references[("Scope Unit", name)] += 1
-    edge_counts: Counter[Edge] = Counter(edges)
-    for (
-        source_kind,
-        source_ref,
-        target_kind,
-        target_ref,
-        _,
-        _,
-    ) in edge_counts.elements():
-        references[(source_kind, source_ref)] += 1
-        references[(target_kind, target_ref)] += 1
-    return references, edge_counts
-
-
-def graph_relations(
-    connection: Any, *, has_edges: bool
-) -> dict[tuple[str, str], dict[str, list[dict[str, object]]]]:
-    """Read outgoing facts from the native graph without exposing its tables."""
-    if not has_edges:
-        return {}
-    descriptions = connection.execute(
-        "SELECT label FROM describe_property_graph('anechoic') "
-        "WHERE NOT is_vertex_table AND schema = 'internal' ORDER BY label"
-    ).fetchall()
-    outgoing: dict[tuple[str, str], dict[str, list[dict[str, object]]]] = (
-        defaultdict(dict)
-    )
-    for (relation_type,) in descriptions:
-        rows = connection.execute(
-            "FROM GRAPH_TABLE (anechoic "
-            f"MATCH (source:Reference)-[edge:{quote_identifier(relation_type)}"
-            "]->(target:Reference) "
-            "COLUMNS (source.kind AS source_kind, source.ref AS source_ref, "
-            "target.kind AS target_kind, target.ref AS target_ref, edge."
-            "derived AS derived)) "
-            "ORDER BY source_kind, source_ref, target_kind, target_ref, "
-            "derived"
-        ).fetchall()
-        for source_kind, source_ref, target_kind, target_ref, derived in rows:
-            outgoing[(source_kind, source_ref)].setdefault(
-                relation_type, []
-            ).append(
-                {
-                    "kind": target_kind,
-                    "reference": target_ref,
-                    "derived": derived,
-                }
-            )
-    return {source: dict(relations) for source, relations in outgoing.items()}
+def graph_relations(connection: Any, *, has_edges: bool):
+    """Read outgoing facts from the native graph."""
+    return read_relations(connection, has_edges, quote_identifier)
 
 
 def graph_state(
@@ -199,7 +69,7 @@ def build_graph(
     scope_rows: Iterable[Mapping[str, object]],
     relation_types: set[str] | None = None,
 ) -> GraphState:
-    """Create the disposable typed-reference graph over materialized row facts."""
+    """Create the typed-reference graph over materialized rows."""
     state = graph_state(atom_rows, scope_rows, relation_types)
     connection.execute("CREATE SCHEMA internal")
     connection.execute(
@@ -232,6 +102,11 @@ def build_graph(
                 ],
             )
     register_graph(connection, state)
+    _create_relations_view(connection, state)
+    return state
+
+
+def _create_relations_view(connection, state):
     columns = ", ".join(_EDGE_KEYS)
     sources = [
         f"SELECT {columns} FROM internal.{table}"
@@ -239,8 +114,8 @@ def build_graph(
     ]
     if not sources:
         sources = [
-            "SELECT NULL::VARCHAR AS source_kind, NULL::VARCHAR AS source_"
-            "ref, "
+            "SELECT NULL::VARCHAR AS source_kind, NULL::VARCHAR AS "
+            "source_ref, "
             "NULL::VARCHAR AS target_kind, NULL::VARCHAR AS target_ref, "
             "NULL::VARCHAR AS relation_type, NULL::BOOLEAN AS derived WHERE "
             "FALSE"
@@ -249,7 +124,6 @@ def build_graph(
         "CREATE OR REPLACE VIEW main.relations AS "
         + " UNION ALL ".join(sources)
     )
-    return state
 
 
 def _check_native_imports(connection: Any, state: GraphState) -> None:
@@ -265,8 +139,8 @@ def _check_native_imports(connection: Any, state: GraphState) -> None:
         ).fetchone()
     ):
         raise ValueError(
-            "Native IMPORTS relations conflict with realization Imports graph "
-            "label"
+            "Native IMPORTS relations conflict with realization Imports "
+            "graph label"
         )
 
 
@@ -279,8 +153,8 @@ def register_graph(connection: Any, state: GraphState) -> None:
     edges = [
         f"internal.{table} SOURCE KEY(source_kind, source_ref) "
         "REFERENCES internal.reference(kind, ref) "
-        "DESTINATION KEY(target_kind, target_ref) REFERENCES internal."
-        "reference(kind, ref) "
+        "DESTINATION KEY(target_kind, target_ref) REFERENCES "
+        "internal.reference(kind, ref) "
         f"LABEL {quote_identifier(relation_type)}"
         for relation_type, table in state.tables.items()
         if not (projected_edges and relation_type.casefold() == "imports")
@@ -303,7 +177,7 @@ def update_graph(
     atom_rows: Iterable[Mapping[str, object]],
     scope_rows: Iterable[Mapping[str, object]],
 ) -> GraphState:
-    """Apply changed graph facts; a changed relation type layout needs a new graph declaration."""
+    """Apply graph changes; a new relation layout needs a new declaration."""
     _check_native_imports(connection, current)
     if set(previous.edges) != set(current.edges):
         connection.execute("DROP PROPERTY GRAPH anechoic")
@@ -311,16 +185,7 @@ def update_graph(
         return build_graph(
             connection, atom_rows, scope_rows, set(current.edges)
         )
-    for relation_type, table in current.tables.items():
-        removed = previous.edges[relation_type] - current.edges[relation_type]
-        if removed:
-            connection.executemany(
-                f"DELETE FROM internal.{table} WHERE hash = ?",
-                [
-                    (_hash(dict(zip(_EDGE_KEYS, edge, strict=False))),)
-                    for edge in removed
-                ],
-            )
+    _remove_edges(connection, previous, current)
     for kind, ref in previous.references - current.references:
         connection.execute(
             "DELETE FROM internal.reference WHERE kind = ? AND ref = ?",
@@ -344,29 +209,17 @@ def update_graph(
     return current
 
 
-def _adjust_counts(
-    previous: Mapping[T, int],
-    old: Mapping[T, int],
-    new: Mapping[T, int],
-) -> tuple[dict[T, int], set[T], set[T]]:
-    """Return copy-on-write counts and entries whose presence changed."""
-    candidate = dict(previous)
-    removed: set[T] = set()
-    added: set[T] = set()
-    for value in set(old) | set(new):
-        before = candidate.get(value, 0)
-        after = before - old.get(value, 0) + new.get(value, 0)
-        if after < 0:
-            raise ValueError("graph contribution count underflow")
-        if after:
-            candidate[value] = after
-        else:
-            candidate.pop(value, None)
-        if before and not after:
-            removed.add(value)
-        elif after and not before:
-            added.add(value)
-    return candidate, removed, added
+def _remove_edges(connection, previous, current):
+    for relation_type, table in current.tables.items():
+        removed = previous.edges[relation_type] - current.edges[relation_type]
+        if removed:
+            connection.executemany(
+                f"DELETE FROM internal.{table} WHERE hash = ?",
+                [
+                    (_hash(dict(zip(_EDGE_KEYS, edge, strict=False))),)
+                    for edge in removed
+                ],
+            )
 
 
 def graph_delta_state(
@@ -374,26 +227,17 @@ def graph_delta_state(
     delta: MaterializationDelta,
     relation_types: set[str],
 ) -> tuple[GraphState, set[Reference], set[Reference], set[Edge], set[Edge]]:
-    """Build a next graph state from only the materialized owners in one delta."""
+    """Build the next graph state from owners in one delta."""
     if set(previous.edges) != relation_types:
         raise ValueError(
             "relation type layout changed; full graph rebuild is required"
         )
-    old_edges = edge_records(
-        [*delta.old_atoms.values(), *delta.old_scopes.values()]
+    old_edges, new_edges = _delta_edges(delta)
+    old_references, old_edge_counts = _delta_counts(
+        delta.old_atoms, delta.old_scopes, old_edges
     )
-    new_edges = edge_records(
-        [*delta.new_atoms.values(), *delta.new_scopes.values()]
-    )
-    old_references, old_edge_counts = _contribution_counts(
-        delta.old_atoms.values(),
-        delta.old_scopes.values(),
-        old_edges,
-    )
-    new_references, new_edge_counts = _contribution_counts(
-        delta.new_atoms.values(),
-        delta.new_scopes.values(),
-        new_edges,
+    new_references, new_edge_counts = _delta_counts(
+        delta.new_atoms, delta.new_scopes, new_edges
     )
     reference_counts, removed_references, added_references = _adjust_counts(
         previous.reference_counts,
@@ -405,16 +249,7 @@ def graph_delta_state(
         old_edge_counts,
         new_edge_counts,
     )
-    edges = dict(previous.edges)
-    for relation_type in {edge[4] for edge in removed_edges | added_edges}:
-        records = set(previous.edges[relation_type])
-        records.difference_update(
-            edge for edge in removed_edges if edge[4] == relation_type
-        )
-        records.update(
-            edge for edge in added_edges if edge[4] == relation_type
-        )
-        edges[relation_type] = frozenset(records)
+    edges = _updated_edges(previous, removed_edges, added_edges)
     candidate = GraphState(
         frozenset(reference_counts),
         edges,
@@ -431,13 +266,23 @@ def graph_delta_state(
     )
 
 
+def _delta_edges(delta):
+    old = edge_records([*delta.old_atoms.values(), *delta.old_scopes.values()])
+    new = edge_records([*delta.new_atoms.values(), *delta.new_scopes.values()])
+    return old, new
+
+
+def _delta_counts(atoms, scopes, edges):
+    return _contribution_counts(atoms.values(), scopes.values(), edges)
+
+
 def apply_graph_delta(
     connection: Any,
     previous: GraphState,
     delta: MaterializationDelta,
     relation_types: set[str],
 ) -> tuple[GraphState, int]:
-    """Apply one materialized graph delta without scanning the unchanged graph."""
+    """Apply a graph delta without scanning unchanged facts."""
     (
         candidate,
         removed_references,

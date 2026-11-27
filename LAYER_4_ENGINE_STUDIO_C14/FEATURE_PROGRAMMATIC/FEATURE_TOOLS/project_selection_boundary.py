@@ -44,7 +44,7 @@ class _DeclarationBoundaryProof:
         )
 
     def revalidate(self, *, reader: ReadContext | None = None) -> None:
-        """Reopen the original marker set without replacing any captured pin."""
+        """Reopen markers without replacing captured pins."""
         reader = (
             reader
             if reader is not None
@@ -94,6 +94,10 @@ def _marker(
     if reader.fingerprints[str(path)] != digest:
         raise ProjectSelectionError("Declaration boundary evidence changed")
     pins[key] = digest
+    return _marker_settings(raw, directory)
+
+
+def _marker_settings(raw, directory):
     try:
         settings = parse_settings_carrier(raw)
         project, paths = settings.get("project"), settings.get("paths")
@@ -167,10 +171,10 @@ def _declaration_boundary_proof(
     *,
     reader: ReadContext | None = None,
 ) -> _DeclarationBoundaryProof:
-    """Pin Settings-defined boundaries along only the supplied declaration paths.
+    """Pin Settings boundaries along the supplied declaration paths.
 
     This private refusal check neither resolves logical Settings Revisions nor
-    selects another Project.  Callers retain its proof through their final check.
+    selects another Project. Callers retain its proof through the final check.
     """
     root = _project_root(project_root)
     control = root / _control_relative(control_root)
