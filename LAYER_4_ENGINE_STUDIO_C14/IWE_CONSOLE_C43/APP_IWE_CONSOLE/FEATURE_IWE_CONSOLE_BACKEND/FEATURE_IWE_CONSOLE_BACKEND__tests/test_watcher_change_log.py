@@ -9,9 +9,9 @@ from unittest.mock import Mock, patch
 
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
 from KERNEL_MIXER_C59.watcher_change_log import WatcherChangeLog
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.test_query_store import (
-    extension_directory,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests.test_query_store \
+    import extension_directory  # fmt: skip
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 

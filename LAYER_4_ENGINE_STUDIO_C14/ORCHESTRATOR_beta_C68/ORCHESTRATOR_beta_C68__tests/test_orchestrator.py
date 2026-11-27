@@ -17,10 +17,11 @@ from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as module
-from ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.ORCHESTRATOR_beta_C68__tests__shared import (
-    RunFixture,
-    project,
-)
+from ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests \
+    .ORCHESTRATOR_beta_C68__tests__shared import (
+        RunFixture,
+        project,
+    )  # fmt: skip
 
 
 class UnixConnection(http.client.HTTPConnection):

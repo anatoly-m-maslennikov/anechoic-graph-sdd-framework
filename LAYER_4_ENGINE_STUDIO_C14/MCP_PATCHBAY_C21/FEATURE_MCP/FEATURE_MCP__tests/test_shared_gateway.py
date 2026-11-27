@@ -178,9 +178,8 @@ class SharedGatewayTests(unittest.IsolatedAsyncioTestCase):
                     )
 
     async def test_project_error_codes_do_not_depend_on_message_wording(self):
-        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import (
-            shared_backend_process as backend,
-        )
+        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+            import shared_backend_process as backend  # fmt: skip
 
         coordinator = backend.SharedBackend(
             load_host_runtime_config(self.config_path), _Session

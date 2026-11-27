@@ -89,9 +89,10 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
     def test_status_action_uses_native_specifications(self):
         from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
         from .test_native_query_stdio import _native_inputs
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-            polling_source_watcher,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS \
+            .FEATURE_PROJECT_TOOLS__tests \
+            .FEATURE_PROJECT_TOOLS__tests__shared \
+            import polling_source_watcher  # fmt: skip
 
         self._install_status_fixture()
         path = self._write(
@@ -164,9 +165,10 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
     def test_lifecycle_cannot_revise_or_promote_installed_status_pin(self):
         from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
         from .test_native_query_stdio import _native_inputs
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-            polling_source_watcher,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS \
+            .FEATURE_PROJECT_TOOLS__tests \
+            .FEATURE_PROJECT_TOOLS__tests__shared \
+            import polling_source_watcher  # fmt: skip
 
         rows = self._install_status_fixture()
         self.enterContext(polling_source_watcher())

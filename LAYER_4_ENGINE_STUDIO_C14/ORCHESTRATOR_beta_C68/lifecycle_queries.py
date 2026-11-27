@@ -304,10 +304,11 @@ def requires_project_capture(job, context, control):
         "atom_lifecycle_archive",
     }:
         return False
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-        is_ontology_model_source,
-        ontology_component_path,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+        import (
+            is_ontology_model_source,
+            ontology_component_path,
+        )  # fmt: skip
 
     atom_id = ref.partition("@")[0]
     archiving_spec = "-S-" in atom_id and (

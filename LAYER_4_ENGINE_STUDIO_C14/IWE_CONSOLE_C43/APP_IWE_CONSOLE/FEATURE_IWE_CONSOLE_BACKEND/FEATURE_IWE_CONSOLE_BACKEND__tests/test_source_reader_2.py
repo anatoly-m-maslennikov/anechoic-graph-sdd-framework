@@ -7,18 +7,16 @@ import unittest
 from unittest.mock import patch
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    source_markdown,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import source_markdown  # fmt: skip
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import infer_header_schema
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
-    SourceReader,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # fmt: skip
 
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import (
-    SourceReaderFixture,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture \
+    import SourceReaderFixture  # fmt: skip
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 TOOLS_ROOT = APP_ROOT.parent / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"

@@ -9,9 +9,8 @@ from threading import Event
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     resolve_native_project,
 )
-from KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.model_host_CS2__shared import (
-    reviewed_native_model,
-)
+from KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2 \
+    .model_host_CS2__shared import reviewed_native_model  # fmt: skip
 from .kernel_probe import (
     write_reviewed_declarations,
 )

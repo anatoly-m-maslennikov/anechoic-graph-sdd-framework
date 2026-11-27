@@ -132,9 +132,8 @@ class PrepareLocalTests(unittest.TestCase):
     def test_release_port_prefers_mounted_settings_and_refuses_invalid_config(
         self,
     ):
-        from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
-            LocalReleaseError,
-        )
+        from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared \
+            import LocalReleaseError  # fmt: skip
         from LAYER_2_LOCAL_RELEASE_C63.local_release_package_phases import (
             project_port,
         )
@@ -179,9 +178,8 @@ class PrepareLocalTests(unittest.TestCase):
 
     def test_scoped_source_carries_ignored_mounted_settings(self):
         from unittest.mock import patch
-        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
-            prepare_local,
-        )
+        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared \
+            import prepare_local  # fmt: skip
         from LAYER_2_LOCAL_RELEASE_C63.snapshot_inputs import (
             _assert_source_clean,
         )
@@ -324,9 +322,8 @@ class PrepareLocalTests(unittest.TestCase):
 
     def test_no_port_keeps_manifest_and_base_history_in_private_checkout(self):
         from unittest.mock import patch
-        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
-            prepare_local,
-        )
+        from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared \
+            import prepare_local  # fmt: skip
 
         ancestor = self.base
         (self.root / "history.txt").write_text("base history")

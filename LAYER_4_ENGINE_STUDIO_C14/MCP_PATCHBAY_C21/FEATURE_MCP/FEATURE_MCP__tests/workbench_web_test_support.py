@@ -63,11 +63,12 @@ class FakeWorkbench:
         public_base_url=None,
         asserted_project_root=None,
     ):
-        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_links import (
-            public_saved,
-            public_workspace,
-            validate_reference,
-        )
+        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+            .workbench_links import (
+                public_saved,
+                public_workspace,
+                validate_reference,
+            )  # fmt: skip
 
         self.contexts.append((public_base_url, asserted_project_root))
         request = SimpleNamespace(base_url=public_base_url)

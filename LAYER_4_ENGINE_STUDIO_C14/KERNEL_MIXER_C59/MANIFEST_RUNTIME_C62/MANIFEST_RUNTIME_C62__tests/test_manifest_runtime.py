@@ -9,12 +9,10 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
-    run_manifest_runtime,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    read_structure,
-)
+from KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared \
+    import run_manifest_runtime  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_structure  # fmt: skip
 from .runtime_fixture import (
     _runtime_fixture,
     _runtime_observers,

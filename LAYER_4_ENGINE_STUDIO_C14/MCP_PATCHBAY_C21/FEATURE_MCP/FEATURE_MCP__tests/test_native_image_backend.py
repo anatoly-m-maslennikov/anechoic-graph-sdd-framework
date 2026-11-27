@@ -13,9 +13,8 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import BackendError
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     ProjectMcpBackend,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import (
-    select_legacy_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
+    .FEATURE_TOOLS__tests__shared import select_legacy_project  # fmt: skip
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     ImageError,
     ImageManager,

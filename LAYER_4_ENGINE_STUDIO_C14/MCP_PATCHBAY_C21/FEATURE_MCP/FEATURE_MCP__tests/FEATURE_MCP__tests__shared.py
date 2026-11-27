@@ -23,9 +23,9 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
     WORKBENCH_PATH,
     select_runtime_project,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.packaged_image_fixture__pub import (
-    packaged_identity_reader as packaged_identity_reader,
-)
+from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests \
+    .packaged_image_fixture__pub \
+    import packaged_identity_reader as packaged_identity_reader  # fmt: skip
 
 ROOT = Path(__file__).resolve().parents[4]
 CONTROL = "_anechoic_anechoic"

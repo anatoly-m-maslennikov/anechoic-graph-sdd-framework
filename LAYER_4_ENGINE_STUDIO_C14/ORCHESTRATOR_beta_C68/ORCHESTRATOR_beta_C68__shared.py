@@ -342,9 +342,8 @@ class GenerationJobs(
             and os.environ.get("ANECHOIC_STARTUP_TIMING") == "1"
         )
         if timed:
-            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-                mark_startup_timing,
-            )
+            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+                .ADAPTERS_C30__shared import mark_startup_timing  # fmt: skip
         try:
             admitted = (
                 confirm_reuse(self.database_socket, self.instance_id, result)

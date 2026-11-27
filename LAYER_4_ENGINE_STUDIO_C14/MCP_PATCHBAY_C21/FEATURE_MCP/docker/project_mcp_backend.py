@@ -137,9 +137,8 @@ class ProjectMcpBackend:
         self._native_source = source_root
         options = {}
         if self.settings is not None and self.settings.docker_context:
-            from MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client import (
-                bounded_run,
-            )
+            from MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client \
+                import bounded_run  # fmt: skip
 
             def executor(argv, **kwargs):
                 env = kwargs.get("env", {})

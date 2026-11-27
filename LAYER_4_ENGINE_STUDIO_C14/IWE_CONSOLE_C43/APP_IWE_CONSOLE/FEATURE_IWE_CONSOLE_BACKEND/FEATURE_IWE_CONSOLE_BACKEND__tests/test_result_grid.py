@@ -6,9 +6,9 @@ import unittest
 
 
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-    extension_directory,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared \
+    import extension_directory  # fmt: skip
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 

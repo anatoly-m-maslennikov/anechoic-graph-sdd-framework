@@ -8,9 +8,9 @@ import sys
 
 from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-    extension_directory,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared \
+    import extension_directory  # fmt: skip
 
 MCP = Path(__file__).resolve().parents[1]
 CONTROL = ".anechoic_anechoic"

@@ -11,9 +11,8 @@ from typing import Any, Callable, Mapping
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import HEALTH_PATH
 
 from .host_runtime_settings import load_host_runtime_settings
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub \
+    import CONTAINER_SETTINGS_FILENAME  # fmt: skip
 
 
 ROOT = Path(__file__).resolve().parents[4]

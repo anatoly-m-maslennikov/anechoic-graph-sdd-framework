@@ -1,8 +1,7 @@
 """Build changed native rows for projection."""
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import NativeCapture  # fmt: skip
 from .native_relation_projection import _relation_bindings
 
 
@@ -47,9 +46,8 @@ def _changed_native_rows(
 
 
 def _components_changed(old_changed, new_changed):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-        native_header_view,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+        import native_header_view  # fmt: skip
 
     def component_manifest(row):
         return native_header_view(row["header_json"])["context"].get(

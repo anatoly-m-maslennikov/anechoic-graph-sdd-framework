@@ -6,9 +6,9 @@ from unittest.mock import patch
 
 
 class StateProjectionWatcherTests(IsolatedAsyncioTestCase):
-    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.test_native_import_graph import (
-        NativeImportGraphTests as Fixture,
-    )
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests \
+        .test_native_import_graph \
+        import NativeImportGraphTests as Fixture  # fmt: skip
 
     _write = Fixture._write
     _source = Fixture._source

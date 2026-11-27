@@ -457,9 +457,9 @@ class GenerationWorker:
                 raise
             if foreground:
                 if timed:
-                    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-                        mark_startup_timing,
-                    )
+                    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+                        .ADAPTERS_C30__shared \
+                        import mark_startup_timing  # fmt: skip
 
                     mark_startup_timing("worker_started", mode="cold")
                 self._flow_effect("worker_started", outcome="succeeded")

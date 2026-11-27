@@ -65,12 +65,10 @@ try:
         docker_client_environment as _docker_client_environment,
     )
 except ImportError:
-    from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_docker_command import (
-        BackendError as BackendError,
-    )
-    from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-        LaunchError as LaunchError,
-    )
+    from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_docker_command \
+        import BackendError as BackendError  # fmt: skip
+    from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common \
+        import LaunchError as LaunchError  # fmt: skip
     from MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
         IMMUTABLE_IMAGE,
     )

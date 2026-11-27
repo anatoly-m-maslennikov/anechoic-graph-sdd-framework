@@ -6,9 +6,8 @@ from unittest import TestCase
 from unittest.mock import patch
 import json
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import NativeCapture  # fmt: skip
 
 from KERNEL_MIXER_C59.package_audit import _audit_rows, _contract_candidates
 from .test_component_projection import IDENTITY

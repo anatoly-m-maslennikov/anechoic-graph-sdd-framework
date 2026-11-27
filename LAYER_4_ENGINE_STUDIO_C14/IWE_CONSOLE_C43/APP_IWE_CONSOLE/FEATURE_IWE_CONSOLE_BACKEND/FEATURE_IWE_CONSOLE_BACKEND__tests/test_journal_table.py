@@ -12,20 +12,18 @@ from unittest.mock import patch
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryExecutionError
 from KERNEL_MIXER_C59.native_projection import project_native
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    capture_native,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import capture_native  # fmt: skip
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     read_import_sources,
     replace_import_sources,
 )
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    Source,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-    extension_directory,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .import_graph__shared import Source  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared \
+    import extension_directory  # fmt: skip
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 

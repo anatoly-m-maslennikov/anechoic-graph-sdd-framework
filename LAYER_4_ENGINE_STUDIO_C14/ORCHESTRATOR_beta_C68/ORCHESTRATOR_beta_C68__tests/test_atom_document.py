@@ -11,9 +11,8 @@ import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as orchestrator
-from ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.test_lifecycle_queries import (
-    database,
-)
+from ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests \
+    .test_lifecycle_queries import database  # fmt: skip
 
 
 class Kernel(BaseHTTPRequestHandler):

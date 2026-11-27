@@ -17,9 +17,9 @@ from LAYER_2_LOCAL_RELEASE_C63 import (
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
     run_local_release,
 )
-from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.LAYER_2_LOCAL_RELEASE_C63__tests__shared import (
-    SimpleReleaseFixture,
-)
+from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests \
+    .LAYER_2_LOCAL_RELEASE_C63__tests__shared \
+    import SimpleReleaseFixture  # fmt: skip
 
 
 class LocalReleaseResumeTests(SimpleReleaseFixture, unittest.TestCase):

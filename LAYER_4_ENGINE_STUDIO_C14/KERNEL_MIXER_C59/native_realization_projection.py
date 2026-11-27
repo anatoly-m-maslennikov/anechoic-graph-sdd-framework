@@ -9,19 +9,18 @@ import sys
 from . import boundary_tables, realization_projection
 from .component_projection import replace_component_metrics
 from .import_cache import read_import_sources
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import NativeCapture  # fmt: skip
 from .package_audit import replace_package_audit
 from .query_store import QueryStore
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    PACKAGE_SUFFIX,
-    SUFFIX,
-    native_trace_snapshot,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    read_structure,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .import_graph__shared import (
+        PACKAGE_SUFFIX,
+        SUFFIX,
+        native_trace_snapshot,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_structure  # fmt: skip
 
 
 class NativeRealizationProjection:

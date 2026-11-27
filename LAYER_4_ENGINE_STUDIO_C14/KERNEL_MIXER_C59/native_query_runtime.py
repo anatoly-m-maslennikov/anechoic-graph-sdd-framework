@@ -18,18 +18,16 @@ from .import_cache import clear_import_sources
 from .import_tables import remove_imports
 from .native_query_projection import NativeQueryProjection
 from .native_query_rebuild import NativeQueryRebuild, QUERY_TABLES
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import NativeCapture  # fmt: skip
 from .query_admission import is_duckdb_internal
 from .query_log import QueryLog
 from .query_store import QueryStore
 from .result_delivery import deliver, validate_delivery
 from .saved_queries import SavedQueryStore
 from .service_interface import ServiceInterface
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    SourceWatcher,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import SourceWatcher  # fmt: skip
 from .spec_trace import remove_native_traces
 from .statements import select_statement
 from .workspace import WorkspaceStore
@@ -38,16 +36,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     ManifestIdentity,
     NativeProjectSelection,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    journal_storage,
-    validated_journal_root,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    pending_database_journal,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    migrate_project_database,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        journal_storage,
+        validated_journal_root,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import pending_database_journal  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import migrate_project_database  # fmt: skip
 
 
 @dataclass(

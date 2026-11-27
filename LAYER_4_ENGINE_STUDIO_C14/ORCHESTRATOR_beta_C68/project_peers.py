@@ -14,9 +14,8 @@ from time import sleep
 import httpx2
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    console_state_path,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import console_state_path  # fmt: skip
 
 from .jobs import ENGINE
 from .warm_worker_process import process_environment, stop_process

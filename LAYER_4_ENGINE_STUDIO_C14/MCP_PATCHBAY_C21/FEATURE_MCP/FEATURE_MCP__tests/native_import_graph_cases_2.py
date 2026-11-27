@@ -313,9 +313,8 @@ class ImportGraphCases2:
     async def test_sidecar_only_refresh_reads_only_affected_owner_and_updates_audit(
         self,
     ):
-        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-            _read_pins,
-        )
+        from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+            .import_graph__shared import _read_pins  # fmt: skip
 
         owner, store, sidecar, other_sidecar, module_sidecar = (
             self._prepare_sidecars()

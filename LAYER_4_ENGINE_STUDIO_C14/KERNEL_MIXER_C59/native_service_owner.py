@@ -9,9 +9,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     bind_native_runtime,
     execute_native_lifecycle,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    read_structure,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_structure  # fmt: skip
 
 from .atom_document import atom_document
 from .errors import WorkbenchUnavailableError

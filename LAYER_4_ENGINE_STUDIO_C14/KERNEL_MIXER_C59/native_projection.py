@@ -11,9 +11,8 @@ from .component_projection import _write_components
 from .content_schema import ContentRule, DeclarationSource, _schema_from_rules
 from .graph_store import GraphState, register_graph
 from .index_delta import MaterializationDelta
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import NativeCapture  # fmt: skip
 from .native_relation_projection import _authored_edges as _authored_edges
 from .native_relation_projection import _projected_rows, _relation_bindings
 from .native_projection_rows import (

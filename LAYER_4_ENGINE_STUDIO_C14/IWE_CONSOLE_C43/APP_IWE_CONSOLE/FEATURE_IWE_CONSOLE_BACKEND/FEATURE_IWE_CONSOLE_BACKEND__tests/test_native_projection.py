@@ -13,10 +13,11 @@ from KERNEL_MIXER_C59.native_projection import (
     project_native,
     project_native_delta,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    capture_native,
-    NativeCapture,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        capture_native,
+        NativeCapture,
+    )  # fmt: skip
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
 
 APP_ROOT = Path(__file__).resolve().parents[3]

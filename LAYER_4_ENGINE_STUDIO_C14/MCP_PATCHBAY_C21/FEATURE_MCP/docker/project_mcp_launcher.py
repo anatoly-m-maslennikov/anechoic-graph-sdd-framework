@@ -28,10 +28,11 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_state import (
     _record_safe_metadata,
     open_legacy_process_fence as open_legacy_process_fence,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_admission import (
-    _admit_runtime,
-    _attribution,
-)
+from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_admission \
+    import (
+        _admit_runtime,
+        _attribution,
+    )  # fmt: skip
 
 _DEFAULT_STARTUP_TIMEOUT = 420.0
 _DEFAULT_BUILD_TIMEOUT = 600.0
@@ -432,9 +433,9 @@ class Launcher:
         except LaunchError as error:
             return self._failure(error.code)
         try:
-            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-                read_container_settings,
-            )
+            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+                .container_settings__pub \
+                import read_container_settings  # fmt: skip
 
             settings = read_container_settings(project_root)
             if settings is not None:

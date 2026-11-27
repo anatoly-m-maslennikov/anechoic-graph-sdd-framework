@@ -318,9 +318,8 @@ def _read_folders(connection, witness, hashes, scope=None):
 def _reuse_result(connection, scope=None):
     from .archive_generation import archive_pending
     from .accepted_model import generation_rows
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-        status_domains as _status_domains,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+        import status_domains as _status_domains  # fmt: skip
 
     if not has_table(connection, "main", "ops_generation_reuse"):
         return None

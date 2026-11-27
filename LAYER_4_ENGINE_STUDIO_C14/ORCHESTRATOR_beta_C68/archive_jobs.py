@@ -449,9 +449,8 @@ class ArchiveJobs:
             archive=True,
         )
         if os.environ.get("ANECHOIC_STARTUP_TIMING") == "1":
-            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-                mark_startup_timing,
-            )
+            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+                .ADAPTERS_C30__shared import mark_startup_timing  # fmt: skip
 
             mode = (
                 "reused"

@@ -220,9 +220,9 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
         if lens:
             metadata["context"]["lens"] = lens
         if structure_tier is not None:
-            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-                canonical_native_header,
-            )
+            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+                .ADAPTERS_C30__shared \
+                import canonical_native_header  # fmt: skip
 
             metadata["context"]["tier"] = structure_tier
             metadata["context"].setdefault("lens", "DES")

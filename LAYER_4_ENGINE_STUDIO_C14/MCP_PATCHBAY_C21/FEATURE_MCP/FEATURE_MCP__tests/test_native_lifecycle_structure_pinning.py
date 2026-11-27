@@ -9,9 +9,8 @@ import unittest
 
 import yaml
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    capture_native,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import capture_native  # fmt: skip
 
 
 class NativeLifecycleStructurePinningTests(unittest.TestCase):

@@ -9,9 +9,8 @@ import subprocess
 import sys
 import time
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    read_structure,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_structure  # fmt: skip
 
 
 ROOT = Path(__file__).resolve().parents[4]
