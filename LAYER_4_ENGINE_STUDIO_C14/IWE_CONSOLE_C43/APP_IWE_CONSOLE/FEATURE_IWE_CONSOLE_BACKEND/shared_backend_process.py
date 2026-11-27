@@ -309,9 +309,9 @@ def create_app(config, gateway_factory=None):
         lifespan=lifespan,
         routes=[
             Route("/health", health),
-            Route("/tools", catalog),
+            Route("/", catalog),
             Route("/selection", backend.select_project, methods=["POST"]),
-            Route("/tools", invoke, methods=["POST"]),
+            Route("/", invoke, methods=["POST"]),
         ],
     )
 

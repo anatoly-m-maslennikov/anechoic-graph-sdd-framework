@@ -121,16 +121,20 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             404, (await client.post("/selection", json={})).status_code
         )
-        catalog = await client.get("/tools")
+        for method in ("GET", "POST"):
+            self.assertEqual(
+                404, (await client.request(method, "/tools")).status_code
+            )
+        catalog = await client.get("/")
         self.assertEqual({"result": {"tools": [TOOL]}}, catalog.json())
         response = await client.post(
-            "/tools",
+            "/",
             json=invocation(),
             headers=BINDING | {"Origin": ORIGIN},
         )
         self.assertEqual((200, reply), (response.status_code, response.json()))
         self.assertEqual(
-            ["/selection", "/tools", "/tools"],
+            ["/selection", "/", "/"],
             [request.url.path for request in sent],
         )
         self.assertEqual(
@@ -144,7 +148,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         reply = {"error": FAULT | {"scope": "tool"}, "project": PROJECT}
         status = 503
         response = await client.post(
-            "/tools", json=invocation(), headers=BINDING
+            "/", json=invocation(), headers=BINDING
         )
         self.assertEqual((503, reply), (response.status_code, response.json()))
 
@@ -154,7 +158,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         }
         status = 200
         response = await client.post(
-            "/tools", json=invocation(), headers=BINDING
+            "/", json=invocation(), headers=BINDING
         )
         self.assertEqual(502, response.status_code)
         self.assertEqual(
@@ -186,7 +190,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         ]:
             with self.subTest(headers=headers):
                 refused = await client.post(
-                    "/tools", json=invocation(), headers=headers
+                    "/", json=invocation(), headers=headers
                 )
                 self.assertEqual(status, refused.status_code)
         encoded = json.dumps(invocation()).encode()
@@ -196,7 +200,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             yield b" " * (65_537 - len(encoded))
 
         wrong_type = await client.post(
-            "/tools",
+            "/",
             content=encoded,
             headers={"Content-Type": "text/plain"},
         )
@@ -205,7 +209,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         )
         for body in [b"{", b"{}", oversized()]:
             refused = await client.post(
-                "/tools", content=body, headers=JSON_HEADERS
+                "/", content=body, headers=JSON_HEADERS
             )
             self.assertEqual(
                 "invalid_tool_request", refused.json()["error"]["code"]
@@ -216,7 +220,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             return httpx2.Response(200, json={"result": {"tools": [None]}})
 
         client, gateway = await self.shared(backend)
-        response = await client.get("/tools")
+        response = await client.get("/")
         self.assertEqual(503, response.status_code)
         self.assertEqual(
             "shared_gateway_failure", response.json()["error"]["code"]
@@ -246,7 +250,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         ):
             with self.subTest(receipt=receipt):
                 response = await client.post(
-                    "/tools", json=invocation(), headers=BINDING
+                    "/", json=invocation(), headers=BINDING
                 )
                 self.assertEqual(expected_status, response.status_code)
                 self.assertEqual(
@@ -285,10 +289,10 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         client, _ = await self.shared(backend)
         inserted = len(json.dumps(ORIGIN + "/")) - len("null")
         good = await client.post(
-            "/tools", content=encoded(65_536 - inserted), headers=JSON_HEADERS
+            "/", content=encoded(65_536 - inserted), headers=JSON_HEADERS
         )
         bad = await client.post(
-            "/tools", content=encoded(65_537 - inserted), headers=JSON_HEADERS
+            "/", content=encoded(65_537 - inserted), headers=JSON_HEADERS
         )
         self.assertEqual(RESULT, good.json()["result"])
         self.assertEqual("invalid_tool_request", bad.json()["error"]["code"])
@@ -309,7 +313,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         async with asyncio.timeout(3):
             call = asyncio.create_task(
                 client.post(
-                    "/tools",
+                    "/",
                     content=encoded,
                     headers=BINDING | JSON_HEADERS,
                 )
@@ -383,7 +387,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             f'<meta name="anechoic-project-instance" content="{INSTANCE}">',
             page.text,
         )
-        catalog = (await client.get("/tools")).json()["result"]["tools"]
+        catalog = (await client.get("/")).json()["result"]["tools"]
         self.assertEqual([TOOL["name"]], [entry["name"] for entry in catalog])
         self.assertNotIn("project_root", catalog[0]["inputSchema"]["required"])
         for headers, updates, code in [
@@ -400,17 +404,17 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         ]:
             with self.subTest(code=code):
                 response = await client.post(
-                    "/tools", json=invocation(**updates), headers=headers
+                    "/", json=invocation(**updates), headers=headers
                 )
                 self.assertEqual(code, response.json()["error"]["code"])
         self.assertEqual([], sent)
         unknown = await client.post(
-            "/tools", json=invocation(name="unknown"), headers=BINDING
+            "/", json=invocation(name="unknown"), headers=BINDING
         )
         self.assertEqual("tool_unavailable", unknown.json()["error"]["code"])
         self.assertEqual("unknown", sent[-1]["name"])
         response = await client.post(
-            "/tools", json=invocation(), headers=BINDING
+            "/", json=invocation(), headers=BINDING
         )
         self.assertEqual(
             {"result": RESULT, "project": PROJECT}, response.json()
@@ -427,7 +431,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             sent[-1],
         )
         response = await client.post(
-            "/tools",
+            "/",
             json=invocation(arguments={"fail": True}),
             headers=BINDING,
         )

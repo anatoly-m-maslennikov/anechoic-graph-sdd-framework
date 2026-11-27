@@ -135,7 +135,7 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
             data = json.loads(request.content) if request.content else None
             messages.append((key, data))
             if (
-                key == ("POST", "/tools")
+                key == ("POST", "/")
                 and "project_root" not in data["arguments"]
             ):
                 fault = {
@@ -148,14 +148,14 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
                 )
             result = {
                 ("GET", "/health"): {"pid": 101, "initialized": True},
-                ("GET", "/tools"): {
+                ("GET", "/"): {
                     "tools": [tool.model_dump(mode="json", by_alias=True)]
                 },
                 ("POST", "/selection"): project,
-                ("POST", "/tools"): {"value": {"rows": [[1]]}, "text": None},
+                ("POST", "/"): {"value": {"rows": [[1]]}, "text": None},
             }[key]
             envelope = {"result": result}
-            if key == ("POST", "/tools"):
+            if key == ("POST", "/"):
                 envelope["project"] = {
                     "prefix": "MA",
                     "instance_id": project["instance_id"],
@@ -201,7 +201,7 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
             [
                 (("POST", "/selection"), {"project_root": root}),
                 (
-                    ("POST", "/tools"),
+                    ("POST", "/"),
                     {
                         "name": "query_run",
                         "arguments": {"sql": "SELECT 1", "project_root": root},
@@ -210,7 +210,7 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
                     },
                 ),
                 (
-                    ("POST", "/tools"),
+                    ("POST", "/"),
                     {
                         "name": "query_run",
                         "arguments": {"sql": "SELECT 1"},
@@ -302,7 +302,7 @@ class SharedHTTPTests(unittest.IsolatedAsyncioTestCase):
                         failure["tool_result"], mcp.structured_content
                     )
                     self.assertEqual(
-                        ["/selection", "/tools", "/selection", "/tools"], calls
+                        ["/selection", "/", "/selection", "/"], calls
                     )
             receipt = {"prefix": "MA", "instance_id": selected["instance_id"]}
             web = await client.post("/anechoic/Main/api/run", json=arguments)

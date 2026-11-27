@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { graphQueryResponse } from './console-graph-mock';
-import { toolReply, toolRequest } from './tool_rest_fixture';
+import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 
 export async function mockDocuments(page: Page, graph = false, refs =
   ['AN-S-1', 'AN-S-1@1']) {
@@ -24,7 +24,7 @@ async function routeDocuments(
   run: { status: string; query_id: string; revision: number },
   selected: { active: string }, state: () => object, result: () => object,
 ) {
-  await page.route('**/tools', async (route) => {
+  await page.route(matchesToolPath, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
     let value: unknown;

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { toolReply, toolRequest } from './tool_rest_fixture';
+import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 import { refuseRebuild } from './console-diagnostics-fixture';
 
 test('diagnostics displays health and reports both rebuild outcomes',
@@ -8,7 +8,7 @@ test('diagnostics displays health and reports both rebuild outcomes',
   const statusRequests: Record<string, unknown>[] = [];
   let unhealthy = false;
   const workspace = { workspace_id: 'test', project_name: 'Fixture', active_view_id: 'v1', views: [{ id: 'v1', name: 'View 1', sql: 'SELECT 1', cursor_position: 0, revision: 1 }] };
-  await page.route('**/tools', async (route) => {
+  await page.route(matchesToolPath, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
     let value: unknown;

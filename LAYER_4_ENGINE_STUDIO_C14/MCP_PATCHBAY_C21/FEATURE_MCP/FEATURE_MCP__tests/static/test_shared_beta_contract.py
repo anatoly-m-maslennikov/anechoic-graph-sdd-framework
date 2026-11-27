@@ -13,7 +13,6 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
     ToolProtocolError,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import take_caller_context
-from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import TOOL_REST_PATH
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_backend import _raise_fault
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
     valid_tool_response,
@@ -27,7 +26,9 @@ def _response_contract(operation, status):
 
 class SharedBetaContractTest(unittest.TestCase):
     def setUp(self):
-        self.operations = export_openapi("test")["paths"][TOOL_REST_PATH]
+        paths = export_openapi("test")["paths"]
+        self.assertEqual({"/tools"}, set(paths))
+        self.operations = paths["/tools"]
         self.post = self.operations["post"]
         self.request_body = self.post["requestBody"]
         self.request_schema = self.request_body["content"]["application/json"][
