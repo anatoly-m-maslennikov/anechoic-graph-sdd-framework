@@ -14,6 +14,8 @@ import yaml
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_comments import (
     CODE_ROOTS,
+    GENERATED_STATE_DIRECTORIES,
+    repository_paths,
 )
 
 from ._bytecode_command import unsafe as unsafe
@@ -214,26 +216,14 @@ def yaml_findings(source):
 
 
 def paths(root):
-    output = subprocess.check_output(
-        [
-            "git",
-            "ls-files",
-            "-z",
-            "--cached",
-            "--others",
-            "--exclude-standard",
-            "--",
-            *CODE_ROOTS,
-            ".github",
-            ":(top,glob)*.md",
-            ":(top,glob)*.sh",
-            ":(top,glob)*.py",
-        ],
-        cwd=root,
+    roots = (
+        *CODE_ROOTS,
+        ".github",
+        ":(top,glob)*.md",
+        ":(top,glob)*.sh",
+        ":(top,glob)*.py",
     )
-    return sorted(
-        {Path(item.decode()) for item in output.split(b"\0") if item}
-    )
+    return sorted(repository_paths(root, roots))
 
 
 def findings(root):
@@ -284,18 +274,14 @@ def findings(root):
 
 
 def cache_findings(root):
+    excluded = {".git", "node_modules", *GENERATED_STATE_DIRECTORIES}
     for directory, children, _ in os.walk(root):
         parent = Path(directory)
         if "__pycache__" in children:
             children.remove("__pycache__")
             relative = (parent / "__pycache__").relative_to(root)
             yield f"{relative}: bytecode cache outside .anechoic_tmp"
-        children[:] = [
-            name
-            for name in children
-            if name not in {".git", "node_modules"}
-            and parent / name != root / ".anechoic_tmp"
-        ]
+        children[:] = [name for name in children if name not in excluded]
 
 
 def check(root: Path) -> int:

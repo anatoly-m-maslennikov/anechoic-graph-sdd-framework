@@ -18,6 +18,13 @@ CODE_ROOTS = (
     "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27",
     "LAYER_5_USER_SETUP_C65",
 )
+GENERATED_STATE_DIRECTORIES = (".anechoic_runtime", ".anechoic_tmp")
+GENERATED_STATE_PATHSPECS = tuple(
+    f":(exclude,glob)**/{name}/**" for name in GENERATED_STATE_DIRECTORIES
+)
+GENERATED_STATE_IGNORES = tuple(
+    f"--exclude={name}/" for name in GENERATED_STATE_DIRECTORIES
+)
 ROOT = Path(__file__).resolve().parents[3]
 FRONTEND = (
     Path(CODE_ROOTS[0])
@@ -114,11 +121,7 @@ def remove_line_comments(
     return edits
 
 
-def source_paths(
-    root: Path,
-    suffixes: set[str] | None = None,
-    roots: tuple[str, ...] = CODE_ROOTS,
-) -> list[Path]:
+def repository_paths(root: Path, roots: tuple[str, ...]) -> set[Path]:
     result = subprocess.check_output(
         [
             "git",
@@ -127,14 +130,22 @@ def source_paths(
             "--cached",
             "--others",
             "--exclude-standard",
+            *GENERATED_STATE_IGNORES,
             "--",
             *roots,
+            *GENERATED_STATE_PATHSPECS,
         ],
         cwd=root,
     )
-    paths = {
-        Path(item.decode("utf-8")) for item in result.split(b"\0") if item
-    }
+    return {Path(item.decode("utf-8")) for item in result.split(b"\0") if item}
+
+
+def source_paths(
+    root: Path,
+    suffixes: set[str] | None = None,
+    roots: tuple[str, ...] = CODE_ROOTS,
+) -> list[Path]:
+    paths = repository_paths(root, roots)
     if suffixes is not None:
         return sorted(path for path in paths if path.suffix in suffixes)
     return sorted(

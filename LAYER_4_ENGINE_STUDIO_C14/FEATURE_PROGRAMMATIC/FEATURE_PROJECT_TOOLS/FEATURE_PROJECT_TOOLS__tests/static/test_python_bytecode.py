@@ -2,10 +2,14 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+import os
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import python_bytecode
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
     CODE_ROOTS,
@@ -20,6 +24,48 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
 
 
 class PythonBytecodeTests(unittest.TestCase):
+    def test_generated_state_directories_are_pruned(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            generated = {
+                parent / name
+                for parent in (root, root / "src")
+                for name in (".anechoic_runtime", ".anechoic_tmp")
+            }
+            authored = root / "src" / ".anechoic_runtime_source"
+            for folder in generated | {authored}:
+                (folder / "__pycache__").mkdir(parents=True)
+
+            with patch.object(os, "scandir", wraps=os.scandir) as scan:
+                findings = list(python_bytecode.cache_findings(root))
+
+            self.assertEqual(
+                [
+                    "src/.anechoic_runtime_source/__pycache__: bytecode "
+                    "cache outside .anechoic_tmp"
+                ],
+                findings,
+            )
+            visited = {Path(call.args[0]) for call in scan.call_args_list}
+            self.assertTrue(generated.isdisjoint(visited))
+
+    def test_generated_launchers_are_excluded_from_git_inventory(self):
+        root, relative, launcher = self.make_launcher()
+        launcher.touch()
+        for name in (".anechoic_runtime", ".anechoic_tmp"):
+            folder = launcher.parent / name
+            folder.mkdir()
+            tracked = folder / "tracked.py"
+            tracked.touch()
+            (folder / "untracked.py").touch()
+            subprocess.run(
+                ("git", "add", "--force", "--", str(tracked)),
+                cwd=root,
+                check=True,
+            )
+
+        self.assertEqual([Path(relative)], python_bytecode.paths(root))
+
     def test_interpreter_options_stop_at_target(self):
         self.assertTrue(unsafe(["python", "app.py", "-B"]))
         self.assertTrue(unsafe(["python", "-m", "tool", "-B"]))
