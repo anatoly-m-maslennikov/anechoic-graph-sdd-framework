@@ -32,7 +32,6 @@ from .value_formats import (
 )
 
 
-
 @dataclass(config=_STRICT)
 class Node:
     pass

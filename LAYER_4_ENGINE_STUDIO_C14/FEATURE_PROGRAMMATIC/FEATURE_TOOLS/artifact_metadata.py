@@ -25,8 +25,7 @@ SETTINGS_PATH = Path(".anechoic_anechoic/anechoic_project_settings.toml")
 TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S %z"
 
 
-def project_identity(root: Path) -> dict[str, dict[str, object]]:
-    """Read Project identity only from the selected Project Settings Carrier."""
+def _identity_settings(root: Path):
     selection = bound_selection(root)
     path = (
         selection.settings_path
@@ -38,7 +37,7 @@ def project_identity(root: Path) -> dict[str, dict[str, object]]:
             f"Project Settings Carrier is missing or invalid: {SETTINGS_PATH}"
         )
     try:
-        settings = (
+        return (
             selection.settings
             if selection is not None
             else read_settings_carrier(path)
@@ -47,6 +46,11 @@ def project_identity(root: Path) -> dict[str, dict[str, object]]:
         raise ValueError(
             f"invalid Project Settings: {SETTINGS_PATH}"
         ) from error
+
+
+def project_identity(root: Path) -> dict[str, dict[str, object]]:
+    """Read identity from the selected Project Settings Carrier."""
+    settings = _identity_settings(root)
     project = settings.get("project")
     artifacts = settings.get("artifacts")
     identity = (

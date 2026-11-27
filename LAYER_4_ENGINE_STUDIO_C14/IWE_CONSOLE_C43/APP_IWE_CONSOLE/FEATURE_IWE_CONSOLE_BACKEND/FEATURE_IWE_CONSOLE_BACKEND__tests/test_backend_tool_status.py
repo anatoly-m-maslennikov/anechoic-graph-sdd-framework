@@ -137,9 +137,7 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                     ("missing", 200, "tool_unavailable"),
                 ):
                     with self.subTest(name=name):
-                        response = await client.post(
-                            "/", json=envelope(name)
-                        )
+                        response = await client.post("/", json=envelope(name))
                         self.assertEqual(response.status_code, status)
                         if code is None:
                             self.assertEqual(

@@ -14,20 +14,12 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-    import native_header_view  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
     import spec_folder_layout  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
     import (
         ProjectSelectionError,
-        active_manifest_carriers,
         select_manifest_carriers,
-        manifest_inputs,
-        manifest_sources,
-        manifest_state_fields,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.project_manifest__pub \
-    import manifest_summary_fields  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_selection import (
     _instance_id,
     _project_root,
@@ -41,11 +33,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
     )  # fmt: skip
 
 
-def is_native_control_name(name: str) -> bool:
-    return any(
-        name.startswith(prefix) and len(name) > len(prefix)
-        for prefix in (".anechoic_", "_anechoic_")
-    )
+from ._native_project_discovery import (
+    _control_roots,
+    _has_manifest,
+    _manifest_validation_fields,
+    _root_manifest_matches,
+    is_native_control_name as is_native_control_name,
+)
 
 
 class ManifestIdentity(Protocol):
@@ -149,17 +143,67 @@ def _validate_manifest_paths(fields, parameters, relative, manifest):
             )
 
 
-def _manifest_validation_fields(
-    path, carrier, require_state, require_header, require_summary
-):
-    fields, component_id = manifest_inputs(path, carrier)
-    if require_state or require_header:
-        fields.update(
-            manifest_state_fields(carrier, include_header=require_header)
+def _validated_parameters(fields, relative, manifest):
+    parameters = getattr(manifest, "parameters", fields.get("parameters", {}))
+    if not isinstance(parameters, dict):
+        raise ProjectSelectionError(
+            "Validated Project Manifest parameters must be a mapping"
         )
-    if require_summary:
-        fields.update(manifest_summary_fields(carrier))
-    return fields, component_id
+    try:
+        spec_folder_layout(parameters)
+    except ValueError as error:
+        raise ProjectSelectionError(str(error)) from error
+    if relative.name not in {
+        f".anechoic_{manifest.name.casefold()}",
+        f"_anechoic_{manifest.name.casefold()}",
+    }:
+        raise ProjectSelectionError(
+            "Project Manifest name contradicts the native control root"
+        )
+    _validate_manifest_paths(fields, parameters, relative, manifest)
+    if not str(fields["atom_id"]).startswith(f"{manifest.prefix}-S-"):
+        raise ProjectSelectionError(
+            "Project Manifest prefix contradicts its Atom ID"
+        )
+    return parameters
+
+
+def _selected_manifest(
+    root,
+    control_root,
+    require_atom_state,
+    require_atom_header,
+    require_manifest_summary,
+):
+    relative = Path(control_root)
+    if (
+        len(relative.parts) != 1
+        or str(control_root) != relative.as_posix()
+        or not is_native_control_name(relative.name)
+        or protected(relative)
+    ):
+        raise ProjectSelectionError(
+            "Native control root must name one explicit direct Project child"
+        )
+    control = root / relative
+    descriptor = open_regular(control, directory=True)
+    os.close(descriptor)
+    reader = ReadContext(roots=[str(root)], limits=dict(CEILINGS))
+    sources = select_manifest_carriers(reader, root, control)
+    selected = next(sources, None)
+    if selected is None or next(sources, None) is not None:
+        raise ProjectSelectionError(
+            "Expected one Active Tier -1 Project Manifest at Project root"
+        )
+    path, carrier = selected
+    fields, component_id = _manifest_validation_fields(
+        path,
+        carrier,
+        require_atom_state,
+        require_atom_header,
+        require_manifest_summary,
+    )
+    return relative, control, reader, path, fields, component_id
 
 
 def resolve_native_project(
@@ -171,62 +215,20 @@ def resolve_native_project(
     require_atom_header: bool = False,
     require_manifest_summary: bool = False,
 ) -> NativeProjectSelection:
-    """Validate the Manifest with the caller's compiled model and Project container."""
+    """Validate the Manifest with the caller's model and Project container."""
     root = _project_root(project_root)
     try:
-        relative = Path(control_root)
-        if (
-            len(relative.parts) != 1
-            or str(control_root) != relative.as_posix()
-            or not is_native_control_name(relative.name)
-            or protected(relative)
-        ):
-            raise ProjectSelectionError(
-                "Native control root must name one explicit direct Project "
-                "child"
+        relative, control, reader, path, fields, component_id = (
+            _selected_manifest(
+                root,
+                control_root,
+                require_atom_state,
+                require_atom_header,
+                require_manifest_summary,
             )
-        control = root / relative
-        descriptor = open_regular(control, directory=True)
-        os.close(descriptor)
-        reader = ReadContext(roots=[str(root)], limits=dict(CEILINGS))
-        sources = select_manifest_carriers(reader, root, control)
-        selected = next(sources, None)
-        if selected is None or next(sources, None) is not None:
-            raise ProjectSelectionError(
-                "Expected one Active Tier -1 Project Manifest at Project root"
-            )
-        path, carrier = selected
-        fields, component_id = _manifest_validation_fields(
-            path,
-            carrier,
-            require_atom_state,
-            require_atom_header,
-            require_manifest_summary,
         )
         manifest = validate_manifest(fields, component_id)
-        parameters = getattr(
-            manifest, "parameters", fields.get("parameters", {})
-        )
-        if not isinstance(parameters, dict):
-            raise ProjectSelectionError(
-                "Validated Project Manifest parameters must be a mapping"
-            )
-        try:
-            spec_folder_layout(parameters)
-        except ValueError as error:
-            raise ProjectSelectionError(str(error)) from error
-        if relative.name not in {
-            f".anechoic_{manifest.name.casefold()}",
-            f"_anechoic_{manifest.name.casefold()}",
-        }:
-            raise ProjectSelectionError(
-                "Project Manifest name contradicts the native control root"
-            )
-        _validate_manifest_paths(fields, parameters, relative, manifest)
-        if not str(fields["atom_id"]).startswith(f"{manifest.prefix}-S-"):
-            raise ProjectSelectionError(
-                "Project Manifest prefix contradicts its Atom ID"
-            )
+        parameters = _validated_parameters(fields, relative, manifest)
         if reader.currentness()["state"] != "unchanged":
             raise ProjectSelectionError(
                 "Project carriers changed during selection"
@@ -251,86 +253,22 @@ def resolve_native_project(
         ) from error
 
 
-_RESERVED = {
-    ".anechoic_new",
-    ".anechoic_legacy",
-    ".anechoic_legacy_archive",
-    ".anechoic_runtime",
-    ".anechoic_tmp",
-}
-_RESERVED |= {"_" + name[1:] for name in _RESERVED}
-
-
-def _has_manifest(reader: ReadContext, control: Path) -> bool:
-    for path, carrier in manifest_sources(reader, control):
-        context = native_header_view(carrier.metadata).get("context")
-        if (
-            isinstance(context, dict)
-            and context.get("template") == "project_manifest"
-        ):
-            return True
-        if (
-            "atom_family" not in carrier.metadata
-            and "PROJECT_MANIFEST" in path.name
-        ):
-            return True
-    return False
-
-
-def _control_roots(root, reader):
-    descriptor = open_regular(root, directory=True)
-    try:
-        with os.scandir(descriptor) as entries:
-            controls = []
-            for entry in entries:
-                reader.checkpoint()
-                if (
-                    is_native_control_name(entry.name)
-                    and entry.name not in _RESERVED
-                ):
-                    if entry.is_symlink():
-                        raise ProjectSelectionError(
-                            "Project control candidates must not be symlinks"
-                        )
-                    if entry.is_dir(follow_symlinks=False):
-                        controls.append(Path(entry.name))
-                        if len(controls) > 64:
-                            raise ProjectSelectionError(
-                                "Project control candidates exceed the host "
-                                "ceiling"
-                            )
-        return sorted(controls)
-    finally:
-        os.close(descriptor)
-
-
-def _root_manifest_matches(reader, root, controls):
-    sources = active_manifest_carriers(reader, root, root_candidates=True)
-    candidate = next(sources, None)
-    if candidate is None or next(sources, None) is not None:
-        raise ProjectSelectionError(
-            "A unique native Project Manifest is required"
-        )
-    fields, _ = manifest_inputs(*candidate)
-    name = fields["name"].casefold()
-    parameters = fields.get("parameters", {})
-    project = (
-        parameters.get("project") if isinstance(parameters, dict) else None
+def _discover_candidates(root, reader, native):
+    controls = _control_roots(root, reader)
+    root_candidates = any(
+        "-PROJECT_MANIFEST--" in path.name
+        for path in reader.inventory_shallow(root)
     )
-    root_settings = project.get("root") if isinstance(project, dict) else None
-    markers = [".", "_"]
-    if isinstance(root_settings, dict) and "prefix" in root_settings:
-        marker = {"dot": ".", "underscore": "_"}.get(root_settings["prefix"])
-        if marker is None:
-            raise ProjectSelectionError(
-                "Project Manifest root prefix contradicts the selection"
-            )
-        markers = [marker]
-    return [
-        relative
-        for relative in controls
-        if relative.name in {f"{marker}anechoic_{name}" for marker in markers}
-    ]
+    if root_candidates:
+        matches = _root_manifest_matches(reader, root, controls)
+        natives = [native(matches[0])] if len(matches) == 1 else []
+    else:
+        natives = [
+            native(relative)
+            for relative in controls
+            if _has_manifest(reader, root / relative)
+        ]
+    return controls, natives
 
 
 def discover_native_project(
@@ -356,20 +294,7 @@ def discover_native_project(
         if control_root is not None:
             return finish(native(control_root))
 
-        controls = _control_roots(root, reader)
-        root_candidates = any(
-            "-PROJECT_MANIFEST--" in path.name
-            for path in reader.inventory_shallow(root)
-        )
-        if root_candidates:
-            matches = _root_manifest_matches(reader, root, controls)
-            natives = [native(matches[0])] if len(matches) == 1 else []
-        else:
-            natives = [
-                native(relative)
-                for relative in controls
-                if _has_manifest(reader, root / relative)
-            ]
+        controls, natives = _discover_candidates(root, reader, native)
         if len(natives) != 1:
             raise ProjectSelectionError(
                 "A unique native Project Manifest is required"

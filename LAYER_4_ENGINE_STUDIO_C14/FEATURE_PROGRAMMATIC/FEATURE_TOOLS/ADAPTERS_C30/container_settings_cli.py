@@ -14,13 +14,14 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (  # fmt: skip
-        CONTAINER_SETTINGS_FILENAME,
-        parse_container_settings,
-        read_container_settings,
-    )
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings_carrier__pub \
-        import write_settings_carrier  # fmt: skip
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+        .container_settings__pub import (
+            CONTAINER_SETTINGS_FILENAME,
+            parse_container_settings,
+            read_container_settings,
+        )  # fmt: skip
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+        .settings_carrier__pub import write_settings_carrier  # fmt: skip
 
     try:
         config = read_container_settings(args.mounted_root)

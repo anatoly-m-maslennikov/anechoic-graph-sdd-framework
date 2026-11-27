@@ -147,9 +147,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
 
         reply = {"error": FAULT | {"scope": "tool"}, "project": PROJECT}
         status = 503
-        response = await client.post(
-            "/", json=invocation(), headers=BINDING
-        )
+        response = await client.post("/", json=invocation(), headers=BINDING)
         self.assertEqual((503, reply), (response.status_code, response.json()))
 
         reply = {
@@ -157,9 +155,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             "project": PROJECT | {"instance_id": "b" * 64},
         }
         status = 200
-        response = await client.post(
-            "/", json=invocation(), headers=BINDING
-        )
+        response = await client.post("/", json=invocation(), headers=BINDING)
         self.assertEqual(502, response.status_code)
         self.assertEqual(
             "project_receipt_mismatch", response.json()["error"]["code"]
@@ -413,9 +409,7 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual("tool_unavailable", unknown.json()["error"]["code"])
         self.assertEqual("unknown", sent[-1]["name"])
-        response = await client.post(
-            "/", json=invocation(), headers=BINDING
-        )
+        response = await client.post("/", json=invocation(), headers=BINDING)
         self.assertEqual(
             {"result": RESULT, "project": PROJECT}, response.json()
         )

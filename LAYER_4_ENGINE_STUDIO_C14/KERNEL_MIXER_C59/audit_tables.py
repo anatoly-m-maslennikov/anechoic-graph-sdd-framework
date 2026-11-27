@@ -7,15 +7,26 @@ import os
 import re
 from typing import AbstractSet, Any, Iterable, Mapping
 
+from .audit_storage import (
+    PARSE_ISSUES as PARSE_ISSUES,
+    SCHEMA_ISSUES as SCHEMA_ISSUES,
+    DECLARED_CARRIER_ISSUES as DECLARED_CARRIER_ISSUES,
+    PHYSICAL_CARRIER_ISSUES as PHYSICAL_CARRIER_ISSUES,
+    TABLES as TABLES,
+    COLUMNS as COLUMNS,
+)
+from .audit_content_query import query_content_rows as query_content_rows
+from . import audit_storage
+
 from .errors import WorkbenchUnavailableError
 from .content_schema import ContentSchema, _declared_children, _value
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    records_by_path,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    content_lines,
-    source_markdown,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import records_by_path  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        content_lines,
+        source_markdown,
+    )  # fmt: skip
 from .source_inventory import (
     filename_candidate,
     filename_role_matches,
@@ -23,76 +34,24 @@ from .source_inventory import (
 )
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    header_value,
-)  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    atom_identifier,
-)  # noqa: E402
-
-
-PARSE_ISSUES = "atom_parse_issues"
-SCHEMA_ISSUES = "atom_schema_issues"
-DECLARED_CARRIER_ISSUES = "atom_declared_carrier_issues"
-PHYSICAL_CARRIER_ISSUES = "atom_physical_carrier_issues"
-TABLES = (
-    PARSE_ISSUES,
-    SCHEMA_ISSUES,
-    DECLARED_CARRIER_ISSUES,
-    PHYSICAL_CARRIER_ISSUES,
-    "atom_duplicate_revision_issues",
-)
-COLUMNS = (
-    "reference",
-    "relative_path",
-    "filename",
-    "issue_category",
-    "property",
-    "observed",
-    "expected",
-    "diagnostic",
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import header_value  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import atom_identifier  # fmt: skip
 
 
 def create_tables(connection: Any) -> None:
-    for table in TABLES:
-        connection.execute(f"DROP TABLE IF EXISTS main.{table}")
-        connection.execute(
-            f"CREATE TABLE main.{table} ("
-            f"{', '.join(f'{name} VARCHAR' for name in COLUMNS)})"
-        )
+    audit_storage.create_tables(connection, TABLES, COLUMNS)
 
 
 def _clear(connection: Any, paths: tuple[str, ...] | None) -> None:
-    """Replace only changed source diagnostics; a full scan replaces all audit tables."""
-    for table in TABLES:
-        if paths is None:
-            connection.execute(f"DELETE FROM main.{table}")
-        elif paths:
-            connection.execute(
-                f"DELETE FROM main.{table} WHERE (relative_path, filename) IN "
-                "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))",
-                [
-                    [Path(path).parent.as_posix() for path in paths],
-                    [Path(path).name for path in paths],
-                ],
-            )
+    audit_storage.clear(connection, paths, TABLES)
 
 
 def _insert(
     connection: Any, issues: Mapping[str, list[tuple[str | None, ...]]]
-) -> None:
-    for table in TABLES:
-        rows = issues.get(table, [])
-        if rows:
-            connection.execute(
-                f"INSERT INTO main.{table} SELECT "
-                + ", ".join("unnest(?::VARCHAR[])" for _ in COLUMNS),
-                [
-                    [row[index] for row in rows]
-                    for index in range(len(COLUMNS))
-                ],
-            )
+):
+    audit_storage.insert(connection, issues, TABLES, COLUMNS)
 
 
 def publish(
@@ -129,8 +88,8 @@ def revision_query(connection: Any, *, stable_only: bool = True) -> str:
     columns = {
         row[0]
         for row in connection.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_"
-            "catalog=current_database() "
+            "SELECT column_name FROM information_schema.columns WHERE "
+            "table_catalog=current_database() "
             "AND table_schema='main' AND table_name='atoms'"
         ).fetchall()
     }
@@ -155,8 +114,8 @@ def revision_query(connection: Any, *, stable_only: bool = True) -> str:
     ]
     identity = "coalesce(" + ", ".join([*ids, "reference"]) + ")"
     suffix = (
-        "try_cast(nullif(regexp_extract(reference, '@([1-9][0-9]*)(-"
-        "draft)?$', 1), '') AS BIGINT)"
+        "try_cast(nullif(regexp_extract(reference, "
+        "'@([1-9][0-9]*)(-draft)?$', 1), '') AS BIGINT)"
     )
     version = "coalesce(" + ", ".join([*versions, suffix]) + ")"
     return (
@@ -182,11 +141,12 @@ def _affected_revisions(
         [Path(path).name for path in paths],
     ]
     path_filter = (
-        "(relative_path, filename) IN (SELECT unnest(?::VARCHAR[]), unnest(?::"
-        "VARCHAR[]))"
+        "(relative_path, filename) IN "
+        "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))"
     )
     previous = connection.execute(
-        f"SELECT observed, try_cast(expected AS BIGINT) FROM main.atom_duplicate_revision_issues "
+        f"SELECT observed, try_cast(expected AS BIGINT) FROM "
+        f"main.atom_duplicate_revision_issues "
         f"WHERE issue_category = 'duplicate_atom_revision' AND {path_filter}",
         arguments,
     ).fetchall()
@@ -216,15 +176,15 @@ def _refresh_revision_issues(
             [version for _, version in keys],
         ]
         connection.execute(
-            "DELETE FROM main.atom_duplicate_revision_issues WHERE issue_"
-            "category = 'duplicate_atom_revision' "
+            "DELETE FROM main.atom_duplicate_revision_issues WHERE "
+            "issue_category = 'duplicate_atom_revision' "
             "AND (observed, try_cast(expected AS BIGINT)) IN "
             "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))",
             arguments,
         )
         restriction = (
-            "AND (atom_id, version) IN (SELECT unnest(?::VARCHAR[]), unnest(?:"
-            ":BIGINT[]))"
+            "AND (atom_id, version) IN "
+            "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))"
         )
     connection.execute(
         f"INSERT INTO main.atom_duplicate_revision_issues "
@@ -232,11 +192,11 @@ def _refresh_revision_issues(
         "SELECT atom_id, version FROM revisions "
         "WHERE regexp_full_match(atom_id, '.+-[A-Z]-[0-9]+') AND version > 0 "
         f"{restriction} GROUP BY atom_id, version HAVING count(*) > 1) "
-        "SELECT revisions.reference, revisions.relative_path, revisions."
-        "filename, "
+        "SELECT revisions.reference, revisions.relative_path, "
+        "revisions.filename, "
         "'duplicate_atom_revision', 'atom_id,version', revisions.atom_id, "
-        "cast(revisions.version AS VARCHAR), 'Multiple Atom files share this "
-        "Atom ID and Version.' "
+        "cast(revisions.version AS VARCHAR), 'Multiple Atom files share "
+        "this Atom ID and Version.' "
         "FROM revisions JOIN collisions USING (atom_id, version)",
         arguments,
     )
@@ -575,14 +535,14 @@ def _declared_filename_issue(
         isinstance(identity, str)
         and atom_identifier(identity) == identity
         and identity.startswith("CA-")
+        and atom_identifier(name) != identity
     ):
-        if atom_identifier(name) != identity:
-            return (
-                "file.name",
-                name,
-                identity,
-                "Declared filename identifies a different Atom.",
-            )
+        return (
+            "file.name",
+            name,
+            identity,
+            "Declared filename identifies a different Atom.",
+        )
     role = row.get("role")
     marker = filename_marker(Path(name))
     if marker and isinstance(role, str) and role and marker != role[0].upper():
@@ -597,40 +557,3 @@ def _declared_filename_issue(
 
 def _text(value: object) -> str | None:
     return None if value is None else str(value)
-
-
-def query_content_rows(
-    connection: Any, paths: set[str] | None
-) -> dict[tuple[str, str], dict[str, Any]]:
-    """Read actual projected values for only affected source paths."""
-    if paths is not None and not paths:
-        return {}
-    names = [
-        row[0]
-        for row in connection.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_"
-            "catalog=current_database() "
-            "AND table_schema='main' AND table_name='atoms'"
-        ).fetchall()
-        if row[0].startswith("content.")
-    ]
-    columns = ["relative_path", "filename", *names]
-    sql = (
-        "SELECT "
-        + ", ".join('"' + c.replace('"', '""') + '"' for c in columns)
-        + " FROM main.atoms WHERE status_group <> 'Archived'"
-    )
-    args = []
-    if paths is not None:
-        sql += (
-            ' AND ("relative_path", filename) IN (SELECT unnest(?::'
-            "VARCHAR[]), unnest(?::VARCHAR[]))"
-        )
-        args = [
-            [Path(p).parent.as_posix() for p in paths],
-            [Path(p).name for p in paths],
-        ]
-    return {
-        (row[0], row[1]): dict(zip(names, row[2:], strict=False))
-        for row in connection.execute(sql, args).fetchall()
-    }
