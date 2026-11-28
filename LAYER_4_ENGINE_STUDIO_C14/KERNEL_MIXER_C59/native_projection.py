@@ -22,9 +22,8 @@ from .native_projection_metrics import (
 from .native_projection_relations import (
     _relation_bindings as _relation_bindings,
     _authored_edges as _authored_edges,
-    _historical_relation_names as _historical_relation_names,
     _projected_rows as _projected_rows,
-    _add_authored_edges as _add_authored_edges,
+    replace_relation_issues,
 )
 
 
@@ -43,7 +42,7 @@ def project_native(
     if not capture.atoms:
         raise ValueError("Native capture has no admitted carriers")
     inverse = _relation_bindings(relation_types, inverses)
-    rows = _native_rows(capture, relation_types, inverse)
+    rows = _native_rows(capture, relation_types, inverse, native=store._native)
     content_schema = _native_content_schema()
     component_refs = [("Component", cid) for cid in sorted(set(component_ids))]
     rows[0]["_graph_references"] = component_refs
@@ -62,6 +61,8 @@ def project_native(
             else:
                 _replace_native_tables(connection, rows, selection, frontier)
             _write_component_seeds(connection, selection)
+            if store._native:
+                replace_relation_issues(connection, rows)
             if before_commit is not None:
                 before_commit(graph)
 
@@ -102,8 +103,8 @@ def _native_frontier(store, rows, relation_types, inverses, component_refs):
     ).hexdigest()
 
 
-def _native_rows(capture, relation_types, inverse):
-    rows = _projected_rows(capture, relation_types, inverse)
+def _native_rows(capture, relation_types, inverse, *, native):
+    rows = _projected_rows(capture, relation_types, inverse, native=native)
     for row in rows:
         summaries = [
             record
@@ -149,7 +150,7 @@ def project_native_delta(
     if not capture.atoms:
         raise ValueError("Native capture has no admitted carriers")
     touched, rows = _changed_native_rows(
-        capture, paths, relation_types, inverses
+        capture, paths, relation_types, inverses, native=store._native
     )
     with store._lock:
         previous = store._projection
@@ -230,6 +231,8 @@ def _publish_delta(
             frontier,
             selection,
         )
+        if store._native:
+            replace_relation_issues(connection, new.values(), old.values())
         if source_changed and before_commit is not None:
             before_commit(graph)
 
@@ -243,7 +246,7 @@ def _publish_delta(
     )
 
 
-def _changed_native_rows(capture, paths, relation_types, inverses):
+def _changed_native_rows(capture, paths, relation_types, inverses, *, native):
     inverse = _relation_bindings(relation_types, inverses)
     touched = {path.as_posix() for path in paths}
     changed_atoms = [
@@ -259,7 +262,9 @@ def _changed_native_rows(capture, paths, relation_types, inverses):
         ],
         {},
     )
-    rows = _native_rows(changed_capture, relation_types, inverse)
+    rows = _native_rows(
+        changed_capture, relation_types, inverse, native=native
+    )
     return touched, rows
 
 

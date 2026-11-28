@@ -34,8 +34,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
     import atom_identifier  # fmt: skip
 
 
-def create_tables(connection: Any) -> None:
-    audit_storage.create_tables(connection, TABLES, COLUMNS)
+def create_tables(connection: Any, tables=TABLES) -> None:
+    audit_storage.create_tables(connection, tables, COLUMNS)
 
 
 def _clear(connection: Any, paths: tuple[str, ...] | None) -> None:

@@ -1,7 +1,10 @@
 """Build native relation edges for projection."""
 
+from pathlib import PurePosixPath
 import re
 from typing import Any
+
+from . import audit_storage
 
 
 def _relation_bindings(relation_types, inverses):
@@ -76,7 +79,7 @@ def _historical_relation_names(relation_types):
     return historical
 
 
-def _projected_rows(capture, relation_types, inverse):
+def _projected_rows(capture, relation_types, inverse, *, native=False):
     rows = [{**row, "relation_edges_json": []} for row in capture.atoms]
     by_ref = {row["ref"]: row for row in rows}
     if len(by_ref) != len(rows) or None in by_ref:
@@ -84,11 +87,14 @@ def _projected_rows(capture, relation_types, inverse):
 
     def add(edge: dict[str, Any]) -> None:
         name = edge["relation_type"]
-        if name not in relation_types:
-            raise ValueError(f"Undeclared native relation: {name}")
         owner = by_ref.get(edge["source_ref"])
         if owner is None or edge["source_kind"] != "Atom":
             raise ValueError("Native relation has no source carrier")
+        if name not in relation_types:
+            if not native:
+                raise ValueError(f"Undeclared native relation: {name}")
+            owner.setdefault("_undeclared_relations", []).append(name)
+            return
         owner["relation_edges_json"].append(edge)
         if name in inverse:
             owner["relation_edges_json"].append(
@@ -111,6 +117,53 @@ def _projected_rows(capture, relation_types, inverse):
     for row in rows:
         _add_authored_edges(row, relation_types, inverse, historical, add)
     return rows
+
+
+def replace_relation_issues(connection, rows, previous=None):
+    reported = [row for row in rows if "_undeclared_relations" in row]
+    where = "issue_category = 'undeclared_relation'"
+    parameters = []
+    if previous is not None:
+        paths = {
+            PurePosixPath(row["source_path"])
+            for row in [*previous, *reported]
+            if "_undeclared_relations" in row
+        }
+        if not paths:
+            return
+        where += (
+            " AND (relative_path, filename) IN "
+            "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))"
+        )
+        ordered = sorted(paths)
+        parameters = [
+            [path.parent.as_posix() for path in ordered],
+            [path.name for path in ordered],
+        ]
+    table = audit_storage.SCHEMA_ISSUES
+    connection.execute(f"DELETE FROM main.{table} WHERE {where}", parameters)
+    issues = [
+        _relation_issue(row, name)
+        for row in reported
+        for name in sorted(set(row["_undeclared_relations"]))
+    ]
+    audit_storage.insert(
+        connection, {table: issues}, (table,), audit_storage.COLUMNS
+    )
+
+
+def _relation_issue(row, name):
+    path = PurePosixPath(row["source_path"])
+    return (
+        row["_exact_ref"],
+        path.parent.as_posix(),
+        path.name,
+        "undeclared_relation",
+        "relations",
+        name,
+        None,
+        f"Undeclared native relation: {name}",
+    )
 
 
 def _add_authored_edges(row, relation_types, inverse, historical, add):
