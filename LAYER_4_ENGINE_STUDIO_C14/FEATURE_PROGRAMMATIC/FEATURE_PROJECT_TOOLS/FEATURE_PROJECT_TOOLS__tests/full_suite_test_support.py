@@ -69,14 +69,7 @@ def assert_build_call(test, build, scratch):
         "-P",
     )
     test.assertEqual(expected, args[: len(expected)])
-    env = build.kwargs["env"]
-    test.assertEqual(str(docker.CODE_ROOT), env["PYTHONPATH"])
-    test.assertEqual(
-        str(docker.CODE_ROOT / ".venv-dev"), env["UV_PROJECT_ENVIRONMENT"]
-    )
-    test.assertNotIn("PYTHONHOME", env)
-    test.assertNotIn("VIRTUAL_ENV", env)
-    test.assertNotIn("UV_COMPILE_BYTECODE", env)
+    assert_build_environment(test, build.kwargs["env"])
     test.assertTrue(build.kwargs["check"])
     test.assertEqual(docker.CODE_ROOT, build.kwargs["cwd"])
     attempt = args[args.index("--attempt") + 1]
@@ -95,3 +88,13 @@ def assert_build_call(test, build, scratch):
         args[offset:],
     )
     return attempt, offset
+
+
+def assert_build_environment(test, env):
+    test.assertEqual(str(docker.CODE_ROOT), env["PYTHONPATH"])
+    test.assertEqual(
+        str(docker.CODE_ROOT / ".venv-dev"), env["UV_PROJECT_ENVIRONMENT"]
+    )
+    test.assertNotIn("PYTHONHOME", env)
+    test.assertNotIn("VIRTUAL_ENV", env)
+    test.assertNotIn("UV_COMPILE_BYTECODE", env)

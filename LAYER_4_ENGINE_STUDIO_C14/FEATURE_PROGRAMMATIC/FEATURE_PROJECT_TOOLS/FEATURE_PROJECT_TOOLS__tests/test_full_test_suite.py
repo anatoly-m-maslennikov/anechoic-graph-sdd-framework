@@ -42,10 +42,7 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
         for name in full.CODE_ROOTS:
             (self.root / name).mkdir(parents=True, exist_ok=True)
         self.file(
-            (
-                "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/e"
-                "ngine/pyproject.toml"
-            ),
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml",
             '[tool.ruff.lint]\nselect = ["F"]\n'
             '[tool.ruff.format]\nexclude = ["*.py"]\n',
         )
@@ -296,10 +293,8 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
         self.assertEqual(1, self.run_suite())
         self.assertIn("Test discovery failed", self.errors.getvalue())
 
-    def test_missing_source_root_cannot_silently_shrink_the_full_suite(
-        self,
-    ) -> None:
-        (self.root / "LAYER_4_ENGINE_STUDIO_C14").rmdir()
+    def test_missing_source_root_fails_discovery(self) -> None:
+        (self.root / full.CODE_ROOTS[0]).rmdir()
         self.assertEqual(1, self.run_suite())
         with self.assertRaisesRegex(
             OSError, "source test root is unavailable"
