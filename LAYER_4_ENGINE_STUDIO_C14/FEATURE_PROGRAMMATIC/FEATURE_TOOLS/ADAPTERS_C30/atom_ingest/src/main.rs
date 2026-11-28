@@ -1,0 +1,152 @@
+#![forbid(unsafe_code)]
+
+mod capture;
+mod carrier;
+mod staging;
+
+use std::{
+    env, fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{TrySendError, sync_channel},
+    },
+    time::Duration,
+};
+
+use capture::Capture;
+use duckdb::Connection;
+use notify::{Config, Event, EventKind, PollWatcher, RecursiveMode, Watcher};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+fn subscribe(
+    watcher: &mut impl Watcher,
+    capture: &Capture,
+) -> notify::Result<()> {
+    watcher.watch(&capture.root, RecursiveMode::NonRecursive)?;
+    watcher.watch(&capture.control, RecursiveMode::Recursive)
+}
+
+fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
+    let (produce, events) = sync_channel::<Event>(64);
+    let lost = Arc::new(AtomicBool::new(false));
+    let callback_lost = Arc::clone(&lost);
+    let handler = move |event: notify::Result<Event>| match event {
+        Ok(event) if !event.kind.is_access() => {
+            if event.need_rescan() || event.paths.len() > 16 {
+                callback_lost.store(true, Ordering::Release);
+            } else if let Err(TrySendError::Full(_)) = produce.try_send(event)
+            {
+                callback_lost.store(true, Ordering::Release);
+            }
+        }
+        Err(_) => callback_lost.store(true, Ordering::Release),
+        _ => {}
+    };
+    let native = notify::recommended_watcher(handler.clone()).and_then(
+        |mut watcher| {
+            subscribe(&mut watcher, capture)?;
+            Ok(watcher)
+        },
+    );
+    let (_native, _polling) = match native {
+        Ok(watcher) => (Some(watcher), None),
+        Err(error) => {
+            eprintln!("native watch unavailable, using polling: {error}");
+            let config = Config::default()
+                .with_follow_symlinks(false)
+                .with_poll_interval(Duration::from_millis(250));
+            let mut watcher = PollWatcher::new(handler, config)?;
+            subscribe(&mut watcher, capture)?;
+            (None, Some(watcher))
+        }
+    };
+    println!("staged {} carriers", capture.full(connection)?);
+    io::stdout().flush()?;
+    loop {
+        if lost.swap(false, Ordering::AcqRel) {
+            capture.full(connection)?;
+        }
+        let event = match events.recv_timeout(Duration::from_millis(250)) {
+            Ok(event) => event,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(error) => return Err(error.into()),
+        };
+        let changes_path = matches!(
+            event.kind,
+            EventKind::Create(_)
+                | EventKind::Remove(_)
+                | EventKind::Modify(notify::event::ModifyKind::Name(_))
+                | EventKind::Any
+        );
+        if changes_path
+            && event.paths.iter().any(|path| {
+                capture.control_path(path)
+                    && (path.is_dir()
+                        || path.extension().is_none_or(|ext| ext != "md")
+                            && !path.exists())
+            })
+        {
+            lost.store(true, Ordering::Release);
+            continue;
+        }
+        let mut paths = event.paths;
+        paths.sort_unstable();
+        paths.dedup();
+        capture.changed(connection, &paths)?;
+    }
+}
+
+fn output(root: &Path, requested: &Path) -> Result<PathBuf> {
+    let name = requested
+        .file_name()
+        .ok_or("output directory needs a name")?;
+    let parent = requested
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+        .canonicalize()?;
+    if parent.starts_with(root) {
+        return Err(
+            "output directory must be outside the watched Project".into()
+        );
+    }
+    let directory = parent.join(name);
+    fs::create_dir(&directory)?;
+    Ok(directory.join("capture.duckdb"))
+}
+
+fn main() -> Result<()> {
+    let usage = concat!(
+        "usage: anechoic-atom-ingest ",
+        "PROJECT CONTROL_DIR MANIFEST OUTPUT_DIR [--watch]",
+    );
+    let mut arguments = env::args_os().skip(1);
+    let root = PathBuf::from(arguments.next().ok_or(usage)?);
+    let control = PathBuf::from(arguments.next().ok_or(usage)?);
+    let manifest = PathBuf::from(arguments.next().ok_or(usage)?);
+    let destination = PathBuf::from(arguments.next().ok_or(usage)?);
+    let follow = match arguments.next() {
+        None => false,
+        Some(flag) if flag == "--watch" && arguments.next().is_none() => true,
+        _ => return Err(usage.into()),
+    };
+    let capture = Capture::new(&root, &control, &manifest)?;
+    let mut connection =
+        Connection::open(output(&capture.root, &destination)?)?;
+    let engine: String =
+        connection.query_row("SELECT version()", [], |row| row.get(0))?;
+    if engine.trim_start_matches('v') != "2.0.0" {
+        return Err(format!("expected DuckDB 2.0.0, found {engine}").into());
+    }
+    staging::initialize(&connection)?;
+    if follow {
+        watch(&capture, &mut connection)?;
+    } else {
+        println!("staged {} carriers", capture.full(&mut connection)?);
+    }
+    Ok(())
+}
