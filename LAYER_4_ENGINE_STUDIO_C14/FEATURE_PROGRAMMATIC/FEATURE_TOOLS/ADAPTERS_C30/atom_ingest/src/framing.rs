@@ -1,23 +1,34 @@
 fn line_end(bytes: &[u8]) -> Option<usize> {
-    match bytes {
-        [b'\r', b'\n', ..] => Some(2),
-        [b'\n', ..] => Some(1),
+    if bytes.is_empty() {
+        return None;
+    }
+    match bytes[0] {
+        b'\n' => Some(1),
+        b'\r' if bytes.len() > 1 && bytes[1] == b'\n' => Some(2),
         _ => None,
     }
 }
 
+#[expect(clippy::manual_map, reason = "Aeneas translates the explicit match")]
 fn delimiter_end(bytes: &[u8], marker: u8) -> Option<usize> {
-    let [a, b, c, tail @ ..] = bytes else {
-        return None;
-    };
-    if *a != marker || *b != marker || *c != marker {
+    if bytes.len() < 3
+        || bytes[0] != marker
+        || bytes[1] != marker
+        || bytes[2] != marker
+    {
         return None;
     }
-    Some(3 + line_end(tail)?)
+    match line_end(&bytes[3..]) {
+        Some(length) => Some(3 + length),
+        None => None,
+    }
 }
 
+#[expect(clippy::question_mark, reason = "Option's Try is opaque to Aeneas")]
 pub fn bounds(bytes: &[u8], marker: u8) -> Option<(usize, usize, usize)> {
-    let opening = delimiter_end(bytes, marker)?;
+    let Some(opening) = delimiter_end(bytes, marker) else {
+        return None;
+    };
     // The opening LF can also separate an empty header from its close.
     let mut close = opening - 1;
     while close < bytes.len() {
