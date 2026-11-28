@@ -2,6 +2,8 @@ use std::path::Path;
 
 use super::Project;
 
+mod variants;
+
 const FILE: &str = "AN-S-1-SPEC-PROJECT_MANIFEST--test.md";
 
 const MARKDOWN: &str = concat!(

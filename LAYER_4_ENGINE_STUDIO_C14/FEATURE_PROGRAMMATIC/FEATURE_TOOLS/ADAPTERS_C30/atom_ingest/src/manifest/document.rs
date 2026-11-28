@@ -1,21 +1,28 @@
+use std::borrow::Cow;
+
 use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 
 use crate::Result;
 
-pub(super) fn formal_manifest(body: &str) -> Result<String> {
+pub(super) fn formal_manifest(body: &str) -> Result<(String, bool)> {
+    let body = normalize_newlines(body);
     let mut headings = Vec::new();
     let mut in_heading = false;
     let mut in_code = false;
     let mut source = None;
-    let mut formal_claim = false;
-    for (event, range) in Parser::new(body).into_offset_iter() {
+    for (event, range) in Parser::new(&body).into_offset_iter() {
         match event {
             Event::Start(Tag::Heading { level, .. }) => {
                 headings.retain(|(parent, _)| *parent < level);
                 headings.push((level, Some(String::new())));
                 in_heading = true;
             }
-            Event::End(TagEnd::Heading(_)) => in_heading = false,
+            Event::End(TagEnd::Heading(_)) => {
+                if let Some((_, Some(heading))) = headings.last_mut() {
+                    *heading = caseless::default_case_fold_str(heading.trim());
+                }
+                in_heading = false;
+            }
             Event::Text(text)
                 if in_heading && body.get(range) == Some(text.as_ref()) =>
             {
@@ -29,43 +36,48 @@ pub(super) fn formal_manifest(body: &str) -> Result<String> {
                 }
             }
             Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(language))) => {
-                let language = language.trim().to_ascii_lowercase();
-                let titles = headings.iter().map(|(_, text)| {
-                    text.as_deref()
-                        .map(|text| text.trim().to_ascii_lowercase())
-                });
-                if matches!(
+                let language =
+                    caseless::default_case_fold_str(language.trim());
+                let titles = headings.iter().map(|(_, text)| text.as_deref());
+                let direct = matches!(
                     language.as_str(),
                     "python" | "python anechoic-edsl"
-                ) && titles.clone().eq([Some("formal manifest".to_owned())])
-                {
+                ) && titles.clone().eq([Some("formal manifest")]);
+                let wrapped = language == "python"
+                    && titles.eq([Some("claim"), Some("formal claim")]);
+                if direct || wrapped {
                     if source.is_some() {
                         return Err(
-                            "expected one Python Formal Manifest".into()
+                            "expected one Project Manifest declaration".into(),
                         );
                     }
-                    source = Some(String::new());
+                    source = Some((String::new(), wrapped));
                     in_code = true;
-                } else if language == "python"
-                    && titles.eq([
-                        Some("claim".to_owned()),
-                        Some("formal claim".to_owned()),
-                    ])
-                {
-                    formal_claim = true;
                 }
             }
             Event::End(TagEnd::CodeBlock) => in_code = false,
             Event::Text(text) if in_code => {
-                if let Some(source) = source.as_mut() {
+                if let Some((source, _)) = source.as_mut() {
                     source.push_str(&text);
                 }
             }
             _ => {}
         }
     }
-    if source.is_some() && formal_claim {
-        return Err("ambiguous Project Manifest declarations".into());
-    }
     source.ok_or_else(|| "missing Python Formal Manifest".into())
+}
+
+fn normalize_newlines(body: &str) -> Cow<'_, str> {
+    if !body.contains('\r') {
+        return Cow::Borrowed(body);
+    }
+    let mut normalized = String::with_capacity(body.len());
+    let mut remaining = body;
+    while let Some((line, rest)) = remaining.split_once('\r') {
+        normalized.push_str(line);
+        normalized.push('\n');
+        remaining = rest.strip_prefix('\n').unwrap_or(rest);
+    }
+    normalized.push_str(remaining);
+    Cow::Owned(normalized)
 }

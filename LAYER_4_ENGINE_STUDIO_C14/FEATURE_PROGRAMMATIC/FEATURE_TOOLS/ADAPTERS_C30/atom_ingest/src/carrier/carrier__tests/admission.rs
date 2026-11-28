@@ -17,6 +17,11 @@ fn checks_yaml_characters_and_document_start() {
         parse(raw.as_bytes()).atom_id.as_deref(),
         Some("first second")
     );
+    let raw = "---\natom_id: \"first\r\u{85}  second\"\n---\n";
+    assert_eq!(
+        parse(raw.as_bytes()).atom_id.as_deref(),
+        Some("first\nsecond")
+    );
     for ch in ['\u{2028}', '\u{2029}'] {
         let doc = format!("---\n# note{ch}atom_id: AN-T-1\n---\n");
         assert_eq!(parse(doc.as_bytes()).issue, Some("YAML_UNSUPPORTED"));

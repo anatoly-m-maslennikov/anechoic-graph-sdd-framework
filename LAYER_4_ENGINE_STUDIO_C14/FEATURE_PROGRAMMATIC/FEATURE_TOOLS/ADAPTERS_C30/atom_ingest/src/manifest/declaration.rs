@@ -9,7 +9,16 @@ use super::{
     settings::{dict_field, literal, read_import, root_marker, string},
 };
 
-pub(super) fn parse(source: &str, atom_id: &str) -> Result<Project> {
+pub(super) fn parse(
+    source: &str,
+    atom_id: &str,
+    wrapped: bool,
+) -> Result<Project> {
+    let (constructor, function) = if wrapped {
+        ("ProjectManifest", "declare_entity")
+    } else {
+        ("ComponentManifest", "ComponentManifest")
+    };
     let suite = ast::Suite::parse(source, "<Project Manifest>")?;
     let mut declaration = None;
     let mut imports = BTreeMap::new();
@@ -20,24 +29,37 @@ pub(super) fn parse(source: &str, atom_id: &str) -> Result<Project> {
         }
         if let ast::Stmt::Expr(statement) = statement
             && let ast::Expr::Call(call) = statement.value.as_ref()
-            && let ast::Expr::Name(function) = call.func.as_ref()
-            && function.id.as_str() == "ComponentManifest"
+            && let ast::Expr::Name(target) = call.func.as_ref()
+            && target.id.as_str() == function
             && call.args.is_empty()
             && declaration.is_none()
         {
             declaration = Some(call);
         } else {
-            return Err(
-                "expected one ComponentManifest with keyword fields".into()
-            );
+            return Err(format!(
+                "expected one {function} declaration with keyword fields"
+            )
+            .into());
         }
     }
-    let call = declaration.ok_or("missing ComponentManifest")?;
-    if imports.get("ComponentManifest") != Some(&"anechoic.model") {
-        return Err(
-            "ComponentManifest must be imported from anechoic.model".into()
-        );
+    let call = declaration.ok_or("missing Project Manifest declaration")?;
+    if imports.get(constructor) != Some(&"anechoic.model") {
+        return Err(format!(
+            "{constructor} must be imported from anechoic.model"
+        )
+        .into());
     }
+    let call = if wrapped {
+        if imports.get("declare_entity") != Some(&"anechoic.formal_claims") {
+            return Err(
+                "declare_entity must be imported from anechoic.formal_claims"
+                    .into(),
+            );
+        }
+        project_instance(call)?
+    } else {
+        call
+    };
     let mut fields = BTreeMap::new();
     for arg in &call.keywords {
         let key = arg.arg.as_ref().ok_or("manifest keyword unpacking")?;
@@ -95,7 +117,8 @@ pub(super) fn parse(source: &str, atom_id: &str) -> Result<Project> {
         None => None,
     };
     let declared_control = if let Some(parameters) = fields.get("parameters")
-        && let Some(paths) = dict_field(parameters, "paths")?
+        && let Some(paths @ ast::Expr::Dict(_)) =
+            dict_field(parameters, "paths")?
         && let Some(value) = dict_field(paths, "control_root")?
     {
         Some(
@@ -121,4 +144,30 @@ pub(super) fn parse(source: &str, atom_id: &str) -> Result<Project> {
         marker,
         declared_control,
     })
+}
+
+fn project_instance(wrapper: &ast::ExprCall) -> Result<&ast::ExprCall> {
+    let mut entity = None;
+    let mut instance = None;
+    for field in &wrapper.keywords {
+        match field.arg.as_ref().map(|name| name.as_str()) {
+            Some("entity_name") if entity.is_none() => {
+                entity = string(&field.value)
+            }
+            Some("instance") if instance.is_none() => {
+                instance = Some(&field.value)
+            }
+            _ => return Err("invalid Project Manifest wrapper fields".into()),
+        }
+    }
+    if wrapper.keywords.len() == 2
+        && entity == Some("Project Manifest")
+        && let Some(ast::Expr::Call(call)) = instance
+        && matches!(call.func.as_ref(), ast::Expr::Name(name) if name.id.as_str() == "ProjectManifest")
+        && call.args.is_empty()
+    {
+        Ok(call)
+    } else {
+        Err("expected a literal ProjectManifest instance".into())
+    }
 }

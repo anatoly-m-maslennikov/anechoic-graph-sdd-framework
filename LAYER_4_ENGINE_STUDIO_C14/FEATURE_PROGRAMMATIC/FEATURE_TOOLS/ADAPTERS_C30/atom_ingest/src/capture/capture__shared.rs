@@ -77,9 +77,9 @@ impl Capture {
                     manifest_path.display()
                 )
             })?;
-        let control = project.control(&root)?;
+        let control = project.control(&root, manifest_file)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v6\0");
+        binding.update(b"anechoic-atom-ingest-resume-v7\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());

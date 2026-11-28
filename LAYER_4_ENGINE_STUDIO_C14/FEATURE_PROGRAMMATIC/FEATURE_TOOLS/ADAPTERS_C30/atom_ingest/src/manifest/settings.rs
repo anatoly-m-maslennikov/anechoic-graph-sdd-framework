@@ -18,8 +18,7 @@ pub(super) fn literal(expr: &ast::Expr, depth: usize) -> bool {
                 | ast::Constant::Float(_)
         ),
         ast::Expr::UnaryOp(value) if value.op == ast::UnaryOp::USub => {
-            matches!(value.operand.as_ref(), ast::Expr::Constant(number)
-                if matches!(number.value, ast::Constant::Int(_) | ast::Constant::Float(_)))
+            number(&value.operand, depth + 1)
         }
         ast::Expr::List(list) => {
             list.elts.iter().all(|item| literal(item, depth + 1))
@@ -40,8 +39,27 @@ pub(super) fn literal(expr: &ast::Expr, depth: usize) -> bool {
     }
 }
 
+fn number(expr: &ast::Expr, depth: usize) -> bool {
+    if depth == 64 {
+        return false;
+    }
+    match expr {
+        ast::Expr::Constant(value) => {
+            matches!(
+                value.value,
+                ast::Constant::Int(_) | ast::Constant::Float(_)
+            )
+        }
+        ast::Expr::UnaryOp(value) if value.op == ast::UnaryOp::USub => {
+            number(&value.operand, depth + 1)
+        }
+        _ => false,
+    }
+}
+
 pub(super) fn root_marker(parameters: &ast::Expr) -> Result<Option<char>> {
-    let Some(root) = project_option(parameters, "root")? else {
+    let Some(root @ ast::Expr::Dict(_)) = project_option(parameters, "root")?
+    else {
         return Ok(None);
     };
     match dict_field(root, "prefix")? {
@@ -60,10 +78,12 @@ pub(super) fn project_option<'a>(
     key: &str,
 ) -> Result<Option<&'a ast::Expr>> {
     let direct = dict_field(parameters, key)?;
-    let nested = if let Some(project) = dict_field(parameters, "project")? {
-        dict_field(project, key)?
-    } else {
-        None
+    let nested = match dict_field(parameters, "project")? {
+        Some(project @ ast::Expr::Dict(_)) => dict_field(project, key)?,
+        Some(_) if direct.is_some() => {
+            return Err("Project Manifest project must be a mapping".into());
+        }
+        _ => None,
     };
     if direct.is_some() && nested.is_some() {
         return Err(

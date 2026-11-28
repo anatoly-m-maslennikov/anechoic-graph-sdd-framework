@@ -22,7 +22,7 @@ pub(super) fn prepare(header: &str) -> Result<Cow<'_, str>, Issue> {
         }
     }
     let header = if normalize {
-        Cow::Owned(header.replace('\u{85}', "\n"))
+        Cow::Owned(normalize_breaks(header))
     } else {
         Cow::Borrowed(header)
     };
@@ -40,4 +40,22 @@ pub(super) fn prepare(header: &str) -> Result<Cow<'_, str>, Issue> {
         return Err("CARRIER_INVALID");
     }
     Ok(header)
+}
+
+fn normalize_breaks(header: &str) -> String {
+    let mut normalized = String::with_capacity(header.len());
+    let mut remaining = header.chars();
+    while let Some(ch) = remaining.next() {
+        match ch {
+            '\r' => {
+                if let Some(rest) = remaining.as_str().strip_prefix('\n') {
+                    remaining = rest.chars();
+                }
+                normalized.push('\n');
+            }
+            '\u{85}' => normalized.push('\n'),
+            _ => normalized.push(ch),
+        }
+    }
+    normalized
 }

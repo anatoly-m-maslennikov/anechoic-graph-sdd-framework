@@ -8,11 +8,14 @@ error code and a digest when the file could be read. Different paths in
 `parsed_files` can have the same Atom ID.
 
 Rust reads the Active Tier -1 Project Manifest at startup. It validates
-the header and the literal `ComponentManifest` settings. The selected
+the header and the literal settings in a `ComponentManifest` or wrapped
+`ProjectManifest` declaration. The selected
 control directory uses the Unicode case-folded Project name. It is
 `<Project>/.anechoic_<name>` or `<Project>/_anechoic_<name>`. When the root
-prefix is absent, exactly one of those directories must exist. For this
-Project, Rust selects `_anechoic_anechoic`.
+prefix is absent, exactly one of those directories must exist. Names must
+match the actual directory entries. Reserved control roots and symlinked
+control candidates are excluded. For this Project, Rust selects
+`_anechoic_anechoic`.
 If the Manifest is missing or invalid, the loader exits with an error
 before it creates a staging directory.
 

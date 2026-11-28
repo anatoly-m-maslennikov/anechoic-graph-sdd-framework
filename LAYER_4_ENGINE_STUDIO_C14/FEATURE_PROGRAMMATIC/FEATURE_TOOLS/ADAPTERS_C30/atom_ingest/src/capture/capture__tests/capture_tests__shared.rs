@@ -8,6 +8,7 @@ use super::{ARCHIVE_DIR, Capture};
 
 #[path = "recovery.rs"]
 mod recovery;
+mod scope;
 #[path = "watch.rs"]
 mod watch;
 
