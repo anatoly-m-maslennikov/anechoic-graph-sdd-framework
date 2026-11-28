@@ -53,6 +53,10 @@ under `09_archived`. The Archive phase has its own transaction. Add
 `--skip-archives` to exclude Archive carriers from staging. With
 `--watch`, the backend can still observe metadata in those directories.
 Watch rescans replace the staging snapshot in one transaction.
+During each scan, the loader keeps one parent directory handle for
+consecutive files. It reopens the directory from the Project root and
+checks its identity before accepting that group. A moved or replaced
+directory causes the scan transaction to roll back.
 
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that

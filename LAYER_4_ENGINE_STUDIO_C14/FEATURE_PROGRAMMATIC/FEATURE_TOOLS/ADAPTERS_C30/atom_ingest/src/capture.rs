@@ -118,6 +118,7 @@ impl Capture {
         connection: &Connection,
     ) -> Result<(u64, Vec<PathBuf>)> {
         let mut batch = staging::Batch::new(connection)?;
+        let mut scan = ScanDirectory::new(&self.descriptor);
         let mut count = 0;
         let mut archives = Vec::new();
         for entry in WalkDir::new(&self.control)
@@ -140,9 +141,14 @@ impl Capture {
         {
             let entry = entry?;
             if entry.file_type().is_file() && self.included(entry.path()) {
-                count += u64::from(self.stage(&mut batch, entry.path())?);
+                count += u64::from(self.stage_scan(
+                    &mut batch,
+                    &mut scan,
+                    entry.path(),
+                )?);
             }
         }
+        scan.verify()?;
         batch.flush()?;
         Ok((count, archives))
     }
@@ -156,6 +162,7 @@ impl Capture {
             return Ok(0);
         }
         let mut batch = staging::Batch::new(connection)?;
+        let mut scan = ScanDirectory::new(&self.descriptor);
         let mut count = 0;
         for root in archives {
             for entry in WalkDir::new(root)
@@ -176,10 +183,15 @@ impl Capture {
                     result => result?,
                 };
                 if entry.file_type().is_file() && self.included(entry.path()) {
-                    count += u64::from(self.stage(&mut batch, entry.path())?);
+                    count += u64::from(self.stage_scan(
+                        &mut batch,
+                        &mut scan,
+                        entry.path(),
+                    )?);
                 }
             }
         }
+        scan.verify()?;
         batch.flush()?;
         Ok(count)
     }
@@ -207,7 +219,7 @@ impl Capture {
         {
             let mut batch = staging::Batch::new(&tx)?;
             for path in paths.iter().filter(|path| self.included(path)) {
-                self.stage(&mut batch, path)?;
+                self.stage(&mut batch, self.relative(path)?, None)?;
             }
             batch.flush()?;
         }
@@ -221,16 +233,31 @@ impl Capture {
             .ok_or_else(|| "carrier path is not UTF-8".into())
     }
 
-    fn stage(
+    fn stage_scan(
         &self,
         batch: &mut staging::Batch<'_>,
+        scan: &mut ScanDirectory<'_>,
         path: &Path,
     ) -> Result<bool> {
         let relative = self.relative(path)?;
+        let parent = Path::new(relative).parent().ok_or("missing parent")?;
+        self.stage(batch, relative, scan.select(parent)?)
+    }
+
+    fn stage(
+        &self,
+        batch: &mut staging::Batch<'_>,
+        relative: &str,
+        directory: Option<&File>,
+    ) -> Result<bool> {
         let limit = MAX_FILE_BYTES
             .min(staging::BATCH_BYTES.saturating_sub(relative.len() + 128));
-        let raw = match read_from(&self.descriptor, Path::new(relative), limit)
-        {
+        let path = Path::new(relative);
+        let read = match directory {
+            Some(directory) => read_file(directory, path, limit),
+            None => read_from(&self.descriptor, path, limit),
+        };
+        let raw = match read {
             Ok(raw) => raw,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
             Err(e) => {
@@ -270,44 +297,107 @@ fn one_part(path: &Path) -> bool {
         && parts.next().is_none()
 }
 
-fn read_from(root: &File, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+struct ScanDirectory<'a> {
+    root: &'a File,
+    current: Option<(PathBuf, File)>,
+}
+
+impl<'a> ScanDirectory<'a> {
+    fn new(root: &'a File) -> Self {
+        Self {
+            root,
+            current: None,
+        }
+    }
+
+    fn select(&mut self, parent: &Path) -> io::Result<Option<&File>> {
+        if !self
+            .current
+            .as_ref()
+            .is_some_and(|(path, _)| path == parent)
+        {
+            self.verify()?;
+            // A failed open uses the per-file path to keep its diagnostic.
+            self.current = open_directory(self.root, parent)
+                .ok()
+                .flatten()
+                .map(|directory| (parent.to_owned(), directory));
+        }
+        Ok(self.current.as_ref().map(|(_, directory)| directory))
+    }
+
+    fn verify(&self) -> io::Result<()> {
+        if let Some((path, directory)) = &self.current {
+            let held = directory.metadata()?;
+            // Keep rows from a moved directory out of the committed snapshot.
+            let reopened = open_directory(self.root, path)
+                .and_then(|parent| {
+                    parent.ok_or(io::ErrorKind::NotFound.into())
+                })
+                .and_then(|parent| parent.metadata());
+            if !reopened.is_ok_and(|parent| {
+                (held.dev(), held.ino()) == (parent.dev(), parent.ino())
+            }) {
+                return Err(io::Error::new(
+                    io::ErrorKind::WouldBlock,
+                    format!(
+                        "directory changed during scan: {}",
+                        path.display()
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn open_directory(root: &File, path: &Path) -> io::Result<Option<File>> {
     let mut directory = None;
-    let mut parts = path.components().peekable();
-    while let Some(part) = parts.next() {
+    for part in path.components() {
         let Component::Normal(name) = part else {
             return Err(io::ErrorKind::InvalidInput.into());
         };
         let parent = directory.as_ref().unwrap_or(root);
-        let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
-        if parts.peek().is_some() {
-            directory = Some(File::from(openat(
-                parent,
-                name,
-                flags | OFlags::DIRECTORY,
-                Mode::empty(),
-            )?));
-            continue;
-        }
-        let mut file = File::from(openat(parent, name, flags, Mode::empty())?);
-        let metadata = file.metadata()?;
-        if !metadata.is_file() {
-            return Err(io::ErrorKind::PermissionDenied.into());
-        }
-        let limit = limit as u64;
-        if metadata.len() > limit {
-            return Err(io::ErrorKind::InvalidData.into());
-        }
-        let mut raw = Vec::with_capacity(metadata.len() as usize);
-        file.by_ref().take(limit + 1).read_to_end(&mut raw)?;
-        if raw.len() as u64 > limit {
-            return Err(io::ErrorKind::InvalidData.into());
-        }
-        if file_version(&metadata) != file_version(&file.metadata()?) {
-            return Err(io::ErrorKind::WouldBlock.into());
-        }
-        return Ok(raw);
+        directory = Some(File::from(openat(
+            parent,
+            name,
+            OFlags::RDONLY
+                | OFlags::NOFOLLOW
+                | OFlags::NONBLOCK
+                | OFlags::DIRECTORY,
+            Mode::empty(),
+        )?));
     }
-    Err(io::ErrorKind::InvalidInput.into())
+    Ok(directory)
+}
+
+fn read_from(root: &File, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+    let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let directory = open_directory(root, parent)?;
+    read_file(directory.as_ref().unwrap_or(root), path, limit)
+}
+
+fn read_file(parent: &File, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+    let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
+    let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
+    let mut file = File::from(openat(parent, name, flags, Mode::empty())?);
+    let metadata = file.metadata()?;
+    if !metadata.is_file() {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    let limit = limit as u64;
+    if metadata.len() > limit {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    let mut raw = Vec::with_capacity(metadata.len() as usize);
+    file.by_ref().take(limit + 1).read_to_end(&mut raw)?;
+    if raw.len() as u64 > limit {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    if file_version(&metadata) != file_version(&file.metadata()?) {
+        return Err(io::ErrorKind::WouldBlock.into());
+    }
+    Ok(raw)
 }
 
 fn file_version(info: &fs::Metadata) -> (u64, i64, i64, i64, i64) {
@@ -401,6 +491,17 @@ mod tests {
                 row.get(0)
             })?;
         assert_eq!(issue, "CARRIER_INVALID");
+
+        let mut scan = ScanDirectory::new(&capture.descriptor);
+        let relative = archive.strip_prefix(root)?;
+        assert!(scan.select(relative)?.is_some());
+        let moved = archive.with_file_name("moved");
+        fs::rename(&archive, &moved)?;
+        std::os::unix::fs::symlink(&moved, &archive)?;
+        assert_eq!(
+            scan.verify().unwrap_err().kind(),
+            io::ErrorKind::WouldBlock
+        );
         Ok(())
     }
 }

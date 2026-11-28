@@ -68,8 +68,17 @@ fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
     println!("staged {} carriers", capture.startup(connection)?);
     io::stdout().flush()?;
     loop {
-        if lost.swap(false, Ordering::AcqRel) {
-            capture.full(connection)?;
+        if lost.swap(false, Ordering::AcqRel)
+            && let Err(error) = capture.full(connection)
+        {
+            if error
+                .downcast_ref::<io::Error>()
+                .is_some_and(|error| error.kind() == io::ErrorKind::WouldBlock)
+            {
+                lost.store(true, Ordering::Release);
+            } else {
+                return Err(error);
+            }
         }
         let event = match events.recv_timeout(Duration::from_millis(250)) {
             Ok(event) => event,
