@@ -39,16 +39,21 @@ def _validate_unique_paths(keys, present, declaration):
 
 
 def _unique_signature(rule, declaration):
-    if (
-        not isinstance(rule, dict)
-        or set(rule)
-        not in ({"keys"}, {"keys", "status", "single_value_paths"})
-        or ("status" in rule and rule["status"] != "Active")
+    if not isinstance(rule, dict) or set(rule) not in (
+        {"keys"},
+        {"keys", "status", "single_value_paths"},
     ):
         _fail(
             declaration,
             "population uniqueness requires keys, optionally "
-            "with Active status and single-value paths",
+            "with a Status and single-value paths",
+        )
+    status = rule.get("status", "")
+    if "status" in rule and (
+        not isinstance(status, str) or not status or status != status.strip()
+    ):
+        _fail(
+            declaration, "population uniqueness Status must be nonempty text"
         )
     keys, present = (
         rule["keys"],
@@ -57,8 +62,7 @@ def _unique_signature(rule, declaration):
     _validate_unique_paths(keys, present, declaration)
     if set(keys) != set(present):
         _fail(declaration, "every unique key requires exactly one value")
-    signature = tuple(keys)
-    return signature
+    return tuple(keys), status.casefold()
 
 
 def _validate_unique_rules(rules, declaration):

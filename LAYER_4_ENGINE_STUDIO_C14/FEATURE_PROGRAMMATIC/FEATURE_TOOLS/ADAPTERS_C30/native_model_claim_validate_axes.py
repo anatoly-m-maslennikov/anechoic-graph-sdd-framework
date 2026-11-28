@@ -124,3 +124,23 @@ def _validate_form_content(arguments, declaration):
                 declaration,
                 "project_form_content requires a qualified Form and true",
             )
+
+
+def _validate_status_group_names(arguments, declaration, base):
+    names = arguments["status_group_names"]
+    if (
+        arguments.get("entity_kind") != "Property"
+        or arguments.get("entity_name") != "Status"
+        or not (
+            base == "Atom.Header.State" or base.endswith("/Atom.Header.State")
+        )
+        or "applies_to_entity_classes" in arguments
+        or not isinstance(names, (tuple, list))
+        or not names
+        or any(
+            not isinstance(name, str) or not name or name != name.strip()
+            for name in names
+        )
+        or len(names) != len(set(names))
+    ):
+        _fail(declaration, "Base Atom Status requires distinct group names")

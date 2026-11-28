@@ -25,6 +25,7 @@ from .model_class_assembly import assemble_model_classes, model_module_name
 from ....FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     model_class_target,
 )
+from .model_node_axes import _inherit_node_axes
 from .model_declaration_sources import (
     _check_relation_references,
     _merge_constraint_claims,
@@ -149,6 +150,7 @@ def compile_native_bindings(records, originals):
             for source, subject, claim in records
         ]
     )
+    _inherit_node_axes(parsed)
     checks = []
     for _, subject, declaration in parsed:
         if check := declaration.get("instance_check"):
@@ -243,7 +245,11 @@ def _reviewed_checks(reviewed):
             )
             targets[target] = target
             if target in _CHECK_TARGET_MIGRATION:
-                targets[_CHECK_TARGET_MIGRATION[target]] = target
+                migrated = _CHECK_TARGET_MIGRATION[target]
+                targets[migrated] = target
+                targets[
+                    migrated.replace("/Content/", "/Content Artifacts/")
+                ] = target
     return checks, targets
 
 

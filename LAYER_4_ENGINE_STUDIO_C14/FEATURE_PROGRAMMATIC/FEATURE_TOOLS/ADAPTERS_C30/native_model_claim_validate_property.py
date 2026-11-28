@@ -1,6 +1,7 @@
 """Validate native Model Claim fields."""
 
 from .native_model_claim_values import _fail
+from .native_model_claim_validate_axes import _validate_status_group_names
 
 
 def _validate_fallback(
@@ -43,7 +44,12 @@ def _validate_property_prerequisites(
 ):
     if any(
         key in arguments
-        for key in ("applies_to_role", "applies_to_forms", "status_groups")
+        for key in (
+            "applies_to_role",
+            "applies_to_forms",
+            "status_groups",
+            "status_group_names",
+        )
     ) and (
         function != "declare_entity"
         or arguments.get("relation_name") != "IS_PROPERTY_OF"
@@ -82,20 +88,9 @@ def _validate_property(
         ):
             _fail(declaration, "IS_PROPERTY_OF requires a nonempty base_path")
         allowed = arguments.get("allowed_values", ())
-        if property_manifest and arguments.get("value_format") == "int":
-            valid_values = isinstance(allowed, (list, tuple)) and all(
-                type(value) is int for value in allowed
-            )
-        else:
-            valid_values = isinstance(allowed, (list, tuple)) and all(
-                isinstance(value, str) and value.strip() for value in allowed
-            )
-        if not valid_values or len(allowed) != len(set(allowed)):
-            _fail(
-                declaration,
-                "allowed_values requires distinct values of the "
-                "Property's type",
-            )
+        _validate_allowed_property_values(
+            arguments, declaration, property_manifest, allowed
+        )
         forms = arguments.get("applies_to_forms")
         role = arguments.get("applies_to_role")
         groups = arguments.get("status_groups")
@@ -103,6 +98,35 @@ def _validate_property(
             arguments, declaration, base, allowed, forms, role, groups
         )
         _validate_status_orders(arguments, declaration, base, allowed)
+        if "status_group_names" in arguments:
+            _validate_status_group_names(arguments, declaration, base)
+
+
+def _validate_allowed_property_values(
+    arguments, declaration, property_manifest, allowed
+):
+    if property_manifest and (
+        arguments.get("value_format") == "int"
+        or (
+            "value_format" not in arguments
+            and "applies_to_entity_classes" in arguments
+            and isinstance(allowed, (list, tuple))
+            and allowed
+            and type(allowed[0]) is int
+        )
+    ):
+        valid_values = isinstance(allowed, (list, tuple)) and all(
+            type(value) is int for value in allowed
+        )
+    else:
+        valid_values = isinstance(allowed, (list, tuple)) and all(
+            isinstance(value, str) and value.strip() for value in allowed
+        )
+    if not valid_values or len(allowed) != len(set(allowed)):
+        _fail(
+            declaration,
+            "allowed_values requires distinct values of the Property's type",
+        )
 
 
 def _validate_numeric_fallback(arguments, declaration, function):
@@ -144,10 +168,7 @@ def _validate_status_qualifiers(
         key in arguments
         for key in ("applies_to_forms", "applies_to_role", "status_groups")
     ):
-        if (
-            base != "Atom.Header.State"
-            or arguments.get("entity_name") != "Status"
-        ):
+        if arguments.get("entity_name") != "Status":
             _fail(declaration, "Status qualifiers require Atom Header Status")
         if "applies_to_forms" in arguments or "applies_to_role" in arguments:
             permitted = {
@@ -159,7 +180,8 @@ def _validate_status_qualifiers(
                 "allowed_values",
             }
             if (
-                not isinstance(role, str)
+                base != "Atom.Header.State"
+                or not isinstance(role, str)
                 or not role.strip()
                 or role != role.strip()
                 or not isinstance(forms, tuple)
@@ -257,12 +279,24 @@ def _validate_status_orders(arguments, declaration, base, allowed):
 
 def _validate_status_groups(arguments, declaration, groups, allowed):
     if "status_groups" in arguments:
+        base = arguments["base_path"]
+        native = arguments.get("entity_kind") == "Property"
+        if base != "Atom.Header.State" and not (
+            native and base.endswith("/Atom.Header.State")
+        ):
+            _fail(declaration, "Status qualifiers require Atom Header Status")
         applicable_classes = arguments.get("applies_to_entity_classes")
+        base_groups = native and "status_group_names" in arguments
         if (
             not isinstance(groups, dict)
             or not groups
-            or not isinstance(applicable_classes, (tuple, list))
-            or len(applicable_classes) != 1
+            or (
+                not base_groups
+                and (
+                    not isinstance(applicable_classes, (tuple, list))
+                    or len(applicable_classes) != 1
+                )
+            )
             or any(
                 status not in allowed
                 or not isinstance(group, str)
@@ -274,4 +308,9 @@ def _validate_status_groups(arguments, declaration, groups, allowed):
             _fail(
                 declaration,
                 "Status Groups require allowed values and one Role",
+            )
+        if native and set(groups) != set(allowed):
+            _fail(
+                declaration,
+                "Status Groups must cover exactly the allowed Status values",
             )

@@ -8,6 +8,7 @@ _DOTTED_FIELDS = {
     "instance_relations": "instance_relation_constraints",
     "population_unique": "population_unique_constraints",
     "instance_check": "instance_check",
+    "ssot_carrier": "ssot_carrier_path",
 }
 _ALLOWED = {*_DOTTED_FIELDS.values(), "bearer"}
 
@@ -50,7 +51,20 @@ def lower_node_constraints(text, subject, addresses):
     if subject != "MODEL//ANECHOIC <+ " + path + ".Constraints":
         raise ValueError("NodeConstraints bearer does not match its scope")
     _lower_relation_targets(fields, imported, addresses)
+    if carrier := fields.get("ssot_carrier_path"):
+        fields["ssot_carrier_path"] = _carrier_path(
+            carrier, imported, addresses
+        )
     return _render_constraints(text, imports, functions, fields, path)
+
+
+def _carrier_path(carrier, imported, addresses):
+    if not isinstance(carrier, ast.Name) or carrier.id not in imported:
+        raise ValueError("ssot_carrier requires an imported Carrier class")
+    path = addresses.get(carrier.id, "")
+    if not path.startswith(("Carrier/", "Carrier//")):
+        raise ValueError("ssot_carrier requires a declared Carrier class")
+    return ast.Constant(path)
 
 
 def _constraint_fields(cls):

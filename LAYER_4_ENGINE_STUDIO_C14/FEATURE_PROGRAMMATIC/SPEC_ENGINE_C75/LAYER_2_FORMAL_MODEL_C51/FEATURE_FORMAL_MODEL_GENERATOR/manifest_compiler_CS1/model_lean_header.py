@@ -59,25 +59,80 @@ def _property_rules(properties, targets, quote):
             raise ValueError(
                 f"Model must declare one base {field} Header Property"
             )
-        field_rules = [_rule(bases[0], field, quote)]
-        for args in declarations:
-            owners = args.get("applies_to_entity_classes", ())
-            if owners:
-                scoped = [
-                    target
-                    for target in targets.values()
-                    if any(
-                        target == owner or target.startswith(owner + "//")
-                        for owner in owners
-                    )
-                ]
-                condition = "[" + ", ".join(map(quote, scoped)) + "]"
-                rule = _rule({**bases[0], **args}, field, quote)
-                field_rules.append(
-                    f"(if h.modelClass ∈ {condition} then {rule} else true)"
-                )
-        rules[field] = " && ".join(field_rules)
+        rules[field] = _scoped_rule(
+            bases[0], declarations, targets, field, quote
+        )
     return rules
+
+
+def _scoped_rule(base, declarations, targets, field, quote):
+    rule = _rule(base, field, quote)
+    effective = {}
+    scopes = sorted(
+        (
+            (owner, args)
+            for args in declarations
+            for owner in args.get("applies_to_entity_classes", ())
+        ),
+        key=lambda item: len(item[0]),
+    )
+    for owner, delta in scopes:
+        parents = [
+            scope for scope in effective if owner.startswith(scope + "//")
+        ]
+        inherited = effective[max(parents, key=len)] if parents else base
+        effective[owner] = inherited | delta
+        targets_at_scope = [
+            quote(target)
+            for target in targets.values()
+            if target == owner or target.startswith(owner + "//")
+        ]
+        condition = "[" + ", ".join(targets_at_scope) + "]"
+        own = _rule(effective[owner], field, quote)
+        rule = f"(if h.modelClass ∈ {condition} then {own} else {rule})"
+    return rule
+
+
+def _status_group_obligations(parsed, quote):
+    lines = []
+    vocabulary = {
+        args["base_path"]: args["status_group_names"]
+        for _, _, declaration in parsed
+        if "status_group_names" in (args := declaration["arguments"])
+    }
+    for _, _, declaration in parsed:
+        args = declaration["arguments"]
+        if args.get("entity_kind") != "Property" or not (
+            groups := args.get("status_groups")
+        ):
+            continue
+        entries = ", ".join(
+            f"({quote(status)}, {quote(group)})"
+            for status, group in groups.items()
+        )
+        values = ", ".join(map(quote, args["allowed_values"]))
+        names = vocabulary.get(args["base_path"])
+        inherited = []
+        if names is not None:
+            names = ", ".join(map(quote, names))
+            inherited = [
+                "  (groups.map Prod.snd).all "
+                f"(fun g => decide (g ∈ [{names}])) = true ∧",
+            ]
+        lines.extend(
+            [
+                "example :",
+                f"  let groups : List (String × String) := [{entries}]",
+                f"  let allowed : List String := [{values}]",
+                *inherited,
+                "  (groups.map Prod.fst).Nodup ∧",
+                "    (groups.map Prod.fst).all "
+                "(fun s => decide (s ∈ allowed)) = true ∧",
+                "    allowed.all (fun s => (groups.lookup s).isSome) "
+                "= true := by decide",
+            ]
+        )
+    return lines
 
 
 def render_header_lean(parsed, nodes, quote):
@@ -117,4 +172,5 @@ def render_header_lean(parsed, nodes, quote):
         f'  atomHeaderStatusValid h && (if h.family == "SPEC" then '
         f'(h.modelClass ∈ {spec}) && {tier} else if h.family == "TKT" '
         f"then (h.modelClass ∈ {ticket}) && {priority} else false)",
+        *_status_group_obligations(parsed, quote),
     ]

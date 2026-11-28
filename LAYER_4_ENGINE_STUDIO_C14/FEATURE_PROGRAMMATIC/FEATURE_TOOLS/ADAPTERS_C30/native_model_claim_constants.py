@@ -115,6 +115,7 @@ _DECLARATION_KEYS = {
         "applies_to_role",
         "applies_to_forms",
         "status_groups",
+        "status_group_names",
         "form_roles",
         "form_content",
         "project_form_content",

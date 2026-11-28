@@ -31,6 +31,7 @@ def _lower_axis(fields, name, subject, imports, addresses):
         raise ValueError("invalid axis values")
     relation_axis = (bearer.id, path) == ("Relation", "Graph/Relation")
     node_axis = (bearer.id, path) in {
+        ("Node", "Graph/Node"),
         ("Axis", "Graph/Axis"),
         ("Classification", "Graph/Classification"),
     }

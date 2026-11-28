@@ -41,6 +41,8 @@ from .active_source_nodes import (
     _lower_ready_nodes,
     _resolve_typed_scopes,
 )
+from .active_axis_branches import apply_axis_branches
+from .active_status_groups import _inherit_status_groups
 from .typed_node_constraints import lower_node_constraints
 from .typed_property_relation_lowering import (
     declared_relation_names,
@@ -285,7 +287,7 @@ def _lower_active_sources(
     node_metadata=None,
     node_locations=None,
 ):
-    pending, field_sources = _classify_typed_sources(typed)
+    pending, field_sources, branches = _classify_typed_sources(typed)
     node_sources = pending[:]
     relation_names = declared_relation_names(records, field_sources)
     addresses, derived_scopes = _resolve_typed_scopes(
@@ -309,6 +311,8 @@ def _lower_active_sources(
         append_claim,
     )
     _lower_ready_nodes(pending, records, append_claim, require_all=True)
+    _inherit_status_groups(records)
+    apply_axis_branches(records, branches)
     _collect_node_metadata(
         records, node_sources, addresses, node_locations, node_metadata
     )

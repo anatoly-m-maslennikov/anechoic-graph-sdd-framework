@@ -31,7 +31,15 @@ def _lower_node_values(
             _lower_container(node, mode, value, roots, root, display, claims)
             continue
         _lower_property_value(
-            name, mode, value, properties, roots, ancestors, root, claims
+            name,
+            mode,
+            value,
+            properties,
+            roots,
+            parents,
+            ancestors,
+            root,
+            claims,
         )
 
 
@@ -137,7 +145,7 @@ def _ancestors(bases, parents):
 
 
 def _lower_property_value(
-    name, mode, value, properties, roots, ancestors, root, claims
+    name, mode, value, properties, roots, parents, ancestors, root, claims
 ):
     if isinstance(value, tuple):
         raise ValueError(f"{name}: type references are not scalar values")
@@ -145,12 +153,15 @@ def _lower_property_value(
         args
         for args in properties
         if _field_name(args["entity_name"]) == name
+        and "applies_to_entity_classes" not in args
         and args["base_path"].partition(".")[0]
         in {roots.get(base) for base in ancestors}
     ]
     if len(matches) != 1:
         raise ValueError(f"{name}: missing or ambiguous inherited Property")
-    prop = matches[0]
+    prop = _inherited_property(
+        matches[0], properties, roots, parents, ancestors
+    )
     fields = _property_value_fields(prop, mode, value, root)
     args = ", ".join(f"{key}={item!r}" for key, item in fields.items())
     suffix = prop["base_path"].partition(".")[2]
@@ -169,6 +180,23 @@ def _lower_property_value(
     )
 
 
+def _inherited_property(base, properties, roots, parents, ancestors):
+    scopes = {roots[name]: name for name in ancestors if name in roots}
+    refinements = [
+        (scopes[scope], args)
+        for args in properties
+        if args["entity_name"] == base["entity_name"]
+        and args["base_path"] == base["base_path"]
+        for scope in args.get("applies_to_entity_classes", ())
+        if scope in scopes
+    ]
+    refinements.sort(key=lambda item: len(_ancestors([item[0]], parents)))
+    result = dict(base)
+    for _, args in refinements:
+        result.update(args)
+    return result
+
+
 def _model_records(records, model_record):
     roots, parents, properties = {}, {}, []
     for _, declared_subject, claim in records:
@@ -183,10 +211,7 @@ def _model_records(records, model_record):
                 for item in declaration["classes"]
                 if item["name"] == name
             )
-        if (
-            args.get("entity_kind") == "Property"
-            and "applies_to_entity_classes" not in args
-        ):
+        if args.get("entity_kind") == "Property":
             properties.append(args)
     return roots, parents, properties
 

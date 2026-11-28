@@ -203,6 +203,8 @@ def _lower_field_arguments(
             "base_path": base_path,
         }
         _lower_property_value(fields, has_value_import)
+        if isinstance(groups := fields.get("status_groups"), ast.Dict):
+            fields.setdefault("allowed_values", ast.Tuple(elts=groups.keys))
         _lower_relation_domain(
             fields, name, base_path, imports, addresses, relation_names
         )

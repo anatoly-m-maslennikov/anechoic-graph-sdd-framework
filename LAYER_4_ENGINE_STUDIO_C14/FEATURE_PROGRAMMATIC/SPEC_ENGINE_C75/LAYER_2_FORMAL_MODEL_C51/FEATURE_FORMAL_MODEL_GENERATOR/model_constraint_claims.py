@@ -59,6 +59,7 @@ def _merge_constraint_claims(parsed: list) -> list:
             "instance_relation_constraints",
             "population_unique_constraints",
             "instance_check",
+            "ssot_carrier_path",
         }
         if (
             declaration["kind"] != "entity"
@@ -88,6 +89,7 @@ def _apply_constraints(merged, parsed, seen):
             "model_relation_constraints",
             "instance_relation_constraints",
             "population_unique_constraints",
+            "ssot_carrier_path",
         ):
             if key in constraint["arguments"]:
                 if key in args:

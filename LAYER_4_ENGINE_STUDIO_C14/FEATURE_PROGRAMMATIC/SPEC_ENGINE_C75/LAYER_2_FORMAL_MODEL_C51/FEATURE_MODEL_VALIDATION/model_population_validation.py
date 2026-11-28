@@ -4,10 +4,17 @@ from dataclasses import fields, is_dataclass
 import re
 
 _ABSENT = object()
+_FLAT_ATOM_PATHS = {
+    "Header.Atom ID": "Atom ID",
+    "Header.State.Status": "Status",
+}
 
 
 def _property_value(instance, path, *, optional=False):
     value = instance
+    declared = getattr(type(instance), "__dataclass_fields__", {})
+    if "atom_family" in declared and "header" not in declared:
+        path = _FLAT_ATOM_PATHS.get(path, path)
     for segment in path.split("."):
         name = re.sub(r"[ -]+", "_", segment).lower()
         if (
@@ -67,7 +74,9 @@ def _rule_paths(rules):
             raise ValueError("Uniqueness keys must be distinct Property paths")
         status = rule.get("status")
         if "status" in rule and (
-            status != "Active"
+            not isinstance(status, str)
+            or not status
+            or status != status.strip()
             or not isinstance(rule["single_value_paths"], (tuple, list))
             or any(
                 not isinstance(path, str)
@@ -75,9 +84,7 @@ def _rule_paths(rules):
             )
             or sorted(rule["single_value_paths"]) != sorted(keys)
         ):
-            raise ValueError(
-                "Unsupported population uniqueness status or Property paths"
-            )
+            raise ValueError("Unsupported uniqueness Status or key paths")
         paths.append((tuple(keys), status))
     return paths
 

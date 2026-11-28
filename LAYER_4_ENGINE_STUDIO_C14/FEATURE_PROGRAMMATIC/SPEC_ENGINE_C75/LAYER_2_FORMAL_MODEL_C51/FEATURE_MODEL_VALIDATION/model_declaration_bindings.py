@@ -68,6 +68,7 @@ def _validate_class_definition(claim, name, model_class, model_classes):
 
 
 def _bind_migrated_name(addresses, target, name, model_class):
+    target = target.replace("/Content Artifacts/Atom//", "/Content/Atom//")
     migrated = _MIGRATED_RUNTIME_NAMES.get(target)
     if migrated and name == migrated[0]:
         addresses[migrated[1]].add(model_class)

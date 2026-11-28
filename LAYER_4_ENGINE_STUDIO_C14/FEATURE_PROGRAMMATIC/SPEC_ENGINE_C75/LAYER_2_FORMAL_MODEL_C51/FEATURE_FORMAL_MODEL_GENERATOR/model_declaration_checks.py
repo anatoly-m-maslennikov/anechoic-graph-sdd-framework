@@ -205,6 +205,7 @@ def _check_node_axes(records: list, typed_sources: set) -> None:
     for source, subject, declaration in records:
         args = declaration["arguments"]
         if declaration["kind"] != "entity" or args.get("entity_name") not in {
+            "Node",
             "Axis",
             "Classification",
         }:
