@@ -49,23 +49,23 @@ vec3 storm_water(vec2 pixel) {
 	vec3 water = mix(vec3(0.047, 0.128, 0.174),
 		vec3(0.28, 0.51, 0.49), transmission);
 
-	float light_x = pixel.x - 0.30 * depth;
-	float swell = 1.0 - smoothstep(198.0, 262.0, surface_y(light_x));
-	float shadow = swell * smoothstep(10.0, 39.0, depth) * exp(-depth / 88.0);
-	water *= mix(vec3(1.0), vec3(0.46, 0.62, 0.70), shadow);
+	// The wave texture fades into the water near this band of filtered light.
+	float light_band = mix(269.0, 291.0, smoothstep(195.0, 255.0, crest));
+	float below_swell = pixel.y - light_band;
+	float shadow = 1.0 - smoothstep(-18.0, 8.0, below_swell);
+	water *= mix(vec3(1.0), vec3(0.39, 0.56, 0.67), shadow);
 
-	float contour = mix(crest, 242.0, smoothstep(30.0, 180.0, depth));
-	vec2 flow = vec2(light_x, pixel.y - contour);
-	vec2 warp_uv = flow / vec2(410.0, 210.0);
-	vec2 warp = vec2(texture(water_noise_map, warp_uv).r,
-		texture(water_noise_map, warp_uv + vec2(0.47, 0.31)).r) - 0.5;
-	flow += warp * vec2(58.0, 14.0);
-	float currents = texture(water_noise_map, flow / vec2(640.0, 155.0)).r;
-	float grain = texture(water_noise_map, flow / vec2(220.0, 78.0)).r - 0.5;
-	float light = smoothstep(0.27, 0.74, currents) - 0.45;
-	float turbulence = exp(-depth / 41.0);
-	return water + vec3(0.26, 0.44, 0.40) * light * exp(-depth / 93.0)
-		+ vec3(0.16, 0.26, 0.26) * grain * turbulence;
+	float below_light = max(below_swell, 0.0);
+	float light_x = pixel.x - 0.29 * below_light;
+	float gaps = texture(water_noise_map, vec2(light_x / 510.0, 0.37)).r;
+	float filtered = smoothstep(0.28, 0.73, gaps);
+	vec2 flow = vec2(light_x, below_swell);
+	float haze = texture(water_noise_map, flow / vec2(340.0, 180.0)).r;
+	float rim = exp(-abs(below_swell + 15.0 * (haze - 0.5)) / 16.0);
+	float light = rim * (0.12 + 0.42 * filtered) * (0.45 + 0.55 * haze);
+	light += 0.24 * filtered * smoothstep(-10.0, 15.0, below_swell)
+		* exp(-below_light / 48.0);
+	return mix(water, vec3(0.36, 0.66, 0.64), light);
 }
 
 vec3 distant_water(vec2 pixel, vec3 sky) {
