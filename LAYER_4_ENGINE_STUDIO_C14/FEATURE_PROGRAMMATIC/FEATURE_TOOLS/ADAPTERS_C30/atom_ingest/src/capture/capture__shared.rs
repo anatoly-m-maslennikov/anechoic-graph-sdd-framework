@@ -1,0 +1,152 @@
+#[path = "checkpoint.rs"]
+mod checkpoint;
+#[path = "file_read.rs"]
+mod file_read;
+#[path = "scan.rs"]
+mod scan;
+#[path = "stage.rs"]
+mod stage;
+#[cfg(test)]
+#[path = "capture__tests/capture_tests__shared.rs"]
+mod tests;
+
+use std::{
+    ffi::OsStr,
+    fs::File,
+    os::unix::fs::MetadataExt,
+    path::{Component, Path, PathBuf},
+};
+
+use rustix::fs::{Mode, OFlags, open};
+use sha2::{Digest, Sha256};
+
+use crate::{Result, manifest, staging};
+
+#[cfg(test)]
+use file_read::ScanDirectory;
+use file_read::read_from;
+
+const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
+const ARCHIVE_DIR: &str = "09_archived";
+
+pub(crate) struct Capture {
+    pub(crate) root: PathBuf,
+    pub(crate) control: PathBuf,
+    pub(crate) binding: String,
+    file_prefix: String,
+    descriptor: File,
+    load_archives: bool,
+}
+
+impl Capture {
+    pub(crate) fn new(
+        root: &Path,
+        manifest_file: &Path,
+        load_archives: bool,
+    ) -> Result<Self> {
+        let root = root.canonicalize()?;
+        if !one_part(manifest_file)
+            || manifest_file.extension() != Some(OsStr::new("md"))
+            || protected(&root.join(manifest_file))
+        {
+            return Err(
+                "Manifest must name a Markdown file at Project root".into()
+            );
+        }
+        let descriptor = File::from(open(
+            &root,
+            OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW,
+            Mode::empty(),
+        )?);
+        let manifest_path = root.join(manifest_file);
+        let (raw, _) = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
+            .map_err(|error| {
+            format!(
+                "cannot read Manifest {}: {error}",
+                manifest_path.display()
+            )
+        })?;
+        let project = manifest::parse(&raw).map_err(|error| {
+            format!("invalid Manifest {}: {error}", manifest_path.display())
+        })?;
+        let control = project.control(&root)?;
+        let mut binding = Sha256::new();
+        binding.update(b"anechoic-atom-ingest-resume-v3\0");
+        binding.update(root.as_os_str().as_encoded_bytes());
+        binding.update([0]);
+        binding.update(manifest_file.as_os_str().as_encoded_bytes());
+        binding.update([0]);
+        binding.update(control.as_os_str().as_encoded_bytes());
+        binding.update([0, u8::from(load_archives)]);
+        binding.update(staging::BATCH_BYTES.to_string());
+        binding.update(Sha256::digest(raw));
+        Ok(Self {
+            root,
+            control,
+            binding: format!("{:x}", binding.finalize()),
+            file_prefix: format!("{}-", project.prefix),
+            descriptor,
+            load_archives,
+        })
+    }
+
+    fn included(&self, path: &Path) -> bool {
+        path.extension() == Some(OsStr::new("md"))
+            && path
+                .file_stem()
+                .and_then(OsStr::to_str)
+                .is_some_and(|name| {
+                    name.strip_prefix(&self.file_prefix).is_some_and(|tail| {
+                        matches!(
+                            tail.as_bytes(),
+                            [b'T' | b'S' | b'P', b'-', ..]
+                        )
+                    })
+                })
+            && self.control_path(path)
+    }
+
+    pub(crate) fn control_path(&self, path: &Path) -> bool {
+        path.strip_prefix(&self.control).is_ok_and(|relative| {
+            !protected(path)
+                && !relative.starts_with("000_ANECHOIC_framework")
+                && (self.load_archives
+                    || !relative.iter().any(|part| part == ARCHIVE_DIR))
+        })
+    }
+
+    pub(crate) fn verify_root(&self) -> Result<()> {
+        let held = self.descriptor.metadata()?;
+        if !self.root.symlink_metadata().is_ok_and(|current| {
+            current.is_dir()
+                && (current.dev(), current.ino()) == (held.dev(), held.ino())
+        }) {
+            return Err(
+                "Project root changed during capture; restart the loader"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    pub(crate) fn relative<'a>(&self, path: &'a Path) -> Result<&'a str> {
+        path.strip_prefix(&self.root)?
+            .to_str()
+            .ok_or_else(|| "carrier path is not UTF-8".into())
+    }
+}
+
+fn protected(path: &Path) -> bool {
+    path.iter().filter_map(OsStr::to_str).any(|name| {
+        name == ".env"
+            || name.starts_with(".env.")
+            || name.ends_with(".env")
+            || matches!(name, ".ssh" | ".aws" | ".gnupg")
+    })
+}
+
+fn one_part(path: &Path) -> bool {
+    let mut parts = path.components();
+    matches!(parts.next(), Some(Component::Normal(_)))
+        && parts.next().is_none()
+}

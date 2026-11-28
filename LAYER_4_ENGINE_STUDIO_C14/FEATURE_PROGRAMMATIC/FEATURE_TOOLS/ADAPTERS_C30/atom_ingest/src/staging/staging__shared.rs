@@ -6,9 +6,9 @@ use crate::carrier::Carrier;
 
 include!(concat!(env!("OUT_DIR"), "/batch_limits.rs"));
 
-pub const ROW_OVERHEAD_BYTES: usize = 128;
+pub(crate) const ROW_OVERHEAD_BYTES: usize = 128;
 
-pub fn initialize(
+pub(crate) fn initialize(
     connection: &Connection,
     binding: &str,
 ) -> crate::Result<()> {
@@ -41,7 +41,7 @@ pub fn initialize(
     Ok(())
 }
 
-pub fn validate_binding(
+pub(crate) fn validate_binding(
     connection: &Connection,
     binding: &str,
 ) -> crate::Result<()> {
@@ -60,7 +60,7 @@ pub fn validate_binding(
     Ok(())
 }
 
-pub fn checkpoint(
+pub(crate) fn checkpoint(
     connection: &Connection,
 ) -> crate::Result<HashMap<String, Option<String>>> {
     let mut scan = connection.prepare(
@@ -79,7 +79,10 @@ pub fn checkpoint(
     Ok(entries)
 }
 
-pub fn remove(connection: &Connection, path: &str) -> duckdb::Result<()> {
+pub(crate) fn remove(
+    connection: &Connection,
+    path: &str,
+) -> duckdb::Result<()> {
     connection
         .prepare_cached("DELETE FROM parsed_files WHERE source_path = ?")?
         .execute(params![path])?;
@@ -89,7 +92,7 @@ pub fn remove(connection: &Connection, path: &str) -> duckdb::Result<()> {
     Ok(())
 }
 
-pub fn has_descendants(
+pub(crate) fn has_descendants(
     connection: &Connection,
     path: &str,
 ) -> duckdb::Result<bool> {
@@ -104,7 +107,7 @@ pub fn has_descendants(
         .query_row(params![prefix, prefix], |row| row.get(0))
 }
 
-pub struct Batch<'a> {
+pub(crate) struct Batch<'a> {
     connection: &'a Connection,
     parsed: Appender<'a>,
     failed: Appender<'a>,
@@ -113,7 +116,7 @@ pub struct Batch<'a> {
 }
 
 impl<'a> Batch<'a> {
-    pub fn new(connection: &'a Connection) -> duckdb::Result<Self> {
+    pub(crate) fn new(connection: &'a Connection) -> duckdb::Result<Self> {
         Ok(Self {
             connection,
             parsed: connection.appender("parsed_files")?,
@@ -123,11 +126,11 @@ impl<'a> Batch<'a> {
         })
     }
 
-    pub fn remove(&self, path: &str) -> duckdb::Result<()> {
+    pub(crate) fn remove(&self, path: &str) -> duckdb::Result<()> {
         remove(self.connection, path)
     }
 
-    pub fn append(
+    pub(crate) fn append(
         &mut self,
         path: &str,
         row: Carrier<'_>,
@@ -171,7 +174,7 @@ impl<'a> Batch<'a> {
         Ok(())
     }
 
-    pub fn flush(&mut self) -> duckdb::Result<()> {
+    pub(crate) fn flush(&mut self) -> duckdb::Result<()> {
         self.parsed.flush()?;
         self.failed.flush()?;
         self.rows = 0;
@@ -181,35 +184,5 @@ impl<'a> Batch<'a> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{Batch, initialize};
-    use crate::carrier::parse;
-    use duckdb::Connection;
-
-    #[test]
-    fn stages_every_path_in_its_result_table() -> crate::Result<()> {
-        let connection = Connection::open_in_memory()?;
-        initialize(&connection, &"0".repeat(64))?;
-        let valid = b"---\natom_id: AN-T-1\n---\nbody";
-        {
-            let mut batch = Batch::new(&connection)?;
-            batch.append("a.md", parse(valid), valid.len(), Some("v"))?;
-            batch.append("b.md", parse(valid), valid.len(), Some("v"))?;
-            batch.append("bad.md", parse(b"body"), 4, Some("v"))?;
-            batch.flush()?;
-        }
-        let parsed: i64 = connection.query_row(
-            "SELECT count(*) FROM parsed_files WHERE atom_id = 'AN-T-1'",
-            [],
-            |row| row.get(0),
-        )?;
-        let failed: String = connection.query_row(
-            "SELECT issue FROM failed_files WHERE source_path = 'bad.md'",
-            [],
-            |row| row.get(0),
-        )?;
-        assert_eq!(parsed, 2);
-        assert_eq!(failed, "CARRIER_INVALID");
-        Ok(())
-    }
-}
+#[path = "staging__tests/staging_tests__shared.rs"]
+mod tests;

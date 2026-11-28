@@ -1,15 +1,14 @@
-mod capture;
-mod carrier;
-mod framing;
-mod manifest;
-mod staging;
-mod yaml_scalar;
+#[path = "events.rs"]
+mod events;
+
+#[cfg(test)]
+pub(crate) use events::needs_reconciliation;
+#[cfg(not(test))]
+use events::needs_reconciliation;
 
 use std::{
-    env, fs,
     io::{self, Write},
     os::unix::fs::MetadataExt,
-    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -18,15 +17,12 @@ use std::{
     time::Duration,
 };
 
-use capture::Capture;
 use duckdb::Connection;
 use notify::{
-    Event, EventHandler, EventKind, RecommendedWatcher, RecursiveMode,
-    Watcher,
-    event::{CreateKind, ModifyKind, RemoveKind},
+    Event, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
 };
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+use crate::{Result, capture::Capture};
 
 const EVENT_CAPACITY: usize = 64;
 
@@ -67,7 +63,7 @@ fn retry_reconcile(error: &(dyn std::error::Error + 'static)) -> bool {
         })
 }
 
-fn watch(
+pub(crate) fn watch(
     capture: &Capture,
     connection: &mut Connection,
     resume: bool,
@@ -174,124 +170,4 @@ fn watch(
         paths.dedup();
         capture.changed(connection, &paths)?;
     }
-}
-
-fn needs_reconciliation(
-    capture: &Capture,
-    connection: &Connection,
-    event: &Event,
-) -> Result<bool> {
-    if !matches!(
-        event.kind,
-        EventKind::Create(_)
-            | EventKind::Remove(_)
-            | EventKind::Modify(ModifyKind::Name(_))
-            | EventKind::Any
-    ) {
-        return Ok(false);
-    }
-    let file_event = matches!(
-        event.kind,
-        EventKind::Create(CreateKind::File)
-            | EventKind::Remove(RemoveKind::File)
-    );
-    let folder_event = matches!(
-        event.kind,
-        EventKind::Create(CreateKind::Folder)
-            | EventKind::Remove(RemoveKind::Folder)
-    );
-    if event.paths.contains(&capture.root) {
-        return Ok(true);
-    }
-    for path in event.paths.iter().filter(|path| capture.control_path(path)) {
-        if path == &capture.control {
-            return Ok(true);
-        }
-        if file_event {
-            continue;
-        }
-        if folder_event
-            || path.symlink_metadata().is_ok_and(|data| data.is_dir())
-        {
-            return Ok(true);
-        }
-        if let Ok(relative) = capture.relative(path)
-            && staging::has_descendants(connection, relative)?
-        {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
-    let name = requested
-        .file_name()
-        .ok_or("output directory needs a name")?;
-    let parent = requested
-        .parent()
-        .filter(|path| !path.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."))
-        .canonicalize()?;
-    let directory = parent.join(name);
-    if directory.starts_with(root) {
-        return Err(
-            "output directory must be outside the watched Project".into()
-        );
-    }
-    let database = directory.join("capture.duckdb");
-    if resume {
-        if !directory.symlink_metadata()?.is_dir()
-            || !database.symlink_metadata()?.is_file()
-        {
-            return Err("resume requires an existing staging database".into());
-        }
-    } else {
-        fs::create_dir(&directory)?;
-    }
-    Ok(database)
-}
-
-fn main() -> Result<()> {
-    let usage = concat!(
-        "usage: anechoic-atom-ingest ",
-        "PROJECT MANIFEST OUTPUT_DIR [--watch] [--skip-archives] [--resume]",
-    );
-    let mut arguments = env::args_os().skip(1);
-    let root = PathBuf::from(arguments.next().ok_or(usage)?);
-    let manifest = PathBuf::from(arguments.next().ok_or(usage)?);
-    let destination = PathBuf::from(arguments.next().ok_or(usage)?);
-    let mut follow = false;
-    let mut load_archives = true;
-    let mut resume = false;
-    for flag in arguments {
-        if flag == "--watch" && !follow {
-            follow = true;
-        } else if flag == "--skip-archives" && load_archives {
-            load_archives = false;
-        } else if flag == "--resume" && !resume {
-            resume = true;
-        } else {
-            return Err(usage.into());
-        }
-    }
-    let capture = Capture::new(&root, &manifest, load_archives)?;
-    let mut connection =
-        Connection::open(output(&capture.root, &destination, resume)?)?;
-    let engine: String =
-        connection.query_row("SELECT version()", [], |row| row.get(0))?;
-    if engine.trim_start_matches('v') != "2.0.0" {
-        return Err(format!("expected DuckDB 2.0.0, found {engine}").into());
-    }
-    if !resume {
-        staging::initialize(&connection, &capture.binding)?;
-    }
-    if follow {
-        watch(&capture, &mut connection, resume)?;
-    } else if resume {
-        println!("staged {} carriers", capture.resume(&mut connection)?);
-    } else {
-        println!("staged {} carriers", capture.startup(&mut connection)?);
-    }
-    Ok(())
 }

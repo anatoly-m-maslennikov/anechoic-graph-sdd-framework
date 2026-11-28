@@ -89,8 +89,14 @@ limits regardless of environment variables set at launch.
 
 ## Rust tooling
 
+Each directory with Rust source has one `__shared.rs` entry. Callers in
+other packages use that entry. Keep each directory to five child folders
+and seven files. The child folder count excludes `__tests` folders. Each
+Rust module is at most 6 KiB.
+
 Run `./check.sh` from this crate. The script checks formatting, runs
-Clippy with warnings treated as errors, and runs the tests. Both Cargo
+Clippy with warnings treated as errors, and runs the tests. The tests
+check the package layout and size limits. Both Cargo
 checks use the lockfile and the release profile. The manifest forbids
 unsafe code and denies debug macros, unfinished code, and direct
 `unwrap` or `expect` calls.

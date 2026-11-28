@@ -3,6 +3,11 @@ name = "anechoic-atom-ingest"
 version = "0.1.0"
 edition = "2024"
 publish = false
+build = "src/build.rs"
+
+[[bin]]
+name = "anechoic-atom-ingest"
+path = "src/atom_ingest__shared.rs"
 
 [dependencies]
 caseless = "=0.2.2"

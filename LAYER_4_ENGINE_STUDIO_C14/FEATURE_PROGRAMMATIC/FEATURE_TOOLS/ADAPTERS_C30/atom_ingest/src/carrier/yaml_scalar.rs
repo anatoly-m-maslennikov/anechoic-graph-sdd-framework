@@ -1,24 +1,19 @@
 use std::{num::IntErrorKind, sync::LazyLock};
 
-use chrono::NaiveDate;
-use regex::{Regex, RegexSet};
+use regex::RegexSet;
 use saphyr_parser::{ScalarStyle, Tag};
 
-pub type Issue = &'static str;
+use super::scalar_formats::{DATE, TIMESTAMP, valid_binary, valid_timestamp};
+
+pub(super) type Issue = &'static str;
 
 #[derive(PartialEq)]
-pub enum Scalar {
+pub(super) enum Scalar {
     Text(String),
     Integer(i64),
     Other,
 }
 
-const DATE: &str = r"[0-9]{4}-[0-9]{2}-[0-9]{2}";
-const TIMESTAMP: &str = concat!(
-    r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})",
-    r"(?:[Tt]|[ \t]+)([0-9]{1,2}):([0-9]{2}):([0-9]{2})",
-    r"(?:\.[0-9]*)?(?:[ \t]*(?:Z|[-+]([0-9]{1,2})(?::([0-9]{2}))?))?",
-);
 const IMPLICIT_TAGS: &[&str] = &[
     "bool",
     "float",
@@ -46,10 +41,8 @@ static RESOLVER: LazyLock<Result<RegexSet, regex::Error>> = LazyLock::new(
     ])
     },
 );
-static TIMESTAMP_PARTS: LazyLock<Result<Regex, regex::Error>> =
-    LazyLock::new(|| Regex::new(&format!(r"\A{TIMESTAMP}\z")));
 
-pub fn explicit_tag(tag: Option<&Tag>) -> Result<Option<&str>, Issue> {
+pub(super) fn explicit_tag(tag: Option<&Tag>) -> Result<Option<&str>, Issue> {
     match tag {
         None => Ok(None),
         Some(tag) if tag.handle.is_empty() && tag.suffix == "!" => Ok(None),
@@ -58,7 +51,7 @@ pub fn explicit_tag(tag: Option<&Tag>) -> Result<Option<&str>, Issue> {
     }
 }
 
-pub fn resolve(
+pub(super) fn resolve(
     text: &str,
     style: ScalarStyle,
     tag: Option<&Tag>,
@@ -153,55 +146,4 @@ fn valid_float(text: &str) -> bool {
     let text = text.strip_prefix(['-', '+']).unwrap_or(&text);
     matches!(text, ".inf" | ".nan")
         || text.split(':').all(|part| part.parse::<f64>().is_ok())
-}
-
-fn valid_timestamp(text: &str) -> bool {
-    if NaiveDate::parse_from_str(text, "%Y-%m-%d").is_ok() {
-        return text.len() == 10 && !text.starts_with("0000-");
-    }
-    let Some(parts) = TIMESTAMP_PARTS
-        .as_ref()
-        .ok()
-        .and_then(|regex| regex.captures(text))
-    else {
-        return false;
-    };
-    let read = |index| {
-        parts
-            .get(index)
-            .and_then(|part| part.as_str().parse::<u32>().ok())
-    };
-    let (Some(year), Some(month), Some(day)) = (read(1), read(2), read(3))
-    else {
-        return false;
-    };
-    year > 0
-        && NaiveDate::from_ymd_opt(year as i32, month, day)
-            .and_then(|date| date.and_hms_opt(read(4)?, read(5)?, read(6)?))
-            .is_some()
-        && read(7).unwrap_or(0) * 60 + read(8).unwrap_or(0) < 24 * 60
-}
-
-fn valid_binary(text: &str) -> bool {
-    if !text.is_ascii() {
-        return false;
-    }
-    let mut digits = 0;
-    let mut padding = 0;
-    for byte in text.bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'+' | b'/' => {
-                digits += 1;
-                padding = 0;
-            }
-            b'=' => padding += 1,
-            _ => {}
-        }
-    }
-    match digits % 4 {
-        0 => true,
-        2 => padding >= 2,
-        3 => padding >= 1,
-        _ => false,
-    }
 }
