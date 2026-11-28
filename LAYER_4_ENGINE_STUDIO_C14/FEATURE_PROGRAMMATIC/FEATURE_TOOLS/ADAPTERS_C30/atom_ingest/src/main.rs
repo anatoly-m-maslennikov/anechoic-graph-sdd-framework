@@ -23,6 +23,8 @@ use notify::{Config, Event, EventKind, PollWatcher, RecursiveMode, Watcher};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+const EVENT_CAPACITY: usize = 64;
+
 fn subscribe(
     watcher: &mut impl Watcher,
     capture: &Capture,
@@ -36,7 +38,7 @@ fn watch(
     connection: &mut Connection,
     resume: bool,
 ) -> Result<()> {
-    let (produce, events) = sync_channel::<Event>(64);
+    let (produce, events) = sync_channel::<Event>(EVENT_CAPACITY);
     let lost = Arc::new(AtomicBool::new(false));
     let callback_lost = Arc::clone(&lost);
     let handler = move |event: notify::Result<Event>| match event {
@@ -77,46 +79,60 @@ fn watch(
     println!("staged {count} carriers");
     io::stdout().flush()?;
     loop {
-        if lost.swap(false, Ordering::AcqRel)
-            && let Err(error) = capture.full(connection)
-        {
-            if error
-                .downcast_ref::<io::Error>()
-                .is_some_and(|error| error.kind() == io::ErrorKind::WouldBlock)
-            {
-                lost.store(true, Ordering::Release);
-            } else {
-                return Err(error);
-            }
-        }
-        let event = match events.recv_timeout(Duration::from_millis(250)) {
-            Ok(event) => event,
-            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+        let first = match events.recv_timeout(Duration::from_millis(250)) {
+            Ok(event) => Some(event),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
             Err(error) => return Err(error.into()),
         };
-        let changes_path = matches!(
-            event.kind,
-            EventKind::Create(_)
-                | EventKind::Remove(_)
-                | EventKind::Modify(notify::event::ModifyKind::Name(_))
-                | EventKind::Any
-        );
-        if changes_path
-            && event.paths.iter().any(|path| {
-                capture.control_path(path)
-                    && (path.is_dir()
-                        || path.extension().is_none_or(|ext| ext != "md")
-                            && !path.exists())
-            })
+        let mut paths = Vec::new();
+        let mut rescan = false;
+        for event in first
+            .into_iter()
+            .chain(events.try_iter())
+            .take(EVENT_CAPACITY)
         {
-            lost.store(true, Ordering::Release);
+            rescan |= needs_reconciliation(capture, &event);
+            paths.extend(event.paths);
+        }
+        if lost.swap(false, Ordering::AcqRel) || rescan {
+            if let Err(error) = capture.reconcile(connection) {
+                if error.downcast_ref::<io::Error>().is_some_and(|error| {
+                    error.kind() == io::ErrorKind::WouldBlock
+                }) {
+                    lost.store(true, Ordering::Release);
+                } else {
+                    return Err(error);
+                }
+            }
             continue;
         }
-        let mut paths = event.paths;
         paths.sort_unstable();
         paths.dedup();
         capture.changed(connection, &paths)?;
     }
+}
+
+fn needs_reconciliation(capture: &Capture, event: &Event) -> bool {
+    let changes_path = matches!(
+        event.kind,
+        EventKind::Create(_)
+            | EventKind::Remove(_)
+            | EventKind::Modify(notify::event::ModifyKind::Name(_))
+            | EventKind::Any
+    );
+    let folder_event = matches!(
+        event.kind,
+        EventKind::Create(notify::event::CreateKind::Folder)
+            | EventKind::Remove(notify::event::RemoveKind::Folder)
+    );
+    changes_path
+        && event.paths.iter().any(|path| {
+            capture.control_path(path)
+                && (folder_event
+                    || path.is_dir()
+                    || path.extension().is_none_or(|ext| ext != "md")
+                        && !path.exists())
+        })
 }
 
 fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {

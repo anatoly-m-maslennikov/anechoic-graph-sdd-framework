@@ -107,67 +107,54 @@ impl Capture {
     }
 
     pub fn startup(&self, connection: &mut Connection) -> Result<u64> {
-        self.capture_phases(connection, &mut None)
+        self.capture_phases(connection, &mut Checkpoint::default())
     }
 
     pub fn resume(&self, connection: &mut Connection) -> Result<u64> {
         staging::validate_binding(connection, &self.binding)?;
-        let mut checkpoint = Some(Checkpoint {
-            pending: staging::checkpoint(connection)?,
-            reused: 0,
-            removed: 0,
-        });
+        let mut checkpoint = Checkpoint::load(connection)?;
         let count = self.capture_phases(connection, &mut checkpoint)?;
-        if let Some(checkpoint) = checkpoint {
-            eprintln!(
-                "resume: reused {}, restaged {}, removed {}",
-                checkpoint.reused,
-                count - checkpoint.reused,
-                checkpoint.removed
-            );
-        }
+        checkpoint.report("resume", count);
         Ok(count)
     }
 
     fn capture_phases(
         &self,
         connection: &mut Connection,
-        checkpoint: &mut Option<Checkpoint>,
+        checkpoint: &mut Checkpoint,
     ) -> Result<u64> {
         let tx = connection.transaction()?;
         let (count, archives) = self.non_archived(&tx, checkpoint)?;
-        if let Some(checkpoint) = checkpoint {
-            checkpoint.remove_missing(&tx, false)?;
-        }
+        checkpoint.remove_missing(&tx, false)?;
         tx.commit()?;
-        if !self.load_archives || (archives.is_empty() && checkpoint.is_none())
+        if !self.load_archives
+            || (archives.is_empty() && checkpoint.pending.is_empty())
         {
             return Ok(count);
         }
         let tx = connection.transaction()?;
         let archived = self.archived(&tx, archives, checkpoint)?;
-        if let Some(checkpoint) = checkpoint {
-            checkpoint.remove_missing(&tx, true)?;
-        }
+        checkpoint.remove_missing(&tx, true)?;
         tx.commit()?;
         Ok(count + archived)
     }
 
-    pub fn full(&self, connection: &mut Connection) -> Result<u64> {
+    pub fn reconcile(&self, connection: &mut Connection) -> Result<u64> {
         let tx = connection.transaction()?;
-        tx.execute_batch(
-            "DELETE FROM parsed_files; DELETE FROM failed_files",
-        )?;
-        let (count, archives) = self.non_archived(&tx, &mut None)?;
-        let archived = self.archived(&tx, archives, &mut None)?;
+        let mut checkpoint = Checkpoint::load(&tx)?;
+        let (count, archives) = self.non_archived(&tx, &mut checkpoint)?;
+        checkpoint.remove_missing(&tx, false)?;
+        let archived = self.archived(&tx, archives, &mut checkpoint)?;
+        checkpoint.remove_missing(&tx, true)?;
         tx.commit()?;
+        checkpoint.report("watch reconcile", count + archived);
         Ok(count + archived)
     }
 
     fn non_archived(
         &self,
         connection: &Connection,
-        checkpoint: &mut Option<Checkpoint>,
+        checkpoint: &mut Checkpoint,
     ) -> Result<(u64, Vec<PathBuf>)> {
         let mut batch = staging::Batch::new(connection)?;
         let mut scan = ScanDirectory::new(&self.descriptor);
@@ -210,7 +197,7 @@ impl Capture {
         &self,
         connection: &Connection,
         archives: Vec<PathBuf>,
-        checkpoint: &mut Option<Checkpoint>,
+        checkpoint: &mut Checkpoint,
     ) -> Result<u64> {
         if archives.is_empty() {
             return Ok(0);
@@ -285,15 +272,13 @@ impl Capture {
         &self,
         batch: &mut staging::Batch<'_>,
         scan: &mut ScanDirectory<'_>,
-        checkpoint: &mut Option<Checkpoint>,
+        checkpoint: &mut Checkpoint,
         path: &Path,
     ) -> Result<bool> {
         let relative = self.relative(path)?;
         let parent = Path::new(relative).parent().ok_or("missing parent")?;
         let directory = scan.select(parent)?;
-        if let Some(checkpoint) = checkpoint
-            && let Some(previous) = checkpoint.pending.remove(relative)
-        {
+        if let Some(previous) = checkpoint.pending.remove(relative) {
             if let (Some(directory), Some(previous), Some(name)) =
                 (directory, previous, path.file_name())
                 && let Ok(info) =
@@ -360,6 +345,7 @@ impl Capture {
     }
 }
 
+#[derive(Default)]
 struct Checkpoint {
     pending: HashMap<String, Option<String>>,
     reused: u64,
@@ -367,6 +353,22 @@ struct Checkpoint {
 }
 
 impl Checkpoint {
+    fn load(connection: &Connection) -> Result<Self> {
+        Ok(Self {
+            pending: staging::checkpoint(connection)?,
+            ..Self::default()
+        })
+    }
+
+    fn report(&self, operation: &str, count: u64) {
+        eprintln!(
+            "{operation}: reused {}, restaged {}, removed {}",
+            self.reused,
+            count - self.reused,
+            self.removed
+        );
+    }
+
     fn remove_missing(
         &mut self,
         connection: &Connection,
@@ -600,13 +602,17 @@ mod tests {
             })
         };
         assert_eq!(parsed(&db)?, 3);
-
-        let skip = Capture::new(root, manifest, false)?;
-        assert_eq!(skip.full(&mut db)?, 3);
+        assert!(capture.reconcile(&mut db).is_err());
         assert_eq!(parsed(&db)?, 3);
 
+        let skip = Capture::new(root, manifest, false)?;
+        let mut skip_db = Connection::open_in_memory()?;
+        staging::initialize(&skip_db, &skip.binding)?;
+        assert_eq!(skip.startup(&mut skip_db)?, 3);
+        assert_eq!(parsed(&skip_db)?, 3);
+
         db.execute_batch("DROP INDEX injected")?;
-        assert_eq!(capture.full(&mut db)?, 5);
+        assert_eq!(capture.reconcile(&mut db)?, 5);
         assert_eq!(parsed(&db)?, 4);
         let issue: String =
             db.query_row("SELECT issue FROM failed_files", [], |row| {
@@ -622,7 +628,7 @@ mod tests {
             fs::FileTimes::new().set_modified(before.modified()?),
         )?;
         fs::remove_file(foreground.join("AN-P-1-plan.md"))?;
-        assert_eq!(capture.resume(&mut db)?, 4);
+        assert_eq!(capture.reconcile(&mut db)?, 4);
         assert_eq!(parsed(&db)?, 3);
         let edited: (String, String) = db.query_row(
             "SELECT body, source_sha256 FROM parsed_files
@@ -655,7 +661,7 @@ mod tests {
             io::ErrorKind::WouldBlock
         );
         fs::remove_file(&archive)?;
-        assert_eq!(capture.resume(&mut db)?, 2);
+        assert_eq!(capture.reconcile(&mut db)?, 2);
         assert_eq!(parsed(&db)?, 2);
         Ok(())
     }

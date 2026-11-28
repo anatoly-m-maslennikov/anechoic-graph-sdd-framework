@@ -44,7 +44,9 @@ manifest=AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md
 ```
 
 Add `--watch` to keep staging changes in the same output file. The watcher
-falls back to Rust polling if the native backend cannot start. The output
+falls back to Notify polling if the native backend cannot start. This
+backend can miss an edit that preserves the file's modification time.
+Restart with `--resume` to check the stored file versions. The output
 directory must be outside the Project and must not already exist. The
 database is `atom-stage/capture.duckdb`.
 
@@ -52,7 +54,9 @@ At startup, the loader commits non-archived files before it reads files
 under `09_archived`. The Archive phase has its own transaction. Add
 `--skip-archives` to exclude Archive carriers from staging. With
 `--watch`, the backend can still observe metadata in those directories.
-Watch rescans replace the staging snapshot in one transaction.
+The loader groups queued paths in one transaction. If the queue loses
+events or a directory changes, it checks the selected tree against the
+stored file versions and commits the reconciled rows in one transaction.
 During each scan, the loader keeps one parent directory handle for
 consecutive files. It reopens the directory from the Project root and
 checks its identity before accepting that group. A moved or replaced
