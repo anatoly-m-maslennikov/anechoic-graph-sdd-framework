@@ -147,7 +147,9 @@ impl Capture {
         let archived = self.archived(&tx, archives, &mut checkpoint)?;
         checkpoint.remove_missing(&tx, true)?;
         tx.commit()?;
-        checkpoint.report("watch reconcile", count + archived);
+        if count + archived != checkpoint.reused || checkpoint.removed != 0 {
+            checkpoint.report("watch reconcile", count + archived);
+        }
         Ok(count + archived)
     }
 

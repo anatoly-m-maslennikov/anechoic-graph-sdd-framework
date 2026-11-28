@@ -43,17 +43,22 @@ manifest=AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md
 )
 ```
 
-Add `--watch` to keep staging changes in the same output file. The watcher
-falls back to Notify polling if the native backend cannot start. This
-backend can miss an edit that preserves the file's modification time.
-Restart with `--resume` to check the stored file versions. The output
-directory must be outside the Project and must not already exist. The
-database is `atom-stage/capture.duckdb`.
+Add `--watch` to keep staging changes in the same output file using native
+notifications. If Notify cannot watch the selected tree, the loader
+commits startup staging and exits with an error. Use `--resume` for a
+one-shot update based on stored file versions. The output directory
+must be outside the Project and must not already exist for a fresh
+capture. The database is `atom-stage/capture.duckdb`.
+
+Notify uses FSEvents on macOS and inotify on Linux. For WSL2 live
+watching, keep the Project on the Linux filesystem. Windows-side edits
+under `/mnt/c` can bypass inotify. The source reader uses Unix file APIs.
+[Notify platform notes](https://docs.rs/notify/9.0.0/notify/#known-problems)
 
 At startup, the loader commits non-archived files before it reads files
 under `09_archived`. The Archive phase has its own transaction. Add
 `--skip-archives` to exclude Archive carriers from staging. With
-`--watch`, the backend can still observe metadata in those directories.
+`--watch`, Notify can still report events from those directories.
 The loader groups queued paths in one transaction. If the queue loses
 events or a directory changes, it checks the selected tree against the
 stored file versions and commits the reconciled rows in one transaction.

@@ -19,7 +19,7 @@ use std::{
 
 use capture::Capture;
 use duckdb::Connection;
-use notify::{Config, Event, EventKind, PollWatcher, RecursiveMode, Watcher};
+use notify::{Event, EventKind, RecursiveMode, Watcher};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -53,24 +53,11 @@ fn watch(
         Err(_) => callback_lost.store(true, Ordering::Release),
         _ => {}
     };
-    let native = notify::recommended_watcher(handler.clone()).and_then(
-        |mut watcher| {
+    let native =
+        notify::recommended_watcher(handler).and_then(|mut watcher| {
             subscribe(&mut watcher, capture)?;
             Ok(watcher)
-        },
-    );
-    let (_native, _polling) = match native {
-        Ok(watcher) => (Some(watcher), None),
-        Err(error) => {
-            eprintln!("native watch unavailable, using polling: {error}");
-            let config = Config::default()
-                .with_follow_symlinks(false)
-                .with_poll_interval(Duration::from_millis(250));
-            let mut watcher = PollWatcher::new(handler, config)?;
-            subscribe(&mut watcher, capture)?;
-            (None, Some(watcher))
-        }
-    };
+        });
     let count = if resume {
         capture.resume(connection)?
     } else {
@@ -78,6 +65,9 @@ fn watch(
     };
     println!("staged {count} carriers");
     io::stdout().flush()?;
+    let _native = native.map_err(|error| {
+        format!("startup staging complete; native watch unavailable: {error}")
+    })?;
     loop {
         let first = match events.recv_timeout(Duration::from_millis(250)) {
             Ok(event) => Some(event),
@@ -96,13 +86,22 @@ fn watch(
         }
         if lost.swap(false, Ordering::AcqRel) || rescan {
             if let Err(error) = capture.reconcile(connection) {
-                if error.downcast_ref::<io::Error>().is_some_and(|error| {
-                    error.kind() == io::ErrorKind::WouldBlock
-                }) {
-                    lost.store(true, Ordering::Release);
-                } else {
+                let retry = error
+                    .downcast_ref::<io::Error>()
+                    .or_else(|| {
+                        error.downcast_ref::<walkdir::Error>()?.io_error()
+                    })
+                    .is_some_and(|error| {
+                        matches!(
+                            error.kind(),
+                            io::ErrorKind::WouldBlock
+                                | io::ErrorKind::NotFound
+                        )
+                    });
+                if !retry {
                     return Err(error);
                 }
+                lost.store(true, Ordering::Release);
             }
             continue;
         }
