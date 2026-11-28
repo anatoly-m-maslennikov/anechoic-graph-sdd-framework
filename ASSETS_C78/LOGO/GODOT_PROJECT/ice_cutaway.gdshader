@@ -6,25 +6,22 @@ uniform float view_size;
 uniform float route_strength = 1.0;
 uniform bool cast_shadows = false;
 varying vec3 ice_position;
+varying vec3 ice_normal;
 
 void vertex() {
 	ice_position = VERTEX;
+	ice_normal = NORMAL;
 }
 
-vec3 acoustic_wedges(vec3 ice, vec2 p, vec2 center, vec2 size, float shear) {
-	vec2 local = p - center;
-	local.x -= local.y * shear;
-	vec2 uv = local / size + 0.5;
-	vec2 edge = abs(2.0 * uv - 1.0);
-	float panel = 1.0 - smoothstep(0.94, 1.0, max(edge.x, edge.y));
-	vec2 grid = uv * vec2(5.0, 6.0);
-	vec2 cell = fract(grid);
-	vec2 seam = 1.0 - smoothstep(vec2(0.03), vec2(0.10), min(cell, 1.0 - cell));
-	float crosswise = mod(floor(grid.x) + floor(grid.y), 2.0);
-	float wedge = mix(cell.x, cell.y, crosswise);
-	float light = mix(1.14, 0.70, smoothstep(0.42, 0.58, wedge));
-	light *= 1.0 - 0.22 * max(seam.x, seam.y);
-	return mix(ice, ice * light, panel * 0.80);
+vec3 acoustic_relief(vec3 ice, vec3 position, vec3 normal) {
+	float flank = smoothstep(0.28, 0.82, abs(normal.x));
+	float edge = smoothstep(0.45, 0.92, abs(position.x));
+	float relief = flank * edge;
+	float rib = fract(position.y * 11.5 + position.x * 1.8 + position.z * 0.65);
+	float bevel = smoothstep(0.13, 0.42, rib) * (1.0 - smoothstep(0.42, 0.65, rib));
+	float seam = smoothstep(0.72, 0.85, rib) * (1.0 - smoothstep(0.85, 1.0, rib));
+	ice *= 1.0 - 0.12 * seam * relief;
+	return mix(ice, vec3(0.89, 0.96, 0.94), 0.25 * bevel * relief);
 }
 
 void fragment() {
@@ -38,9 +35,7 @@ void fragment() {
 	vec3 ice = mix(COLOR.rgb, vec3(0.92, 0.98, 0.91), bevel * 0.24 * route_strength);
 	if (cast_shadows) {
 		if (ice_position.z > 0.0) {
-			vec2 pixel = section * 500.0;
-			ice = acoustic_wedges(ice, pixel, vec2(280.0, 173.0), vec2(35.0, 43.0), 0.36);
-			ice = acoustic_wedges(ice, pixel, vec2(171.0, 326.0), vec2(46.0, 51.0), 0.20);
+			ice = acoustic_relief(ice, ice_position, normalize(ice_normal));
 		}
 		float shadow = texture(opening_mask, section - vec2(0.008, 0.011)).r;
 		float penumbra = texture(opening_mask, section - vec2(0.011, 0.016)).r;

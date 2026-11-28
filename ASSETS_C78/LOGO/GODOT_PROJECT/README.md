@@ -4,7 +4,7 @@ This Godot 4 project renders the Anechoic logo. The iceberg represents the proje
 
 The logo composites a generated [storm-wave texture](storm_waves.png) behind the ice. Godot builds the foam from pale letters and shades the water below the crests.
 
-Irregular ice facets, carved acoustic wedges, and cast shadows give the cutaway depth. It reveals a curved walkway with one guardrail and a consistent deck width. The turns approach the edges of the ice. Below the waterline, a frameless glass canopy covers the route.
+Irregular ice facets, pale acoustic ridges along the outer faces, and cast shadows give the cutaway depth. It reveals a curved walkway with one guardrail and a consistent deck width. The turns approach the edges of the ice. Below the waterline, a frameless glass canopy covers the route.
 
 Tiny atoms and molecules form the bottom layer. Above them, sine waves and lightning bolts represent electricity. Then come microcircuits, assembly, C and Rust, then Python, TypeScript, and Java. Letters from six writing systems form the foam in pale colors, with different fonts, sizes, and angles.
 
