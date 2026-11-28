@@ -122,7 +122,7 @@ class ManagedBuildTests(unittest.TestCase):
         )
         wait_for(Path(db).exists, database, timeout=10)
         runner = start("WORKERS_beta_C69.warm_worker", "--socket", worker)
-        wait_for(Path(worker).exists, runner, timeout=10)
+        wait_for(Path(worker).exists, runner)
         orchestrator = start(
             "ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared",
             "--socket",
