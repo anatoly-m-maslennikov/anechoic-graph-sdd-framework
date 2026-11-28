@@ -13,3 +13,13 @@ notify = "=9.0.0"
 saphyr-parser = "=0.4.0"
 sha2 = "=0.10.9"
 walkdir = "=2.5.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"

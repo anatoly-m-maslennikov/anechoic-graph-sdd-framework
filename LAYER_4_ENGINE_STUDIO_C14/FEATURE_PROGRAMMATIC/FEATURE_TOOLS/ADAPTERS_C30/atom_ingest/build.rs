@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 use std::{env, fs, io, path::PathBuf};
 
 fn limit(name: &str, default: usize) -> io::Result<usize> {

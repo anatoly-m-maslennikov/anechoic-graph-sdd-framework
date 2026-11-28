@@ -81,10 +81,25 @@ The DuckDB Rust bindings can download the pinned shared library or use
 library available through the system loader. The binary uses its compiled
 limits regardless of environment variables set at launch.
 
+## Rust tooling
+
+Run `./check.sh` from this crate. The script checks formatting, runs
+Clippy with warnings treated as errors, and runs the tests. Both Cargo
+checks use the lockfile and the release profile. The manifest forbids
+unsafe code and denies debug macros, unfinished code, and direct
+`unwrap` or `expect` calls.
+
+Open this crate directory in an editor with a
+[rust-analyzer client](https://rust-analyzer.github.io/book/installation.html).
+Rustup installs the analyzer and standard library sources with the pinned
+toolchain. The analyzer uses this crate's Cargo manifest and build script.
+
+Run the [RustSec audit](https://rustsec.org/) from this crate to check the
+locked Rust dependencies against current advisories.
+
 ```sh
-cargo fmt --check
-cargo clippy --locked --all-targets -- -D warnings
-cargo test --locked --all-targets
+cargo install cargo-audit --locked --version 0.23.0
+cargo audit
 ```
 
 ## Pipeline checks

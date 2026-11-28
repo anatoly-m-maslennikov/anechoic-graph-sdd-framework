@@ -1,5 +1,3 @@
-#![forbid(unsafe_code)]
-
 mod capture;
 mod carrier;
 mod manifest;

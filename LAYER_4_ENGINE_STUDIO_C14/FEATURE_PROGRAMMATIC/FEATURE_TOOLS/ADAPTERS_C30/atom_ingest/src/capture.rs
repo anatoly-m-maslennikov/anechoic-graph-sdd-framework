@@ -659,8 +659,8 @@ mod tests {
         fs::rename(&archive, &moved)?;
         std::os::unix::fs::symlink(&moved, &archive)?;
         assert_eq!(
-            scan.verify().unwrap_err().kind(),
-            io::ErrorKind::WouldBlock
+            scan.verify().map_err(|error| error.kind()),
+            Err(io::ErrorKind::WouldBlock)
         );
         fs::remove_file(&archive)?;
         assert_eq!(capture.reconcile(&mut db)?, 2);
