@@ -7,11 +7,14 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-APP_ROOT = Path(__file__).resolve().parents[3]
-
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
 from KERNEL_MIXER_C59.watcher_change_log import WatcherChangeLog  # noqa: E402
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.test_query_store import extension_directory  # noqa: E402
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.test_query_store import (
+    extension_directory,
+)  # noqa: E402
+
+
+APP_ROOT = Path(__file__).resolve().parents[3]
 
 
 class WatcherChangeLogTests(unittest.TestCase):
@@ -36,15 +39,40 @@ class WatcherChangeLogTests(unittest.TestCase):
             "new_path": new_path,
         }
 
-    def test_ndjson_ttl_cap_and_required_paths(self) -> None:
-        self.log._write([
-            self._row("create", None, "control/expired.md", self.now - dt.timedelta(hours=49)),
-            self._row("remove", "control/live.md", None, self.now - dt.timedelta(hours=1)),
-        ])
+    def _assert_prune_expired(self):
+        self.log._write(
+            [
+                self._row(
+                    "create",
+                    None,
+                    "control/expired.md",
+                    self.now - dt.timedelta(hours=49),
+                ),
+                self._row(
+                    "remove",
+                    "control/live.md",
+                    None,
+                    self.now - dt.timedelta(hours=1),
+                ),
+            ]
+        )
         with patch.object(WatcherChangeLog, "_now", return_value=self.now):
             rows, changed = self.log.prune()
         self.assertTrue(changed)
-        self.assertEqual([self._row("remove", "control/live.md", None, self.now - dt.timedelta(hours=1))], rows)
+        self.assertEqual(
+            [
+                self._row(
+                    "remove",
+                    "control/live.md",
+                    None,
+                    self.now - dt.timedelta(hours=1),
+                )
+            ],
+            rows,
+        )
+
+    def test_ndjson_ttl_cap_and_required_paths(self) -> None:
+        self._assert_prune_expired()
 
         with (
             patch.object(WatcherChangeLog, "MAX_ROWS", 3),

@@ -25,8 +25,26 @@ def _cleanup(process, selector):
         try:
             process.kill()
             process.wait(timeout=1)
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             pass
+
+
+def _read_output(selector, output, deadline):
+    while selector.get_map():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise BackendError()
+        for key, _ in selector.select(remaining):
+            chunk = os.read(
+                key.fileobj.fileno(),
+                min(65536, _MAX_STDOUT + 1 - len(output)),
+            )
+            if not chunk:
+                selector.unregister(key.fileobj)
+                continue
+            output.extend(chunk)
+            if len(output) > _MAX_STDOUT:
+                raise BackendError()
 
 
 def _bounded_run(
@@ -34,8 +52,12 @@ def _bounded_run(
 ) -> str:
     """Run a finite Docker command with bounded stdout and no stderr."""
     process = subprocess.Popen(
-        argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.DEVNULL, env=dict(env) if env else None, shell=False,
+        argv,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        env=dict(env) if env else None,
+        shell=False,
     )
     selector = selectors.DefaultSelector()
     output = bytearray()
@@ -44,31 +66,19 @@ def _bounded_run(
         if process.stdout is None:
             raise BackendError()
         selector.register(process.stdout, selectors.EVENT_READ)
-        while selector.get_map():
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise BackendError()
-            for key, _ in selector.select(remaining):
-                chunk = os.read(
-                    key.fileobj.fileno(),
-                    min(65536, _MAX_STDOUT + 1 - len(output)),
-                )
-                if not chunk:
-                    selector.unregister(key.fileobj)
-                    continue
-                output.extend(chunk)
-                if len(output) > _MAX_STDOUT:
-                    raise BackendError()
+        _read_output(selector, output, deadline)
         remaining = deadline - time.monotonic()
         if remaining <= 0 or process.wait(timeout=remaining) != 0:
             raise BackendError()
         return output.decode("utf-8")
     except (
-        OSError, UnicodeError, subprocess.TimeoutExpired, ValueError
+        OSError,
+        UnicodeError,
+        subprocess.TimeoutExpired,
+        ValueError,
     ) as error:
         if isinstance(error, BackendError):
             raise
         raise BackendError() from None
     finally:
         _cleanup(process, selector)
-

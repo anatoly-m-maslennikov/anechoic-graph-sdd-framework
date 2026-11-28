@@ -1,4 +1,5 @@
 """Exercise the Backend Tool catalog and dispatch over its private socket."""
+
 import asyncio
 import json
 import os
@@ -7,9 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
-    NATIVE_TOOLS,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__shared import NATIVE_TOOLS  # fmt: skip
 from mcp import types
 from mcp.client._memory import InMemoryTransport
 from mcp.client.session import ClientSession
@@ -23,16 +23,47 @@ from . import test_api_backend_process as fixture
 
 
 class BackendToolApiTests(unittest.IsolatedAsyncioTestCase):
-    async def test_blacklist_hides_query_run_and_dependent_template_over_mcp(self):
-        with (tempfile.TemporaryDirectory() as temporary,
-              patch.dict(os.environ, fixture._test_environment())):
+    async def _assert_blacklist(self, gateway):
+        async with InMemoryTransport(
+            gateway.build_server(), raise_exceptions=True
+        ) as streams:
+            async with ClientSession(*streams) as client:
+                await client.initialize()
+                names = {
+                    tool.name for tool in (await client.list_tools()).tools
+                }
+                self.assertEqual(
+                    set(NATIVE_TOOLS) - {"query_run"},
+                    names & set(NATIVE_TOOLS),
+                )
+                self.assertNotIn("query_template", names)
+                for name in ("query_run", "query_template"):
+                    response = await client.call_tool(name, {})
+                    self.assertTrue(response.is_error)
+                    self.assertEqual(
+                        ["Unknown Tool"],
+                        response.structured_content["diagnostics"],
+                    )
+
+    async def test_blacklist_hides_query_run_and_dependent_template_over_mcp(
+        self,
+    ):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(os.environ, fixture._test_environment()),
+        ):
             root = Path(temporary).resolve()
             fixture._project(root)
-            manifest = root / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
+            manifest = (
+                root / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
+            )
             original = manifest.read_text(encoding="utf-8")
             marker = "'tool_blacklist': ['release_version', 'public.release']"
             self.assertIn(marker, original)
-            manifest.write_text(original.replace(marker, "'tool_blacklist': ['query_run']"), encoding="utf-8")
+            manifest.write_text(
+                original.replace(marker, "'tool_blacklist': ['query_run']"),
+                encoding="utf-8",
+            )
             selection = select_runtime_project(root, fixture.CONTROL)
             with native_runtime_gateway(selection) as gateway:
                 try:
@@ -44,27 +75,7 @@ class BackendToolApiTests(unittest.IsolatedAsyncioTestCase):
                         fixture._kernel_pid(gateway._native_query),
                         {os.getpid(), gateway._native_query.backend_pid},
                     )
-                    async with InMemoryTransport(
-                        gateway.build_server(), raise_exceptions=True
-                    ) as streams:
-                        async with ClientSession(*streams) as client:
-                            await client.initialize()
-                            names = {
-                                tool.name
-                                for tool in (await client.list_tools()).tools
-                            }
-                            self.assertEqual(
-                                set(NATIVE_TOOLS) - {"query_run"},
-                                names & set(NATIVE_TOOLS),
-                            )
-                            self.assertNotIn("query_template", names)
-                            for name in ("query_run", "query_template"):
-                                response = await client.call_tool(name, {})
-                                self.assertTrue(response.is_error)
-                                self.assertEqual(
-                                    ["Unknown Tool"],
-                                    response.structured_content["diagnostics"],
-                                )
+                    await self._assert_blacklist(gateway)
                 finally:
                     await gateway.close()
 
@@ -90,12 +101,9 @@ class BackendToolApiTests(unittest.IsolatedAsyncioTestCase):
             params={"instance_id": selection.instance_id},
         )
         catalog = response.json()["result"]
-        registry = (
-            fixture.ROOT
-            / (
-                'LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEA'
-                'TURE_IWE_CONSOLE_BACKEND/tool_registry.json'
-            )
+        registry = fixture.ROOT / (
+            "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEA"
+            "TURE_IWE_CONSOLE_BACKEND/tool_registry.json"
         )
         baseline = json.loads(registry.read_text(encoding="utf-8"))
         excluded = set(baseline["mcp_blacklist"]) | set(

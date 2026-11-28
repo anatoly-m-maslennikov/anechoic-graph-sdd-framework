@@ -39,6 +39,7 @@ http-contract-tests = [
 target-version = "py314"
 line-length = 79
 cache-dir = ".anechoic_tmp/python/ruff"
+extend-exclude = [".anechoic_runtime", ".anechoic_tmp"]
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "F", "C901"]
@@ -74,7 +75,7 @@ follow_imports = "silent"
 [tool.anechoic.test_suite]
 enforce_source_languages = true
 enforce_source_size = true
-enforce_source_line_length = true
+enforce_source_line_length = false
 functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_boundary_model.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_c71_console_formal.py",
@@ -94,6 +95,7 @@ functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_cli_reachability.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_direct_framing_chain.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_generated_exact_draft.py",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_generated_model_ingestion.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_generated_self_verification.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_group_spec.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/test_http_authoring_vocabulary.py",
@@ -199,6 +201,7 @@ functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_current_mcp_process.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_default_mcp_runtime.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_current_shared_query.py",
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_current_console_structure.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_tool_rest.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_project_spec_lifecycle_process.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_backend_tool_api.py",

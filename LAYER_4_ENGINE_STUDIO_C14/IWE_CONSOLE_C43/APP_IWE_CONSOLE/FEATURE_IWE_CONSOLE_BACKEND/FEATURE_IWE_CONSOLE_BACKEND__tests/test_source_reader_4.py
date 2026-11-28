@@ -1,24 +1,24 @@
 from __future__ import annotations
 
+import unittest
 from contextlib import redirect_stderr
 from io import StringIO
 from pathlib import Path
-import unittest
 from unittest.mock import patch
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import (
+    ProjectSettingsValueError,
+    ReadContext,
+    ScopeDeclarationError,
+    source_markdown,
+)  # fmt: skip
+
+from ..FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader
+from ._source_reader_fixture import SourceReaderFixture
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 TOOLS_ROOT = APP_ROOT.parent / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ScopeDeclarationError  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ReadContext  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import source_markdown  # noqa: E402
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # noqa: E402
-
-
-
-
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import SourceReaderFixture  # noqa: E402
 
 
 class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
@@ -44,7 +44,6 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
         self.assertNotIn("content_markdown", row)
         self.assertEqual(row["_content_bytes"], body)
         self.assertEqual(source_markdown(row), body.decode("utf-8"))
-
 
     def test_unreadable_matching_atom_is_reported_even_in_another_role_folder(
         self,
@@ -73,7 +72,6 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
         )
         self.assertEqual(self.reader.excluded_count, 1)
 
-
     def test_broken_scope_declaration_reports_and_raises(self) -> None:
         declaration = Path(self.declarations["MAIN"]["declaration_path"])
         declaration.write_text(
@@ -90,7 +88,6 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
 
         self.assertIn(str(self.root), stderr.getvalue())
         self.assertEqual(self.reader.excluded_count, 0)
-
 
     def test_explicit_control_root_uses_uppercase_configured_project_prefix(
         self,
@@ -117,19 +114,13 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
         self.assertEqual("DEMO-SU-00", scopes[0]["scope_unit_id"])
         self.assertEqual("fixture", scopes[0]["name"])
 
-
     def test_project_scope_id_requires_configured_prefix(self) -> None:
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-            ProjectSettingsValueError,
-        )
-
         (self.control / "anechoic_project_settings.toml").unlink()
         with self.assertRaisesRegex(
             ProjectSettingsValueError, "current Project Settings"
         ) as raised:
             SourceReader(self.root, self.control).capture()
         self.assertEqual("project-settings-unavailable", raised.exception.code)
-
 
     def test_move_remove_and_capture_do_not_write_sources(self) -> None:
         source = self._write_atom(
@@ -166,6 +157,57 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
             },
         )
 
+    def _capture_update_create(self, source, created):
+        atoms, _scopes = self.reader.capture(
+            [
+                {
+                    "operation": "update",
+                    "old_path": None,
+                    "new_path": source.relative_to(self.root).as_posix(),
+                }
+            ]
+        )
+        self.assertEqual(
+            2,
+            next(row["version"] for row in atoms if row["id"] == "CA-R-440"),
+        )
+        atoms, _scopes = self.reader.capture(
+            [
+                {
+                    "operation": "create",
+                    "old_path": None,
+                    "new_path": created.relative_to(self.root).as_posix(),
+                }
+            ]
+        )
+        self.assertIn("CA-R-441", {row["id"] for row in atoms})
+
+    def _capture_rename_remove(self, source, renamed):
+        source.rename(renamed)
+        atoms, _scopes = self.reader.capture(
+            [
+                {
+                    "operation": "rename",
+                    "old_path": source.relative_to(self.root).as_posix(),
+                    "new_path": renamed.relative_to(self.root).as_posix(),
+                }
+            ]
+        )
+        self.assertIn(
+            renamed.relative_to(self.root).as_posix(),
+            {row["source_path"] for row in atoms},
+        )
+        renamed.unlink()
+        atoms, _scopes = self.reader.capture(
+            [
+                {
+                    "operation": "remove",
+                    "old_path": renamed.relative_to(self.root).as_posix(),
+                    "new_path": None,
+                }
+            ]
+        )
+        return atoms
 
     def test_watcher_changes_update_only_affected_sources(self) -> None:
         source = self._write_atom(
@@ -185,35 +227,18 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
 
         with (
             self.source_reads() as reads,
-            patch.object(self.reader, "_inventory_paths", wraps=self.reader._inventory_paths) as inventory,
+            patch.object(
+                self.reader,
+                "_inventory_paths",
+                wraps=self.reader._inventory_paths,
+            ) as inventory,
         ):
-            atoms, _scopes = self.reader.capture([{
-                "operation": "update", "old_path": None,
-                "new_path": source.relative_to(self.root).as_posix(),
-            }])
-            self.assertEqual(2, next(row["version"] for row in atoms if row["id"] == "CA-R-440"))
-            atoms, _scopes = self.reader.capture([{
-                "operation": "create", "old_path": None,
-                "new_path": created.relative_to(self.root).as_posix(),
-            }])
-            self.assertIn("CA-R-441", {row["id"] for row in atoms})
-            source.rename(renamed)
-            atoms, _scopes = self.reader.capture([{
-                "operation": "rename",
-                "old_path": source.relative_to(self.root).as_posix(),
-                "new_path": renamed.relative_to(self.root).as_posix(),
-            }])
-            self.assertIn(renamed.relative_to(self.root).as_posix(), {row["source_path"] for row in atoms})
-            renamed.unlink()
-            atoms, _scopes = self.reader.capture([{
-                "operation": "remove",
-                "old_path": renamed.relative_to(self.root).as_posix(), "new_path": None,
-            }])
+            self._capture_update_create(source, created)
+            atoms = self._capture_rename_remove(source, renamed)
 
         self.assertNotIn("CA-R-440", {row["id"] for row in atoms})
         self.assertTrue(self.declaration_paths().isdisjoint(reads))
         inventory.assert_not_called()
-
 
     def test_incremental_capture_marks_only_effective_source_changes(
         self,
@@ -262,7 +287,6 @@ class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
             ]
         )
         self.assertTrue(self.reader.capture_changed)
-
 
 
 if __name__ == "__main__":

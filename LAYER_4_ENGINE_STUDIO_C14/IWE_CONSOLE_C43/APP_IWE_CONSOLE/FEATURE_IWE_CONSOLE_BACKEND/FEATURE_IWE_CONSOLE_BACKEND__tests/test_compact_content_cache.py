@@ -158,7 +158,8 @@ Keep this prose.
         body = (
             "## Claim\r\n\r\nLegacy\vvertical\fpage.\r\n\r\n"
             "### Formal Claim\r\n\r\n```python\r\n"
-            "property_rule(address='Atom.Header.ID', value_format='string', values='1')\r\n"
+            "property_rule(address='Atom.Header.ID', value_format='string', "
+            "values='1')\r\n"
             "```\r\n\r\n### Note\r\n\r\nKeep.\r"
         )
         schema = self.schema()
@@ -179,8 +180,10 @@ Keep this prose.
     ) -> None:
         root = Path("/fixture")
         body = (
-            "## Summary\r\n\r\nПривет — UTF-8 ✓\r\n\r\n## Claim\r\n\r\n```python\r\n"
-            "property_rule(address='Atom.Header.ID', value_format='string', values='1')\r\n```\r\n"
+            "## Summary\r\n\r\nПривет — UTF-8 ✓\r\n\r\n## Claim\r\n\r\n"
+            "```python\r\n"
+            "property_rule(address='Atom.Header.ID', value_format='string', "
+            "values='1')\r\n```\r\n"
         )
         header = {"atom_id": "CA-R-UTF8", "relations": {}}
         view = {

@@ -13,6 +13,7 @@ from .native_import_graph_cases_1 import ImportGraphCases1
 from .native_import_graph_cases_2 import ImportGraphCases2
 from .native_import_graph_cases_3 import ImportGraphCases3
 from .native_import_graph_cases_4 import ImportGraphCases4
+from .native_import_graph_rebuild_cases import ImportGraphRebuildCases
 
 
 class NativeImportGraphTests(
@@ -20,6 +21,7 @@ class NativeImportGraphTests(
     ImportGraphCases2,
     ImportGraphCases3,
     ImportGraphCases4,
+    ImportGraphRebuildCases,
     unittest.IsolatedAsyncioTestCase,
 ):
     _write = fixture.NativeQueryStdioTests._write

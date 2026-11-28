@@ -149,7 +149,8 @@ def parse_structure(content: bytes) -> StructureSnapshot:
         if parent is not None:
             _string(parent, f"component {cid} parent")
         component = Component(
-            parent, *_carrier(record, f"component {cid}"),
+            parent,
+            *_carrier(record, f"component {cid}"),
             purpose=record.get("purpose"),
         )
         _string(component.fields.get("name"), f"component {cid} name")

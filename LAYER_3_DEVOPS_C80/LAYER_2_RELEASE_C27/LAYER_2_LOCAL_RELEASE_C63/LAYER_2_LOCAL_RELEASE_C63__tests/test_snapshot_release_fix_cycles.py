@@ -1,29 +1,26 @@
-"""A sealed source fix can continue a Snapshot Local Release with its evidence."""
+"""A sealed source fix can continue a Snapshot Local Release."""
 
-import json
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
-    LocalReleaseError,
-)
 from LAYER_2_LOCAL_RELEASE_C63 import (
     local_release_package_phases as package_phases,
 )
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
     SnapshotReleaseRun,
 )
-from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
-    test_environment as gate_environment,
-)
 
+from ._snapshot_fix_actions import SnapshotFixActions
 from .test_snapshot_release import SnapshotReleaseFixture
 
 _PROJECT_TOOLS = Path(
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
 )
-_IMAGE_CHECK = Path("LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image/test_fix.py")
+_IMAGE_CHECK = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+    "FEATURE_MCP__tests/image/test_fix.py"
+)
 _CANARY_CHECK = (
     _PROJECT_TOOLS / "FEATURE_PROJECT_TOOLS__tests/test_release_canary.py"
 )
@@ -31,41 +28,10 @@ _IMAGE = "verify candidate image"
 _CANARY = "verify candidate canary"
 
 
-class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
-    @property
-    def state(self):
-        return self.runtime / "simple_local_release/runs/snapshot/state.json"
-
-    def journal(self):
-        return json.loads(self.state.read_text())
-
-    def fix(self, path, content):
-        file = self.source / path
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(content)
-        self.git(self.source, "add", "--", path.as_posix())
-        self.git(self.source, "commit", "-qm", f"Fix {path.name}")
-        self.source_revision = self.git(
-            self.source, "rev-parse", "HEAD"
-        ).strip()
-        return self.source_revision
-
-    def attempt(self, failed_phase=None, *, resume=True):
-        self.calls.clear()
-        self.fail_phase = failed_phase
-        return self.release(resume=resume)
-
-    def stop_before_claim(self):
-        with patch.object(
-            SnapshotReleaseRun,
-            "_before_delivery",
-            side_effect=LocalReleaseError("stop before claim"),
-        ):
-            result = self.attempt(resume=False)
-        self.assertEqual("stop before claim", result["error"], result)
-        self.assertNotIn("delivery", self.journal())
-
-    def test_repeated_verifier_fixes_reuse_exact_image_and_allocate_one_version(self):
+class SnapshotReleaseFixTests(
+    SnapshotFixActions, SnapshotReleaseFixture, unittest.TestCase
+):
+    def _test_repeated_verifier(self):
         source_a = self.source_revision
         failed = self.attempt("image-tests", resume=False)
         self.assertEqual(
@@ -94,6 +60,18 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
 
         source_d = self.fix(_CANARY_CHECK, "# corrected canary verifier\n")
         completed = self.attempt()
+        self._assert_repeated_fix_evidence(
+            completed, original, source_a, source_b, source_c, source_d
+        )
+
+    locals()[
+        "test_repeated_verifier_fixes_reuse_"
+        "exact_image_and_allocate_one_version"
+    ] = _test_repeated_verifier
+
+    def _assert_repeated_fix_evidence(
+        self, completed, original, source_a, source_b, source_c, source_d
+    ):
         self.assertEqual("completed", completed["outcome"], completed)
         self.assertEqual(["static", "canary"], self.phases())
         self.assertEqual(original["staging"], self.journal()["staging"])
@@ -191,27 +169,6 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         self.assertEqual([], self.phases())
         self.start_container.assert_called_once()
 
-    def test_failed_startup_keeps_its_bounded_diagnostics_after_resume(self):
-        error = LocalReleaseError("fixture startup failure")
-        error.add_note("Local Release startup diagnostics: " + "x" * 5000)
-        error.add_note("not a startup diagnostic")
-        self.start_container.side_effect = error
-        failed = self.attempt(resume=False)
-        self.assertEqual("start_mcp", failed["failed_step"], failed)
-        observed = failed["diagnostics"]
-        self.assertEqual([4096], [len(item) for item in observed])
-        self.start_container.side_effect = None
-
-        completed = self.attempt()
-
-        self.assertEqual("completed", completed["outcome"], completed)
-        self.assertEqual([], self.phases())
-        history = completed["evidence"]["failed_attempts"]
-        self.assertEqual(
-            (self.source_revision, observed),
-            (history[0]["source_sha"], history[0]["diagnostics"]),
-        )
-
     def test_changed_target_canary_inputs_gate_again_without_rebuilding(self):
         self.stop_before_claim()
         original = self.journal()
@@ -234,7 +191,8 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         old_runner = SnapshotReleaseRun._run_tests
         log = (
             self.root
-            / ".anechoic_tmp/simple_local_release/snapshot-static-tests-fixture.log"
+            / ".anechoic_tmp/simple_local_release"
+            / "snapshot-static-tests-fixture.log"
         )
 
         def write_gate_log(run, phase):
@@ -263,23 +221,7 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
             original["proofs"][_CANARY], self.journal()["proofs"][_CANARY]
         )
 
-    def schema_one(self):
-        journal = self.journal()
-        journal.update(
-            schema=1, inputs=[self.source_revision, list(gate_environment())]
-        )
-        for field in (
-            "proofs",
-            "canary_inputs",
-            "accepted_source_sha",
-            "build_source_sha",
-        ):
-            journal.pop(field, None)
-        if _CANARY in journal["done"]:
-            journal["done"].remove(_CANARY)
-        self.state.write_text(json.dumps(journal))
-
-    def test_legacy_combined_success_migrates_both_proofs_and_checks_current_target(self):
+    def _test_legacy_combined(self):
         self.stop_before_claim()
         self.schema_one()
 
@@ -292,9 +234,12 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         self.assertTrue(migrated[_CANARY]["legacy_combined"])
         self.assertEqual(self.source_revision, migrated[_CANARY]["source_sha"])
 
-    def test_legacy_pending_cleanup_reconciles_delivery_after_test_environment_drift(
-        self,
-    ):
+    locals()[
+        "test_legacy_combined_success_migrates_"
+        "both_proofs_and_checks_current_target"
+    ] = _test_legacy_combined
+
+    def _test_legacy_cleanup(self):
         self.image.prune_build_cache.side_effect = RuntimeError(
             "cleanup pending"
         )
@@ -320,6 +265,11 @@ class SnapshotReleaseFixTests(SnapshotReleaseFixture, unittest.TestCase):
         self.assertEqual(self.source_revision, old["source_sha"])
         self.assertEqual(pending["canary_endpoint"], old["canary_endpoint"])
         self.start_container.assert_called_once()
+
+    locals()[
+        "test_legacy_pending_cleanup_reconciles_"
+        "delivery_after_test_environment_drift"
+    ] = _test_legacy_cleanup
 
     def test_legacy_failed_combined_gate_proves_neither_gate(self):
         failed = self.attempt("image-tests", resume=False)

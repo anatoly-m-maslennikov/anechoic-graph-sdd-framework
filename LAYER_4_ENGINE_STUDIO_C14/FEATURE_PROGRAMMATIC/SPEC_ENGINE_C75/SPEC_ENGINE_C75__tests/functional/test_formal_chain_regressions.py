@@ -64,21 +64,16 @@ def _observe_comparison(
     chain = import_module(f"{_SPEC_PACKAGE}.formal_chain__pub")
     provider = import_module(f"{_COMPARISON_PACKAGE}.{module}")
     entry_name = f"compare_{profile}_spec"
-    directions = {
-        role: {"status": "matched", "facts": []}
-        for role in (
-            "manifest_contract",
-            "manifest_solution",
-            "contract_solution",
-        )
-    }
+    roles = ("manifest_contract", "manifest_solution", "contract_solution")
+    directions = {role: {"status": "matched", "facts": []} for role in roles}
 
     def validate(*args, **kwargs):
         events.append("validation")
         return validated
 
-    def render(*args, **kwargs):
+    def render(_model, claim, *, action, observe):
         events.append("render")
+        observe(claim, action)
         return "diagram"
 
     def enter(*args, **kwargs):

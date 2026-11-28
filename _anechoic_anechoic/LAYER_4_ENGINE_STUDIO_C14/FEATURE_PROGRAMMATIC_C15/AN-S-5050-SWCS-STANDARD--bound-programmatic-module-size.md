@@ -15,9 +15,9 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5046
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-27T10:52:53.677257+00:00'
+  status: "active"
+  version: 2
+  updated_at: "2026-11-27T20:35:14.221449+00:00"
 ---
 
 ## Summary
@@ -28,6 +28,7 @@ Bound PROGRAMMATIC Module size
 
 The bound limits authored Python, JavaScript, and TypeScript Modules in
 PROGRAMMATIC, including tests. Count each Svelte file as one Module.
+The `moduleLines` input counts nonblank lines.
 
 ## Claim
 
@@ -41,8 +42,3 @@ def conforms (moduleLines : Nat) : Bool :=
 
 end ProgrammaticModuleBounds
 ```
-
-### Prose Claim
-
-Limit each source Module to 300 nonblank lines. Include authored
-PROGRAMMATIC tests and count each Svelte file as one Module.

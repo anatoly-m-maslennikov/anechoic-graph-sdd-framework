@@ -3,14 +3,20 @@
 import os
 from pathlib import Path
 import tempfile
-from typing import NamedTuple
+
+from pydantic import ConfigDict
+from pydantic.dataclasses import dataclass
 
 from .generation_batches import _write_generation_batches
 from .native_refresh import artifact_inputs, digest, reusable_graph
 from .worker_graph import _build_graph
 
 
-class _GenerationOptions(NamedTuple):
+@dataclass(
+    frozen=True,
+    config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
+)
+class _GenerationOptions:
     managed: bool
     watcher_guarded: bool
     foreground: bool

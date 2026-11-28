@@ -1,7 +1,9 @@
+import { diagnosticsFixture, refuseRebuild }
+  from './console-diagnostics-fixture';
 import { mockGraph } from './console-graph-mock';
 import { checkObservedEffects, checkObservedValues, formalCases,
   type CorrelatedCase, type Effect } from './console-formal-cases';
-import { expect, test, type Page, type Request, type Route } from '@playwright/test';
+import { expect, test, type Page, type Request } from '@playwright/test';
 import { isToolCall, matchesToolPath, toolReply,
   toolRequest } from './tool_rest_fixture';
 
@@ -169,42 +171,8 @@ for (const scenario of cases.run_console_builder) {
   }
 }
 
-function refuseRebuild(route: Route) {
-  const message = 'Rebuild refused by fixture';
-  return route.fulfill({ json: {
-    error: { code: 'rebuild_failed', message, scope: 'tool',
-      tool_result: { outcome: 'failed', diagnostics: [`rebuild_failed: ${message}`] } },
-    project: toolReply(route, null).project,
-  } });
-}
-
 test('diagnostics displays health and reports both rebuild outcomes', async ({ page }) => {
-  const targets: string[] = [];
-  const statusRequests: Record<string, unknown>[] = [];
-  let unhealthy = false;
-  const workspace = { workspace_id: 'test', project_name: 'Fixture', active_view_id: 'v1', views: [{ id: 'v1', name: 'View 1', sql: 'SELECT 1', cursor_position: 0, revision: 1 }] };
-  await page.route(matchesToolPath, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const { name, arguments: args } = toolRequest(route);
-    let value: unknown;
-    switch (name) {
-      case 'iwe_console_status':
-        statusRequests.push(args);
-        value = unhealthy
-          ? { mode: 'unavailable', health: { state: 'degraded' }, last_synced_at: null, archive: { state: 'failed' }, ingestion_issues: [{ atom_ref: 'AN-S-1', message: 'Bad source' }] }
-          : { mode: 'live_index', health: { state: 'ready' }, last_synced_at: '2026-01-01T00:00:00Z', archive: { state: 'ready' }, ingestion_issues: [] };
-        break;
-      case 'query_rebuild':
-        targets.push(args.target as string);
-        if (args.target === 'all') return refuseRebuild(route);
-        unhealthy = true; value = { outcome: 'completed' }; break;
-      case 'workspace_open': case 'workspace_get': value = workspace; break;
-      case 'query_schema': value = { tables: [] }; break;
-      case 'query_saved_list': case 'query_log_list': value = { items: [] }; break;
-      default: return route.fallback();
-    }
-    return route.fulfill({ json: toolReply(route, value) });
-  });
+  const { targets, statusRequests } = await diagnosticsFixture(page);
   await page.goto(process.env.WORKBENCH_E2E_URL!);
   await page.getByRole('tab', { name: 'Diagnostics' }).click();
   const panel = page.getByRole('region', { name: 'Diagnostics' });

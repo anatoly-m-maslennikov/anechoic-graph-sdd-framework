@@ -1,109 +1,14 @@
+import { taskEdit, principleCreate, specActivate,
+  type Detail } from './console-lifecycle-observation-cases';
 import { expect, test, type Page } from '@playwright/test';
 import { checkObservedEffects, checkObservedValues, formalCases,
   type CorrelatedCase } from './console-formal-cases';
-import { lifecycleFixture, observeLifecycle, watchAppearance,
-  watchDraft } from './console-lifecycle-fixture';
+import { attachDraftGuardTrace, lifecycleFixture, observeLifecycle,
+  watchAppearance, watchDraft } from './console-lifecycle-fixture';
+import { isToolCall } from './tool_rest_fixture';
 
-type Detail = { operation?: string; family?: string;
-  template?: string; tier?: number; lens?: string;
-  target_status?: string; autosave_seconds?: number; removed_type?
-    : string; removed_ref?: string; authored_only?: boolean;
-  publish_status?: string; current_status?: string;
-    reopens_existing?: boolean; component?: string; error?: string;
-  current_body?: string; ticket_statuses?: string[] };
 type Case = CorrelatedCase & { input: Detail; effect: [string, string, Detail] };
 const cases = formalCases<Case>('observe_atom_lifecycle', 'guard_draft_editor');
-
-async function taskEdit(page: Page, input: Detail, expected: Detail) {
-  const { calls, exact } = await lifecycleFixture(page, input.family);
-  await page.goto(process.env.WORKBENCH_E2E_URL!);
-  await page.getByText('Create Atom', { exact: true }).click();
-  await page.getByPlaceholder('C00').fill('C00');
-  await page.getByLabel('Body', { exact: true }).first().fill('## Summary\n\nCreated\n');
-  await page.getByRole('button', { name: 'Create Draft' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Atom document' });
-  await expect(dialog).toContainText(exact);
-  const editor = dialog.getByLabel('Body', { exact: true });
-  await expect(dialog.getByRole('region', { name: 'Atom lifecycle' })
-    .getByRole('button', { name: expected.removed_ref, exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'C00', exact: true })).toHaveCount(0);
-  await editor.fill('## Summary\n\nCreated\n\nEdited\n');
-  await dialog.getByRole('button', { name: `Remove ${expected.removed_type} ${expected.removed_ref}` }).click();
-  if (expected.authored_only) {
-    await expect(dialog.getByRole('button', { name: /Remove (?:DERIVED|INCOMING|CONTAINED_BY)/ })).toHaveCount(0);
-  }
-  await page.waitForTimeout((expected.autosave_seconds! - 1) * 1000);
-  expect(calls.filter((c) => c.operation === 'atom_lifecycle_update')).toHaveLength(0);
-  await expect.poll(() => calls.filter((c) =>
-    c.operation === 'atom_lifecycle_update').length, { timeout: 8000 }).toBe(1);
-  const update = calls.find((c) => c.operation === 'atom_lifecycle_update')!.arguments;
-  expect(update).toEqual({ target: { ref_id: exact, version: 1 }, expectedUpdatedAt: 'one',
-    changes: { body: '## Summary\n\nCreated\n\nEdited\n', removeRelations:
-      [{ type: expected.removed_type, ref_id: expected.removed_ref }] } });
-  await expect(dialog.getByText('Saved', { exact: true })).toBeVisible();
-  await editor.fill('## Summary\n\nCreated\n\nFinal edit\n');
-  await dialog.getByRole('button', { name: 'Promote Draft' }).click();
-  await expect.poll(() => calls.some(call => call.operation === 'atom_lifecycle_promote_draft')).toBe(true);
-  expect(calls.find((c) => c.operation === 'atom_lifecycle_promote_draft')?.arguments.targetStatus).toBe(expected.publish_status);
-  const mutations = calls.filter((c) => ['atom_lifecycle_update',
-    'atom_lifecycle_promote_draft'].includes(c.operation));
-  expect(mutations.map((c) => c.operation)).toEqual(['atom_lifecycle_update',
-    'atom_lifecycle_update', 'atom_lifecycle_promote_draft']);
-  expect(mutations[1].arguments).toMatchObject({ expectedUpdatedAt:
-    'two', changes: { body: '## Summary\n\nCreated\n\nFinal edit\n' } });
-  await expect(dialog.getByRole('button', { name: 'Edit Draft' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Change status' }).click();
-  await expect.poll(() => calls.some((c) => c.operation === 'atom_lifecycle_change_status')).toBe(true);
-  expect(calls.find((c) => c.operation === 'atom_lifecycle_change_status')?.arguments.targetStatus).toBe(expected.current_status);
-  await dialog.getByRole('button', { name: 'Edit Draft' }).click();
-  await expect(dialog.getByRole('button', { name: 'Promote Draft' })).toBeVisible();
-  expect(calls.filter((c) => c.operation === 'atom_lifecycle_create_draft')).toHaveLength(expected.reopens_existing ? 1 : 2);
-}
-
-async function principleCreate(page: Page, input: Detail, expected: Detail) {
-  const { calls } = await lifecycleFixture(page,
-    'S', false, undefined, { refuseCreate: true });
-  await page.goto(process.env.WORKBENCH_E2E_URL!);
-  await page.getByText('Create Atom', { exact: true }).click();
-  await page.locator('form').getByLabel(
-    'Template').selectOption(input.template!);
-  await page.locator('form').getByLabel('Tier').selectOption(String(input.tier));
-  await page.locator('form').getByLabel('Lens').fill(input.lens!);
-  await page.getByLabel('Body', { exact:
-    true }).fill('## Summary\n\nPrinciple\n');
-  await page.getByRole('button', { name: 'Create Draft' }).click();
-  await expect(page.getByRole('alert')).toContainText(expected.error!);
-  expect(calls.find(call =>
-    call.operation === 'atom_lifecycle_create_draft')?.arguments).toEqual({
-    newAtom: { template: expected.template, container: { component: expected.component },
-      lens: expected.lens, tier: expected.tier, body: '## Summary\n\nPrinciple\n' } });
-}
-
-async function specActivate(page: Page, input: Detail, expected: Detail) {
-  const { calls } = await lifecycleFixture(page, input.family);
-  await page.goto(process.env.WORKBENCH_E2E_URL!);
-  await page.getByText('Create Atom', { exact: true }).click();
-  await page.locator('form').getByLabel(
-    'Template').selectOption(input.template!);
-  await page.getByLabel('Body', { exact:
-    true }).first().fill('## Summary\n\nCreated\n');
-  await page.getByRole('button', { name: 'Create Draft' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Atom document' });
-  await dialog.getByLabel('Body', { exact: true }).fill(expected.current_body!);
-  await dialog.getByRole('combobox', { name:
-    'Status' }).selectOption(input.target_status!);
-  await dialog.getByRole('button', { name: 'Promote Draft' }).click();
-  await expect(dialog.getByText('AN-S-1 · active')).toBeVisible();
-  await expect(dialog.locator(
-    '.atom-document .body')).toHaveText(expected.current_body!);
-  const writes = calls.filter((entry) => entry.operation.includes(
-    'promote_draft') || entry.operation.includes('change_status'));
-  expect(writes.map((entry) => [entry.operation,
-    entry.arguments.targetStatus])).toEqual([
-    ['atom_lifecycle_promote_draft', expected.publish_status],
-    ['atom_lifecycle_change_status', expected.current_status],
-  ]);
-}
 
 async function currentDraft(page: Page, scenario: Case, highestVersion: number) {
   const { calls, stable } = await lifecycleFixture(page,
@@ -159,9 +64,10 @@ async function configuredStatus(page: Page, input: Detail, expected: Detail) {
     .toBe(expected.current_status);
 }
 
-async function dirtyDraft(page: Page, refuseSave: boolean) {
+async function dirtyDraft(page: Page,
+  options: Parameters<typeof lifecycleFixture>[4], trackSavePhase = false) {
   const fixture = await lifecycleFixture(page, 'T',
-    true, undefined, { inline: true, refuseSave });
+    true, undefined, { ...options, inline: true });
   await page.goto(process.env.WORKBENCH_E2E_URL!);
   const article = page.locator('.document-stack .atom-document');
   const ref = article.locator('header > span .link').first();
@@ -179,7 +85,7 @@ async function dirtyDraft(page: Page, refuseSave: boolean) {
     return source.views.find((view: { name:
       string }) => view.name === title)?.id;
   };
-  const effects = await observeLifecycle(page);
+  const effects = await observeLifecycle(page, trackSavePhase);
   await watchDraft(body);
   return { page, article, ref, body, other, initial,
     dirty, source, activeId, calls, fixture, effects };
@@ -276,9 +182,90 @@ async function refuseEdits(scenario: Case, { article, ref,
   expect(calls('atom_lifecycle_update')).toHaveLength(1);
 }
 
+async function holdFirstSave(page: Page, draft: DirtyDraft,
+  release: () => void, newer: string) {
+  const { article, ref, body, other, dirty, calls } = draft;
+  try {
+    const requested = page.waitForRequest(request =>
+      isToolCall(request) && request.postDataJSON().name === 'atom_lifecycle_update');
+    await article.getByRole('button', { name: 'Save now' }).click();
+    const earlier = await requested;
+    expect(earlier.postDataJSON().arguments.changes).toEqual(dirty.changes);
+    await body.fill(newer);
+    const departure = { draft_ref: await ref.innerText(),
+      changes: { body: await body.inputValue() } };
+    await other.click();
+    await expect(other).toHaveAttribute('aria-selected', 'false');
+    expect(calls('view_focus')).toHaveLength(0);
+    return departure;
+  } finally {
+    release();
+  }
+}
+
+function pendingOutcome(scenario: Case) {
+  const refuseSave = scenario.name === 'pending_save_refused';
+  const refuseSecondSave = scenario.name === 'latest_save_refused';
+  const saved = scenario.name === 'saved_after_pending';
+  expect([refuseSave, refuseSecondSave, saved].filter(Boolean)).toHaveLength(1);
+  return { refuseSave, refuseSecondSave, saved };
+}
+
+async function recordPendingTrace(scenario: Case, draft: DirtyDraft,
+  departure: DirtyDraft['dirty'], saved: boolean) {
+  const { calls, effects, ref, body } = draft;
+  const observedEffects = await effects();
+  checkObservedEffects(scenario, observedEffects);
+  const [pending, latest] = calls('atom_lifecycle_update');
+  const values = {
+    leave_dirty: departure,
+    pending_save_requested: { ...pending.arguments.target,
+      changes: pending.arguments.changes },
+    pending_save_succeeded: pending.reply.artifact ?? {},
+    save_requested: latest ? { ...latest.arguments.target,
+      changes: latest.arguments.changes,
+      expectedUpdatedAt: latest.arguments.expectedUpdatedAt } : {},
+    save_succeeded: latest?.reply.artifact ?? {},
+    ...(saved ? { editor_unmounted: { draft_ref: departure.draft_ref } } :
+      { editor_retained: { draft_ref: await ref.innerText(),
+        changes: { body: await body.inputValue() } } }),
+  };
+  checkObservedValues(scenario, values);
+  await attachDraftGuardTrace(scenario.name, observedEffects, values);
+}
+
+async function leaveDuringSave(page: Page, scenario: Case) {
+  let release!: () => void;
+  const waitForFirstSave = new Promise<void>(resolve => { release = resolve; });
+  const { refuseSave, refuseSecondSave, saved } = pendingOutcome(scenario);
+  const draft = await dirtyDraft(page,
+    { waitForFirstSave, refuseSave, refuseSecondSave }, true);
+  const { article, body, other, dirty, calls, fixture } = draft;
+  const newer = dirty.changes.body + '\nEdited while saving\n';
+  const departure = await holdFirstSave(page, draft, release, newer);
+  if (saved) {
+    await expect(other).toHaveAttribute('aria-selected', 'true');
+    await expect(body).toHaveCount(0);
+    await expect.poll(() => calls('view_focus').length).toBe(1);
+  } else {
+    await expect(article.getByRole('alert')).toHaveText(
+      'Draft updated_at does not match the expected timestamp.');
+    await expect(body).toHaveValue(newer);
+    await expect(other).toHaveAttribute('aria-selected', 'false');
+  }
+  const writes = fixture.calls.filter(call => [
+    'atom_lifecycle_update', 'view_focus'].includes(call.operation));
+  expect(writes.map(call => call.operation)).toEqual([
+    'atom_lifecycle_update',
+    ...(refuseSave ? [] : ['atom_lifecycle_update']),
+    ...(saved ? ['view_focus'] : []),
+  ]);
+  await recordPendingTrace(scenario, draft, departure, saved);
+}
 for (const scenario of cases.guard_draft_editor) {
   test(`formal Draft guard: ${scenario.name}`, async ({ page }) => {
-    const draft = await dirtyDraft(page, scenario.name === 'save_refused');
+    if (scenario.input.pending_save) return leaveDuringSave(page, scenario);
+    const draft = await dirtyDraft(page, { refuseSave: scenario.name === 'save_refused' });
     if (scenario.name === 'rename_inactive') await renameInactive(
       scenario, draft);
     else if (scenario.name === 'discarded') await discardEdits(scenario, draft);

@@ -18,10 +18,19 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEA
     FORM_EXAMPLES,
     ANALYSIS,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_content_constraints
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_header_constraints, load_header_constraints
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import compile_role_form
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import status_memberships
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+    compile_content_constraints,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+    compile_header_constraints,
+    load_header_constraints,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+    compile_role_form,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+    status_memberships,
+)
 
 
 def _native_row(source, identifier="CA-R-1"):
@@ -36,6 +45,26 @@ def _native_row(source, identifier="CA-R-1"):
         "form": "Declaration",
         "_content_bytes": body.encode(),
         "content_markdown": body,
+    }
+
+
+def _form_facts(example):
+    return {
+        (item["kind"], item["value"], item["role"])
+        for item in compile_role_form([_native_row(example, "R")])
+    }
+
+
+def _content_facts(example):
+    return {
+        (
+            item["kind"],
+            tuple(item["path"]),
+            item["min"],
+            item["max"],
+            tuple(item["children"]),
+        )
+        for item in compile_content_constraints([_native_row(example, "R")])
     }
 
 
@@ -148,7 +177,6 @@ declare_entity(entity_class=Decision, entity_name="Decision", qualification_prop
             ),
         )
 
-
     def test_header_relations_child_value_cardinality(self):
         native = HEADER_RELATIONS
         constraints = compile_header_constraints([_native_row(native)])
@@ -173,7 +201,6 @@ declare_entity(entity_class=Decision, entity_name="Decision", qualification_prop
                 for field, _, _ in validator.validate(empty, metadata=empty)
             )
         )
-
 
     def test_workflow_content_projection_keeps_form_ancestry(self):
         new = _native_row(
@@ -206,7 +233,6 @@ declare_entity(entity_name='Claim', relation_name='IS_PROPERTY_OF', base_path='W
                 ),
             )
 
-
     def test_role_and_content_consumers_match(self):
         self.assertEqual(
             [],
@@ -220,37 +246,30 @@ declare_entity(entity_name='Claim', relation_name='IS_PROPERTY_OF', base_path='W
                 ("children", ("details",), 0, 0, ()),
                 ("order", (), 0, 0, ("summary", "details")),
             },
-            {
-                (
-                    item["kind"],
-                    tuple(item["path"]),
-                    item["min"],
-                    item["max"],
-                    tuple(item["children"]),
-                )
-                for item in compile_content_constraints(
-                    [_native_row(FORM_EXAMPLES[1][1], "R")]
-                )
-            },
+            _content_facts(FORM_EXAMPLES[1][1]),
         )
         self.assertEqual(
-            {('form', 'Scope Delegation', ''),
-             *(('constraint', 'Scope Delegation', role) for role in
-               ('Requirement', 'Method', 'Evaluation', 'Delivery', 'Operations'))},
-            {(item['kind'], item['value'], item['role'])
-             for item in compile_role_form([_native_row(FORM_EXAMPLES[0][1], 'R')])},
+            {
+                ("form", "Scope Delegation", ""),
+                *(
+                    ("constraint", "Scope Delegation", role)
+                    for role in (
+                        "Requirement",
+                        "Method",
+                        "Evaluation",
+                        "Delivery",
+                        "Operations",
+                    )
+                ),
+            },
+            _form_facts(FORM_EXAMPLES[0][1]),
         )
         self.assertEqual(
             {
                 ("form", "Work Report", ""),
                 ("constraint", "Work Report", "Plan"),
             },
-            {
-                (item["kind"], item["value"], item["role"])
-                for item in compile_role_form(
-                    [_native_row(FORM_EXAMPLES[1][1], "R")]
-                )
-            },
+            _form_facts(FORM_EXAMPLES[1][1]),
         )
 
     def test_analysis_only_two_forms(self):

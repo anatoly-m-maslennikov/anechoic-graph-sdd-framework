@@ -1,4 +1,5 @@
 """Native Workspace operations share the native query projection."""
+
 import unittest
 from dataclasses import replace
 from types import SimpleNamespace
@@ -14,7 +15,7 @@ class NativeWorkspaceTests(unittest.TestCase):
     setUp = fixture.NativeQueryStdioTests.setUp
     _write = fixture.NativeQueryStdioTests._write
 
-    def test_native_workspace_views_use_one_store_and_save_in_native_journal(self):
+    def _legacy_fixture(self):
         legacy = self.root / ".anechoic_legacy"
         legacy_saved = self.root / ".anechoic_runtime/workbench/saved_queries"
         legacy_saved.mkdir(parents=True)
@@ -27,16 +28,9 @@ class NativeWorkspaceTests(unittest.TestCase):
             for path in legacy.rglob("*")
             if path.is_file()
         }
-        inputs = fixture._native_inputs()
-        selection = resolve_native_project(
-            self.root,
-            fixture.CONTROL,
-            validate_manifest=inputs.validate_manifest,
-        )
-        owner = NativeQueryOwner(selection, inputs)
-        self.addCleanup(owner.close)
-        owner.start()
-        call = owner.interface_call
+        return legacy, legacy_saved, legacy_id, before
+
+    def _create_workspace_view(self, owner, call):
         opened = call("workspace_open", {"session_id": "one"})
         self.assertEqual(str(self.root), opened["project_root"])
         self.assertEqual(
@@ -54,13 +48,52 @@ class NativeWorkspaceTests(unittest.TestCase):
         self.assertTrue(owner._store._results[result["query_id"]].pinned)
         fetched = call("view_fetch", identity | {"result_delivery": "inline"})
         self.assertEqual([["AN-T-009@2"]], fetched["rows"])
-        self.assertEqual([["AN-T-009@2"]], owner.page(result["query_id"], 0, result_delivery="inline")["rows"])
+        self.assertEqual(
+            [["AN-T-009@2"]],
+            owner.page(result["query_id"], 0, result_delivery="inline")[
+                "rows"
+            ],
+        )
         call("workspace_open", {"session_id": "other"})
         with self.assertRaisesRegex(ValueError, "unknown view_id"):
             call("view_fetch", identity | {"workspace_id": "other"})
-        self._check_saved_and_reopened(owner, call, identity, sql, result, opened, selection, inputs, legacy, legacy_saved, legacy_id, before)
+        return opened, identity, sql, result
 
-    def _check_saved_and_reopened(self, owner, call, identity, sql, result, opened, selection, inputs, legacy, legacy_saved, legacy_id, before):
+    def test_native_workspace_views_use_one_store_and_save_in_native_journal(
+        self,
+    ):
+        legacy, legacy_saved, legacy_id, before = self._legacy_fixture()
+        inputs = fixture._native_inputs()
+        selection = resolve_native_project(
+            self.root,
+            fixture.CONTROL,
+            validate_manifest=inputs.validate_manifest,
+        )
+        owner = NativeQueryOwner(selection, inputs)
+        self.addCleanup(owner.close)
+        owner.start()
+        call = owner.interface_call
+        opened, identity, sql, result = self._create_workspace_view(
+            owner, call
+        )
+        self._check_saved_and_reopened(
+            owner,
+            call,
+            identity,
+            sql,
+            result,
+            opened,
+            selection,
+            inputs,
+            legacy,
+            legacy_saved,
+            legacy_id,
+            before,
+        )
+
+    def _check_saved_items(
+        self, owner, call, identity, sql, result, legacy_saved, legacy_id
+    ):
         saved_view = call("view_save", identity)
         self.assertEqual("view", saved_view["kind"])
         self.assertEqual(sql, owner.load(saved_view["saved_query_id"])["sql"])
@@ -75,9 +108,56 @@ class NativeWorkspaceTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "unavailable"):
             owner.load(legacy_id)
-        self.assertEqual("SELECT 'legacy'", (legacy_saved / f"{legacy_id}.sql").read_text(encoding="utf-8"))
-        self.assertTrue(list((self.root / fixture.CONTROL / "_journal").glob("workbench-saved-items-*.ndjson")))
-        self.assertEqual(result["query_id"], call("view_get", identity)["result"]["query_id"])
+        self.assertEqual(
+            "SELECT 'legacy'",
+            (legacy_saved / f"{legacy_id}.sql").read_text(encoding="utf-8"),
+        )
+        self.assertTrue(
+            list(
+                (self.root / fixture.CONTROL / "_journal").glob(
+                    "workbench-saved-items-*.ndjson"
+                )
+            )
+        )
+        self.assertEqual(
+            result["query_id"],
+            call("view_get", identity)["result"]["query_id"],
+        )
+
+    def _assert_reopened(self, selection, inputs, initial, before, legacy):
+        reopened = NativeQueryOwner(selection, inputs)
+        self.addCleanup(reopened.close)
+        reopened.start()
+        self.assertNotIn(
+            "result", reopened.interface_call("view_get", initial)
+        )
+        self.assertEqual(
+            before,
+            {
+                path.relative_to(legacy): path.read_bytes()
+                for path in legacy.rglob("*")
+                if path.is_file()
+            },
+        )
+
+    def _check_saved_and_reopened(
+        self,
+        owner,
+        call,
+        identity,
+        sql,
+        result,
+        opened,
+        selection,
+        inputs,
+        legacy,
+        legacy_saved,
+        legacy_id,
+        before,
+    ):
+        self._check_saved_items(
+            owner, call, identity, sql, result, legacy_saved, legacy_id
+        )
         owner._query_log._writer.submit(lambda: None).result(timeout=10)
         logs = call("query_log_list", {})["items"]
         self.assertEqual([sql, sql], [item["sql"] for item in logs])
@@ -96,43 +176,25 @@ class NativeWorkspaceTests(unittest.TestCase):
         call("view_update", initial | {"sql": sql, "expected_revision": 0})
         call("view_run", initial)
         owner.close()
-        reopened = NativeQueryOwner(selection, inputs)
-        self.addCleanup(reopened.close)
-        reopened.start()
-        self.assertNotIn(
-            "result", reopened.interface_call("view_get", initial)
-        )
-        self.assertEqual(before, {path.relative_to(legacy): path.read_bytes()
-                                  for path in legacy.rglob("*") if path.is_file()})
+        self._assert_reopened(selection, inputs, initial, before, legacy)
 
-    def test_manifest_journal_path_and_unsafe_paths(self):
-        inputs = fixture._native_inputs()
-        manifest = self.root / fixture.CONTROL / fixture.MANIFEST
-        manifest.write_text(manifest.read_text(encoding="utf-8").replace(
-            'prefix="AN")', 'prefix="AN", parameters={"paths": {"journal_root": "custom/journal"}})'),
-            encoding="utf-8")
-
-        def validate_manifest(fields, component):
-            self.assertEqual("C0", component)
-            self.assertEqual(
-                {"paths": {"journal_root": "custom/journal"}},
-                fields["parameters"],
-            )
-            return SimpleNamespace(**fields)
-
-        selection = resolve_native_project(
-            self.root, fixture.CONTROL, validate_manifest=validate_manifest
-        )
-        owner = NativeQueryOwner(selection, inputs)
-        self.addCleanup(owner.close)
-        saved = owner.save_view("SELECT 1")
-        self.assertEqual(
-            "SELECT 1", owner.load(saved["saved_query_id"])["sql"]
-        )
-        self.assertTrue(list((self.root / "custom/journal").glob("*.ndjson")))
-        for path in ("../escape", "/tmp/escape", ".env/journal", "custom/../escape"):
-            with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, "safe"):
-                NativeQueryOwner(replace(selection, parameters={"paths": {"journal_root": path}}), inputs)
+    def _assert_unsafe_journal_paths(self, selection, inputs):
+        for path in (
+            "../escape",
+            "/tmp/escape",
+            ".env/journal",
+            "custom/../escape",
+        ):
+            with (
+                self.subTest(path=path),
+                self.assertRaisesRegex(RuntimeError, "safe"),
+            ):
+                NativeQueryOwner(
+                    replace(
+                        selection, parameters={"paths": {"journal_root": path}}
+                    ),
+                    inputs,
+                )
         for paths in (None, {"journal_root": None}):
             with (
                 self.subTest(paths=paths),
@@ -152,6 +214,37 @@ class NativeWorkspaceTests(unittest.TestCase):
                 ),
                 inputs,
             )
+
+    def test_manifest_journal_path_and_unsafe_paths(self):
+        inputs = fixture._native_inputs()
+        manifest = self.root / fixture.CONTROL / fixture.MANIFEST
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                'prefix="AN")',
+                'prefix="AN", parameters={"paths": {"journal_root": "custom/journal"}})',
+            ),
+            encoding="utf-8",
+        )
+
+        def validate_manifest(fields, component):
+            self.assertEqual("C0", component)
+            self.assertEqual(
+                {"paths": {"journal_root": "custom/journal"}},
+                fields["parameters"],
+            )
+            return SimpleNamespace(**fields)
+
+        selection = resolve_native_project(
+            self.root, fixture.CONTROL, validate_manifest=validate_manifest
+        )
+        owner = NativeQueryOwner(selection, inputs)
+        self.addCleanup(owner.close)
+        saved = owner.save_view("SELECT 1")
+        self.assertEqual(
+            "SELECT 1", owner.load(saved["saved_query_id"])["sql"]
+        )
+        self.assertTrue(list((self.root / "custom/journal").glob("*.ndjson")))
+        self._assert_unsafe_journal_paths(selection, inputs)
 
     def test_manifest_workbench_options_configure_native_store(self):
         inputs = fixture._native_inputs()

@@ -31,8 +31,12 @@ def stage_current(root):
             ENGINE / component,
             engine / component,
             ignore=shutil.ignore_patterns(
-                "__pycache__", "*__tests", ".venv*", "node_modules",
-                "fixtures", ".git",
+                "__pycache__",
+                "*__tests",
+                ".venv*",
+                "node_modules",
+                "fixtures",
+                ".git",
             ),
         )
     return engine
@@ -49,8 +53,12 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
             parameters = StdioServerParameters(
                 command=sys.executable,
                 args=[
-                    "-B", "-P", "-m", "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-                    "--project-root", str(selected),
+                    "-B",
+                    "-P",
+                    "-m",
+                    "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                    "--project-root",
+                    str(selected),
                 ],
                 cwd=engine.parent,
                 env={
@@ -67,32 +75,37 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
                 ClientSession(*streams) as client,
             ):
                 await client.initialize()
-                tools = {tool.name for tool in (await client.list_tools()).tools}
+                tools = {
+                    tool.name for tool in (await client.list_tools()).tools
+                }
                 self.assertLessEqual(
                     {"query_run", "query_page", "workspace_open", "view_run"},
                     tools,
                 )
-                arguments = {
-                    "sql": 'SELECT reference FROM atoms ORDER BY reference',
-                    "page_size": 1,
-                    "result_delivery": "inline",
-                }
-                result = await client.call_tool("query_run", arguments)
-                self.assertFalse(result.is_error, result.structured_content)
-                first = result.structured_content
-                self.assertEqual([["EX-S-1"]], first["rows"])
-                page = await client.call_tool(
-                    "query_page",
-                    {
-                        "query_id": first["query_id"],
-                        "offset": 1,
-                        "page_size": 1,
-                        "result_delivery": "inline",
-                    },
-                )
-                self.assertFalse(page.is_error, page.structured_content)
-                self.assertEqual([["EX-T-1"]], page.structured_content["rows"])
-                foreign = await client.call_tool(
-                    "query_run", arguments | {"project_root": str(root)}
-                )
-                self.assertTrue(foreign.is_error, foreign.structured_content)
+                await self.check_queries(client, root)
+
+    async def check_queries(self, client, root):
+        arguments = {
+            "sql": "SELECT reference FROM atoms ORDER BY reference",
+            "page_size": 1,
+            "result_delivery": "inline",
+        }
+        result = await client.call_tool("query_run", arguments)
+        self.assertFalse(result.is_error, result.structured_content)
+        first = result.structured_content
+        self.assertEqual([["EX-S-1"]], first["rows"])
+        page = await client.call_tool(
+            "query_page",
+            {
+                "query_id": first["query_id"],
+                "offset": 1,
+                "page_size": 1,
+                "result_delivery": "inline",
+            },
+        )
+        self.assertFalse(page.is_error, page.structured_content)
+        self.assertEqual([["EX-T-1"]], page.structured_content["rows"])
+        foreign = await client.call_tool(
+            "query_run", arguments | {"project_root": str(root)}
+        )
+        self.assertTrue(foreign.is_error, foreign.structured_content)

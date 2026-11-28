@@ -3,8 +3,13 @@ import sys
 import unittest
 
 
-sys.path.insert(0, str((ENGINE := (TOOLS := Path(__file__).resolve()
-    .parents[1]).parents[1]) / "IWE_CONSOLE_C43"))
+sys.path.insert(
+    0,
+    str(
+        (ENGINE := (TOOLS := Path(__file__).resolve().parents[1]).parents[1])
+        / "IWE_CONSOLE_C43"
+    ),
+)
 sys.path.insert(0, str(TOOLS))
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
@@ -22,10 +27,18 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared im
 import FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.test_native_lifecycle_draft as fixtures
 
 
-class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.\
+    _native_promotion_failure_cases import _PromotionFailureCases  # fmt: skip
+
+
+class NativePromotionTests(
+    _PromotionFailureCases, fixtures.NativePromotionTests, unittest.TestCase
+):
     def test_promotes_same_id_and_archives_pinned_current(self):
         old = self.path.read_bytes()
-        output = promote_draft(self.selection, self.promotion, current_rows=self.rows)
+        output = promote_draft(
+            self.selection, self.promotion, current_rows=self.rows
+        )
         self.assertEqual("completed", output["outcome"])
         self.assertEqual(
             ("AN-T-1", 2, "active"),
@@ -55,7 +68,9 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
 
     def test_promotes_to_another_current_status(self):
         self.promotion["targetStatus"] = "done"
-        output = promote_draft(self.selection, self.promotion, current_rows=self.rows)
+        output = promote_draft(
+            self.selection, self.promotion, current_rows=self.rows
+        )
         self.assertEqual("completed", output["outcome"])
         self.assertFalse(self.path.exists())
         self.assertEqual(
@@ -72,8 +87,8 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't_promotion.effects.remove'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf"
+                "t_promotion.effects.remove"
             ),
             return_value=effects.Result(errors=[{"code": "injected"}]),
         ):
@@ -82,9 +97,13 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
             )
         self.assertEqual("failed", output["outcome"])
         rows = capture_native(self.selection).atoms
-        output = promote_draft(self.selection, self.promotion, current_rows=rows)
+        output = promote_draft(
+            self.selection, self.promotion, current_rows=rows
+        )
         self.assertEqual("completed", output["outcome"])
-        self.assertEqual(["remove"], [item["operation"] for item in output["effects"]])
+        self.assertEqual(
+            ["remove"], [item["operation"] for item in output["effects"]]
+        )
         self.assertEqual(2, output["artifact"]["version"])
         self.assertFalse(self.draft.exists())
         self.assertFalse(capture_native(self.selection).errors)
@@ -105,8 +124,8 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
                 if case == "collision":
                     conflict = self.write(
                         (
-                            '001_TICKETS/TASKS/09_archived/AN-T-1@2-TASK--exam'
-                            'ple.md'
+                            "001_TICKETS/TASKS/09_archived/AN-T-1@2-TASK--exam"
+                            "ple.md"
                         ),
                         "AN-T-1",
                         version=2,
@@ -117,11 +136,15 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
                 if case == "current":
                     self.path.write_bytes(old.replace(b"Old", b"Changed"))
                 if case == "manifest":
-                    self.selection.manifest_path.write_bytes(manifest + b"changed")
+                    self.selection.manifest_path.write_bytes(
+                        manifest + b"changed"
+                    )
                 if case == "selector":
                     params["target"]["ref_id"] = "AN-T-1@2"
                 with self.assertRaises((InputError, SourceChanged)):
-                    promote_draft(self.selection, params, current_rows=self.rows)
+                    promote_draft(
+                        self.selection, params, current_rows=self.rows
+                    )
                 self.assertTrue(self.path.exists())
                 self.assertTrue(self.draft.exists())
                 self.path.write_bytes(old)
@@ -145,186 +168,3 @@ class NativePromotionTests(fixtures.NativePromotionTests, unittest.TestCase):
             (self.control / "001_TICKETS/TASKS/09_archived").exists()
         )
         self.assertEqual([], list(outside.iterdir()))
-
-    def test_failed_replacement_rolls_back_archive(self):
-        from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            Result,
-        )
-
-        failure = Result(
-            errors=[{"code": "stale_state", "message": "injected failure"}]
-        )
-        with patch(
-            (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't_promotion.effects.replace'
-            ),
-            return_value=failure,
-        ):
-            output = promote_draft(
-                self.selection, self.promotion, current_rows=self.rows
-            )
-        self.assertEqual("failed", output["outcome"])
-        self.assertTrue(output["effects"])
-        self.assertTrue(self.draft.exists())
-        self.assertTrue(self.path.exists())
-        self.assertFalse(
-            (
-                self.control
-                / "001_TICKETS/TASKS/09_archived/AN-T-1@1-TASK--example.md"
-            ).exists()
-        )
-        self.assertFalse(capture_native(self.selection).errors)
-
-    def test_failed_removal_rolls_back_status_destination_and_archive(self):
-        from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            effects_module as effects,
-        )
-
-        original_remove = effects.remove
-        self.promotion["targetStatus"] = "done"
-
-        def remove(root, path, digest):
-            if path == self.path:
-                return effects.Result(
-                    errors=[{"code": "stale_state", "message": "injected failure"}]
-                )
-            return original_remove(root, path, digest)
-
-        with patch(
-            (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't_promotion.effects.remove'
-            ),
-            side_effect=remove,
-        ):
-            output = promote_draft(
-                self.selection, self.promotion, current_rows=self.rows
-            )
-        self.assertEqual("failed", output["outcome"])
-        self.assertTrue(self.path.exists())
-        self.assertTrue(self.draft.exists())
-        self.assertFalse(
-            (self.control / "001_TICKETS/TASKS/done/AN-T-1-TASK--example.md").exists()
-        )
-        self.assertFalse(
-            (
-                self.control
-                / "001_TICKETS/TASKS/09_archived/AN-T-1@1-TASK--example.md"
-            ).exists()
-        )
-        self.assertFalse(capture_native(self.selection).errors)
-
-    def test_changed_current_retains_generated_carriers_and_reports_uncertainty(self):
-        from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            effects_module as effects,
-        )
-
-        original_remove = effects.remove
-        self.promotion["targetStatus"] = "done"
-
-        def remove(root, path, digest):
-            if path == self.path:
-                self.path.write_bytes(self.path.read_bytes() + b"external")
-                return effects.Result(
-                    errors=[{"code": "stale_state", "message": "injected failure"}]
-                )
-            return original_remove(root, path, digest)
-
-        with patch(
-            (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't_promotion.effects.remove'
-            ),
-            side_effect=remove,
-        ):
-            output = promote_draft(
-                self.selection, self.promotion, current_rows=self.rows
-            )
-        self.assertEqual("failed", output["outcome"])
-        self.assertIn(
-            "rollback_unconfirmed", [item["code"] for item in output["errors"]]
-        )
-        self.assertTrue(self.path.read_bytes().endswith(b"external"))
-        self.assertTrue(self.draft.exists())
-        self.assertTrue(
-            (self.control / "001_TICKETS/TASKS/done/AN-T-1-TASK--example.md").exists()
-        )
-        self.assertTrue(
-            (
-                self.control
-                / "001_TICKETS/TASKS/09_archived/AN-T-1@1-TASK--example.md"
-            ).exists()
-        )
-
-    def test_changed_archive_is_retained_and_reported(self):
-        from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            Result,
-        )
-
-        archive = (
-            self.control
-            / "001_TICKETS/TASKS/09_archived/AN-T-1@1-TASK--example.md"
-        )
-
-        def replace(*args):
-            archive.write_bytes(archive.read_bytes() + b"external")
-            return Result(
-                errors=[{"code": "stale_state", "message": "injected failure"}]
-            )
-
-        with patch(
-            (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't_promotion.effects.replace'
-            ),
-            side_effect=replace,
-        ):
-            output = promote_draft(
-                self.selection, self.promotion, current_rows=self.rows
-            )
-        self.assertEqual("failed", output["outcome"])
-        self.assertIn(
-            "rollback_unconfirmed", [item["code"] for item in output["errors"]]
-        )
-        self.assertTrue(archive.read_bytes().endswith(b"external"))
-        self.assertTrue(self.path.exists())
-        self.assertTrue(self.draft.exists())
-
-    def test_changed_draft_after_archival_rolls_back_archive(self):
-        from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            common_module as common,
-        )
-
-        original_write = common.write_destination
-
-        def write(root, path, raw):
-            outcome = original_write(root, path, raw)
-            self.draft.write_bytes(self.draft.read_bytes() + b"external")
-            return outcome
-
-        with patch(
-            (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_draf'
-                't.common.write_destination'
-            ),
-            side_effect=write,
-        ):
-            output = promote_draft(
-                self.selection, self.promotion, current_rows=self.rows
-            )
-        self.assertEqual("failed", output["outcome"])
-        self.assertEqual("source_changed", output["errors"][0]["code"])
-        self.assertFalse(
-            (
-                self.control
-                / "001_TICKETS/TASKS/09_archived/AN-T-1@1-TASK--example.md"
-            ).exists()
-        )
-        self.assertTrue(self.path.exists())
-        self.assertTrue(self.draft.read_bytes().endswith(b"external"))

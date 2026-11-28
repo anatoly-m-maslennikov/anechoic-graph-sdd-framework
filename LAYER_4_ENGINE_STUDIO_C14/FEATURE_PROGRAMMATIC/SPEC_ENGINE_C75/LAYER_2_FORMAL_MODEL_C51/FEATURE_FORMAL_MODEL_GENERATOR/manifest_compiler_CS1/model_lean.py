@@ -284,10 +284,9 @@ def verify_model_lean(records, bindings, *, lean=None):
                 [executable, str(path)],
                 capture_output=True,
                 text=True,
-                timeout=120,
                 check=False,
             )
-        except (OSError, subprocess.TimeoutExpired) as error:
+        except OSError as error:
             raise ValueError(f"Lean execution failed: {error}") from error
     if result.returncode:
         output = result.stdout + result.stderr

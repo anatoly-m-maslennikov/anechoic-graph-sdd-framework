@@ -1,6 +1,5 @@
 """Bounded Docker CLI execution for runtime-image admission."""
 
-
 from __future__ import annotations
 
 import os
@@ -60,8 +59,29 @@ def _read_stdout(selector, max_output, remaining):
     return output
 
 
-def bounded_run(argv, *, cwd, timeout, capture_stdout=True, max_output=MAX_OUTPUT,
-                buildx_config=None, report_stderr=False):
+def _cleanup(process, selector):
+    if selector is not None:
+        selector.close()
+    if process.stdout is not None:
+        process.stdout.close()
+    if process.poll() is None:
+        try:
+            process.kill()
+            process.wait(timeout=1)
+        except OSError, subprocess.TimeoutExpired:
+            pass
+
+
+def bounded_run(
+    argv,
+    *,
+    cwd,
+    timeout,
+    capture_stdout=True,
+    max_output=MAX_OUTPUT,
+    buildx_config=None,
+    report_stderr=False,
+):
     """Read a finite stdout prefix without retaining stderr or build logs."""
     deadline = None if timeout is None else time.monotonic() + timeout
 
@@ -95,13 +115,4 @@ def bounded_run(argv, *, cwd, timeout, capture_stdout=True, max_output=MAX_OUTPU
             argv, returncode, output.decode("utf-8"), ""
         )
     finally:
-        if selector is not None:
-            selector.close()
-        if process.stdout is not None:
-            process.stdout.close()
-        if process.poll() is None:
-            try:
-                process.kill()
-                process.wait(timeout=1)
-            except OSError, subprocess.TimeoutExpired:
-                pass
+        _cleanup(process, selector)

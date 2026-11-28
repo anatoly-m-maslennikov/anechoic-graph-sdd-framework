@@ -1,4 +1,3 @@
-
 """Functional registry generation and generic MCP Provider dispatch."""
 
 from __future__ import annotations
@@ -14,6 +13,7 @@ from mcp.client._memory import InMemoryTransport
 from mcp.client.session import ClientSession
 
 
+from . import native_query_test_support
 from .tool_registry_test_support import (
     ToolRegistryFixture,
     _provider_source,
@@ -21,12 +21,16 @@ from .tool_registry_test_support import (
     _schema_provider_source,
     _native_gateway,
 )
+
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (
+    generate,
+)  # noqa: E402
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import (
+    ToolRegistryAssetError,
+)  # noqa: E402
+
+
 MCP = Path(__file__).resolve().parents[1]
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import generate  # noqa: E402
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import ToolRegistryAssetError  # noqa: E402
-
-
-
 
 
 class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
@@ -43,7 +47,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(["blocked"], registry["mcp_blacklist"])
 
-
     def test_generator_refuses_invalid_inventory_before_writing(self) -> None:
         (self.feature / "tool_providers.json").write_text(
             '{"schema_version": 1}', encoding="utf-8"
@@ -51,7 +54,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ToolRegistryAssetError):
             generate(self.package)
         self.assertFalse((self.feature / "tool_registry.json").exists())
-
 
     def test_generator_refuses_an_invalid_registered_tool_schema(self) -> None:
         self._write_provider(
@@ -63,7 +65,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ToolRegistryAssetError):
             generate(self.package)
         self.assertFalse((self.feature / "tool_registry.json").exists())
-
 
     async def test_real_transport_quarantines_one_invalid_installed_descriptor(
         self,
@@ -80,8 +81,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         def registry_loader(_asset: Path, selected: Path, gateway: object):
             return self._registry(selected, gateway)
 
-        with patch(
-            "native_query_test_support.load_active_registry",
+        with patch.object(
+            native_query_test_support,
+            "load_active_registry",
             side_effect=registry_loader,
         ):
             gateway = _native_gateway(root)
@@ -111,7 +113,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             finally:
                 await gateway.close()
 
-
     def test_duplicate_identity_refuses_publication_even_if_one_descriptor_is_invalid(
         self,
     ) -> None:
@@ -123,7 +124,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ToolRegistryAssetError):
             generate(self.package)
         self.assertFalse((self.feature / "tool_registry.json").exists())
-
 
     async def test_invalid_only_provider_does_not_block_an_independent_provider(
         self,
@@ -170,7 +170,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         )
         await active.close()
 
-
     def test_duplicate_identity_across_providers_fails_even_when_one_is_invalid(
         self,
     ) -> None:
@@ -196,7 +195,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             generate(self.package)
         self.assertFalse((self.feature / "tool_registry.json").exists())
 
-
     async def test_real_transport_dispatches_added_provider_and_denies_global_name(
         self,
     ) -> None:
@@ -206,8 +204,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         def registry_loader(_asset: Path, selected: Path, gateway: object):
             return self._registry(selected, gateway)
 
-        with patch(
-            "native_query_test_support.load_active_registry",
+        with patch.object(
+            native_query_test_support,
+            "load_active_registry",
             side_effect=registry_loader,
         ):
             gateway = _native_gateway(root)
@@ -240,16 +239,19 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             finally:
                 await gateway.close()
 
-
-    async def test_tools_list_exposes_admitted_registry_metadata_without_execution(self) -> None:
-        source = _schema_provider_source().replace(
-            'return (types.Tool(name="demo", description="Demo", input_schema=input_schema, output_schema=output_schema),)',
-            'return tuple(types.Tool(name=name, description=name + " description", '
-            'input_schema=input_schema, output_schema=output_schema) '
-            'for name in ("demo", "blocked", "project_blocked"))',
-        ).replace(
-            'return {"ok": "invalid"}',
-            'open(__file__ + ".written", "w").write(arguments["value"])\n        return {"ok": "invalid"}',
+    def _prepare_list_descriptor(self):
+        source = (
+            _schema_provider_source()
+            .replace(
+                'return (types.Tool(name="demo", description="Demo", input_schema=input_schema, output_schema=output_schema),)',
+                'return tuple(types.Tool(name=name, description=name + " description", '
+                "input_schema=input_schema, output_schema=output_schema) "
+                'for name in ("demo", "blocked", "project_blocked"))',
+            )
+            .replace(
+                'return {"ok": "invalid"}',
+                'open(__file__ + ".written", "w").write(arguments["value"])\n        return {"ok": "invalid"}',
+            )
         )
         self._write_provider(source)
         registry_path = generate(self.package)
@@ -259,29 +261,56 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             for t in installed["providers"][0]["tools"]
             if t["name"] == "demo"
         )
+        return descriptor
+
+    def _assert_listed_metadata(
+        self, listed, descriptor, gateway, root, before
+    ):
+        self.assertEqual(["demo"], [tool.name for tool in listed])
+        self.assertEqual(descriptor["description"], listed[0].description)
+        self.assertEqual(
+            descriptor["inputSchema"]["required"],
+            listed[0].input_schema["required"],
+        )
+        self.assertEqual(
+            descriptor["inputSchema"]["properties"]["value"],
+            listed[0].input_schema["properties"]["value"],
+        )
+        self.assertIsNone(gateway.registry.bindings[0].provider)
+        self.assertEqual(0, sys.modules[self.module].calls)
+        self.assertFalse((self.feature / f"{self.module}.py.written").exists())
+        self.assertEqual(
+            before, {p.relative_to(root) for p in root.rglob("*")}
+        )
+
+    async def test_tools_list_exposes_admitted_registry_metadata_without_execution(
+        self,
+    ) -> None:
+        descriptor = self._prepare_list_descriptor()
         root = Path(self.temporary.name).resolve()
+
         def registry_loader(_asset: Path, selected: Path, gateway: object):
             return self._registry(selected, gateway)
 
-        with patch("native_query_test_support.load_active_registry", side_effect=registry_loader):
-            gateway = _native_gateway(root, {"project_mcp": {"tool_blacklist": ["project_blocked"]}})
+        with patch.object(
+            native_query_test_support,
+            "load_active_registry",
+            side_effect=registry_loader,
+        ):
+            gateway = _native_gateway(
+                root, {"project_mcp": {"tool_blacklist": ["project_blocked"]}}
+            )
             await gateway.initialize()
             try:
                 before = {p.relative_to(root) for p in root.rglob("*")}
-                async with InMemoryTransport(gateway.build_server(), raise_exceptions=True) as streams:
+                async with InMemoryTransport(
+                    gateway.build_server(), raise_exceptions=True
+                ) as streams:
                     async with ClientSession(*streams) as client:
                         await client.initialize()
                         listed = (await client.list_tools()).tools
-                self.assertEqual(["demo"], [tool.name for tool in listed])
-                self.assertEqual(descriptor["description"], listed[0].description)
-                self.assertEqual(descriptor["inputSchema"]["required"], listed[0].input_schema["required"])
-                self.assertEqual(descriptor["inputSchema"]["properties"]["value"],
-                                 listed[0].input_schema["properties"]["value"])
-                self.assertIsNone(gateway.registry.bindings[0].provider)
-                self.assertEqual(0, sys.modules[self.module].calls)
-                self.assertFalse((self.feature / f"{self.module}.py.written").exists())
-                self.assertEqual(before, {p.relative_to(root) for p in root.rglob("*")})
+                self._assert_listed_metadata(
+                    listed, descriptor, gateway, root, before
+                )
             finally:
                 await gateway.close()
-
-

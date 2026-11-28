@@ -36,6 +36,7 @@ def _table_names():
         *AUDIT_TABLES,
         "native_references",
         "components",
+        "component_seeds",
         "component_metrics",
         "package_audit",
         *BOUNDARY_TABLES,

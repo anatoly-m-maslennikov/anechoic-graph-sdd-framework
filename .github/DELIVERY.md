@@ -40,9 +40,11 @@ production Docker build excludes those folders.
 
 For interactive Engine QA, run from the repository root and select
 `LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml` with Ruff's `--config` or
-mypy's `--config-file`. Use `python -B` for ad hoc uv runs, or pass
-`-X "pycache_prefix=$PWD/.anechoic_tmp/python/bytecode"` to keep bytecode.
-The static phase checks launch commands and reports cache folders outside
+mypy's `--config-file`. For direct Python runs, set
+`PYTHONPYCACHEPREFIX="$PWD/.anechoic_tmp/python/bytecode"` before launch.
+Use `python -B` when the run needs no cache writes. Pass
+`--no-compile-bytecode` to uv to prevent in-place dependency compilation.
+Static checks launch commands and reports cache folders outside
 the Project temporary directory.
 
 ## Local source line length check

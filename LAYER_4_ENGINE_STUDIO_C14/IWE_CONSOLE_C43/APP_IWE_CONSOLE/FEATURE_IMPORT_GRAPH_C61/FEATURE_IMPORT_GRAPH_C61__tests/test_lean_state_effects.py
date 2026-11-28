@@ -12,14 +12,17 @@ import unittest
 from unittest.mock import patch
 
 from _lean_state_effects_support import (
-    FixtureTrace, LOWERED_CONTEXT, SOURCE, _context_observations, _event,
-    _prove, _translate,
+    FixtureTrace,
+    LOWERED_CONTEXT,
+    SOURCE,
+    _context_observations,
+    _event,
+    _prove,
+    _translate,
 )
 
 
 KERNEL = Path(__file__).resolve().parents[1] / "ActionEffects.lean"
-
-
 
 
 def _case(events, **changes):
@@ -45,22 +48,6 @@ def _kernel(cases):
         timeout=60,
     )
     return json.loads(result.stdout)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 @unittest.skipUnless(
@@ -138,11 +125,7 @@ class LeanStateEffectsTests(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertTrue(result.stderr)
 
-    @unittest.skipUnless(
-        os.environ.get("AUTOFORM_CHECKOUT"),
-        "Set AUTOFORM_CHECKOUT for the Autoform canary",
-    )
-    def test_autoform_agrees_with_python_on_ordered_effects(self):
+    def _autoform_ordered_effects(self):
         checkout = Path(os.environ["AUTOFORM_CHECKOUT"]).resolve(strict=True)
         joern = Path(os.environ["JOERN_HOME"]).resolve(strict=True)
         with (
@@ -158,7 +141,14 @@ class LeanStateEffectsTests(unittest.TestCase):
                 ast.unparse(ast.fix_missing_locations(tree)) + "\n"
             )
             _translate(folder, checkout, joern, source)
-            events = _prove(folder, checkout, source)
+            return _prove(folder, checkout, source)
+
+    @unittest.skipUnless(
+        os.environ.get("AUTOFORM_CHECKOUT"),
+        "Set AUTOFORM_CHECKOUT for the Autoform canary",
+    )
+    def test_autoform_agrees_with_python_on_ordered_effects(self):
+        events = self._autoform_ordered_effects()
         self.assertEqual(
             [[event["kind"] for event in path] for path in events],
             [["write"], ["output"], ["read", "write", "write"], []],
@@ -168,10 +158,12 @@ class LeanStateEffectsTests(unittest.TestCase):
             "owner": "caller",
             "grants": [{"channel": "REQUEST_CTX", "mode": "r"}],
         }
-        results = _kernel([
-            _case(path, policy=policy, input=index)
-            for index, path in enumerate(events)
-        ])
+        results = _kernel(
+            [
+                _case(path, policy=policy, input=index)
+                for index, path in enumerate(events)
+            ]
+        )
         self.assertEqual(
             [row["status"] for row in results],
             ["hasEffects"] * 3 + ["deadEnd"],

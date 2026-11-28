@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 73
-  updated_at: "2026-11-27T20:33:18.295445+00:00"
+  version: 75
+  updated_at: "2026-11-28T08:33:39.564167+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
@@ -40,7 +40,13 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['FEATURE_MCP.FEATURE_MCP__shared.http_main',
+{'code': {'imports': {'only': ['API_MIXER_beta_C91__shared.descriptors',
+                               'API_MIXER_beta_C91__shared.export_openapi',
+                               'FEATURE_MCP.FEATURE_MCP__shared._raise_fault',
+                               'FEATURE_MCP.FEATURE_MCP__shared.public_tool',
+                               'FEATURE_MCP.FEATURE_MCP__shared.take_caller_context',
+                               'FEATURE_MCP.FEATURE_MCP__shared.valid_tool_response',
+                               'FEATURE_MCP.FEATURE_MCP__shared.http_main',
                                'FEATURE_MCP.FEATURE_MCP__shared.server_main',
                                'container_settings__pub.CONTAINER_SETTINGS_FILENAME',
                                'container_settings__pub.parse_container_settings',
@@ -188,7 +194,13 @@ ComponentManifest(
                                'work_journal__pub.journal_inbox',
                                'FEATURE_TOOLS__tests__shared.select_legacy_project',
                                'model_host_CS2__shared.reviewed_native_model']},
-          'exports': {'FEATURE_MCP.FEATURE_MCP__shared.http_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
+          'exports': {'FEATURE_MCP.FEATURE_MCP__shared._raise_fault': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.take_caller_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.valid_tool_response': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.Invocation': {'private': ['C91']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.TOOL_REST_PATH': {'private': ['C91']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.http_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.server_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'docker.docker__shared.Launcher': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'docker.docker__shared.ProjectMcpBackend': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
@@ -202,7 +214,7 @@ ComponentManifest(
                       'FEATURE_MCP.FEATURE_MCP__shared.native_project_gateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.native_runtime_gateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.SharedBackendGateway': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
-                      'FEATURE_MCP.FEATURE_MCP__shared.SharedGatewayRefusal': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.SharedGatewayRefusal': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
                       'FEATURE_MCP.FEATURE_MCP__shared.create_http_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.create_shared_http_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.workbench_routes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
@@ -212,7 +224,7 @@ ComponentManifest(
                       'FEATURE_MCP.FEATURE_MCP__shared.HealthObservations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.render_health_page': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'docker.docker__shared.BackendError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
-                      'FEATURE_MCP.FEATURE_MCP__shared.ToolProtocolError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
+                      'FEATURE_MCP.FEATURE_MCP__shared.ToolProtocolError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
                       'FEATURE_MCP.FEATURE_MCP__shared.RuntimeRequestContext': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.bind_request_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_MCP.FEATURE_MCP__shared.current_request_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},

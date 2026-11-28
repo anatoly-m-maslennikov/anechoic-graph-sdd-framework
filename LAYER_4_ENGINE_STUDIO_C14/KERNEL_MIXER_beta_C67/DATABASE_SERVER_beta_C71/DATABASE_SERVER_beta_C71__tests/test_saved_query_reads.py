@@ -98,7 +98,12 @@ class SavedQueryReadsTest(unittest.TestCase):
         carrier = self.stage(_event(DISK_ID))
         with self.server("duckdb") as client:
             self.result(client.put("/generation", json=_generation()))
-            self.assertEqual([[1]], self.result(_query(client, "SELECT count(*) FROM work_journal"))["rows"])
+            self.assertEqual(
+                [[1]],
+                self.result(
+                    _query(client, "SELECT count(*) FROM work_journal")
+                )["rows"],
+            )
             self.assertFalse(carrier.exists())
             self.assert_saved_journal_items(client)
             pending = self.stage(_event(str(uuid7())))
@@ -107,6 +112,14 @@ class SavedQueryReadsTest(unittest.TestCase):
             self.assertEqual(pending_bytes, pending.read_bytes())
         native = self.root / ".anechoic_runtime/db/project.duckdb"
         native_bytes = native.read_bytes()
+        self.assert_file_mode(initial)
+        self.assertEqual(native_bytes, native.read_bytes())
+        with self.server("duckdb") as client:
+            self.assert_saved_journal_items(client)
+        self.assertEqual(pending_bytes, pending.read_bytes())
+        self.assertEqual(initial, self.source.read_bytes())
+
+    def assert_file_mode(self, initial):
         with self.server("files") as client:
             self.result(client.put("/generation", json=_generation()))
             self.assertEqual(
@@ -129,11 +142,6 @@ class SavedQueryReadsTest(unittest.TestCase):
             self.assertEqual(400, conflict.status_code, conflict.text)
             self.assertIn("conflicting saved query ID", conflict.text)
             self.source.write_bytes(initial)
-        self.assertEqual(native_bytes, native.read_bytes())
-        with self.server("duckdb") as client:
-            self.assert_saved_journal_items(client)
-        self.assertEqual(pending_bytes, pending.read_bytes())
-        self.assertEqual(initial, self.source.read_bytes())
 
     def assert_saved_journal_items(self, client):
         loaded = self.result(
@@ -241,7 +249,6 @@ class SavedQueryReadsTest(unittest.TestCase):
                 ),
             )
         self.assertEqual(rows, self.source.read_bytes())
-
 
     def test_journal_record_keeps_legacy_normalization(self):
         event = _event(FILE_ID, "worksheet", name="  ")

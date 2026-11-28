@@ -1,4 +1,3 @@
-
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { isToolCall, matchesToolPath, toolRequest } from './tool_rest_fixture';
 
@@ -6,8 +5,8 @@ const url = process.env.WORKBENCH_E2E_URL!;
 const projectRoot = new URL(url).searchParams.get('project_root');
 const editor = (page: Page) => page.getByRole('textbox', { name: 'Query editor' });
 const viewTabs = (page: Page) => page.locator('.tab-strip');
-const executionOperations = new Set(['view_run',
-  'view_check', 'view_save', 'query_run', 'query_check']);
+const executionOperations = new Set(['view_run', 'view_check', 'view_save',
+  'query_run', 'query_check']);
 
 type WorkspaceView = { id: string; sql: string; name?: string; revision:
   number; cursor_position: number; result?: { query_id?: string | null } };
@@ -39,8 +38,7 @@ async function disposableWorkspace(prefix: string) {
 }
 
 async function replaceSql(page: Page, sql: string) {
-  const input = editor(page);
-  await expect(input).toBeEditable();
+  const input = editor(page); await expect(input).toBeEditable();
   await input.click(); await input.press('ControlOrMeta+A'); await input.pressSequentially(sql);
   await expect(input).toContainText(sql);
 }

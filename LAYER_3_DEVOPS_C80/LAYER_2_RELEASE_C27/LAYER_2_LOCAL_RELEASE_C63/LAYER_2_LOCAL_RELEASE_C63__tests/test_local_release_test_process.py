@@ -16,11 +16,14 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
+from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import (
+    run_logged_test_process,
+)
+
 if os.name == "posix":
     import fcntl
 
 REPOSITORY = Path(__file__).resolve().parents[4]
-from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import run_logged_test_process  # noqa: E402
 
 
 def _wait_for(path: Path, *, timeout: float = 10.0) -> None:
@@ -95,7 +98,9 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
 
-    def test_output_is_logged_and_forwarded_before_child_exit_with_bounded_tail(self) -> None:
+    def test_output_is_logged_and_forwarded_before_child_exit_with_bounded_tail(
+        self,
+    ) -> None:
         ready = threading.Event()
 
         class ObservedOutput(io.StringIO):
@@ -105,29 +110,45 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
                     ready.set()
                 return result
 
-        child = OUTPUT_CHILD
         results, errors = [], []
         log_path = self.root / "tests.log"
         gate = self.root / "continue"
         output = ObservedOutput()
         with log_path.open("w+b") as log, redirect_stderr(output):
+
             def run():
                 try:
-                    results.append(run_logged_test_process(
-                        (sys.executable, "-B", "-u", "-c", child, str(gate)), self.root, log,
-                    ))
+                    command = (
+                        sys.executable,
+                        "-B",
+                        "-u",
+                        "-c",
+                        OUTPUT_CHILD,
+                        str(gate),
+                    )
+                    results.append(
+                        run_logged_test_process(command, self.root, log)
+                    )
                 except BaseException as error:
                     errors.append(error)
 
             worker = threading.Thread(target=run)
             worker.start()
             try:
-                self.assertTrue(ready.wait(5), "Output was not forwarded before the child waited")
+                self.assertTrue(
+                    ready.wait(5),
+                    "Output was not forwarded before the child waited",
+                )
                 self.assertTrue(worker.is_alive())
-                self.assertEqual("early stdout\nearly stderr\n", log_path.read_text())
+                self.assertEqual(
+                    "early stdout\nearly stderr\n", log_path.read_text()
+                )
             finally:
                 gate.touch()
                 worker.join(10)
+        self.assert_logged_output(worker, errors, results, log_path, output)
+
+    def assert_logged_output(self, worker, errors, results, log_path, output):
         self.assertFalse(worker.is_alive())
         self.assertEqual([], errors)
         self.assertEqual(0, results[0].returncode)
@@ -137,15 +158,36 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
         self.assertGreater(log_path.stat().st_size, 100_000)
         self.assertEqual(log_path.read_text(), output.getvalue())
 
-    @unittest.skipUnless(os.name == "posix", "The owned process-group boundary is POSIX")
-    def test_interrupt_stops_descendant_even_after_group_leader_exits(self) -> None:
+    def start_interrupt_driver(self, driver, child, descendant):
+        process = subprocess.Popen(
+            (
+                sys.executable,
+                "-B",
+                "-u",
+                "-c",
+                driver,
+                str(REPOSITORY),
+                str(self.root),
+                child,
+                descendant,
+            ),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        return process
+
+    @unittest.skipUnless(
+        os.name == "posix", "The owned process-group boundary is POSIX"
+    )
+    def test_interrupt_stops_descendant_even_after_group_leader_exits(
+        self,
+    ) -> None:
         descendant = INTERRUPT_DESCENDANT
         child = INTERRUPT_CHILD
         driver = INTERRUPT_DRIVER
-        process = subprocess.Popen(
-            (sys.executable, "-B", "-u", "-c", driver, str(REPOSITORY), str(self.root), child, descendant),
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
-        )
+        process = self.start_interrupt_driver(driver, child, descendant)
         stopped = False
         try:
             _wait_for(self.root / "leader.ready")
@@ -223,21 +265,21 @@ time.sleep(60)
             with (
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        'subprocess.Popen'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "subprocess.Popen"
                     ),
                     return_value=process,
                 ),
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        '_signal_owned'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "_signal_owned"
                     )
                 ),
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        '_owned_group_exists'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "_owned_group_exists"
                     ),
                     return_value=False,
                 ),

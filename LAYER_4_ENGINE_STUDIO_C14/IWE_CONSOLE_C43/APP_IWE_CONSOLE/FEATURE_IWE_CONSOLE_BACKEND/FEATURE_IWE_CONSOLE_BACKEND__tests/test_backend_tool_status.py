@@ -1,4 +1,5 @@
 """Exercise the actual Tool callback across the HTTP boundary."""
+
 from unittest.mock import Mock, NonCallableMock
 
 from pathlib import Path
@@ -13,10 +14,12 @@ from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_tool_ap
     BackendToolAPI,
 )
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session import (
-    ProjectToolSession, ToolProtocolError as SessionError,
+    ProjectToolSession,
+    ToolProtocolError as SessionError,
 )
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_runtime import (
-    ToolInputValidationError, ToolRegistryStaleError,
+    ToolInputValidationError,
+    ToolRegistryStaleError,
 )
 
 
@@ -76,21 +79,32 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
             native_tools,
         )
 
+        status = Mock(return_value={"mode": "live_index"})
         operations = WorkbenchOperations(
             query_owner=NonCallableMock(
-                spec_set=["status"], status=lambda: {"ready": True}
+                spec_set=["status"],
+                status=status,
             )
         )
+        tools = {tool.name: tool for tool in native_tools()}
         for name in ("iwe_console_status", "workbench_status"):
-            self.assertIn(name, [tool.name for tool in native_tools()])
-            self.assertEqual({"ready": True}, operations.call(name, {}))
+            schema = tools[name].input_schema
+            self.assertEqual(
+                {"type": "boolean"}, schema["properties"]["include_health"]
+            )
+            self.assertEqual({"mode": "live_index"}, operations.call(name, {}))
+            status.assert_called_with()
+            operations.call(name, {"include_health": True})
+            status.assert_called_with(include_health=True)
             with self.assertRaises(ValueError):
                 operations.call(name, {"extra": True})
+            with self.assertRaises(ValueError):
+                operations.call(name, {"include_health": 1})
 
     def test_status_blacklist_blocks_both_names(self):
         module = (
-            'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe'
-            'nd_tool_api'
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe"
+            "nd_tool_api"
         )
         selection = NonCallableMock(
             spec_set=["root", "parameters"], root=Path("/test"), parameters={}
@@ -114,6 +128,23 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                     {"workbench_status", "iwe_console_status"}, api._load()[2]
                 )
 
+    def _assert_tool_response(self, response, status, code):
+        self.assertEqual(response.status_code, status)
+        if code is None:
+            self.assertEqual(
+                response.json()["result"]["value"],
+                {"ok": True},
+            )
+            return
+        fault = response.json()["error"]
+        self.assertEqual(fault["code"], code)
+        if code == "internal":
+            self.assertNotIn("secret detail", str(fault))
+        with self.assertRaises(SessionError) as caught:
+            ProjectToolSession._response(response)
+        self.assertEqual(caught.exception.code, code)
+        self.assertEqual(caught.exception.tool_result, fault["tool_result"])
+
     async def test_status_and_client_decoding(self):
         async with httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=make_tool_app()),
@@ -135,26 +166,14 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                 ):
                     with self.subTest(name=name):
                         response = await client.post("/", json=envelope(name))
-                        self.assertEqual(response.status_code, status)
-                        if code is None:
-                            self.assertEqual(
-                                response.json()["result"]["value"],
-                                {"ok": True},
-                            )
-                            continue
-                        fault = response.json()["error"]
-                        self.assertEqual(fault["code"], code)
-                        if code == "internal":
-                            self.assertNotIn("secret detail", str(fault))
-                        with self.assertRaises(SessionError) as caught:
-                            ProjectToolSession._response(response)
-                        self.assertEqual(caught.exception.code, code)
-                        self.assertEqual(
-                            caught.exception.tool_result, fault["tool_result"]
-                        )
+                        self._assert_tool_response(response, status, code)
                 response = await client.post("/", json={})
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )
                 response = await client.post("/", content="{")
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )

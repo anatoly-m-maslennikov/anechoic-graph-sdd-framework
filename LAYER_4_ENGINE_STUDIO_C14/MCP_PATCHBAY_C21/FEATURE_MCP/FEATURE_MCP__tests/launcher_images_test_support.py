@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 from unittest.mock import patch
 
@@ -28,6 +29,7 @@ class ImageFixture:
         parent = APP.parents[2] / ".anechoic_tmp/CA-P-2791/CA-P-2818/images"
         parent.mkdir(parents=True, exist_ok=True)
         self.fixture_root = Path(tempfile.mkdtemp(dir=parent))
+        self.addCleanup(shutil.rmtree, self.fixture_root, ignore_errors=True)
         model = patch.object(
             ImageManager, "_refresh_model", return_value="a" * 64
         )
@@ -87,6 +89,22 @@ class ImageFixture:
             project_root=APP.parents[2],
         )
 
+    @staticmethod
+    def _add_fixture_sources(root):
+        for relative in LICENSE_INPUTS:
+            (root / relative).write_text("fixture license\n", encoding="utf-8")
+        for relative in (TOOL_REGISTRY,):
+            path = root / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'{"schema_version":1}\n')
+        for layer in (
+            "LAYER_1_META_ONTOLOGY_C9",
+            "LAYER_2_META_METHODOLOGY_C58",
+        ):
+            path = root / layer / "AN-S-1-source.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("source")
+
     def source_fixture(self) -> Path:
         "Minimal admitted build closure; Project state never enters this tree."
         root = self.fixture_root / "source"
@@ -122,17 +140,5 @@ class ImageFixture:
         exporter.mkdir()
         for name in ("__init__.py", "openapi.py"):
             (exporter / name).write_text("fixture")
-        for relative in LICENSE_INPUTS:
-            (root / relative).write_text("fixture license\n", encoding="utf-8")
-        for relative in (TOOL_REGISTRY,):
-            path = root / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(b'{"schema_version":1}\n')
-        for layer in (
-            "LAYER_1_META_ONTOLOGY_C9",
-            "LAYER_2_META_METHODOLOGY_C58",
-        ):
-            path = root / layer / "AN-S-1-source.md"
-            path.parent.mkdir(parents=True)
-            path.write_text("source")
+        self._add_fixture_sources(root)
         return root

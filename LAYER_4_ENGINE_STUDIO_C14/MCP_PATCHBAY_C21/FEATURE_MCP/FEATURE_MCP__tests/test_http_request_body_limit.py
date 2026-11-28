@@ -23,45 +23,92 @@ MAX_REQUEST_BODY_SIZE = 16 * 1024 * 1024
 
 class HttpRequestBodyLimitTests(unittest.TestCase):
     @classmethod
-    def setUpClass(cls):
-        with socket.socket() as probe:
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            probe.bind(("0.0.0.0", 8092))
-        root = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
-        task = project(root)
-        marker = uuid4().hex
-        task.write_text(task.read_text().replace("Example task", marker))
-        log = cls.enterClassContext(tempfile.TemporaryFile(mode="w+"))
-        environment = {**os.environ, "PYTHONPATH": str(ENGINE), "ANECHOIC_RUNTIME_STACK": "current",
-                       "PYTHONDONTWRITEBYTECODE": "1", "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
-                           "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"))}
-        cls.process = subprocess.Popen(
-            [sys.executable, "-B", "-P", "-m", "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-             "--project-root", str(root), "--transport", "streamable-http"],
-            cwd=ENGINE.parent, env=environment, stdout=log, stderr=log,
-        )
-        cls.addClassCleanup(cls.stop_process, cls.process)
-        cls.client = cls.enterClassContext(httpx2.Client(base_url="http://127.0.0.1:8092", timeout=30, trust_env=False,
-                                                         headers={"content-type": "application/json"}))
+    def _wait_ready(cls, marker, log):
         deadline = time.monotonic() + 40
         while time.monotonic() < deadline:
             if cls.process.poll() is not None:
                 break
             try:
                 response = cls.client.get("/anechoic/health")
-                if response.status_code == 200 and response.json().get("state") == "ready":
-                    identity = cls.client.post("/anechoic/Example/api/run", json={
-                        "sql": "SELECT \"content.summary\" FROM atoms WHERE reference='EX-T-1'",
-                        "result_delivery": "inline",
-                    })
-                    if (identity.status_code == 200 and identity.json().get("rows") == [[marker]]
-                            and cls.process.poll() is None):
+                if (
+                    response.status_code == 200
+                    and response.json().get("state") == "ready"
+                ):
+                    identity = cls.client.post(
+                        "/anechoic/Example/api/run",
+                        json={
+                            "sql": 'SELECT "content.summary" FROM atoms '
+                            "WHERE reference='EX-T-1'",
+                            "result_delivery": "inline",
+                        },
+                    )
+                    if (
+                        identity.status_code == 200
+                        and identity.json().get("rows") == [[marker]]
+                        and cls.process.poll() is None
+                    ):
                         return
-            except (httpx2.TransportError, ValueError):
+            except httpx2.TransportError, ValueError:
                 pass
-            time.sleep(.1)
+            time.sleep(0.1)
         log.seek(0)
-        raise RuntimeError("MCP HTTP process did not become ready: " + log.read()[-8000:])
+        raise RuntimeError(
+            "MCP HTTP process did not become ready: " + log.read()[-8000:]
+        )
+
+    @classmethod
+    def _start_process(cls, root, log):
+        environment = {
+            **os.environ,
+            "PYTHONPATH": str(ENGINE),
+            "ANECHOIC_RUNTIME_STACK": "current",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+                str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"),
+            ),
+        }
+        cls.process = subprocess.Popen(
+            [
+                sys.executable,
+                "-B",
+                "-P",
+                "-m",
+                "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(root),
+                "--transport",
+                "streamable-http",
+            ],
+            cwd=ENGINE.parent,
+            env=environment,
+            stdout=log,
+            stderr=log,
+        )
+        cls.addClassCleanup(cls.stop_process, cls.process)
+
+    @classmethod
+    def setUpClass(cls):
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            probe.bind(("0.0.0.0", 8092))
+        root = Path(
+            cls.enterClassContext(tempfile.TemporaryDirectory())
+        ).resolve()
+        task = project(root)
+        marker = uuid4().hex
+        task.write_text(task.read_text().replace("Example task", marker))
+        log = cls.enterClassContext(tempfile.TemporaryFile(mode="w+"))
+        cls._start_process(root, log)
+        cls.client = cls.enterClassContext(
+            httpx2.Client(
+                base_url="http://127.0.0.1:8092",
+                timeout=30,
+                trust_env=False,
+                headers={"content-type": "application/json"},
+            )
+        )
+        cls._wait_ready(marker, log)
 
     @staticmethod
     def stop_process(process):

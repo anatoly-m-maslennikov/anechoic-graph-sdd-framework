@@ -19,7 +19,8 @@ def _settings(root: Path) -> Path:
     control.mkdir()
     (control / "anechoic_project_settings.toml").write_text(
         '[project]\nname = "demo"\n[paths]\ncontrol_root = ".anechoic_demo"\n'
-        'journal_root = ".anechoic_demo/_journal"\nruntime_root = ".anechoic_runtime"\n',
+        'journal_root = ".anechoic_demo/_journal"\nruntime_root = ".anechoic_'
+        'runtime"\n',
         encoding="utf-8",
     )
     return control
@@ -84,7 +85,8 @@ class SavedQueryTests(unittest.TestCase):
         with journal.open("a", encoding="utf-8") as target:
             target.write(
                 '{"saved_query_id":"01940000-0002-7000-8000-000000000003",'
-                '"kind":[],"sql":"SELECT 2","saved_at":"2026-11-05T00:00:00+00:00"}\n'
+                '"kind":[],"sql":"SELECT 2","saved_at":"2026-11-05T00:00:'
+                '00+00:00"}\n'
             )
 
         with redirect_stderr(StringIO()) as errors:

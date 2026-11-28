@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -94,6 +93,32 @@ class FakeWorkbench:
             )
         return {"value": value, "text": None}
 
+    @staticmethod
+    def _page_result(arguments):
+        if arguments["query_id"] != "query-1":
+            raise ToolProtocolError("query_error", "unknown query_id")
+        return {
+            "query_id": "query-1",
+            "columns": [{"name": "value", "type": "VARCHAR"}],
+            "rows": [["page two"]],
+            "row_count": 2,
+            "column_count": 1,
+            "offset": arguments["offset"],
+            "page_size": arguments.get("page_size", 100),
+            "has_more": False,
+        }
+
+    @staticmethod
+    def _save_view(arguments):
+        value = {
+            "saved_query_id": "w_1",
+            "kind": "view",
+            "sql": arguments["sql"],
+        }
+        if arguments.get("name", "").strip():
+            value["name"] = arguments["name"]
+        return value
+
     async def call(self, name, arguments):  # noqa: C901
         self.calls.append((name, arguments))
         self._validate_call(name, arguments)
@@ -112,32 +137,44 @@ class FakeWorkbench:
                 "view_id": arguments["view_id"],
             }
         if name == "query_page":
-            if arguments["query_id"] != "query-1":
-                raise ToolProtocolError("query_error", "unknown query_id")
-            return {
-                "query_id": "query-1",
-                "columns": [{"name": "value", "type": "VARCHAR"}],
-                "rows": [["page two"]],
-                "row_count": 2,
-                "column_count": 1,
-                "offset": arguments["offset"],
-                "page_size": arguments.get("page_size", 100),
-                "has_more": False,
-            }
+            return self._page_result(arguments)
         if name == "query_schema":
             return {"atoms": []}
         if name == "workbench_status":
-            return {"syncing": False, "last_synced_at": None, "audits_pending": False, "last_audit_ms": None, "audit_error": None}
+            return {
+                "syncing": False,
+                "last_synced_at": None,
+                "audits_pending": False,
+                "last_audit_ms": None,
+                "audit_error": None,
+            }
         if name == "query_saved_list":
             return {"items": []}
         if name == "query_load":
-            return {"saved_query_id": arguments["reference"], "kind": "query", "sql": "SELECT 1"}
+            return {
+                "saved_query_id": arguments["reference"],
+                "kind": "query",
+                "sql": "SELECT 1",
+            }
         if name == "view_save":
-            value = {"saved_query_id": "w_1", "kind": "view", "sql": arguments["sql"]}
-            if arguments.get("name", "").strip():
-                value["name"] = arguments["name"]
-            return value
+            return self._save_view(arguments)
         return self._call_sql(name, arguments)
+
+    @staticmethod
+    def _large_result(arguments):
+        return {
+            "query_id": "query-1",
+            "columns": [
+                {"name": "item", "type": "VARCHAR"},
+                {"name": "item", "type": "VARCHAR"},
+            ],
+            "rows": [[f"λ-{index}", f"value-{index}"] for index in range(100)],
+            "row_count": 1024,
+            "column_count": 2,
+            "offset": 0,
+            "page_size": arguments.get("page_size", 100),
+            "has_more": True,
+        }
 
     def _call_sql(self, name, arguments):
         if arguments["sql"] == "bad":
@@ -145,21 +182,7 @@ class FakeWorkbench:
         if arguments["sql"] == "crash":
             raise RuntimeError("private unexpected connector detail")
         if arguments["sql"] == "large":
-            return {
-                "query_id": "query-1",
-                "columns": [
-                    {"name": "item", "type": "VARCHAR"},
-                    {"name": "item", "type": "VARCHAR"},
-                ],
-                "rows": [
-                    [f"λ-{index}", f"value-{index}"] for index in range(100)
-                ],
-                "row_count": 1024,
-                "column_count": 2,
-                "offset": 0,
-                "page_size": arguments.get("page_size", 100),
-                "has_more": True,
-            }
+            return self._large_result(arguments)
         if arguments["sql"] == "partial":
             return {
                 "query_id": "query-1",
@@ -180,7 +203,13 @@ class FakeWorkbench:
             "has_more": False,
         }
         if arguments.get("save"):
-            value.update({"saved_query_id": "q_1", "kind": "query", "sql": arguments["sql"]})
+            value.update(
+                {
+                    "saved_query_id": "q_1",
+                    "kind": "query",
+                    "sql": arguments["sql"],
+                }
+            )
             if arguments.get("name", "").strip():
                 value["name"] = arguments["name"]
         return value
@@ -219,9 +248,14 @@ class FakeGateway:
         project_instance_id=None,
     ):
         if name == "unknown" or name in self.tool_blacklist:
-            raise ToolProtocolError("tool_unavailable", "Unknown Tool", {
-                "outcome": "rejected", "diagnostics": ["Unknown Tool"],
-            })
+            raise ToolProtocolError(
+                "tool_unavailable",
+                "Unknown Tool",
+                {
+                    "outcome": "rejected",
+                    "diagnostics": ["Unknown Tool"],
+                },
+            )
         if "project_root" in arguments:
             asserted_project_root = arguments["project_root"]
             self.roots.append(asserted_project_root)

@@ -1,4 +1,5 @@
 """Pin and revalidate Project declaration boundaries."""
+
 from collections.abc import Iterable, Mapping
 from dataclasses import field
 import hashlib
@@ -9,17 +10,13 @@ from typing import Any
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from .ADAPTERS_C30.ADAPTERS_C30__shared import (
     CEILINGS,
     ReadContext,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     ProjectSelectionError,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     parse_settings_carrier,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_selection_paths import (
+from .project_selection_paths import (
     SETTINGS_FILENAME,
     _control_relative,
     _instance_id,
@@ -69,8 +66,12 @@ class _DeclarationBoundaryProof:
                 )
 
 
-
-def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, str | None]) -> dict[str, Any] | None:
+def _marker(
+    root: Path,
+    directory: Path,
+    reader: ReadContext,
+    pins: dict[str, str | None],
+) -> dict[str, Any] | None:
     path = directory / SETTINGS_FILENAME
     key = path.relative_to(root).as_posix()
     try:
@@ -90,6 +91,10 @@ def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, st
     if reader.fingerprints[str(path)] != digest:
         raise ProjectSelectionError("Declaration boundary evidence changed")
     pins[key] = digest
+    return _marker_settings(raw, directory)
+
+
+def _marker_settings(raw, directory):
     try:
         settings = parse_settings_carrier(raw)
         project, paths = settings.get("project"), settings.get("paths")
@@ -112,7 +117,9 @@ def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, st
                 "Declaration boundary Settings contradict their control root"
             )
     except (UnicodeError, ValueError) as error:
-        raise ProjectSelectionError("Declaration boundary Settings are invalid or contradictory") from error
+        raise ProjectSelectionError(
+            "Declaration boundary Settings are invalid or contradictory"
+        ) from error
     return settings
 
 
@@ -200,4 +207,3 @@ def _declaration_boundary_proof(
         raise ProjectSelectionError(
             "Project declaration boundary evidence is unavailable or unsafe"
         ) from error
-

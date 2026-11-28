@@ -1,4 +1,5 @@
 """Check default startup and the injected Workbench fixture path."""
+
 from .native_query_test_support import local_gateway
 
 
@@ -15,6 +16,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 from unittest.mock import NonCallableMock
 from .example_project import project
+
 MCP = Path(__file__).resolve().parents[1]
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     ProjectAdmissionError,
@@ -44,9 +46,9 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertFalse(gateway.ready)
                 await gateway.initialize()
                 self.assertTrue(gateway.ready)
-                from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_lifecycle_provider import (
-                    LIFECYCLE_TOOL_NAMES,
-                )
+                from IWE_CONSOLE_C43.APP_IWE_CONSOLE \
+                    .FEATURE_IWE_CONSOLE_BACKEND.registry_lifecycle_provider \
+                    import LIFECYCLE_TOOL_NAMES  # fmt: skip
 
                 names = {tool.name for tool in gateway.tools}
                 self.assertIn("query_run", names)
@@ -59,51 +61,68 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ProjectAdmissionError):
                 create_app(Path(directory))
 
+    @staticmethod
+    def _stdio_parameters(engine, root):
+        env = {
+            **os.environ,
+            "PYTHONPATH": str(engine),
+            "ANECHOIC_RUNTIME_PROFILE": "dev-local",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+                str(engine.parent / ".anechoic_tmp/workbench/extensions"),
+            ),
+        }
+        env.pop("ANECHOIC_RUNTIME_STACK", None)
+        params = StdioServerParameters(
+            command=sys.executable,
+            cwd=engine.parent,
+            env=env,
+            args=[
+                "-B",
+                "-P",
+                "-m",
+                "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(root),
+            ],
+        )
+        return params
+
     async def test_stdio_uses_native_gateway(self):
         engine = MCP.parents[1]
         with tempfile.TemporaryDirectory(dir="/tmp") as directory:
             root = Path(directory).resolve() / "project"
             project(root)
-            env = {
-                **os.environ,
-                "PYTHONPATH": str(engine),
-                "ANECHOIC_RUNTIME_PROFILE": "dev-local",
-                "PYTHONDONTWRITEBYTECODE": "1",
-                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
-                    "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
-                    str(engine.parent / ".anechoic_tmp/workbench/extensions"),
-                ),
-            }
-            env.pop("ANECHOIC_RUNTIME_STACK", None)
-            params = StdioServerParameters(
-                command=sys.executable,
-                cwd=engine.parent,
-                env=env,
-                args=[
-                    "-B",
-                    "-P",
-                    "-m",
-                    "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-                    "--project-root",
-                    str(root),
-                ],
-            )
+            params = self._stdio_parameters(engine, root)
             async with (
                 asyncio.timeout(120),
                 stdio_client(params) as streams,
                 ClientSession(*streams) as client,
             ):
                 await client.initialize()
-                self.assertIn("query_run", {tool.name for tool in (await client.list_tools()).tools})
-                reply = await client.call_tool("query_run", {
-                    "sql": (
-                        'SELECT reference, "content.summary" FROM atoms ORDER '
-                        'BY reference'
-                    ),
-                    "result_delivery": "inline"})
+                self.assertIn(
+                    "query_run",
+                    {tool.name for tool in (await client.list_tools()).tools},
+                )
+                reply = await client.call_tool(
+                    "query_run",
+                    {
+                        "sql": (
+                            'SELECT reference, "content.summary" FROM atoms '
+                            "ORDER BY reference"
+                        ),
+                        "result_delivery": "inline",
+                    },
+                )
                 self.assertFalse(reply.is_error, reply.structured_content)
-                self.assertEqual([["EX-S-1", "Declare Example"], ["EX-T-1", "Example task"]],
-                                 reply.structured_content["rows"])
+                self.assertEqual(
+                    [
+                        ["EX-S-1", "Declare Example"],
+                        ["EX-T-1", "Example task"],
+                    ],
+                    reply.structured_content["rows"],
+                )
 
 
 if __name__ == "__main__":

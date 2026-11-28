@@ -1,17 +1,27 @@
 """Persist Beta Workspace and View state for one Project."""
 
-from hashlib import sha256
-import json
 import os
 from pathlib import Path
-import stat
-from uuid import uuid4, uuid7
+from uuid import uuid7
 from fcntl import flock, LOCK_EX
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import console_state_path
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    console_state_path,
+)
 
+from .workspace_documents import (
+    _filename as _filename,
+    _read_document as _read_document,
+    _write_document as _write_document,
+)
 
 _DIRECTORY_FLAGS = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
 _WORKSPACE = {"workspace_id"}
@@ -88,37 +98,6 @@ class _Workspace(BaseModel):
         return self
 
 
-def _filename(workspace_id):
-    return f"{sha256(workspace_id.encode()).hexdigest()}.json"
-
-
-def _read_document(directory, filename):
-    fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
-    with os.fdopen(fd, encoding="utf-8") as stream:
-        info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
-            raise ValueError("workspace is unavailable")
-        return json.load(stream)
-
-
-def _write_document(directory, document):
-    filename = _filename(document.workspace_id)
-    temporary = f".{uuid4().hex}.tmp"
-    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
-    fd = os.open(temporary, flags, 0o600, dir_fd=directory)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(document.model_dump(exclude_none=True), stream, ensure_ascii=False, separators=(",", ":"))
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, filename, src_dir_fd=directory, dst_dir_fd=directory)
-    finally:
-        try:
-            os.unlink(temporary, dir_fd=directory)
-        except FileNotFoundError:
-            pass
-
-
 def _new_view():
     return _View(id=str(uuid7()), sql="", cursor_position=0, revision=0)
 
@@ -127,23 +106,35 @@ def _view_list(document):
     return {
         "workspace_id": document.workspace_id,
         "active_view_id": document.active_view_id,
-        "views": [view.model_dump(exclude={"sql"}, exclude_none=True) for view in document.views],
+        "views": [
+            view.model_dump(exclude={"sql"}, exclude_none=True)
+            for view in document.views
+        ],
     }
 
 
 def _view_response(document, view):
-    return {"workspace_id": document.workspace_id, "view_id": view.id} | view.model_dump(exclude_none=True)
+    return {
+        "workspace_id": document.workspace_id,
+        "view_id": view.id,
+    } | view.model_dump(exclude_none=True)
 
 
 def _duplicate(views, source):
-    names = [view.name or f"View {index + 1}" for index, view in enumerate(views)]
+    names = [
+        view.name or f"View {index + 1}" for index, view in enumerate(views)
+    ]
     index = views.index(source)
     base_name = names[index]
     suffix = 1
     while f"{base_name}({suffix})" in names:
         suffix += 1
     view = _new_view()
-    view.sql, view.cursor_position, view.name = source.sql, source.cursor_position, f"{base_name}({suffix})"
+    view.sql, view.cursor_position, view.name = (
+        source.sql,
+        source.cursor_position,
+        f"{base_name}({suffix})",
+    )
     views.insert(index + 1, view)
     return view
 
@@ -233,7 +224,7 @@ class WorkspaceStore:
         return directory
 
     def invoke(self, operation: str, arguments: dict) -> dict:
-        """Apply one explicit state operation under the Project's store lock."""
+        "Apply one explicit state operation under the Project's store lock."
         if not isinstance(operation, str) or operation not in _ARGUMENTS:
             raise ValueError("unknown Workbench interface operation")
         required, optional = _ARGUMENTS[operation]

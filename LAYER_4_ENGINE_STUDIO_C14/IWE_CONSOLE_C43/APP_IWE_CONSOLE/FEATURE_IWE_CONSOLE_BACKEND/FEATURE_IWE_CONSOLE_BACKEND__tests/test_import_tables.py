@@ -1,4 +1,5 @@
 """Cover import-table publication, graph edges, and transaction rollback."""
+
 from unittest.mock import NonCallableMock
 
 import os
@@ -25,42 +26,11 @@ class ImportTableTests(unittest.TestCase):
         self.connection = _connect(extension, None)
         self.addCleanup(self.connection.close)
 
-    def test_graph_relations_and_transaction_rollback(self):
-        connection = self.connection
-        graph = build_graph(connection, [], [])
-        parent = "package:local:pkg"
-        test = "package:local:pkg/pkg__tests"
-        nodes = [(parent, "package", "python", "pkg", None, None),
-                 (test, "package", "python", "pkg/pkg__tests", None, parent)]
-        connection.execute("BEGIN")
-        replace_imports(connection, graph, nodes, [], [], [(test, parent)],
-                        {"pkg/a.py": NonCallableMock(
-                            spec_set=[
-                                'status', 'error_message'
-                            ],
-                            status="read_error", error_message="denied")})
-        connection.execute("COMMIT")
-        self.assertEqual(
-            [("pkg/a.py", "denied")],
-            connection.execute("SELECT * FROM import_read_issues").fetchall(),
-        )
-        connection.execute("BEGIN")
-        replace_imports(connection, graph, nodes, [], [], [(test, parent)], {})
-        self.assertEqual(
-            [],
-            connection.execute("SELECT * FROM import_read_issues").fetchall(),
-        )
-        connection.execute("ROLLBACK")
-        self.assertEqual(
-            [("pkg/a.py", "denied")],
-            connection.execute("SELECT * FROM import_read_issues").fetchall(),
-        )
-        replace_imports(connection, graph, nodes, [], [], [(test, parent)], {})
-        self.assertEqual(
-            [],
-            connection.execute("SELECT * FROM import_read_issues").fetchall(),
-        )
-        for label, expected in (("TESTS", (test, parent)), ("IS_TESTED_BY", (parent, test))):
+    def _assert_graph_edges(self, connection, graph, parent, test):
+        for label, expected in (
+            ("TESTS", (test, parent)),
+            ("IS_TESTED_BY", (parent, test)),
+        ):
             rows = connection.execute(
                 f"FROM GRAPH_TABLE (anechoic MATCH (s:ImportNode)-[e:{label}]->(d:ImportNode) "
                 "COLUMNS (s.node_key, d.node_key))"
@@ -69,7 +39,63 @@ class ImportTableTests(unittest.TestCase):
         connection.execute("BEGIN")
         remove_imports(connection, graph)
         connection.execute("ROLLBACK")
-        self.assertEqual(1, connection.execute("SELECT count(*) FROM test_edges").fetchone()[0])
+        self.assertEqual(
+            1,
+            connection.execute("SELECT count(*) FROM test_edges").fetchone()[
+                0
+            ],
+        )
+
+    def _assert_import_rollback(self, connection, graph, nodes, test, parent):
+        connection.execute("BEGIN")
+        replace_imports(connection, graph, nodes, [], [], [(test, parent)], {})
+        self.assertEqual(
+            [],
+            connection.execute("SELECT * FROM import_read_issues").fetchall(),
+        )
+        connection.execute("ROLLBACK")
+        self.assertEqual(
+            [("pkg/a.py", "denied")],
+            connection.execute("SELECT * FROM import_read_issues").fetchall(),
+        )
+        replace_imports(connection, graph, nodes, [], [], [(test, parent)], {})
+        self.assertEqual(
+            [],
+            connection.execute("SELECT * FROM import_read_issues").fetchall(),
+        )
+
+    def test_graph_relations_and_transaction_rollback(self):
+        connection = self.connection
+        graph = build_graph(connection, [], [])
+        parent = "package:local:pkg"
+        test = "package:local:pkg/pkg__tests"
+        nodes = [
+            (parent, "package", "python", "pkg", None, None),
+            (test, "package", "python", "pkg/pkg__tests", None, parent),
+        ]
+        connection.execute("BEGIN")
+        replace_imports(
+            connection,
+            graph,
+            nodes,
+            [],
+            [],
+            [(test, parent)],
+            {
+                "pkg/a.py": NonCallableMock(
+                    spec_set=["status", "error_message"],
+                    status="read_error",
+                    error_message="denied",
+                )
+            },
+        )
+        connection.execute("COMMIT")
+        self.assertEqual(
+            [("pkg/a.py", "denied")],
+            connection.execute("SELECT * FROM import_read_issues").fetchall(),
+        )
+        self._assert_import_rollback(connection, graph, nodes, test, parent)
+        self._assert_graph_edges(connection, graph, parent, test)
 
     def test_realization_replaces_empty_native_import_label(self):
         connection = self.connection

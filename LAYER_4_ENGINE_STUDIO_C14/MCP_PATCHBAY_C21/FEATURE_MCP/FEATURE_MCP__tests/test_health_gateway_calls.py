@@ -1,4 +1,5 @@
 """Functional gateway-call and bounded-retention checks for MCP health."""
+
 import asyncio
 import json
 from mcp import types
@@ -36,15 +37,75 @@ SAFE_DISPOSITIONS = {
 
 
 class HealthGatewayCallTests(HealthHTTPFixture):
-    async def test_real_gateway_calls_are_observed_without_payloads_or_provider_text(self):
+    def _assert_safe_row(self, row):
+        error = row.get("error_category", row.get("error"))
+        if error is not None:
+            self.assertIn(error, SAFE_ERROR_CATEGORIES)
+        if row.get("outcome") is not None:
+            self.assertIn(row["outcome"], SAFE_OUTCOMES)
+        if row.get("disposition") is not None:
+            self.assertIn(row["disposition"], SAFE_DISPOSITIONS)
+
+    def _assert_safe_snapshot(self, snapshot):
+        self.assertNotIn("workflows", snapshot)
+        rows = {row["name"]: row for row in snapshot["calls"]}
+        self.assertTrue(
+            {
+                "query_schema",
+                "not_registered",
+                "query_page",
+                "query_load",
+                "query_check",
+            }
+            <= set(rows)
+        )
+        self.assertIn(
+            self.outcome(rows["query_schema"]),
+            {"completed", "returned", "success", "no_op"},
+        )
+        self.assertEqual("rejected", self.outcome(rows["not_registered"]))
+        self.assertIn(
+            self.outcome(rows["query_page"]),
+            {"partial", "failed", "returned"},
+        )
+        self.assertIn(self.outcome(rows["query_load"]), SAFE_OUTCOMES)
+        self.assertIn(
+            self.outcome(rows["query_check"]),
+            {"returned", "uncertain", "failed"},
+        )
+        for row in rows.values():
+            self._assert_safe_row(row)
+        encoded = json.dumps(snapshot, sort_keys=True)
+        for secret in (
+            SECRET,
+            "fixture-result",
+            PROVIDER_DIAGNOSTIC,
+            "/fixture/absolute/path",
+        ):
+            self.assertNotIn(secret, encoded)
+        for row in snapshot["calls"]:
+            for forbidden in ("arguments", "response", "result"):
+                self.assertNotIn(forbidden, row)
+
+    async def \
+    test_real_gateway_calls_are_observed_without_payloads_or_provider_text(
+        self,
+    ):  # fmt: skip
         async with self.lifespan():
             client, transport, session = await self.session()
             try:
                 returned = await session.call_tool("query_schema", {})
                 rejected = await session.call_tool("not_registered", {})
-                partial = await session.call_tool("query_page", {"query_id": SECRET})
-                unsafe = await session.call_tool("query_load", {"reference": "018f0000-0000-7000-8000-000000000000"})
-                uncertain = await session.call_tool("query_check", {"sql": "SELECT 1"})
+                partial = await session.call_tool(
+                    "query_page", {"query_id": SECRET}
+                )
+                unsafe = await session.call_tool(
+                    "query_load",
+                    {"reference": "018f0000-0000-7000-8000-000000000000"},
+                )
+                uncertain = await session.call_tool(
+                    "query_check", {"sql": "SELECT 1"}
+                )
                 self.assertFalse(returned.is_error)
                 self.assertTrue(rejected.is_error)
                 self.assertFalse(partial.is_error)
@@ -52,33 +113,7 @@ class HealthGatewayCallTests(HealthHTTPFixture):
                 self.assertTrue(uncertain.is_error)
 
                 snapshot = self.app.gateway.health_observations.snapshot()
-                self.assertNotIn("workflows", snapshot)
-                rows = {row["name"]: row for row in snapshot["calls"]}
-                self.assertTrue({"query_schema", "not_registered", "query_page", "query_load", "query_check"} <= set(rows))
-                self.assertIn(self.outcome(rows["query_schema"]), {"completed", "returned", "success", "no_op"})
-                self.assertEqual("rejected", self.outcome(rows["not_registered"]))
-                self.assertIn(self.outcome(rows["query_page"]), {"partial", "failed", "returned"})
-                self.assertIn(self.outcome(rows["query_load"]), SAFE_OUTCOMES)
-                self.assertIn(self.outcome(rows["query_check"]), {"returned", "uncertain", "failed"})
-                for row in rows.values():
-                    error = row.get("error_category", row.get("error"))
-                    if error is not None:
-                        self.assertIn(error, SAFE_ERROR_CATEGORIES)
-                    if row.get("outcome") is not None:
-                        self.assertIn(row["outcome"], SAFE_OUTCOMES)
-                    if row.get("disposition") is not None:
-                        self.assertIn(row["disposition"], SAFE_DISPOSITIONS)
-                encoded = json.dumps(snapshot, sort_keys=True)
-                for secret in (
-                    SECRET,
-                    "fixture-result",
-                    PROVIDER_DIAGNOSTIC,
-                    "/fixture/absolute/path",
-                ):
-                    self.assertNotIn(secret, encoded)
-                for row in snapshot["calls"]:
-                    for forbidden in ("arguments", "response", "result"):
-                        self.assertNotIn(forbidden, row)
+                self._assert_safe_snapshot(snapshot)
             finally:
                 await self.close_session(client, transport, session)
 
@@ -151,9 +186,10 @@ class HealthGatewayCallTests(HealthHTTPFixture):
                     with self.assertRaises(asyncio.CancelledError):
                         await pending
 
-    async def test_process_local_observer_is_bounded_and_restart_resets_history(
+    async def \
+    test_process_local_observer_is_bounded_and_restart_resets_history(
         self,
-    ):
+    ):  # fmt: skip
         async with self.lifespan():
             observations = self.app.gateway.health_observations
             for index in range(40):

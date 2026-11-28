@@ -8,6 +8,7 @@ from .console_case_driver import (
     observable_cases,
     pinned_console_claims,
     pinned_patchbay_claims,
+    pinned_rebuild_claims,
 )
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -38,6 +39,19 @@ class ConsoleCaseDriverTests(unittest.TestCase):
         for key in ("forbid_effect", "must_precede", "same_values"):
             self.assertEqual([], succeeded[key])
 
+    def test_single_and_grouped_trace_profiles_emit_cases(self):
+        graph = list(
+            observable_cases(
+                pinned_rebuild_claims(ROOT), "rebuild_only_realization_graph"
+            )
+        )
+        self.assertEqual(
+            {"ready": True, "disabled": False},
+            {case["name"]: case["input"]["graph_enabled"] for case in graph},
+        )
+        views = list(observable_cases(self.claims, "select_console_view"))
+        self.assertIn("table_default", {case["name"] for case in views})
+
     def test_builder_emits_each_declared_obligation(self):
         action = "run_console_builder"
         (scenario,) = observable_cases(self.claims, action)
@@ -63,6 +77,9 @@ class ConsoleCaseDriverTests(unittest.TestCase):
                 "discarded": {"dirty": True},
                 "save_refused": {"dirty": True},
                 "rename_inactive": {},
+                "saved_after_pending": {"pending_save": True},
+                "pending_save_refused": {"pending_save": True},
+                "latest_save_refused": {"pending_save": True},
             },
             guards,
         )

@@ -2,9 +2,7 @@ import type { Page } from '@playwright/test';
 import { graphQueryResponse } from './console-graph-mock';
 import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 
-export async function mockDocuments(page: Page, graph = false, refs =
-  ['AN-S-1', 'AN-S-1@1']) {
-  const requests: string[] = [];
+function documentState(graph: boolean, refs: string[]) {
   const run = { status: 'success', query_id: 'q1', revision: 1 };
   const views = [{ id: 'v1', name: 'Source', sql:
     `SELECT reference FROM atoms${graph ? ' VIEW GRAPH' : ''}`, cursor_position: 0, revision: 1, result: run }];
@@ -12,6 +10,14 @@ export async function mockDocuments(page: Page, graph = false, refs =
   const state = () => ({ project_name: 'Fixture', workspace_id: 'test', active_view_id: active, views });
   const result = () => ({ query_id: 'q1', columns: [{ name: 'ref', type: 'VARCHAR', has_values: true }],
     rows: refs.map((ref) => [ref]), row_count: refs.length, offset: 0, page_size: 100, has_more: false });
+  return { run, views, state, result,
+    focus: (id: string) => { active = id; } };
+}
+
+export async function mockDocuments(page: Page, graph = false, refs =
+  ['AN-S-1', 'AN-S-1@1']) {
+  const requests: string[] = [];
+  const { run, views, state, result, focus } = documentState(graph, refs);
   await page.route(matchesToolPath, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
@@ -30,9 +36,9 @@ export async function mockDocuments(page: Page, graph = false, refs =
         };
         break;
       }
-      case 'view_focus': active = args.view_id as string; value = state(); break;
+      case 'view_focus': focus(args.view_id as string); value = state(); break;
       case 'view_create':
-        active = `v${views.length + 1}`;
+        const active = `v${views.length + 1}`; focus(active);
         views.push({ id: active, name: args.name as string, sql: '',
           cursor_position: 0, revision: 1, result: run });
         value = { ...state(), view_id: active }; break;

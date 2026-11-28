@@ -1,4 +1,6 @@
-"""Find feasible terminal edges with literal string bindings and a bounded search."""
+"""Find feasible terminal edges with literal string bindings
+and a bounded search.
+"""
 
 _CONFIGURATION_LIMIT = 10_000
 
@@ -29,7 +31,9 @@ def _advance(expect, bindings):
 
 
 def feasible_terminals(claim):
-    """Return unresolved for unknown bindings or more than the supported state space."""
+    """Return unresolved for unknown bindings or more than the
+    supported state space.
+    """
     states = {state["name"]: state for state in claim["states"]}
     queue = [(claim["initial"], ())]
     seen = set(queue)

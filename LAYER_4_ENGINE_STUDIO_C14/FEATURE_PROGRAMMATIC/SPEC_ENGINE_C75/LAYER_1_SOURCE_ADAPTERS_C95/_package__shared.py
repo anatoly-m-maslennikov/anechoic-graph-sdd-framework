@@ -82,7 +82,7 @@ def _check_pin(pin, role):
         or not isinstance(pin["status"], str)
         or pin["status"] not in {"active", "draft", "ready"}
         or any(
-            not isinstance(pin[key], str) or not pin[key]
+            not isinstance(pin[key], str) or not pin[key].strip()
             for key in ("path", "atom_id", "container_component")
         )
     ):

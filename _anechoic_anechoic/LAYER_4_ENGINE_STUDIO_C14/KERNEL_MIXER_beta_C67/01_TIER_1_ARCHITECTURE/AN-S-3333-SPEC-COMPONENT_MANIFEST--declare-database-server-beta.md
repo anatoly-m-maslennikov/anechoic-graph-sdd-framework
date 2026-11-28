@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 37
-  updated_at: "2026-11-27T17:39:16+00:00"
+  version: 39
+  updated_at: "2026-11-28T08:34:19.916662+00:00"
 ---
 ## Summary
 
@@ -32,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C71',
     name='Database Server Beta',
-    lens_whitelist=['DES', 'SPEC', 'SWD/DBT'],
+    lens_whitelist=['DES', 'SPEC', 'SWD/DBT', 'IO/API/IPC'],
 )
 ```
 
@@ -40,6 +40,7 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': ['accepted_model.initialize',
+                               'DATABASE_SERVER_beta_C71__shared.analysis_projection',
                                'accepted_model.managed',
                                'accepted_model.prepare',
                                'accepted_model.publish',
@@ -66,7 +67,8 @@ ComponentManifest(
                                'DATABASE_SERVER_beta_C71__shared.create_app',
                                'DATABASE_SERVER_beta_C71__shared.result_ttl',
                                'DATABASE_SERVER_beta_C71__shared.open_database']},
-          'exports': {'accepted_model.initialize': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+          'exports': {'DATABASE_SERVER_beta_C71__shared.analysis_projection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'accepted_model.initialize': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.managed': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.prepare': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.publish': {'private': ['LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
@@ -220,8 +222,7 @@ ComponentManifest(
 
 Bind Kernel to one Project. Admit Model, Structure, native revisions
 and relations, and the enabled Graph atomically. Preserve the previous
-generation on failure. Serve exact artifacts and one read-only SELECT
-per request with no external access and at most 1,000 rows. Validate
+generation on failure. Serve exact artifacts. Apply AN-S-5193 to SQL requests. Validate
 Atom Status against the admitted Model and include its domains in reuse
 proof.
 
@@ -272,11 +273,7 @@ Project and ID. List bounded metadata without SQL. Read compatible
 historical files and DuckDB records across storage changes without
 mutating carriers.
 
-Return cached rows inline or disposable Project files. Export full Run
-or requested Page or View Fetch as JSON matrix, CSV, or TOON, preserving
-positions and column names. On export failure return partial with the
-query ID and retain the result. Apply Run preview before materialization
-and retain it at refresh. Apply Page and Fetch previews only to delivery.
+Apply AN-S-5193 to query result delivery and exports.
 
 Publish Code Access findings, declared bypasses, `code_units`,
 `code_unit_calls`, `import_cycles`, `package_coupling`, and

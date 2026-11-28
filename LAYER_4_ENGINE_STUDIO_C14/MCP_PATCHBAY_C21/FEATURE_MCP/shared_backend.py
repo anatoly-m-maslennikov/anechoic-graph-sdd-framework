@@ -1,4 +1,5 @@
 """Transport adapter for the private shared Workbench Backend coordinator."""
+
 from __future__ import annotations
 
 import asyncio
@@ -11,6 +12,11 @@ from typing import Any
 import httpx2
 from mcp import types
 
+from MCP_PATCHBAY_C21.FEATURE_MCP._shared_backend_fault import (
+    SharedGatewayRefusal,
+    _raise_fault,
+    _call_tool_exchange,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
 from MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import CallerContextError
 from MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import HealthObservations
@@ -36,30 +42,19 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
 
 
 def _operation_timeout(seconds):
-    return (None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-            else seconds)
-
-
-class SharedGatewayRefusal(ValueError):
-    def __init__(self, code):
-        self.code = code
-        super().__init__(code)
-
-
-def _raise_fault(envelope):
-    fault = envelope.get("error")
-    if (
-        isinstance(fault, dict)
-        and isinstance(fault.get("code"), str)
-        and isinstance(fault.get("message"), str)
-    ):
-        if fault.get("scope") == "project":
-            raise SharedGatewayRefusal(fault["code"])
-        if fault.get("scope") == "tool":
-            raise ToolProtocolError.from_fault(fault)
-    raise ToolProtocolError(
-        "tool_runtime_failure", "Invalid Shared Backend response"
+    return (
+        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else seconds
     )
+
+
+def _validated_receipt(envelope, project_instance_id):
+    receipt = envelope.get("project")
+    if receipt is not None and (
+        project_instance_id is None
+        or not valid_project_receipt(receipt, project_instance_id)
+    ):
+        raise project_receipt_mismatch()
+    return receipt
 
 
 class SharedBackendGateway:
@@ -131,8 +126,8 @@ class SharedBackendGateway:
             "PYTHONPATH": str(engine),
         }
         module = (
-            'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.share'
-            'd_backend_process'
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.share"
+            "d_backend_process"
         )
         command = [
             sys.executable,
@@ -221,8 +216,9 @@ class SharedBackendGateway:
         _raise_fault(envelope)
 
     async def status(self) -> dict[str, Any]:
-        status = await self._request("GET", "/health",
-                                     timeout=_operation_timeout(45))
+        status = await self._request(
+            "GET", "/health", timeout=_operation_timeout(45)
+        )
         return {**status, **self.health_observations.snapshot()}
 
     async def select_project(self, value: object) -> dict[str, Any]:
@@ -240,34 +236,30 @@ class SharedBackendGateway:
             )
         return selection
 
-    async def call_tool(self, name: str, arguments: Any, *, public_base_url: str | None = None,
-                        project_instance_id: str | None = None) -> dict[str, Any]:
+    async def call_tool(
+        self,
+        name: str,
+        arguments: Any,
+        *,
+        public_base_url: str | None = None,
+        project_instance_id: str | None = None,
+    ) -> dict[str, Any]:
         context = current_request_context()
-        response = None
-        error = None
-        project = None
+        response = error = project = None
         try:
-            if project_instance_id is None and isinstance(arguments, dict) and "project_root" in arguments:
-                selected = await self.select_project(arguments["project_root"])
-                project_instance_id = selected["instance_id"]
-            headers = {"X-Anechoic-Project-Instance": project_instance_id} if project_instance_id is not None else {}
-            status, envelope = await self.tool_rest(
-                "POST",
-                json={
-                    "name": name,
-                    "arguments": arguments,
-                    "session_id": context.session_id if context else None,
-                    "public_base_url": public_base_url,
-                },
-                headers=headers,
+            (
+                status,
+                envelope,
+                project_instance_id,
+            ) = await _call_tool_exchange(
+                self,
+                name,
+                arguments,
+                public_base_url,
+                project_instance_id,
+                context,
             )
-            receipt = envelope.get("project")
-            if receipt is not None and (
-                project_instance_id is None
-                or not valid_project_receipt(receipt, project_instance_id)
-            ):
-                raise project_receipt_mismatch()
-            project = receipt
+            project = _validated_receipt(envelope, project_instance_id)
             result = envelope.get("result")
             if 200 <= status < 300 and valid_tool_response(result):
                 if project is None:
@@ -286,9 +278,22 @@ class SharedBackendGateway:
             raise
         finally:
             project = project if isinstance(project, dict) else {}
-            record_observation(self.health_observations, name, arguments, response, error,
-                               project_prefix=project.get("prefix"),
-                               project_instance_id=project.get("instance_id"))
+            self._record_tool_observation(
+                name, arguments, response, error, project
+            )
+
+    def _record_tool_observation(
+        self, name, arguments, response, error, project
+    ):
+        record_observation(
+            self.health_observations,
+            name,
+            arguments,
+            response,
+            error,
+            project_prefix=project.get("prefix"),
+            project_instance_id=project.get("instance_id"),
+        )
 
     async def call(self, context: Any, params: Any) -> types.CallToolResult:
         try:

@@ -1,4 +1,5 @@
 """Finite literal Role and Form declarations for lifecycle candidate checks."""
+
 from __future__ import annotations
 
 
@@ -6,7 +7,9 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
-    canonical_role_name, matches_named_value, named_value_token,
+    canonical_role_name,
+    matches_named_value,
+    named_value_token,
 )
 from ..ADAPTERS_C30.ADAPTERS_C30__shared import iter_formal_claims
 from ..ADAPTERS_C30.ADAPTERS_C30__shared import parse_native_model_claim
@@ -145,11 +148,11 @@ class RoleFormSchema:
         ):
             raise ValueError(
                 (
-                    'Role '
-                    f'{role}'
-                    ' is not permitted for Form '
-                    f'{form}'
-                    '; allowed: '
+                    "Role "
+                    f"{role}"
+                    " is not permitted for Form "
+                    f"{form}"
+                    "; allowed: "
                     f"{', '.join(sorted(qualified_roles))}"
                 )
             )
@@ -157,43 +160,48 @@ class RoleFormSchema:
             if form == constrained_form and role not in allowed:
                 raise ValueError(
                     (
-                        'Role '
-                        f'{role}'
-                        ' is not permitted for Form '
-                        f'{form}'
-                        '; allowed: '
+                        "Role "
+                        f"{role}"
+                        " is not permitted for Form "
+                        f"{form}"
+                        "; allowed: "
                         f"{', '.join(sorted(allowed))}"
                     )
                 )
 
 
+def _role_form_fields(row, source_ids):
+    if not isinstance(row, dict) or set(row) != {
+        "kind",
+        "value",
+        "role",
+        "source",
+    }:
+        raise ValueError("invalid Role/Form record")
+    kind, value, role, source = (
+        row[k] for k in ("kind", "value", "role", "source")
+    )
+    if (
+        kind not in {"role", "form", "qualified", "constraint"}
+        or not isinstance(value, str)
+        or not value
+        or not isinstance(role, str)
+        or not isinstance(source, str)
+        or source not in source_ids
+        or (kind in {"role", "form"} and role)
+        or (kind in {"qualified", "constraint"} and not role)
+    ):
+        raise ValueError("invalid Role/Form record")
+    return kind, value, role, source
+
+
 def load_role_form(records, source_ids):
     if not isinstance(records, list):
-        raise ValueError('invalid Role/Form records')
+        raise ValueError("invalid Role/Form records")
     seen = set()
     roles, forms, qualified, constraints = set(), set(), set(), {}
     for row in records:
-        if not isinstance(row, dict) or set(row) != {
-            "kind",
-            "value",
-            "role",
-            "source",
-        }:
-            raise ValueError("invalid Role/Form record")
-        kind, value, role, source = (
-            row[k] for k in ("kind", "value", "role", "source")
-        )
-        if (
-            kind not in {"role", "form", "qualified", "constraint"}
-            or not isinstance(value, str)
-            or not value
-            or not isinstance(role, str)
-            or not isinstance(source, str)
-            or source not in source_ids
-            or (kind in {"role", "form"} and role)
-            or (kind in {"qualified", "constraint"} and not role)
-        ):
-            raise ValueError("invalid Role/Form record")
+        kind, value, role, source = _role_form_fields(row, source_ids)
         key = (kind, value, role, source)
         if key in seen:
             raise ValueError("duplicate Role/Form record")
@@ -207,7 +215,11 @@ def load_role_form(records, source_ids):
         else:
             constraints.setdefault((value, source), set()).add(role)
     return RoleFormSchema(
-        frozenset(roles), frozenset(forms), frozenset(qualified),
-        tuple((form, frozenset(allowed))
-              for (form, _), allowed in sorted(constraints.items())),
+        frozenset(roles),
+        frozenset(forms),
+        frozenset(qualified),
+        tuple(
+            (form, frozenset(allowed))
+            for (form, _), allowed in sorted(constraints.items())
+        ),
     )

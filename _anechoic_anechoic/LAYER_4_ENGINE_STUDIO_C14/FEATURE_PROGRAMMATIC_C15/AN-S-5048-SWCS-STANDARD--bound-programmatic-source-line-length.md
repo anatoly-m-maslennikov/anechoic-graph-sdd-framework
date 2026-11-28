@@ -12,9 +12,9 @@ context:
   template: STANDARD
   lens: SWD/SWCS
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-27T10:14:59.835668+00:00'
+  status: "active"
+  version: 2
+  updated_at: "2026-11-27T20:35:14.221449+00:00"
 ---
 
 ## Summary
@@ -38,7 +38,3 @@ def conforms (characters : Nat) : Bool :=
 
 end ProgrammaticLineLength
 ```
-
-### Prose Claim
-
-Limit each physical source line to 79 characters.

@@ -77,6 +77,46 @@ _COLUMNS = {
 }
 
 
+def _input_schema():
+    return {
+        "type": "object",
+        "properties": {
+            "template": {"type": "string", "enum": list(TEMPLATES)},
+            "reference": {
+                "type": "string",
+                "pattern": f"^{_ATOM_ID}(?:{_VERSION})?$",
+            },
+            "text": _TEXT,
+            "kind": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"},
+            "label": _TEXT,
+            "family": {"type": "string", "enum": list(_FAMILIES)},
+            "group_by": {"type": "string", "enum": list(_GROUPS)},
+            "parent": {"type": "string", "pattern": r"^[A-Z]+-T-[0-9]+$"},
+            "statuses": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": True,
+                "items": {"type": "string", "enum": _STATUSES},
+            },
+            "direction": {
+                "type": "string",
+                "enum": ["outgoing", "incoming"],
+            },
+            "component": _TEXT
+            | {
+                "description": "Component name or ID, such as Kernel Mixer or C59."
+            },
+            **{key: _RUN_SCHEMA["properties"][key] for key in _RESULT_OPTIONS},
+            "result_format": {
+                **_RUN_SCHEMA["properties"]["result_format"],
+                "default": "csv",
+            },
+        },
+        "required": ["template"],
+        "additionalProperties": False,
+    }
+
+
 def descriptor():
     return types.Tool(
         name=QUERY_TEMPLATE,
@@ -93,30 +133,7 @@ def descriptor():
             "fetch_contracts returns the Component Manifest when it has an embedded Contract; fetch_solutions returns Active Tier 0 Solution Atoms owned by the Component. "
             "Both accept a Component name or ID in component, as do get_component_manifest and get_component_purpose."
         ),
-        input_schema={
-            "type": "object",
-            "properties": {
-                "template": {"type": "string", "enum": list(TEMPLATES)},
-                "reference": {
-                    "type": "string",
-                    "pattern": f"^{_ATOM_ID}(?:{_VERSION})?$",
-                },
-                "text": _TEXT,
-                "kind": {"type": "string", "pattern": r"^[a-z][a-z0-9_]*$"},
-                "label": _TEXT,
-                "family": {"type": "string", "enum": list(_FAMILIES)},
-                "group_by": {"type": "string", "enum": list(_GROUPS)},
-                "parent": {"type": "string", "pattern": r"^[A-Z]+-T-[0-9]+$"},
-                "statuses": {"type": "array", "minItems": 1, "uniqueItems": True,
-                             "items": {"type": "string", "enum": _STATUSES}},
-                "direction": {"type": "string", "enum": ["outgoing", "incoming"]},
-                "component": _TEXT | {"description": "Component name or ID, such as Kernel Mixer or C59."},
-                **{key: _RUN_SCHEMA["properties"][key] for key in _RESULT_OPTIONS},
-                "result_format": {**_RUN_SCHEMA["properties"]["result_format"], "default": "csv"},
-            },
-            "required": ["template"],
-            "additionalProperties": False,
-        },
+        input_schema=_input_schema(),
         annotations=types.ToolAnnotations(
             read_only_hint=True, open_world_hint=False
         ),
@@ -129,8 +146,10 @@ def _literal(value: str) -> str:
 
 def _kind_filter(template, kind):
     if template == "list_tickets" and kind == "epic":
-        return (f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
-                f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))")
+        return (
+            f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
+            f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))"
+        )
     return f"{_TEMPLATE} = {_literal(kind)}"
 
 
@@ -208,6 +227,23 @@ def _component(template, arguments):
     return columns, where, order
 
 
+def _relation_query(arguments):
+    side, other = (
+        ("target", "source")
+        if arguments.get("direction") == "incoming"
+        else ("source", "target")
+    )
+    table = "relations"
+    columns = f"relation_type, {other}_ref AS related_ref, derived"
+    reference = _literal(arguments["reference"])
+    where = (
+        f"{side}_kind = 'Atom' AND ({side}_ref = {reference} OR {side}_ref IN "
+        f"(SELECT reference FROM native_references WHERE exact_ref = {reference}))"
+    )
+    order = "relation_type, related_ref, derived"
+    return table, columns, where, order
+
+
 def _query_parts(template, arguments):
     table = _ATOMS
     columns = _COLUMNS.get(template)
@@ -226,25 +262,15 @@ def _query_parts(template, arguments):
         order = f"{_NUMBER} DESC, r.exact_ref"
     elif template == "find_atoms":
         text = _literal(arguments["text"])
-        where = (f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
-                 f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))")
+        where = (
+            f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
+            f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))"
+        )
         order = "ref"
     elif template in _INVENTORIES:
         columns, where, group, order = _inventory(template, arguments, columns)
     elif template == "list_relations":
-        side, other = (
-            ("target", "source")
-            if arguments.get("direction") == "incoming"
-            else ("source", "target")
-        )
-        table = "relations"
-        columns = f"relation_type, {other}_ref AS related_ref, derived"
-        reference = _literal(arguments["reference"])
-        where = (
-            f"{side}_kind = 'Atom' AND ({side}_ref = {reference} OR {side}_ref IN "
-            f"(SELECT reference FROM native_references WHERE exact_ref = {reference}))"
-        )
-        order = "relation_type, related_ref, derived"
+        table, columns, where, order = _relation_query(arguments)
     elif template == "count_relations_by_type":
         table = "relations"
         columns = "relation_type, derived, count(*) AS count"

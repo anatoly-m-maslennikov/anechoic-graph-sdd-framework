@@ -16,9 +16,9 @@ async function query(sql: string): Promise<QueryResult> {
       type]) => types.includes(`'${type}'`) &&
       (frontier.includes(`'${a}'`) || frontier.includes(`'${b}'`))));
   }
-  if (sql.includes('architecture_package_bindings')) {
-    assert.match(sql, /b\.atom_ref = s\.exact_ref/);
-    assert.match(sql, /c\.ref = s\.exact_ref/);
+  if (sql.includes('implementation_rmedo')) {
+    assert.match(sql, /b\.atom_id \|\| '@' \|\| b\.version\) = s\.exact_ref/);
+    assert.match(sql, /c\.manifest_ref = s\.exact_ref/);
     return sql.includes("WHERE reference IN ('A'") ? result([['package:p',
       'A', 'Package'], ['C01', 'A', 'Component']]) : result([]);
   }

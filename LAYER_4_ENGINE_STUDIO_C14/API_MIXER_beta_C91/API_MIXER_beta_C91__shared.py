@@ -3,18 +3,20 @@
 import argparse
 import asyncio
 import os
-from pathlib import Path
 import re
 import socket
 import stat
 import sys
 import threading
+from pathlib import Path
 
 import uvicorn
 
 from .admission import peer
 from .api import create_app
+from .api import descriptors as descriptors
 from .models import KernelHealth, PeerHealth
+from .openapi import export_openapi as export_openapi
 from .owner_client import WorkerBinding
 
 

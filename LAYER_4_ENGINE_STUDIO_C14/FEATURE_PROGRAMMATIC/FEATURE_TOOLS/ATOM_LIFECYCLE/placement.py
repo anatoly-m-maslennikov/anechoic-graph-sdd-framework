@@ -1,12 +1,12 @@
-
 """Private derivation of a single admitted Atom's Markdown Carrier path.
 
-The caller supplies model-admitted properties and a verified containing Carrier;
+The caller supplies admitted properties and a verified containing Carrier;
 this module does not select a Status, admit containment, or perform effects.
-CA-D-651 leaves nonzero numeric Tier tokens to other registered grammar; this helper
-only implements the ordinary grammar that omits them. External Project Goal
-and Scope Unit Declaration grammars are not implemented here (CA-D-651).
+CA-D-651 leaves nonzero numeric Tier tokens to other registered grammar;
+this helper implements the ordinary grammar that omits them. External Project
+Goal and Scope Unit Declaration grammars are not implemented here (CA-D-651).
 """
+
 from __future__ import annotations
 
 
@@ -16,24 +16,29 @@ import re
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    carrier_read_view,
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    carrier_read_view as carrier_read_view,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
     PlacementError,
     admitted_parent,
-    derive_filename,
+    derive_filename as derive_filename,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_carrier,
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    parse_carrier as parse_carrier,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     ProjectSelection,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
     read_scope_unit_declarations,
 )
 
+from ._placement_paths import (
+    _derive_bound,
+    _archive_destination as _archive_destination,
+    _predecessor_status as _predecessor_status,
+)
 from .common import InputError, logical_container
 from .carrier import logical_view
 from .placement_model import active_placement
@@ -69,16 +74,20 @@ def resolve_container(
             "container", "Containing Atom chain is cyclic or too deep."
         )
     container = logical_container({}, view)
-    if 'scope_unit' in container:
-        return container['scope_unit'], None
-    ref = container['atom']
+    if "scope_unit" in container:
+        return container["scope_unit"], None
+    ref = container["atom"]
     if "@" in ref:
         raise InputError(
             "container", "Containing Atom must use a Current reference."
         )
-    parent = select_context(selection, ref) if query_reader() is not None else select_source(selection, ref)
+    parent = (
+        select_context(selection, ref)
+        if query_reader() is not None
+        else select_source(selection, ref)
+    )
     parent_view = logical_view(parent.metadata, model)
-    role, form = view.get('role'), view.get('form')
+    role, form = view.get("role"), view.get("form")
     if not admitted_parent(role, form, parent_view, parent.status):
         raise InputError(
             "container", "Containing Atom Role or Form is unsupported."
@@ -86,6 +95,12 @@ def resolve_container(
     scope, grandparent = resolve_container(
         selection, parent_view, parent.atom_id, seen | {atom_id}, model=model
     )
+    return scope, _container_directory(
+        selection, role, parent, scope, grandparent
+    )
+
+
+def _container_directory(selection, role, parent, scope, grandparent):
     expected = expected_status_directory(
         selection, role, parent.status, scope, grandparent
     )
@@ -94,8 +109,11 @@ def resolve_container(
             "container",
             "Containing Atom location disagrees with its declaration.",
         )
-    directory = parent.path.with_suffix('')
-    shared_backlog = role == 'Plan' and active_placement().placement('Plan', 'Backlog')[0] == 'role'
+    directory = parent.path.with_suffix("")
+    shared_backlog = (
+        role == "Plan"
+        and active_placement().placement("Plan", "Backlog")[0] == "role"
+    )
     if directory.resolve(strict=False) != directory or (
         not directory.is_dir()
         and not (shared_backlog and not directory.exists())
@@ -103,9 +121,11 @@ def resolve_container(
         raise InputError(
             "container", "Containing Atom directory is missing or unsafe."
         )
-    return scope, ContainerCarrier(
-        directory, parent.status
-    ) if role == "Plan" else directory
+    return (
+        ContainerCarrier(directory, parent.status)
+        if role == "Plan"
+        else directory
+    )
 
 
 def _role_root(selection, role, scope_unit):
@@ -212,10 +232,7 @@ def expected_status_directory(selection, role, status, scope, parent):
 
 
 def archived_owner(selection, path, role):
-    (
-        "Locate an exact Archived revision in a declared Scope Unit's Role "
-        'area.'
-    )
+    "Locate an exact Archived revision in a declared Scope Unit's Role area."
     placement = active_placement()
     role_dir = placement.role_folder(role)
     base, _ = placement.placement(role, "Archived")
@@ -232,61 +249,25 @@ def archived_owner(selection, path, role):
     )
 
 
-def _predecessor_status(source, atom_id, version):
-    if not source.is_file():
-        raise PlacementError("Exact predecessor Carrier is missing")
-    reader = query_reader()
-    raw = (
-        reader.lifecycle_read(source)
-        if reader is not None
-        else source.read_bytes()
-    )
-    view = carrier_read_view(parse_carrier(raw, source).metadata)
-    old_status = view.get("status")
-    if (
-        view.get("atom_id") != atom_id
-        or type(view.get("version")) is not int
-        or view.get("version") != version
-        or not isinstance(old_status, str)
-        or not re.fullmatch(r"[A-Za-z]+", old_status)
-        or old_status.casefold() in {"draft", "archived"}
-    ):
-        raise PlacementError(
-            "Predecessor identity, Version or Current Status is invalid"
-        )
-    return old_status.casefold()
-
-
-def _archive_destination(
-    root, role_root, parent, role, atom_id, version, source_path
-):
-    if source_path is None:
-        raise PlacementError("Archival requires the exact source Carrier")
-    source = _inside(Path(source_path), role_root)
-    old_state = _predecessor_status(source, atom_id, version)
-    model = active_placement()
-    if source.parent != _status_directory(role_root, role, old_state, parent):
-        raise PlacementError("Predecessor Status does not match its location")
-    match = re.fullmatch(
-        r"((?:[1-9][0-9]*-)?)" + re.escape(atom_id) + r"(?!@)(.*)\.md",
-        source.name,
-    )
-    if not match:
-        raise PlacementError("Unsupported predecessor filename")
-    stem = match.group(1) + atom_id + "@" + str(version) + match.group(2)
-    archive_base, archive_folder = model.placement(role, "Archived")
-    if archive_base != "role":
-        raise PlacementError("Archived placement is not Role-owned")
-    return _inside(role_root / archive_folder / (stem + ".md"), root)
-
-
-def derive_destination(selection: ProjectSelection, *, atom_id: str, version: int,
-                       status: str | None, role: str, summary: str, scope_unit: str,
-                       form: str | None = None, label: str | None = None,
-                       tier: int | None = None, target_scope: str | None = None,
-                       parent: Path | None = None, source_path: Path | None = None,
-                       work_sequence: int | None = None, archived_update: bool = False) -> Path:
-    """Derive a project-bound path; parent is an already verified local container.
+def derive_destination(
+    selection: ProjectSelection,
+    *,
+    atom_id: str,
+    version: int,
+    status: str | None,
+    role: str,
+    summary: str,
+    scope_unit: str,
+    form: str | None = None,
+    label: str | None = None,
+    tier: int | None = None,
+    target_scope: str | None = None,
+    parent: Path | None = None,
+    source_path: Path | None = None,
+    work_sequence: int | None = None,
+    archived_update: bool = False,
+) -> Path:
+    """Derive a path; parent is an already verified local container.
 
     source_path is required for archival and preserves the exact predecessor's
     filename components. For Plan, parent identifies the declared immediate
@@ -296,30 +277,18 @@ def derive_destination(selection: ProjectSelection, *, atom_id: str, version: in
     if not isinstance(selection, ProjectSelection):
         raise PlacementError("Project selection is required")
     try:
-        row, role_root, parent = _scope_binding(
-            selection, atom_id, version, role, scope_unit, parent
+        identity = atom_id, version, status, role, summary, scope_unit
+        options = (
+            form,
+            label,
+            tier,
+            target_scope,
+            parent,
+            source_path,
+            work_sequence,
+            archived_update,
         )
-        if status is not None and (
-            not isinstance(status, str)
-            or not re.fullmatch(r"[A-Za-z]+", status)
-        ):
-            raise PlacementError("Invalid admitted Status")
-        state = status.casefold() if status else None
-        if state == "archived" and not archived_update:
-            return _archive_destination(selection.root, role_root, parent, role, atom_id, version, source_path)
-        if archived_update and (state != "archived" or parent is not None or source_path is not None):
-            raise PlacementError("Archived update requires a scope-owned Carrier")
-        if source_path is not None:
-            raise PlacementError("Source path applies only to exact predecessor archival")
-        if tier is not None and (type(tier) is not int or tier < 0):
-            raise PlacementError("Invalid Tier")
-        name = derive_filename(atom_id=atom_id, version=version, status=status, role=role,
-                               summary=summary, row=row, form=form, label=label, tier=tier,
-                               target_scope=target_scope, work_sequence=work_sequence)
-        if archived_update:
-            name = name.replace(atom_id, f"{atom_id}@{version}", 1)
-        directory = _status_directory(role_root, role, status, parent)
-        return _inside(directory / name, selection.root)
+        return _derive_bound(selection, identity, options)
     except PlacementError:
         raise
     except (KeyError, TypeError, ValueError, OSError) as error:

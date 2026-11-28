@@ -13,9 +13,8 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import BackendError
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     ProjectMcpBackend,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import (
-    select_legacy_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
+    .FEATURE_TOOLS__tests__shared import select_legacy_project  # fmt: skip
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     ImageError,
     ImageManager,
@@ -23,7 +22,8 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import LICENSE_INPUTS
 
-IMAGE = 'sha256:' + 'a' * 64
+
+IMAGE = "sha256:" + "a" * 64
 
 
 class NativeImageBackendTests(unittest.TestCase):
@@ -43,8 +43,8 @@ class NativeImageBackendTests(unittest.TestCase):
         for name, contents in (
             (
                 (
-                    'LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproj'
-                    'ect.toml'
+                    "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproj"
+                    "ect.toml"
                 ),
                 '[project]\nname="fixture"\n',
             ),
@@ -70,6 +70,22 @@ class NativeImageBackendTests(unittest.TestCase):
         registry.parent.mkdir(parents=True, exist_ok=True)
         registry.write_text('{"asset":true}\n')
 
+    def _assert_start_rechecks(self, backend, selection, image, fingerprint):
+        with patch.object(backend, "_start") as start:
+            backend.start(selection, image, fingerprint, 1, 56318)
+            start.assert_called_once()
+        with self.assertRaises(BackendError):
+            backend.start(
+                replace(selection, manifest_sha256="0" * 64),
+                image,
+                fingerprint,
+                1,
+                56318,
+            )
+        (self.package / TOOL_REGISTRY).write_text('{"changed":true}')
+        with self.assertRaises(ImageError):
+            backend.start(selection, image, fingerprint, 1, 56318)
+
     def test_installed_assets_are_pinned_for_build_and_rechecked_before_start(
         self,
     ):
@@ -78,7 +94,10 @@ class NativeImageBackendTests(unittest.TestCase):
         backend = ProjectMcpBackend()
         with (
             patch(
-                "MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared.ImageManager",
+                (
+                    "MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared."
+                    "ImageManager"
+                ),
                 return_value=manager,
             ),
             patch.object(manager, "resolve", return_value=IMAGE) as resolve,
@@ -104,14 +123,7 @@ class NativeImageBackendTests(unittest.TestCase):
                 ),
                 (image, fingerprint),
             )
-            with patch.object(backend, "_start") as start:
-                backend.start(selection, image, fingerprint, 1, 56318)
-                start.assert_called_once()
-            with self.assertRaises(BackendError):
-                backend.start(replace(selection, manifest_sha256='0' * 64), image, fingerprint, 1, 56318)
-            (self.package / TOOL_REGISTRY).write_text('{"changed":true}')
-            with self.assertRaises(ImageError):
-                backend.start(selection, image, fingerprint, 1, 56318)
+            self._assert_start_rechecks(backend, selection, image, fingerprint)
 
     def test_native_rejects_other_source_or_broken_installed_package(self):
         backend = ProjectMcpBackend()
@@ -125,8 +137,8 @@ class NativeImageBackendTests(unittest.TestCase):
             (
                 self.package
                 / (
-                    'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/do'
-                    'cker/runtime.py'
+                    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/do"
+                    "cker/runtime.py"
                 )
             ).unlink()
             with self.assertRaises(ImageError):
@@ -140,11 +152,13 @@ class NativeImageBackendTests(unittest.TestCase):
         backend = ProjectMcpBackend()
         backend._native_selection = selection
         backend._native_source = self.package
-        selection.manifest_path.write_text('invalid')
-        with patch((
-            'MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend._bounded_'
-            'run'
-        )) as docker:
+        selection.manifest_path.write_text("invalid")
+        with patch(
+            (
+                "MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend._bounded_"
+                "run"
+            )
+        ) as docker:
             with self.assertRaises((ImageError, BackendError)):
                 backend.inspect(selection)
             docker.assert_not_called()
@@ -169,5 +183,5 @@ class NativeImageBackendTests(unittest.TestCase):
             factory.assert_not_called()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

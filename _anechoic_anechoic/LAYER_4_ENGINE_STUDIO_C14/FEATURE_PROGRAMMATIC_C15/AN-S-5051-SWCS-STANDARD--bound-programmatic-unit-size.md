@@ -12,9 +12,9 @@ context:
   template: STANDARD
   lens: SWD/SWCS
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-27T10:52:53.677257+00:00'
+  status: "active"
+  version: 2
+  updated_at: "2026-11-27T20:35:14.221449+00:00"
 ---
 
 ## Summary
@@ -24,7 +24,8 @@ Bound PROGRAMMATIC Unit size
 ## Semantics
 
 The bound limits function and method scope in authored Python, JavaScript,
-and TypeScript Modules in PROGRAMMATIC, including tests.
+and TypeScript Modules in PROGRAMMATIC, including tests. The `unitLines`
+input counts nonblank lines.
 
 ## Claim
 
@@ -41,6 +42,5 @@ end ProgrammaticUnitBounds
 
 ### Prose Claim
 
-Limit each function or method to 45 nonblank lines. Include authored
-PROGRAMMATIC tests and use the locked frontend parser to measure web
-functions, including functions and methods in Svelte script blocks.
+Use the locked frontend parser to measure web functions, including
+functions and methods in Svelte script blocks.

@@ -3,6 +3,13 @@
 from .trace_spec__pub import _operation_claims
 
 
+def _status_values(outcomes):
+    return {
+        name: next(iter(values)) if len(values) == 1 else sorted(values)
+        for name, values in outcomes.items()
+    }
+
+
 def _initial_trigger(claim):
     initial = next(
         state for state in claim["states"] if state["name"] == claim["initial"]
@@ -36,7 +43,8 @@ def _cli_profiles(claims, interface, *, action=None):
             or contract.get("interface") != interface
         ):
             raise ValueError(
-                f"No CLI Contract for Action {action!r} on interface {interface!r}"
+                f"No CLI Contract for Action {action!r} "
+                f"on interface {interface!r}"
             )
         return contract, workflow
     if "operations" in contract:

@@ -6,11 +6,12 @@ from collections import defaultdict
 
 
 from ._subject_audit_render import render_subject_audit as render_subject_audit
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    matches_named_value as matches_named_value,
+)
 from ._subject_audit_entities import (
     Mapping as Mapping,
     Any as Any,
-    _subject_SubjectNotationError as _subject_SubjectNotationError,
-    matches_named_value as matches_named_value,
     _view as _view,
     _entity_target as _entity_target,
     _property_parts as _property_parts,

@@ -20,21 +20,35 @@ from .DATABASE_SERVER_beta_C71__tests__shared import (
 )
 
 
+def _fixture():
+    data = _generation()
+    data["graph"] = {
+        "nodes": [
+            [
+                "test",
+                "package",
+                "python",
+                "pkg__tests",
+                "ok",
+                None,
+                "Test Package",
+            ]
+        ],
+        "occurrences": [],
+        "edges": [],
+        "test_edges": [["test", "C00"]],
+        "read_issues": [],
+    }
+    encoded = json.dumps(data["graph"], sort_keys=True, separators=(",", ":"))
+    data["receipt"]["graph_sha256"] = sha256(encoded.encode()).hexdigest()
+    return data
+
+
 class PersistenceTest(unittest.TestCase):
     def test_restart_binding_and_rollback(self):
         with TemporaryDirectory(dir="/tmp") as directory:
             path = Path(directory).resolve() / "projection.duckdb"
-            data = _generation()
-            data["graph"] = {
-                "nodes": [["test", "package", "python", "pkg__tests", "ok", None, "Test Package"]],
-                "occurrences": [], "edges": [], "test_edges": [["test", "C00"]], "read_issues": [],
-            }
-            encoded = json.dumps(
-                data["graph"], sort_keys=True, separators=(",", ":")
-            )
-            data["receipt"]["graph_sha256"] = sha256(
-                encoded.encode()
-            ).hexdigest()
+            data = _fixture()
             with _server(path) as client:
                 response = client.put("/generation", json=data)
                 self.assertEqual(200, response.status_code, response.text)
@@ -54,18 +68,38 @@ class PersistenceTest(unittest.TestCase):
             self.assert_rejected(
                 path, "different Project manifest", instance="foreign"
             )
-            with _server(path) as client:
-                self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
-                self.assertEqual(data["model"], client.get("/model", params=BINDING).text)
-                self.assertEqual(data["structure"], client.get("/structure", params=BINDING).text)
-                self.assertEqual([["one", "first"]], _query(client, "SELECT * FROM atoms").json()["result"]["rows"])
-                self.assertEqual([], _query(client, "SELECT * FROM state_effect_findings").json()["result"]["rows"])
-                graph = _query(client, "FROM GRAPH_TABLE (anechoic MATCH (n:Reference)-[e:COMPONENT_IS_TESTED_BY]->"
-                                       "(t:ImportNode) COLUMNS (n.ref AS ref, t.node_key AS test))")
-                self.assertEqual(200, graph.status_code, graph.text)
-                self.assertEqual(
-                    [["C00", "test"]], graph.json()["result"]["rows"]
-                )
+            self.assert_reopened(path, generation, data)
+
+    def assert_reopened(self, path, generation, data):
+        with _server(path) as client:
+            self.assertEqual(
+                generation,
+                client.get("/health").json()["result"]["generation"],
+            )
+            self.assertEqual(
+                data["model"], client.get("/model", params=BINDING).text
+            )
+            self.assertEqual(
+                data["structure"],
+                client.get("/structure", params=BINDING).text,
+            )
+            self.assertEqual(
+                [["one", "first"]],
+                _query(client, "SELECT * FROM atoms").json()["result"]["rows"],
+            )
+            self.assertEqual(
+                [],
+                _query(client, "SELECT * FROM state_effect_findings").json()[
+                    "result"
+                ]["rows"],
+            )
+            graph = _query(
+                client,
+                "FROM GRAPH_TABLE (anechoic MATCH (n:Reference)-[e:COMPONENT_IS_TESTED_BY]->"
+                "(t:ImportNode) COLUMNS (n.ref AS ref, t.node_key AS test))",
+            )
+            self.assertEqual(200, graph.status_code, graph.text)
+            self.assertEqual([["C00", "test"]], graph.json()["result"]["rows"])
 
     def test_reject_unsafe_paths(self):
         with TemporaryDirectory(dir="/tmp") as directory:

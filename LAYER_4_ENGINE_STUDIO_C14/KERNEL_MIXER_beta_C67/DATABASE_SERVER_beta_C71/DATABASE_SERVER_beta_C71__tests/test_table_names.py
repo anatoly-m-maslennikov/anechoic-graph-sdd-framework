@@ -19,19 +19,42 @@ from .DATABASE_SERVER_beta_C71__tests__shared import (
 )
 
 
+from .table_names_fixtures import _write_legacy_database
+
+
 class TableNamesTest(unittest.TestCase):
     def test_open_database_upgrades_previous_prefix_names(self):
-        with TemporaryDirectory(prefix="ane-db-names-", dir="/tmp") as directory:
+        with TemporaryDirectory(
+            prefix="ane-db-names-", dir="/tmp"
+        ) as directory:
             path = Path(directory).resolve() / "first-prefix.duckdb"
             with _server(path):
                 pass
             with duckdb.connect(str(path)) as connection:
-                connection.execute("CREATE TABLE mrt_import_read_issues (relative_path VARCHAR, error_message VARCHAR)")
-                connection.execute("INSERT INTO mrt_import_read_issues VALUES ('bad.py', 'failed to read')")
-                connection.execute("CREATE VIEW import_read_issues AS SELECT * FROM mrt_import_read_issues")
+                connection.execute(
+                    (
+                        "CREATE TABLE mrt_import_read_issues (relative_path "
+                        "VARCHAR, error_message VARCHAR)"
+                    )
+                )
+                connection.execute(
+                    (
+                        "INSERT INTO mrt_import_read_issues VALUES ('bad."
+                        "py', 'failed to read')"
+                    )
+                )
+                connection.execute(
+                    (
+                        "CREATE VIEW import_read_issues AS SELECT * FROM "
+                        "mrt_import_read_issues"
+                    )
+                )
                 connection.execute("DROP VIEW ops_carrier_hashes")
                 connection.execute(
-                    "CREATE TABLE ops_carrier_hashes (carrier_sha256_by_path VARCHAR)"
+                    (
+                        "CREATE TABLE ops_carrier_hashes "
+                        "(carrier_sha256_by_path VARCHAR)"
+                    )
                 )
                 connection.execute(
                     "INSERT INTO ops_carrier_hashes VALUES (?)",
@@ -39,31 +62,34 @@ class TableNamesTest(unittest.TestCase):
                 )
             with _server(path):
                 pass
-            with duckdb.connect(str(path), read_only=True) as connection:
-                for name in (
-                    "mrt_diag_import_read_issues",
-                    "mrt_import_read_issues",
-                    "import_read_issues",
-                ):
-                    self.assertEqual(
-                        [("bad.py", "failed to read")],
-                        connection.execute(f"SELECT * FROM {name}").fetchall(),
-                    )
-                kinds = dict(
-                    connection.execute(
-                        "SELECT table_name, table_type FROM information_schema.tables "
-                        "WHERE table_name IN ('mrt_diag_import_read_issues', 'mrt_import_read_issues', 'ops_ingestion_issues')"
-                    ).fetchall()
-                )
+            self.assert_upgraded_prefix(path)
+
+    def assert_upgraded_prefix(self, path):
+        with duckdb.connect(str(path), read_only=True) as connection:
+            for name in (
+                "mrt_diag_import_read_issues",
+                "mrt_import_read_issues",
+                "import_read_issues",
+            ):
                 self.assertEqual(
-                    {
-                        "mrt_diag_import_read_issues": "VIEW",
-                        "mrt_import_read_issues": "VIEW",
-                        "ops_ingestion_issues": "BASE TABLE",
-                    },
-                    kinds,
+                    [("bad.py", "failed to read")],
+                    connection.execute(f"SELECT * FROM {name}").fetchall(),
                 )
-                self._assert_checkpoint(connection)
+            kinds = dict(
+                connection.execute(
+                    "SELECT table_name, table_type FROM information_schema.tables "
+                    "WHERE table_name IN ('mrt_diag_import_read_issues', 'mrt_import_read_issues', 'ops_ingestion_issues')"
+                ).fetchall()
+            )
+            self.assertEqual(
+                {
+                    "mrt_diag_import_read_issues": "VIEW",
+                    "mrt_import_read_issues": "VIEW",
+                    "ops_ingestion_issues": "BASE TABLE",
+                },
+                kinds,
+            )
+            self._assert_checkpoint(connection)
 
     def test_open_database_migrates_legacy_rows_and_reopens_idempotently(self):
         with TemporaryDirectory(
@@ -113,7 +139,10 @@ class TableNamesTest(unittest.TestCase):
                             self.assertEqual(
                                 sorted(rows),
                                 connection.execute(
-                                    "SELECT * FROM ops_generation_carrier_digests ORDER BY path"
+                                    (
+                                        "SELECT * FROM ops_generation_carrier"
+                                        "_digests ORDER BY path"
+                                    )
                                 ).fetchall(),
                             )
 
@@ -153,14 +182,20 @@ class TableNamesTest(unittest.TestCase):
     def _write_canonical_checkpoint(path, hashes):
         with duckdb.connect(str(path)) as connection:
             connection.execute(
-                "CREATE TABLE ops_project_binding (manifest_sha256 VARCHAR, instance_id VARCHAR)"
+                (
+                    "CREATE TABLE ops_project_binding (manifest_sha256 "
+                    "VARCHAR, instance_id VARCHAR)"
+                )
             )
             connection.execute(
                 "INSERT INTO ops_project_binding VALUES (?, ?)",
                 [PIN, "instance"],
             )
             connection.execute(
-                "CREATE TABLE ops_generation_carrier_hashes (carrier_sha256_by_path VARCHAR)"
+                (
+                    "CREATE TABLE ops_generation_carrier_hashes "
+                    "(carrier_sha256_by_path VARCHAR)"
+                )
             )
             if hashes is not None:
                 connection.execute(
@@ -168,7 +203,10 @@ class TableNamesTest(unittest.TestCase):
                     [json.dumps(hashes)],
                 )
             connection.execute(
-                "CREATE VIEW ops_carrier_hashes AS SELECT * FROM ops_generation_carrier_hashes"
+                (
+                    "CREATE VIEW ops_carrier_hashes AS SELECT * FROM "
+                    "ops_generation_carrier_hashes"
+                )
             )
             connection.execute(
                 "CREATE VIEW generation_carriers AS SELECT carrier_sha256_by_path AS hashes "
@@ -176,34 +214,7 @@ class TableNamesTest(unittest.TestCase):
             )
         path.chmod(0o600)
 
-    @staticmethod
-    def _write_legacy_database(path):
-        connection = duckdb.connect(str(path))
-        try:
-            connection.execute(
-                "CREATE TABLE project_binding (manifest_sha256 VARCHAR NOT NULL, instance_id VARCHAR NOT NULL)"
-            )
-            connection.execute("INSERT INTO project_binding VALUES (?, ?)", [PIN, "instance"])
-            connection.execute('CREATE TABLE atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)')
-            connection.execute("INSERT INTO atoms VALUES ('legacy-atom', 'retained')")
-            connection.execute("CREATE TABLE generation (id VARCHAR, model VARCHAR, structure VARCHAR)")
-            connection.execute("INSERT INTO generation VALUES ('legacy-generation', '{}', ?)",
-                               [json.dumps({"components": {}, "project": {"ref": "AN-S-1", "sha256": PIN}})])
-            connection.execute("CREATE TABLE generation_carriers (hashes VARCHAR)")
-            connection.execute("INSERT INTO generation_carriers VALUES (?)", [json.dumps({"a.py": "a" * 64})])
-            connection.execute("CREATE TABLE generation_reuse (witness VARCHAR)")
-            connection.execute("INSERT INTO generation_reuse VALUES (?)", [json.dumps({"legacy": True})])
-            connection.execute("""CREATE TABLE flow_events (
-                run_id VARCHAR NOT NULL, component VARCHAR NOT NULL, action VARCHAR NOT NULL,
-                sequence INTEGER NOT NULL, kind VARCHAR NOT NULL, name VARCHAR NOT NULL,
-                "at" DOUBLE NOT NULL, causes INTEGER[] NOT NULL, target VARCHAR, outcome VARCHAR,
-                detail JSON NOT NULL, PRIMARY KEY (run_id, sequence))""")
-            connection.execute(
-                "INSERT INTO flow_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ["a" * 32, "C00", "legacy", 0, "trigger", "start", 1.0, [], None, None, "{}"],
-            )
-        finally:
-            connection.close()
+    _write_legacy_database = staticmethod(_write_legacy_database)
 
     def _assert_canonical_rows(self, connection):
         self.assertEqual(

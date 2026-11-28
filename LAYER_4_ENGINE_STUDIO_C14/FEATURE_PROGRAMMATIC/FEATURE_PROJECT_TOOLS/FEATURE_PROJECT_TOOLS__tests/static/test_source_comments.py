@@ -29,6 +29,8 @@ class SourceCommentsTests(unittest.TestCase):
             "# prose\r\nvalue = 'literal # text'  # inline prose\r\n"
             "# editorconfig-checker-disable-line\r\n"
             f"# {NEXT_LINE_DIRECTIVE}\r\n"
+            "# import-graph: previous-image with a suffix\r\n"
+            "# import-graph: previous-image\r\n"
             "from other import value  # noqa: F401\r\n"
         )
         edits = lint.remove_line_comments(source, lint.python_comments(source))
@@ -38,6 +40,7 @@ class SourceCommentsTests(unittest.TestCase):
             "#!/usr/bin/env python3\r\n# coding: utf-8\r\n"
             "value = 'literal # text'\r\n"
             "# editorconfig-checker-disable-line\r\n"
+            "# import-graph: previous-image\r\n"
             "from other import value  # noqa: F401\r\n",
             source,
         )

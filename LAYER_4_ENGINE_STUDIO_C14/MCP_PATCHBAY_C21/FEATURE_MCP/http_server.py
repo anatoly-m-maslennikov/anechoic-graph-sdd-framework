@@ -1,5 +1,5 @@
-
 """Loopback-only Streamable HTTP transport for the MCP gateway."""
+
 import argparse
 import asyncio
 from concurrent.futures import CancelledError as FutureCancelledError
@@ -21,7 +21,12 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import (
     MCP_PATH,
 )
 from mcp.server.transport_security import TransportSecuritySettings
-from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import http_log_config, run_startup, runtime_log_level, warning
+from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
+    http_log_config,
+    run_startup,
+    runtime_log_level,
+    warning,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import runtime_stack
 from MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest import (
     routes as tool_rest_routes,
@@ -45,7 +50,7 @@ SECURITY = TransportSecuritySettings(
 
 
 class LoopbackGuard:
-    """Apply loopback Host and Origin admission before the MCP ASGI application."""
+    "Apply loopback Host and Origin admission before the MCP ASGI application."
 
     def __init__(self, app):
         self.app = app
@@ -73,8 +78,9 @@ class LoopbackGuard:
             return
         await self.app(scope, receive, send)
 
+
 def _accepts_html(value):
-    """Honor explicit text/html only when its quality is not lower than JSON."""
+    "Honor explicit text/html only when its quality is not lower than JSON."
     if not isinstance(value, str):
         return False
     html_quality = None
@@ -214,15 +220,25 @@ def _serve(args, *, gateway_factory=None):
             )
         else:
             selection = startup_selection(
-                args.project_root, args.control_root, args.instance_id,
+                args.project_root,
+                args.control_root,
+                args.instance_id,
                 args.host_project_root,
             )
             gateway = stack.enter_context(native_runtime_gateway(selection))
             app = create_app(
-                args.project_root, selection=selection, runtime_gateway=gateway,
+                args.project_root,
+                selection=selection,
+                runtime_gateway=gateway,
             )
-        uvicorn.run(app, host=args.host, port=args.port, log_level=level, access_log=False,
-                    log_config=http_log_config())
+        uvicorn.run(
+            app,
+            host=args.host,
+            port=args.port,
+            log_level=level,
+            access_log=False,
+            log_config=http_log_config(),
+        )
 
 
 def main(argv=None, *, gateway_factory=None):
@@ -240,7 +256,10 @@ def main(argv=None, *, gateway_factory=None):
         or args.host_project_root is not None
     ):
         parser.error(
-            "Native selection requires --control-root and derives its own instance identity"
+            (
+                "Native selection requires --control-root and derives its "
+                "own instance identity"
+            )
         )
     return run_startup(
         lambda: _serve(args, gateway_factory=gateway_factory),

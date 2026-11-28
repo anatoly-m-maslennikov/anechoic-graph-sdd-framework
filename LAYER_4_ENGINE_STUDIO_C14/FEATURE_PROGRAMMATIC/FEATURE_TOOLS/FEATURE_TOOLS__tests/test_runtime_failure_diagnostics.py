@@ -2,14 +2,12 @@
 
 from __future__ import annotations
 
-from concurrent.futures import CancelledError as FutureCancelledError
 from contextlib import redirect_stderr
 import io
 import json
 from pathlib import Path
 from types import SimpleNamespace
 import sys
-import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -21,9 +19,13 @@ if str(TOOLS) not in sys.path:
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (  # noqa: E402
     ExplicitBlockingRuntimeFailure,
     FailureRecord,
+    TechnicalDiagnosticLogger,
     report_failure,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import TechnicalDiagnosticLogger  # noqa: E402
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests import (  # noqa: E402
+    _runtime_failure_diagnostic_cases as cases,
+)
 
 
 class _FailingStream:
@@ -34,7 +36,9 @@ class _FailingStream:
         raise OSError("password=secret")
 
 
-class RuntimeFailureDiagnosticsTests(unittest.TestCase):
+class RuntimeFailureDiagnosticsTests(
+    cases.RuntimeFailureCases, unittest.TestCase
+):
     def setUp(self) -> None:
         self.root = Path("/bound/project")
         self.selection = SimpleNamespace(settings={"actual": "settings"})
@@ -122,12 +126,20 @@ class RuntimeFailureDiagnosticsTests(unittest.TestCase):
         )
 
     def test_record_preserves_optional_fields_and_elapsed_number(self) -> None:
-        for elapsed, expected in ((1, '"elapsed_ms":1'), (1.5, '"elapsed_ms":1.5')):
+        for elapsed, expected in (
+            (1, '"elapsed_ms":1'),
+            (1.5, '"elapsed_ms":1.5'),
+        ):
             stream = io.StringIO()
             logger = self._logger(stream)
-            self.assertIsNone(logger.emit(
-                code="test", relative_path="", reason="token=secret", elapsed_ms=elapsed,
-            ))
+            self.assertIsNone(
+                logger.emit(
+                    code="test",
+                    relative_path="",
+                    reason="token=secret",
+                    elapsed_ms=elapsed,
+                )
+            )
             line = stream.getvalue()
             self.assertIn(expected, line)
             self.assertNotIn("correlation_id", line)
@@ -240,84 +252,6 @@ class RuntimeFailureDiagnosticsTests(unittest.TestCase):
         )
         self.assertIsNone(secondary)
         self.assertEqual("ERROR", json.loads(stream.getvalue())["severity"])
-
-    def test_workbench_query_error_is_a_warning_but_runtime_unavailability_is_an_error(self) -> None:
-        stream = io.StringIO()
-        logger = self._logger(stream)
-        with (
-            patch(
-                f"{report_failure.__module__}.active_selection",
-                return_value=self.selection,
-            ),
-            patch(
-                f"{report_failure.__module__}.make_technical_logger",
-                return_value=(logger, None),
-            ),
-        ):
-            query, query_secondary = report_failure(
-                self.root,
-                ExplicitBlockingRuntimeFailure("query_error", "invalid SQL"),
-                component="MCP_HTTP",
-                operation="workbench",
-            )
-            unavailable, unavailable_secondary = report_failure(
-                self.root,
-                ExplicitBlockingRuntimeFailure(
-                    "workbench_unavailable",
-                    "Workbench unavailable; restart required",
-                ),
-                component="MCP_HTTP",
-                operation="workbench",
-            )
-        self.assertEqual(
-            ("WARNING", "query_error"), (query.severity, query.code)
-        )
-        self.assertIsNone(query_secondary)
-        self.assertEqual(
-            ("ERROR", "workbench_unavailable"),
-            (unavailable.severity, unavailable.code),
-        )
-        self.assertIsNone(unavailable_secondary)
-        records = [json.loads(line) for line in stream.getvalue().splitlines()]
-        self.assertEqual(
-            ["WARNING", "ERROR"], [record["severity"] for record in records]
-        )
-        self.assertEqual(
-            ["failed", "blocked"], [record["outcome"] for record in records]
-        )
-
-    def test_report_does_not_write_journal_or_source_files(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            journal = root / "journal.ndjson"
-            source = root / "source.md"
-            journal.write_text("old journal\n", encoding="utf-8")
-            source.write_text("old source\n", encoding="utf-8")
-            before = {path: path.read_bytes() for path in (journal, source)}
-            logger = TechnicalDiagnosticLogger(None, None, "test", io.StringIO(), "host")
-            with (
-                patch(f"{report_failure.__module__}.active_selection", side_effect=ValueError("invalid")),
-                patch((
-                    f'{report_failure.__module__}'
-                    '.make_unbound_technical_logger'
-                ), return_value=(logger, None)),
-            ):
-                report_failure(
-                    root, RuntimeError("secret"), component="COMP", operation="op"
-                )
-            self.assertEqual(before, {path: path.read_bytes() for path in before})
-
-    def test_cancellation_and_base_exceptions_are_not_swallowed(self) -> None:
-        with patch(f"{report_failure.__module__}.active_selection", side_effect=FutureCancelledError):
-            with self.assertRaises(FutureCancelledError):
-                report_failure(
-                    self.root, RuntimeError("x"), component="COMP", operation="op"
-                )
-        with patch(f"{report_failure.__module__}.active_selection", side_effect=KeyboardInterrupt):
-            with self.assertRaises(KeyboardInterrupt):
-                report_failure(
-                    self.root, RuntimeError("x"), component="COMP", operation="op"
-                )
 
 
 if __name__ == "__main__":

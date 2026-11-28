@@ -29,7 +29,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.GENERATE_ENTITY_GRAPH.\
     current_subject_formal import (
     _formal_relations as _formal_relations,
     _identifier as _identifier,
-    _subject_render_subject as _subject_render_subject,
     _source_sets as _source_sets,
 )  # fmt: skip
 

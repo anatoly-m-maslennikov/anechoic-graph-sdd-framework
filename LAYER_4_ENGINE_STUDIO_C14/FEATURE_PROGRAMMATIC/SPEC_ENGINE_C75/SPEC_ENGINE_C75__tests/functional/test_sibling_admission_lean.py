@@ -88,6 +88,8 @@ class SiblingAdmissionLeanTests(unittest.TestCase):
             "wrong_interface": "ValueError",
             "wrong_transport": "ValueError",
             "matching_map": "accepted",
+            "default_in_process": "accepted",
+            "no_default_http": "ValueError",
         }
         source = SOURCE.read_bytes()
         interface_check = (

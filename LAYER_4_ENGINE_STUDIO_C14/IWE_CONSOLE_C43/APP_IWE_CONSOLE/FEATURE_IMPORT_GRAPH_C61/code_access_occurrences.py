@@ -133,9 +133,8 @@ def code_access_occurrences(
     root = Path(root).resolve()
     roots = _roots(root, python_roots)
     packages = _packages(sources, roots)
-    nodes, facts = {}, []
+    nodes, facts, lookup_bases = {}, [], cache(_lookup_bases)
     external_by_root, external = _external_imports(root, roots, python_roots)
-    lookup_bases = cache(_lookup_bases)
     for path, source in sorted(sources.items()):
         if source.language not in _WEB and source.language != "python":
             continue
@@ -151,9 +150,8 @@ def code_access_occurrences(
             if source_roots and python_roots is None
             else external
         )
-        python = source.language == "python"
         lookup = _site_lookup(
-            python,
+            source.language == "python",
             root,
             file,
             sources,
@@ -165,7 +163,7 @@ def code_access_occurrences(
             lookup_bases,
         )
         facts.extend(
-            _occurrence(path, site, lookup, python=python)
+            _occurrence(path, site, lookup, python=source.language == "python")
             for site in source.imports
         )
     return packages, tuple(facts)

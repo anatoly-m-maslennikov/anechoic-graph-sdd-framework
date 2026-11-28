@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 29
-  updated_at: "2026-11-27T14:45:10.285943+00:00"
+  version: 30
+  updated_at: "2026-11-27T18:33:42.010315+00:00"
 ---
 
 ## Summary
@@ -44,6 +44,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.read_scope_unit_declarations',
                       'ADAPTERS_C30__shared.capture_native',
                       'ADAPTERS_C30__shared.active_spec_directories',
+                      'carrier_syntax__pub.parse_carrier_syntax',
                       'test_suite__shared.APP',
                       'test_suite__shared._release_canary',
                       'test_suite__shared.full_suite_docker',

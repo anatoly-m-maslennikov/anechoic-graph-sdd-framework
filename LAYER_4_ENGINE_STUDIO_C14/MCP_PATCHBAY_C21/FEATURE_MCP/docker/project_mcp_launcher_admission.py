@@ -5,7 +5,10 @@ from typing import Any, Mapping
 
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import MCP_PATH
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-    LaunchError, _FINGERPRINT, _IMAGE, _selection_root,
+    LaunchError,
+    _FINGERPRINT,
+    _IMAGE,
+    _selection_root,
 )
 
 
@@ -18,8 +21,8 @@ def _labels(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
 def _project_mount_is_exact(row: Mapping[str, Any], selection: object) -> bool:
     """Validate a raw inspect mount when Docker supplied one.
 
-    The injected contract fake deliberately omits `Mounts`; real `docker inspect`
-    rows carry it and are consequently checked here.
+    The injected contract fake omits `Mounts`; real `docker inspect` rows
+    carry it and are consequently checked here.
     """
     if "Mounts" not in row:
         return True
@@ -141,9 +144,24 @@ def _attribution(
     }
 
 
+def _healthy(row):
+    state = row.get("State")
+    health = state.get("Health") if isinstance(state, Mapping) else None
+    return (
+        isinstance(state, Mapping)
+        and state.get("Status") == "running"
+        and isinstance(health, Mapping)
+        and health.get("Status") == "healthy"
+    )
 
-def _admit_runtime(rows: object, selection: object, image_id: str, fingerprint: str,
-                   requested_port: int):
+
+def _admit_runtime(
+    rows: object,
+    selection: object,
+    image_id: str,
+    fingerprint: str,
+    requested_port: int,
+):
     """Return absent, a ready candidate, or its terminal safe condition."""
     if not isinstance(rows, list):
         return "DOCKER_PUBLICATION_FAILED"
@@ -164,14 +182,7 @@ def _admit_runtime(rows: object, selection: object, image_id: str, fingerprint: 
         or not _project_mount_is_exact(row, selection)
     ):
         return "RUNTIME_MISMATCH"
-    state = row.get("State")
-    health = state.get("Health") if isinstance(state, Mapping) else None
-    if not (
-        isinstance(state, Mapping)
-        and state.get("Status") == "running"
-        and isinstance(health, Mapping)
-        and health.get("Status") == "healthy"
-    ):
+    if not _healthy(row):
         return "RUNTIME_UNHEALTHY"
     publisher = _publisher(row)
     if publisher is None:
@@ -187,4 +198,3 @@ def _admit_runtime(rows: object, selection: object, image_id: str, fingerprint: 
         "url": publisher[0],
         "port": publisher[1],
     }
-

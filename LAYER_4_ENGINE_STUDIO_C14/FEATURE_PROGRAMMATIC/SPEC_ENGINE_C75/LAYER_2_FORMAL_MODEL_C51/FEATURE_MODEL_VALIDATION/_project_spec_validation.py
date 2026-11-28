@@ -10,15 +10,12 @@ def project_spec_template(self, template, effective_relation_constraints):
         "project_contract": ("Project Contract", 0),
         "axiom": ("Axiom", 0),
         "applicable_principle": ("Applicable Principle", 2),
-    }
+    }.get(template, (None, None))
     candidates = []
     for name, display, cls, enabled in self._declared_types:
         fixed = self.fixed_property_value(name, "template")
-        if fixed != template and not (
-            template in legacy
-            and display == legacy[template][0]
-            and fixed is None
-        ):
+        legacy_match = fixed is None and display == legacy[0]
+        if fixed != template and not legacy_match:
             continue
         if not issubclass(cls, self._types["Spec Atom"]):
             continue
@@ -35,11 +32,9 @@ def project_spec_template(self, template, effective_relation_constraints):
         if tier is None:
             field = cls.__dataclass_fields__.get("tier")
             default = field.default if field is not None else None
-            tier = (
-                default
-                if type(default) is int
-                else legacy.get(template, (None, None))[1]
-            )
+            tier = legacy[1] if legacy_match else None
+            if type(default) is int:
+                tier = default
         candidates.append((name, tier, enabled))
     if len(candidates) > 1:
         raise ValueError(

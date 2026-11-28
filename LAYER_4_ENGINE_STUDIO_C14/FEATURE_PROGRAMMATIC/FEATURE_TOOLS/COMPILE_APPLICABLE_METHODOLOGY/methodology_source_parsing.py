@@ -5,26 +5,42 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import (
-    atom_identifier,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    matches_named_value,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    Name as _subject_Name,
-    Path as _subject_Path,
-    RelationChain as _subject_RelationChain,
-    SubjectNotationError as _subject_SubjectNotationError,
-    parse_subject_expression as _subject_parse_subject_expression,
-    render_subject as _subject_render_subject,
-)
+from pydantic import BaseModel, ConfigDict
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    atom_reference__pub import (
+        atom_identifier,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import (
+        matches_named_value,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import (
+        Name as _subject_Name,
+        Path as _subject_Path,
+        RelationChain as _subject_RelationChain,
+        SubjectNotationError as _subject_SubjectNotationError,
+        parse_subject_expression as _subject_parse_subject_expression,
+        render_subject as _subject_render_subject,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     header_scalar,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_conflicts import (
-    sha256_bytes,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.\
+    methodology_conflicts import (
+        sha256_bytes,
+    )  # fmt: skip
+
+
+class _CompileDiagnostic(BaseModel):
+    model_config = ConfigDict(
+        strict=True, extra="forbid", hide_input_in_errors=True
+    )
+
+    code: str
+    message: str
+    details: dict[str, object] | None = None
 
 
 class CompileError(Exception):
@@ -37,13 +53,11 @@ class CompileError(Exception):
         self.details = details
 
     def record(self) -> dict[str, object]:
-        result: dict[str, object] = {
-            "code": self.code,
-            "message": self.message,
-        }
-        if self.details:
-            result["details"] = self.details
-        return result
+        return _CompileDiagnostic(
+            code=self.code,
+            message=self.message,
+            details=self.details or None,
+        ).model_dump(exclude_none=True)
 
 
 def relations_digest(frontmatter: str) -> str:
@@ -229,6 +243,22 @@ def _term_namespace(expression):
     return expression, namespace
 
 
+def _legacy_term_prefix(expression, steps, role):
+    return (
+        matches_named_value(role, "Requirement")
+        and isinstance(expression, _subject_Path)
+        and isinstance(expression.head, _subject_Name)
+        and expression.head.value == "Entity"
+        and [
+            (step.operator, step.operand.value)
+            for step in steps[:-1]
+            if isinstance(step.operand, _subject_Name)
+        ]
+        == [("/", "Object"), ("/", "Continuant"), ("/", "Term")]
+        and len(steps) == 4
+    )
+
+
 def term_definition_subject(
     frontmatter: str, path: str, role: str | None
 ) -> tuple[str, str, str]:
@@ -238,16 +268,10 @@ def term_definition_subject(
             subject or "", subject_profile="approved"
         ).expression
         expression, namespace = _term_namespace(expression)
-        steps = expression.steps if isinstance(expression, _subject_Path) else ()
-        legacy_prefix = (
-            matches_named_value(role, "Requirement")
-            and isinstance(expression, _subject_Path)
-            and isinstance(expression.head, _subject_Name) and expression.head.value == "Entity"
-            and [(step.operator, step.operand.value) for step in steps[:-1]
-                 if isinstance(step.operand, _subject_Name)]
-            == [("/", "Object"), ("/", "Continuant"), ("/", "Term")]
-            and len(steps) == 4
+        steps = (
+            expression.steps if isinstance(expression, _subject_Path) else ()
         )
+        legacy_prefix = _legacy_term_prefix(expression, steps, role)
         if (
             isinstance(expression, _subject_Path)
             and (

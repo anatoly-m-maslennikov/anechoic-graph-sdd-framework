@@ -78,13 +78,40 @@ def ensure_display_tag(
     return tag
 
 
+def _previous_tags(version, created, image, role, tags):
+    previous = [
+        display_image_tag(version, created, image, role=old_role, compact=True)
+        for old_role in (None, role)
+    ]
+    if role == "prod":
+        previous.extend(
+            display_image_tag(
+                version, created, image, role=candidate, compact=compact
+            )
+            for candidate in ("test", "beta", "beta-next")
+            for compact in (False, True)
+        )
+    elif any(
+        display_image_tag(
+            version, created, image, role="prod", compact=compact
+        )
+        in tags
+        for compact in (False, True)
+    ):
+        raise ValueError("image already carries its production tag")
+    return previous
+
+
 def set_display_role(run, image: str, role: str, refused) -> str:
     if not isinstance(image, str) or IMMUTABLE_IMAGE.fullmatch(image) is None:
         raise refused("Display role requires an immutable image ID")
     if role not in ("test", "prod"):
         raise refused("Display role must be test or prod")
     try:
-        row, = json.loads(run(("docker", "image", "inspect", image)), object_pairs_hook=_unique_object)
+        (row,) = json.loads(
+            run(("docker", "image", "inspect", image)),
+            object_pairs_hook=_unique_object,
+        )
         version = row["Config"]["Labels"][OCI_VERSION_LABEL]
         created = row["Created"]
         tags = row.get("RepoTags") or []
@@ -94,24 +121,7 @@ def set_display_role(run, image: str, role: str, refused) -> str:
             or any(not isinstance(tag, str) for tag in tags)
         ):
             raise ValueError("image identity or tags differ")
-        previous = [display_image_tag(version, created, image, role=old_role, compact=True)
-                    for old_role in (None, role)]
-        if role == "prod":
-            previous.extend(
-                display_image_tag(
-                    version, created, image, role=candidate, compact=compact
-                )
-                for candidate in ("test", "beta", "beta-next")
-                for compact in (False, True)
-            )
-        elif any(
-            display_image_tag(
-                version, created, image, role="prod", compact=compact
-            )
-            in tags
-            for compact in (False, True)
-        ):
-            raise ValueError("image already carries its production tag")
+        previous = _previous_tags(version, created, image, role, tags)
     except (AttributeError, KeyError, TypeError, ValueError) as error:
         raise refused("Display role image metadata is invalid") from error
     tag = ensure_display_tag(run, image, version, created, refused, role=role)

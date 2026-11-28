@@ -13,12 +13,8 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carrier_read__pub import (
     parse_carrier,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    verify_formal_chain,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95.\
-    _package__shared \
-    import SpecSnapshot  # fmt: skip
+from ..._package__shared import verify_formal_chain
+from ...LAYER_1_SOURCE_ADAPTERS_C95._package__shared import SpecSnapshot
 
 ROOT = next(
     path
@@ -29,24 +25,23 @@ PINS = (
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC"
-            "_C15/SPEC_ENGINE_C75/01_draft/AN-S-5018@5-draft-SPEC-COMPONENT_MA"
-            "NIFEST--declare-project-structure.md"
+            "_C15/SPEC_ENGINE_C75/01_TIER_1_ARCHITECTURE/"
+            "AN-S-5018-SPEC-COMPONENT_MANIFEST--declare-project-structure.md"
         ),
         "atom_id": "AN-S-5018",
-        "version": 5,
-        "status": "draft",
+        "version": 8,
+        "status": "active",
         "container_component": "C75",
     },
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC"
-            "_C15/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/01_draft/AN-S-"
-            "5019@3-draft-DES-SOLUTION--compile-a-project-structure-snapshot.m"
-            "d"
+            "_C15/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/"
+            "AN-S-5019-DES-SOLUTION--compile-a-project-structure-snapshot.md"
         ),
         "atom_id": "AN-S-5019",
-        "version": 3,
-        "status": "draft",
+        "version": 6,
+        "status": "active",
         "container_component": "C93",
     },
 )
@@ -61,7 +56,7 @@ def rows():
         result.append(
             {
                 "source_path": pin["path"],
-                "exact_ref": f"{pin['atom_id']}@{pin['version']}-draft",
+                "exact_ref": f"{pin['atom_id']}@{pin['version']}",
                 "metadata": carrier.metadata,
                 "body": carrier.body,
                 "sha256": hashlib.sha256(raw).hexdigest(),
@@ -76,45 +71,36 @@ class FormalCandidateTest(unittest.TestCase):
         if not lean:
             self.skipTest("Lean is unavailable")
         sources = rows()
-        result = verify_formal_chain(
-            SpecSnapshot(sources),
-            "C93",
-            PINS[0],
-            solution=PINS[1],
-            action="compile_project_structure",
-            lean=lean,
-        )
-        self.assertEqual("compared", result["outcome"], result)
-        (effect,) = (
-            fact
-            for fact in result["evidence"]["coverage"]
-            if fact["key"] == "must_effect"
-        )
-        self.assertEqual("unresolved", effect["status"])
         original = "'target': 'C93.structure_snapshot', 'outcome': 'ready'"
         contrary = original.replace("ready", "generated_contrary")
-        self.assertGreaterEqual(sources[1]["body"].count(original), 1)
-        body = sources[1]["body"].replace(original, contrary, 1)
-        sources[1] = {
+        self.assertEqual(sources[1]["body"].count(original), 2)
+        body = sources[1]["body"].replace(original, contrary)
+        changed = {
             **sources[1],
             "body": body,
             "sha256": hashlib.sha256(body.encode()).hexdigest(),
         }
-        result = verify_formal_chain(
-            SpecSnapshot(sources),
-            "C93",
-            PINS[0],
-            solution=PINS[1],
-            action="compile_project_structure",
-            lean=lean,
-        )
-        self.assertEqual("compared", result["outcome"], result)
-        (effect,) = (
-            fact
-            for fact in result["evidence"]["coverage"]
-            if fact["key"] == "must_effect"
-        )
-        self.assertEqual("unresolved", effect["status"])
+        for action in (
+            "compile_project_structure",
+            "compile_pinned_structure",
+        ):
+            for solution in (sources[1], changed):
+                with self.subTest(action=action, changed=solution is changed):
+                    result = verify_formal_chain(
+                        SpecSnapshot([sources[0], solution]),
+                        "C93",
+                        PINS[0],
+                        solution=PINS[1],
+                        action=action,
+                        lean=lean,
+                    )
+                    self.assertEqual("compared", result["outcome"], result)
+                    (effect,) = (
+                        fact
+                        for fact in result["evidence"]["coverage"]
+                        if fact["key"] == "must_effect"
+                    )
+                    self.assertEqual("unresolved", effect["status"])
 
 
 PROJECT = ROOT / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
@@ -223,7 +209,10 @@ state: {status: active, version: 1, updated_at: '2026-11-20T00:00:00Z'}
 ```python
 from anechoic.formal_claims import declare_entity
 from anechoic.model import ComponentSeedManifest
-declare_entity(entity_name='Component Seed Manifest', instance=ComponentSeedManifest(component_seed_id='CS4000'))
+declare_entity(
+    entity_name='Component Seed Manifest',
+    instance=ComponentSeedManifest(component_seed_id='CS4000'),
+)
 ```
 
 ## Purpose

@@ -194,7 +194,9 @@ def _unambiguous_aliases(
     for alias, target_names in sorted(targets.items()):
         if len(target_names) > 1:
             print(
-                f"Workbench: ambiguous inverse aliases for {alias}: {', '.join(sorted(target_names))}; sources: {', '.join(sorted(sources[alias]))}; link skipped",
+                f"Workbench: ambiguous inverse aliases for {alias}: "
+                f"{', '.join(sorted(target_names))}; sources: "
+                f"{', '.join(sorted(sources[alias]))}; link skipped",
                 file=sys.stderr,
             )
     return aliases
@@ -214,7 +216,8 @@ def _case_collisions(
             continue
         collisions.update(names)
         detail = "; ".join(
-            f"{name}: {', '.join(sorted(origins.get(name, ()) or ('<unknown>',)))}"
+            f"{name}: "
+            f"{', '.join(sorted(origins.get(name, ()) or ('<unknown>',)))}"
             for name in sorted(names)
         )
         print(
@@ -242,7 +245,9 @@ def _warn_colliding_uses(
             variants = variants_by_case.get(name.casefold())
             if variants:
                 print(
-                    f"Workbench: {source}: ambiguous registered Relation {name}; candidates: {', '.join(sorted(variants))}; link skipped",
+                    f"Workbench: {source}: ambiguous registered Relation "
+                    f"{name}; candidates: {', '.join(sorted(variants))}; link "
+                    "skipped",
                     file=sys.stderr,
                 )
 

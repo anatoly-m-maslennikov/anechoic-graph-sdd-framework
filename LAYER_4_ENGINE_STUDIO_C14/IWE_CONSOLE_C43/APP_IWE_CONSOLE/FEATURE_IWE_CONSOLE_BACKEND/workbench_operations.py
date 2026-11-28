@@ -11,17 +11,15 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 )
 from KERNEL_MIXER_C59.result_delivery import DELIVERY_MODES
 
+from ._workbench_limit import limit
 from .workbench_tools import ATOM_DOCUMENT
 
-RUN = "query_run"
-PAGE = "query_page"
-CHECK = "query_check"
-SCHEMA = "query_schema"
+RUN, PAGE = "query_run", "query_page"
+CHECK, SCHEMA = "query_check", "query_schema"
 SAVE_VIEW, LOAD, SAVED_LIST = "view_save", "query_load", "query_saved_list"
 REBUILD = "query_rebuild"
 SYNC_STATUS = "iwe_console_status"
-WORKSPACE_OPEN = "workspace_open"
-WORKSPACE_LIST = "workspace_list"
+WORKSPACE_OPEN, WORKSPACE_LIST = "workspace_open", "workspace_list"
 WORKSPACE_GET = "workspace_get"
 VIEW_CREATE, VIEW_DUPLICATE, VIEW_LIST, VIEW_GET, VIEW_UPDATE = (
     "view_create",
@@ -55,8 +53,7 @@ class WorkbenchOperations:
 
     def call(self, name: str, arguments: Any) -> dict[str, Any]:  # noqa: C901
         if name in (SYNC_STATUS, "workbench_status"):
-            self._empty(arguments)
-            return self._query_owner.status()
+            return self._status(arguments)
         with self._lock:
             if name == ATOM_DOCUMENT:
                 if not isinstance(arguments, dict) or set(arguments) != {
@@ -304,23 +301,21 @@ class WorkbenchOperations:
             result_format,
         )
 
+    def _status(self, arguments: Any) -> dict[str, Any]:
+        if not isinstance(arguments, dict) or set(arguments) - {
+            "include_health"
+        }:
+            raise ValueError("Invalid IWE Console status arguments")
+        if type(arguments.get("include_health", False)) is not bool:
+            raise ValueError("include_health must be a boolean")
+        return self._query_owner.status(**arguments)
+
     @staticmethod
     def _empty(arguments: Any) -> None:
         if arguments != {}:
             raise ValueError("Expected an empty object")
 
-    @staticmethod
-    def _limit(arguments: Any) -> int:
-        if not isinstance(arguments, dict) or set(arguments) - {"limit"}:
-            raise ValueError("Expected optional limit")
-        value = arguments.get("limit", 20)
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, int)
-            or not 1 <= value <= 1000
-        ):
-            raise ValueError("limit must be an integer from 1 to 1000")
-        return value
+    _limit = staticmethod(limit)
 
     def close(self) -> None:
         with self._lock:

@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { STRUCTURE_SQL } from '../src/lib/lib__shared';
 import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 
 const rows = (values: unknown[][], column = 'value') => ({
@@ -9,6 +10,7 @@ const relations = [['AN-S-1', 'AN-S-2', 'uses'], ['AN-S-2', 'AN-S-3',
   'uses'], ['AN-S-1', 'AN-S-4', 'other'], ['AN-S-3', 'AN-S-1', 'cycle']];
 
 export function graphQueryResponse(sql: string) {
+  if (sql === STRUCTURE_SQL) return structureResult();
   if (sql.includes('SELECT DISTINCT relation_type')) return rows(
     [['cycle'], ['other'], ['uses']]);
   if (sql.includes('FROM relations')) {
@@ -17,9 +19,9 @@ export function graphQueryResponse(sql: string) {
     return rows(relations.filter(([a, b, t]) => types.includes(
       `'${t}'`) && (refs.includes(`'${a}'`) || refs.includes(`'${b}'`))));
   }
-  if (sql.includes('FROM architecture_package_bindings')) {
-    if (!sql.includes('b.atom_ref = s.exact_ref') ||
-      !sql.includes('c.ref = s.exact_ref')) {
+  if (sql.includes('FROM implementation_rmedo')) {
+    if (!sql.includes("(b.atom_id || '@' || b.version) = s.exact_ref") ||
+      !sql.includes('c.manifest_ref = s.exact_ref')) {
       throw Error('Graph did not join Spec Bindings by exact revision');
     }
     return rows([['package:p', 'AN-S-1',
@@ -46,7 +48,7 @@ export async function mockGraph(page: Page, view: string, layout =
   const sql = query ?? (view === 'graph' ?
     `${graphSql} VIEW GRAPH ${layout.toUpperCase()}` :
     view === 'structure' ?
-      'SELECT * FROM mrt_project_structure VIEW STRUCTURE' :
+      `${STRUCTURE_SQL} VIEW STRUCTURE` :
       `SELECT * FROM import_edges VIEW IMPORTS ${layout.toUpperCase()}`);
   const run = { status: 'success', query_id: 'q1', revision: 1 };
   const item = { id: 'v1', name: 'Graph', sql,

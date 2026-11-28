@@ -32,8 +32,9 @@ async function tableNavigation(page: Page, detail: Detail, expected: Detail) {
 
 async function graphNavigation(page: Page, detail: Detail) {
   await mockDocuments(page, true);
-  await
-    page.goto(`${process.env.WORKBENCH_E2E_URL}?workspace=formal-graph-document`);
+  await page.goto(
+    `${process.env.WORKBENCH_E2E_URL}?workspace=formal-graph-document`
+  );
   const link = page.getByRole('region', { name: 'Atom Graph' }).getByRole(
     'button', { name: detail.reference, exact: true });
   if (detail.destination === 'modal') await link.click();

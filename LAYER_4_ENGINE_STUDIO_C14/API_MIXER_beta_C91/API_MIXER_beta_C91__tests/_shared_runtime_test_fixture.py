@@ -3,7 +3,15 @@
 import json
 import os
 import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+import time
 from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+
+import httpx2
 
 INSTANCE = "b" * 64
 
@@ -145,3 +153,117 @@ EXPECTED_TOOL_NAMES = {
     "atom_lifecycle_direct_update",
     "iwe_console_atom_document",
 }
+
+
+ENGINE = Path(__file__).resolve().parents[2]
+DIGEST = "a" * 64
+MODULE = "API_MIXER_beta_C91.shared_runtime"
+
+
+class SharedRuntimeFixture:
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir="/tmp")
+        self.path = Path(self.temp.name).resolve()
+        self.servers = []
+        for name, handler in (
+            ("owner", OwnerHandler),
+            ("db", PeerHandler),
+            ("jobs", PeerHandler),
+        ):
+            server = Server(str(self.path / (name + ".sock")), handler)
+            server.kind, server.requests, server.digest = name, [], DIGEST
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            self.servers.append(server)
+        owner = self.servers[0]
+        owner.stale, owner.releases = False, []
+        root = str(self.path)
+        owner.binding = {
+            "root": root,
+            "control_root": root + "/control",
+            "control_relative": "control",
+            "instance_id": INSTANCE,
+            "project_name": "Project",
+            "project_prefix": "AN",
+            "manifest_path": root + "/manifest",
+            "manifest_ref": "AN-S-1",
+            "manifest_sha256": DIGEST,
+            "parameters": {},
+            "host_root": None,
+            "tool_blacklist": [],
+            "release_workflows_enabled": False,
+        }
+        owner.lease = {
+            "database_socket": root + "/db.sock",
+            "orchestrator_socket": root + "/jobs.sock",
+            "worker_binding": {
+                "root": root,
+                "control_root": "control",
+                "manifest_path": "manifest",
+                "manifest_sha256": DIGEST,
+                "project_prefix": "AN",
+            },
+        }
+        self.start_api(root)
+        self.wait_ready()
+
+    def start_api(self, root):
+        args = [
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            MODULE,
+            "--socket",
+            root + "/api.sock",
+            "--host-settings",
+            "ignored",
+            "--peer-owner-socket",
+            root + "/owner.sock",
+        ]
+        env = {
+            **os.environ,
+            "PYTHONPATH": str(ENGINE),
+            "ANECHOIC_SHARED_RUNTIME_ID": "runtime",
+        }
+        self.process = subprocess.Popen(
+            args,
+            cwd=ENGINE,
+            env=env,
+            stdin=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        self.client = httpx2.Client(
+            transport=httpx2.HTTPTransport(uds=root + "/api.sock"),
+            base_url="http://private",
+            trust_env=False,
+            timeout=5,
+        )
+
+    def wait_ready(self):
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            if self.process.poll() is not None:
+                self.fail(self.process.stderr.read().decode())
+            if (self.path / "api.sock").exists():
+                try:
+                    if (
+                        self.client.get("/health")
+                        .json()
+                        .get("result", {})
+                        .get("initialized")
+                    ):
+                        return
+                except httpx2.TransportError:
+                    pass
+            time.sleep(0.05)
+        self.fail("Shared API did not start")
+
+    def tearDown(self):
+        self.client.close()
+        self.process.stdin.close()
+        self.process.wait(timeout=10)
+        self.process.stderr.close()
+        for server in self.servers:
+            server.shutdown()
+            server.server_close()
+        self.temp.cleanup()

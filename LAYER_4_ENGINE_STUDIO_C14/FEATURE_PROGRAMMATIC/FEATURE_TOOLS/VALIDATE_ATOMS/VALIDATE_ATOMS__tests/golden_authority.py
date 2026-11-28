@@ -15,9 +15,8 @@ if str(TOOL) not in sys.path:
     sys.path.insert(0, str(TOOL))
 
 sys.path.insert(0, str(HERE.parent.parent))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
-    parse_carrier,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_carrier  # noqa: E402  # fmt: skip
 
 
 FIXTURES = HERE / "assets" / "fixtures"
@@ -134,7 +133,7 @@ def frozen_sources(
     *,
     retain_first: bool = True,
 ) -> list[dict[str, Any]]:
-    """Load the checked-in corpus; production manifests are deliberately not consulted."""
+    """Load the frozen authority corpus from this checkout."""
     selected: dict[str, tuple[str, dict[str, Any]]] = {}
     for group in groups:
         for identifier, row in entries(group).items():

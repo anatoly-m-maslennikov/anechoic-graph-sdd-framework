@@ -18,7 +18,7 @@ _REL = Path(
 )
 C88_SOURCE_PINS = {
     "LAYER_4_SPEC_COMPARISON_C88/top_down__pub.py": (
-        "9c31e3295ac0c35114b02ab5abbedb2c39dd86fa1bb75601fbbf078b9bb18d84"
+        "fc1ebd613ab8098d57aaf5a41a38a60a5439aad9c2e4796b7837fd84e9cadefc"
     ),
     "LAYER_1_DIAGNOSTICS_C90/diagnostics__pub.py": (
         "4d947f9f58626c36932676eb569c994fd1eb5d2d5881c64af2a6391fb7838867"

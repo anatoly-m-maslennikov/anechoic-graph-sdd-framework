@@ -138,8 +138,16 @@ def _child_matches(site, name, bases, roots, sources, packages, matches):
 
 
 def _lookup(
-    site, parent, roots, sources, packages, external, nodes, image_modules=(),
-    *, lookup_bases,
+    site,
+    parent,
+    roots,
+    sources,
+    packages,
+    external,
+    nodes,
+    image_modules=(),
+    *,
+    lookup_bases,
 ):
     written = "." * site.level + site.module
     name = site.module
@@ -156,8 +164,7 @@ def _lookup(
         and not site.level
         and (site.previous_image or name in image_modules)
     ):
-        status = "external"
-        target = f"module:external:previous-image:{name}"
+        status, target = "external", f"module:external:previous-image:{name}"
         nodes[target] = (
             target,
             "module",
@@ -167,13 +174,12 @@ def _lookup(
             None,
         )
     elif not matches and not site.level and external_name in external:
-        status = "external"
         kind = (
             "module"
             if external_name in sys.builtin_module_names
             else "package"
         )
-        target = f"{kind}:external:{external_name}"
+        status, target = "external", f"{kind}:external:{external_name}"
         nodes[target] = (target, kind, "python", None, None, None)
     return written, target, status
 
@@ -192,7 +198,6 @@ def _resolve_source(path, source, context, output, lookup_bases):
     nodes, seen, occurrences, edges = output
     if source.language not in _WEB and source.language != "python":
         return
-    source_key = f"module:{path}"
     file = PurePosixPath(path)
     parent = file.parent
     image_modules = (images or {}).get(path, ())
@@ -222,7 +227,7 @@ def _resolve_source(path, source, context, output, lookup_bases):
                 lookup_bases=lookup_bases,
             )
         _record_occurrence(
-            site, source_key, *result, seen, nodes, occurrences, edges
+            site, f"module:{path}", *result, seen, nodes, occurrences, edges
         )
 
 

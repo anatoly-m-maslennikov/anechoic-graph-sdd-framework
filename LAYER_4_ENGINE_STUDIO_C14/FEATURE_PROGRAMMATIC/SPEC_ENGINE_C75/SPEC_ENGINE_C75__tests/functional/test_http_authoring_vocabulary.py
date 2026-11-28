@@ -26,10 +26,10 @@ class HttpAuthoringVocabularyTests(unittest.TestCase):
                     + ", outcomes={'ok': (200, 'result')})"
                 )
                 trace = parse_trace_contract(
-                    "declare_trace_contract(interface='api', transport='http', "
-                    "action='run', output='ok', must_effect=(('db', 'read'),), "
-                    + binding
-                    + ")"
+                    "declare_trace_contract(interface='api', "
+                    "transport='http', "
+                    "action='run', output='ok', must_effect=(('db', "
+                    "'read'),), " + binding + ")"
                 )
                 for claim in (http, trace):
                     self.assertEqual(
@@ -64,14 +64,16 @@ class HttpAuthoringVocabularyTests(unittest.TestCase):
                     )
                 with self.assertRaises(ValueError):
                     parse_trace_contract(
-                        "declare_trace_contract(interface='api', transport='http', "
-                        "action='run', output='ok', must_effect=(('db', 'read'),), "
-                        + binding
-                        + ")"
+                        "declare_trace_contract(interface='api', "
+                        "transport='http', "
+                        "action='run', output='ok', must_effect=(('db', "
+                        "'read'),), " + binding + ")"
                     )
         with self.assertRaises(ValueError):
             parse_trace_contract(
-                "declare_trace_contract(interface='api', transport='in_process', "
-                "entry='run', action='run', output='ok', must_effect=(('db', 'read'),), "
+                "declare_trace_contract(interface='api', transport='in_"
+                "process', "
+                "entry='run', action='run', output='ok', must_effect=(('db', "
+                "'read'),), "
                 "endpoint='GET /items', route_name='list')"
             )

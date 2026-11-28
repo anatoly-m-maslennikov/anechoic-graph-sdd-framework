@@ -1,4 +1,5 @@
 """Exercise shared Current Web and MCP queries for independent Projects."""
+
 import asyncio
 import json
 import os
@@ -14,6 +15,7 @@ from mcp import ClientSession, types
 from mcp.client.streamable_http import streamable_http_client
 
 from .example_project import project
+from .shared_query_lifecycle import SharedQueryLifecycle
 
 ENGINE = Path(__file__).resolve().parents[3]
 SQL = 'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
@@ -45,7 +47,9 @@ def launch(settings, port):
     return proc, log
 
 
-class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
+class SharedProjectQueries(
+    SharedQueryLifecycle, unittest.IsolatedAsyncioTestCase
+):
     async def test_independent_projects_and_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -63,7 +67,10 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
             settings.write_text(
                 "schema_version=1\n[shared_mcp]\nprojects_root="
                 + json.dumps(str(projects))
-                + '\nhttp_port=8092\n[project_defaults]\nworkbench_storage="memory"\n'
+                + (
+                    "\nhttp_port=8092\n[project_defaults]\n"
+                    'workbench_storage="memory"\n'
+                )
             )
             with socket.socket() as sock:
                 sock.bind(("127.0.0.1", 0))
@@ -91,7 +98,9 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
         ) as http:
             async with asyncio.timeout(90):
                 while True:
-                    self.assertIsNone(proc.poll(), "shared Current host exited")
+                    self.assertIsNone(
+                        proc.poll(), "shared Current host exited"
+                    )
                     try:
                         response = await http.get("/anechoic/health")
                         if (
@@ -117,6 +126,7 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
                         ).tools,
                     )
                     await self.check_queries(http, client, first, second, task)
+                    await self.check_diagnostics(http, first)
                     await self.check_console_lifecycle(http, first, second)
                     await self.check_console_document_cases(http, first)
 
@@ -130,6 +140,16 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
         mcp = await client.call_tool("query_run", arguments)
         self.assertFalse(mcp.is_error, mcp.structured_content)
         return web, mcp.structured_content
+
+    async def check_diagnostics(self, http, root):
+        status = await self.console(
+            http, root, "iwe_console_status", {"include_health": True}
+        )
+        self.assertEqual("live_index", status["mode"])
+        self.assertEqual("ready", status["health"]["state"])
+        self.assertGreaterEqual(status["indexed_atom_count"], 2)
+        self.assertEqual(0, status["ingestion_issue_count"])
+        self.assertEqual({"active", "latest"}, set(status["worker_runs"]))
 
     async def check_queries(self, http, client, first, second, task):
         first_results = await self.query(http, client, first)
@@ -168,19 +188,25 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(first_rows, result["rows"])
 
     async def check_console_document_cases(self, http, first):
-        driver = ENGINE / 'FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/console_case_driver.py'
-        env = {**os.environ, 'PYTHONPATH': str(ENGINE)}
+        driver = ENGINE / (
+            "FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/"
+            "functional/console_case_driver.py"
+        )
+        env = {**os.environ, "PYTHONPATH": str(ENGINE)}
         output = subprocess.check_output(
             [sys.executable, "-B", str(driver), "forward_console_document"],
             env=env,
             text=True,
             timeout=45,
         )
-        cases = json.loads(output)['forward_console_document']
+        cases = json.loads(output)["forward_console_document"]
         self.assertEqual(
             {"current", "exact", "wrong_project"},
             {case["name"] for case in cases},
         )
+        await self.check_document_case_results(http, first, cases)
+
+    async def check_document_case_results(self, http, first, cases):
         for case in cases:
             with self.subTest(case=case["name"]):
                 binding, inputs = case["binding"], case["input"]
@@ -220,7 +246,9 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
                 "session_id": None,
                 "public_base_url": None,
             },
-            headers={"X-Anechoic-Project-Instance": instance} if instance else {},
+            headers={"X-Anechoic-Project-Instance": instance}
+            if instance
+            else {},
         )
         self.assertEqual(200, response.status_code, response.text)
         return response.json()
@@ -239,64 +267,6 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(instance, receipt)
         return response["result"]["value"]
 
-    async def check_console_lifecycle(self, http, first, second):
-        ref = {'ref_id': 'EX-T-1'}
-        current = await self.console(
-            http, first, "iwe_console_atom_document", ref
-        )
-        self.assertEqual(
-            ("EX-T-1@1", 1), (current["exact_ref"], current["version"])
-        )
-        self.assertIn('Example task', current['body'])
-        self.assertIn('in_queue', current['ticket_statuses'])
-        created = await self.console(http, first, 'atom_lifecycle_create_draft', {
-            'sourceCurrent': ref | {'version': current['version']},
-        })
-        self.assertEqual('completed', created['status'], created)
-        draft_ref = created['savedDraft']['ref_id']
-        draft = await self.console(
-            http, first, "iwe_console_atom_document", {"ref_id": draft_ref}
-        )
-        self.assertEqual(
-            (draft_ref, "draft"), (draft["exact_ref"], draft["status"])
-        )
-        self.assertIn(
-            draft_ref, {revision["ref_id"] for revision in draft["history"]}
-        )
-        updated = await self.console(http, first, 'atom_lifecycle_update', {
-            'target': {'ref_id': draft_ref, 'version': draft['version']},
-            'expectedUpdatedAt': draft['updated_at'],
-            'changes': {'body': draft['body'] + '\n## Work\n\nEdited through IWE Console.\n'},
-        })
-        self.assertEqual('completed', updated['status'], updated)
-        published = await self.console(http, first, 'atom_lifecycle_promote_draft', {
-            'target': {'ref_id': draft_ref, 'version': draft['version']}, 'targetStatus': 'backlog',
-        })
-        self.assertEqual('completed', published['status'], published)
-        after = await self.console(
-            http, first, "iwe_console_atom_document", ref
-        )
-        self.assertEqual('EX-T-1@2', after['exact_ref'])
-        self.assertIn('Edited through IWE Console.', after['body'])
-        self.assertIn('in_queue', after['ticket_statuses'])
-        archived = await self.console(
-            http, first, "iwe_console_atom_document", {"ref_id": "EX-T-1@1"}
-        )
-        self.assertEqual(("EX-T-1@1", "archived"), (
-            archived["exact_ref"], archived["status"],
-        ))
-        self.assertEqual(current["body"], archived["body"])
-        missing = await self.tool_rest(
-            http, first, "iwe_console_atom_document", {"ref_id": "EX-T-1@999"},
-            self.instances[first],
-        )
-        self.assertEqual("atom_not_found", missing["error"]["code"])
-        other = await self.console(
-            http, second, "iwe_console_atom_document", ref
-        )
-        self.assertEqual('EX-T-1@1', other['exact_ref'])
-        self.assertIn('Changed second task', other['body'])
 
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

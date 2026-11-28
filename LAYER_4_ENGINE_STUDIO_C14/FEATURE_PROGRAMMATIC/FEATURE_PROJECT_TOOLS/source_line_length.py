@@ -70,6 +70,7 @@ def changed_files(root, base):
         base,
         "--",
         *SOURCE_ROOTS,
+        *sources.GENERATED_STATE_PATHSPECS,
     )
     fields = iter(changes.decode().split("\0")[:-1])
     files = {}
@@ -82,9 +83,11 @@ def changed_files(root, base):
         "ls-files",
         "--others",
         "--exclude-standard",
+        *sources.GENERATED_STATE_IGNORES,
         "-z",
         "--",
         *SOURCE_ROOTS,
+        *sources.GENERATED_STATE_PATHSPECS,
     )
     for path in untracked.decode().split("\0")[:-1]:
         files.setdefault(path, None)

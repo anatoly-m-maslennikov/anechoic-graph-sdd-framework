@@ -22,13 +22,32 @@ def bind_graph(payload, graph):
     payload["receipt"]["graph_sha256"] = sha256(encoded.encode()).hexdigest()
 
 
+def _graph():
+    return {
+        "nodes": [
+            [
+                "module:pkg/a.py",
+                "module",
+                "python",
+                "pkg/a.py",
+                "ok",
+                None,
+                None,
+            ]
+        ],
+        "occurrences": [],
+        "edges": [],
+        "test_edges": [],
+        "read_issues": [],
+    }
+
+
 class CodeAccessProjectionTest(unittest.TestCase):
     def test_legacy_graph_findings_rollback_and_graph_disabled(self):
         with TemporaryDirectory(dir="/tmp") as directory:
             root = Path(directory).resolve()
             db = root / "projection.duckdb"
-            graph = {"nodes": [["module:pkg/a.py", "module", "python", "pkg/a.py", "ok", None, None]],
-                     "occurrences": [], "edges": [], "test_edges": [], "read_issues": []}
+            graph = _graph()
             payload = _generation()
             bind_graph(payload, graph)
             with _server(db) as client:
@@ -65,7 +84,12 @@ class CodeAccessProjectionTest(unittest.TestCase):
                 self.assertNotIn("code_access_findings", schema)
 
     def assert_findings_and_refusal(self, client, payload, graph):
-        statuses = ["denied", "uncertain", "declared_bypass", "undeclared_bypass"]
+        statuses = [
+            "denied",
+            "uncertain",
+            "declared_bypass",
+            "undeclared_bypass",
+        ]
         graph["code_access_findings"] = [
             ["module:pkg/a.py", "pkg/a.py", 1, 0, "pkg.b", status, "reason"]
             for status in statuses
@@ -74,7 +98,14 @@ class CodeAccessProjectionTest(unittest.TestCase):
         admitted = client.put("/generation", json=payload)
         self.assertEqual(200, admitted.status_code, admitted.text)
         prior_generation = admitted.json()["result"]["generation"]
-        rows = _query(client, 'SELECT source_key, relative_path, line, "column", written_specifier, status, reason FROM code_access_findings ORDER BY status')
+        rows = _query(
+            client,
+            (
+                'SELECT source_key, relative_path, line, "column", '
+                "written_specifier, status, reason FROM code_access_findings "
+                "ORDER BY status"
+            ),
+        )
         self.assertEqual(200, rows.status_code, rows.text)
         self.assertEqual(
             sorted(statuses), [row[5] for row in rows.json()["result"]["rows"]]
@@ -82,8 +113,23 @@ class CodeAccessProjectionTest(unittest.TestCase):
         schema = client.get(
             "/schema", params={"instance_id": "instance"}
         ).json()["result"]["tables"]
-        self.assertEqual(["source_key", "relative_path", "line", "column", "written_specifier", "status", "reason"],
-                         [column["name"] for column in schema["code_access_findings"]])
+        self.assertEqual(
+            [
+                "source_key",
+                "relative_path",
+                "line",
+                "column",
+                "written_specifier",
+                "status",
+                "reason",
+            ],
+            [column["name"] for column in schema["code_access_findings"]],
+        )
+        self.assert_invalid_findings(client, payload, graph, prior_generation)
+
+    def assert_invalid_findings(
+        self, client, payload, graph, prior_generation
+    ):
         for field, value in (
             (5, "allowed"),
             (0, "module:other.py"),

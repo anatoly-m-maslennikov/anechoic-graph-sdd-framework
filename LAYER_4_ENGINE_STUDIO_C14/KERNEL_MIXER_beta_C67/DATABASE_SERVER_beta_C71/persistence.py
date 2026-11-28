@@ -41,6 +41,24 @@ def database_path(value):
     return path
 
 
+def _model_columns_missing(connection):
+    columns = {
+        row[1]
+        for row in connection.execute(
+            "PRAGMA table_info('mrt_model_primary_entities')"
+        ).fetchall()
+    }
+    model_missing = not {"axes", "node_rules"} <= columns
+    tree_columns = {
+        row[1]
+        for row in connection.execute(
+            "PRAGMA table_info('mrt_model_tree')"
+        ).fetchall()
+    }
+    model_missing = model_missing or "reference_path" not in tree_columns
+    return model_missing
+
+
 def _restore_artifact_projections(connection):
     objects = main_objects(connection)
     structure_missing = "mrt_project_structure" not in objects
@@ -54,12 +72,7 @@ def _restore_artifact_projections(connection):
         <= objects.keys()
     )
     if not model_missing:
-        columns = {row[1] for row in connection.execute(
-            "PRAGMA table_info('mrt_model_primary_entities')").fetchall()}
-        model_missing = not {"axes", "node_rules"} <= columns
-        tree_columns = {row[1] for row in connection.execute(
-            "PRAGMA table_info('mrt_model_tree')").fetchall()}
-        model_missing = model_missing or "reference_path" not in tree_columns
+        model_missing = _model_columns_missing(connection)
     ensure_structure_table(connection)
     ensure_model_tables(connection)
     if not (structure_missing or model_missing):
@@ -77,9 +90,41 @@ def _restore_artifact_projections(connection):
                     replace_model_projection(connection, descriptor)
             else:
                 connection.execute(
-                    "CREATE TEMP TABLE model_projection_restore_needed (marker BOOLEAN)"
+                    (
+                        "CREATE TEMP TABLE model_projection_restore_needed "
+                        "(marker BOOLEAN)"
+                    )
                 )
     return True
+
+
+def _bind_project(connection, objects, manifest_sha256, instance_id):
+    legacy = (
+        "project_binding" in objects and "ops_project_binding" not in objects
+    )
+    binding = "project_binding" if legacy else "ops_project_binding"
+    if objects and objects.get(binding) != "BASE TABLE":
+        raise ValueError("Database has no Project binding")
+    if not objects:
+        connection.execute(
+            (
+                "CREATE TABLE ops_project_binding (manifest_sha256 VARCHAR "
+                "NOT NULL, instance_id VARCHAR NOT NULL)"
+            )
+        )
+    rows = connection.execute(
+        f"SELECT manifest_sha256, instance_id FROM main.{binding}"
+    ).fetchall()
+    if not rows and objects:
+        raise ValueError("Database has an empty Project binding")
+    if rows and rows != [(manifest_sha256, instance_id)]:
+        raise ValueError("Database belongs to a different Project manifest")
+    if not rows:
+        connection.execute(
+            "INSERT INTO ops_project_binding VALUES (?, ?)",
+            [manifest_sha256, instance_id],
+        )
+    return legacy
 
 
 def open_bound_database(value, manifest_sha256, instance_id):
@@ -92,34 +137,24 @@ def open_bound_database(value, manifest_sha256, instance_id):
     try:
         connection.execute("BEGIN TRANSACTION")
         objects = main_objects(connection)
-        legacy = (
-            "project_binding" in objects
-            and "ops_project_binding" not in objects
+        legacy = _bind_project(
+            connection, objects, manifest_sha256, instance_id
         )
-        binding = "project_binding" if legacy else "ops_project_binding"
-        if objects and objects.get(binding) != "BASE TABLE":
-            raise ValueError("Database has no Project binding")
-        if not objects:
-            connection.execute(
-                "CREATE TABLE ops_project_binding (manifest_sha256 VARCHAR NOT NULL, instance_id VARCHAR NOT NULL)"
-            )
-        rows = connection.execute(
-            f"SELECT manifest_sha256, instance_id FROM main.{binding}"
-        ).fetchall()
-        if not rows and objects:
-            raise ValueError("Database has an empty Project binding")
-        if rows and rows != [(manifest_sha256, instance_id)]:
-            raise ValueError("Database belongs to a different Project manifest")
-        if not rows:
-            connection.execute(
-                "INSERT INTO ops_project_binding VALUES (?, ?)",
-                [manifest_sha256, instance_id],
-            )
         migrated = migrate_legacy_names(connection, objects, legacy=legacy)
         initialize_checkpoint(connection, objects)
         fold_checkpoint(connection)
-        connection.execute('CREATE TABLE IF NOT EXISTS mrt_atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)')
-        connection.execute("CREATE TABLE IF NOT EXISTS ops_generation (id VARCHAR, model VARCHAR, structure VARCHAR)")
+        connection.execute(
+            (
+                "CREATE TABLE IF NOT EXISTS mrt_atoms (reference VARCHAR "
+                'PRIMARY KEY, "content.summary" VARCHAR)'
+            )
+        )
+        connection.execute(
+            (
+                "CREATE TABLE IF NOT EXISTS ops_generation (id VARCHAR, "
+                "model VARCHAR, structure VARCHAR)"
+            )
+        )
         if _restore_artifact_projections(connection) or migrated:
             sync_query_views(connection)
         connection.execute("COMMIT")

@@ -45,8 +45,10 @@ class FunctionalPhaseTest(unittest.TestCase):
         for path in paths:
             self.file(
                 path,
-                "import unittest\nclass Test(unittest.TestCase):\n def test_one(self):\n"
-                f'  with open({str(marker)!r}, "a") as f: f.write("{path}\\n")\n',
+                "import unittest\nclass Test(unittest.TestCase):\n def test_"
+                "one(self):\n"
+                f'  with open({str(marker)!r}, "a") as f: f.write("{path}'
+                '\\n")\n',
             )
         self.file("LAYER_4_ENGINE_STUDIO_C14/unused.py", "import os\n")
         self.config(paths)

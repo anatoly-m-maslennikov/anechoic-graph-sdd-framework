@@ -1,4 +1,3 @@
-
 """Functional registry generation and generic MCP Provider dispatch."""
 
 from __future__ import annotations
@@ -21,15 +20,20 @@ from .tool_registry_test_support import (
     _context_provider_source,
     _native_gateway,
 )
-MCP = Path(__file__).resolve().parents[1]
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import generate  # noqa: E402
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import ToolRegistryAssetError  # noqa: E402
+
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (
+    generate,
+)  # noqa: E402
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import (
+    ToolRegistryAssetError,
+)  # noqa: E402
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
-    ToolRegistryRuntimeError, ToolRegistryStaleError,
+    ToolRegistryRuntimeError,
+    ToolRegistryStaleError,
 )
 
 
-
+MCP = Path(__file__).resolve().parents[1]
 
 
 class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
@@ -74,7 +78,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             finally:
                 await gateway.close()
 
-
     async def test_real_transport_refuses_registration_changed_during_prepare(
         self,
     ) -> None:
@@ -108,8 +111,45 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             finally:
                 await gateway.close()
 
+    async def _assert_transport_context(self, gateway):
+        async with InMemoryTransport(
+            gateway.build_server(), raise_exceptions=True
+        ) as streams:
+            async with ClientSession(*streams) as client:
+                await client.initialize()
+                tool = (await client.list_tools()).tools[0]
+                self.assertIn(
+                    "caller_context", tool.input_schema["properties"]
+                )
+                response = await client.call_tool(
+                    "demo",
+                    {
+                        "session_id": "native",
+                        "caller_context": {"session_id": "caller"},
+                    },
+                )
+                self.assertFalse(response.is_error)
+                self.assertEqual(
+                    {
+                        "native": {"session_id": "native"},
+                        "caller": "caller",
+                    },
+                    response.structured_content,
+                )
+                stateless = await client.call_tool(
+                    "demo", {"session_id": "native"}
+                )
+                self.assertEqual(
+                    {
+                        "native": {"session_id": "native"},
+                        "caller": None,
+                    },
+                    stateless.structured_content,
+                )
 
-    async def test_direct_transport_preserves_native_session_and_isolates_caller_context(self) -> None:
+    async def test_direct_transport_preserves_native_session_and_isolates_caller_context(
+        self,
+    ) -> None:
         self._write_provider(_context_provider_source())
         generate(self.package)
         root = Path(self.temporary.name).resolve()
@@ -117,33 +157,40 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         def registry_loader(_asset: Path, selected: Path, gateway: object):
             return self._registry(selected, gateway)
 
-        with patch.object(native_query_test_support, "load_active_registry", side_effect=registry_loader):
+        with patch.object(
+            native_query_test_support,
+            "load_active_registry",
+            side_effect=registry_loader,
+        ):
             gateway = _native_gateway(root)
             await gateway.initialize()
             try:
-                async with InMemoryTransport(gateway.build_server(), raise_exceptions=True) as streams:
-                    async with ClientSession(*streams) as client:
-                        await client.initialize()
-                        tool = (await client.list_tools()).tools[0]
-                        self.assertIn("caller_context", tool.input_schema["properties"])
-                        response = await client.call_tool("demo", {
-                            "session_id": "native", "caller_context": {"session_id": "caller"},
-                        })
-                        self.assertFalse(response.is_error)
-                        self.assertEqual({"native": {"session_id": "native"}, "caller": "caller"},
-                                         response.structured_content)
-                        stateless = await client.call_tool("demo", {"session_id": "native"})
-                        self.assertEqual({"native": {"session_id": "native"}, "caller": None},
-                                         stateless.structured_content)
+                await self._assert_transport_context(gateway)
                 await self._check_context_isolation(gateway, root)
             finally:
                 await gateway.close()
 
+    async def _assert_foreign_context(self, gateway, root):
+        foreign = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="demo",
+                arguments={
+                    "project_root": str(root / "foreign"),
+                    "caller_context": {"session_id": "caller"},
+                },
+            ),
+        )
+        self.assertTrue(foreign.is_error)
+        self.assertEqual(3, sys.modules[self.module].calls)
 
     async def _check_context_isolation(self, gateway, root):
-        invalid = await gateway.call(None, types.CallToolRequestParams(
-            name="demo", arguments={"caller_context": {"session_id": "  "}}
-        ))
+        invalid = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="demo", arguments={"caller_context": {"session_id": "  "}}
+            ),
+        )
         self.assertTrue(invalid.is_error)
         self.assertEqual(
             ["invalid_caller_context"],
@@ -154,6 +201,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             bind_request_context,
             current_request_context,
         )
+
         with bind_request_context(RuntimeRequestContext("existing")):
             matching = await gateway.call(
                 None,
@@ -178,12 +226,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             conflict.structured_content["diagnostics"],
         )
         self.assertIsNone(current_request_context())
-        foreign = await gateway.call(None, types.CallToolRequestParams(
-            name="demo", arguments={"project_root": str(root / "foreign"),
-                                    "caller_context": {"session_id": "caller"}}
-        ))
-        self.assertTrue(foreign.is_error)
-        self.assertEqual(3, sys.modules[self.module].calls)
+        await self._assert_foreign_context(gateway, root)
 
     async def test_project_blacklist_cannot_reenable_a_global_deny(
         self,
@@ -211,7 +254,6 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             finally:
                 await gateway.close()
 
-
     def test_runtime_refuses_missing_or_stale_generated_asset(self) -> None:
         root = Path(self.temporary.name).resolve()
         with self.assertRaises(ToolRegistryRuntimeError):
@@ -221,8 +263,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ToolRegistryRuntimeError):
             self._registry(root, object())
 
-
-    async def test_registry_refuses_changed_or_missing_inventory_before_provider_creation(self) -> None:
+    async def test_registry_refuses_changed_or_missing_inventory_before_provider_creation(
+        self,
+    ) -> None:
         generate(self.package)
         active = self._registry(Path(self.temporary.name).resolve(), object())
         inventory = self.feature / "tool_providers.json"
@@ -239,19 +282,15 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
                 inventory.write_text(original, encoding="utf-8")
         await active.close()
 
-
     def test_registry_rejects_duplicate_keys_and_boolean_schema_versions(
         self,
     ) -> None:
         duplicate = (
-            (
-                '{"schema_version":1,"mcp_blacklist":["blocked"],"mcp_blacklis'
-                't":[],"providers":[{"provider_id":"demo_provider","module":"%'
-                's","factory":"create_provider","descriptor_factory":"tool_des'
-                'criptors"}]}'
-            )
-            % self.module
-        )
+            '{"schema_version":1,"mcp_blacklist":["blocked"],"mcp_blacklis'
+            't":[],"providers":[{"provider_id":"demo_provider","module":"%'
+            's","factory":"create_provider","descriptor_factory":"tool_des'
+            'criptors"}]}'
+        ) % self.module
         (self.feature / "tool_providers.json").write_text(
             duplicate, encoding="utf-8"
         )
@@ -273,5 +312,3 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         )
         with self.assertRaises(ToolRegistryAssetError):
             generate(self.package)
-
-

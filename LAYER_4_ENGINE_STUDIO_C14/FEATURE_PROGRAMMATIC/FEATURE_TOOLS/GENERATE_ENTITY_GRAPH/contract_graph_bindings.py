@@ -30,7 +30,6 @@ from .contract_graph_targets import (
 )
 
 from ._contract_graph_qualification import (
-    _subject_Qualification as _subject_Qualification,
     _conditional_target as _conditional_target,
     _multiple_qualification as _multiple_qualification,
     _inherited_qualification as _inherited_qualification,

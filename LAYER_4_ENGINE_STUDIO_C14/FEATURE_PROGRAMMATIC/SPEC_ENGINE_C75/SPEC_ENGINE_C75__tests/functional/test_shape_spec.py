@@ -76,7 +76,8 @@ class ShapeSpecTests(unittest.TestCase):
         )
         self.assertEqual(
             result["mermaid"],
-            'classDiagram\n    class ShapeRecord["note"] {\n        Header header\n'
+            'classDiagram\n    class ShapeRecord["note"] {\n        Header '
+            "header\n"
             '        Content content\n    }\n    class ShapeSubtype["link"]\n'
             "    ShapeRecord <|-- ShapeSubtype",
         )
@@ -89,7 +90,8 @@ class ShapeSpecTests(unittest.TestCase):
         )
         self.assertEqual(
             result["mermaid"],
-            'classDiagram\n    class ShapeRecord["Atom"] {\n        Header header\n'
+            'classDiagram\n    class ShapeRecord["Atom"] {\n        Header '
+            "header\n"
             '        Content content\n    }\n    class ShapeSubtype["Plan"]\n'
             "    ShapeRecord <|-- ShapeSubtype",
         )

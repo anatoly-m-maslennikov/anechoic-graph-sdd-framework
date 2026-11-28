@@ -3,13 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared import (
-    load_formal_claim,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    normalize_claim,
-    validate_declaration,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83._package__shared \
+    import load_formal_claim  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
+        normalize_claim,
+        validate_declaration,
+    )  # fmt: skip
 
 
 class ClaimSourceTests(unittest.TestCase):
@@ -27,7 +28,8 @@ class ClaimSourceTests(unittest.TestCase):
 
     def write(self, body):
         content = (
-            "---\natom_family: SPEC\natom_id: AN-S-1\ncontainer: {component: C1}\n"
+            "---\natom_family: SPEC\natom_id: AN-S-1\ncontainer: {component: "
+            "C1}\n"
             "tier: 0\ncontext: {template: component_contract}\nrelations: {}\n"
             "state: {status: active, version: 1}\n---\n\n" + body
         )
@@ -35,10 +37,18 @@ class ClaimSourceTests(unittest.TestCase):
         return hashlib.sha256(content.encode()).hexdigest()
 
     def test_multiple_fences_keep_order_and_all_clauses(self):
-        first = "declare_trace_contract(action='run', output='ready', must_effect=(('db', 'saved', {'enabled': True, 'count': 1}),), forbid_effect=('cache',))"
-        second = "declare_trace_contract(action='run', output='failed', must_effect=(('log', 'written'),))"
+        first = (
+            "declare_trace_contract(action='run', output='ready', must_"
+            "effect=(('db', 'saved', {'enabled': True, 'count': 1}),), forbid_"
+            "effect=('cache',))"
+        )
+        second = (
+            "declare_trace_contract(action='run', output='failed', must_"
+            "effect=(('log', 'written'),))"
+        )
         digest = self.write(
-            f"## Claim\n\n### Formal Claim\n\n```python trace\n{first}\n```\n\n~~~PYTHON TRACE\n{second}\n~~~\n"
+            f"## Claim\n\n### Formal Claim\n\n```python trace\n{first}\n```\n"
+            f"\n~~~PYTHON TRACE\n{second}\n~~~\n"
         )
         _, declaration, issues = load_formal_claim(
             self.root, "C1", "contract", self.pin
@@ -71,7 +81,10 @@ class ClaimSourceTests(unittest.TestCase):
             f"## Claim\n\n### Formal Claim\n\n```python trace\n{claim}\n```\n"
         )
         quoted = "\n".join("> " + line for line in formal.splitlines()) + "\n"
-        nested_fence = "## Claim\n\n### Formal Claim\n\n> ```python trace\n> ignored()\n> ```\n"
+        nested_fence = (
+            "## Claim\n\n### Formal Claim\n\n> ```python trace\n> ignored()\n"
+            "> ```\n"
+        )
         for body, expected in (
             (formal, [("python trace", claim + "\n")]),
             (quoted, []),
@@ -93,19 +106,22 @@ class ClaimSourceTests(unittest.TestCase):
             ("python unknown", "anything()", "issues"),
             (
                 "python trace",
-                "declare_trace_contract(action='run', output='ready', must_effect=[('db', 'saved')])",
+                "declare_trace_contract(action='run', output='ready', must_"
+                "effect=[('db', 'saved')])",
                 "unresolved",
             ),
             (
                 "python trace",
-                "declare_trace_contract(action='run', output='ready', must_effect=(('db', 'saved', {'n': True}),), extra=1)",
+                "declare_trace_contract(action='run', output='ready', must_"
+                "effect=(('db', 'saved', {'n': True}),), extra=1)",
                 "unresolved",
             ),
         ]
         for language, claim, category in samples:
             with self.subTest(claim=claim):
                 digest = self.write(
-                    f"## Claim\n\n### Formal Claim\n\n```{language}\n{claim}\n```\n"
+                    f"## Claim\n\n### Formal Claim\n\n```{language}\n{claim}\n"
+                    "```\n"
                 )
                 _, declaration, _ = load_formal_claim(
                     self.root, "C1", "contract", self.pin

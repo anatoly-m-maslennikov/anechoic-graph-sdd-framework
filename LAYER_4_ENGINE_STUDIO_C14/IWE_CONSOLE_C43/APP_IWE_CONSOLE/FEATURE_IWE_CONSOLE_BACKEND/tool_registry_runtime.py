@@ -1,5 +1,4 @@
-
-"""Load only the generated MCP Tool registry and dispatch registered Providers."""
+"""Load the generated MCP Tool registry and dispatch Providers."""
 
 from __future__ import annotations
 
@@ -10,28 +9,45 @@ import inspect
 from pathlib import Path
 from typing import Annotated, Any
 
-from jsonschema import Draft202012Validator, SchemaError, ValidationError
+from jsonschema import (
+    Draft202012Validator,
+    SchemaError as SchemaError,
+    ValidationError,
+)
 from mcp import types
 
-from .generate_tool_registry import _tool_payloads
+from ._registry_validation import (
+    _provider_rows,
+    _public_names,
+    _registry,
+    _tools,
+    _validator,
+)
+from .generate_tool_registry import _tool_payloads as _tool_payloads
 from .tool_registry_assets import (
     INVENTORY_NAME,
     REGISTRY_NAME,
-    SCHEMA_VERSION,
-    ProviderInventory,
-    ToolInventory,
+    SCHEMA_VERSION as SCHEMA_VERSION,
+    ProviderInventory as ProviderInventory,
+    ToolInventory as ToolInventory,
     ToolRegistryAssetError,
     inventory_digest,
-    provider_fields,
+    provider_fields as provider_fields,
     read_inventory,
-    read_json,
-    stable_json,
+    read_json as read_json,
+    stable_json as stable_json,
 )
 from .tool_registry_imports import provider_symbol
 
 
 _REGISTRY_KEYS = frozenset(
-    {"schema_version", "inventory_sha256", "mcp_blacklist", "providers", "public_tools"}
+    {
+        "schema_version",
+        "inventory_sha256",
+        "mcp_blacklist",
+        "providers",
+        "public_tools",
+    }
 )
 _GENERATED_PROVIDER_KEYS = frozenset(
     {"provider_id", "module", "factory", "descriptor_factory", "tools"}
@@ -51,7 +67,7 @@ class ToolInputValidationError(ValueError):
 
 
 class ToolOutputValidationError(RuntimeError):
-    """A Provider returned data outside its registered generic Tool contract."""
+    """A Provider returned data outside its registered Tool contract."""
 
 
 async def _await(value: Any) -> Any:
@@ -197,144 +213,89 @@ def _runtime_error(error: Exception) -> ToolRegistryRuntimeError:
     return ToolRegistryRuntimeError(f"tool-registry-unavailable: {error}")
 
 
-def _registry(asset_root: Path, inventory: ToolInventory) -> dict[str, Any]:
-    value = read_json(asset_root / REGISTRY_NAME, "generated-tool-registry")
-    version = value.get("schema_version")
-    if (
-        set(value) != _REGISTRY_KEYS
-        or type(version) is not int
-        or version != SCHEMA_VERSION
-    ):
-        raise ToolRegistryAssetError("generated-tool-registry-schema-invalid")
-    if value.get("inventory_sha256") != inventory.digest:
-        raise ToolRegistryAssetError("generated-tool-registry-stale")
-    if value.get("mcp_blacklist") != list(inventory.blacklist):
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-blacklist-invalid"
-        )
-    if not isinstance(value.get("providers"), list) or not isinstance(
-        value.get("public_tools"), list
-    ):
-        raise ToolRegistryAssetError("generated-tool-registry-fields-invalid")
-    return value
+def _frontier(asset_root, inventory, value, rows):
+    tool_results = [
+        _tools(entry, row, asset_root)
+        for entry, row in zip(inventory.providers, rows, strict=True)
+    ]
+    tools_by_provider = [tools for tools, _ in tool_results]
+    names = [
+        name for _, provider_names in tool_results for name in provider_names
+    ]
+    if len(names) != len(set(names)):
+        raise ToolRegistryAssetError("generated-tool-registry-tool-duplicates")
+    blacklist = frozenset(inventory.blacklist)
+    valid_names = [tool.name for tools in tools_by_provider for tool in tools]
+    if not valid_names:
+        raise ToolRegistryAssetError("generated-tool-registry-frontier-empty")
+    public = _public_names(value, valid_names, blacklist)
+    return tools_by_provider, blacklist, public
 
 
-def _provider_rows(
-    value: dict[str, Any], inventory: ToolInventory
-) -> list[dict[str, Any]]:
-    rows = value["providers"]
-    if len(rows) != len(inventory.providers):
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-provider-count-invalid"
-        )
-    for row, entry in zip(rows, inventory.providers, strict=True):
-        if not isinstance(row, dict) or set(row) != _GENERATED_PROVIDER_KEYS:
-            raise ToolRegistryAssetError(
-                "generated-tool-registry-provider-invalid"
-            )
-        if {
-            key: row[key] for key in _GENERATED_PROVIDER_KEYS - {"tools"}
-        } != provider_fields(entry):
-            raise ToolRegistryAssetError(
-                "generated-tool-registry-provider-stale"
-            )
-        if not isinstance(row["tools"], list):
-            raise ToolRegistryAssetError(
-                "generated-tool-registry-tools-invalid"
-            )
-    return rows
+def _active_registry(
+    tools,
+    routes,
+    bindings,
+    blacklist,
+    asset_root,
+    registry_revision,
+    inventory_digest_value,
+):
+    active = ActiveToolRegistry(
+        tools,
+        routes,
+        bindings,
+        blacklist,
+        asset_root,
+        registry_revision,
+        inventory_digest_value,
+    )
+    active.ensure_current()
+    return active
 
 
-def _validator(schema: Any, label: str) -> Draft202012Validator | None:
-    if schema is None and label == "output":
-        return None
-    if not isinstance(schema, dict):
-        raise ToolRegistryAssetError(f"tool-{label}-schema-invalid")
-    try:
-        Draft202012Validator.check_schema(schema)
-    except SchemaError as error:
-        raise ToolRegistryAssetError(f"tool-{label}-schema-invalid") from error
-    return Draft202012Validator(schema)
-
-
-def _tools(
-    entry: ProviderInventory, row: dict[str, Any], asset_root: Path
-) -> tuple[tuple[types.Tool, ...], list[str]]:
-    factory = provider_symbol(asset_root, entry, "descriptor_factory")
-    try:
-        current, names = _tool_payloads(factory())
-    except Exception as error:
-        raise ToolRegistryAssetError(
-            "tool-descriptor-factory-failed"
-        ) from error
-    if stable_json(current) != stable_json(row["tools"]):
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-descriptor-stale"
-        )
-    try:
-        tools = tuple(types.Tool.model_validate(tool) for tool in row["tools"])
-    except (TypeError, ValueError) as error:
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-tools-invalid"
-        ) from error
-    for tool in tools:
-        _validator(tool.input_schema, "input")
-        _validator(tool.output_schema, "output")
-    return tools, names
-
-
-def _public_names(
-    value: dict[str, Any], known: list[str], blacklist: frozenset[str]
-) -> set[str]:
-    names = value["public_tools"]
-    if not all(isinstance(name, str) for name in names) or len(names) != len(
-        set(names)
-    ):
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-public-tools-invalid"
-        )
-    expected = {name for name in known if name not in blacklist}
-    if set(names) != expected:
-        raise ToolRegistryAssetError(
-            "generated-tool-registry-public-tools-stale"
-        )
-    return expected
-
-
-def load_active_registry(asset_root: Path, root: Path, gateway: Any) -> ActiveToolRegistry:
+def load_active_registry(
+    asset_root: Path, root: Path, gateway: Any
+) -> ActiveToolRegistry:
     try:
         registry_revision = inventory_digest(asset_root / REGISTRY_NAME)
         inventory = read_inventory(asset_root)
         value = _registry(asset_root, inventory)
         rows = _provider_rows(value, inventory)
-        tool_results = [
-            _tools(entry, row, asset_root)
-            for entry, row in zip(inventory.providers, rows, strict=True)
-        ]
-        tools_by_provider = [tools for tools, _ in tool_results]
-        names = [name for _, provider_names in tool_results for name in provider_names]
-        if len(names) != len(set(names)):
-            raise ToolRegistryAssetError("generated-tool-registry-tool-duplicates")
-        blacklist = frozenset(inventory.blacklist)
-        valid_names = [tool.name for tools in tools_by_provider for tool in tools]
-        if not valid_names:
-            raise ToolRegistryAssetError("generated-tool-registry-frontier-empty")
-        public = _public_names(value, valid_names, blacklist)
+        tools_by_provider, blacklist, public = _frontier(
+            asset_root, inventory, value, rows
+        )
         bindings = tuple(
-            ProviderBinding(provider_symbol(asset_root, entry, "factory"), root, gateway)
+            ProviderBinding(
+                provider_symbol(asset_root, entry, "factory"), root, gateway
+            )
             for entry in inventory.providers
         )
         routes = {
-            tool.name: RegisteredTool(binding, _validator(tool.input_schema, "input"), _validator(tool.output_schema, "output"))
+            tool.name: RegisteredTool(
+                binding,
+                _validator(tool.input_schema, "input"),
+                _validator(tool.output_schema, "output"),
+            )
             for binding, tools in zip(bindings, tools_by_provider, strict=True)
-            for tool in tools if tool.name in public
+            for tool in tools
+            if tool.name in public
         }
-        tools = tuple(tool for tools in tools_by_provider for tool in tools if tool.name in public)
-        active = ActiveToolRegistry(
-            tools, routes, bindings, blacklist, asset_root, registry_revision, inventory.digest
+        tools = tuple(
+            tool
+            for tools in tools_by_provider
+            for tool in tools
+            if tool.name in public
         )
-        active.ensure_current()
-        return active
+        return _active_registry(
+            tools,
+            routes,
+            bindings,
+            blacklist,
+            asset_root,
+            registry_revision,
+            inventory.digest,
+        )
     except ToolRegistryAssetError as error:
         raise _runtime_error(error) from error
 

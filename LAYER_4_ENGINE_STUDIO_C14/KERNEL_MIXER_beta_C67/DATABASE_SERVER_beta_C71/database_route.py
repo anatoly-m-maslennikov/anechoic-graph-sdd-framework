@@ -140,7 +140,31 @@ def _result(connection, queries, data, root, saved_queries):
     return result
 
 
-def database_route(connection, instance_id, lock, queries, journal_sync, project_root, saved_queries, read_object, error):
+_GENERATION_REQUIRED = (
+    "generation_required",
+    "Generation admission required",
+    409,
+)
+
+
+def _has_generation(connection):
+    return (
+        connection.execute("SELECT id FROM ops_generation").fetchone()
+        is not None
+    )
+
+
+def database_route(
+    connection,
+    instance_id,
+    lock,
+    queries,
+    journal_sync,
+    project_root,
+    saved_queries,
+    read_object,
+    error,
+):
     async def database(request):
         try:
             data = await read_object(request, 65536, *_REQUESTS)
@@ -153,17 +177,8 @@ def database_route(connection, instance_id, lock, queries, journal_sync, project
             if issue is not None and issue[0] in _SAVE_FIELDS:
                 return error("invalid_query", issue[1], 400)
             with lock:
-                if (
-                    connection.execute(
-                        "SELECT id FROM ops_generation"
-                    ).fetchone()
-                    is None
-                ):
-                    return error(
-                        "generation_required",
-                        "Generation admission required",
-                        409,
-                    )
+                if not _has_generation(connection):
+                    return error(*_GENERATION_REQUIRED)
                 if journal_sync is not None and shape is not _PageRequest:
                     journal_sync()
                 if issue is not None:

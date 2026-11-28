@@ -4,30 +4,40 @@ import json
 from pathlib import Path
 import unittest
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import parse_content  # fmt: skip
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import content_columns  # noqa: E402
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     compile_content_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_content,
-)  # noqa: E402
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import (
     SourceReaderFixture,
 )  # noqa: E402
 
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.content_schema_fixture import (
-    ContentSchemaFixture, RMED_CLAIM, SUMMARY_CLAIM, python_claim_body,
+    ContentSchemaFixture,
+    RMED_CLAIM,
+    SUMMARY_CLAIM,
+    python_claim_body,
 )
+
+
+from .content_declaration_prepared_cases import PreparedContentCases
 
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 ASSETS = (
     Path(__file__).resolve().parent / "assets" / "content_declaration_schema"
 )
-SEALED_MODEL = APP_ROOT.parent / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecycle_schema_declarations/04_requirement"
+SEALED_MODEL = (
+    APP_ROOT.parent
+    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecycle_schema_declarations/04_requirement"
+)
 
 
-class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
+class ContentDeclarationSchemaTests(
+    PreparedContentCases, ContentSchemaFixture, SourceReaderFixture
+):
     def test_ancestry_only_changes_trigger_content_shape_comparison(
         self,
     ) -> None:
@@ -66,7 +76,6 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
         self.assertIsNone(self.reader.capture_delta)
         self.assertEqual(initial_shape, self.reader.content_schema.shape)
 
-
     def test_declared_children_produce_rmed_claim_columns_and_keep_legacy_prose(
         self,
     ) -> None:
@@ -88,7 +97,6 @@ class ContentDeclarationSchemaTests(ContentSchemaFixture, SourceReaderFixture):
             },
             content_columns(atom, schema),
         )
-
 
     def test_prose_claim_keeps_undeclared_children_and_uses_exact_declared_spans(
         self,
@@ -142,7 +150,6 @@ Keep this heading.""",
             values["content.claim.prose_claim.structured_section"],
         )
 
-
     def test_generic_property_keeps_undeclared_children_and_separates_declared_child(
         self,
     ) -> None:
@@ -186,15 +193,21 @@ Keep this heading.""",
         body = "## Operation\r\n\r\nPrepare.\r\n\r\n### Presentation\r\n\r\nKeep it.\r\n"
         row = self.atom("CA-R-4", body=body)
         row["content_properties_json"] = parse_content(body)
-        schema = compile_content_schema([
-            self.declaration("CA-R-3", "property_rule(address='Atom.Content.Operation', values='1')"),
-        ])
-
-        self.assertEqual(
-            {"content.operation": "Prepare.\r\n\r\n### Presentation\r\n\r\nKeep it."},
-            content_columns(row, schema),
+        schema = compile_content_schema(
+            [
+                self.declaration(
+                    "CA-R-3",
+                    "property_rule(address='Atom.Content.Operation', values='1')",
+                ),
+            ]
         )
 
+        self.assertEqual(
+            {
+                "content.operation": "Prepare.\r\n\r\n### Presentation\r\n\r\nKeep it."
+            },
+            content_columns(row, schema),
+        )
 
     def test_prose_claim_with_only_declared_child_keeps_empty_parent(
         self,
@@ -218,7 +231,6 @@ Keep this heading.""",
             },
             content_columns(self.atom("CA-R-4", body=body), schema),
         )
-
 
     def test_undeclared_headings_stay_inside_markdown_and_normalized_declared_duplicates_fail(
         self,
@@ -245,11 +257,33 @@ Keep this heading.""",
             content_columns({**duplicate, "status_group": "Archived"}, schema),
         )
 
+    def _assert_model_asset(self, schema):
+        asset = schema.asset()
+        self.assertGreaterEqual(len(asset["content_declaration_sources"]), 6)
+        self.assertIn(
+            "CA-R-2500",
+            {
+                source["reference"]
+                for source in asset["content_declaration_sources"]
+            },
+        )
+        self.assertEqual(
+            "VARCHAR",
+            next(
+                item["format"]
+                for item in asset["content_columns"]
+                if item["name"] == "content.claim.formal_claim"
+            ),
+        )
+        json.dumps(asset)
 
-    def test_real_current_model_declarations_compile_and_record_provenance(self) -> None:
+    def test_real_current_model_declarations_compile_and_record_provenance(
+        self,
+    ) -> None:
         rows = self._current_model_rows()
         requirement = self.atom(
-            "CA-R-fixture", form="Rule",
+            "CA-R-fixture",
+            form="Rule",
             body="## Summary\n\nOne.\n### Presentation heading\n\nStill Summary.\n"
             "## Claim\n\n### Prose Claim\n\nText.\n#### Prose heading\n\nStill prose.\n"
             "```text\n## Fenced heading\n```\n",
@@ -278,53 +312,7 @@ Keep this heading.""",
             "#### Prose heading",
             schema.values(requirement)["content.claim.prose_claim"],
         )
-        asset = schema.asset()
-        self.assertGreaterEqual(len(asset["content_declaration_sources"]), 6)
-        self.assertIn("CA-R-2500", {source["reference"] for source in asset["content_declaration_sources"]})
-        self.assertEqual(
-            "VARCHAR",
-            next(
-                item["format"]
-                for item in asset["content_columns"]
-                if item["name"] == "content.claim.formal_claim"
-            ),
-        )
-        json.dumps(asset)
-
-
-    def test_prepared_header_grouping_keeps_the_real_content_schema(
-        self,
-    ) -> None:
-        rows = self._current_model_rows()
-        before = self._compile_model_rows(rows)
-        transform = self._prepared_reference_transform()
-        prepared = []
-        for row in rows:
-            body = transform(row["content_markdown"])
-            prepared.append(
-                {
-                    **row,
-                    "content_markdown": body,
-                    "_content_bytes": body.encode("utf-8"),
-                    "content_properties_json": parse_content(
-                        body, tolerate_duplicate_siblings=True
-                    ),
-                }
-            )
-
-        after = self._compile_model_rows(prepared)
-        claim_rules = [
-            rule
-            for rule in after.rules
-            if rule.source.reference == "CA-R-2500"
-        ]
-        self.assertTrue(claim_rules)
-        self.assertEqual(
-            {frozenset({"Requirement", "Method", "Evaluation", "Delivery"})},
-            {rule.roles for rule in claim_rules},
-        )
-        self.assertEqual(before.shape, after.shape)
-
+        self._assert_model_asset(schema)
 
     def test_declaration_provenance_does_not_change_the_schema_shape(
         self,
@@ -336,6 +324,7 @@ Keep this heading.""",
 
         self.assertEqual(original.shape, replaced.shape)
         self.assertNotEqual(original.asset(), replaced.asset())
+
 
 if __name__ == "__main__":
     unittest.main()

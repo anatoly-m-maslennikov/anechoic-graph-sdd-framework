@@ -12,7 +12,8 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
 CLAIM = """declare_contract(operation='POST /tools', outcomes={
     'success': (200, 'result'), 'invalid_input': (400, 'typed_error'),
     'internal_error': (500, 'typed_error')},
-    checks={'input_format': {'fields': ('z', 'a')}, 'interface': {'protocol': 'http'}})"""
+    checks={'input_format': {'fields': ('z', 'a')}, 'interface': \
+{'protocol': 'http'}})"""
 
 
 class ContractModelTests(unittest.TestCase):

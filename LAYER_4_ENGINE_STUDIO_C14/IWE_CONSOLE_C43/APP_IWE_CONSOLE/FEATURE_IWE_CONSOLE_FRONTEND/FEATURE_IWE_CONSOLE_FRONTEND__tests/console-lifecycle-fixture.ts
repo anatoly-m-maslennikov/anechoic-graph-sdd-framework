@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Request,
+import { expect, test, type Locator, type Page, type Request,
   type Response } from '@playwright/test';
 import type { Effect } from './console-formal-cases';
 import { isToolCall, matchesToolPath, toolReply,
@@ -74,19 +74,41 @@ function lifecycleDocuments(family: string, hasDraft:
     changeStatus(status: string) { currentStatus = status; } };
 }
 
-export async function lifecycleFixture(page: Page,
-  family = 'T', hasDraft = true, ticketStatuses?: string[],
-  options: { inline?: boolean; refuseSave?: boolean;
-    refuseCreate?: boolean; highestVersion?: number } = {}) {
-  const calls: { operation: string; arguments: any; reply: any }[] = [];
+function lifecycleState(family: string, hasDraft: boolean,
+  ticketStatuses: string[] | undefined,
+  options: { inline?: boolean; highestVersion?: number }) {
   const docs = lifecycleDocuments(family, hasDraft,
     options.highestVersion ?? 1, ticketStatuses);
   const { stable, exact, draftVersion, publishStatus } = docs;
-  const table = lifecycleTable(options.inline ? exact : stable, options.inline);
+  const table = lifecycleTable(
+    options.inline ? exact : stable, options.inline);
+  return { docs, stable, exact, draftVersion, publishStatus, table };
+}
+
+function lifecycleSaver(docs: ReturnType<typeof lifecycleDocuments>,
+  options: { waitForFirstSave?: Promise<void>; refuseSave?: boolean;
+    refuseSecondSave?: boolean }) {
+  let saves = 0;
+  return async (args: Record<string, unknown>) => {
+    const save = ++saves;
+    if (save === 1 && options.waitForFirstSave) await options.waitForFirstSave;
+    return docs.save(args.changes as Parameters<typeof docs.save>[0],
+      options.refuseSave || (save === 2 && options.refuseSecondSave));
+  };
+}
+
+export async function lifecycleFixture(page: Page,
+  family = 'T', hasDraft = true, ticketStatuses?: string[],
+  options: { inline?: boolean; refuseSave?: boolean;
+    refuseSecondSave?: boolean; waitForFirstSave?: Promise<void>;
+    refuseCreate?: boolean; highestVersion?: number } = {}) {
+  const calls: { operation: string; arguments: any; reply: any }[] = [];
+  const { docs, stable, exact, draftVersion, publishStatus, table } =
+    lifecycleState(family, hasDraft, ticketStatuses, options);
+  const save = lifecycleSaver(docs, options);
   await page.route(matchesToolPath, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    const { name, arguments: args } = toolRequest(route);
-    let result: unknown;
+    const { name, arguments: args } = toolRequest(route); let result: unknown;
     switch (name) {
       case 'query_schema': return route.fulfill(
         { json: toolReply(route, { tables: {} }) });
@@ -107,8 +129,7 @@ export async function lifecycleFixture(page: Page,
         { status: 'failed', errors: [{ message: 'fixture stop' }] }
         : { status: 'completed', savedDraft: { ref_id:
           exact, version: draftVersion } }; break;
-      case 'atom_lifecycle_update': result = docs.save(
-        args.changes as Parameters<typeof docs.save>[0], options.refuseSave); break;
+      case 'atom_lifecycle_update': result = await save(args); break;
       case 'atom_lifecycle_promote_draft': expect(args.targetStatus).toBe(publishStatus);
         result = { status: 'completed', artifact: { ref_id: stable } }; break;
       case 'atom_lifecycle_change_status': expect(args.targetStatus).toBe(ticketStatuses ? ticketStatuses[1] : family === 'S' ? 'active' :
@@ -142,17 +163,40 @@ async function observeReply(operation: string,
 
 type Observation = Effect | Promise<Effect | undefined>;
 
-export async function observeLifecycle(page: Page) {
+export async function attachDraftGuardTrace(output: string, effects: Effect[],
+  values: Record<string, Record<string, unknown>>) {
+  await test.info().attach('draft-guard-trace', {
+    contentType: 'application/json',
+    body: JSON.stringify({
+      action: 'guard_draft_editor', output, effects,
+      events: Object.entries(values).map(([event, detail]) => ({ event, detail })),
+    }),
+  });
+}
+
+export async function observeLifecycle(page: Page, trackSavePhase = false) {
   const observations: Observation[] = [];
+  const savePhases = new Map<Request, string>();
   page.on('request', request => {
     const operation = requestedTool(request);
-    if (operation) observations.push([`C21.${operation}`, 'requested']);
+    if (!operation) return;
+    const effect: Effect = [`C21.${operation}`, 'requested'];
+    if (trackSavePhase && operation === 'atom_lifecycle_update') {
+      const phase = savePhases.size === 0 ? 'pending' : 'latest';
+      savePhases.set(request, phase);
+      effect[2] = { phase };
+    }
+    observations.push(effect);
   });
   page.on('response', response => {
     const operation = requestedTool(response.request());
     if (operation && ['atom_lifecycle_create_draft',
       'atom_lifecycle_update', 'view_rename'].includes(operation)) {
-      observations.push(observeReply(operation, response));
+      const phase = savePhases.get(response.request());
+      observations.push(observeReply(operation, response).then(effect => {
+        if (effect && phase) effect[2] = { phase };
+        return effect;
+      }));
     }
   });
   await page.exposeFunction('reportLifecycleEffect', (

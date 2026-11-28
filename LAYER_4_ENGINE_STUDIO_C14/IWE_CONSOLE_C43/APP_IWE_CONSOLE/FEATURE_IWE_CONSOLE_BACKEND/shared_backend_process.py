@@ -34,6 +34,7 @@ from .shared_project_catalog import (
     native_tools,
 )
 from .shared_project_pool import ProjectCapacityError, SharedProjectPool
+from ._shared_project_memory import remember_project
 
 
 _LOG = logging.getLogger(__name__)
@@ -208,13 +209,7 @@ class SharedBackend:
             raise SharedProjectRefusal("project_tool_frontier_stale")
 
     def _remember(self, selection):
-        prefix, identity = selection.project_prefix, selection.instance_id
-        project = {"prefix": prefix, "instance_id": identity}
-        self._known_projects.pop(identity, None)
-        self._known_projects[identity] = project
-        if len(self._known_projects) > 32:
-            self._known_projects.pop(next(iter(self._known_projects)))
-        return project
+        return remember_project(self._known_projects, selection)
 
     async def _call_tool(self, entry, envelope, source):
         native = {

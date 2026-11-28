@@ -25,15 +25,18 @@ from .query_admission import is_duckdb_internal
 
 class ProjectionPublication:
     def replace(
-        self, atom_rows: list[dict[str, Any]], scope_rows: list[dict[str, Any]],
-        *, relation_types: set[str] | None = None, content_schema: ContentSchema | None = None,
-        header_schema: HeaderSchema | None = None, reuse: bool = False, before_commit=None,
+        self,
+        atom_rows: list[dict[str, Any]],
+        scope_rows: list[dict[str, Any]],
+        *,
+        relation_types: set[str] | None = None,
+        content_schema: ContentSchema | None = None,
+        header_schema: HeaderSchema | None = None,
+        reuse: bool = False,
+        before_commit=None,
     ) -> None:
         with self._lock:
-            if not self._available:
-                raise WorkbenchUnavailableError(
-                    "query store unavailable; Workbench restart required"
-                )
+            self._require_available()
             transaction = False
             self._graph_registration_changed = False
             try:
@@ -46,28 +49,48 @@ class ProjectionPublication:
                 transaction = True
                 started = time.monotonic()
                 projection, reuse = self._replace_projection(
-                    atom_rows, scope_rows, relation_types, header_schema, content_schema, reuse,
+                    atom_rows,
+                    scope_rows,
+                    relation_types,
+                    header_schema,
+                    content_schema,
+                    reuse,
                 )
                 if before_commit is not None:
                     before_commit(projection.graph)
                 self._connection.execute("COMMIT")
                 transaction = False
-                self._initialized = True
-                self._header_state = header_state
-                self._header_schema = header_schema
-                self._content_schema = content_schema
-                self._schema_changed = False
-                if not self._native:
-                    self._create_atom_version_max()
-                    header_schema.write(schema_asset_path(self._database_path))
-                    content_schema.write(content_schema_asset_path(self._database_path))
-                self._projection = projection
-                self._info_edit(
-                    "reuse" if reuse else "replace", "projection",
-                    len(self._projection.atoms) + len(self._projection.scopes), started,
-                )
+                schemas = (header_state, header_schema, content_schema)
+                self._finish_replace(projection, schemas, reuse, started)
             except Exception as exc:
                 self._projection_failure(exc, transaction)
+
+    def _require_available(self):
+        if not self._available:
+            raise WorkbenchUnavailableError(
+                "query store unavailable; Workbench restart required"
+            )
+
+    def _finish_replace(self, projection, schemas, reuse, started):
+        header_state, header_schema, content_schema = schemas
+        self._initialized = True
+        self._header_state = header_state
+        self._header_schema = header_schema
+        self._content_schema = content_schema
+        self._schema_changed = False
+        if not self._native:
+            self._create_atom_version_max()
+            header_schema.write(schema_asset_path(self._database_path))
+            content_schema.write(
+                content_schema_asset_path(self._database_path)
+            )
+        self._projection = projection
+        self._info_edit(
+            "reuse" if reuse else "replace",
+            "projection",
+            len(self._projection.atoms) + len(self._projection.scopes),
+            started,
+        )
 
     def _replacement_header(self, atom_rows, header_schema):
         if header_schema is not None:
@@ -91,56 +114,103 @@ class ProjectionPublication:
             elapsed_ms = round((time.monotonic() - started) * 1000, 1)
             suffix = f" reference={reference}" if reference is not None else ""
             print(
-                f"Workbench INFO database_edit operation={operation} table={table} "
+                f"Workbench INFO database_edit operation={operation} "
+                f"table={table} "
                 f"row_count={row_count} elapsed_ms={elapsed_ms}{suffix}",
                 flush=True,
             )
 
     def apply(  # noqa: C901
-        self, atom_rows: list[dict[str, Any]], scope_rows: list[dict[str, Any]],
-        *, relation_types: set[str], content_schema: ContentSchema | None = None,
-        delta: MaterializationDelta | None = None, header_schema: HeaderSchema | None = None,
+        self,
+        atom_rows: list[dict[str, Any]],
+        scope_rows: list[dict[str, Any]],
+        *,
+        relation_types: set[str],
+        content_schema: ContentSchema | None = None,
+        delta: MaterializationDelta | None = None,
+        header_schema: HeaderSchema | None = None,
         before_commit=None,
     ) -> bool:
-        """Apply the materialized delta without replacing unaffected public rows."""
+        """Apply the delta without replacing unaffected public rows."""
         with self._lock:
-            if not self._available:
-                raise WorkbenchUnavailableError("query store unavailable; Workbench restart required")
+            self._require_available()
             if self._projection is None:
-                self.replace(
-                    atom_rows, scope_rows, relation_types=relation_types,
-                    content_schema=content_schema, header_schema=header_schema, before_commit=before_commit,
+                options = relation_types, content_schema, header_schema
+                self._replace_initial(
+                    atom_rows, scope_rows, options, before_commit
                 )
                 return True
             transaction = False
             self._graph_registration_changed = False
             try:
-                header_state, header_schema, content_schema = self._apply_schemas(
-                    atom_rows, delta, header_schema, content_schema,
+                schemas = self._apply_schemas(
+                    atom_rows, delta, header_schema, content_schema
                 )
                 if self._schema_changed:
                     return True
                 self._connection.execute("BEGIN TRANSACTION")
                 transaction = True
                 started = time.monotonic()
-                projection, change = apply_projection_delta(
-                    self._connection, self._projection, atom_rows, scope_rows, relation_types,
-                    header_schema, content_schema, delta=delta,
+                params = schemas[1], schemas[2], delta
+                projection, change = self._apply_delta(
+                    atom_rows,
+                    scope_rows,
+                    relation_types,
+                    params,
+                    before_commit,
                 )
-                if before_commit is not None:
-                    before_commit(projection.graph)
                 self._connection.execute("COMMIT")
                 transaction = False
-                self._projection = projection
-                self._header_state = header_state
-                self._header_schema = header_schema
-                self._content_schema = content_schema
-                if not self._native:
-                    header_schema.write(schema_asset_path(self._database_path))
-                    content_schema.write(content_schema_asset_path(self._database_path))
+                self._finish_apply(projection, schemas)
                 return self._record_projection_change(change, started)
             except Exception as exc:
                 self._projection_failure(exc, transaction)
+
+    def _replace_initial(self, atom_rows, scope_rows, options, before_commit):
+        relation_types, content_schema, header_schema = options
+        self.replace(
+            atom_rows,
+            scope_rows,
+            relation_types=relation_types,
+            content_schema=content_schema,
+            header_schema=header_schema,
+            before_commit=before_commit,
+        )
+
+    def _apply_delta(
+        self,
+        atom_rows,
+        scope_rows,
+        relation_types,
+        schemas,
+        before_commit,
+    ):
+        header_schema, content_schema, delta = schemas
+        projection, change = apply_projection_delta(
+            self._connection,
+            self._projection,
+            atom_rows,
+            scope_rows,
+            relation_types,
+            header_schema,
+            content_schema,
+            delta=delta,
+        )
+        if before_commit is not None:
+            before_commit(projection.graph)
+        return projection, change
+
+    def _finish_apply(self, projection, schemas):
+        header_state, header_schema, content_schema = schemas
+        self._projection = projection
+        self._header_state = header_state
+        self._header_schema = header_schema
+        self._content_schema = content_schema
+        if not self._native:
+            header_schema.write(schema_asset_path(self._database_path))
+            content_schema.write(
+                content_schema_asset_path(self._database_path)
+            )
 
     def _record_projection_change(self, change, started):
         self._info_edit(
@@ -206,6 +276,5 @@ class ProjectionPublication:
 
     @property
     def schema_changed(self) -> bool:
-        """Whether the last delta needs a complete source reread and table rebuild."""
+        """Whether the last delta needs a source reread and table rebuild."""
         return self._schema_changed
-

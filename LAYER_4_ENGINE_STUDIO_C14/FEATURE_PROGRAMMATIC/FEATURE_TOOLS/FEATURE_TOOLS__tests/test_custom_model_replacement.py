@@ -40,7 +40,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
         ):
             return (
                 f"---\natom_family: PROJECT_CONFIG\natom_id: {atom_id}\n"
-                f"structure:\n  container:\n    component: C00\ncontext:\n  template: {template}\n"
+                "structure:\n  container:\n    component: C00\ncontext:\n  "
+                f"template: {template}\n"
                 f"{relation}state:\n  status: {status}\n  version: {version}\n"
                 "  updated_at: '2026-01-01T00:00:00+00:00'\n---\n\n"
                 f"## Summary\n\n{summary}\n\n## Formal Manifest\n\n{manifest}\n"
@@ -51,8 +52,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
             carrier("AN-C-1", "model_manifest", "active", 2, "Declare Axiom")
         )
         self.new = (
-            root
-            / "01_draft/AN-C-2@1-draft-MANIFEST_NODE--declare-axiom-spec-template.md"
+            root / "01_draft/AN-C-2@1-draft-MANIFEST_NODE--declare-axiom-spec-"
+            "template.md"
         )
         self.new.write_text(
             carrier(
@@ -62,7 +63,8 @@ class CustomModelReplacementTests(fixtures.NativeDraftTests):
                 1,
                 "Declare Axiom Spec Template",
                 "relations:\n  IS_REPLACEMENT_FOR:\n  - AN-C-1\n",
-                "```python anechoic-edsl\nfrom anechoic.model import SpecAtom\nclass Axiom(SpecAtom):\n    pass\n```",
+                "```python anechoic-edsl\nfrom anechoic.model import "
+                "SpecAtom\nclass Axiom(SpecAtom):\n    pass\n```",
             )
         )
         self.target = {

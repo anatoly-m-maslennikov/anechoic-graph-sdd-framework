@@ -1,34 +1,30 @@
-
 """Select and pin staged declarations for the image build."""
+
 from __future__ import annotations
 
 import hashlib
 from pathlib import Path
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
     carrier_read_view,
     carrier_status_folder,
     matches_named_value,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     parse_carrier,
 )
 
 PLACEMENT_SUBJECT = re.compile(
-    r'^ANECHOIC_MODEL\s*<\+\s*(?:Carrier|Atom\.Header\.Context\.Role|'
-    r'Atom(?:/\([^)]*\))*\.Header\.State\.Status(?:\s*:\s*[^/]+)?|'
-    r'Atom/\(\.Header\.Context\.Role\s*:=\s*Plan\)\.Header\.State\.Status'
-    r'\s*>\|\s*Status Group\s*:=\s*Backlog|'
-    r'Atom\.Header\.State\.Status\s*>\|\s*Status Group\s*:=\s*(?:Draft|Archived|Current))$'
+    r"^ANECHOIC_MODEL\s*<\+\s*(?:Carrier|Atom\.Header\.Context\.Role|"
+    r"Atom(?:/\([^)]*\))*\.Header\.State\.Status(?:\s*:\s*[^/]+)?|"
+    r"Atom/\(\.Header\.Context\.Role\s*:=\s*Plan\)\.Header\.State\.Status"
+    r"\s*>\|\s*Status Group\s*:=\s*Backlog|"
+    r"Atom\.Header\.State\.Status\s*>\|\s*Status Group\s*:=\s*"
+    r"(?:Draft|Archived|Current))$"
 )
 
 
 def carrier_paths(root: Path, kind: str = "D") -> list[Path]:
-    (
-        'List eligible staged declaration paths without reading their '
-        'contents.'
-    )
+    "List eligible staged declaration paths without reading their contents."
     root = Path(root)
     if not root.is_dir():
         raise ValueError(f"{root}: staged model root is not a directory")
@@ -85,10 +81,7 @@ def read_record(root: Path, path: Path) -> dict:
 
 
 def inventory(root: Path, kind: str = "D") -> list[dict]:
-    (
-        'Read the eligible native carrier inventory once, in deterministic '
-        'order.'
-    )
+    "Read the eligible native carrier inventory once, in deterministic order."
     root = Path(root)
     return [read_record(root, path) for path in carrier_paths(root, kind)]
 
@@ -104,43 +97,39 @@ def eligible(row: dict) -> bool:
 
 
 def pin(row: dict) -> dict:
-    return {'source_path': row['source_path'], 'id': row['id'],
-            'version': row['version'], 'sha256': row['_sha256']}
+    return {
+        "source_path": row["source_path"],
+        "id": row["id"],
+        "version": row["version"],
+        "sha256": row["_sha256"],
+    }
 
 
-def validate_selection(records: list[dict], selected: object, *, require_complete: bool = True,
-                       predicate=eligible) -> list[dict]:
+def validate_selection(
+    records: list[dict],
+    selected: object,
+    *,
+    require_complete: bool = True,
+    predicate=eligible,
+) -> list[dict]:
     """Reject stale, incomplete, duplicate or noneligible selection pins."""
     if not isinstance(selected, list):
-        raise ValueError('placement selection must be a list')
-    by_path = {row['source_path']: row for row in records}
+        raise ValueError("placement selection must be a list")
+    by_path = {row["source_path"]: row for row in records}
     seen, ids, selected_rows = set(), set(), []
     for item in selected:
-        if not isinstance(item, dict) or set(item) != {'source_path', 'id', 'version', 'sha256'}:
-            raise ValueError('invalid placement source pin')
-        path = item['source_path']
+        if not isinstance(item, dict) or set(item) != {
+            "source_path",
+            "id",
+            "version",
+            "sha256",
+        }:
+            raise ValueError("invalid placement source pin")
+        path = item["source_path"]
         if not isinstance(path, str) or path in seen or path not in by_path:
-            raise ValueError(f'invalid or duplicate placement path: {path}')
+            raise ValueError(f"invalid or duplicate placement path: {path}")
         row = by_path[path]
-        atom_id = row['id']
-        filename = Path(path).name
-        if (
-            not predicate(row)
-            or not isinstance(atom_id, str)
-            or not (
-                filename == atom_id + ".md"
-                or filename.startswith(atom_id + "-")
-            )
-            or row["ref_id"] != atom_id
-            or type(row["version"]) is not int
-            or row["version"] < 1
-            or atom_id in ids
-            or type(item["version"]) is not int
-            or item != pin(row)
-        ):
-            raise ValueError(
-                (f"{path}: invalid, duplicate or stale Delivery source pin")
-            )
+        atom_id = _validate_pin(item, row, path, ids, predicate)
         seen.add(path)
         ids.add(atom_id)
         selected_rows.append(row)
@@ -150,7 +139,29 @@ def validate_selection(records: list[dict], selected: object, *, require_complet
         raise ValueError(
             "placement selection does not cover all eligible sources"
         )
-    return sorted(selected_rows, key=lambda row: row['source_path'])
+    return sorted(selected_rows, key=lambda row: row["source_path"])
+
+
+def _validate_pin(item, row, path, ids, predicate):
+    atom_id = row["id"]
+    filename = Path(path).name
+    if (
+        not predicate(row)
+        or not isinstance(atom_id, str)
+        or not (
+            filename == atom_id + ".md" or filename.startswith(atom_id + "-")
+        )
+        or row["ref_id"] != atom_id
+        or type(row["version"]) is not int
+        or row["version"] < 1
+        or atom_id in ids
+        or type(item["version"]) is not int
+        or item != pin(row)
+    ):
+        raise ValueError(
+            f"{path}: invalid, duplicate or stale Delivery source pin"
+        )
+    return atom_id
 
 
 def declaration_predicate(role: str, subject_pattern):
@@ -173,10 +184,7 @@ def read_selected(
     role: str = "Delivery",
     subject_pattern=PLACEMENT_SUBJECT,
 ) -> list[dict]:
-    (
-        'Verify pins against current files, without reading unselected '
-        'carriers.'
-    )
+    "Verify pins against current files, without reading unselected carriers."
     root = Path(root)
     if not isinstance(selected, list):
         raise ValueError("placement selection must be a list")

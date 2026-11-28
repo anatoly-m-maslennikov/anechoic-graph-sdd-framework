@@ -32,15 +32,6 @@ from ._native_claim_special_fields import (
 )
 
 
-from ._native_claim_helper_calls import (
-    _subject_Name as _subject_Name,
-    _subject_Path as _subject_Path,
-    _subject_Qualification as _subject_Qualification,
-    _subject_parse_subject_expression as _subject_parse_subject_expression,
-    _subject_render_subject as _subject_render_subject,
-)
-
-
 Record = dict[str, Any]
 
 

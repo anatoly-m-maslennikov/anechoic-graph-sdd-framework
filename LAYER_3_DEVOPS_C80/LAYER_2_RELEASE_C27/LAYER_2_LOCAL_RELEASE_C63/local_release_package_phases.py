@@ -3,6 +3,8 @@
 import json
 import re
 import shutil
+import subprocess
+import sys
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -25,15 +27,9 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     release_image_provenance,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    read_container_settings,
-)
-
-from .release_support import (
-    _GENERATED_ASSETS,
-    _PRESERVED_NAMES,
-    _prepare_package,
-)
+from .local_release_settings import _settings_response
+from .release_support import _GENERATED_ASSETS, _PRESERVED_NAMES
+from .release_support import _prepare_package
 
 
 def stage_active_sources(root, selection, staged, *, tracked=None):
@@ -251,22 +247,65 @@ def validate_package_inputs(root, selection):
     _native_release_sources(selection)
 
 
+_SETTINGS_CLI = (
+    Path(__file__).resolve().parents[3]
+    / "LAYER_4_ENGINE_STUDIO_C14"
+    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
+    / "ADAPTERS_C30/container_settings_cli.py"
+)
+
+
+def container_settings(root, values=None):
+    command = "read" if values is None else "create"
+    try:
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-I",
+                "-B",
+                str(_SETTINGS_CLI),
+                command,
+                str(root),
+            ],
+            input=None if values is None else json.dumps(values),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        return _settings_response(result, command)
+    except (OSError, subprocess.SubprocessError, ValueError) as error:
+        if isinstance(error, FileExistsError):
+            raise
+        raise LocalReleaseError(
+            "local-release-container-settings-invalid"
+        ) from error
+
+
 def project_port(root, selection):
     try:
-        config = read_container_settings(root)
+        config = container_settings(root)
         if config is not None:
-            if (config.mode != "project" or
-                    (config.control_root is not None and
-                     config.control_root != selection.control_relative.as_posix())):
-                raise ValueError("Project release settings do not match selection")
-            return config.http_port
+            if config["mode"] != "project" or (
+                config["control_root"] is not None
+                and config["control_root"]
+                != selection.control_relative.as_posix()
+            ):
+                raise ValueError(
+                    "Project release settings do not match selection"
+                )
+            return config["http_port"]
         settings = selection.parameters.get("project_mcp")
-        port = settings.get("http_port") if isinstance(settings, dict) else None
+        port = (
+            settings.get("http_port") if isinstance(settings, dict) else None
+        )
         if type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("invalid port")
         return port
     except (OSError, ValueError) as error:
-        raise LocalReleaseError("local-release-production-port-invalid") from error
+        raise LocalReleaseError(
+            "local-release-production-port-invalid"
+        ) from error
 
 
 def validate_inputs(

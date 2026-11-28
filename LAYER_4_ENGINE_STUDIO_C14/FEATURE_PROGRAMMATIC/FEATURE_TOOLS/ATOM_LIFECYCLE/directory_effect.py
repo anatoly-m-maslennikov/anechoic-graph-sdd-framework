@@ -1,5 +1,5 @@
-
 """Private directory carrier relocation under the lifecycle writer lock."""
+
 from __future__ import annotations
 
 import hashlib
@@ -103,7 +103,23 @@ def _read_tree(root: Path, path: Path) -> tuple[list[Path], dict[Path, str]]:
         os.close(parent)
 
 
-def _directory_change(root: Path, path: Path, result: effects.Result, create: bool) -> None:
+def _confirm_directory(parent, name, created):
+    if created:
+        fd = os.open(
+            name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent
+        )
+        os.close(fd)
+        return
+    try:
+        os.stat(name, dir_fd=parent, follow_symlinks=False)
+    except FileNotFoundError:
+        return
+    raise OSError("directory remains after removal")
+
+
+def _directory_change(
+    root: Path, path: Path, result: effects.Result, create: bool
+) -> None:
     parent = None
     committed = False
     target = None
@@ -115,17 +131,16 @@ def _directory_change(root: Path, path: Path, result: effects.Result, create: bo
         else:
             os.rmdir(name, dir_fd=parent)
         committed = True
-        if create:
-            fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
-            os.close(fd)
-        else:
-            try:
-                os.stat(name, dir_fd=parent, follow_symlinks=False)
-            except FileNotFoundError:
-                pass
-            else:
-                raise OSError("directory remains after removal")
-        effects._effect(result, operation, target, "known", "directory created" if create else "directory absent after removal")
+        _confirm_directory(parent, name, create)
+        effects._effect(
+            result,
+            operation,
+            target,
+            "known",
+            "directory created"
+            if create
+            else "directory absent after removal",
+        )
     except (OSError, ValueError) as exc:
         if committed:
             effects._effect(
@@ -191,8 +206,13 @@ def _copy_tree(
         result.errors.extend(created.errors)
 
 
-def _remove_tree(root: Path, source: Path, directories: list[Path],
-                 files: dict[Path, str], result: effects.Result) -> None:
+def _remove_tree(
+    root: Path,
+    source: Path,
+    directories: list[Path],
+    files: dict[Path, str],
+    result: effects.Result,
+) -> None:
     for path, digest in files.items():
         removed = effects.remove(root, source / path, digest)
         result.effects.extend(removed.effects)
@@ -229,6 +249,25 @@ def _rewrite_pins(
     return target
 
 
+def _move_inputs(root, source, destination, rewrites):
+    source_parent, _, source_target = effects._parent(root, source)
+    os.close(source_parent)
+    destination_parent, _, destination_target = effects._parent(
+        root, destination
+    )
+    os.close(destination_parent)
+    if destination_target == source_target or destination_target.startswith(
+        source_target + "/"
+    ):
+        raise ValueError("destination is inside source")
+    directories, files = _read_tree(root, source)
+    if rewrites is None:
+        rewrites = {}
+    if not isinstance(rewrites, dict):
+        raise ValueError("invalid directory asset rewrites")
+    return directories, files, rewrites, _rewrite_pins(files, rewrites)
+
+
 def move_directory(
     root: Path, source: Path, destination: Path, *, rewrites=None
 ) -> effects.Result:
@@ -236,23 +275,9 @@ def move_directory(
     root, source, destination = Path(root), Path(source), Path(destination)
     result = effects.Result()
     try:
-        source_parent, _, source_target = effects._parent(root, source)
-        os.close(source_parent)
-        destination_parent, _, destination_target = effects._parent(
-            root, destination
+        directories, files, rewrites, targets = _move_inputs(
+            root, source, destination, rewrites
         )
-        os.close(destination_parent)
-        if (
-            destination_target == source_target
-            or destination_target.startswith(source_target + "/")
-        ):
-            raise ValueError("destination is inside source")
-        directories, files = _read_tree(root, source)
-        if rewrites is None:
-            rewrites = {}
-        if not isinstance(rewrites, dict):
-            raise ValueError("invalid directory asset rewrites")
-        targets = _rewrite_pins(files, rewrites)
     except (OSError, ValueError, RuntimeError) as exc:
         effects._error(
             result,
@@ -267,10 +292,19 @@ def move_directory(
     if result.errors:
         return result
     try:
-        if _read_tree(root, destination) != (directories, targets) or _read_tree(root, source) != (directories, files):
+        if _read_tree(root, destination) != (
+            directories,
+            targets,
+        ) or _read_tree(root, source) != (directories, files):
             raise ValueError("directory carrier changed or readback differs")
     except (OSError, ValueError, RuntimeError) as exc:
-        effects._error(result, "stale_state" if isinstance(exc, ValueError) else "backend_failure", effects._message(exc))
+        effects._error(
+            result,
+            "stale_state"
+            if isinstance(exc, ValueError)
+            else "backend_failure",
+            effects._message(exc),
+        )
         return result
     _remove_tree(root, source, directories, files, result)
     return result

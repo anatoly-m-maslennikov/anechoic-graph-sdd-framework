@@ -1,11 +1,13 @@
-
 """Compile finite Content constraints from Current formal declarations."""
+
 from __future__ import annotations
+
+from . import content_constraint_runtime as _runtime
 
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
     Name as _subject_Name,
     Path as _subject_Path,
     Qualification as _subject_Qualification,
@@ -14,11 +16,26 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
     parse_subject_expression as _subject_parse_subject_expression,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import matches_named_value
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import is_current_requirement_declaration
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.content_records__pub import records_by_path, value_excluding_declared_children
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import iter_formal_claims
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import content_key, content_lines, parse_content, source_markdown
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    matches_named_value as matches_named_value,
+)
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    is_current_requirement_declaration,
+)
+from ..ADAPTERS_C30.content_records__pub import (
+    records_by_path as records_by_path,
+    value_excluding_declared_children as value_excluding_declared_children,
+)
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    iter_formal_claims,
+)
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    content_key,
+    content_lines as content_lines,
+    parse_content as parse_content,
+    source_markdown,
+)
+
 
 def _native_declaration(row):
     """Parse one native Declaration using the shared Claim parser."""
@@ -29,7 +46,7 @@ def _native_declaration(row):
     fences = tuple(iter_formal_claims(body))
     if len(fences) != 1:
         return None
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
         parse_native_model_claim,
     )
 
@@ -40,15 +57,24 @@ def _native_declaration(row):
 
 
 def _native_content(row, declaration, form_bindings):
-    args = declaration['arguments']
-    base = args.get('base_path', '')
-    if args.get('value_format') not in (None, 'str', 'string', 'markdown') or args.get('dependent_property_name_format') not in (None, 'str', 'string'):
+    args = declaration["arguments"]
+    base = args.get("base_path", "")
+    if args.get("value_format") not in (
+        None,
+        "str",
+        "string",
+        "markdown",
+    ) or args.get("dependent_property_name_format") not in (
+        None,
+        "str",
+        "string",
+    ):
         return None
     if args.get("relation_name") != "IS_PROPERTY_OF" or not isinstance(
         base, str
     ):
         return None
-    if base == 'Atom' and args.get('entity_name') == 'Content':
+    if base == "Atom" and args.get("entity_name") == "Content":
         return args, None, None, (), False
     try:
         path = _subject_parse_subject_expression(base).expression
@@ -59,7 +85,7 @@ def _native_content(row, declaration, form_bindings):
     ):
         return None
     binding = form_bindings.get(path.head.value)
-    if path.head.value != 'Atom' and binding is None:
+    if path.head.value != "Atom" and binding is None:
         return None
     roles = frozenset({binding[0]}) if binding else None
     forms = frozenset({binding[1]}) if binding else None
@@ -67,15 +93,12 @@ def _native_content(row, declaration, form_bindings):
     if parsed is None:
         return None
     names, roles, forms = parsed
-    if not names or names[0] != 'Content':
+    if not names or names[0] != "Content":
         return None
-    return (
-        args,
-        roles,
-        forms,
-        tuple(content_key(name) for name in (*names[1:], args["entity_name"])),
-        bool(binding),
+    keys = tuple(
+        content_key(name) for name in (*names[1:], args["entity_name"])
     )
+    return args, roles, forms, keys, bool(binding)
 
 
 def _content_path(path, roles, forms):
@@ -115,28 +138,47 @@ def _content_path(path, roles, forms):
 
 def _native_records(row, native):
     args, roles, forms, path, binding = native
-    if classes := args.get('applies_to_entity_classes'):
-        roles = frozenset(classes) if roles is None else roles & frozenset(classes)
-    source = row.get('ref') or row.get('id')
+    if classes := args.get("applies_to_entity_classes"):
+        roles = (
+            frozenset(classes) if roles is None else roles & frozenset(classes)
+        )
+    source = row.get("ref") or row.get("id")
     result = []
+
     def add(kind, target, cardinality, children=(), selected_roles=roles):
         if type(cardinality) is int:
             low = high = cardinality
         else:
-            low, high = cardinality['minimum'], cardinality['maximum']
+            low, high = cardinality["minimum"], cardinality["maximum"]
         if high is None:
             return
-        result.append(dict(kind=kind, path=list(target),
-                           roles=sorted(selected_roles) if selected_roles is not None else None,
-                           forms=sorted(forms) if forms is not None else None,
-                           min=low, max=high, children=list(children), source=source))
+        result.append(
+            dict(
+                kind=kind,
+                path=list(target),
+                roles=sorted(selected_roles)
+                if selected_roles is not None
+                else None,
+                forms=sorted(forms) if forms is not None else None,
+                min=low,
+                max=high,
+                children=list(children),
+                source=source,
+            )
+        )
 
     _add_path_records(args, path, add)
-    order_roles = args.get('ordered_dependent_property_roles')
+    order_roles = args.get("ordered_dependent_property_roles")
     if order_roles:
-        roles = frozenset(order_roles) if roles is None else roles & frozenset(order_roles)
-    for first, second in (() if binding else args.get('ordered_dependent_property_pairs', ())):
-        add('order', path, 0, (content_key(first), content_key(second)), roles)
+        roles = (
+            frozenset(order_roles)
+            if roles is None
+            else roles & frozenset(order_roles)
+        )
+    for first, second in (
+        () if binding else args.get("ordered_dependent_property_pairs", ())
+    ):
+        add("order", path, 0, (content_key(first), content_key(second)), roles)
     return result
 
 
@@ -253,76 +295,22 @@ def compile_content_constraints(rows):
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))
 class ContentConstraints:
     records: tuple[
-        tuple[str, tuple[str, ...], tuple[str, ...] | None, tuple[str, ...] | None, int, int, tuple[str, ...], str],
+        tuple[
+            str,
+            tuple[str, ...],
+            tuple[str, ...] | None,
+            tuple[str, ...] | None,
+            int,
+            int,
+            tuple[str, ...],
+            str,
+        ],
         ...,
     ]
 
-    def validate(self, row):  # noqa: C901
-        body = source_markdown(row)
-        parsed = parse_content(body, tolerate_duplicate_siblings=True) if isinstance(body, str) else []
-        paths = [tuple(item['property_path']) for item in parsed]
-        def applies(record):
-            roles, forms = record[2:4]
-            return ((roles is None or any(matches_named_value(row.get('role'), role) for role in roles))
-                    and (forms is None or any(matches_named_value(row.get('form'), form) for form in forms)))
-
-        applicable = [record for record in self.records if applies(record)]
-        declared = {path for kind, path, *_ in applicable if kind not in {'children', 'order'}}
-        for kind, path, _, _, _, _, children, _ in applicable:
-            if kind in {'children', 'order'}:
-                declared.update((*path, child) for child in children)
-        by_path = records_by_path(parsed)
-        lines = content_lines(body) if isinstance(body, str) else None
-        ordering = {}
-        for kind, path, _roles, _forms, low, high, children, source in applicable:
-            if kind == 'order':
-                ordering.setdefault((path, source), []).append(children)
-            elif kind == 'children':
-                if path not in paths:
-                    continue
-                actual = [item[-1] for item in paths if item[:-1] == path and item in declared]
-                if (children and any(name not in children for name in actual)) or not low <= len(actual) <= high or len(actual) != len(set(actual)):
-                    raise ValueError(f'Content {".".join(path)} requires {low}..{high} unique children from {", ".join(children)} ({source})')
-            elif kind == 'heading' and not low <= paths.count(path) <= high:
-                raise ValueError(f'Content {".".join(path)} requires {low}..{high} occurrences ({source})')
-            elif kind in {'value', 'heading_value'}:
-                if path not in paths:
-                    continue
-                declared_children = frozenset(child for child in declared if child[:-1] == path)
-                count = sum(bool(value_excluding_declared_children(item, by_path, declared_children, lines)[1])
-                            for item in by_path.get(path, ()))
-                if not low <= count <= high:
-                    raise ValueError(f'Content {".".join(path)} requires {low}..{high} direct Markdown values ({source})')
-
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import order_properties
-        for (path, source), pairs in ordering.items():
-            actual = [item[-1] for item in paths if item[:-1] == path]
-            ordered_names = {name for pair in pairs for name in pair}
-            relevant = [name for name in actual if name in ordered_names]
-            if relevant != order_properties(relevant, pairs):
-                raise ValueError(f'Content {".".join(path) or "root"} Properties are out of order ({source})')
+    def validate(self, row):
+        return _runtime.validate(self, row)
 
 
 def load_content_constraints(records, source_ids):
-    if not isinstance(records, list):
-        raise ValueError('invalid Content constraints')
-    result, seen = [], set()
-    for item in records:
-        if not isinstance(item, dict) or set(item) != {'kind', 'path', 'roles', 'forms', 'min', 'max', 'children', 'source'}:
-            raise ValueError('invalid Content constraint')
-        kind, path, roles, forms, low, high, children, source = (item[k] for k in ('kind', 'path', 'roles', 'forms', 'min', 'max', 'children', 'source'))
-        def valid_names(value, nullable=False):
-            return (value is None and nullable) or (isinstance(value, list) and all(isinstance(x, str) and x for x in value) and len(value) == len(set(value)))
-        if (kind not in ('heading', 'value', 'heading_value', 'children', 'order')
-                or not valid_names(path) or (not path and kind != 'order') or not valid_names(roles, True) or not valid_names(forms, True)
-                or not valid_names(children) or type(low) is not int or type(high) is not int
-                or (kind not in ('children', 'order') and bool(children))
-                or (kind == 'order' and (len(children) != 2 or low != 0 or high != 0)) or low < 0 or high < low
-                or not isinstance(source, str) or source not in source_ids):
-            raise ValueError('invalid Content constraint')
-        key = (kind, tuple(path), None if roles is None else tuple(roles), None if forms is None else tuple(forms), low, high, tuple(children), source)
-        if key in seen:
-            raise ValueError('duplicate Content constraint')
-        seen.add(key)
-        result.append(key)
-    return ContentConstraints(tuple(result))
+    return _runtime.load_content_constraints(records, source_ids)

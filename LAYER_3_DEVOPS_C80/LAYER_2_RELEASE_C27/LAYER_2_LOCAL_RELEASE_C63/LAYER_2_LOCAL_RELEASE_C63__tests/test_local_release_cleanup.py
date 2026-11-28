@@ -1,12 +1,12 @@
 """Obsolete cleanup is integrated around the native installed launcher."""
 
-
 import subprocess
 from pathlib import Path
 import unittest
 from unittest.mock import patch
 
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests import (
+    _launcher_cleanup_cases as cases,
     test_release_cleanup as docker_tests,
 )
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests import (
@@ -23,7 +23,7 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
 )
 
 
-class LocalReleaseCleanupTests(unittest.TestCase):
+class LocalReleaseCleanupTests(cases.LauncherCleanupCases, unittest.TestCase):
     @staticmethod
     def _successful_host_command(
         argv: tuple[str, ...],
@@ -39,11 +39,18 @@ class LocalReleaseCleanupTests(unittest.TestCase):
         )
         return subprocess.CompletedProcess(argv, 0, output, "")
 
-    def fixture(self) -> tuple[local_tests.SimpleLocalReleaseTests, docker_tests.DockerFixture]:
+    def fixture(
+        self,
+    ) -> tuple[
+        local_tests.SimpleLocalReleaseTests, docker_tests.DockerFixture
+    ]:
         fixture = local_tests.SimpleLocalReleaseTests("runTest")
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
-        startup = patch("LAYER_2_LOCAL_RELEASE_C63.local_release_runner.start_container", return_value="http://127.0.0.1:18092/anechoic/mcp")
+        startup = patch(
+            "LAYER_2_LOCAL_RELEASE_C63.local_release_runner.start_container",
+            return_value="http://127.0.0.1:18092/anechoic/mcp",
+        )
         fixture.startup = startup.start()
         self.addCleanup(startup.stop)
         project_id = read_release_selection(fixture.root).instance_id
@@ -67,21 +74,31 @@ class LocalReleaseCleanupTests(unittest.TestCase):
         self, calls, docker, identifier: str, prior_image: str
     ) -> None:
         self.assertNotIn(identifier, docker.containers)
-        stop = next(index for index, argv in enumerate(calls) if argv[1:3] == ("container", "stop"))
-        remove = next(index for index, argv in enumerate(calls) if argv[1:3] == ("container", "rm"))
+        stop = next(
+            index
+            for index, argv in enumerate(calls)
+            if argv[1:3] == ("container", "stop")
+        )
+        remove = next(
+            index
+            for index, argv in enumerate(calls)
+            if argv[1:3] == ("container", "rm")
+        )
         launch = next(
-            index for index, argv in enumerate(calls)
-            if argv == ("launch",)
+            index for index, argv in enumerate(calls) if argv == ("launch",)
         )
         inspect = next(
-            index for index, argv in enumerate(calls)
+            index
+            for index, argv in enumerate(calls)
             if argv[1:3] == ("image", "inspect") and argv[-1] == prior_image
         )
         self.assertLess(inspect, stop)
         self.assertLess(stop, remove)
         self.assertLess(remove, launch)
 
-    def test_all_stopped_predecessors_removed_before_launch_images_after_launch(self) -> None:
+    def test_all_stopped_predecessors_removed_before_launch_images_after_launch(
+        self,
+    ) -> None:
         fixture, docker = self.fixture()
         _, first_image = docker.add("1")
         _, second_image = docker.add("2")
@@ -103,15 +120,29 @@ class LocalReleaseCleanupTests(unittest.TestCase):
 
         fixture.startup.side_effect = launch
         with (
-            patch("LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image", side_effect=self._launcher_image(fixture, None, fixture.image_id)),
+            patch(
+                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image",
+                side_effect=self._launcher_image(
+                    fixture, None, fixture.image_id
+                ),
+            ),
         ):
-            result = run_local_release(fixture.root, run_id="cleanup", runner=runner)
+            result = run_local_release(
+                fixture.root, run_id="cleanup", runner=runner
+            )
+        self._assert_cleanup_order(result, order, docker, third_image)
+
+    def _assert_cleanup_order(self, result, order, docker, third_image):
         self.assertEqual(result["outcome"], "completed", result)
         self.assertEqual(order.count("container rm"), 3)
         self.assertEqual(order.count("image rm"), 1)
         self.assertEqual(
             {third_image},
-            {argv[-1] for argv in docker.calls if argv[1:3] == ("image", "rm")},
+            {
+                argv[-1]
+                for argv in docker.calls
+                if argv[1:3] == ("image", "rm")
+            },
         )
         self.assertFalse(
             any(
@@ -154,9 +185,15 @@ class LocalReleaseCleanupTests(unittest.TestCase):
             )
         )
 
-    def test_existing_current_image_container_is_reused_without_stop_or_removal(self) -> None:
+    def test_existing_current_image_container_is_reused_without_stop_or_removal(
+        self,
+    ) -> None:
         fixture, docker = self.fixture()
-        docker.add("1", Image=fixture.image_id, State={"Running": True, "Status": "running"})
+        docker.add(
+            "1",
+            Image=fixture.image_id,
+            State={"Running": True, "Status": "running"},
+        )
 
         def runner(
             argv: tuple[str, ...], root: Path
@@ -170,9 +207,17 @@ class LocalReleaseCleanupTests(unittest.TestCase):
             return self._successful_host_command(argv)
 
         with (
-            patch("LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image", return_value=fixture.image_id),
+            patch(
+                "LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image",
+                return_value=fixture.image_id,
+            ),
         ):
-            result = run_local_release(fixture.root, run_id="reuse", runner=runner)
+            result = run_local_release(
+                fixture.root, run_id="reuse", runner=runner
+            )
+        self._assert_current_reused(result, fixture, docker)
+
+    def _assert_current_reused(self, result, fixture, docker):
         self.assertEqual(
             result["outcome"], "completed", (result, docker.calls)
         )
@@ -183,7 +228,12 @@ class LocalReleaseCleanupTests(unittest.TestCase):
         )
         self.assertFalse(
             any(
-                argv[1:3] in {("container", "stop"), ("container", "rm"), ("image", "rm")}
+                argv[1:3]
+                in {
+                    ("container", "stop"),
+                    ("container", "rm"),
+                    ("image", "rm"),
+                }
                 for argv in docker.calls
             )
         )
@@ -234,105 +284,6 @@ class LocalReleaseCleanupTests(unittest.TestCase):
         )
         self.assertNotIn(("docker", "image", "rm", prior_image), docker.calls)
         self._assert_prior_replacement(calls, docker, identifier, prior_image)
-
-    def test_failed_launcher_retains_predecessor_images(self) -> None:
-        fixture, docker = self.fixture()
-        docker.add("1")
-
-        def runner(
-            argv: tuple[str, ...], root: Path
-        ) -> subprocess.CompletedProcess[str]:
-            if argv[0] == "docker":
-                return docker.run(argv, root)
-            return self._successful_host_command(argv)
-
-        fixture.startup.side_effect = LocalReleaseError("start failed")
-        result = run_local_release(
-            fixture.root, run_id="launch-failed", runner=runner
-        )
-        self.assertEqual(result["outcome"], "failed")
-        self.assertEqual(result["failed_step"], "start_mcp")
-        self.assertFalse(
-            any(argv[1:3] == ("image", "rm") for argv in docker.calls)
-        )
-        report = (fixture.root / str(result["report_path"])).read_text()
-        self.assertIn(
-            "Removed obsolete stopped Project container " + "1" * 64, report
-        )
-
-    def test_prior_path_does_not_retry_pre_start_removal_failure(self) -> None:
-        fixture, docker = self.fixture()
-        _, image = docker.add("1")
-        docker.fail = ("docker", "container", "rm")
-
-        def runner(argv: tuple[str, ...], root: Path) -> subprocess.CompletedProcess[str]:
-            if argv[:2] == ("docker", "ps"):
-                return subprocess.CompletedProcess(argv, 0, "\n".join(docker.containers), "")
-            if argv[0] == "docker":
-                return docker.run(argv, root)
-            return self._successful_host_command(argv)
-
-        with (
-            patch("LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image", side_effect=self._launcher_image(fixture, image, fixture.image_id)),
-        ):
-            result = run_local_release(fixture.root, run_id="no-retry", runner=runner)
-        self.assertEqual(result["outcome"], "completed_with_cleanup_pending")
-        self.assertEqual(sum(argv[1:3] == ("container", "rm") for argv in docker.calls), 1)
-
-    def test_failed_launcher_reports_exact_prior_running_container_removal(
-        self,
-    ) -> None:
-        fixture, docker = self.fixture()
-        identifier, image = docker.add(
-            "1", State={"Running": True, "Status": "running"}
-        )
-
-        def runner(
-            argv: tuple[str, ...], root: Path
-        ) -> subprocess.CompletedProcess[str]:
-            if argv[:2] == ("docker", "ps"):
-                return subprocess.CompletedProcess(
-                    argv, 0, "\n".join(docker.containers), ""
-                )
-            if argv[0] == "docker":
-                return docker.run(argv, root)
-            return self._successful_host_command(argv)
-
-        fixture.startup.side_effect = LocalReleaseError("start failed")
-        with patch(
-            "LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image",
-            return_value=image,
-        ):
-            result = run_local_release(
-                fixture.root, run_id="prior-failed", runner=runner
-            )
-        self.assertEqual(result["outcome"], "failed")
-        report = (fixture.root / str(result["report_path"])).read_text()
-        self.assertIn(
-            "Stopped and removed prior Project MCP container " + identifier,
-            report,
-        )
-
-    def test_post_smoke_does_not_retry_failed_prior_running_container_removal(self) -> None:
-        fixture, docker = self.fixture()
-        identifier, image = docker.add("1", State={"Running": True, "Status": "running"})
-        docker.fail = ("docker", "container", "rm")
-
-        def runner(argv: tuple[str, ...], root: Path) -> subprocess.CompletedProcess[str]:
-            if argv[:2] == ("docker", "ps"):
-                return subprocess.CompletedProcess(argv, 0, identifier, "")
-            if argv[1:3] == ("container", "stop"):
-                docker.containers[identifier]["State"] = {"Running": False, "Status": "exited"}
-            if argv[0] == "docker":
-                return docker.run(argv, root)
-            return self._successful_host_command(argv)
-
-        with (
-            patch("LAYER_2_LOCAL_RELEASE_C63.local_release_runner._launcher_image", side_effect=self._launcher_image(fixture, image, fixture.image_id)),
-        ):
-            result = run_local_release(fixture.root, run_id="prior-no-retry", runner=runner)
-        self.assertEqual(result["outcome"], "completed_with_cleanup_pending")
-        self.assertEqual(sum(argv[1:3] == ("container", "rm") for argv in docker.calls), 1)
 
 
 if __name__ == "__main__":

@@ -4,13 +4,12 @@ import json
 import unittest
 from pathlib import Path
 
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
+    FEATURE_IWE_CONSOLE_BACKEND__shared import public_tool  # fmt: skip
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
 
-from ...openapi import export_openapi
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    shared_tool_contract import public_tool  # fmt: skip
-
+from ...API_MIXER_beta_C91__shared import export_openapi
 
 ENGINE = Path(__file__).resolve().parents[3]
 REGISTRY = (
@@ -26,6 +25,11 @@ class CurrentOpenApiTest(unittest.TestCase):
         validate(document)
         self.assertEqual({"/"}, set(document["paths"]))
         operations = document["paths"]["/"]
+        self._assert_registry_catalog(registry, operations)
+        self._assert_invocation_arguments(operations)
+        self._assert_shared_failure(operations)
+
+    def _assert_registry_catalog(self, registry, operations):
         catalog = operations["get"]["responses"]["200"]["content"][
             "application/json"
         ]["example"]["result"]["tools"]
@@ -38,10 +42,14 @@ class CurrentOpenApiTest(unittest.TestCase):
         ]
         self.assertEqual(expected, catalog)
         self.assertEqual(names, {tool["name"] for tool in catalog})
-        self.assertTrue(all(
-            "project_root" in tool["inputSchema"]["required"]
-            for tool in catalog
-        ))
+        self.assertTrue(
+            all(
+                "project_root" in tool["inputSchema"]["required"]
+                for tool in catalog
+            )
+        )
+
+    def _assert_invocation_arguments(self, operations):
         schema = operations["post"]["requestBody"]["content"][
             "application/json"
         ]["schema"]
@@ -55,30 +63,35 @@ class CurrentOpenApiTest(unittest.TestCase):
         request.validate(payload)
         self.assertFalse(request.is_valid(payload | {"arguments": {}}))
         self.assertFalse(request.is_valid(payload | {"arguments": None}))
-        self.assertFalse(request.is_valid(
-            payload | {"arguments": {"project_root": " "}}
-        ))
+        self.assertFalse(
+            request.is_valid(payload | {"arguments": {"project_root": " "}})
+        )
+
+    def _assert_shared_failure(self, operations):
         failure = operations["post"]["responses"]["502"]["content"][
             "application/json"
         ]["schema"]
         validator = Draft202012Validator(failure)
-        validator.validate({
-            "error": {
-                "code": "project_receipt_mismatch",
-                "message": (
-                    "The API receipt does not identify the selected Project."
-                ),
-                "scope": "tool",
-                "tool_result": {
-                    "outcome": "failed",
-                    "diagnostics": [
-                        "project_receipt_mismatch: The API receipt does not "
-                        "identify the selected Project."
-                    ],
+        validator.validate(
+            {
+                "error": {
+                    "code": "project_receipt_mismatch",
+                    "message": (
+                        "The API receipt does not identify the selected "
+                        "Project."
+                    ),
+                    "scope": "tool",
+                    "tool_result": {
+                        "outcome": "failed",
+                        "diagnostics": [
+                            "project_receipt_mismatch: The API receipt does not "
+                            "identify the selected Project."
+                        ],
+                    },
                 },
-            },
-            "project": None,
-        })
+                "project": None,
+            }
+        )
         self.assertFalse(validator.is_valid({"result": {}, "project": None}))
         self.assertEqual(
             failure,

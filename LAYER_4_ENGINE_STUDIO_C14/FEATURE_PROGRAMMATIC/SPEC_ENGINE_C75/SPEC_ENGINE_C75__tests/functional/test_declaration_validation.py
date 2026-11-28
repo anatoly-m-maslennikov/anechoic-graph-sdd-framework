@@ -33,11 +33,14 @@ def _carrier(
         "container_component": "C7",
     }
     source = (
-        f"---\natom_family: SPEC\natom_id: AN-S-1\ncontainer: {{component: C7}}\n"
+        f"---\natom_family: SPEC\natom_id: AN-S-1\n"
+        f"container: {{component: C7}}\n"
         f"tier: {default_tier if tier is None else tier}\n"
-        f"context: {{template: {template_override or template}}}\nrelations: {{}}\n"
+        f"context: {{template: {template_override or template}}}\nrelations: "
+        f"{{}}\n"
         f"state: {{status: active, version: 1}}\n---\n"
-        f"## Claim\n\n### Formal Claim\n\n```{language or default_language}\n{claim}\n```\n"
+        f"## Claim\n\n### Formal Claim\n\n```{language or default_language}\n"
+        f"{claim}\n```\n"
     )
     (root / pin["path"]).write_text(source)
     return pin

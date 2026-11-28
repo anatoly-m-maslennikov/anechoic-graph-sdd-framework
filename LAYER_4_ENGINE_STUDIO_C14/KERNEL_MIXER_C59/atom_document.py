@@ -3,22 +3,26 @@
 from hashlib import sha256
 from pathlib import PurePosixPath
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import (
     CEILINGS,
     LimitReached,
     ReadContext,
     native_carrier_path,
     native_header_view,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import (
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    atom_reference__pub import (
     is_native_atom_reference,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.markdown_content__pub import (
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    markdown_content__pub import (
     summary_title,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.\
+    ATOM_LIFECYCLE__shared import (
     ticket_status_options,
-)
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     ExplicitBlockingRuntimeFailure,
 )
@@ -31,6 +35,13 @@ def _revision(row):
         "status": row["status"],
         "filename": PurePosixPath(row["source_path"]).name,
     }
+
+
+def _history(entries):
+    return sorted(
+        map(_revision, entries),
+        key=lambda entry: (entry["version"], entry["status"], entry["ref_id"]),
+    )
 
 
 def _confirmed_body(root, row):
@@ -54,7 +65,7 @@ def _filename(row, body):
                 project_root="/",
                 owner_directory="/",
             ).name
-        except (ValueError, TypeError, KeyError):
+        except ValueError, TypeError, KeyError:
             pass
     return PurePosixPath(row["source_path"]).name
 
@@ -105,11 +116,7 @@ def _links(store, row):
     ]
 
 
-def atom_document(root, store, capture, ref):
-    if not is_native_atom_reference(ref):
-        raise ExplicitBlockingRuntimeFailure(
-            "tool_input_invalid", "Invalid Atom reference"
-        )
+def _select_atom(capture, ref):
     atom_id, exact_lookup, _ = ref.partition("@")
     entries = [row for row in capture.atoms if row["id"] == atom_id]
     matches = [
@@ -126,6 +133,15 @@ def atom_document(root, store, capture, ref):
             "atom_not_found", "Atom revision is unavailable or ambiguous"
         )
     row = matches[0]
+    return atom_id, entries, row
+
+
+def atom_document(root, store, capture, ref):
+    if not is_native_atom_reference(ref):
+        raise ExplicitBlockingRuntimeFailure(
+            "tool_input_invalid", "Invalid Atom reference"
+        )
+    atom_id, entries, row = _select_atom(capture, ref)
     try:
         body = _confirmed_body(root, row)
     except (OSError, LimitReached, RuntimeError, ValueError) as error:
@@ -148,14 +164,7 @@ def atom_document(root, store, capture, ref):
         "updated_at": updated.isoformat()
         if hasattr(updated, "isoformat")
         else updated,
-        "history": sorted(
-            map(_revision, entries),
-            key=lambda entry: (
-                entry["version"],
-                entry["status"],
-                entry["ref_id"],
-            ),
-        ),
+        "history": _history(entries),
         "relations": relations,
         "contained": contained,
         "archive_pending": False,

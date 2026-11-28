@@ -69,8 +69,6 @@ from ._contract_graph_candidates import (
     _is_declaration as _is_declaration,
     _native_class_kind as _native_class_kind,
     _collect_candidates as _collect_candidates,
-    _subject_SubjectNotationError as _subject_SubjectNotationError,
-    _subject_parse_subject_expression as _subject_parse_subject_expression,
 )
 
 

@@ -6,12 +6,15 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import stat
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME, parse_container_settings,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings_carrier__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    container_settings__pub import (
+    CONTAINER_SETTINGS_FILENAME,
+    parse_container_settings,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings_carrier__pub import (
     parse_settings_carrier,
-)
+)  # fmt: skip
 
 
 def directory(value):
@@ -98,19 +101,27 @@ def _read(source):
     return raw
 
 
+def _parse_container(source, raw, doc):
+    settings = parse_container_settings(doc)
+    root = directory(str(source.parent))
+    if root == root.parent:
+        raise ValueError("host_configuration_invalid")
+    return Config(
+        source,
+        sha256(raw).hexdigest(),
+        root,
+        settings.mode == "project",
+        settings.max_loaded_projects,
+        settings.workbench_storage,
+        settings.journal_storage,
+        settings.log_level,
+    )
+
+
 def _parse(source, raw):
     doc = parse_settings_carrier(raw)
     if source.name == CONTAINER_SETTINGS_FILENAME:
-        settings = parse_container_settings(doc)
-        root = directory(str(source.parent))
-        if root == root.parent:
-            raise ValueError("host_configuration_invalid")
-        return Config(
-            source, sha256(raw).hexdigest(), root,
-            settings.mode == "project", settings.max_loaded_projects,
-            settings.workbench_storage, settings.journal_storage,
-            settings.log_level,
-        )
+        return _parse_container(source, raw, doc)
     allowed = {"schema_version", "shared_mcp", "project_defaults", "logging"}
     if (
         set(doc) - allowed

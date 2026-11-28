@@ -1,6 +1,5 @@
 """Runtime boundary tests for retained Docker MCP services."""
 
-
 import json
 from pathlib import Path
 import subprocess
@@ -41,7 +40,27 @@ class RuntimeTests(unittest.TestCase):
             self.assertNotIn("auth.compose.yaml", " ".join(command))
             self.assertNotIn("ANECHOIC_CODEX_AUTH_FILE", runtime.environment())
 
-    def test_compose_inputs_enforce_service_boundaries_without_a_daemon(self):
+    def _assert_dockerignore(self):
+        ignored = (APP / "docker/Dockerfile.dockerignore").read_text()
+        for value in (
+            "**/.env",
+            "**/.env.*",
+            "**/*.env",
+            "**/auth.json",
+            "**/_anechoic_*",
+            "**/.anechoic_tmp",
+            "**/.anechoic_install",
+            "**/.anechoic_runtime",
+            "**/tmp",
+            "**/tests",
+            "**/*__tests",
+            "**/fixtures",
+            "**/*.md",
+            "!**/SKILL.md",
+        ):
+            self.assertIn(value, ignored)
+
+    def _assert_compose_command(self):
         runtime = Runtime(APP.parents[2])
         arguments = ("--profile", "stdio", "config", "--format", "json")
         expected_command = runtime.command(*arguments)
@@ -58,6 +77,8 @@ class RuntimeTests(unittest.TestCase):
             runtime.environment(), execute.call_args.kwargs["env"]
         )
 
+    def test_compose_inputs_enforce_service_boundaries_without_a_daemon(self):
+        self._assert_compose_command()
         config = yaml.safe_load((APP / "docker/compose.yaml").read_text())
         services = config["services"]
         for service in services.values():
@@ -68,7 +89,9 @@ class RuntimeTests(unittest.TestCase):
             self.assertFalse(service.get("privileged", False))
         self.assertEqual({"mcp"}, set(services))
         mounts = services["mcp"]["volumes"]
-        project = next(volume for volume in mounts if volume["target"] == "/project")
+        project = next(
+            volume for volume in mounts if volume["target"] == "/project"
+        )
         self.assertEqual(project["source"], "${ANECHOIC_PROJECT_ROOT}")
         self.assertFalse(project.get("read_only", False))
         self.assertEqual(
@@ -76,16 +99,18 @@ class RuntimeTests(unittest.TestCase):
             {"/project/.git"},
         )
         self.assertEqual(len(mounts), 3)
-        self.assertIn({"type": "volume", "source": "framework-db", "target": "/var/lib/anechoic"}, mounts)
-        self.assertFalse(any(volume["target"].startswith("/workspace") for volume in mounts))
-        ignored = (APP / "docker/Dockerfile.dockerignore").read_text()
-        for value in (
-            "**/.env", "**/.env.*", "**/*.env", "**/auth.json",
-            "**/_anechoic_*", "**/.anechoic_tmp", "**/.anechoic_install",
-            "**/.anechoic_runtime", "**/tmp", "**/tests", "**/*__tests", "**/fixtures",
-            "**/*.md", "!**/SKILL.md",
-        ):
-            self.assertIn(value, ignored)
+        self.assertIn(
+            {
+                "type": "volume",
+                "source": "framework-db",
+                "target": "/var/lib/anechoic",
+            },
+            mounts,
+        )
+        self.assertFalse(
+            any(volume["target"].startswith("/workspace") for volume in mounts)
+        )
+        self._assert_dockerignore()
 
     def test_mcp_services_have_no_reload_control(self):
         for compose_name, service in (
@@ -145,6 +170,7 @@ class RuntimeTests(unittest.TestCase):
             {"error": "invalid_runtime_mode", "severity": "WARNING"},
             json.loads(result.stderr.splitlines()[-1]),
         )
+
 
 if __name__ == "__main__":
     unittest.main()

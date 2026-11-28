@@ -82,8 +82,10 @@ class QueryPreviewTests(unittest.TestCase):
     ) -> None:
         self.store.replace([atom("A", [edge("A", "B")]), atom("B")], [])
         graph = (
-            "FROM GRAPH_TABLE (anechoic MATCH (a:Reference)-[e:CONTAINS]->(b:Reference) "
-            "COLUMNS (a.ref AS source, b.ref AS target)) ORDER BY 2 -- terminal comment"
+            "FROM GRAPH_TABLE (anechoic MATCH (a:Reference)-[e:CONTAINS]->(b:"
+            "Reference) "
+            "COLUMNS (a.ref AS source, b.ref AS target)) ORDER BY 2 -- "
+            "terminal comment"
         )
         for ending, preview in (("", None), ("\n", None), ("", 2), ("\n", 2)):
             sql = graph + ending

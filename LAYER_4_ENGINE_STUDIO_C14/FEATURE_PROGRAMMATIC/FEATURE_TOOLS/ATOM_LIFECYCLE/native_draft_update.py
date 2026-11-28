@@ -1,4 +1,5 @@
 """Update the body and authored relations of one exact native Draft."""
+
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
@@ -21,6 +22,24 @@ from .native_draft_guards import _summary
 from .source import bind_query_reader
 
 
+def _validate_target(selection, target):
+    if (
+        not isinstance(target, dict)
+        or set(target) != {"ref_id", "version"}
+        or not isinstance(target["ref_id"], str)
+        or type(target["version"]) is not int
+        or target["version"] < 1
+        or not re.fullmatch(
+            re.escape(selection.project_prefix)
+            + rf"-[STPC]-[0-9]+@{target['version']}-draft",
+            target["ref_id"],
+        )
+    ):
+        raise InputError(
+            "target", "Supply an exact Draft reference and matching Version."
+        )
+
+
 def _validate_input(selection, params):
     if (
         not isinstance(params, dict)
@@ -28,12 +47,8 @@ def _validate_input(selection, params):
         or not {"target", "changes"} <= set(params)
     ):
         raise InputError("target", "Supply an exact Draft target and changes.")
-    target, changes = params['target'], params['changes']
-    if (not isinstance(target, dict) or set(target) != {'ref_id', 'version'}
-            or not isinstance(target['ref_id'], str) or type(target['version']) is not int
-            or target['version'] < 1 or not re.fullmatch(
-                re.escape(selection.project_prefix) + rf'-[STPC]-[0-9]+@{target["version"]}-draft', target['ref_id'])):
-        raise InputError('target', 'Supply an exact Draft reference and matching Version.')
+    target, changes = params["target"], params["changes"]
+    _validate_target(selection, target)
     if (
         not isinstance(changes, dict)
         or not changes
@@ -64,8 +79,7 @@ def _validate_input(selection, params):
     return target, changes
 
 
-def update_draft(selection, params, *, current_rows, previous_capture=None):
-    target, changes = _validate_input(selection, params)
+def _selected_draft(selection, target, current_rows):
     matches = [
         r
         for r in current_rows
@@ -74,7 +88,7 @@ def update_draft(selection, params, *, current_rows, previous_capture=None):
         and r.get("version") == target["version"]
     ]
     if len(matches) != 1:
-        raise SourceChanged('Draft selection is missing, ambiguous, or stale.')
+        raise SourceChanged("Draft selection is missing, ambiguous, or stale.")
     selected = matches[0]
     relative, digest = (
         selected.get("source_path"),
@@ -95,32 +109,94 @@ def update_draft(selection, params, *, current_rows, previous_capture=None):
         or path.parent.name not in {"01_draft", "000_draft"}
     ):
         raise InputError("target", "Select a native Draft carrier.")
+    return selected, digest, path
+
+
+def update_draft(selection, params, *, current_rows, previous_capture=None):
+    target, changes = _validate_input(selection, params)
+    selected, digest, path = _selected_draft(selection, target, current_rows)
     with _project_write_lock(selection.root):
-        candidate, updated = _prepare(selection, params, changes, target,
-                                      selected, digest, path, previous_capture)
-        artifact = saved(selection, path, selected['id'], target['ref_id'],
-                         target['version'], 'Draft') | {'updated_at': updated}
+        candidate, updated = _prepare(
+            selection,
+            params,
+            changes,
+            target,
+            selected,
+            digest,
+            path,
+            previous_capture,
+        )
+        artifact = saved(
+            selection,
+            path,
+            selected["id"],
+            target["ref_id"],
+            target["version"],
+            "Draft",
+        ) | {"updated_at": updated}
         if candidate is None:
             return result(artifact=artifact)
         with bind_query_reader(None):
             outcome = effects.replace(selection.root, path, digest, candidate)
-        data = {} if outcome.errors else {'artifact': artifact}
+        data = {} if outcome.errors else {"artifact": artifact}
         return result(effects=outcome.effects, errors=outcome.errors, **data)
 
 
-def _prepare(selection, params, changes, target, selected, digest, path, previous_capture):
+def _verified_draft(
+    selection, target, selected, digest, path, previous_capture
+):
+    capture = revalidate_native(selection, previous_capture)
+    fresh = [
+        r for r in capture.atoms if r.get("_exact_ref") == target["ref_id"]
+    ]
+    keys = (
+        "source_path",
+        "id",
+        "ref",
+        "_exact_ref",
+        "version",
+        "status",
+        "status_group",
+        "header_json",
+        "_content_bytes",
+        "_source_sha256",
+    )
+    if (
+        capture.errors
+        or len(fresh) != 1
+        or any(fresh[0].get(k) != selected.get(k) for k in keys)
+    ):
+        raise SourceChanged("Draft changed after selection.")
+    raw = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS)).read(
+        path
+    )
+    bounds = frontmatter_bounds(raw)
+    if (
+        bounds is None
+        or sha256(raw).hexdigest() != digest
+        or parse_carrier(raw, path).metadata != selected["header_json"]
+        or raw[bounds[2] :] != selected["_content_bytes"]
+    ):
+        raise SourceChanged("Draft changed after selection.")
+    return raw, bounds
+
+
+def _prepare(
+    selection,
+    params,
+    changes,
+    target,
+    selected,
+    digest,
+    path,
+    previous_capture,
+):
     try:
-        capture = revalidate_native(selection, previous_capture)
-        fresh = [r for r in capture.atoms if r.get('_exact_ref') == target['ref_id']]
-        keys = ('source_path', 'id', 'ref', '_exact_ref', 'version', 'status', 'status_group', 'header_json', '_content_bytes', '_source_sha256')
-        if capture.errors or len(fresh) != 1 or any(fresh[0].get(k) != selected.get(k) for k in keys):
-            raise SourceChanged('Draft changed after selection.')
-        raw = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS)).read(path)
-        bounds = frontmatter_bounds(raw)
-        if bounds is None or sha256(raw).hexdigest() != digest or parse_carrier(raw, path).metadata != selected['header_json'] or raw[bounds[2]:] != selected['_content_bytes']:
-            raise SourceChanged('Draft changed after selection.')
-        header = selected['header_json']
-        stamp = header.get('state', {}).get('updated_at')
+        raw, bounds = _verified_draft(
+            selection, target, selected, digest, path, previous_capture
+        )
+        header = selected["header_json"]
+        stamp = header.get("state", {}).get("updated_at")
         observed = stamp.isoformat() if isinstance(stamp, datetime) else stamp
         if (
             "expectedUpdatedAt" in params
@@ -132,11 +208,12 @@ def _prepare(selection, params, changes, target, selected, digest, path, previou
         old_body = raw[bounds[2] :].decode("utf-8")
         body = changes.get("body", old_body)
         if _summary(body) != _summary(old_body):
-            raise InputError('summary', 'Changing a Summary is not supported.')
-        candidate = _candidate(raw, bounds, path, header, body,
-                               changes.get('removeRelations', []))
+            raise InputError("summary", "Changing a Summary is not supported.")
+        candidate = _candidate(
+            raw, bounds, path, header, body, changes.get("removeRelations", [])
+        )
         return candidate if candidate is not None else (None, observed)
-    except (InputError, SourceChanged):
+    except InputError, SourceChanged:
         raise
     except (
         OSError,
@@ -147,16 +224,14 @@ def _prepare(selection, params, changes, target, selected, digest, path, previou
         UnicodeError,
         yaml.YAMLError,
     ) as error:
-        raise SourceChanged(
-            "Draft source is unavailable or changed."
-        ) from error
+        message = "Draft source is unavailable or changed."
+        raise SourceChanged(message) from error
 
 
-def _candidate(raw, bounds, path, before, body, removals):
-    header = raw[bounds[0]:bounds[1]].decode('utf-8')
+def _draft_header(header, before, removals):
     node = yaml.compose(header, Loader=yaml.SafeLoader)
     fields = {key.value: value for key, value in node.value}
-    state = fields['state']
+    state = fields["state"]
     timestamps = [
         value for key, value in state.value if key.value == "updated_at"
     ]
@@ -164,36 +239,66 @@ def _candidate(raw, bounds, path, before, body, removals):
         raise InputError(
             "target", "Draft requires a scalar updated_at timestamp."
         )
-    relations = before.get('relations', {})
+    relations = before.get("relations", {})
     if not isinstance(relations, dict):
-        raise InputError('changes', 'Draft relations are invalid.')
-    relations = {k: list(v) if isinstance(v, list) else v for k, v in relations.items()}
+        raise InputError("changes", "Draft relations are invalid.")
+    relations = {
+        k: list(v) if isinstance(v, list) else v for k, v in relations.items()
+    }
     for item in removals:
-        values = relations.get(item['type'])
-        if not isinstance(values, list) or item['ref_id'] not in values:
-            raise InputError('changes', 'Remove only relations authored on this Draft.')
-        values.remove(item['ref_id'])
+        values = relations.get(item["type"])
+        if not isinstance(values, list) or item["ref_id"] not in values:
+            raise InputError(
+                "changes", "Remove only relations authored on this Draft."
+            )
+        values.remove(item["ref_id"])
         if not values:
-            del relations[item['type']]
-    body_bytes = body.encode('utf-8')
-    if not removals and body_bytes == raw[bounds[2]:]:
+            del relations[item["type"]]
+    return node, timestamps[0], relations
+
+
+def _candidate(raw, bounds, path, before, body, removals):
+    header = raw[bounds[0] : bounds[1]].decode("utf-8")
+    node, stamp, relations = _draft_header(header, before, removals)
+    body_bytes = body.encode("utf-8")
+    if not removals and body_bytes == raw[bounds[2] :]:
         return None
     updated = datetime.now(timezone.utc).isoformat()
-    stamp = timestamps[0]
-    edits = [(stamp.start_mark.index, stamp.end_mark.index,
-              json.dumps(updated))]
+    edits = [
+        (stamp.start_mark.index, stamp.end_mark.index, json.dumps(updated))
+    ]
     expected = dict(before)
     if removals:
-        relation_key, relation_node = next((key, value) for key, value in node.value if key.value == 'relations')
+        relation_key, relation_node = next(
+            (key, value)
+            for key, value in node.value
+            if key.value == "relations"
+        )
         end = relation_node.end_mark.index
-        newline = '\n' if header[relation_key.start_mark.index:end].endswith('\n') else ''
-        edits.append((relation_key.start_mark.index, end, 'relations: ' + json.dumps(relations) + newline))
-        expected['relations'] = relations
-    expected['state'] = {**before['state'], 'updated_at': updated}
+        newline = (
+            "\n"
+            if header[relation_key.start_mark.index : end].endswith("\n")
+            else ""
+        )
+        edits.append(
+            (
+                relation_key.start_mark.index,
+                end,
+                "relations: " + json.dumps(relations) + newline,
+            )
+        )
+        expected["relations"] = relations
+    expected["state"] = {**before["state"], "updated_at": updated}
     for start, end, value in sorted(edits, reverse=True):
         header = header[:start] + value + header[end:]
-    candidate = (raw[:bounds[0]] + header.encode('utf-8')
-                 + raw[bounds[1]:bounds[2]] + body_bytes)
+    candidate = (
+        raw[: bounds[0]]
+        + header.encode("utf-8")
+        + raw[bounds[1] : bounds[2]]
+        + body_bytes
+    )
     if parse_carrier(candidate, path).metadata != expected:
-        raise InputError('changes', 'The Draft header cannot be updated safely.')
+        raise InputError(
+            "changes", "The Draft header cannot be updated safely."
+        )
     return candidate, updated

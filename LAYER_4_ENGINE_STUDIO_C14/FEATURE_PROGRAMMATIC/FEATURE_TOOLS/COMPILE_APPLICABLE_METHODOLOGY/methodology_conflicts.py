@@ -1,7 +1,4 @@
-(
-    'Identify conflicts and deterministic frontier records for Methodology '
-    'candidates.'
-)
+"""Identify conflicts and build deterministic Methodology frontiers."""
 
 from __future__ import annotations
 
@@ -10,9 +7,10 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_candidate import (
-    Candidate,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.\
+    methodology_candidate import (
+        Candidate,
+    )  # fmt: skip
 
 
 def canonical_json(value: object) -> bytes:
@@ -96,14 +94,25 @@ def candidate_aliases(candidate: Candidate) -> set[str]:
     return {candidate.atom_id, stem, stem.split("--", 1)[0]}
 
 
-def _identity_conflicts(conflicts, by_identity, by_definition_term, involved_pairs, involved_priority):
+def _eligible_duplicate(group, involved_pairs, involved_priority):
+    if len(group) <= 1:
+        return False
+    group_paths = {candidate.source_path for candidate in group}
+    return not (
+        any(pair.issubset(group_paths) for pair in involved_pairs)
+        or group_paths.intersection(involved_priority)
+    )
+
+
+def _identity_conflicts(
+    conflicts,
+    by_identity,
+    by_definition_term,
+    involved_pairs,
+    involved_priority,
+):
     for atom_id, group in sorted(by_identity.items()):
-        if len(group) <= 1:
-            continue
-        group_paths = {candidate.source_path for candidate in group}
-        if any(
-            pair.issubset(group_paths) for pair in involved_pairs
-        ) or group_paths.intersection(involved_priority):
+        if not _eligible_duplicate(group, involved_pairs, involved_priority):
             continue
         proposal = min(group, key=proposal_sort_key)
         conflicts.append(
@@ -116,12 +125,7 @@ def _identity_conflicts(conflicts, by_identity, by_definition_term, involved_pai
         )
 
     for (namespace, term), group in sorted(by_definition_term.items()):
-        if len(group) <= 1:
-            continue
-        group_paths = {candidate.source_path for candidate in group}
-        if any(
-            pair.issubset(group_paths) for pair in involved_pairs
-        ) or group_paths.intersection(involved_priority):
+        if not _eligible_duplicate(group, involved_pairs, involved_priority):
             continue
         proposal = min(group, key=proposal_sort_key)
         conflicts.append(
@@ -194,11 +198,7 @@ def _group_conflicts(conflicts, by_priority_group, by_output):
                 group,
                 proposal,
                 output_path=(
-                    f'{group[0].output_relative}'
-                    '/'
-                    f'{role_directory}'
-                    '/'
-                    f'{basename}'
+                    f"{group[0].output_relative}/{role_directory}/{basename}"
                 ),
             )
         )
@@ -231,8 +231,7 @@ def _candidate_pairs(candidates, alias_index):
     return replacement_pairs, incompatibility_pairs
 
 
-def detect_conflicts(candidates: list[Candidate]) -> list[dict[str, object]]:
-    conflicts: list[dict[str, object]] = []
+def _candidate_indexes(candidates):
     by_identity: dict[str, list[Candidate]] = {}
     alias_index: dict[str, list[Candidate]] = {}
     by_output: dict[tuple[str, str], list[Candidate]] = {}
@@ -254,6 +253,24 @@ def detect_conflicts(candidates: list[Candidate]) -> list[dict[str, object]]:
         for alias in candidate_aliases(candidate):
             alias_index.setdefault(alias, []).append(candidate)
 
+    return (
+        by_identity,
+        alias_index,
+        by_output,
+        by_priority_group,
+        by_definition_term,
+    )
+
+
+def detect_conflicts(candidates: list[Candidate]) -> list[dict[str, object]]:
+    conflicts: list[dict[str, object]] = []
+    (
+        by_identity,
+        alias_index,
+        by_output,
+        by_priority_group,
+        by_definition_term,
+    ) = _candidate_indexes(candidates)
     replacement_pairs, incompatibility_pairs = _candidate_pairs(
         candidates, alias_index
     )
@@ -269,7 +286,13 @@ def detect_conflicts(candidates: list[Candidate]) -> list[dict[str, object]]:
         for candidate in group
     }
 
-    _identity_conflicts(conflicts, by_identity, by_definition_term, involved_pairs, involved_priority)
+    _identity_conflicts(
+        conflicts,
+        by_identity,
+        by_definition_term,
+        involved_pairs,
+        involved_priority,
+    )
     _relation_conflicts(
         conflicts, replacement_pairs, incompatibility_pairs, lookup
     )

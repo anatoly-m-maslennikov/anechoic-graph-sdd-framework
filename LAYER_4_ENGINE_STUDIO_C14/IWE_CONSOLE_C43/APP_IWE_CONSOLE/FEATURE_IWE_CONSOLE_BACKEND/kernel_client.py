@@ -25,7 +25,6 @@ _MODULE = "KERNEL_MIXER_C59.kernel_process"
 _STARTUP_SECONDS = 150
 _OPERATIONS = frozenset(
     {
-        "status",
         "interface_call",
         "run",
         "check",
@@ -97,6 +96,12 @@ class KernelClient:
             },
         )
 
+    def status(self, *, include_health: bool = False):
+        if not include_health:
+            return self._request("status")
+        result = self._request("status", include_health=True)
+        return result | {"worker_runs": self.worker_runs()}
+
     def worker_runs(self):
         return self._call(
             "GET",
@@ -132,7 +137,9 @@ class KernelClient:
                 if code in errors:
                     raise errors[code](fault["message"])
                 if code in {"atom_not_found", "tool_input_invalid"}:
-                    raise ExplicitBlockingRuntimeFailure(code, fault["message"])
+                    raise ExplicitBlockingRuntimeFailure(
+                        code, fault["message"]
+                    )
         raise RuntimeError("Kernel operation failed; see process diagnostics")
 
     def wait(self):

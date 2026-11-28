@@ -7,60 +7,58 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    compile_workflow,
-    verify_formal_chain,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
+from ._cli_static_imports import (
     parse_workflow,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_3_MERMAID_RENDERER_C87._package__shared import (
     render_solution,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88._package__shared import (
     check_cli_spec,
     compare_obligations,
     feasible_terminals,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_cli_spec import (
-    _carrier,
+from .test_cli_spec import _carrier
+
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+    compile_workflow,
+    verify_formal_chain,
 )
 
-LEAN = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+LEAN = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
 ENGINE = Path(__file__).resolve().parents[4]
-REPLAY = (
-    ENGINE
-    / "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/WorkflowTrace.lean"
+REPLAY = ENGINE / (
+    "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/Work"
+    "flowTrace.lean"
 )
-CONTRACT = """## Summary
-
-Declare the Component.
-
-## Purpose
-
-Model one public Action.
-
-## Component Identity
-
-```python
-from anechoic.formal_claims import declare_entity
-from anechoic.model import ComponentManifest
-declare_entity(entity_name='Component Manifest', instance=ComponentManifest(
-    component_id='C2', name='Example'))
-```
-
-## Component Boundaries
-
-```python
-{'state': {'reads': [], 'writes': []}}
-```
-
-## Component Contract
-
-```python cli
-declare_cli_contract(interface='suite', action='invoke', exit_codes={'succeeded': 0, 'failed': 1})
-```
-"""
+CONTRACT = (
+    "## Summary\n"
+    "\n"
+    "Declare the Component.\n"
+    "\n"
+    "## Purpose\n"
+    "\n"
+    "Model one public Action.\n"
+    "\n"
+    "## Component Identity\n"
+    "\n"
+    "```python\n"
+    "from anechoic.formal_claims import declare_entity\n"
+    "from anechoic.model import ComponentManifest\n"
+    "declare_entity(entity_name='Component Manifest', "
+    "instance=ComponentManifest(\n"
+    "    component_id='C2', name='Example'))\n"
+    "```\n"
+    "\n"
+    "## Component Boundaries\n"
+    "\n"
+    "```python\n"
+    "{'state': {'reads': [], 'writes': []}}\n"
+    "```\n"
+    "\n"
+    "## Component Contract\n"
+    "\n"
+    "```python cli\n"
+    "declare_cli_contract(interface='suite', action='invoke', "
+    "exit_codes={'succeeded': 0, 'failed': 1})\n"
+    "```\n"
+)
 MACHINE = {
     "id": "example",
     "initial": "start",
@@ -107,14 +105,16 @@ MACHINE = {
 def solution(machine):
     return (
         "## Claim\n\n### Formal Claim\n\n```python\n"
-        f"component_workflow(component='C2', action='invoke', machine={machine!r})\n```\n"
+        "component_workflow(component='C2', action='invoke', "
+        f"machine={machine!r})\n```\n"
     )
 
 
 def replay(machine, outcome, seed):
     model = compile_workflow(
         parse_workflow(
-            f"component_workflow(component='C2', action='invoke', machine={machine!r})"
+            "component_workflow(component='C2', action='invoke', "
+            f"machine={machine!r})"
         )["machine"]
     )["model"]
     events = [
@@ -145,66 +145,124 @@ def replay(machine, outcome, seed):
     return json.loads(result.stdout)["status"]
 
 
-@unittest.skipUnless(LEAN, 'Lean unavailable')
+def _prepare_cli_case(root, contract, codes):
+    manifest = _carrier(
+        root, "AN-S-1", "component_manifest", "C1", "{}", contract
+    )
+    path = root / manifest["path"]
+    path.write_text(path.read_text().replace("tier: 4", "tier: 1"))
+    machine = json.loads(json.dumps(MACHINE))
+    branches = machine["states"]["issue"]["on"]
+    branches["accept"]["expect"]["detail"]["seed"] = "A"
+    for index, code in enumerate(codes):
+        detail = {} if code is None else {"exit_code": code}
+        branches[f"alternate{index}"] = {
+            "to": "done",
+            "expect": {
+                "kind": "output",
+                "outcome": "failed",
+                "detail": detail,
+            },
+        }
+    pin = _carrier(
+        root,
+        "AN-S-2",
+        "solution",
+        "C2",
+        "{ANSWERS: [AN-S-1@1]}",
+        solution(machine),
+    )
+    return manifest, pin
+
+
+def _correlated_pins(root):
+    manifest = _carrier(
+        root, "AN-S-1", "component_manifest", "C1", "{}", CONTRACT
+    )
+    manifest_path = root / manifest["path"]
+    manifest_path.write_text(
+        manifest_path.read_text().replace("tier: 4", "tier: 1")
+    )
+    machine = json.loads(json.dumps(MACHINE))
+    pin = _carrier(
+        root,
+        "AN-S-2",
+        "solution",
+        "C2",
+        "{ANSWERS: [AN-S-1@1]}",
+        solution(machine),
+    )
+    return manifest, pin, machine
+
+
+@unittest.skipUnless(LEAN, "Lean unavailable")
 class CliReachabilityTests(unittest.TestCase):
+    def _check_comparison(self, root, manifest, pin, key, expected):
+        comparator = (
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECI"
+            "FICATION_C94.LAYER_4_SPEC_COMPARISON_C88.cli_spec__pub"
+        )
+        calls = Mock()
+        with (
+            patch(
+                (
+                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.form"
+                    "al_chain__pub.render_solution"
+                ),
+                wraps=render_solution,
+            ) as render,
+            patch(
+                f"{comparator}.compare_obligations",
+                wraps=compare_obligations,
+            ) as compare,
+        ):
+            calls.attach_mock(render, "render")
+            calls.attach_mock(compare, "compare")
+            result = verify_formal_chain(
+                root, "C2", manifest, solution=pin, lean=LEAN
+            )
+        self.assertEqual("compared", result["outcome"], result)
+        self.assertEqual("matched", result["translation"]["status"])
+        self.assertEqual(
+            ["render", "compare"],
+            [call[0] for call in calls.mock_calls],
+        )
+        self.assertIn('state "issue" as S1', result["mermaid"])
+        self.assertIn("S1 --> S2 : alternate", result["mermaid"])
+        (fact,) = [
+            fact
+            for fact in result["directions"]["manifest_solution"]["facts"]
+            if fact["key"] == key
+        ]
+        self.assertEqual(expected, fact["status"])
+        self.assertEqual(expected, result["status"])
+
     def test_cli_terminal_exit_status_facts_and_comparison_order(self):
         class_contract = CONTRACT.replace(
             "exit_codes={'succeeded': 0, 'failed': 1}",
             "outcomes={'succeeded': 'zero', 'failed': 'nonzero'}",
         )
-        comparator = 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.cli_spec__pub'
         for contract, codes, key, expected in (
-            (class_contract, (2,), 'outcomes', 'matched'),
-            (class_contract, (0,), 'outcomes', 'conflicting'),
-            (CONTRACT, (2,), 'exit_codes', 'conflicting'),
-            (class_contract, (None,), 'outcomes', 'unresolved'),
-            (class_contract, (0, None), 'outcomes', 'conflicting'),
-            (CONTRACT, (2, None), 'exit_codes', 'conflicting'),
+            (class_contract, (2,), "outcomes", "matched"),
+            (class_contract, (0,), "outcomes", "conflicting"),
+            (CONTRACT, (2,), "exit_codes", "conflicting"),
+            (class_contract, (None,), "outcomes", "unresolved"),
+            (class_contract, (0, None), "outcomes", "conflicting"),
+            (CONTRACT, (2, None), "exit_codes", "conflicting"),
         ):
-            with self.subTest(codes=codes, obligation=key), tempfile.TemporaryDirectory() as directory:
+            with (
+                self.subTest(codes=codes, obligation=key),
+                tempfile.TemporaryDirectory() as directory,
+            ):
                 root = Path(directory)
-                manifest = _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', contract)
-                path = root / manifest['path']
-                path.write_text(path.read_text().replace('tier: 4', 'tier: 1'))
-                machine = json.loads(json.dumps(MACHINE))
-                branches = machine['states']['issue']['on']
-                branches['accept']['expect']['detail']['seed'] = 'A'
-                for index, code in enumerate(codes):
-                    detail = {} if code is None else {'exit_code': code}
-                    branches[f'alternate{index}'] = {'to': 'done', 'expect': {
-                        'kind': 'output', 'outcome': 'failed', 'detail': detail,
-                    }}
-                pin = _carrier(root, 'AN-S-2', 'solution', 'C2', '{ANSWERS: [AN-S-1@1]}', solution(machine))
-                calls = Mock()
-                with (
-                    patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.render_solution',
-                          wraps=render_solution) as render,
-                    patch(f'{comparator}.compare_obligations', wraps=compare_obligations) as compare,
-                ):
-                    calls.attach_mock(render, 'render')
-                    calls.attach_mock(compare, 'compare')
-                    result = verify_formal_chain(root, 'C2', manifest, solution=pin, lean=LEAN)
-                self.assertEqual('compared', result['outcome'], result)
-                self.assertEqual('matched', result['translation']['status'])
-                self.assertEqual(['render', 'compare'], [call[0] for call in calls.mock_calls])
-                self.assertIn('state "issue" as S1', result['mermaid'])
-                self.assertIn('S1 --> S2 : alternate', result['mermaid'])
-                fact, = [fact for fact in result['directions']['manifest_solution']['facts'] if fact['key'] == key]
-                self.assertEqual(expected, fact['status'])
-                self.assertEqual(expected, result['status'])
+                manifest, pin = _prepare_cli_case(root, contract, codes)
+                self._check_comparison(root, manifest, pin, key, expected)
 
     def test_impossible_and_feasible_correlated_outcomes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            manifest = _carrier(
-                root, "AN-S-1", "component_manifest", "C1", "{}", CONTRACT
-            )
-            manifest_path = root / manifest["path"]
-            manifest_path.write_text(
-                manifest_path.read_text().replace("tier: 4", "tier: 1")
-            )
-            machine = json.loads(json.dumps(MACHINE))
-            pin = _carrier(root, 'AN-S-2', 'solution', 'C2', '{ANSWERS: [AN-S-1@1]}', solution(machine))
+            manifest, pin, machine = _correlated_pins(root)
+
             def status():
                 return check_cli_spec(
                     root,
@@ -246,7 +304,8 @@ class UnknownReachabilityTests(unittest.TestCase):
             "seed"
         ]
         workflow = parse_workflow(
-            f"component_workflow(component='C2', action='invoke', machine={machine!r})"
+            "component_workflow(component='C2', action='invoke', "
+            f"machine={machine!r})"
         )
         self.assertIsNone(
             feasible_terminals(compile_workflow(workflow["machine"])["model"])

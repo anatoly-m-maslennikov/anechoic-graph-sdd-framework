@@ -19,6 +19,25 @@ async function runLatestDraft(secondPage: Page,
     )).toHaveText(/latest_draft\s*INTEGER/);
 }
 
+async function delayFirstUpdate(secondPage: Page, externalId: string,
+  updateStarted: () => void, held: Promise<void>) {
+  let delayed = false;
+      await secondPage.route(matchesToolPath, async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        const request = toolRequest(route);
+        if (!delayed && request?.name === 'view_update' &&
+          request.arguments.view_id === externalId &&
+          request.arguments.sql === 'SELECT 1 AS first_draft') {
+          delayed = true;
+          const response = await route.fetch();
+          updateStarted(); await held;
+          await route.fulfill({ response });
+          return;
+        }
+        await route.fallback();
+      });
+}
+
 test('binds two browser contexts to one Workspace and observes external state',
   async ({ browser }) => {
   const setup = await sharedWorkspace();
@@ -34,21 +53,9 @@ test('binds two browser contexts to one Workspace and observes external state',
     let updateStarted!: () => void;
     const held = new Promise<void>((resolve) => releaseUpdate = resolve);
     const started = new Promise<void>((resolve) => updateStarted = resolve);
-    let delayed = false;
     await test.step('hold the first foreground autosave', async () => {
-      await secondPage.route(matchesToolPath, async (route) => {
-        if (route.request().method() !== 'POST') return route.fallback();
-        const request = toolRequest(route);
-        if (!delayed && request?.name === 'view_update' && request.arguments.view_id === setup.externalId &&
-          request.arguments.sql === 'SELECT 1 AS first_draft') {
-          delayed = true;
-          const response = await route.fetch();
-          updateStarted(); await held;
-          await route.fulfill({ response });
-          return;
-        }
-        await route.fallback();
-      });
+      await delayFirstUpdate(
+        secondPage, setup.externalId, updateStarted, held);
       await secondPage.bringToFront();
       await secondPage.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
       await expect(editor(secondPage)).toBeEditable();

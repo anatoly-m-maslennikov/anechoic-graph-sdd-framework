@@ -1,4 +1,5 @@
 """HTTP MCP compose/lifecycle boundary tests; no Docker daemon is invoked."""
+
 import os
 from pathlib import Path
 import re
@@ -11,7 +12,10 @@ from unittest.mock import Mock, patch
 APP = Path(__file__).resolve().parents[1]
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import Runtime  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
-    HEALTH_PATH, MCP_PATH, BackendClient, ToolProtocolError,
+    HEALTH_PATH,
+    MCP_PATH,
+    BackendClient,
+    ToolProtocolError,
 )
 
 IMAGE = "sha256:" + "a" * 64
@@ -62,8 +66,8 @@ class BackendStartupBudgetTests(unittest.TestCase):
                     ),
                     patch(
                         (
-                            'MCP_PATCHBAY_C21.FEATURE_MCP.backend_client.monot'
-                            'onic'
+                            "MCP_PATCHBAY_C21.FEATURE_MCP.backend_client.monot"
+                            "onic"
                         ),
                         side_effect=[0, elapsed],
                     ),
@@ -172,21 +176,45 @@ class MCPHTTPRuntimeTests(unittest.TestCase):
         self.assertGreater(outer_timeout, compose_wait)
         self.assertEqual(health_start_period, 420)
 
-    def test_start_requires_exact_loopback_publisher_admission(self):
+    def _publisher_cases(self):
         cases = {
             "missing": self._published_status(publishers=[]),
             "wrong-port": self._published_status(port=8100),
-            "wildcard": self._published_status(publishers=[{
-                "Protocol": "tcp", "TargetPort": 8092,
-                "PublishedPort": 8099, "URL": "0.0.0.0",
-            }]),
+            "wildcard": self._published_status(
+                publishers=[
+                    {
+                        "Protocol": "tcp",
+                        "TargetPort": 8092,
+                        "PublishedPort": 8099,
+                        "URL": "0.0.0.0",
+                    }
+                ]
+            ),
             "nonhealthy": self._published_status(health="starting"),
-            "multiple-publishers": self._published_status(publishers=[
-                {"Protocol": "tcp", "TargetPort": 8092, "PublishedPort": 8099, "URL": "127.0.0.1"},
-                {"Protocol": "tcp", "TargetPort": 8092, "PublishedPort": 8100, "URL": "127.0.0.1"},
-            ]),
-            "multiple-services": {"services": self._published_status()["services"] * 2},
+            "multiple-publishers": self._published_status(
+                publishers=[
+                    {
+                        "Protocol": "tcp",
+                        "TargetPort": 8092,
+                        "PublishedPort": 8099,
+                        "URL": "127.0.0.1",
+                    },
+                    {
+                        "Protocol": "tcp",
+                        "TargetPort": 8092,
+                        "PublishedPort": 8100,
+                        "URL": "127.0.0.1",
+                    },
+                ]
+            ),
+            "multiple-services": {
+                "services": self._published_status()["services"] * 2
+            },
         }
+        return cases
+
+    def test_start_requires_exact_loopback_publisher_admission(self):
+        cases = self._publisher_cases()
         for name, status in cases.items():
             with (
                 self.subTest(name=name),

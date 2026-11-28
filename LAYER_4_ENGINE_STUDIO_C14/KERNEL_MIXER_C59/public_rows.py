@@ -1,4 +1,3 @@
-
 """Project transient parser records into the two public SQL tables."""
 
 from __future__ import annotations
@@ -12,9 +11,8 @@ from .content_columns import content_columns
 from .content_schema import ContentSchema
 from .graph_store import build_graph, quote_identifier
 from .header_columns import HeaderColumn, HeaderSchema, _matches_format
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    canonical,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__shared import canonical  # fmt: skip
 
 
 ATOM_METADATA_FIELDS = (
@@ -56,7 +54,7 @@ def _header_value(row: Row, schema: HeaderSchema, column: HeaderColumn) -> Any:
         return schema.value(row, column)
     try:
         value = schema.value(row, column)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return (
         value
@@ -198,7 +196,7 @@ def insert_public_rows(
 ) -> None:
     """Keep small edits row-oriented; bind larger batches column-wise."""
     if rows:
-        placeholders = ','.join('?' for _ in fields)
+        placeholders = ",".join("?" for _ in fields)
         if len(rows) <= 8:
             connection.executemany(
                 f"INSERT INTO main.{name} VALUES ({placeholders})",
@@ -213,9 +211,10 @@ def insert_public_rows(
                 ],
             )
             return
-        statement = f"INSERT INTO main.{name} SELECT {','.join('unnest(?)' for _ in fields)}"
+        operands = ",".join("unnest(?)" for _ in fields)
+        statement = f"INSERT INTO main.{name} SELECT {operands}"
         for offset in range(0, len(rows), 1000):
-            batch = rows[offset:offset + 1000]
+            batch = rows[offset : offset + 1000]
             columns = [
                 [
                     canonical(row[field])
@@ -228,16 +227,7 @@ def insert_public_rows(
             connection.execute(statement, columns)
 
 
-def insert_rows(
-    connection: Any, atoms: list[Row], scopes: list[Row], *, header_schema: HeaderSchema,
-    content_schema: ContentSchema,
-    relation_types: set[str] | None = None,
-) -> tuple[list[Row], list[Row]]:
-    """Create public tables and return the inserted rows."""
-    build_graph(connection, atoms, scopes, relation_types)
-    fields = atom_fields(header_schema, content_schema)
-    outgoing = _outgoing(atoms, scopes)
-    scope_rows = [_scope(row, outgoing) for row in scopes]
+def _create_public_tables(connection, header_schema, content_schema):
     header_ddl = [
         f"{quote_identifier(column.name)} {column.format}"
         for column in header_schema.columns
@@ -257,18 +247,53 @@ def insert_rows(
         'PRIMARY KEY("relative_path", filename)',
     ]
     connection.execute(f"CREATE TABLE main.atoms({', '.join(columns)})")
-    connection.execute("""CREATE TABLE main.scope_units(
-        name VARCHAR PRIMARY KEY, scope_unit_id VARCHAR UNIQUE, parent_name VARCHAR,
-        declared_label VARCHAR, ordered BOOLEAN NOT NULL, order_number BIGINT,
-        declaration_source_path VARCHAR NOT NULL UNIQUE, declaration_version BIGINT NOT NULL,
-        relations JSON NOT NULL, hash VARCHAR NOT NULL
-    )""")
+    connection.execute(
+        "CREATE TABLE main.scope_units(\n"
+        "        name VARCHAR PRIMARY KEY, scope_unit_id VARCHAR UNIQUE, "
+        "parent_name VARCHAR,\n"
+        "        declared_label VARCHAR, ordered BOOLEAN NOT NULL, "
+        "order_number BIGINT,\n"
+        "        declaration_source_path VARCHAR NOT NULL UNIQUE, "
+        "declaration_version BIGINT NOT NULL,\n"
+        "        relations JSON NOT NULL, hash VARCHAR NOT NULL\n"
+        "    )"
+    )
+
+
+def insert_rows(
+    connection: Any,
+    atoms: list[Row],
+    scopes: list[Row],
+    *,
+    header_schema: HeaderSchema,
+    content_schema: ContentSchema,
+    relation_types: set[str] | None = None,
+) -> tuple[list[Row], list[Row]]:
+    """Create public tables and return the inserted rows."""
+    build_graph(connection, atoms, scopes, relation_types)
+    fields = atom_fields(header_schema, content_schema)
+    outgoing = _outgoing(atoms, scopes)
+    scope_rows = [_scope(row, outgoing) for row in scopes]
+    _create_public_tables(connection, header_schema, content_schema)
     atom_rows = []
     for offset in range(0, len(atoms), 1000):
-        batch = [_atom(row, outgoing, header_schema, content_schema) for row in atoms[offset:offset + 1000]]
+        batch = [
+            _atom(row, outgoing, header_schema, content_schema)
+            for row in atoms[offset : offset + 1000]
+        ]
         insert_public_rows(
-            connection, "atoms", fields, batch, json_fields=header_schema.json_names | {"header.relations"},
+            connection,
+            "atoms",
+            fields,
+            batch,
+            json_fields=header_schema.json_names | {"header.relations"},
         )
         atom_rows.extend(_snapshot_atom(row) for row in batch)
-    insert_public_rows(connection, "scope_units", SCOPE_FIELDS, scope_rows, json_fields=frozenset({"relations"}))
+    insert_public_rows(
+        connection,
+        "scope_units",
+        SCOPE_FIELDS,
+        scope_rows,
+        json_fields=frozenset({"relations"}),
+    )
     return atom_rows, scope_rows

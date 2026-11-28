@@ -7,7 +7,6 @@ import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
 
 import yaml
 from pydantic import ValidationError
@@ -21,12 +20,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (  # noqa: 
     NativeDefinitionPin,
     NativeWorkflowDefinitionError,
     bind_native_workflow,
-    bind_status_specifications,
     resolve_native_project,
 )
 
 
-class NativeWorkflowDefinitionTests(unittest.TestCase):
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.\
+    _status_binding_cases import _StatusBindingCases  # noqa: E402  # fmt: skip
+
+
+class NativeWorkflowDefinitionTests(_StatusBindingCases, unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
         self.control = ".anechoic_anechoic"
@@ -51,10 +53,14 @@ from anechoic.formal_claims import declare_entity
 from anechoic.model import ProjectManifest
 declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="Anechoic", prefix="AN"))
 ```
-""")
+""",
+        )
         self.selection = resolve_native_project(
-            self.root, self.control,
-            validate_manifest=lambda fields, component: SimpleNamespace(**fields),
+            self.root,
+            self.control,
+            validate_manifest=lambda fields, component: SimpleNamespace(
+                **fields
+            ),
         )
         self.workflow = self._pin("workflow", "AN-P-1", 3)
         self.step = self._pin("step", "AN-P-2", 2)
@@ -63,17 +69,23 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
     def _write(self, relative, header, body):
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"---\n{yaml.safe_dump(header)}---\n\n{body}", encoding="utf-8")
+        path.write_text(
+            f"---\n{yaml.safe_dump(header)}---\n\n{body}", encoding="utf-8"
+        )
         return path
 
-    def _pin(self, template, atom_id, version, *, relative=None, header_id=None, status="active"):
+    def _pin(
+        self,
+        template,
+        atom_id,
+        version,
+        *,
+        relative=None,
+        header_id=None,
+        status="active",
+    ):
         relative = relative or (
-            f'{self.control}'
-            '/_PMETA/'
-            f'{atom_id}'
-            '-'
-            f'{template.upper()}'
-            '--fixture.md'
+            f"{self.control}/_PMETA/{atom_id}-{template.upper()}--fixture.md"
         )
         path = self._write(
             relative,
@@ -105,17 +117,23 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
         self.assertNotIn("private-input", str(error.exception))
 
     def test_project_config_workflow_pin(self):
-        pin = self._pin("workflow", "AN-P-4", 1,
-                        relative=(
-                            f'{self.control}'
-                            '/__PROJECT_CONFIG/AN-P-4-WORKFLOW--fixture.md'
-                        ))
+        pin = self._pin(
+            "workflow",
+            "AN-P-4",
+            1,
+            relative=(
+                f"{self.control}/__PROJECT_CONFIG/AN-P-4-WORKFLOW--fixture.md"
+            ),
+        )
         self._bind(workflow=pin)()
-        pin = self._pin("workflow", "AN-C-4", 1,
-                        relative=(
-                            f'{self.control}'
-                            '/__PROJECT_CONFIG/AN-C-4-WORKFLOW--fixture.md'
-                        ))
+        pin = self._pin(
+            "workflow",
+            "AN-C-4",
+            1,
+            relative=(
+                f"{self.control}/__PROJECT_CONFIG/AN-C-4-WORKFLOW--fixture.md"
+            ),
+        )
         self._bind(workflow=pin)()
 
     def _bind(self, **changes):
@@ -125,115 +143,6 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
             "actions": (self.action,),
         }
         return bind_native_workflow(self.selection, **(binding | changes))
-
-    def _status_binding(self):
-        methodology = Path("ONTOLOGY_SCORE_C82") / "OCCURRENT_METRONOME_C58"
-        source = STUDIO.parent / "_anechoic_anechoic" / methodology
-        rows = []
-        for atom_id in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
-            original, = source.rglob(f"{atom_id}-MTD-*.md")
-            raw = original.read_bytes()
-            header = yaml.safe_load(raw.split(b"---", 2)[1])
-            native = f"{atom_id}@{header['state']['version']}"
-            relative = Path(self.control) / methodology / original.relative_to(source)
-            path = self.root / relative
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(raw)
-            rows.append(
-                {
-                    "_exact_ref": native,
-                    "status_group": "Current",
-                    "source_path": relative.as_posix(),
-                    "_source_sha256": sha256(raw).hexdigest(),
-                }
-            )
-        return rows
-
-    def test_relocated_status_binding_checks_component_and_lens(self):
-        rows, pins = [], {}
-        for index, kind in enumerate(("workflow", "step", "action"), 1):
-            atom_id = f"AN-S-{index + 10}"
-            relative = (
-                f'{self.control}'
-                '/ONTOLOGY_SCORE_C91/OCCURRENT_METRONOME_C58/_DOM/MTD/'
-                f'{atom_id}'
-                '-MTD-'
-                f'{kind.upper()}'
-                '--fixture.md'
-            )
-            path = self._write(relative, {"identity": {"atom_id": atom_id},
-                "context": {"template": kind, "lens": "DOM/MTD"},
-                "state": {"status": "active", "version": 1}}, "## Summary\n\nFixture.\n")
-            raw = path.read_bytes()
-            pins[kind] = (
-                f"{atom_id}@1",
-                sha256(raw.partition(b"\n---\n")[2]).hexdigest(),
-            )
-            rows.append(
-                {
-                    "_exact_ref": f"{atom_id}@1",
-                    "status_group": "Current",
-                    "source_path": relative,
-                    "_source_sha256": sha256(raw).hexdigest(),
-                }
-            )
-        with patch(
-            (
-                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_workflow_definition.STA"
-                "TUS_SPECIFICATIONS"
-            ),
-            pins,
-        ):
-            bind_status_specifications(self.selection, current_rows=rows)()
-            rows[0]["source_path"] = rows[0]["source_path"].replace(
-                "OCCURRENT_METRONOME_C58", "OTHER_C8"
-            )
-            with self.assertRaisesRegex(NativeWorkflowDefinitionError, "path"):
-                bind_status_specifications(self.selection, current_rows=rows)
-
-    def test_native_status_binding_checks_sources_and_manifest(self):
-        rows = self._status_binding()
-        check = bind_status_specifications(self.selection, current_rows=rows)
-        check()
-        for row in rows:
-            path = self.root / row["source_path"]
-            original = path.read_bytes()
-            path.write_bytes(original + b"changed")
-            with self.assertRaisesRegex(NativeWorkflowDefinitionError, "changed"):
-                check()
-            row["_source_sha256"] = sha256(path.read_bytes()).hexdigest()
-            with self.assertRaisesRegex(NativeWorkflowDefinitionError, "body differs"):
-                bind_status_specifications(self.selection, current_rows=rows)
-            path.write_bytes(original)
-            row["_source_sha256"] = sha256(original).hexdigest()
-        self.manifest.write_bytes(self.manifest.read_bytes() + b"changed")
-        with self.assertRaisesRegex(NativeWorkflowDefinitionError, "AN-S-1@1 changed"):
-            check()
-
-    def test_native_status_binding_refuses_invalid_inventory_and_header(self):
-        rows = self._status_binding()
-        for invalid in (rows + rows[:1], rows[1:]):
-            with self.assertRaisesRegex(
-                NativeWorkflowDefinitionError, "Missing or ambiguous"
-            ):
-                bind_status_specifications(
-                    self.selection, current_rows=invalid
-                )
-        path = self.root / rows[0]["source_path"]
-        header, delimiter, body = path.read_bytes().partition(b"\n---\n")
-        metadata = yaml.safe_load(header.removeprefix(b"---\n"))
-        metadata["state"]["status"] = "draft"
-        path.write_bytes(
-            b"---\n"
-            + yaml.safe_dump(metadata, sort_keys=False).rstrip().encode()
-            + delimiter
-            + body
-        )
-        rows[0]["_source_sha256"] = sha256(path.read_bytes()).hexdigest()
-        with self.assertRaisesRegex(
-            NativeWorkflowDefinitionError, "Expected active native workflow"
-        ):
-            bind_status_specifications(self.selection, current_rows=rows)
 
     def test_exact_active_native_binding_can_be_rechecked(self):
         check = self._bind()
@@ -275,7 +184,11 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
                     self._bind(workflow=pin)
 
     def test_refuses_header_mismatch_even_with_trusted_matching_digest(self):
-        for header in ({"status": "draft"}, {"status": "archived"}, {"header_id": "AN-P-9"}):
+        for header in (
+            {"status": "draft"},
+            {"status": "archived"},
+            {"header_id": "AN-P-9"},
+        ):
             with self.subTest(header=header):
                 pin = self._pin("workflow", "AN-P-1", 3, **header)
                 with self.assertRaisesRegex(
@@ -294,32 +207,43 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
             self._bind(workflow=newer, steps=(), actions=(self.step,))
 
     def test_refuses_bad_digest_and_duplicate_binding(self):
-        with self.assertRaisesRegex(NativeWorkflowDefinitionError, "AN-P-3@1 changed"):
+        with self.assertRaisesRegex(
+            NativeWorkflowDefinitionError, "AN-P-3@1 changed"
+        ):
             self._bind(actions=(replace(self.action, sha256="0" * 64),))
         with self.assertRaisesRegex(
             NativeWorkflowDefinitionError, "Duplicate native definition"
         ):
             self._bind(steps=(self.step, self.step))
 
-    def test_recheck_refuses_missing_or_symlinked_source_even_with_same_bytes(self):
+    def test_recheck_refuses_missing_or_symlinked_source_even_with_same_bytes(
+        self,
+    ):
         check = self._bind()
         action = self.root / self.action.relative_path
         moved = self.root / ".anechoic_legacy" / action.name
         moved.parent.mkdir()
         action.rename(moved)
-        with self.assertRaisesRegex(NativeWorkflowDefinitionError, "AN-P-3@1 is unavailable"):
+        with self.assertRaisesRegex(
+            NativeWorkflowDefinitionError, "AN-P-3@1 is unavailable"
+        ):
             check()
         action.symlink_to(moved)
-        with self.assertRaisesRegex(NativeWorkflowDefinitionError, "AN-P-3@1 is unavailable"):
+        with self.assertRaisesRegex(
+            NativeWorkflowDefinitionError, "AN-P-3@1 is unavailable"
+        ):
             check()
 
-    def test_project_manifest_is_still_pinned_when_admitting_and_rechecking(self):
+    def test_project_manifest_is_still_pinned_when_admitting_and_rechecking(
+        self,
+    ):
         check = self._bind()
         self.manifest.write_bytes(self.manifest.read_bytes() + b"\n")
         for verify in (self._bind, check):
-            with self.assertRaisesRegex(NativeWorkflowDefinitionError, "AN-S-1@1 changed"):
+            with self.assertRaisesRegex(
+                NativeWorkflowDefinitionError, "AN-S-1@1 changed"
+            ):
                 verify()
-
 
 
 if __name__ == "__main__":

@@ -28,12 +28,14 @@ def _project(parent, name):
     (control / f"{prefix}-S-001-PROJECT_MANIFEST--declare.md").write_text(
         "---\n"
         f"identity: {{atom_id: {prefix}-S-001}}\n"
-        "context: {container: {component: C00}, tier: -1, template: project_manifest}\n"
+        "context: {container: {component: C00}, tier: -1, template: project_"
+        "manifest}\n"
         "state: {status: active, version: 1}\n"
         "---\n\n## Claim\n\n### Formal Claim\n\n```python\n"
         "from anechoic.formal_claims import declare_entity\n"
         "from anechoic.model import ProjectManifest\n"
-        f"declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name={name!r}, prefix={prefix!r}))\n"
+        "declare_entity(entity_name='Project Manifest', "
+        f"instance=ProjectManifest(name={name!r}, prefix={prefix!r}))\n"
         "```\n",
         encoding="utf-8",
     )

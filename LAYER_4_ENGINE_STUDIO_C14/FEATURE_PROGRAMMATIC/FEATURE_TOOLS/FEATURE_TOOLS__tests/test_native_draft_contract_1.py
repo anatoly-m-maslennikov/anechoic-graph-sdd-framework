@@ -6,8 +6,13 @@ import unittest
 
 import yaml
 
-sys.path.insert(0, str((ENGINE := (TOOLS := Path(__file__).resolve()
-    .parents[1]).parents[1]) / 'IWE_CONSOLE_C43'))
+sys.path.insert(
+    0,
+    str(
+        (ENGINE := (TOOLS := Path(__file__).resolve().parents[1]).parents[1])
+        / "IWE_CONSOLE_C43"
+    ),
+)
 sys.path.insert(0, str(TOOLS))
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
@@ -27,6 +32,21 @@ import FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.test_native_lifec
 class ComponentContractLifecycleTests(
     fixtures.ComponentContractLifecycleTests, unittest.TestCase
 ):
+    def _revision_snapshot(self):
+        return {
+            "model_sha256": "model",
+            "project": {"ref": "p", "sha256": "h"},
+            "components": {
+                "C9": {
+                    "parent": "C00",
+                    "ref": "r",
+                    "sha256": "h",
+                    "fields": {"name": "Unit"},
+                    "source_path": self.record.source_path,
+                }
+            },
+        }
+
     def existing_contract(self, status):
         directory = {"draft": "01_draft", "ready": "02_ready", "active": ""}[
             status
@@ -37,9 +57,9 @@ class ComponentContractLifecycleTests(
             / "UNIT_C9"
             / directory
             / (
-                'AN-S-5'
-                f'{suffix}'
-                '-DES-COMPONENT_CONTRACT--import-graph-contract.md'
+                "AN-S-5"
+                f"{suffix}"
+                "-DES-COMPONENT_CONTRACT--import-graph-contract.md"
             )
         )
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -81,52 +101,43 @@ class ComponentContractLifecycleTests(
         self.assertEqual(original, active.read_bytes())
         self.assertEqual([], list(draft.parent.glob("AN-S-5@*-draft-*.md")))
 
-    def test_revision_uses_selection_snapshot_path_and_validates_its_parent(self):
+    def test_revision_uses_selection_snapshot_path_and_validates_its_parent(
+        self,
+    ):
         import json
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import _revision_root
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+            _revision_root,
+        )
 
-        self.existing_contract('ready')
+        self.existing_contract("ready")
         rows = capture_native(self.selection).atoms
         row = next(
             row
             for row in rows
             if row["id"] == "AN-S-5" and row["status_group"] == "Current"
         )
-        snapshot_path = self.root / 'structure.json'
+        snapshot_path = self.root / "structure.json"
         self.selection = replace(
             self.selection, structure_snapshot=snapshot_path
         )
-        data = {
-            "model_sha256": "model",
-            "project": {"ref": "p", "sha256": "h"},
-            "components": {
-                "C9": {
-                    "parent": "C00",
-                    "ref": "r",
-                    "sha256": "h",
-                    "fields": {"name": "Unit"},
-                    "source_path": self.record.source_path,
-                }
-            },
-        }
-        snapshot_path.write_text(json.dumps(data), encoding='utf-8')
+        data = self._revision_snapshot()
+        snapshot_path.write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(
             self.control / "UNIT_C9", _revision_root(self.selection, row)
         )
-        data['components']['C9']['source_path'] = 'OTHER_C8/component.md'
-        snapshot_path.write_text(json.dumps(data), encoding='utf-8')
+        data["components"]["C9"]["source_path"] = "OTHER_C8/component.md"
+        snapshot_path.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaisesRegex(
             InputError, "SPEC carrier must be in its lens and component root"
         ):
             _revision_root(self.selection, row)
-        snapshot_path.write_text('{invalid', encoding='utf-8')
+        snapshot_path.write_text("{invalid", encoding="utf-8")
         with self.assertRaises(InputError):
             _revision_root(self.selection, row)
         self.assertEqual(
             self.control / "UNIT_C9",
             _revision_root(self.selection, row, self.snapshot),
         )
-
 
     def test_archive_spec_draft_preserves_body_and_allocates_unused_version(
         self,
@@ -170,7 +181,6 @@ class ComponentContractLifecycleTests(
         )
         self.assertFalse(draft.exists())
 
-
     def test_archive_draft_retries_real_collisions_and_preserves_source(self):
         from unittest.mock import Mock, patch
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
@@ -186,8 +196,8 @@ class ComponentContractLifecycleTests(
         with (
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_'
-                    'update_spec.revalidate_native'
+                    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_"
+                    "update_spec.revalidate_native"
                 ),
                 return_value=indexed,
             ),
@@ -287,7 +297,6 @@ class ComponentContractLifecycleTests(
         carrier.metadata["tier"] = 1
         with self.assertRaises(ValueError):
             read_component_contract(path, carrier, "C9", "AN")
-
 
     def test_reader_ignores_inactive_and_non_contract(self):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_contract__pub import (

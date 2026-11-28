@@ -276,7 +276,8 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
     def test_query_log_expiry_applies_to_backing_rows(self) -> None:
         self.store._connection.execute(
             "INSERT INTO query_log_records VALUES "
-            "('expired', current_timestamp - INTERVAL 49 HOURS, 'SELECT 1', 'success', NULL, 1, 1)"
+            "('expired', current_timestamp - INTERVAL 49 HOURS, 'SELECT 1', "
+            "'success', NULL, 1, 1)"
         )
         self.assertEqual(
             [[0]],

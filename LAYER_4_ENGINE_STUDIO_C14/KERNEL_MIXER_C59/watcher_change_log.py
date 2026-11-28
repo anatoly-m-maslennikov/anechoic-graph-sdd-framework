@@ -77,7 +77,7 @@ def validate_change_record(value: object) -> dict[str, str | None]:
 
 
 class WatcherChangeLog:
-    """Own the runtime NDJSON file; QueryStore mirrors returned retained rows."""
+    "Own the runtime NDJSON file; QueryStore mirrors returned retained rows."
 
     TTL = dt.timedelta(hours=48)
     MAX_ROWS = 100_000
@@ -165,7 +165,7 @@ class WatcherChangeLog:
         self,
         events: object,
     ) -> tuple[list[dict[str, str | None]], list[dict[str, str | None]], bool]:
-        """Append a batch, reporting whether retention required a full replacement."""
+        "Append a batch, reporting whether retention required a full replacement."
         if not isinstance(events, list):
             raise ValueError("watcher events must be a list")
         now = self._now()
@@ -230,7 +230,7 @@ def mirror_change_log(
     initialize: bool = False,
     in_transaction: bool = False,
 ) -> None:
-    """Mirror the file owner's delta while the caller holds its database lock."""
+    "Mirror the file owner's delta while the caller holds its database lock."
     if events is not None:
         rows, additions, replace = log.append_delta(events)
         replace = replace or initialize
@@ -251,7 +251,8 @@ def mirror_change_log(
         if retained:
             connection.execute(
                 "INSERT INTO main.change_log "
-                "SELECT json_extract_string(value, '$.observed_at')::TIMESTAMPTZ, "
+                "SELECT json_extract_string(value, '$.observed_at')"
+                "::TIMESTAMPTZ, "
                 "json_extract_string(value, '$.operation'), "
                 "json_extract_string(value, '$.old_path'), "
                 "json_extract_string(value, '$.new_path') FROM json_each(?::JSON)",

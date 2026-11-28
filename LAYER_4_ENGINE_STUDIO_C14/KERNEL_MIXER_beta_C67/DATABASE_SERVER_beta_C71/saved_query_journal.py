@@ -56,11 +56,11 @@ def _file_events(directory, source):
                     data = stream.readline(limit)
                 print(
                     (
-                        'saved query skipped: '
-                        f'{source}'
-                        ':'
-                        f'{number}'
-                        ': line exceeds size limit'
+                        "saved query skipped: "
+                        f"{source}"
+                        ":"
+                        f"{number}"
+                        ": line exceeds size limit"
                     ),
                     file=sys.stderr,
                 )
@@ -136,6 +136,31 @@ def _historical_database(root):
             yield from _database_events(connection, "main.work_journal")
 
 
+def _prepare_record(sql, kind, name, native):
+    now = datetime.now(UTC)
+    record = _journal_record(
+        {
+            "saved_query_id": str(uuid7()),
+            "kind": kind,
+            "sql": sql,
+            "saved_at": now.isoformat(),
+            "name": name,
+        }
+    ).as_event()
+    local_date = now.date().isoformat()
+    row = _JournalRecord(
+        author=SAVED_QUERY_AUTHOR, local_date=local_date, event=record
+    )
+    if (
+        len(_canonical_json_bytes(row.model_dump() if native else record))
+        > MAX_DATABASE_EVENT_BYTES
+    ):
+        raise ValueError(
+            "saved query event exceeds the Journal record size limit"
+        )
+    return record, local_date, row
+
+
 class SavedQueryJournal:
     def __init__(self, connection, root, journal_relative, *, native):
         self._connection = connection
@@ -146,28 +171,12 @@ class SavedQueryJournal:
         self._native = native
 
     def save(self, sql, kind, name=None):
-        (
-            'Store one exact SQL snapshot while the caller holds the Kernel '
-            'lock.'
-        )
+        "Store one exact SQL snapshot while the caller holds the Kernel lock."
         if kind not in ("query", "view"):
             raise ValueError("saved query kind must be query or view")
-        now = datetime.now(UTC)
-        record = _journal_record(
-            {
-                "saved_query_id": str(uuid7()),
-                "kind": kind,
-                "sql": sql,
-                "saved_at": now.isoformat(),
-                "name": name,
-            }
-        ).as_event()
-        local_date = now.date().isoformat()
-        row = _JournalRecord(
-            author=SAVED_QUERY_AUTHOR, local_date=local_date, event=record
+        record, local_date, row = _prepare_record(
+            sql, kind, name, self._native
         )
-        if len(_canonical_json_bytes(row.model_dump() if self._native else record)) > MAX_DATABASE_EVENT_BYTES:
-            raise ValueError("saved query event exceeds the Journal record size limit")
         try:
             if self._native:
                 _commit_record(self._connection, TABLE, str(uuid7()), row)

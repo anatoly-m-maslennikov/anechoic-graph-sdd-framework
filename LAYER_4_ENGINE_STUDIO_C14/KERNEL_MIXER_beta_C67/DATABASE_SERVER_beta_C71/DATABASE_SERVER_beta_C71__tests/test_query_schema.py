@@ -12,7 +12,7 @@ class QuerySchemaTest(unittest.TestCase):
         self.addCleanup(self.connection.close)
         self.connection.execute(
             (
-                'CREATE TABLE mrt_atoms (reference VARCHAR, '
+                "CREATE TABLE mrt_atoms (reference VARCHAR, "
                 '"header.state.status" VARCHAR)'
             )
         )
@@ -87,7 +87,7 @@ class QuerySchemaTest(unittest.TestCase):
         self.connection.execute("DROP VIEW mrt_spec_atoms")
         self.connection.execute(
             (
-                'CREATE VIEW mrt_spec_atoms AS SELECT * FROM mrt_atoms WHERE '
+                "CREATE VIEW mrt_spec_atoms AS SELECT * FROM mrt_atoms WHERE "
                 "reference LIKE 'AN-T-%'"
             )
         )
@@ -95,7 +95,6 @@ class QuerySchemaTest(unittest.TestCase):
             "INSERT INTO mrt_atoms VALUES ('AN-T-1', 'done')"
         )
         self.assertEqual(["done"], self.statuses("mrt_spec_atoms"))
-
 
     def test_database_request_shapes_and_strict_types(self):
         bare = {"instance_id": "instance", "sql": "SELECT 42"}
@@ -147,6 +146,59 @@ class QuerySchemaTest(unittest.TestCase):
             {"error": {"code": code, "message": message}}, response.json()
         )
 
+    def assert_pre_generation_precedence(self, app, run, page):
+        with TestClient(app) as client:
+            for body, status, code, message in (
+                (
+                    run | {"instance_id": None, "extra": True},
+                    400,
+                    "invalid_query",
+                    "Invalid request fields",
+                ),
+                (
+                    run | {"instance_id": None, "save": "true"},
+                    403,
+                    "foreign_instance",
+                    "Instance does not match",
+                ),
+                (
+                    run | {"save": 1, "name": None},
+                    400,
+                    "invalid_query",
+                    "save must be a boolean",
+                ),
+                (
+                    run,
+                    409,
+                    "generation_required",
+                    "Generation admission required",
+                ),
+            ):
+                with self.subTest(body=body):
+                    self.assert_database_error(
+                        client, body, status, code, message
+                    )
+            self.assert_journal_precedence(client, run, page)
+
+    def assert_journal_precedence(self, client, run, page):
+        self.connection.execute(
+            "INSERT INTO ops_generation VALUES ('generation')"
+        )
+        self.assert_database_error(
+            client,
+            run,
+            409,
+            "journal_unavailable",
+            "Work Journal is unavailable",
+        )
+        self.assert_database_error(
+            client,
+            page,
+            400,
+            "invalid_query",
+            "offset must be a non-negative integer",
+        )
+
     def test_database_request_checks_keep_precedence(self):
         def unavailable():
             raise OSError("unavailable")
@@ -161,20 +213,20 @@ class QuerySchemaTest(unittest.TestCase):
             "page_size": False,
             "result_delivery": "bad",
         }
-        page = {"instance_id": "instance", "query_id": 17, "offset": False, "page_size": 1}
-        with TestClient(app) as client:
-            for body, status, code, message in (
-                (run | {"instance_id": None, "extra": True}, 400, "invalid_query", "Invalid request fields"),
-                (run | {"instance_id": None, "save": "true"}, 403, "foreign_instance", "Instance does not match"),
-                (run | {"save": 1, "name": None}, 400, "invalid_query", "save must be a boolean"),
-                (run, 409, "generation_required", "Generation admission required"),
-            ):
-                with self.subTest(body=body):
-                    self.assert_database_error(client, body, status, code, message)
-            self.connection.execute("INSERT INTO ops_generation VALUES ('generation')")
-            self.assert_database_error(client, run, 409, "journal_unavailable", "Work Journal is unavailable")
-            self.assert_database_error(client, page, 400, "invalid_query", "offset must be a non-negative integer")
-        self.assert_database_error(self.client, run, 400, "invalid_query", "page_size must be an integer from 1 to 1000")
+        page = {
+            "instance_id": "instance",
+            "query_id": 17,
+            "offset": False,
+            "page_size": 1,
+        }
+        self.assert_pre_generation_precedence(app, run, page)
+        self.assert_database_error(
+            self.client,
+            run,
+            400,
+            "invalid_query",
+            "page_size must be an integer from 1 to 1000",
+        )
         self.assert_database_error(
             self.client,
             run | {"page_size": 1, "preview": False},

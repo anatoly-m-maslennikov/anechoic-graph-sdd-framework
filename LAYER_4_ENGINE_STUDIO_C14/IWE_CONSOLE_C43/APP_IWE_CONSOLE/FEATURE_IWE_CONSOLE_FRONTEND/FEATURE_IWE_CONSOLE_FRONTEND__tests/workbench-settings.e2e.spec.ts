@@ -150,6 +150,25 @@ test('scales interface and query content text independently',
   expect(contentZoomed.editor).toBeGreaterThan(interfaceZoomed.editor);
 });
 
+async function checkGridActions(page: Page) {
+    const cell = page.locator('.tabulator-row .tabulator-cell').nth(1);
+    await cell.click({ button: 'right' });
+    await expect(page.locator('.tabulator-menu-item')).toHaveText(
+      ['Cell Copy value', 'Cell Show full value', 'Row Copy row']);
+    await page.getByText('Cell Copy value', { exact: true }).click();
+    const header = page.getByRole('columnheader').first();
+    await header.click({ button: 'right' });
+    await expect(page.locator('.tabulator-menu-item')).toHaveText(
+      ['Column Sort ascending',
+      'Column Sort descending', 'Group by', 'Filter', 'Clear filter']);
+    const sort = page.waitForRequest((request) => isToolCall(request) &&
+      request.postDataJSON()?.name === 'view_fetch' &&
+      request.postDataJSON()?.arguments?.grid?.sort?.[0]?.direction ===
+        'desc');
+    await page.getByText('Column Sort descending', { exact: true }).click();
+    await sort;
+}
+
 test(
   'uses persisted adaptive or fixed display and global grid actions without rerunning SQL',
   async ({ browser }) => {
@@ -186,17 +205,7 @@ test(
     await expect(page.getByLabel('Inline content character limit')).toHaveCount(0);
     expect(runs).toBe(1);
 
-    const cell = page.locator('.tabulator-row .tabulator-cell').nth(1);
-    await cell.click({ button: 'right' });
-    await expect(page.locator('.tabulator-menu-item')).toHaveText(['Cell Copy value', 'Cell Show full value', 'Row Copy row']);
-    await page.getByText('Cell Copy value', { exact: true }).click();
-    const header = page.getByRole('columnheader').first(); await header.click({ button: 'right' });
-    await expect(page.locator('.tabulator-menu-item')).toHaveText(['Column Sort ascending',
-      'Column Sort descending', 'Group by', 'Filter', 'Clear filter']);
-    const sort = page.waitForRequest((request) => isToolCall(request) &&
-      request.postDataJSON()?.name === 'view_fetch' &&
-      request.postDataJSON()?.arguments?.grid?.sort?.[0]?.direction === 'desc');
-    await page.getByText('Column Sort descending', { exact: true }).click(); await sort;
+    await checkGridActions(page);
     expect(runs).toBe(1);
     await page.reload(); await page.getByRole('tab', { name: 'Settings', exact: true }).click();
     await expect(page.getByRole('radio', { name: 'Adaptive' })).toBeChecked();
@@ -221,9 +230,7 @@ test('keeps NULL and text null group counts distinct', async ({ page }) => {
     { hasText: 'marker: null (3)' })).toHaveCount(1);
 });
 
-test(
-  'uses palette navigation, quoted status completion, and focus after hiding the editor',
-  async ({ page }) => {
+async function checkStatusSchema(page: Page) {
   const schemaResponse = page.waitForResponse((response) => (
     isToolCall(response.request())
     && response.request().postDataJSON()?.name === 'query_schema'
@@ -235,6 +242,12 @@ test(
     tables: { atoms: Array<{ name: string; values?: string[] }> };
   };
   expect(schema.tables.atoms.find((column) => column.name === 'header.state.status')?.values).toContain('active');
+}
+
+test(
+  'uses palette navigation, quoted status completion, and focus after hiding the editor',
+  async ({ page }) => {
+  await checkStatusSchema(page);
   await page.keyboard.press('Meta+P');
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(palette.getByRole('textbox')).toBeFocused();

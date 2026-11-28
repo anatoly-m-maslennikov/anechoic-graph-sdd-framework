@@ -33,6 +33,7 @@ def _engine_sync(root):
     return (
         "uv",
         "sync",
+        "--no-compile-bytecode",
         "--project",
         str(root / _PROJECT),
         "--locked",

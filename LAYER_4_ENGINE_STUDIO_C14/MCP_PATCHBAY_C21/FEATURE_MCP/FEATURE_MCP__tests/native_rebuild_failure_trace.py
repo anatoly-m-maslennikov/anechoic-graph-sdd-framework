@@ -1,7 +1,4 @@
-(
-    'Trace a real saved-result rebuild failure through the Workbench HTTP '
-    'route.'
-)
+"Trace a real saved-result rebuild failure through the Workbench HTTP route."
 
 import asyncio
 from contextlib import redirect_stderr
@@ -70,49 +67,75 @@ def prepare_failure(store):
     )
 
 
+async def _observe_rebuild(app, owner, store, events, stderr):
+    prepare = store.prepare_result_rebuild
+    commit = store.commit_result_rebuild
+    replace = owner._workspaces.replace_result_ids
+
+    def observe_prepare(*args, **kwargs):
+        try:
+            return prepare(*args, **kwargs)
+        except Exception:
+            events.append("failed")
+            raise
+
+    def observe_commit(*args, **kwargs):
+        result = commit(*args, **kwargs)
+        events.append("published")
+        return result
+
+    def observe_replace(*args, **kwargs):
+        result = replace(*args, **kwargs)
+        events.append("published")
+        return result
+
+    with (
+        redirect_stderr(stderr),
+        patch.object(store, "prepare_result_rebuild", observe_prepare),
+        patch.object(store, "commit_result_rebuild", observe_commit),
+        patch.object(owner._workspaces, "replace_result_ids", observe_replace),
+    ):
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            base_url="http://127.0.0.1:18093",
+        ) as client:
+            response = await client.post(
+                "/anechoic/Anechoic/api/rebuild",
+                json={"target": "workbench_results"},
+            )
+    return response
+
+
 async def trace():
     fixture = NativeQueryStdioTests()
     fixture.setUp()
     events = []
     stderr = DiagnosticSink(events)
     try:
-        app = create_app(fixture.root, gateway_factory=lambda root, control: create_native_gateway(
-            root, control, _native_inputs()), control_root=CONTROL)
-        async with app.starlette_app.router.lifespan_context(app.starlette_app):
+        app = create_app(
+            fixture.root,
+            gateway_factory=lambda root, control: create_native_gateway(
+                root, control, _native_inputs()
+            ),
+            control_root=CONTROL,
+        )
+        async with app.starlette_app.router.lifespan_context(
+            app.starlette_app
+        ):
             owner = app.gateway._native_query
             store = owner._owner()
             prepare_failure(store)
-            prepare = store.prepare_result_rebuild
-            commit = store.commit_result_rebuild
-            replace = owner._workspaces.replace_result_ids
-
-            def observe_prepare(*args, **kwargs):
-                try:
-                    return prepare(*args, **kwargs)
-                except Exception:
-                    events.append("failed")
-                    raise
-
-            def observe_commit(*args, **kwargs):
-                result = commit(*args, **kwargs)
-                events.append("published")
-                return result
-
-            def observe_replace(*args, **kwargs):
-                result = replace(*args, **kwargs)
-                events.append("published")
-                return result
-
-            with (redirect_stderr(stderr), patch.object(store, "prepare_result_rebuild", observe_prepare),
-                  patch.object(store, "commit_result_rebuild", observe_commit),
-                  patch.object(owner._workspaces, "replace_result_ids", observe_replace)):
-                async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app),
-                                              base_url="http://127.0.0.1:18093") as client:
-                    response = await client.post("/anechoic/Anechoic/api/rebuild",
-                                                 json={"target": "workbench_results"})
+            response = await _observe_rebuild(
+                app, owner, store, events, stderr
+            )
             body = response_body(response, events)
-            return {"events": events, "http_status": response.status_code, "body": body,
-                    "stderr": stderr.getvalue(), "source": getsourcefile(owner.rebuild)}
+            return {
+                "events": events,
+                "http_status": response.status_code,
+                "body": body,
+                "stderr": stderr.getvalue(),
+                "source": getsourcefile(owner.rebuild),
+            }
     finally:
         fixture.doCleanups()
 

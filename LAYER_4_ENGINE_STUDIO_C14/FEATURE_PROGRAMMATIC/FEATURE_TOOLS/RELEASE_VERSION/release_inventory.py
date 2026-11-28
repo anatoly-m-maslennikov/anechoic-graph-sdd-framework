@@ -100,7 +100,7 @@ def _retain_directories(
 
 
 def persistent_regular_files(root: Path, directory: Path) -> list[Path]:
-    """Return ordered persisted files below ``directory`` without reading bytes.
+    """List persisted files below ``directory`` in order without reading bytes.
 
     ``root`` and ``directory`` are already validated by each boundary for its
     own public error type.  This helper only decides membership and refuses

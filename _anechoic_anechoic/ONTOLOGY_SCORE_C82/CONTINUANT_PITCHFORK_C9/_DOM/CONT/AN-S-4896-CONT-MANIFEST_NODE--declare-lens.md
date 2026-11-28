@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 5
-  updated_at: '2026-11-26T18:18:17.038231+00:00'
+  version: 6
+  updated_at: "2026-11-27T18:25:19.395007+00:00"
 ---
 
 ## Summary
@@ -35,7 +35,7 @@ Each alternative lists the subparts that make up one grouping.
 SWE. Each also covers paths the other omits, so they can serve different
 Components.
 
-`IO = API + UI`. `API = CLI + REST API + DTA + MCP` groups programmatic
+`IO = API + UI`. `API = CLI + REST API + DTA + MCP + IPC` groups programmatic
 interfaces. `UI = UX + VIS` groups user experience and visual design.
 
 Each Component selects the Lens scopes for its own Spec Atoms. A Spec Atom

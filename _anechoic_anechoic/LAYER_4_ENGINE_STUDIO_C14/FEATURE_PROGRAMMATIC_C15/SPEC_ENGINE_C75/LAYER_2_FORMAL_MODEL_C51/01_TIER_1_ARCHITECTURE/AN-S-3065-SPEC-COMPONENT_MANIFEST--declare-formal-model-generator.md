@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 39
-  updated_at: '2026-11-27T11:43:54.041100+00:00'
+  status: "active"
+  version: 41
+  updated_at: "2026-11-28T08:37:42.290019+00:00"
 ---
 
 ## Summary
@@ -116,6 +116,8 @@ ComponentManifest(
                       'carrier_read__pub.parse_carrier',
                       'dataclass_field_contract__pub.validate_field_contracts',
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.resolve_model_claim_reference',
+                      'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.native_model_claim_linter',
+                      'FEATURE_FORMAL_MODEL_ENGINE.native_model_lint__pub',
                       'ADAPTERS_C30__shared.parse_content',
                       'ADAPTERS_C30__shared.canonical_model_address',
                       'ADAPTERS_C30__shared.model_class_target',
@@ -252,7 +254,7 @@ selected reused, compiled, or fallback Model. They may have the same
 fingerprint. Open the selected staged descriptor
 with C53 and compile Structure with that Model using the supplied compiler.
 For pinned snapshot rows, the compiler is C93 `compile_pinned_structure`
-under AN-S-5018@7. Return the selected Model fingerprint and staged
+under AN-S-5018@8. Return the selected Model fingerprint and staged
 descriptor digest with the Structure.
 
 For comparison, observe `model_sha256` and `descriptor_sha256` at each
@@ -272,7 +274,7 @@ declare_trace_contract(
         'compile': ('C50.model_generation', 'staged'),
         'fallback': ('C50.model_generation', 'restored'),
         'diagnostics': ('C50.model_diagnostics', 'recorded'),
-        'open': ('C53', 'opened'),
+        'open': ('C53.admitted_model', 'opened'),
         'structure': ('C93.structure_snapshot', 'ready'),
     },
     cases={

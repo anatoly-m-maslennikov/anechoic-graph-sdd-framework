@@ -35,15 +35,22 @@ class ContentConstraintsTests(unittest.TestCase):
         rows = [
             declaration(
                 "CA-R-1",
-                'declare_entity(entity_name="Content", relation_name="IS_PROPERTY_OF", base_path="Atom", ordered_dependent_property_pairs=(("Summary", "Claim"), ("Claim", "Details")))',
+                'declare_entity(entity_name="Content", relation_name="IS_'
+                'PROPERTY_OF", base_path="Atom", ordered_dependent_property_'
+                'pairs=(("Summary", "Claim"), ("Claim", "Details")))',
             ),
             declaration(
                 "CA-R-2",
-                'declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path="Atom.Content", property_occurrence_cardinality=1, value_cardinality=1, dependent_property_cardinality=0)',
+                'declare_entity(entity_name="Summary", relation_name="IS_'
+                'PROPERTY_OF", base_path="Atom.Content", property_occurrence_'
+                "cardinality=1, value_cardinality=1, dependent_property_"
+                "cardinality=0)",
             ),
             declaration(
                 "CA-R-3",
-                'declare_entity(entity_name="Governed", relation_name="IS_PROPERTY_OF", base_path="Atom.Content.Summary", value_cardinality=1)',
+                'declare_entity(entity_name="Governed", relation_name="IS_'
+                'PROPERTY_OF", base_path="Atom.Content.Summary", value_'
+                "cardinality=1)",
             ),
         ]
         schema = load_content_constraints(
@@ -68,13 +75,18 @@ class ContentConstraintsTests(unittest.TestCase):
     def test_native_qualified_content_compiles_without_translation(self):
         row = declaration(
             "CA-R-1",
-            "declare_entity(entity_name='Mermaid Scheme', relation_name='IS_PROPERTY_OF', "
-            "base_path='Atom/(.Header.Context.Role := Operations)/(.Header.Context.Form := Step).Content.Claim', "
-            "property_occurrence_cardinality=Cardinality(minimum=0, maximum=1), "
-            "value_format='markdown', value_cardinality=1, dependent_property_cardinality=0)",
+            "declare_entity(entity_name='Mermaid Scheme', relation_name='IS_"
+            "PROPERTY_OF', "
+            "base_path='Atom/(.Header.Context.Role := Operations)/(.Header."
+            "Context.Form := Step).Content.Claim', "
+            "property_occurrence_cardinality=Cardinality(minimum=0, "
+            "maximum=1), "
+            "value_format='markdown', value_cardinality=1, dependent_property_"
+            "cardinality=0)",
         )
         with patch(
-            "FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.legacy_claim_compiler__pub.compile_python_model_claim",
+            "FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.legacy_claim_"
+            "compiler__pub.compile_python_model_claim",
             side_effect=AssertionError("translated"),
         ):
             records = compile_content_constraints([row])
@@ -97,7 +109,10 @@ class ContentConstraintsTests(unittest.TestCase):
             ),
             declaration(
                 "CA-R-2",
-                "declare_entity(entity_name='Mermaid Scheme', relation_name='IS_PROPERTY_OF', base_path='Workflow.Content.Claim', property_occurrence_cardinality=1, value_cardinality=1, value_format='markdown', dependent_property_cardinality=0)",
+                "declare_entity(entity_name='Mermaid Scheme', relation_"
+                "name='IS_PROPERTY_OF', base_path='Workflow.Content.Claim', "
+                "property_occurrence_cardinality=1, value_cardinality=1, "
+                "value_format='markdown', dependent_property_cardinality=0)",
             ),
             declaration(
                 "CA-R-3",
@@ -105,7 +120,8 @@ class ContentConstraintsTests(unittest.TestCase):
             ),
         ]
         with patch(
-            "FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.legacy_claim_compiler__pub.compile_python_model_claim",
+            "FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.legacy_claim_"
+            "compiler__pub.compile_python_model_claim",
             side_effect=AssertionError("translated"),
         ):
             records = compile_content_constraints(rows)

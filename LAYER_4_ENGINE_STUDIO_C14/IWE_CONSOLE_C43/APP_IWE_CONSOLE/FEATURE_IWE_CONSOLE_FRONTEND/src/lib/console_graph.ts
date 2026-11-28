@@ -31,14 +31,15 @@ export async function relationTypes(query: Query): Promise<string[]> {
 async function structureBindings(query: Query, refs: string[]) {
   const references = '    SELECT reference, exact_ref ' +
     `FROM native_references WHERE reference IN (${list(refs)})`;
-  const bindings = '    FROM architecture_package_bindings b ' +
-    'JOIN selected s ON b.atom_ref = s.exact_ref';
   return rows(query, `WITH selected AS (
 ${references}
-  ) SELECT b.package_key AS key, s.reference, 'Package' AS kind
-${bindings}
+  ) SELECT DISTINCT p.node_key AS key, s.reference, 'Package' AS kind
+    FROM implementation_rmedo b
+    JOIN selected s ON (b.atom_id || '@' || b.version) = s.exact_ref
+    JOIN import_nodes p ON p.relative_path = b.owner_path
+      AND p.kind = 'package'
     UNION ALL SELECT c.component_id, s.reference, 'Component'
-    FROM mrt_project_structure c JOIN selected s ON c.ref = s.exact_ref
+    FROM components c JOIN selected s ON c.manifest_ref = s.exact_ref
     ORDER BY kind DESC, key, reference`);
 }
 

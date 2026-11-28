@@ -24,7 +24,9 @@ class StartMcpScriptTests(unittest.TestCase):
         specification.loader.exec_module(module)
         return module
 
-    def test_tracked_bootstrap_delegates_to_project_mcp_without_project_settings_parsing(self) -> None:
+    def test_tracked_bootstrap_delegates_to_project_mcp_without_project_settings_parsing(
+        self,
+    ) -> None:
         source = SCRIPT.read_text(encoding="utf-8")
 
         self.assertIn("runtime.py", source)
@@ -93,7 +95,29 @@ class StartMcpScriptTests(unittest.TestCase):
                 ),
             )
 
-    def test_deployed_bootstrap_uses_the_selected_installed_package_without_a_checkout(self) -> None:
+    def _assert_installed_command(self, run, package, launcher):
+        command = run.call_args.args[0]
+        self.assertEqual(
+            str(
+                package.resolve()
+                / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+            ),
+            command[command.index("--project") + 1],
+        )
+        self.assertIn(str(launcher), command)
+        self.assertEqual(
+            ["--source-root", str(package.resolve())],
+            command[
+                command.index("--source-root") : command.index("--source-root")
+                + 2
+            ],
+        )
+        self.assertNotIn("worker", command)
+        self.assertNotIn("workflow", command)
+
+    def test_deployed_bootstrap_uses_the_selected_installed_package_without_a_checkout(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory(
             prefix="anechoic-start-mcp-", ignore_cleanup_errors=True
         ) as temporary:
@@ -103,9 +127,9 @@ class StartMcpScriptTests(unittest.TestCase):
             deployed.write_bytes(SCRIPT.read_bytes())
             digest = "a" * 64
             package = root / ".anechoic_install" / "releases" / digest
-            launcher = (
-                package
-                / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
+            launcher = package / (
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/runtime.py"
             )
             launcher.parent.mkdir(parents=True)
             launcher.write_text(
@@ -124,20 +148,31 @@ class StartMcpScriptTests(unittest.TestCase):
             ) as run:
                 self.assertEqual(0, module.main(["--project-root", str(root)]))
 
-        command = run.call_args.args[0]
-        self.assertEqual(str(package.resolve() / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"), command[command.index("--project") + 1])
-        self.assertIn(str(launcher), command)
-        self.assertEqual(
-            ["--source-root", str(package.resolve())],
-            command[
-                command.index("--source-root") : command.index("--source-root")
-                + 2
-            ],
-        )
-        self.assertNotIn("worker", command)
-        self.assertNotIn("workflow", command)
+        self._assert_installed_command(run, package, launcher)
 
-    def test_deployed_bootstrap_defaults_to_the_simple_local_package_and_target_runtime_paths(self) -> None:
+    def _assert_local_package_command(self, run, package, launcher, root):
+        command = run.call_args.args[0]
+        environment = run.call_args.kwargs["env"]
+        self.assertEqual(
+            str(
+                package.resolve()
+                / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+            ),
+            command[command.index("--project") + 1],
+        )
+        self.assertIn(str(launcher.resolve()), command)
+        self.assertEqual(
+            str(root / ".anechoic_runtime" / "launcher-venv"),
+            environment["UV_PROJECT_ENVIRONMENT"],
+        )
+        self.assertEqual(
+            str(root / ".anechoic_tmp" / "cache" / "uv"),
+            environment["UV_CACHE_DIR"],
+        )
+
+    def test_deployed_bootstrap_defaults_to_the_simple_local_package_and_target_runtime_paths(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory(
             prefix="anechoic-start-mcp-", ignore_cleanup_errors=True
         ) as temporary:
@@ -148,9 +183,9 @@ class StartMcpScriptTests(unittest.TestCase):
             package = (
                 root / ".anechoic_runtime" / "simple_local_release" / "package"
             )
-            launcher = (
-                package
-                / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
+            launcher = package / (
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/runtime.py"
             )
             launcher.parent.mkdir(parents=True)
             launcher.write_text(
@@ -165,22 +200,7 @@ class StartMcpScriptTests(unittest.TestCase):
             ) as run:
                 self.assertEqual(0, module.main(["--project-root", str(root)]))
 
-        command = run.call_args.args[0]
-        environment = run.call_args.kwargs["env"]
-        self.assertEqual(
-            str(
-                package.resolve()
-                / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
-            ),
-            command[command.index("--project") + 1],
-        )
-        self.assertIn(str(launcher.resolve()), command)
-        self.assertEqual(str(root / ".anechoic_runtime" / "launcher-venv"),
-                         environment["UV_PROJECT_ENVIRONMENT"])
-        self.assertEqual(
-            str(root / ".anechoic_tmp" / "cache" / "uv"),
-            environment["UV_CACHE_DIR"],
-        )
+        self._assert_local_package_command(run, package, launcher, root)
 
     def test_malformed_installed_selector_fails_closed_without_fallback(
         self,
@@ -193,9 +213,9 @@ class StartMcpScriptTests(unittest.TestCase):
             deployed = root / ".anechoic_runtime" / "start_mcp.py"
             deployed.parent.mkdir(parents=True)
             deployed.write_bytes(SCRIPT.read_bytes())
-            enclosing_launcher = (
-                repository
-                / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
+            enclosing_launcher = repository / (
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/runtime.py"
             )
             enclosing_launcher.parent.mkdir(parents=True)
             enclosing_launcher.write_text(
@@ -213,7 +233,23 @@ class StartMcpScriptTests(unittest.TestCase):
         self.assertEqual(2, error.exception.code)
         run.assert_not_called()
 
-    def test_nested_project_prefers_its_selected_package_over_enclosing_checkout(self) -> None:
+    def _assert_nested_package_command(self, run, package, launcher, root):
+        command = run.call_args.args[0]
+        self.assertEqual(
+            str(root.resolve()), command[command.index("--project-root") + 1]
+        )
+        self.assertEqual(
+            str(
+                package.resolve()
+                / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+            ),
+            command[command.index("--project") + 1],
+        )
+        self.assertIn(str(launcher.resolve()), command)
+
+    def test_nested_project_prefers_its_selected_package_over_enclosing_checkout(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory(
             prefix="anechoic-start-mcp-", ignore_cleanup_errors=True
         ) as temporary:
@@ -222,9 +258,9 @@ class StartMcpScriptTests(unittest.TestCase):
             deployed = root / ".anechoic_runtime" / "start_mcp.py"
             deployed.parent.mkdir(parents=True)
             deployed.write_bytes(SCRIPT.read_bytes())
-            enclosing_launcher = (
-                repository
-                / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
+            enclosing_launcher = repository / (
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/runtime.py"
             )
             enclosing_launcher.parent.mkdir(parents=True)
             enclosing_launcher.write_text(
@@ -232,9 +268,9 @@ class StartMcpScriptTests(unittest.TestCase):
             )
             digest = "b" * 64
             package = root / ".anechoic_install" / "releases" / digest
-            launcher = (
-                package
-                / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
+            launcher = package / (
+                "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                "docker/runtime.py"
             )
             launcher.parent.mkdir(parents=True)
             launcher.write_text(
@@ -252,12 +288,7 @@ class StartMcpScriptTests(unittest.TestCase):
             ) as run:
                 self.assertEqual(0, module.main([]))
 
-        command = run.call_args.args[0]
-        self.assertEqual(
-            str(root.resolve()), command[command.index("--project-root") + 1]
-        )
-        self.assertEqual(str(package.resolve() / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"), command[command.index("--project") + 1])
-        self.assertIn(str(launcher.resolve()), command)
+        self._assert_nested_package_command(run, package, launcher, root)
 
 
 if __name__ == "__main__":

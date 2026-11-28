@@ -8,6 +8,22 @@ from ..LAYER_2_SPEC_READING_C83.\
 )  # fmt: skip
 
 
+def comparison_claims(compiled, observe, action, kind):
+    claims = compiled["claims"]
+    if observe is not None:
+        observe(claims, action, kind)
+    return claims
+
+
+def _operation_claims(claim):
+    if "operations" in claim:
+        return claim["operations"]
+    action = claim.get("action") or (
+        claim["cases"][0]["action"] if "cases" in claim else None
+    )
+    return {action: claim} if isinstance(action, str) else {}
+
+
 def _direct(directions):
     boundary = directions["manifest_solution"]
     contract = directions["contract_solution"]

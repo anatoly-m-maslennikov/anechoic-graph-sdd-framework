@@ -92,6 +92,7 @@ class PrepareTestEnvironmentTests(TestCase):
             (
                 "uv",
                 "sync",
+                "--no-compile-bytecode",
                 "--project",
                 str(self.project),
                 "--locked",
@@ -133,6 +134,11 @@ class PrepareTestEnvironmentTests(TestCase):
         )
         for call in run.call_args_list:
             env = call.kwargs["env"]
+            self.assertNotIn("UV_COMPILE_BYTECODE", env)
+            self.assertEqual(
+                str(self.root / ".anechoic_tmp/python/bytecode"),
+                env["PYTHONPYCACHEPREFIX"],
+            )
             self.assertEqual(str(venv), env["UV_PROJECT_ENVIRONMENT"])
             self.assertEqual(str(self.engine), env["PYTHONPATH"])
             self.assertEqual(

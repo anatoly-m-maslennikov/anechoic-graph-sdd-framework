@@ -10,6 +10,7 @@ if _MCP not in sys.path:
 from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import (  # noqa: E402
     HEALTH_PATH as HEALTH_PATH,
     MCP_PATH as MCP_PATH,
+    TOOL_REST_PATH as TOOL_REST_PATH,
     WORKBENCH_PATH as WORKBENCH_PATH,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import (  # noqa: E402
@@ -45,6 +46,9 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (  # noqa: E402
     BackendClient,
     ToolProtocolError,
 )
+from MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import (  # noqa: E402
+    take_caller_context,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import (  # noqa: E402
     DirectGateway,
     native_project_gateway,
@@ -53,6 +57,10 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import (  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_backend import (  # noqa: E402
     SharedBackendGateway,
     SharedGatewayRefusal,
+    _raise_fault,
+)
+from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (  # noqa: E402
+    valid_tool_response,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.http_server import (  # noqa: E402
     create_app as create_http_app,
@@ -64,6 +72,10 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.server import (  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_http_server import (  # noqa: E402
     create_app as create_shared_http_app,
 )
+from MCP_PATCHBAY_C21.FEATURE_MCP.shared_tool_contract import (  # noqa: E402
+    public_tool,
+)
+from MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest import Invocation  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.workbench_web import (  # noqa: E402
     routes as workbench_routes,
 )
@@ -75,14 +87,17 @@ __all__ = [
     "ExplicitStartupFailure",
     "HEALTH_PATH",
     "HealthObservations",
+    "Invocation",
     "MCP_PATH",
     "ProjectAdmissionError",
     "ProjectBinding",
     "RuntimeRequestContext",
     "SharedBackendGateway",
     "SharedGatewayRefusal",
+    "TOOL_REST_PATH",
     "ToolProtocolError",
     "WORKBENCH_PATH",
+    "_raise_fault",
     "bind_request_context",
     "create_http_app",
     "create_shared_http_app",
@@ -92,9 +107,12 @@ __all__ = [
     "native_project_gateway",
     "native_runtime_gateway",
     "project_admission",
+    "public_tool",
     "render_health_page",
     "runtime_stack",
     "select_runtime_project",
     "server_main",
+    "take_caller_context",
+    "valid_tool_response",
     "workbench_routes",
 ]

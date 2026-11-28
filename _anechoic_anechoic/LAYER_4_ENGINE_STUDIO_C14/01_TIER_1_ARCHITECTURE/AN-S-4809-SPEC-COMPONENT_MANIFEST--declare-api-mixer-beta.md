@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 9
-  updated_at: "2026-11-27T20:33:20.309831+00:00"
+  version: 11
+  updated_at: "2026-11-28T08:33:39.564167+00:00"
 ---
 
 ## Summary
@@ -37,7 +37,15 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': []}, 'exports': {}},
+{'code': {'imports': {'only': ['FEATURE_MCP.FEATURE_MCP__shared.Invocation',
+                                 'FEATURE_MCP.FEATURE_MCP__shared.TOOL_REST_PATH',
+                                 'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool',
+                                 'API_MIXER_beta_C91__shared.export_openapi']},
+          'exports': {'API_MIXER_beta_C91__shared.descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']},
+                      'API_MIXER_beta_C91__shared.export_openapi': {'private': [
+                      'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static',
+                      'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests',
+                      'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/static']}}},
  'io': {'server': {'current_openapi_export': {
                            'transport': 'cli',
                            'runner': 'managed_python',

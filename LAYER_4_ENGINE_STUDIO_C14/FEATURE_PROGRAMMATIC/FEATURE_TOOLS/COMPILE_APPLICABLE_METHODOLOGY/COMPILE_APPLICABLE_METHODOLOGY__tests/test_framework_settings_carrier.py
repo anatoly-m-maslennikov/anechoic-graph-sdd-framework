@@ -12,7 +12,16 @@ from pathlib import Path
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     SETTINGS_PATH,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared import DEFAULT_SETTINGS_NAME, INSTANCE_SETTINGS_RELATIVE
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.\
+    methodology_paths__shared import (
+        DEFAULT_SETTINGS_NAME,
+        INSTANCE_SETTINGS_RELATIVE,
+    )  # fmt: skip
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.\
+    COMPILE_APPLICABLE_METHODOLOGY__tests._scope_fixture \
+    import write_methodology_scope  # fmt: skip
+
 
 TOOL = (
     Path(__file__).resolve().parents[1] / "compile_applicable_methodology.py"
@@ -26,12 +35,8 @@ sys.modules[SPEC.name] = compiler
 SPEC.loader.exec_module(compiler)
 
 
-
-
 class FrameworkSettingsCarrierTest(unittest.TestCase):
     def setUp(self) -> None:
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_scope_unit_declarations
-
         temporary = (
             Path.cwd() / ".anechoic_tmp/framework-settings-carrier-tests"
         )
@@ -44,17 +49,10 @@ class FrameworkSettingsCarrierTest(unittest.TestCase):
             (
                 '[project]\nname = "anechoic"\n[paths]\ncontrol_root = '
                 '".anechoic_anechoic"\n'
-            ), encoding="utf-8"
-        )
-        self.declarations = write_scope_unit_declarations(
-            self.root,
-            (
-                {"scope_unit_name": "METHODOLOGY_SOURCES", "parent": "PROJECT", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "CORE_META_MODEL", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "INSTALLED_EXTENSIONS", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "PROJECT_CONFIGURATION", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
             ),
+            encoding="utf-8",
         )
+        self.declarations = write_methodology_scope(self.root)
         self.source = Path(
             self.declarations["METHODOLOGY_SOURCES"]["authority_path"]
         )
@@ -74,9 +72,10 @@ class FrameworkSettingsCarrierTest(unittest.TestCase):
     def paths(self) -> compiler.MethodologyPaths:
         return compiler.methodology_paths(self.root)
 
-    def test_nondefault_control_root_uses_canonical_instance_and_merges_default(
+    def \
+    test_nondefault_control_root_uses_canonical_instance_and_merges_default(
         self,
-    ) -> None:
+    ) -> None:  # fmt: skip
         self.write(
             self.layers["CORE_META_MODEL"] / DEFAULT_SETTINGS_NAME,
             (
@@ -109,9 +108,9 @@ class FrameworkSettingsCarrierTest(unittest.TestCase):
         self.assertIn(canonical.relative_to(self.root).as_posix(), bindings)
         self.assertNotIn(legacy.relative_to(self.root).as_posix(), bindings)
 
-    def test_canonical_instance_addition_mutation_and_removal_change_source_snapshot(
-        self,
-    ) -> None:
+    def \
+test_canonical_instance_addition_mutation_and_removal_change_source_snapshot \
+        (self) -> None:  # fmt: skip
         places = self.paths()
         absent = compiler.source_state_snapshot(self.root, places)
         canonical = self.write(

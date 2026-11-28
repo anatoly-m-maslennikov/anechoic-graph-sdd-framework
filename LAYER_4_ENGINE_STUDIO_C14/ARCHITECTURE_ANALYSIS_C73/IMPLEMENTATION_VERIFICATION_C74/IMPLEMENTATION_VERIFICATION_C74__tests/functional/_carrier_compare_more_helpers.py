@@ -2,12 +2,15 @@ import hashlib
 import tempfile
 from pathlib import Path
 
+from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
+    .carrier_compare import compare  # fmt: skip
+from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
+    .carrier_model import _SOURCE  # fmt: skip
+
 if __package__:
     from ._carrier_compare_helpers import ROOT, _pins, _formal_witnesses
-    from ._carrier_compare_helpers import _SOURCE, compare
 else:
     from _carrier_compare_helpers import ROOT, _pins, _formal_witnesses
-    from _carrier_compare_helpers import _SOURCE, compare
 
 
 def _test_direct_comparison_replays_digest_pins(self):

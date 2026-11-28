@@ -9,15 +9,16 @@ test('orders children under parents and preserves purpose and links', () => {
     'name', 'purpose', 'manifest', 'solutions']
     .map(name => ({ name, type: 'VARCHAR' }));
   const result = { columns, rows: [
-    ['CS1', 'C2', 'Component Seed', 'CS1', 'Seed purpose', 'AN-S-2', 'AN-S-2'],
+    ['CS1', 'C2', 'Component Seed', 'CS1',
+      'Seed purpose', 'AN-S-2@4', 'AN-S-2@4'],
     ['C2', 'C00', 'Component', 'Child',
-      'Component purpose', 'AN-S-1', 'AN-S-3|AN-S-4'],
+      'Component purpose', 'AN-S-1@2', 'AN-S-3@1|AN-S-4@5'],
     ['C00', null, 'Component', 'Project', null, null, null],
   ] } as QueryResult;
   const entries = structureEntries(result);
   assert.deepEqual(entries.map(entry => [entry.id,
     entry.depth]), [['C00', 0], ['C2', 1], ['CS1', 2]]);
   assert.equal(entries[1].purpose, 'Component purpose');
-  assert.deepEqual(entries[1].solutions, ['AN-S-3', 'AN-S-4']);
-  assert.deepEqual(entries[2].solutions, ['AN-S-2']);
+  assert.deepEqual(entries[1].solutions, ['AN-S-3@1', 'AN-S-4@5']);
+  assert.deepEqual(entries[2].solutions, ['AN-S-2@4']);
 });

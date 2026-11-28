@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 31
-  updated_at: '2026-11-27T17:35:19.540236+00:00'
+  version: 35
+  updated_at: "2026-11-28T08:19:40.569840+00:00"
 ---
 ## Summary
 
@@ -54,9 +54,13 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.journal_storage',
                       'ADAPTERS_C30__shared.json_value',
                       'ADAPTERS_C30__shared.manifest_inputs',
+                      'ADAPTERS_C30__shared.ParsedCarrier',
                       'ADAPTERS_C30__shared.manifest_purpose',
                       'ADAPTERS_C30__shared.module_visibility',
                       'ADAPTERS_C30__shared.native_header_view',
+                      'atom_reference__pub.is_native_atom_reference',
+                      'markdown_content__pub.summary_title',
+                      'ATOM_LIFECYCLE__shared.ticket_status_options',
                       'ADAPTERS_C30__shared.parse_component_manifest',
                       'ADAPTERS_C30__shared.parse_structured_python_model_claim',
                       'ADAPTERS_C30__shared.pending_database_journal',
@@ -380,3 +384,54 @@ committed projection and result state when an operation fails.
 #### References
 
 AN-S-3047, AN-S-1363, and AN-T-2947.
+
+### Publish the Console Structure projection
+
+#### Guarantee
+
+Publish Current Components and the Component Seeds in the admitted C93
+Structure snapshot. Include parent, Purpose, and exact Manifest reference.
+A Seed's embedded Solution opens through its Manifest reference.
+
+Publish the projection on startup, including a retained database, and
+refresh it on Structure admission without requiring the Realization Graph.
+
+### Read index diagnostics
+
+#### Guarantee
+
+A plain status call reports index mode. With `include_health` enabled,
+report ready, pending, or unavailable from the selected index state.
+For a ready index, count indexed Atoms and all ingestion issues. Return
+up to 50 issue records. An ingestion issue can coexist with readiness.
+
+### Rebuild the Console projections
+
+#### Guarantee
+
+The `all` selector rebuilds the Project database from source.
+
+#### Formal Claim
+
+```python trace
+declare_trace_contract(
+    action='rebuild_only_realization_graph',
+    cases={
+        'ready': {'must_effect': (
+            ('C59.graph_rebuild', 'published', {
+                'graph_replaced': True, 'dependent_results_replaced': True,
+                'independent_results_preserved': True,
+                'atoms_preserved': True, 'structure_preserved': True,
+            }),
+        )},
+        'disabled': {
+            'must_effect': (
+                ('C59.graph_rebuild_reply', 'refused', {
+                    'message': 'Realization Graph is disabled',
+                }),
+            ),
+            'forbid_effect': ('C59.graph_rebuild',),
+        },
+    },
+)
+```

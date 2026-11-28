@@ -98,16 +98,20 @@ class Service:
         )
 
     def test_namespace_records_resolve_aliases_and_flag_known_fields(self):
-        source = """from types import SimpleNamespace as Namespace
+        source = (
+            """from types import SimpleNamespace as Namespace
 import types as t
 first = Namespace(id=1, title="A")
 second = t.SimpleNamespace({"id": 1, "title": "A"})
 third = Namespace(**{"id": 1, "title": "A"})
-adapter = Namespace(call=reader, close=closer)  # pragma: anechoic-model-adapter - interface adapter
-single = Namespace(id=1)
+"""
+            "adapter = Namespace(call=reader, close=closer)  # pragma: "
+            "anechoic-model-adapter - interface adapter\n"
+            """single = Namespace(id=1)
 Namespace = factory
 custom = Namespace(id=1, title="A")
 """
+        )
         self.assertEqual(
             python_model_findings("sample.py", source),
             [

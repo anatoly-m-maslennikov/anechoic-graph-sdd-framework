@@ -131,7 +131,8 @@ def _reject_unsupported_filters(groups: Sequence[str]) -> None:
         known = re.match(r"\.Header\.(?:Context\.)?(Role|Form)\b", expression)
         if known is not None:
             raise ValueError(
-                f"unsupported Content declaration Header.{known.group(1)} filter: {expression}"
+                f"unsupported Content declaration Header.{known.group(1)} "
+                f"filter: {expression}"
             )
         raise ValueError(
             f"unsupported Content declaration selector: {expression}"
@@ -159,7 +160,8 @@ def _filter_values(expression: str, field: str) -> frozenset[str]:
     )
     if match is None:
         raise ValueError(
-            f"unsupported Content declaration Header.{field} filter: {expression}"
+            f"unsupported Content declaration Header.{field} filter: "
+            f"{expression}"
         )
     operator, value = match.groups()
     value = value.strip()
@@ -168,12 +170,14 @@ def _filter_values(expression: str, field: str) -> frozenset[str]:
     if value.startswith("("):
         if not value.endswith(")"):
             raise ValueError(
-                f"unsupported Content declaration Header.{field} filter: {expression}"
+                f"unsupported Content declaration Header.{field} filter: "
+                f"{expression}"
             )
         items = value[1:-1].split(",")
     elif operator == "in":
         raise ValueError(
-            f"unsupported Content declaration Header.{field} filter: {expression}"
+            f"unsupported Content declaration Header.{field} filter: "
+            f"{expression}"
         )
     else:
         items = (value,)
@@ -182,7 +186,8 @@ def _filter_values(expression: str, field: str) -> frozenset[str]:
     )
     if not result:
         raise ValueError(
-            f"unsupported Content declaration Header.{field} filter: {expression}"
+            f"unsupported Content declaration Header.{field} filter: "
+            f"{expression}"
         )
     return result
 

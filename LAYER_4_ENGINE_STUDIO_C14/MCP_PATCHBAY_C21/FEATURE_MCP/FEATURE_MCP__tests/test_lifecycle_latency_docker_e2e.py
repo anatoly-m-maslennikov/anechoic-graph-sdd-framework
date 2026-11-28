@@ -12,6 +12,7 @@ import unittest
 
 from mcp.client.session import ClientSession
 
+from . import _lifecycle_latency_sequences as sequences
 from .FEATURE_MCP__tests__shared import ROOT
 from .native_import_graph_docker_cases import archive_project
 from .workbench_docker_support import image_mcp_transport
@@ -41,12 +42,9 @@ def prepare_project(root):
         dirs_exist_ok=True,
     )
     ontology = Path("_anechoic_anechoic/LAYER_2_META_METHODOLOGY_C58/_DOM/MTD")
-    source = (
-        ROOT
-        / (
-            '_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58/_DO'
-            'M/MTD'
-        )
+    source = ROOT / (
+        "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58/_DO"
+        "M/MTD"
     )
     for atom in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
         (original,) = source.rglob(f"{atom}-MTD-*.md")
@@ -61,8 +59,10 @@ def operation_metrics(label, samples):
         "operation": label,
         "trials": len(samples),
         "p50_ms": round(median(ordered), 3),
-        **{f"p{p}_ms": round(ordered[ceil(p * len(ordered) / 100) - 1], 3)
-           for p in (10, 90, 95)},
+        **{
+            f"p{p}_ms": round(ordered[ceil(p * len(ordered) / 100) - 1], 3)
+            for p in (10, 90, 95)
+        },
         "max_ms": round(ordered[-1], 3),
         "samples_above_500_ms": sum(sample > 500 for sample in samples),
         "samples_ms": [round(sample, 3) for sample in samples],
@@ -211,42 +211,7 @@ class LifecycleLatencyImageTest(unittest.TestCase):
         return rows[0][0]
 
     async def _task(self, client, samples):
-        draft = await self._run(
-            client,
-            samples,
-            "Create Task Draft",
-            "create_draft",
-            {
-                "newAtom": {
-                    "template": "task",
-                    "container": {"component": "C00"},
-                    "body": SUMMARY,
-                }
-            },
-            "draft",
-        )
-        atom = draft.split("@")[0]
-        await self._run(
-            client,
-            samples,
-            "Publish Task Draft",
-            "promote_draft",
-            {
-                "target": target(draft),
-                "targetStatus": "backlog",
-            },
-            "backlog",
-            f"{atom}@1",
-        )
-        await self._run(client, samples, "Queue Task", "change_status", {
-            "target": target(atom), "targetStatus": "in_queue",
-        }, "in_queue", f"{atom}@1")
-        revised = await self._run(client, samples, "Revise Task", "update", {
-            "sourceCurrent": target(atom), "changes": {"body": SUMMARY + "\nRevised.\n"},
-        }, "draft", f"{atom}@2-draft")
-        await self._run(client, samples, "Publish Task revision", "promote_draft", {
-            "target": target(revised, 2), "targetStatus": "backlog",
-        }, "backlog", f"{atom}@2")
+        await sequences.task(self, client, samples, target, SUMMARY)
 
     async def _asset(self, client, samples):
         asset = await self._run(
@@ -276,43 +241,4 @@ class LifecycleLatencyImageTest(unittest.TestCase):
         )
 
     async def _contract(self, client, samples):
-        draft = await self._run(
-            client,
-            samples,
-            "Create Contract Draft",
-            "create_draft",
-            {
-                "newAtom": {
-                    "template": "component_contract",
-                    "container": {"component": "C00"},
-                    "lens": "SPEC",
-                    "body": CONTRACT,
-                }
-            },
-            "draft",
-        )
-        atom = draft.split("@")[0]
-        await self._run(client, samples, "Publish Contract Draft", "promote_draft", {
-            "target": target(draft), "targetStatus": "ready",
-        }, "ready", f"{atom}@1")
-        await self._run(client, samples, "Activate Contract", "change_status", {
-            "target": target(atom), "targetStatus": "active",
-        }, "active", f"{atom}@1")
-        revised = await self._run(
-            client,
-            samples,
-            "Revise Contract",
-            "update",
-            {
-                "sourceCurrent": target(atom),
-                "changes": {"body": CONTRACT + "\nRevised.\n"},
-            },
-            "draft",
-            f"{atom}@2-draft",
-        )
-        await self._run(client, samples, "Archive Contract Draft", "archive", {
-            "target": target(revised, 2),
-        }, "archived", f"{atom}@2")
-        await self._run(client, samples, "Archive Active Contract", "archive", {
-            "target": target(atom),
-        }, "archived", f"{atom}@1")
+        await sequences.contract(self, client, samples, target, CONTRACT)

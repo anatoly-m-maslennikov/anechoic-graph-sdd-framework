@@ -36,7 +36,8 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.files = {
             **dict.fromkeys(LICENSES, "fixture license\n"),
-            "LAYER_1_META_ONTOLOGY_C9/AN-S-1-SPEC--ontology.md": "ontology fixture",
+            "LAYER_1_META_ONTOLOGY_C9/AN-S-1-SPEC--ontology.md": "ontology "
+            "fixture",
             "LAYER_2_META_METHODOLOGY_C58/AN-S-2-SPEC--methodology.md": "methodology fixture",
             (
                 "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject."

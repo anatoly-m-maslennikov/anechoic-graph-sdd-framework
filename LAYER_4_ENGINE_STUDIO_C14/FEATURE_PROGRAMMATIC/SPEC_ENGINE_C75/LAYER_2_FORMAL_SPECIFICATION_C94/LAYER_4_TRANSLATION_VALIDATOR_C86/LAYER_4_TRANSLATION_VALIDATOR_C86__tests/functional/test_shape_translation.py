@@ -28,7 +28,8 @@ TARGET = """namespace Shape_contract
 structure R_Atom (T_Content T_Header : Type) where
   f_header : T_Header
   f_content : T_Content
-structure S_Plan (T_Content T_Header : Type) extends R_Atom T_Content T_Header where
+structure S_Plan (T_Content T_Header : Type) extends R_Atom T_Content\
+ T_Header where
 end Shape_contract
 """
 
@@ -98,7 +99,8 @@ class ShapeTranslationTests(unittest.TestCase):
                     {
                         "source": {"atom_id": "C"},
                         "field": "contract.fields.header",
-                        "message": "Lean shape differs from the normalized source",
+                        "message": "Lean shape differs from the normalized "
+                        "source",
                     },
                     result["issues"],
                 )

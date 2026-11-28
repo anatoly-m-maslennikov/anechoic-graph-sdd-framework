@@ -1,4 +1,5 @@
 """Compile Property declarations to static Model statements."""
+
 from __future__ import annotations
 import re
 
@@ -28,13 +29,15 @@ def _dependent_statements(address, args):
         else:
             selector = _format(name_format) if name_format is not None else ""
         statements.append(
-            f"{address}.*[{selector}]{{::{_count(args['dependent_property_cardinality'])}}}"
+            f"{address}.*[{selector}]"
+            f"{{::{_count(args['dependent_property_cardinality'])}}}"
         )
     if "recursive_dependent_property_cardinality" in args:
         name_format = args.get("recursive_dependent_property_name_format")
         selector = _format(name_format) if name_format is not None else ""
         statements.append(
-            f"{address}.**[{selector}]{{::{_count(args['recursive_dependent_property_cardinality'])}}}"
+            f"{address}.**[{selector}]"
+            f"{{::{_count(args['recursive_dependent_property_cardinality'])}}}"
         )
     if value_format := args.get("recursive_dependent_property_value_format"):
         statements.append(f"{address}.** :: [{_format(value_format)}]")
@@ -53,7 +56,8 @@ def _additional_statements(address, args):
         )
     for first, second in args.get("ordered_dependent_property_pairs", ()):
         statements.append(
-            f"{ordering_address}.{_name(first)} ;> {ordering_address}.{_name(second)}"
+            f"{ordering_address}.{_name(first)} ;> "
+            f"{ordering_address}.{_name(second)}"
         )
     value_format = args.get("dependent_property_value_format")
     if value_format or "dependent_property_value_cardinality" in args:
@@ -124,6 +128,36 @@ def _property_statements(base, name, args, declaration, model_class_bindings):
     return statements
 
 
+def _append_fallback(statements, base, name, args):
+    if args.get("fallback_property_name"):
+        parts = base.split(".")
+        if not parts or any(
+            not _PATH.fullmatch(part) or part != part.strip() for part in parts
+        ):
+            raise ValueError("fallback requires a simple bearer path")
+        fallback = _name(args["fallback_property_name"])
+        host = parts[0]
+        left = ".".join(parts[1:] + [name])
+        right = ".".join(parts[1:] + [fallback])
+        variable = re.sub(r"[^a-z0-9_]+", "_", host.casefold())
+        statements.extend(
+            (
+                f"{host}//${variable}",
+                f"${variable}.{left} ?== ${variable}.{right}",
+            )
+        )
+
+
+def _append_status_groups(statements, args):
+    if groups := args.get("status_groups"):
+        role = _name(args["applies_to_entity_classes"][0])
+        statements.extend(
+            f"Atom/(.Header.Context.Role := {role})/"
+            f"(.Header.State.Status := {_name(status)}).Header.State.Status "
+            f">| Status Group == {_name(group)}"
+            for status, group in groups.items()
+        )
+
 
 def compile_property(declaration, args, name, model_class_bindings):
     base = _model_base_path(args["base_path"])
@@ -135,39 +169,39 @@ def compile_property(declaration, args, name, model_class_bindings):
         ):
             raise ValueError("unsupported Property class selection")
         roles = ", ".join(_name(role) for role in classes)
-        base = f"Atom/(.Header.Context.Role in ({roles})).{base.removeprefix('Atom.')}"
+        base = (
+            f"Atom/(.Header.Context.Role in ({roles}))."
+            f"{base.removeprefix('Atom.')}"
+        )
 
     if forms := args.get("applies_to_forms"):
         import json
+
         role = _name(args["applies_to_role"])
         role = json.dumps(role) if " " in role else role
-        bases = [f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form in ({_name(form)})).Header.State" for form in forms]
+        bases = [
+            f"Atom/(.Header.Context.Role in ({role}))/"
+            f"(.Header.Context.Form in ({_name(form)})).Header.State"
+            for form in forms
+        ]
     else:
         bases = [base]
-    statements = [statement for selected_base in bases for statement in _property_statements(selected_base, name, args, declaration, model_class_bindings)]
+    statements = [
+        statement
+        for selected_base in bases
+        for statement in _property_statements(
+            selected_base, name, args, declaration, model_class_bindings
+        )
+    ]
     if "form_roles" in args:
         statements.append(
             _form_role_statement(args["allowed_values"][0], args["form_roles"])
         )
     statements.extend(
-        f"Atom/(.Header.State.Status := {status}).Header.State.Status >| (Status Order Number == {order})"
+        f"Atom/(.Header.State.Status := {status}).Header.State.Status >| "
+        f"(Status Order Number == {order})"
         for status, order in args.get("status_order_numbers", {}).items()
     )
-    if groups := args.get("status_groups"):
-        role = _name(args["applies_to_entity_classes"][0])
-        statements.extend(
-            f"Atom/(.Header.Context.Role := {role})/(.Header.State.Status := {_name(status)}).Header.State.Status >| Status Group == {_name(group)}"
-            for status, group in groups.items()
-        )
-    if args.get("fallback_property_name"):
-        parts = base.split(".")
-        if not parts or any(not _PATH.fullmatch(part) or part != part.strip() for part in parts):
-            raise ValueError("fallback requires a simple bearer path")
-        fallback = _name(args["fallback_property_name"])
-        host = parts[0]
-        left = ".".join(parts[1:] + [name])
-        right = ".".join(parts[1:] + [fallback])
-        variable = re.sub(r"[^a-z0-9_]+", "_", host.casefold())
-        statements.extend((f"{host}//${variable}", f"${variable}.{left} ?== ${variable}.{right}"))
+    _append_status_groups(statements, args)
+    _append_fallback(statements, base, name, args)
     return tuple(statements)
-

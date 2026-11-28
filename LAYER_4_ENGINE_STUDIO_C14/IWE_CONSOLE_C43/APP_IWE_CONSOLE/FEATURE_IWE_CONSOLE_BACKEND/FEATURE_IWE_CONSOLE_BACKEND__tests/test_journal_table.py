@@ -9,18 +9,26 @@ import unittest
 from unittest.mock import patch
 
 
-APP_ROOT = Path(__file__).resolve().parents[3]
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryExecutionError  # noqa: E402
+from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryExecutionError
 from KERNEL_MIXER_C59.native_projection import project_native  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import capture_native  # noqa: E402
-from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports  # noqa: E402
+
+# fmt: off
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+    .ADAPTERS_C30__shared import capture_native
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .import_graph__shared import Source
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared import extension_directory
+# fmt: on
+from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     read_import_sources,
     replace_import_sources,
 )
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import Source  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory  # noqa: E402
+
+
+APP_ROOT = Path(__file__).resolve().parents[3]
 
 
 class JournalTableTest(unittest.TestCase):
@@ -38,9 +46,40 @@ class JournalTableTest(unittest.TestCase):
             journal_disk=disk,
         )
 
-    def test_disk_and_memory_import_restart_and_read_only_history(self) -> None:
+    def _assert_sync(self, store, root, inbox, name, record):
+        with patch(
+            "KERNEL_MIXER_C59.journal_table.os.unlink",
+            side_effect=OSError("interrupted"),
+        ):
+            with self.assertRaisesRegex(OSError, "interrupted"):
+                store.sync_work_journal(root)
+        self.assertTrue((inbox / name).exists())
+        store.sync_work_journal(root)
+        store.sync_work_journal(root)
+        self.assertFalse((inbox / name).exists())
+        self.assertEqual([record["event"]], store.work_journal_events("a"))
+        self.assertEqual([], store.work_journal_events("other"))
+        self.assertEqual(
+            [[1]],
+            store.run("SELECT count(*) FROM main.work_journal")["rows"],
+        )
+        self.assertIn("work_journal", store.schema()["tables"])
+        with self.assertRaises(ValueError):
+            store.run("DELETE FROM main.work_journal")
+        store.replace([], [])
+        self.assertEqual(
+            [[1]],
+            store.run("SELECT count(*) FROM main.work_journal")["rows"],
+        )
+
+    def test_disk_and_memory_import_restart_and_read_only_history(
+        self,
+    ) -> None:
         for memory in (False, True):
-            with self.subTest(memory=memory), tempfile.TemporaryDirectory() as temporary:
+            with (
+                self.subTest(memory=memory),
+                tempfile.TemporaryDirectory() as temporary,
+            ):
                 root = Path(temporary).resolve()
                 database = root / "projection.duckdb"
                 if memory:
@@ -49,30 +88,27 @@ class JournalTableTest(unittest.TestCase):
                 inbox = root / ".anechoic_runtime/workbench/journal-inbox"
                 inbox.mkdir(parents=True)
                 name = "019c6e27-e55b-73d1-87d8-4e01f1f75043.json"
-                record = {"author": "a", "local_date": "2026-11-21", "event": {"sql": "SELECT 1"}}
-                (inbox / name).write_text(json.dumps(record, sort_keys=True, separators=(",", ":")))
+                record = {
+                    "author": "a",
+                    "local_date": "2026-11-21",
+                    "event": {"sql": "SELECT 1"},
+                }
+                (inbox / name).write_text(
+                    json.dumps(record, sort_keys=True, separators=(",", ":"))
+                )
                 (inbox / "invalid.json").write_text("ignored")
-                (inbox / "019c6e27-e55c-73d1-87d8-4e01f1f75043.json").symlink_to(inbox / name)
-                store = self.store(None if memory else database, database, disk=True)
+                (
+                    inbox / "019c6e27-e55c-73d1-87d8-4e01f1f75043.json"
+                ).symlink_to(inbox / name)
+                store = self.store(
+                    None if memory else database, database, disk=True
+                )
                 try:
-                    with patch("KERNEL_MIXER_C59.journal_table.os.unlink", side_effect=OSError("interrupted")):
-                        with self.assertRaisesRegex(OSError, "interrupted"):
-                            store.sync_work_journal(root)
-                    self.assertTrue((inbox / name).exists())
-                    store.sync_work_journal(root)
-                    store.sync_work_journal(root)
-                    self.assertFalse((inbox / name).exists())
-                    self.assertEqual([record["event"]], store.work_journal_events("a"))
-                    self.assertEqual([], store.work_journal_events("other"))
-                    self.assertEqual([[1]], store.run("SELECT count(*) FROM main.work_journal")["rows"])
-                    self.assertIn("work_journal", store.schema()["tables"])
-                    with self.assertRaises(ValueError):
-                        store.run("DELETE FROM main.work_journal")
-                    store.replace([], [])
-                    self.assertEqual([[1]], store.run("SELECT count(*) FROM main.work_journal")["rows"])
+                    self._assert_sync(store, root, inbox, name, record)
                 finally:
                     store.close()
                 self._assert_journal_history(root, database, record)
+
     def _assert_journal_history(self, root, database, record):
         history = self.store(None, database)
         try:
@@ -93,7 +129,6 @@ class JournalTableTest(unittest.TestCase):
             )
         finally:
             restarted.close()
-
 
     def test_unselected_journal_does_not_create_database_or_consume_inbox(
         self,
@@ -133,6 +168,23 @@ class JournalTableTest(unittest.TestCase):
             finally:
                 store.close()
 
+    def _write_disk_projection(self, database, capture, bindings, options):
+        disk = QueryStore(database_path=database, **options)
+        try:
+            project_native(disk, capture, **bindings)
+            publish_imports(
+                disk,
+                [("disk", "package", "python", "disk", "ok", None)],
+                [],
+                [],
+            )
+            replace_import_sources(
+                disk._connection,
+                {"disk.py": Source("python", "ok", "disk")},
+            )
+        finally:
+            disk.close()
+
     def test_memory_projection_ignores_attached_disk_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
@@ -140,30 +192,39 @@ class JournalTableTest(unittest.TestCase):
             control.mkdir()
             manifest = control / "AN-S-001-PROJECT_MANIFEST--manifest.md"
             manifest.write_text(
-                "---\nidentity:\n  atom_id: AN-S-001\ncontext:\n  container:\n    component: C0\n"
-                "state:\n  status: active\n  version: 1\n  updated_at: '2026-11-19T00:00:00Z'\n"
+                "---\nidentity:\n  atom_id: AN-S-001\ncontext:\n"
+                "  container:\n    component: C0\n"
+                "state:\n  status: active\n  version: 1\n"
+                "  updated_at: '2026-11-19T00:00:00Z'\n"
                 "---\n\n## Summary\n\nExample\n"
             )
             selection = NonCallableMock(
                 spec_set=[
-                    'root', 'control_root', 'manifest_path', 'project_prefix',
-                    'manifest_sha256'
+                    "root",
+                    "control_root",
+                    "manifest_path",
+                    "project_prefix",
+                    "manifest_sha256",
                 ],
-                root=root, control_root=control, manifest_path=manifest,
+                root=root,
+                control_root=control,
+                manifest_path=manifest,
                 project_prefix="AN",
-                                        manifest_sha256=sha256(manifest.read_bytes()).hexdigest())
+                manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
+            )
             capture = capture_native(selection)
-            bindings = dict(relation_types={"CONTAINED_BY", "CONTAINS"}, inverses={"CONTAINED_BY": "CONTAINS"})
+            bindings = dict(
+                relation_types={"CONTAINED_BY", "CONTAINS"},
+                inverses={"CONTAINED_BY": "CONTAINS"},
+            )
             database = root / "projection.duckdb"
-            options = dict(extension_directory=extension_directory(APP_ROOT.parents[1]), native=True,
-                           journal_path=database, journal_disk=True)
-            disk = QueryStore(database_path=database, **options)
-            try:
-                project_native(disk, capture, **bindings)
-                publish_imports(disk, [("disk", "package", "python", "disk", "ok", None)], [], [])
-                replace_import_sources(disk._connection, {"disk.py": Source("python", "ok", "disk")})
-            finally:
-                disk.close()
+            options = dict(
+                extension_directory=extension_directory(APP_ROOT.parents[1]),
+                native=True,
+                journal_path=database,
+                journal_disk=True,
+            )
+            self._write_disk_projection(database, capture, bindings, options)
             memory = QueryStore(**options)
             try:
                 self._assert_memory_projection(memory, capture, bindings)

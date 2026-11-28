@@ -1,21 +1,27 @@
 """Plan and archive explicit replacement targets under the promotion lock."""
-from hashlib import sha256
-import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    ARCHIVE_DIRECTORY,
-    CUSTOM_MODEL_DIRECTORY,
+from hashlib import sha256
+import re as re
+
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    ARCHIVE_DIRECTORY as ARCHIVE_DIRECTORY,
+    CUSTOM_MODEL_DIRECTORY as CUSTOM_MODEL_DIRECTORY,
     PROJECT_CONFIG_DIRECTORY,
     CEILINGS,
     ReadContext,
-    frontmatter_bounds,
+    frontmatter_bounds as frontmatter_bounds,
     native_carrier_path,
-    native_header_view,
-    parse_carrier,
+    native_header_view as native_header_view,
+    parse_carrier as parse_carrier,
 )
 from . import common, effects
-from .native_draft_guards import _check_owner, _summary
-from .native_draft_source import _revision_root, _state_bytes, _task_path
+from . import native_replacement_plan as _plan
+from .native_draft_guards import _check_owner as _check_owner, _summary
+from .native_draft_source import (
+    _revision_root as _revision_root,
+    _state_bytes as _state_bytes,
+    _task_path as _task_path,
+)
 from .source import bind_query_reader
 
 
@@ -54,100 +60,37 @@ def _check_replacement_activation(activating, rows, archived=()):
                 ):
                     raise common.InputError(
                         "targetStatus",
-                        f"Replacement-linked Atoms {row['id']} and {target} cannot both be Active.",
+                        f"Replacement-linked Atoms {row['id']} and "
+                        f"{target} cannot both be Active.",
                     )
 
 
 def _plan_replacements(
     selection, draft, current_rows, structure_snapshot, capture, previous=None
 ):
-    relations = draft["header_json"].get("relations", {})
-    if not isinstance(relations, dict):
-        raise common.InputError('target', 'Draft Relations are invalid.')
-    targets = relations.get('IS_REPLACEMENT_FOR', [])
-    if not isinstance(targets, list) or any(
-        not isinstance(item, str)
-        or not re.fullmatch(
-            re.escape(selection.project_prefix) + r"-[STPC]-[0-9]+", item
-        )
-        for item in targets
-    ):
-        raise common.InputError(
-            "target", "Replacement targets must be base Atom IDs."
-        )
-    if draft['id'] in targets or len(targets) != len(set(targets)):
-        raise common.InputError('target', 'Replacement targets must be unique and different from the Draft Atom ID.')
-    adopted = () if previous is None else _replacement_targets(previous)
-    if any(atom_id not in targets for atom_id in adopted):
-        raise common.InputError(
-            "target",
-            "A successor revision must retain its adopted replacement links.",
-        )
-    if not targets:
-        return []
-    if capture.errors or [
-        row
-        for row in capture.atoms
-        if row.get("_exact_ref") == draft["_exact_ref"]
-    ] != [draft]:
-        raise common.SourceChanged("Draft or native capture changed.")
-    draft_path = selection.root / draft['source_path']
-    if draft_path.with_suffix('').exists() or draft_path.with_suffix('').is_symlink() or any(
-            row.get('status_group') == 'Current' and native_header_view(row['header_json']).get('context', {}).get('container', {}).get('atom') == draft['id']
-            for row in capture.atoms):
-        raise common.InputError('target', 'A replacement Draft cannot be a container.')
-    plans = []
-    for atom_id in targets:
-        plan = _plan_replacement(selection, draft, current_rows, structure_snapshot, capture, adopted, atom_id)
-        if plan is not None:
-            plans.append(plan)
-    return plans
+    return _plan._plan_replacements(
+        selection, draft, current_rows, structure_snapshot, capture, previous
+    )
 
 
-def _plan_replacement(selection, draft, current_rows, structure_snapshot, capture, adopted, atom_id):
-    row = _replacement_row(atom_id, capture, current_rows, adopted)
-    if row is None:
-        return None
-    path = selection.root / row['source_path']
-    if path.with_suffix('').exists() or path.with_suffix('').is_symlink() or any(
-            item.get('status_group') == 'Current' and native_header_view(item['header_json']).get('context', {}).get('container', {}).get('atom') == atom_id
-            for item in capture.atoms):
-        raise common.InputError('target', 'Replacement target is a container.')
-    header = row['header_json']
-    context = native_header_view(header)['context']
-    custom = (header.get('atom_family') == 'PROJECT_CONFIG' and context.get('container') == {'component': 'C00'}
-              and context.get('template') in {'model_manifest', 'manifest_node', 'manifest_property', 'manifest_relation'})
-    root = selection.control_root / PROJECT_CONFIG_DIRECTORY / CUSTOM_MODEL_DIRECTORY if custom else _revision_root(selection, row, structure_snapshot, capture.atoms)
-    reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
-    try:
-        raw = reader.read(path)
-        bounds = frontmatter_bounds(raw)
-        if (
-            bounds is None
-            or sha256(raw).hexdigest() != row.get("_source_sha256")
-            or parse_carrier(raw, path).metadata != header
-            or raw[bounds[2] :] != row.get("_content_bytes")
-            or reader.currentness()["state"] != "unchanged"
-        ):
-            raise ValueError("Target changed")
-        body = raw[bounds[2] :].decode("utf-8")
-        if custom:
-            _check_custom_path(selection, header, context, body, root, path)
-        if '-T-' in atom_id and 'atom_family' in header:
-            owner = _check_owner(selection, context.get('container'), capture.atoms, capture)
-            archive_path = _task_path(selection, header, body, 'archived', row['version'], owner, root)
-        else:
-            archive_path = root / ARCHIVE_DIRECTORY / (f"{atom_id}@{row['version']}" + path.name[len(atom_id):])
-        if archive_path.exists() or archive_path.is_symlink() or archive_path.parent.is_symlink() or (archive_path.parent.exists() and not archive_path.parent.is_dir()):
-            raise common.InputError('target', 'A replacement archive destination already exists or is unsafe.')
-        archived = _state_bytes(raw, bounds, path, row['version'], body, 'archived')
-    except common.InputError:
-        raise
-    except (OSError, RuntimeError, TypeError, ValueError) as error:
-        raise common.SourceChanged(
-            "Replacement target is unavailable or changed."
-        ) from error
-    return (row, path, archive_path, archived)
+def _plan_replacement(
+    selection,
+    draft,
+    current_rows,
+    structure_snapshot,
+    capture,
+    adopted,
+    atom_id,
+):
+    return _plan._plan_replacement(
+        selection,
+        draft,
+        current_rows,
+        structure_snapshot,
+        capture,
+        adopted,
+        atom_id,
+    )
 
 
 def _check_custom_path(selection, header, context, body, root, path):
@@ -161,7 +104,7 @@ def _check_custom_path(selection, header, context, body, root, path):
         config_root = selection.control_root / PROJECT_CONFIG_DIRECTORY
         projected = root / projected.relative_to(config_root)
     if path != projected:
-        raise ValueError('Custom Model path disagrees')
+        raise ValueError("Custom Model path disagrees")
 
 
 def _replacement_row(atom_id, capture, current_rows, adopted):
@@ -194,7 +137,8 @@ def _replacement_row(atom_id, capture, current_rows, adopted):
     if not current or current[0].get("status") not in {"ready", "active"}:
         raise common.InputError(
             "target",
-            f"Replacement predecessor {atom_id} must be Current Ready or Active.",
+            f"Replacement predecessor {atom_id} must be "
+            "Current Ready or Active.",
         )
     return current[0]
 
@@ -207,10 +151,9 @@ def _archive_replacements(selection, plans, draft):
                 reader = ReadContext(
                     roots=[str(selection.root)], limits=dict(CEILINGS)
                 )
+                draft_path = selection.root / draft["source_path"]
                 if (
-                    sha256(
-                        reader.read(selection.root / draft["source_path"])
-                    ).hexdigest()
+                    sha256(reader.read(draft_path)).hexdigest()
                     != draft["_source_sha256"]
                     or sha256(reader.read(selection.manifest_path)).hexdigest()
                     != selection.manifest_sha256
@@ -225,7 +168,10 @@ def _archive_replacements(selection, plans, draft):
                     errors=[
                         {
                             "code": "source_changed",
-                            "message": "Draft, Manifest or replacement target changed.",
+                            "message": (
+                                "Draft, Manifest or replacement "
+                                "target changed."
+                            ),
                         }
                     ],
                 )

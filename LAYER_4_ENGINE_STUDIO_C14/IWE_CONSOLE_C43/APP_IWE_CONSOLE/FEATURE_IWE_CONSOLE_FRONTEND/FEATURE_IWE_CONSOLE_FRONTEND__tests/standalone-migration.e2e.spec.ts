@@ -86,6 +86,24 @@ async function createImportedView(workspace: string) {
   return target;
 }
 
+async function failSecondImport(page: Page) {
+  let failSecond = true;
+  await page.route(matchesToolPath, async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const request = toolRequest(route);
+    if (!failSecond || request?.name !== 'view_update' ||
+      request.arguments.sql !== 'SELECT 9 AS resumed_import') {
+      return route.fallback();
+    }
+    const message = 'temporary import failure';
+    const { project } = toolReply(route, null);
+    await route.fulfill({ json: { project, error: { code: 'internal',
+      message, scope: 'tool', tool_result: {
+        outcome: 'failed', diagnostics: [message] } } } });
+  });
+  return () => { failSecond = false; };
+}
+
 test('resumes a partial standalone migration without overwriting existing Views or duplicate acknowledgements',
   async ({ browser }) => {
   const context = await browser.newContext(); const page = await context.newPage(
@@ -106,24 +124,14 @@ test('resumes a partial standalone migration without overwriting existing Views 
   await page.addInitScript(({ entries }) => {
     for (const [key, value] of entries) localStorage.setItem(key, value);
   }, { entries: [[legacyKey, legacy], [sessionKey, workspace], [progressKey, progress]] });
-  let failSecond = true;
-  await page.route(matchesToolPath, async (route) => {
-    if (route.request().method() !== 'POST') return route.fallback();
-    const request = toolRequest(route);
-    if (!failSecond || request?.name !== 'view_update' ||
-      request.arguments.sql !== 'SELECT 9 AS resumed_import') return route.fallback();
-    const message = 'temporary import failure';
-    const { project } = toolReply(route, null);
-    await route.fulfill({ json: { project, error: { code: 'internal',
-      message, scope: 'tool', tool_result: {
-        outcome: 'failed', diagnostics: [message] } } } });
-  });
+  const allowSecond = await failSecondImport(page);
   try {
     await page.goto(url); await expect(page.getByRole('alert')).toContainText('temporary import failure');
     let state = await call('workspace_get', { workspace_id: workspace });
     expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
     expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);
-    failSecond = false; await page.reload(); await expect(editor(page)).toContainText('SELECT 9 AS resumed_import');
+    allowSecond(); await page.reload();
+    await expect(editor(page)).toContainText('SELECT 9 AS resumed_import');
     state = await call('workspace_get', { workspace_id: workspace });
     expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 7 AS existing_view')).toHaveLength(1);
     expect(state.views.filter((item: { sql: string }) => item.sql === 'SELECT 8 AS imported_once')).toHaveLength(1);

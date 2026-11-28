@@ -1,7 +1,6 @@
 """Verify foreground and Archive polling proofs."""
 
 from contextlib import redirect_stderr
-import errno
 import gc
 from io import StringIO
 import json
@@ -15,17 +14,27 @@ from unittest.mock import patch
 import weakref
 
 from pydantic import ValidationError
-from watchdog.events import DirCreatedEvent, DirDeletedEvent, FileSystemEventHandler
-from watchdog.observers.api import BaseObserver, EventQueue, ObservedWatch
+from watchdog.events import (
+    DirCreatedEvent,
+    DirDeletedEvent,
+    FileSystemEventHandler,
+)
+from watchdog.observers.api import EventQueue, ObservedWatch
 
 from ..ORCHESTRATOR_beta_C68__shared import PollComplete
 from .ORCHESTRATOR_beta_C68__tests__shared import project_jobs
 
+from ._capture_fence_extra_cases import CaptureFenceExtraCases
+
 
 class PollCompleteTests(unittest.TestCase):
     def test_watchdog_queue_dispatch_and_mutation(self):
-        event = PollComplete("/project", started=7, clean=True, roots=(("archive", 1, 2),))
-        equal = PollComplete("/project", started=7, clean=True, roots=(("archive", 1, 2),))
+        event = PollComplete(
+            "/project", started=7, clean=True, roots=(("archive", 1, 2),)
+        )
+        equal = PollComplete(
+            "/project", started=7, clean=True, roots=(("archive", 1, 2),)
+        )
         self.assertEqual(event, equal)
         self.assertEqual(hash(event), hash(equal))
         queue = EventQueue()
@@ -48,12 +57,20 @@ class PollCompleteTests(unittest.TestCase):
         self.assertNotEqual(event, equal)
 
     def test_poll_data_is_strict(self):
-        for kwargs in ({"started": "7"}, {"clean": 1}, {"roots": [["archive", 1, 2]]}, {"other": True}):
-            with self.subTest(kwargs=kwargs), self.assertRaises(ValidationError):
+        for kwargs in (
+            {"started": "7"},
+            {"clean": 1},
+            {"roots": [["archive", 1, 2]]},
+            {"other": True},
+        ):
+            with (
+                self.subTest(kwargs=kwargs),
+                self.assertRaises(ValidationError),
+            ):
                 PollComplete("/project", **kwargs)
 
 
-class CaptureFenceTests(unittest.TestCase):
+class CaptureFenceTests(CaptureFenceExtraCases, unittest.TestCase):
     def setUp(self):
         self.root = Path(
             self.enterContext(tempfile.TemporaryDirectory())
@@ -96,14 +113,43 @@ class CaptureFenceTests(unittest.TestCase):
                 self.watcher.capture_fence(epoch, timeout=3, run_id="a" * 32),
                 False,
             )
+        self._assert_restored_mtime_report(diagnostics, carrier, epoch)
+
+    def _assert_restored_mtime_report(self, diagnostics, carrier, epoch):
         report = json.loads(diagnostics.getvalue())
-        self.assertEqual(("watcher_fence_failed", "foreground", "source_changed", "WARNING", "a" * 32),
-                         (report["code"], report["phase"], report["reason"], report["severity"], report["run_id"]))
-        self.assertEqual({"kind": "modified", "path": "control/atom.md", "stat_fields": ["ctime_ns"]},
-                         report["observation"])
+        self.assertEqual(
+            (
+                "watcher_fence_failed",
+                "foreground",
+                "source_changed",
+                "WARNING",
+                "a" * 32,
+            ),
+            (
+                report["code"],
+                report["phase"],
+                report["reason"],
+                report["severity"],
+                report["run_id"],
+            ),
+        )
+        self.assertEqual(
+            {
+                "kind": "modified",
+                "path": "control/atom.md",
+                "stat_fields": ["ctime_ns"],
+            },
+            report["observation"],
+        )
         self.assertGreaterEqual(report["wait_ms"], 0)
-        with patch.dict(os.environ, ANECHOIC_LOG_LEVEL="ERROR"), redirect_stderr(StringIO()) as filtered:
-            self.assertIs(self.watcher.capture_fence(epoch, timeout=3, run_id="a" * 32), False)
+        with (
+            patch.dict(os.environ, ANECHOIC_LOG_LEVEL="ERROR"),
+            redirect_stderr(StringIO()) as filtered,
+        ):
+            self.assertIs(
+                self.watcher.capture_fence(epoch, timeout=3, run_id="a" * 32),
+                False,
+            )
         self.assertEqual("", filtered.getvalue())
         self.assertIn(
             str(carrier),
@@ -115,25 +161,40 @@ class CaptureFenceTests(unittest.TestCase):
         archive.mkdir()
         carrier = archive / "old.md"
         carrier.write_text("before")
-        (self.control / "000_ANECHOIC_framework/09_archived").mkdir(parents=True)
+        (self.control / "000_ANECHOIC_framework/09_archived").mkdir(
+            parents=True
+        )
         self.watcher.start()
-        self.assertEqual(("control/09_archived",), self.watcher.archive_roots())
+        self.assertEqual(
+            ("control/09_archived",), self.watcher.archive_roots()
+        )
         self.assertIsNone(self.watcher.capture_epoch(archive=True))
         self.assertTrue(self.watcher.watch_archives())
         self.assertEqual([], self.watcher.changes(0.05))
         foreground = self.watcher.capture_epoch()
         background = self.watcher.capture_epoch(archive=True)
         carrier.unlink()
-        self.assertIs(self.watcher.capture_fence(background, archive=True, timeout=3), False)
+        self.assertIs(
+            self.watcher.capture_fence(background, archive=True, timeout=3),
+            False,
+        )
         self.assertTrue(self.watcher.capture_fence(foreground, timeout=3))
-        self.assertIn(str(carrier), [change["old_path"] for change in self.watcher.changes(1)])
+        self.assertIn(
+            str(carrier),
+            [change["old_path"] for change in self.watcher.changes(1)],
+        )
         new_root = self.control / "component" / "09_archived"
         new_root.mkdir(parents=True)
         self.assertIs(self.watcher.capture_fence(foreground, timeout=3), False)
         deadline = time.monotonic() + 3
-        while "control/component/09_archived" not in self.watcher.archive_roots() and time.monotonic() < deadline:
+        while (
+            "control/component/09_archived" not in self.watcher.archive_roots()
+            and time.monotonic() < deadline
+        ):
             time.sleep(0.01)
-        self.assertIn("control/component/09_archived", self.watcher.archive_roots())
+        self.assertIn(
+            "control/component/09_archived", self.watcher.archive_roots()
+        )
 
     def test_replay_fence_dispatches_covered_code_and_carrier_changes(self):
         self.watcher.watch_code = True
@@ -155,7 +216,9 @@ class CaptureFenceTests(unittest.TestCase):
             {change["old_path"] for change in self.watcher.changes(0)},
         )
 
-    def test_same_path_replacement_keeps_root_and_invalidates_intermediate_epoch(self):
+    def test_same_path_replacement_keeps_root_and_invalidates_intermediate_epoch(
+        self,
+    ):
         archive = self.control / "09_archived"
         archive.mkdir()
         replacement = self.root / "replacement"
@@ -172,9 +235,19 @@ class CaptureFenceTests(unittest.TestCase):
             epoch = self.watcher.capture_epoch(archive=True)
             self.assertIsNotNone(epoch)
             info = archive.stat()
-            self.watcher.on_poll_complete(PollComplete(str(self.control), started=time.monotonic_ns(), clean=True,
-                                                       archive=True, roots=((roots[0], info.st_ino, info.st_dev),)))
-            self.assertIs(self.watcher.capture_fence(epoch, archive=True, timeout=0), False)
+            self.watcher.on_poll_complete(
+                PollComplete(
+                    str(self.control),
+                    started=time.monotonic_ns(),
+                    clean=True,
+                    archive=True,
+                    roots=((roots[0], info.st_ino, info.st_dev),),
+                )
+            )
+            self.assertIs(
+                self.watcher.capture_fence(epoch, archive=True, timeout=0),
+                False,
+            )
             self.assertEqual(roots, self.watcher.archive_roots())
 
     def test_completed_archive_scope_replaces_roots_when_parent_moves(self):
@@ -184,11 +257,20 @@ class CaptureFenceTests(unittest.TestCase):
         self.assertTrue(self.watcher.watch_archives())
         epoch = self.watcher.capture_epoch(archive=True)
         component.rename(self.control / "moved")
-        self.assertIsNot(self.watcher.capture_fence(epoch, archive=True, timeout=3), True)
+        self.assertIsNot(
+            self.watcher.capture_fence(epoch, archive=True, timeout=3), True
+        )
         condition = self.watcher._proof.condition
         with condition:
-            self.assertTrue(condition.wait_for(
-                lambda: self.watcher.archive_roots() == ("control/moved/09_archived",), timeout=3))
+            self.assertTrue(
+                condition.wait_for(
+                    lambda: (
+                        self.watcher.archive_roots()
+                        == ("control/moved/09_archived",)
+                    ),
+                    timeout=3,
+                )
+            )
 
     def test_close_releases_waiting_fence(self):
         self.watcher.start()
@@ -208,122 +290,3 @@ class CaptureFenceTests(unittest.TestCase):
         self.assertTrue(finished.wait(1))
         thread.join()
         self.assertEqual([None], results)
-
-    def test_managed_write_skips_poll_without_advancing_proof(self):
-        archived = self.control / "09_archived"
-        archived.mkdir()
-        foreground, background = self.control / "live.md", archived / "old.md"
-        for carrier in (foreground, background):
-            carrier.write_text("before")
-        self.watcher.start()
-        self.assertTrue(self.watcher.watch_archives())
-        with self.watcher.managed_write:
-            for carrier, archive in ((foreground, False), (background, True)):
-                observer = self.watcher.archive_observer if archive else self.watcher.observer
-                epoch = self.watcher.capture_epoch(archive=archive)
-                emitters = [(emitter, emitter._snapshot, emitter._snapshot_started) for emitter in observer.emitters]
-                carrier.write_text("after")
-                for emitter, snapshot, started in emitters:
-                    emitter.queue_events(0)
-                    self.assertIs(snapshot, emitter._snapshot)
-                    self.assertEqual(started, emitter._snapshot_started)
-                self.assertEqual(epoch, self.watcher.capture_epoch(archive=archive))
-        paths = set()
-        deadline = time.monotonic() + 3
-        while time.monotonic() < deadline and paths != {str(foreground), str(background)}:
-            events = self.watcher.changes(0.1)
-            self.assertNotIn(
-                "coverage_recovered", [event["event_type"] for event in events]
-            )
-            paths.update(event["old_path"] for event in events)
-        self.assertEqual({str(foreground), str(background)}, paths)
-
-    def test_close_cancels_archive_baseline_waiting_for_write(self):
-        self.watcher.start()
-        entered = Event()
-        start = BaseObserver.start
-        answers = []
-
-        def baseline(observer):
-            entered.set()
-            return start(observer)
-
-        with patch.object(BaseObserver, "start", baseline), self.watcher.managed_write:
-            archive = Thread(target=lambda: answers.append(self.watcher.watch_archives()), daemon=True)
-            archive.start()
-            self.assertTrue(entered.wait(2))
-            closing = Thread(target=self.watcher.close, daemon=True)
-            closing.start()
-            closing.join(2)
-            self.assertFalse(closing.is_alive())
-            archive.join(2)
-        self.assertEqual([False], answers)
-
-    def test_stopped_foreground_observer_restores_baseline_and_queues_reconciliation(self):
-        self.watcher.start()
-        previous = self.watcher.observer
-        emitter = next(iter(previous.emitters))
-        emitter.stop()
-        emitter.join()
-        self.assertIsNone(self.watcher.capture_epoch())
-        self.watcher.restore_foreground()
-        epoch = self.watcher.capture_epoch()
-        self.assertIsNotNone(epoch)
-        self.assertIsNot(previous, epoch[0])
-        self.assertEqual(["coverage_recovered"], [change["event_type"] for change in self.watcher.changes(0)])
-
-    def test_stopped_archive_observer_restores_on_background_capture(self):
-        self.watcher.start()
-        self.assertTrue(self.watcher.watch_archives())
-        previous = self.watcher.archive_observer
-        emitter = next(iter(previous.emitters))
-        emitter.stop()
-        emitter.join()
-        self.assertIsNone(self.watcher.capture_epoch(archive=True))
-        self.assertTrue(self.watcher.watch_archives())
-        epoch = self.watcher.capture_epoch(archive=True)
-        self.assertIsNotNone(epoch)
-        self.assertIsNot(previous, epoch[0])
-
-    def test_fence_refuses_an_incomplete_poll(self):
-        carrier = self.control / "atom.md"
-        carrier.write_text("present")
-        self.watcher.start()
-        epoch = self.watcher.capture_epoch(trace=True)
-        lstat = os.lstat
-
-        def denied(path, *args, **kwargs):
-            if path == str(carrier):
-                raise PermissionError(errno.EACCES, "private exception text", path)
-            return lstat(path, *args, **kwargs)
-
-        diagnostics = StringIO()
-        with patch.object(os, "lstat", side_effect=denied), redirect_stderr(diagnostics):
-            self.assertIsNone(self.watcher.capture_fence(epoch, timeout=3, run_id="a" * 32))
-        report = json.loads(diagnostics.getvalue())
-        self.assertEqual("coverage_lost", report["reason"])
-        self.assertEqual({"kind": "lstat_failed", "path": "control/atom.md", "errno": errno.EACCES}, report["observation"])
-        self.assertNotIn("private exception text", diagnostics.getvalue())
-        self.assertNotIn(str(self.root), diagnostics.getvalue())
-        condition = self.watcher._proof.condition
-        with condition:
-            self.assertTrue(condition.wait_for(lambda: self.watcher.capture_epoch() is not None, timeout=3))
-        self.assertIn("coverage_recovered", [change["event_type"] for change in self.watcher.changes(0)])
-
-    def test_native_ticket_start_defers_archive_index_and_runs_once(self):
-        tickets = self.control / "__TKT"
-        archive = tickets / "09_archived"
-        archive.mkdir(parents=True)
-        (archive / "archive.md").touch()
-        carrier = tickets / "live.md"
-        carrier.touch()
-        with patch("ORCHESTRATOR_beta_C68.watcher.Observer") as observer:
-            self.watcher.start()
-            observer.assert_not_called()
-            with patch.object(self.watcher, "_ticket_version", wraps=self.watcher._ticket_version) as version:
-                self.watcher.start_ticket_watch()
-                self.watcher.start_ticket_watch()
-            observer.assert_called_once()
-            version.assert_called_once_with(carrier)
-            self.assertEqual(("created", [carrier]), self.watcher._ticket_change("created", [carrier]))
-            self.assertIsNone(self.watcher._ticket_change("created", [carrier]))

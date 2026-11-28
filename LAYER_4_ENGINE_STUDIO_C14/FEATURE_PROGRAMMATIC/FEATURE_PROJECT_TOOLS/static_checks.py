@@ -13,7 +13,6 @@ from . import (
     source_languages,
     source_line_length,
     source_sizes,
-    subject_manifests,
 )
 
 
@@ -43,10 +42,7 @@ ESLINT_CONFIGS = (
 
 
 def npm_static_commands(root):
-    (
-        'Find package-owned type checks and configured TypeScript lint '
-        'commands.'
-    )
+    "Find package-owned type checks and configured TypeScript lint commands."
     for name in CODE_ROOTS:
         for folder, dirs, files in os.walk(root / name, followlinks=False):
             dirs[:] = sorted(
@@ -98,8 +94,21 @@ def _run(label, command, root, timeout):
 
 def _python_quality(root):
     ruff = (sys.executable, "-B", "-m", "ruff")
-    yield _run("Ruff lint", (*ruff, "check", "--config", ENGINE_CONFIG, "--extend-select",
-                            "F401,B006", "--no-fix", *CODE_ROOTS), root, 60)
+    yield _run(
+        "Ruff lint",
+        (
+            *ruff,
+            "check",
+            "--config",
+            ENGINE_CONFIG,
+            "--extend-select",
+            "F401,B006",
+            "--no-fix",
+            *CODE_ROOTS,
+        ),
+        root,
+        60,
+    )
     path = root / ENGINE_CONFIG
     try:
         config = (
@@ -113,6 +122,10 @@ def _python_quality(root):
         )
         yield 1
         return
+    yield from _configured_python_quality(root, config, ruff)
+
+
+def _configured_python_quality(root, config, ruff):
     if "ruff" in config:
         yield _run(
             "Ruff format",
@@ -169,7 +182,6 @@ def check(root):
         python_bytecode.check(root),
         *_python_quality(root),
         source_sizes.check(root),
-        subject_manifests.check(root),
         source_line_length.check(root),
         source_languages.check(root),
         python_boundaries.check(root),

@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 62
-  updated_at: "2026-11-27T20:33:20.990659+00:00"
+  version: 65
+  updated_at: "2026-11-28T08:32:32.211395+00:00"
 ---
 
 ## Summary
@@ -344,7 +344,7 @@ ComponentManifest(
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.discover_frontier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.load_active_registry': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.native_tools': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
-                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
+                      'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/static', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.shared_project_catalog': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfig': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared.HostRuntimeConfigError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
@@ -584,3 +584,13 @@ The configured host settings must remain current for Project calls.
 #### References
 
 AN-S-1456, AN-S-2566, AN-S-3059, and AN-T-2947.
+
+### Read Diagnostics for the selected Project
+
+#### Guarantee
+
+Accept optional boolean `include_health` on `iwe_console_status` and
+`workbench_status`. Read index status through the admitted Kernel.
+A detailed request also reads active and latest Worker Runs through the
+declared Worker Runs route. Return observations for the same Project.
+Reject invalid arguments before dispatch.

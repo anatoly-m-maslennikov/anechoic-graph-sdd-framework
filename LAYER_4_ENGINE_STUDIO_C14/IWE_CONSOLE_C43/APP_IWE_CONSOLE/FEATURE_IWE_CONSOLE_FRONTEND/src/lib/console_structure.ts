@@ -1,26 +1,29 @@
 import type { QueryResult } from './types';
 
 export const STRUCTURE_SQL =
-  `SELECT component_id AS id, parent, 'Component' AS kind,
-  COALESCE(json_extract_string(fields, '$.name'), component_id) AS name,
-  json_extract_string(component_extra, '$.purpose') AS purpose,
-  s.ref AS manifest,
-  (SELECT string_agg(n.exact_ref, '|' ORDER BY n.exact_ref) FROM mrt_atoms a
-   JOIN native_references n ON n.reference = a.reference
-   WHERE a."header.container.component" = s.component_id
-     AND a."header.context.template" = 'solution' AND a."header.tier" = 0
-     AND a."header.state.status" = 'active' AND a.status_group = 'Current'
+  `SELECT c.component_id AS id, c.parent_component_id AS parent,
+  'Component' AS kind, c.name, c.purpose, c.manifest_ref AS manifest,
+  (SELECT string_agg(n.exact_ref, '|' ORDER BY n.exact_ref)
+   FROM atoms a JOIN native_references n USING (reference)
+   WHERE a.status_group = 'Current' AND a."header.state.status" = 'active'
+     AND split_part(a.reference, '-', 2) = 'S'
+     AND lower(a."header.context.template") = 'solution'
+     AND coalesce(json_extract_string(to_json(a), '$."header.tier"'),
+         json_extract_string(to_json(a), '$."header.structure.tier"'),
+         json_extract_string(to_json(a), '$."header.context.tier"')) = '0'
      AND EXISTS (SELECT 1 FROM relations r WHERE r.source_kind = 'Atom'
-       AND r.source_ref = a.reference ` +
-    `AND r.target_kind = 'Atom' AND r.target_ref = s.ref
-       AND r.relation_type = 'ANSWERS' AND NOT r.derived)) AS solutions
-FROM mrt_project_structure s
+       AND r.source_ref = a.reference AND r.target_kind = 'Component'
+       AND r.target_ref = c.component_id AND NOT r.derived
+       AND r.relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY'))
+     AND EXISTS (SELECT 1 FROM relations r WHERE r.source_kind = 'Atom'
+       AND r.source_ref = a.reference AND r.target_kind = 'Atom'
+       AND r.target_ref = c.manifest_ref AND r.relation_type = 'ANSWERS'
+       AND NOT r.derived)) AS solutions
+FROM components c
 UNION ALL
-SELECT seed_id, parent, 'Component Seed', seed_id,
-  json_extract_string(fields, '$.purpose'), ref,
-  CASE WHEN json_extract_string(fields, '$.solution') IS NOT NULL THEN ` +
-    `ref ELSE NULL END
-FROM mrt_component_seeds`;
+SELECT seed_id, parent_component_id, 'Component Seed', seed_id, purpose,
+  manifest_ref, CASE WHEN has_solution THEN manifest_ref END
+FROM component_seeds`;
 
 export type StructureEntry = {
   id: string; parent: string; kind: string; name: string; purpose: string;
