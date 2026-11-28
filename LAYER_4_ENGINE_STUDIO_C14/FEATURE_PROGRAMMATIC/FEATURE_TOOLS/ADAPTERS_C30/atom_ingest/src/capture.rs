@@ -62,7 +62,7 @@ impl Capture {
         })?;
         let control = project.control(&root)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v2\0");
+        binding.update(b"anechoic-atom-ingest-resume-v3\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());
@@ -106,6 +106,20 @@ impl Capture {
         })
     }
 
+    pub fn verify_root(&self) -> Result<()> {
+        let held = self.descriptor.metadata()?;
+        if !self.root.symlink_metadata().is_ok_and(|current| {
+            current.is_dir()
+                && (current.dev(), current.ino()) == (held.dev(), held.ino())
+        }) {
+            return Err(
+                "Project root changed during capture; restart the loader"
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
     pub fn startup(&self, connection: &mut Connection) -> Result<u64> {
         self.capture_phases(connection, &mut Checkpoint::default())
     }
@@ -123,9 +137,11 @@ impl Capture {
         connection: &mut Connection,
         checkpoint: &mut Checkpoint,
     ) -> Result<u64> {
+        self.verify_root()?;
         let tx = connection.transaction()?;
         let (count, archives) = self.non_archived(&tx, checkpoint)?;
         checkpoint.remove_missing(&tx, false)?;
+        self.verify_root()?;
         tx.commit()?;
         if !self.load_archives
             || (archives.is_empty() && checkpoint.pending.is_empty())
@@ -135,17 +151,20 @@ impl Capture {
         let tx = connection.transaction()?;
         let archived = self.archived(&tx, archives, checkpoint)?;
         checkpoint.remove_missing(&tx, true)?;
+        self.verify_root()?;
         tx.commit()?;
         Ok(count + archived)
     }
 
     pub fn reconcile(&self, connection: &mut Connection) -> Result<u64> {
+        self.verify_root()?;
         let tx = connection.transaction()?;
         let mut checkpoint = Checkpoint::load(&tx)?;
         let (count, archives) = self.non_archived(&tx, &mut checkpoint)?;
         checkpoint.remove_missing(&tx, false)?;
         let archived = self.archived(&tx, archives, &mut checkpoint)?;
         checkpoint.remove_missing(&tx, true)?;
+        self.verify_root()?;
         tx.commit()?;
         if count + archived != checkpoint.reused || checkpoint.removed != 0 {
             checkpoint.report("watch reconcile", count + archived);
@@ -248,6 +267,7 @@ impl Capture {
         if !paths.iter().any(|path| self.included(path)) {
             return Ok(());
         }
+        self.verify_root()?;
         let tx = connection.transaction()?;
         for path in paths.iter().filter(|path| self.included(path)) {
             let path = self.relative(path)?;
@@ -260,6 +280,7 @@ impl Capture {
             }
             batch.flush()?;
         }
+        self.verify_root()?;
         tx.commit()?;
         Ok(())
     }
@@ -587,7 +608,8 @@ mod tests {
         fs::write(
             root.join(manifest),
             concat!(
-                "---\natom_id: AN-S-1\n---\n",
+                "---\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
+                "context: {template: project_manifest}\nstate: {status: active, version: 1}\n---\n",
                 "\n## Formal Manifest\n\n```python anechoic-edsl\n",
                 "ComponentManifest(name='Test', prefix='AN', ",
                 "parameters={'root': {'prefix': 'underscore'}})\n```\n"
@@ -712,7 +734,17 @@ mod tests {
         ))
         .add_path(foreground.join(".editor.tmp"));
         assert!(!crate::needs_reconciliation(&capture, &db, &temporary)?);
+        use std::os::unix::ffi::OsStrExt;
+        let non_utf8 = notify::Event::new(renamed.kind)
+            .add_path(foreground.join(OsStr::from_bytes(b".editor.\xff")));
+        assert!(!crate::needs_reconciliation(&capture, &db, &non_utf8)?);
         assert_eq!(capture.reconcile(&mut db)?, 2);
+
+        let output_error = crate::output(root, root, true).err();
+        assert_eq!(
+            output_error.as_deref().map(ToString::to_string).as_deref(),
+            Some("output directory must be outside the watched Project")
+        );
 
         let manifest_path = root.join(manifest);
         let source = fs::read_to_string(&manifest_path)?;
@@ -727,6 +759,22 @@ mod tests {
             ),
         )?;
         assert!(Capture::new(root, manifest, true).is_err());
+
+        let original = root.with_extension("original");
+        fs::rename(root, &original)?;
+        fs::create_dir(root)?;
+        let replaced = capture.reconcile(&mut db);
+        fs::remove_dir(root)?;
+        fs::rename(original, root)?;
+        assert_eq!(parsed(&db)?, 2);
+        assert_eq!(
+            replaced
+                .err()
+                .as_deref()
+                .map(ToString::to_string)
+                .as_deref(),
+            Some("Project root changed during capture; restart the loader")
+        );
         Ok(())
     }
 }

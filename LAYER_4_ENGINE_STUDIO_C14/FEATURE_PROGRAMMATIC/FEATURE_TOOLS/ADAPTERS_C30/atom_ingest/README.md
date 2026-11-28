@@ -7,9 +7,9 @@ result in either `parsed_files` or `failed_files`. Failed rows have an
 error code and a digest when the file could be read. Different paths in
 `parsed_files` can have the same Atom ID.
 
-Rust reads the root Project Manifest at startup. It uses the literal
-`ComponentManifest` name, prefix, and root settings from the Python
-Formal Manifest block. The selected control directory is
+Rust reads the Active Tier -1 Project Manifest at startup. It validates
+the header and the literal `ComponentManifest` settings. The selected
+control directory uses the Unicode case-folded Project name. It is
 `<Project>/.anechoic_<name>` or `<Project>/_anechoic_<name>`. When the root
 prefix is absent, exactly one of those directories must exist. For this
 Project, Rust selects `_anechoic_anechoic`.
@@ -63,8 +63,10 @@ The loader groups queued paths in one transaction. If the queue loses
 events or a directory changes, it checks the selected tree against the
 stored file versions and commits the reconciled rows in one transaction.
 If the control directory is replaced, the loader restores the recursive
-watch before reconciliation. For an ambiguous rename, it looks for staged
-children of the old path. Explicit file removals take the file path.
+watch before reconciliation. A full application queue triggers
+reconciliation on the existing watch. If the Project root is replaced,
+the loader exits and requires a restart with the new Manifest. For an
+ambiguous rename, the loader looks for staged children of the old path.
 During each scan, the loader keeps one parent directory handle for
 consecutive files. It reopens the directory from the Project root and
 checks its identity before accepting that group. A moved or replaced
@@ -76,9 +78,9 @@ against the device, inode, size, modification time, and change time. It
 reuses matching rows, computes SHA-256 for newly read files, and removes
 rows for absent files. The version check uses filesystem metadata.
 The restart keeps the path and version index in memory. A fresh staging
-run reads and hashes the full selected scope. To use `--resume` with output
-from before the raw framing and YAML checks, seed a new staging database
-first. This prevents old parse outcomes from being reused.
+run reads and hashes the full selected scope. When you upgrade from a
+build that predates typed YAML extraction, seed a fresh staging directory.
+Then use `--resume` with that directory.
 
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that
@@ -137,8 +139,10 @@ cargo audit
 
 This staging command is a standalone integration trial. Its YAML parser
 preserves the header and body and extracts native identity, Status, and
-Version. The staged text preserves source line endings. Production Model
-admission and cross-Atom checks occur downstream.
+Version. It resolves supported YAML scalar values before extraction and
+checks identity aliases within each carrier. The staged text preserves
+source line endings. Production Model admission and cross-Atom checks
+occur downstream.
 
 The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
 (MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT).

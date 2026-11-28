@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeSet,
     io,
     path::{Path, PathBuf},
 };
@@ -51,8 +52,7 @@ impl Project {
 }
 
 pub fn parse(raw: &[u8]) -> Result<Project> {
-    let carrier = carrier::parse(raw);
-    let body = carrier.body.ok_or("invalid Project Manifest carrier")?;
+    let (body, atom_id) = carrier::manifest(raw)?;
     let source = formal_manifest(body)?;
     let suite = ast::Suite::parse(&source, "<Project Manifest>")?;
     let mut declaration = None;
@@ -107,14 +107,27 @@ pub fn parse(raw: &[u8]) -> Result<Project> {
                 && prefix.bytes().all(|byte| byte.is_ascii_alphanumeric())
         })
         .ok_or("invalid Project Manifest prefix")?;
-    if !carrier.atom_id.as_deref().is_some_and(|id| {
-        id.strip_prefix(prefix)
-            .is_some_and(|rest| rest.starts_with("-S-"))
-    }) {
+    if !prefix.bytes().all(|byte| byte.is_ascii_uppercase())
+        || !atom_id
+            .strip_prefix(prefix)
+            .and_then(|rest| rest.strip_prefix("-S-"))
+            .is_some_and(|number| {
+                !number.is_empty()
+                    && number.bytes().all(|byte| byte.is_ascii_digit())
+            })
+    {
         return Err("Project Manifest prefix contradicts its Atom ID".into());
     }
     let marker = match fields.get("parameters") {
-        Some(parameters) => root_marker(parameters)?,
+        Some(parameters) => {
+            if !literal(parameters, 0) {
+                return Err(
+                    "Project Manifest parameters must be literal settings"
+                        .into(),
+                );
+            }
+            root_marker(parameters)?
+        }
         None => None,
     };
     let declared_control = if let Some(parameters) = fields.get("parameters")
@@ -129,12 +142,57 @@ pub fn parse(raw: &[u8]) -> Result<Project> {
     } else {
         None
     };
+    if let Some(lenses) = fields.get("lens_whitelist") {
+        match lenses {
+            ast::Expr::Constant(value) if value.value == ast::Constant::None => {}
+            ast::Expr::List(list) if list.elts.iter().all(|value| {
+                string(value).is_some_and(|name| !name.is_empty() && name.trim() == name)
+            }) => {}
+            _ => return Err("Project Manifest lens_whitelist must be a literal list of Lens names".into()),
+        }
+    }
     Ok(Project {
-        name: name.to_lowercase(),
+        name: caseless::default_case_fold_str(name),
         prefix: prefix.to_owned(),
         marker,
         declared_control,
     })
+}
+
+fn literal(expr: &ast::Expr, depth: usize) -> bool {
+    if depth == 64 {
+        return false;
+    }
+    match expr {
+        ast::Expr::Constant(value) => matches!(
+            value.value,
+            ast::Constant::None
+                | ast::Constant::Bool(_)
+                | ast::Constant::Str(_)
+                | ast::Constant::Int(_)
+                | ast::Constant::Float(_)
+        ),
+        ast::Expr::UnaryOp(value) if value.op == ast::UnaryOp::USub => {
+            matches!(value.operand.as_ref(), ast::Expr::Constant(number)
+                if matches!(number.value, ast::Constant::Int(_) | ast::Constant::Float(_)))
+        }
+        ast::Expr::List(list) => {
+            list.elts.iter().all(|item| literal(item, depth + 1))
+        }
+        ast::Expr::Tuple(tuple) => {
+            tuple.elts.iter().all(|item| literal(item, depth + 1))
+        }
+        ast::Expr::Dict(dict) => {
+            let mut keys = BTreeSet::new();
+            dict.keys.iter().zip(&dict.values).all(|(key, value)| {
+                key.as_ref()
+                    .and_then(string)
+                    .is_some_and(|key| keys.insert(key))
+                    && literal(value, depth + 1)
+            })
+        }
+        _ => false,
+    }
 }
 
 fn formal_manifest(body: &str) -> Result<String> {
@@ -244,7 +302,8 @@ mod tests {
     #[test]
     fn reads_literal_manifest_settings() -> crate::Result<()> {
         let markdown = concat!(
-            "---\natom_id: AN-S-1\n---\n\n",
+            "---\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
+            "context: {template: project_manifest}\nstate: {status: active, version: 1}\n---\n\n",
             "## Example\n\n```python\n",
             "ComponentManifest(name='Wrong', prefix='AQ')\n```\n\n",
             "## Formal Manifest\n\n```python\n",
@@ -257,6 +316,19 @@ mod tests {
         assert_eq!(project.marker, Some('.'));
         let dynamic = markdown.replace("prefix='AN'", "prefix=get_prefix()");
         assert!(parse(dynamic.as_bytes()).is_err());
+        let dynamic = markdown
+            .replace("'dot'}}}", "'dot'}}, 'ignored': read_settings()}");
+        assert!(parse(dynamic.as_bytes()).is_err());
+        assert!(
+            parse(
+                markdown
+                    .replace("status: active", "status: draft")
+                    .as_bytes()
+            )
+            .is_err()
+        );
+        let unicode = markdown.replace("name='Anechoic'", "name='Straße'");
+        assert_eq!(parse(unicode.as_bytes())?.name, "strasse");
         let wrong = markdown.replace("prefix='AN'", "prefix='AQ'");
         assert!(parse(wrong.as_bytes()).is_err());
         let extra = markdown.replace(

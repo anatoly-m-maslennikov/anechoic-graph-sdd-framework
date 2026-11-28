@@ -3,6 +3,7 @@ mod carrier;
 mod framing;
 mod manifest;
 mod staging;
+mod yaml_scalar;
 
 use std::{
     env, fs,
@@ -74,20 +75,26 @@ fn watch(
     let (produce, events) = sync_channel::<Event>(EVENT_CAPACITY);
     let lost = Arc::new(AtomicBool::new(false));
     let callback_lost = Arc::clone(&lost);
+    let overflow = Arc::new(AtomicBool::new(false));
+    let callback_overflow = Arc::clone(&overflow);
     let handler = move |event: notify::Result<Event>| match event {
         Ok(event) if !event.kind.is_access() => {
-            if event.need_rescan() || event.paths.len() > 16 {
+            if event.need_rescan() {
                 callback_lost.store(true, Ordering::Release);
-            } else if let Err(TrySendError::Full(_)) = produce.try_send(event)
+            } else if event.paths.len() > 16
+                || matches!(
+                    produce.try_send(event),
+                    Err(TrySendError::Full(_))
+                )
             {
-                callback_lost.store(true, Ordering::Release);
+                callback_overflow.store(true, Ordering::Release);
             }
         }
         Err(_) => callback_lost.store(true, Ordering::Release),
         _ => {}
     };
-    let mut watched = control_identity(capture)?;
-    let native = native_watch(capture, handler.clone());
+    let mut watched = Some(control_identity(capture)?);
+    let native = native_watch(capture, handler);
     let count = if resume {
         capture.resume(connection)?
     } else {
@@ -98,7 +105,7 @@ fn watch(
     let mut watcher = native.map_err(|error| {
         format!("startup staging complete; native watch unavailable: {error}")
     })?;
-    if control_identity(capture).ok() != Some(watched) {
+    if control_identity(capture).ok() != watched {
         lost.store(true, Ordering::Release);
     }
     loop {
@@ -120,19 +127,34 @@ fn watch(
             paths.extend(event.paths);
         }
         let coverage_lost = lost.swap(false, Ordering::AcqRel);
-        if coverage_lost || rescan {
+        let queue_overflow = overflow.swap(false, Ordering::AcqRel);
+        if coverage_lost || queue_overflow || rescan {
             let recovered = (|| -> Result<u64> {
+                capture.verify_root()?;
                 let current = control_identity(capture)?;
-                if coverage_lost || current != watched {
-                    let replacement = native_watch(capture, handler.clone())?;
-                    drop(std::mem::replace(&mut watcher, replacement));
+                if coverage_lost || Some(current) != watched {
+                    if watched.is_some() {
+                        match watcher.unwatch(&capture.control) {
+                            Ok(()) => {}
+                            Err(error)
+                                if matches!(
+                                    error.kind,
+                                    notify::ErrorKind::WatchNotFound
+                                        | notify::ErrorKind::PathNotFound
+                                ) => {}
+                            Err(error) => return Err(error.into()),
+                        }
+                        watched = None;
+                    }
+                    watcher
+                        .watch(&capture.control, RecursiveMode::Recursive)?;
+                    watched = Some(current);
                     if control_identity(capture)? != current {
                         return Err(io::Error::from(
                             io::ErrorKind::WouldBlock,
                         )
                         .into());
                     }
-                    watched = current;
                 }
                 capture.reconcile(connection)
             })();
@@ -140,7 +162,11 @@ fn watch(
                 if !retry_reconcile(error.as_ref()) {
                     return Err(error);
                 }
-                lost.store(true, Ordering::Release);
+                if coverage_lost || watched.is_none() {
+                    lost.store(true, Ordering::Release);
+                } else {
+                    overflow.store(true, Ordering::Release);
+                }
             }
             continue;
         }
@@ -174,6 +200,9 @@ fn needs_reconciliation(
         EventKind::Create(CreateKind::Folder)
             | EventKind::Remove(RemoveKind::Folder)
     );
+    if event.paths.contains(&capture.root) {
+        return Ok(true);
+    }
     for path in event.paths.iter().filter(|path| capture.control_path(path)) {
         if path == &capture.control {
             return Ok(true);
@@ -183,7 +212,11 @@ fn needs_reconciliation(
         }
         if folder_event
             || path.symlink_metadata().is_ok_and(|data| data.is_dir())
-            || staging::has_descendants(connection, capture.relative(path)?)?
+        {
+            return Ok(true);
+        }
+        if let Ok(relative) = capture.relative(path)
+            && staging::has_descendants(connection, relative)?
         {
             return Ok(true);
         }
@@ -200,12 +233,12 @@ fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
         .filter(|path| !path.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."))
         .canonicalize()?;
-    if parent.starts_with(root) {
+    let directory = parent.join(name);
+    if directory.starts_with(root) {
         return Err(
             "output directory must be outside the watched Project".into()
         );
     }
-    let directory = parent.join(name);
     let database = directory.join("capture.duckdb");
     if resume {
         if !directory.symlink_metadata()?.is_dir()
