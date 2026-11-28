@@ -528,9 +528,9 @@ func _build_summit_figure(figure_size: Vector3, bold_outline: bool, index: int) 
 	var outline_color := Color("#365954") if bold_outline else Color("#5b7779")
 	var head_outline_scale := 1.34 if bold_outline else 1.18
 	if favicon_presentation:
-		stroke = 0.027
-		outline_color = Color("#183a36")
-		head_outline_scale = 1.45
+		stroke = 0.035
+		outline_color = Color("#102b28")
+		head_outline_scale = 1.55
 	var sole := 0.009 if bold_outline else 0.018
 	_figure_bar(boots, outline,
 		Vector3(-0.060, sole, 0.02), Vector3(-0.041, 0.137, 0.02), 0.024, stroke)

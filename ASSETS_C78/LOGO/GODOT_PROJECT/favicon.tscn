@@ -10,8 +10,8 @@ font_weight = 600
 favicon_presentation = true
 
 [node name="FaviconOverlay" type="CanvasLayer" parent="."]
-offset = Vector2(0, -25.245)
-scale = Vector2(1, 1.255)
+offset = Vector2(-63, -24.948)
+scale = Vector2(1.252, 1.252)
 
 [node name="LetterA" type="Label" parent="FaviconOverlay"]
 anchor_right = 1.0
