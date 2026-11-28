@@ -54,13 +54,14 @@ vec3 storm_water(vec2 pixel) {
 	float shadow = swell * smoothstep(10.0, 39.0, depth) * exp(-depth / 88.0);
 	water *= mix(vec3(1.0), vec3(0.46, 0.62, 0.70), shadow);
 
-	vec2 flow = pixel - vec2(0.15 * depth, 0.0);
-	vec2 warp_uv = flow / vec2(320.0, 280.0);
+	float contour = mix(crest, 242.0, smoothstep(30.0, 180.0, depth));
+	vec2 flow = vec2(light_x, pixel.y - contour);
+	vec2 warp_uv = flow / vec2(410.0, 210.0);
 	vec2 warp = vec2(texture(water_noise_map, warp_uv).r,
 		texture(water_noise_map, warp_uv + vec2(0.47, 0.31)).r) - 0.5;
-	flow += warp * vec2(74.0, 62.0);
-	float currents = texture(water_noise_map, flow / vec2(285.0, 260.0)).r;
-	float grain = texture(water_noise_map, flow / vec2(105.0, 86.0)).r - 0.5;
+	flow += warp * vec2(58.0, 14.0);
+	float currents = texture(water_noise_map, flow / vec2(640.0, 155.0)).r;
+	float grain = texture(water_noise_map, flow / vec2(220.0, 78.0)).r - 0.5;
 	float light = smoothstep(0.27, 0.74, currents) - 0.45;
 	float turbulence = exp(-depth / 41.0);
 	return water + vec3(0.26, 0.44, 0.40) * light * exp(-depth / 93.0)
