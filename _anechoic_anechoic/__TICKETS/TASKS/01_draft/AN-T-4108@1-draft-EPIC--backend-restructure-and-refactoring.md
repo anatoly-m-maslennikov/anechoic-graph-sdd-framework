@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:03:07Z"
+  updated_at: "2026-11-28T22:17:09Z"
 ---
 
 ## Summary
@@ -25,15 +25,23 @@ implementations. Keep the DB Server as the owner of the live DuckDB.
 
 ## Work
 
-1. Review Spec Proposal AN-T-4109 and agree on the runtime contracts.
-2. Define the DB Server interfaces for queries, bounded batches and
-   transactional publication.
-3. Separate source capture, Canon building, orchestration, lifecycle
-   tools, formal verification and the API Gateway through those interfaces.
-4. Route IWE Web and MCP through the Gateway. Preserve public query and
-   lifecycle behavior through the transition.
-5. Add independent runtime builds, import boundary checks and
-   cross-process integration checks.
+1. **Run each runtime independently.** Give the DB Server, source
+   loaders, Canon builders, Orchestrator, tools and API Gateway their
+   own entry points and process lifecycles. Start with the existing
+   implementations. Define their call interfaces in AN-T-4109.
+2. **Remove all imports between runtimes.** Replace them with versioned
+   calls and structured job results. Build each runtime independently
+   in CI. Check import and package dependencies, including between
+   runtimes written in the same language.
+3. **Port the DB Server to Rust first.** Preserve the query, batch load
+   and publication contracts established in the first two steps.
+   Profile the resulting Studio path before selecting any further
+   Rust work.
+
+Keep the Orchestrator focused on scheduling and job state. Keep the
+API Gateway focused on protocol handling and dispatch. Keep both
+implementations simple. Consider a Rust port only if profiling shows
+that the component itself limits the measured workload.
 
 ## Acceptance
 
@@ -41,6 +49,9 @@ Each runtime builds independently. Contract tests exercise the actual
 process boundaries. A failed publication leaves the previous generation
 queryable. A successful publication makes the generation and its
 checkpoint visible together.
+
+Run the same contract tests against the current DB Server and the Rust
+DB Server. Preserve IWE Web and MCP queries and lifecycle behavior.
 
 Verify cold startup, watcher-triggered refresh, a lifecycle write and
 queries from both client interfaces on the same Project. Record

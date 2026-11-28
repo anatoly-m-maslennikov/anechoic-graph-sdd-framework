@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:03:07Z"
+  updated_at: "2026-11-28T22:17:09Z"
 ---
 
 ## Summary
@@ -26,12 +26,22 @@ operations with defined inputs and outputs.
 Use the technical name with its recording-studio name on first use.
 For example, use Atom Loader (Vocal Channel).
 
-### Runtime structure
+### Migration order
+
+1. Give each runtime an independent entry point and process lifecycle.
+   Use the existing implementations for this step.
+2. Replace imports between runtime implementations with the process
+   contracts below. Verify independent builds and cross-process calls.
+3. Port the DB Server (Recorder) to Rust behind the same contract.
+   Profile the end-to-end path before choosing any further Rust ports.
+
+### Target runtime structure
 
 **Backend (Control Room)**
 
-- **DB Server (Recorder) · Rust.** Owns the live DuckDB database.
-  Executes queries, batch loads and publication transactions.
+- **DB Server (Recorder) · Rust after the boundary work.** Owns the
+  live DuckDB database. Executes queries, batch loads and publication
+  transactions.
 - **Staging loaders (Input Stage) · Rust.** Run separately from the
   DB Server. Send bounded batches through its interface.
   - **Filewatcher (Input Monitor).** Reports changed paths to the
@@ -46,14 +56,14 @@ For example, use Atom Loader (Vocal Channel).
     allowed values and Relation rules.
   - **Structure builder and loader (C93).** Compiles expected Component
     folders and placement rules.
-- **Orchestrator (Transport) · Python or Rust.** Starts and sequences jobs
+- **Orchestrator (Transport) · Python initially.** Starts and sequences jobs
   from API calls, startup and file events. Owns retries, cancellation,
   foreground Ready and Archive completion.
 - **Adapters and tools (Rack) · Python.** Run as separate job processes
   as needed. Provide Atom, Component and Formal Spec lifecycle tools,
   write and atomic-read adapters, Code Analysis and Formal Verification.
-- **API Gateway (Interface) · Python or Rust.** Exposes Backend queries,
-  commands and job status.
+- **API Gateway (Interface) · Python initially.** Handles HTTP and MCP
+  client calls, dispatches requests and exposes job status.
 
 **Frontend (Control Surfaces)**
 
@@ -118,8 +128,10 @@ each operation as a job.
   dependencies. Exercise calls, transaction behavior, and failure
   recovery across actual process boundaries.
 
-### Open choices
+### Further Rust ports
 
-Choose Python or Rust for the Orchestrator and separately for the API
-Gateway when their process contracts are defined. Record the choice
-for each runtime in the implementation design.
+Keep the Orchestrator and API Gateway thin. The Orchestrator handles job
+scheduling and state. The Gateway handles protocol and dispatch. Consider
+Rust for either component only if profiling identifies a bottleneck in
+its own work. Verify any further port against the existing contract and
+the same end-to-end workload.
