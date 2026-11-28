@@ -80,7 +80,7 @@ class NativeProjectionStoreCases:
     def test_rejects_incomplete_capture_without_changing_store(self):
         store = fixtures.QueryStore(extension_directory=fixtures.EXTENSIONS)
         self.addCleanup(store.close)
-        with self.assertRaisesRegex(ValueError, "invalid carriers"):
+        with self.assertRaisesRegex(ValueError, "no admitted carriers"):
             fixtures.project_native(
                 store,
                 fixtures.NativeCapture([], [], {"bad.md": "invalid"}),

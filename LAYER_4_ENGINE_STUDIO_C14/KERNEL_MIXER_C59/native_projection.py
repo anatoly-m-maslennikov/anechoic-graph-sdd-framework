@@ -40,10 +40,8 @@ def project_native(
     before_commit: Callable[[GraphState], None] | None = None,
 ) -> None:
     """Replace the projection with caller-validated Relations."""
-    if capture.errors or not capture.atoms:
-        raise ValueError(
-            "Cannot project a native capture with invalid carriers"
-        )
+    if not capture.atoms:
+        raise ValueError("Native capture has no admitted carriers")
     inverse = _relation_bindings(relation_types, inverses)
     rows = _native_rows(capture, relation_types, inverse)
     content_schema = _native_content_schema()
@@ -148,10 +146,8 @@ def project_native_delta(
     before_commit: Callable[[GraphState], None] | None = None,
 ) -> bool:
     """Publish touched owners together when their layout permits a delta."""
-    if capture.errors or not capture.atoms:
-        raise ValueError(
-            "Cannot project a native capture with invalid carriers"
-        )
+    if not capture.atoms:
+        raise ValueError("Native capture has no admitted carriers")
     touched, rows = _changed_native_rows(
         capture, paths, relation_types, inverses
     )

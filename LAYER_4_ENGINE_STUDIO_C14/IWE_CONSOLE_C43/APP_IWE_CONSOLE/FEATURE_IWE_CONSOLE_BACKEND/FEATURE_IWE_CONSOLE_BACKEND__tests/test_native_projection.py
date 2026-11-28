@@ -84,3 +84,20 @@ class NativeProjectionTests(
             encoding="utf-8",
         )
         return path
+
+    def test_publishes_admitted_rows_with_invalid_source_carriers(self):
+        bad = self.write("AN-T-09--task.md", "AN-T-09", "invalid", 1)
+        capture = capture_native(self.selection)
+        self.assertIn(bad.relative_to(self.root).as_posix(), capture.errors)
+        store = QueryStore(extension_directory=EXTENSIONS, native=True)
+        self.addCleanup(store.close)
+        project_native(
+            store,
+            capture,
+            relation_types={"CONTAINED_BY", "CONTAINS"},
+            inverses={"CONTAINED_BY": "CONTAINS"},
+        )
+        self.assertEqual(
+            [["AN-S-001"]],
+            store.run("SELECT reference FROM atoms")["rows"],
+        )
