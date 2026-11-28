@@ -1,7 +1,10 @@
-use std::{borrow::Cow, collections::BTreeMap, str};
+use std::{collections::BTreeMap, str, sync::LazyLock};
 
-use saphyr_parser::{Event, Parser, StrInput};
+use regex::RegexSet;
+use saphyr_parser::{Event, Parser, ScalarStyle, StrInput, Tag};
 use sha2::{Digest, Sha256};
+
+use crate::framing;
 
 const MAX_EVENTS: usize = 100_000;
 const MAX_DEPTH: usize = 64;
@@ -11,8 +14,8 @@ pub struct Carrier<'a> {
     pub atom_id: Option<String>,
     pub status: Option<String>,
     pub version: Option<i64>,
-    pub header: Option<Cow<'a, str>>,
-    pub body: Option<Cow<'a, str>>,
+    pub header: Option<&'a str>,
+    pub body: Option<&'a str>,
     pub sha256: Option<String>,
     pub issue: Option<&'static str>,
 }
@@ -41,6 +44,80 @@ impl Value {
 
 type Issue = &'static str;
 
+const SCALAR_TAGS: &[&str] =
+    &["str", "int", "float", "bool", "null", "timestamp", "binary"];
+
+// The Python SafeLoader resolves these plain scalars to non-string values.
+static TYPED_KEYS: LazyLock<Result<RegexSet, regex::Error>> =
+    LazyLock::new(|| {
+        RegexSet::new([
+            concat!(
+                r"\A(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE",
+                r"|on|On|ON|off|Off|OFF)\z",
+            ),
+            concat!(
+                r"\A[-+]?(?:[0-9][0-9_]*\.[0-9_]*(?:[eE][-+][0-9]+)?",
+                r"|[0-9][0-9_]*(?::[0-5]?[0-9])+\.[0-9_]*",
+                r"|\.(?:inf|Inf|INF))\z",
+            ),
+            r"\A\.(?:[0-9][0-9_]*(?:[eE][-+][0-9]+)?|nan|NaN|NAN)\z",
+            concat!(
+                r"\A[-+]?(?:0b[01_]+|0[0-7_]+|0|[1-9][0-9_]*(?::[0-5]?[0-9])*",
+                r"|0x[0-9a-fA-F_]+)\z",
+            ),
+            r"\A(?:~|null|Null|NULL|)\z",
+            concat!(
+                r"\A[0-9]{4}-(?:[0-9]{2}-[0-9]{2}|[0-9]{1,2}-[0-9]{1,2}",
+                r"(?:[Tt]|[ \t]+)[0-9]{1,2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]*)?",
+                r"(?:[ \t]*(?:Z|[-+][0-9]{1,2}(?::[0-9]{2})?))?)\z",
+            ),
+        ])
+    });
+
+fn key_type(
+    text: &str,
+    style: ScalarStyle,
+    tag: Option<&Tag>,
+) -> Result<(), Issue> {
+    if tag.is_some_and(|tag| tag.is_yaml_core_schema() && tag.suffix == "str")
+    {
+        return Ok(());
+    }
+    if style == ScalarStyle::Plain && text == "<<" && tag.is_none()
+        || tag.is_some_and(|tag| {
+            tag.is_yaml_core_schema() && tag.suffix == "merge"
+        })
+    {
+        return Err("YAML_UNSUPPORTED");
+    }
+    validate_tag(tag, SCALAR_TAGS)?;
+    if tag.is_some()
+        || style == ScalarStyle::Plain
+            && text.as_bytes().first().is_none_or(|first| {
+                b"yYnNtTfFoO-+0123456789.~".contains(first)
+            })
+            && TYPED_KEYS
+                .as_ref()
+                .map_err(|_| "YAML_INVALID")?
+                .is_match(text)
+    {
+        return Err("YAML_INVALID");
+    }
+    if style == ScalarStyle::Plain && text == "=" {
+        return Err("CARRIER_INVALID");
+    }
+    Ok(())
+}
+
+fn validate_tag(tag: Option<&Tag>, allowed: &[&str]) -> Result<(), Issue> {
+    if tag.is_some_and(|tag| {
+        !tag.is_yaml_core_schema() || !allowed.contains(&tag.suffix.as_str())
+    }) {
+        return Err("CARRIER_INVALID");
+    }
+    Ok(())
+}
+
 fn next<'a>(
     parser: &mut Parser<'a, StrInput<'a>>,
     count: &mut usize,
@@ -67,18 +144,18 @@ fn value<'a>(
     depth: usize,
 ) -> Result<Value, Issue> {
     match event {
-        Event::Scalar(text, _, _, _) => Ok(Value::Scalar(text.into_owned())),
-        Event::MappingStart(..) if depth < MAX_DEPTH => {
+        Event::Scalar(text, _, _, tag) => {
+            validate_tag(tag.as_deref(), SCALAR_TAGS)?;
+            Ok(Value::Scalar(text.into_owned()))
+        }
+        Event::MappingStart(_, tag) if depth < MAX_DEPTH => {
+            validate_tag(tag.as_deref(), &["map", "set"])?;
             let mut values = BTreeMap::new();
             loop {
                 let key = match next(parser, count)? {
                     Event::MappingEnd => return Ok(Value::Mapping(values)),
-                    Event::Scalar(text, style, _, _) => {
-                        if text == "<<"
-                            && style == saphyr_parser::ScalarStyle::Plain
-                        {
-                            return Err("YAML_UNSUPPORTED");
-                        }
+                    Event::Scalar(text, style, _, tag) => {
+                        key_type(&text, style, tag.as_deref())?;
                         text.into_owned()
                     }
                     _ => return Err("YAML_INVALID"),
@@ -90,13 +167,16 @@ fn value<'a>(
                 values.insert(key, value(child, parser, count, depth + 1)?);
             }
         }
-        Event::SequenceStart(..) if depth < MAX_DEPTH => loop {
-            let child = next(parser, count)?;
-            if matches!(child, Event::SequenceEnd) {
-                return Ok(Value::Other);
+        Event::SequenceStart(_, tag) if depth < MAX_DEPTH => {
+            validate_tag(tag.as_deref(), &["seq", "omap", "pairs"])?;
+            loop {
+                let child = next(parser, count)?;
+                if matches!(child, Event::SequenceEnd) {
+                    return Ok(Value::Other);
+                }
+                value(child, parser, count, depth + 1)?;
             }
-            value(child, parser, count, depth + 1)?;
-        },
+        }
         Event::MappingStart(..) | Event::SequenceStart(..) => {
             Err("YAML_UNSUPPORTED")
         }
@@ -123,17 +203,6 @@ fn yaml(header: &str) -> Result<Value, Issue> {
     Ok(parsed)
 }
 
-fn split(text: &str) -> Result<(&str, &str), Issue> {
-    let (start, remaining) = text.split_once('\n').ok_or("CARRIER_INVALID")?;
-    let (end, issue) = match start {
-        "---" => ("\n---\n", None),
-        "+++" => ("\n+++\n", Some("CARRIER_UNSUPPORTED")),
-        _ => return Err("CARRIER_INVALID"),
-    };
-    let parts = remaining.split_once(end).ok_or("CARRIER_INVALID")?;
-    issue.map_or(Ok(parts), Err)
-}
-
 pub fn parse(raw: &[u8]) -> Carrier<'_> {
     let mut row = Carrier {
         sha256: Some(format!("{:x}", Sha256::digest(raw))),
@@ -141,12 +210,19 @@ pub fn parse(raw: &[u8]) -> Carrier<'_> {
     };
     let parsed = (|| -> Result<(), Issue> {
         let text = str::from_utf8(raw).map_err(|_| "CARRIER_INVALID")?;
-        let normalized = if text.contains("\r\n") {
-            Cow::Owned(text.replace("\r\n", "\n"))
-        } else {
-            Cow::Borrowed(text)
+        let Some((start, end, body_start)) = framing::bounds(raw, b'-') else {
+            return Err(
+                if raw.starts_with(b"+++")
+                    && framing::bounds(raw, b'+').is_some()
+                {
+                    "CARRIER_UNSUPPORTED"
+                } else {
+                    "CARRIER_INVALID"
+                },
+            );
         };
-        let (header, body) = split(&normalized)?;
+        let header = &text[start..end.max(start)];
+        let body = &text[body_start..];
         let metadata = yaml(header)?;
         let read = |name| {
             metadata
@@ -163,17 +239,8 @@ pub fn parse(raw: &[u8]) -> Carrier<'_> {
             .map(str::to_owned);
         row.status = read("status").map(str::to_owned);
         row.version = read("version").and_then(|version| version.parse().ok());
-        match normalized {
-            Cow::Borrowed(text) => {
-                let (header, body) = split(text)?;
-                row.header = Some(Cow::Borrowed(header));
-                row.body = Some(Cow::Borrowed(body));
-            }
-            Cow::Owned(_) => {
-                row.header = Some(Cow::Owned(header.to_owned()));
-                row.body = Some(Cow::Owned(body.to_owned()));
-            }
-        }
+        row.header = Some(header);
+        row.body = Some(body);
         Ok(())
     })();
     row.issue = parsed.err();
@@ -193,7 +260,7 @@ mod tests {
         assert_eq!(row.atom_id.as_deref(), Some("AN-T-1"));
         assert_eq!(row.status.as_deref(), Some("active"));
         assert_eq!(row.version, Some(1));
-        assert_eq!(row.body.as_deref(), Some("Body\n"));
+        assert_eq!(row.body, Some("Body\r\n"));
         assert_eq!(row.issue, None);
     }
 
@@ -205,5 +272,22 @@ mod tests {
         assert_eq!(alias.issue, Some("YAML_UNSUPPORTED"));
         let undefined = parse(b"---\na: *x\n---\nBody");
         assert_eq!(undefined.issue, Some("YAML_UNSUPPORTED"));
+    }
+
+    #[test]
+    fn matches_python_key_and_tag_checks() {
+        for key in ["1", "ON", "0x10", "1.2", "null", "2026-11-28"] {
+            let raw = format!("---\na: {{{key}: bad}}\n---\n");
+            assert_eq!(parse(raw.as_bytes()).issue, Some("YAML_INVALID"));
+        }
+        assert_eq!(parse(b"---\n'1': good\n---\n").issue, None);
+        assert_eq!(parse(b"---\n!!str 1: good\n---\n").issue, None);
+        for raw in [
+            b"---\natom_id: !unknown X\n---\n".as_slice(),
+            b"---\na: !unknown {b: c}\n---\n",
+            b"---\na: !unknown [b]\n---\n",
+        ] {
+            assert_eq!(parse(raw).issue, Some("CARRIER_INVALID"));
+        }
     }
 }

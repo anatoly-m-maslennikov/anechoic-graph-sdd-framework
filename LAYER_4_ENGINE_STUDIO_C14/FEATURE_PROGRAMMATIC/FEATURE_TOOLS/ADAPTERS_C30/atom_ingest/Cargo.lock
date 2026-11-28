@@ -47,6 +47,7 @@ dependencies = [
  "duckdb",
  "notify",
  "pulldown-cmark",
+ "regex",
  "rustix",
  "rustpython-parser",
  "saphyr-parser",

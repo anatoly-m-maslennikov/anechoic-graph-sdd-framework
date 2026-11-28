@@ -62,7 +62,7 @@ impl Capture {
         })?;
         let control = project.control(&root)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v1\0");
+        binding.update(b"anechoic-atom-ingest-resume-v2\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());
@@ -264,7 +264,7 @@ impl Capture {
         Ok(())
     }
 
-    fn relative<'a>(&self, path: &'a Path) -> Result<&'a str> {
+    pub fn relative<'a>(&self, path: &'a Path) -> Result<&'a str> {
         path.strip_prefix(&self.root)?
             .to_str()
             .ok_or_else(|| "carrier path is not UTF-8".into())
@@ -484,8 +484,23 @@ fn read_from(
     limit: usize,
 ) -> io::Result<(Vec<u8>, String)> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
-    let directory = open_directory(root, parent)?;
-    read_file(directory.as_ref().unwrap_or(root), path, limit)
+    let directory = match open_directory(root, parent) {
+        Err(error)
+            if error.kind() == io::ErrorKind::NotADirectory
+                || error.raw_os_error()
+                    == Some(rustix::io::Errno::LOOP.raw_os_error()) =>
+        {
+            return Err(io::ErrorKind::NotFound.into());
+        }
+        result => result?,
+    };
+    let parent = directory.as_ref().unwrap_or(root);
+    let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
+    let info = statat(parent, name, AtFlags::SYMLINK_NOFOLLOW)?;
+    if FileType::from_raw_mode(info.st_mode) != FileType::RegularFile {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    read_file(parent, path, limit)
 }
 
 fn read_file(
@@ -495,10 +510,16 @@ fn read_file(
 ) -> io::Result<(Vec<u8>, String)> {
     let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
-    let mut file = File::from(openat(parent, name, flags, Mode::empty())?);
+    let mut file =
+        File::from(match openat(parent, name, flags, Mode::empty()) {
+            Err(rustix::io::Errno::LOOP) => {
+                return Err(io::ErrorKind::NotFound.into());
+            }
+            result => result?,
+        });
     let metadata = fstat(&file)?;
     if FileType::from_raw_mode(metadata.st_mode) != FileType::RegularFile {
-        return Err(io::ErrorKind::PermissionDenied.into());
+        return Err(io::ErrorKind::NotFound.into());
     }
     let limit = limit as u64;
     let size = u64::try_from(metadata.st_size)
@@ -552,6 +573,7 @@ mod tests {
             stamp.as_nanos(),
         ));
         fs::create_dir(&root)?;
+        let root = root.canonicalize()?;
         let result = check_archive_startup(&root);
         fs::remove_dir_all(root)?;
         result
@@ -665,6 +687,46 @@ mod tests {
         fs::remove_file(&archive)?;
         assert_eq!(capture.reconcile(&mut db)?, 2);
         assert_eq!(parsed(&db)?, 2);
+
+        let link = foreground.join("AN-T-2-link.md");
+        std::os::unix::fs::symlink(&active, &link)?;
+        capture.changed(&mut db, &[link])?;
+        assert!(staging::checkpoint(&db)?.values().all(Option::is_some));
+        assert_eq!(capture.reconcile(&mut db)?, 2);
+
+        let directory = foreground.join("plain.md");
+        fs::create_dir(&directory)?;
+        let carrier = directory.join("AN-T-2-moved.md");
+        fs::write(&carrier, valid)?;
+        capture.changed(&mut db, &[carrier])?;
+        assert_eq!(parsed(&db)?, 3);
+        let gone = root.join("gone");
+        fs::rename(&directory, &gone)?;
+        let renamed = notify::Event::new(notify::EventKind::Modify(
+            notify::event::ModifyKind::Name(notify::event::RenameMode::From),
+        ))
+        .add_path(directory);
+        assert!(crate::needs_reconciliation(&capture, &db, &renamed)?);
+        let temporary = notify::Event::new(notify::EventKind::Remove(
+            notify::event::RemoveKind::File,
+        ))
+        .add_path(foreground.join(".editor.tmp"));
+        assert!(!crate::needs_reconciliation(&capture, &db, &temporary)?);
+        assert_eq!(capture.reconcile(&mut db)?, 2);
+
+        let manifest_path = root.join(manifest);
+        let source = fs::read_to_string(&manifest_path)?;
+        fs::write(
+            &manifest_path,
+            source.replace(
+                "'root': {'prefix': 'underscore'}",
+                concat!(
+                    "'root': {'prefix': 'underscore'}, ",
+                    "'paths': {'control_root': '.anechoic_other'}",
+                ),
+            ),
+        )?;
+        assert!(Capture::new(root, manifest, true).is_err());
         Ok(())
     }
 }

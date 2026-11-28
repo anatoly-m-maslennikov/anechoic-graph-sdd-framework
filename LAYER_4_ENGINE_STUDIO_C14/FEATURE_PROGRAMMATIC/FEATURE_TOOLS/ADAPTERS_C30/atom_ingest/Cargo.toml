@@ -7,6 +7,7 @@ publish = false
 [dependencies]
 duckdb = "=1.20000.2"
 pulldown-cmark = { version = "=0.13.6", default-features = false }
+regex = "=1.13.2"
 rustpython-parser = { version = "=0.4.0", default-features = false, features = ["num-bigint"] }
 rustix = { version = "=1.1.6", features = ["fs"] }
 notify = "=9.0.0"

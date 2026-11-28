@@ -89,6 +89,21 @@ pub fn remove(connection: &Connection, path: &str) -> duckdb::Result<()> {
     Ok(())
 }
 
+pub fn has_descendants(
+    connection: &Connection,
+    path: &str,
+) -> duckdb::Result<bool> {
+    let prefix = format!("{path}/");
+    connection
+        .prepare_cached(
+            "SELECT EXISTS (SELECT 1 FROM parsed_files
+                            WHERE starts_with(source_path, ?))
+                 OR EXISTS (SELECT 1 FROM failed_files
+                            WHERE starts_with(source_path, ?))",
+        )?
+        .query_row(params![prefix, prefix], |row| row.get(0))
+}
+
 pub struct Batch<'a> {
     connection: &'a Connection,
     parsed: Appender<'a>,
@@ -146,8 +161,8 @@ impl<'a> Batch<'a> {
                 row.atom_id,
                 row.status,
                 row.version,
-                row.header.as_deref(),
-                row.body.as_deref(),
+                row.header,
+                row.body,
                 source_version,
             ])?;
         }

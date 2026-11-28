@@ -12,6 +12,7 @@ pub struct Project {
     name: String,
     pub prefix: String,
     marker: Option<char>,
+    declared_control: Option<String>,
 }
 
 impl Project {
@@ -36,14 +37,23 @@ impl Project {
                 Err(error) => return Err(error.into()),
             }
         }
-        found.ok_or_else(|| "Project control directory is missing".into())
+        let found = found.ok_or("Project control directory is missing")?;
+        if self.declared_control.as_ref().is_some_and(|name| {
+            found.file_name() != Some(std::ffi::OsStr::new(name))
+        }) {
+            return Err(
+                "Project Manifest control_root contradicts the selection"
+                    .into(),
+            );
+        }
+        Ok(found)
     }
 }
 
 pub fn parse(raw: &[u8]) -> Result<Project> {
     let carrier = carrier::parse(raw);
     let body = carrier.body.ok_or("invalid Project Manifest carrier")?;
-    let source = formal_manifest(&body)?;
+    let source = formal_manifest(body)?;
     let suite = ast::Suite::parse(&source, "<Project Manifest>")?;
     let mut declaration = None;
     for statement in &suite {
@@ -107,10 +117,23 @@ pub fn parse(raw: &[u8]) -> Result<Project> {
         Some(parameters) => root_marker(parameters)?,
         None => None,
     };
+    let declared_control = if let Some(parameters) = fields.get("parameters")
+        && let Some(paths) = dict_field(parameters, "paths")?
+        && let Some(value) = dict_field(paths, "control_root")?
+    {
+        Some(
+            string(value)
+                .ok_or("Project Manifest control_root must be a string")?
+                .to_owned(),
+        )
+    } else {
+        None
+    };
     Ok(Project {
         name: name.to_lowercase(),
         prefix: prefix.to_owned(),
         marker,
+        declared_control,
     })
 }
 

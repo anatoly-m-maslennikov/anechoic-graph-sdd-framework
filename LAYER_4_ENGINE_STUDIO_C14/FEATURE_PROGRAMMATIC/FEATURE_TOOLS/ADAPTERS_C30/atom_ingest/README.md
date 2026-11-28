@@ -62,6 +62,9 @@ under `09_archived`. The Archive phase has its own transaction. Add
 The loader groups queued paths in one transaction. If the queue loses
 events or a directory changes, it checks the selected tree against the
 stored file versions and commits the reconciled rows in one transaction.
+If the control directory is replaced, the loader restores the recursive
+watch before reconciliation. For an ambiguous rename, it looks for staged
+children of the old path. Explicit file removals take the file path.
 During each scan, the loader keeps one parent directory handle for
 consecutive files. It reopens the directory from the Project root and
 checks its identity before accepting that group. A moved or replaced
@@ -74,7 +77,8 @@ reuses matching rows, computes SHA-256 for newly read files, and removes
 rows for absent files. The version check uses filesystem metadata.
 The restart keeps the path and version index in memory. A fresh staging
 run reads and hashes the full selected scope. To use `--resume` with output
-from an older loader, seed a new staging database first.
+from before the raw framing and YAML checks, seed a new staging database
+first. This prevents old parse outcomes from being reused.
 
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that
@@ -133,7 +137,8 @@ cargo audit
 
 This staging command is a standalone integration trial. Its YAML parser
 preserves the header and body and extracts native identity, Status, and
-Version. Production Model admission and cross-Atom checks occur downstream.
+Version. The staged text preserves source line endings. Production Model
+admission and cross-Atom checks occur downstream.
 
 The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
 (MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT).

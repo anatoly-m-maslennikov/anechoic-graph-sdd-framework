@@ -1,11 +1,13 @@
 mod capture;
 mod carrier;
+mod framing;
 mod manifest;
 mod staging;
 
 use std::{
     env, fs,
     io::{self, Write},
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::{
         Arc,
@@ -17,18 +19,51 @@ use std::{
 
 use capture::Capture;
 use duckdb::Connection;
-use notify::{Event, EventKind, RecursiveMode, Watcher};
+use notify::{
+    Event, EventHandler, EventKind, RecommendedWatcher, RecursiveMode,
+    Watcher,
+    event::{CreateKind, ModifyKind, RemoveKind},
+};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const EVENT_CAPACITY: usize = 64;
 
-fn subscribe(
-    watcher: &mut impl Watcher,
+fn native_watch(
     capture: &Capture,
-) -> notify::Result<()> {
+    handler: impl EventHandler,
+) -> notify::Result<RecommendedWatcher> {
+    let mut watcher = notify::recommended_watcher(handler)?;
     watcher.watch(&capture.root, RecursiveMode::NonRecursive)?;
-    watcher.watch(&capture.control, RecursiveMode::Recursive)
+    watcher.watch(&capture.control, RecursiveMode::Recursive)?;
+    Ok(watcher)
+}
+
+fn control_identity(capture: &Capture) -> io::Result<(u64, u64)> {
+    let metadata = capture.control.symlink_metadata()?;
+    if !metadata.is_dir() {
+        return Err(io::ErrorKind::NotFound.into());
+    }
+    Ok((metadata.dev(), metadata.ino()))
+}
+
+fn retry_reconcile(error: &(dyn std::error::Error + 'static)) -> bool {
+    let notify = error.downcast_ref::<notify::Error>();
+    notify.is_some_and(|error| {
+        matches!(error.kind, notify::ErrorKind::PathNotFound)
+    }) || error
+        .downcast_ref::<io::Error>()
+        .or_else(|| error.downcast_ref::<walkdir::Error>()?.io_error())
+        .or_else(|| match &notify?.kind {
+            notify::ErrorKind::Io(error) => Some(error),
+            _ => None,
+        })
+        .is_some_and(|error| {
+            matches!(
+                error.kind(),
+                io::ErrorKind::WouldBlock | io::ErrorKind::NotFound
+            )
+        })
 }
 
 fn watch(
@@ -51,11 +86,8 @@ fn watch(
         Err(_) => callback_lost.store(true, Ordering::Release),
         _ => {}
     };
-    let native =
-        notify::recommended_watcher(handler).and_then(|mut watcher| {
-            subscribe(&mut watcher, capture)?;
-            Ok(watcher)
-        });
+    let mut watched = control_identity(capture)?;
+    let native = native_watch(capture, handler.clone());
     let count = if resume {
         capture.resume(connection)?
     } else {
@@ -63,9 +95,12 @@ fn watch(
     };
     println!("staged {count} carriers");
     io::stdout().flush()?;
-    let _native = native.map_err(|error| {
+    let mut watcher = native.map_err(|error| {
         format!("startup staging complete; native watch unavailable: {error}")
     })?;
+    if control_identity(capture).ok() != Some(watched) {
+        lost.store(true, Ordering::Release);
+    }
     loop {
         let first = match events.recv_timeout(Duration::from_millis(250)) {
             Ok(event) => Some(event),
@@ -79,24 +114,30 @@ fn watch(
             .chain(events.try_iter())
             .take(EVENT_CAPACITY)
         {
-            rescan |= needs_reconciliation(capture, &event);
+            if !rescan {
+                rescan = needs_reconciliation(capture, connection, &event)?;
+            }
             paths.extend(event.paths);
         }
-        if lost.swap(false, Ordering::AcqRel) || rescan {
-            if let Err(error) = capture.reconcile(connection) {
-                let retry = error
-                    .downcast_ref::<io::Error>()
-                    .or_else(|| {
-                        error.downcast_ref::<walkdir::Error>()?.io_error()
-                    })
-                    .is_some_and(|error| {
-                        matches!(
-                            error.kind(),
-                            io::ErrorKind::WouldBlock
-                                | io::ErrorKind::NotFound
+        let coverage_lost = lost.swap(false, Ordering::AcqRel);
+        if coverage_lost || rescan {
+            let recovered = (|| -> Result<u64> {
+                let current = control_identity(capture)?;
+                if coverage_lost || current != watched {
+                    let replacement = native_watch(capture, handler.clone())?;
+                    drop(std::mem::replace(&mut watcher, replacement));
+                    if control_identity(capture)? != current {
+                        return Err(io::Error::from(
+                            io::ErrorKind::WouldBlock,
                         )
-                    });
-                if !retry {
+                        .into());
+                    }
+                    watched = current;
+                }
+                capture.reconcile(connection)
+            })();
+            if let Err(error) = recovered {
+                if !retry_reconcile(error.as_ref()) {
                     return Err(error);
                 }
                 lost.store(true, Ordering::Release);
@@ -109,27 +150,45 @@ fn watch(
     }
 }
 
-fn needs_reconciliation(capture: &Capture, event: &Event) -> bool {
-    let changes_path = matches!(
+fn needs_reconciliation(
+    capture: &Capture,
+    connection: &Connection,
+    event: &Event,
+) -> Result<bool> {
+    if !matches!(
         event.kind,
         EventKind::Create(_)
             | EventKind::Remove(_)
-            | EventKind::Modify(notify::event::ModifyKind::Name(_))
+            | EventKind::Modify(ModifyKind::Name(_))
             | EventKind::Any
+    ) {
+        return Ok(false);
+    }
+    let file_event = matches!(
+        event.kind,
+        EventKind::Create(CreateKind::File)
+            | EventKind::Remove(RemoveKind::File)
     );
     let folder_event = matches!(
         event.kind,
-        EventKind::Create(notify::event::CreateKind::Folder)
-            | EventKind::Remove(notify::event::RemoveKind::Folder)
+        EventKind::Create(CreateKind::Folder)
+            | EventKind::Remove(RemoveKind::Folder)
     );
-    changes_path
-        && event.paths.iter().any(|path| {
-            capture.control_path(path)
-                && (folder_event
-                    || path.is_dir()
-                    || path.extension().is_none_or(|ext| ext != "md")
-                        && !path.exists())
-        })
+    for path in event.paths.iter().filter(|path| capture.control_path(path)) {
+        if path == &capture.control {
+            return Ok(true);
+        }
+        if file_event {
+            continue;
+        }
+        if folder_event
+            || path.symlink_metadata().is_ok_and(|data| data.is_dir())
+            || staging::has_descendants(connection, capture.relative(path)?)?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
