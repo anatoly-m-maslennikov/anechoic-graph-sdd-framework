@@ -8,8 +8,8 @@ context:
   lens: DES
 state:
   status: "active"
-  version: 4
-  updated_at: "2026-11-25T19:42:27.673828+00:00"
+  version: 5
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary
@@ -20,6 +20,6 @@ Identify local Packages in the Realization Graph
 
 ### Prose Claim
 
-Give each admitted local folder one Package node across languages. Use its folder postfix to resolve its Package kind.
+Give each admitted local folder one Package node across languages. Determine its kind from its name and contents using AN-S-2596, AN-S-5240, AN-S-4837, AN-S-4838, AN-S-4917, and AN-S-4916.
 
-Recognize Implementation Packages using the recursive executable rule in AN-S-4837. Exclude Test Package subtrees from that search. Agentic and Asset Packages need no executable. A Test Package can target a Package or a Component.
+Count executable files throughout the folder tree. A Test Package can target a Package or a Component.

@@ -3,8 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3102
 concern:
   subject: Component Package
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Implementation
-    Package
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Realization Package//Implementation Package"
   relation: is_narrower_than
 container:
   component: C9
@@ -14,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 5
-  updated_at: '2026-11-26T17:13:22.066986+00:00'
+  version: 6
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary

@@ -39,6 +39,35 @@ capture. Reuse the Rust ingestion patterns verified under AN-T-4099.
    a build. Keep the last complete Graph queryable if a build is stale
    or interrupted.
 
+## Import Graph language coverage
+
+Support static dependencies for the ten languages in GitHub Octoverse
+2026 by average monthly participation. Include Rust as an additional
+language. Keep the existing Svelte support.
+
+| Language | Initial static dependency evidence |
+| --- | --- |
+| TypeScript and JavaScript | Imports, re-exports, and literal module loads |
+| Python | Absolute and relative imports and direct forwarding |
+| C# | Using directives and project or assembly references |
+| Java | Imports, including static imports, and declared build dependencies |
+| Shell, including Bash | Literal `source` and `.` operands |
+| PHP | Namespace imports and literal include or require operands |
+| Go | Import paths and declared module dependencies |
+| HCL | Terraform module source declarations |
+| C++ | Literal preprocessor includes and module imports |
+| Rust | Module declarations, use paths, and declared Cargo dependencies |
+
+Record the written dependency and its location. Resolve internal and
+external targets only when the evidence supports the target. Preserve
+unresolved status for dynamic or ambiguous targets. Parse without
+executing Project source or config. Verify public SQL rows for a valid
+reference, an unresolved reference, and malformed source for each
+language. Keep Package typing under the Model's folder and executable
+rules.
+
+Source: [GitHub Octoverse 2026](https://github.blog/news-insights/octoverse/octoverse-commits-pushes-reach-new-highs-in-2026-as-developers-build-with-agents/).
+
 ## Done when
 
 Stable node and occurrence keys, locations, resolution status, diagnostics,

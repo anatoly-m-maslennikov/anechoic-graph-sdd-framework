@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4916
 concern:
   subject: Agentic Package
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Asset Package"
   relation: is_narrower_than
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-26T17:13:37.533477+00:00'
+  version: 4
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary
@@ -23,12 +23,12 @@ Declare Agentic Package
 
 ## Semantics
 
-An Agentic Package folder name ends in `__agentic`. Its members are Prompts.
+An Agentic Package is a subtype of Asset Package. Its folder name ends in `__agentic` and contains at least one direct Markdown file. It contains zero executable files across the folder and its descendants.
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(AgenticPackage, Package)
+node(AgenticPackage, AssetPackage)
 ```
