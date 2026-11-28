@@ -9,7 +9,7 @@ class ImportGraphSteps:
             f"{self.url}{original.WORKBENCH_PATH}/Anechoic"
         )
         self.assertEqual(200, status)
-        self.assertIn("Workbench", page)
+        self.assertIn("<title>IWE Console</title>", page)
         tables = self._post("/schema", {})["tables"]
         self.assertTrue(
             {

@@ -3,32 +3,24 @@
 import asyncio
 import json
 from math import ceil
-from pathlib import Path
-import re
 import shutil
 from statistics import median
+import subprocess
 from time import monotonic
 import unittest
 
 from mcp.client.session import ClientSession
 
 from . import _lifecycle_latency_sequences as sequences
-from .FEATURE_MCP__tests__shared import ROOT
+from .FEATURE_MCP__tests__shared import ROOT, project
 from .native_import_graph_docker_cases import archive_project
-from .workbench_docker_support import image_mcp_transport
+from .workbench_docker_support import image_mcp_transport, image_timeout
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import MCP_PATH
 
 
 TRIALS = 50
 SUMMARY = "## Summary\n\nMeasure lifecycle latency.\n"
 CONTRACT = SUMMARY + "\n## Guarantee\n\nReturn a result.\n"
-GENERATIONS = """SELECT json_extract_string(detail, '$.kind'), count(*)
-    FROM flow_events WHERE component = 'C68' AND name = 'generation_result'
-      AND outcome = 'succeeded' GROUP BY 1"""
-NON_DELTA_RUNS = """SELECT run_id, json_extract_string(detail, '$.kind')
-    FROM flow_events WHERE component = 'C68' AND name = 'generation_result'
-      AND outcome = 'succeeded' AND json_extract_string(detail, '$.kind') IS DISTINCT FROM 'native_delta'
-    ORDER BY "at" DESC LIMIT 32"""
 
 
 def target(ref, version=1):
@@ -36,21 +28,36 @@ def target(ref, version=1):
 
 
 def prepare_project(root):
-    shutil.copytree(
-        Path(__file__).with_name("assets") / "lifecycle_latency",
-        root,
-        dirs_exist_ok=True,
-    )
-    ontology = Path("_anechoic_anechoic/LAYER_2_META_METHODOLOGY_C58/_DOM/MTD")
-    source = ROOT / (
-        "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58/_DO"
-        "M/MTD"
-    )
+    project(root)
+    ontology = ROOT / "_anechoic_anechoic/ONTOLOGY_SCORE_C82"
+    sources = [
+        ontology
+        / "01_TIER_1_ARCHITECTURE"
+        / "AN-S-3042-SPEC-COMPONENT_MANIFEST--declare-meta-methodology.md"
+    ]
+    methodology = ontology / "OCCURRENT_METRONOME_C58/_DOM/MTD"
     for atom in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
-        (original,) = source.rglob(f"{atom}-MTD-*.md")
-        path = root / ontology / original.name
+        (original,) = methodology.rglob(f"{atom}-MTD-*.md")
+        sources.append(original)
+    for original in sources:
+        path = root / original.relative_to(ROOT)
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(original, path)
+
+
+def projection_counts(container):
+    logs = subprocess.run(
+        ["docker", "logs", container],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=image_timeout(30),
+    )
+    events = logs.stdout + logs.stderr
+    return (
+        events.count("database_edit operation=replace table=projection "),
+        events.count("database_edit operation=insert table=atoms "),
+    )
 
 
 def operation_metrics(label, samples):
@@ -87,87 +94,48 @@ def lifecycle_metrics(samples):
 class LifecycleLatencyImageTest(unittest.TestCase):
     def test_single_atom_lifecycle_latency(self):
         with archive_project(self, prepare_project) as project:
-            report = asyncio.run(self._measure(project.url + MCP_PATH))
+            report = asyncio.run(self._measure(project))
         print(
             "ANECHOIC_TEST_METRICS "
             + json.dumps({"lifecycle_latency": report}),
             flush=True,
         )
 
-    async def _measure(self, endpoint):
+    async def _measure(self, project):
         async with (
-            image_mcp_transport(endpoint) as streams,
+            image_mcp_transport(project.url + MCP_PATH) as streams,
             ClientSession(*streams) as client,
         ):
             await client.initialize()
+            # Establish the schema before measuring changes to existing shapes.
+            await self._sequence(client, {})
             initial_atoms = (
                 await self._sql(client, "SELECT count(*) FROM atoms")
             )[0][0]
-            before = dict(await self._sql(client, GENERATIONS))
-            baseline = await self._sql(client, NON_DELTA_RUNS)
+            replaces, inserts = projection_counts(project.container)
             samples = {}
             for _ in range(TRIALS):
-                await self._task(client, samples)
-                await self._asset(client, samples)
-                await self._contract(client, samples)
-            after = dict(await self._sql(client, GENERATIONS))
-            expected = before | {
-                "native_delta": before.get("native_delta", 0) + 13 * TRIALS
-            }
-            diagnostics = (
-                await self._mismatch_diagnostics(client, baseline)
-                if expected != after
-                else None
-            )
+                await self._sequence(client, samples)
         self.assertEqual(13, len(samples))
         self.assertTrue(
             all(len(values) == TRIALS for values in samples.values())
         )
         self.assertEqual(
-            expected,
-            after,
-            "Lifecycle trials must use only incremental admission; "
-            + str(diagnostics),
+            (replaces, inserts + 13 * TRIALS),
+            projection_counts(project.container),
+            "Lifecycle trials must use only incremental admission",
         )
         return {
             "initial_atoms": initial_atoms,
+            "warmup_sequences": 1,
             "measurement": "MCP request to SQL readback",
             **lifecycle_metrics(samples),
         }
 
-    async def _mismatch_diagnostics(self, client, baseline):
-        try:
-            after = await self._sql(client, NON_DELTA_RUNS)
-            baseline_ids = {row[0] for row in baseline}
-            new = [row for row in after if row[0] not in baseline_ids]
-            ids = [
-                row[0]
-                for row in new
-                if isinstance(row[0], str)
-                and re.fullmatch(r"[0-9a-f]{32}", row[0])
-            ]
-            events = []
-            if ids:
-                selected = ", ".join("'" + value + "'" for value in ids)
-                events = await self._sql(
-                    client,
-                    f"""SELECT run_id, sequence, kind, name, outcome,
-                    json_extract_string(detail, '$.kind'), json_extract_string(detail, '$.code')
-                    FROM flow_events WHERE component = 'C68' AND run_id IN ({selected})
-                    ORDER BY run_id, sequence LIMIT 24""",
-                )
-            return {
-                "baseline_non_delta": baseline,
-                "new_non_delta": new,
-                "events": events,
-                "run_limit": 32,
-                "event_limit": 24,
-            }
-        except Exception as error:
-            return {
-                "baseline_non_delta": baseline,
-                "diagnostic_error": str(error),
-            }
+    async def _sequence(self, client, samples):
+        await self._task(client, samples)
+        await self._asset(client, samples)
+        await self._contract(client, samples)
 
     async def _sql(self, client, query):
         reply = await client.call_tool(

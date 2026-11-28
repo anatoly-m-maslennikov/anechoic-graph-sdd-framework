@@ -84,8 +84,9 @@ async def _contract_initial(self, client, samples, target, CONTRACT):
         "create_draft",
         {
             "newAtom": {
-                "template": "component_contract",
+                "template": "project_contract",
                 "container": {"component": "C00"},
+                "tier": 0,
                 "lens": "SPEC",
                 "body": CONTRACT,
             }
