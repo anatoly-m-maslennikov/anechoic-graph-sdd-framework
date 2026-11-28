@@ -59,8 +59,8 @@ vec3 storm_water(vec2 pixel) {
 	float grain = texture(water_noise_map, flow / vec2(105.0, 86.0)).r - 0.5;
 	float light = smoothstep(0.27, 0.74, currents) - 0.45;
 	float turbulence = exp(-depth / 41.0);
-	return water + vec3(0.13, 0.22, 0.20) * light * exp(-depth / 93.0)
-		+ vec3(0.08, 0.13, 0.13) * grain * turbulence;
+	return water + vec3(0.26, 0.44, 0.40) * light * exp(-depth / 93.0)
+		+ vec3(0.16, 0.26, 0.26) * grain * turbulence;
 }
 
 vec3 distant_water(vec2 pixel, vec3 sky) {
