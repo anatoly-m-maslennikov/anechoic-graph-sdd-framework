@@ -86,6 +86,8 @@ fn reads_literal_manifest_settings() -> crate::Result<()> {
         "2026-11-28T17:52+00:00",
         "20261128T1752Z",
         "2026-W48-6T17:52",
+        "2026-11-28T24:00",
+        "2026-11-28T24:00:00.0000001+01:00",
     ] {
         assert!(
             parse(markdown.replace("2026-11-28T00:00:00Z", valid).as_bytes())
@@ -93,9 +95,17 @@ fn reads_literal_manifest_settings() -> crate::Result<()> {
             "{valid}"
         );
     }
-    let invalid =
-        markdown.replace("2026-11-28T00:00:00Z", "2026-11-28  17:52:19");
-    assert!(parse(invalid.as_bytes()).is_err());
+    for invalid in [
+        "2026-11-28  17:52:19",
+        "2026-11- 8",
+        "2026-11-28T12:13.5",
+        "2026-11-28T12:13+01:02.1",
+        "2026-11-28T24:00:00.000001",
+        "9999-12-31T24:00",
+    ] {
+        let raw = markdown.replace("2026-11-28T00:00:00Z", invalid);
+        assert!(parse(raw.as_bytes()).is_err(), "{invalid}");
+    }
     let huge =
         markdown.replace("version: 1,", "version: 9223372036854775808,");
     assert!(parse(huge.as_bytes()).is_ok());

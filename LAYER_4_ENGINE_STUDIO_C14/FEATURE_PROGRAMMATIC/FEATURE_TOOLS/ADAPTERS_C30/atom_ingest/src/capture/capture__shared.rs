@@ -79,7 +79,7 @@ impl Capture {
             })?;
         let control = project.control(&root)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v5\0");
+        binding.update(b"anechoic-atom-ingest-resume-v6\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());

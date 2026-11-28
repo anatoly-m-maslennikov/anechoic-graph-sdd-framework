@@ -1,5 +1,6 @@
 use super::parse;
 
+mod admission;
 #[path = "framing.rs"]
 mod framing;
 

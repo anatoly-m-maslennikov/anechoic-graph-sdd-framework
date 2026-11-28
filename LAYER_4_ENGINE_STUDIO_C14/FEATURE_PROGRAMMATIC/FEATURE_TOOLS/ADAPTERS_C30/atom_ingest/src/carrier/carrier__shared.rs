@@ -1,7 +1,9 @@
+mod anchors;
 #[path = "framing.rs"]
 mod framing;
 #[path = "header.rs"]
 mod header;
+mod input;
 #[path = "manifest_header.rs"]
 mod manifest_header;
 #[path = "scalar/scalar__shared.rs"]

@@ -3,36 +3,55 @@ use std::collections::BTreeMap;
 use saphyr_parser::{Event, Parser, StrInput};
 
 use super::{
+    anchors::Anchors,
     header::Value,
+    input,
     scalar::{self, Issue, Scalar},
 };
 
 const MAX_EVENTS: usize = 100_000;
 const MAX_DEPTH: usize = 64;
 
-fn next<'a>(
-    parser: &mut Parser<'a, StrInput<'a>>,
-    count: &mut usize,
-) -> Result<Event<'a>, Issue> {
-    let (event, _) =
-        parser.next().ok_or("CARRIER_INVALID")?.map_err(|error| {
-            if error.info() == "while parsing node, found unknown anchor" {
-                "YAML_UNSUPPORTED"
-            } else {
-                "CARRIER_INVALID"
+struct Events<'a> {
+    parser: Parser<'a, StrInput<'a>>,
+    count: usize,
+    anchors: Anchors<'a>,
+}
+
+impl<'a> Events<'a> {
+    fn next(&mut self) -> Result<Event<'a>, Issue> {
+        let (event, span) = self
+            .parser
+            .next()
+            .ok_or("CARRIER_INVALID")?
+            .map_err(|error| {
+                if error.info() == "while parsing node, found unknown anchor" {
+                    "YAML_UNSUPPORTED"
+                } else {
+                    "CARRIER_INVALID"
+                }
+            })?;
+        self.count += 1;
+        if matches!(event, Event::Alias(_)) || self.count > MAX_EVENTS {
+            return Err("YAML_UNSUPPORTED");
+        }
+        match event {
+            Event::Scalar(_, _, id, _)
+            | Event::MappingStart(id, _)
+            | Event::SequenceStart(id, _)
+                if id != 0 =>
+            {
+                self.anchors.insert(span.start.index())?;
             }
-        })?;
-    *count += 1;
-    if matches!(event, Event::Alias(_)) || *count > MAX_EVENTS {
-        return Err("YAML_UNSUPPORTED");
+            _ => {}
+        }
+        Ok(event)
     }
-    Ok(event)
 }
 
 fn value<'a>(
     event: Event<'a>,
-    parser: &mut Parser<'a, StrInput<'a>>,
-    count: &mut usize,
+    events: &mut Events<'a>,
     depth: usize,
 ) -> Result<Value, Issue> {
     match event {
@@ -46,7 +65,7 @@ fn value<'a>(
             }
             let mut values = BTreeMap::new();
             loop {
-                let key = match next(parser, count)? {
+                let key = match events.next()? {
                     Event::MappingEnd if kind == Some("set") => {
                         return Ok(Value::Set(values.into_keys().collect()));
                     }
@@ -64,8 +83,8 @@ fn value<'a>(
                 if values.contains_key(&key) {
                     return Err("YAML_DUPLICATE_KEY");
                 }
-                let child = next(parser, count)?;
-                values.insert(key, value(child, parser, count, depth + 1)?);
+                let child = events.next()?;
+                values.insert(key, value(child, events, depth + 1)?);
             }
         }
         Event::SequenceStart(_, tag) if depth < MAX_DEPTH => {
@@ -77,7 +96,7 @@ fn value<'a>(
             let mut entries = Vec::new();
             let mut pair_entries = Vec::new();
             loop {
-                let child = next(parser, count)?;
+                let child = events.next()?;
                 if matches!(child, Event::SequenceEnd) {
                     return Ok(if pairs && !pair_entries.is_empty() {
                         Value::Pairs(pair_entries)
@@ -92,19 +111,19 @@ fn value<'a>(
                     if !matches!(child, Event::MappingStart(..)) {
                         return Err("CARRIER_INVALID");
                     }
-                    let key = next(parser, count)?;
+                    let key = events.next()?;
                     if matches!(key, Event::MappingEnd) {
                         return Err("CARRIER_INVALID");
                     }
-                    let key = value(key, parser, count, depth + 2)?;
-                    let item = next(parser, count)?;
-                    let item = value(item, parser, count, depth + 2)?;
-                    if !matches!(next(parser, count)?, Event::MappingEnd) {
+                    let key = value(key, events, depth + 2)?;
+                    let item = events.next()?;
+                    let item = value(item, events, depth + 2)?;
+                    if !matches!(events.next()?, Event::MappingEnd) {
                         return Err("CARRIER_INVALID");
                     }
                     pair_entries.push((key, item));
                 } else {
-                    entries.push(value(child, parser, count, depth + 1)?);
+                    entries.push(value(child, events, depth + 1)?);
                 }
             }
         }
@@ -116,17 +135,21 @@ fn value<'a>(
 }
 
 pub(super) fn parse(header: &str) -> Result<Value, Issue> {
-    let mut parser = Parser::new_from_str(header);
-    let mut count = 0;
-    if !matches!(next(&mut parser, &mut count)?, Event::StreamStart)
-        || !matches!(next(&mut parser, &mut count)?, Event::DocumentStart(_))
+    let header = input::prepare(header)?;
+    let mut events = Events {
+        parser: Parser::new_from_str(&header),
+        count: 0,
+        anchors: Anchors::new(&header),
+    };
+    if !matches!(events.next()?, Event::StreamStart)
+        || !matches!(events.next()?, Event::DocumentStart(_))
     {
         return Err("YAML_INVALID");
     }
-    let first = next(&mut parser, &mut count)?;
-    let parsed = value(first, &mut parser, &mut count, 0)?;
-    if !matches!(next(&mut parser, &mut count)?, Event::DocumentEnd)
-        || !matches!(next(&mut parser, &mut count)?, Event::StreamEnd)
+    let first = events.next()?;
+    let parsed = value(first, &mut events, 0)?;
+    if !matches!(events.next()?, Event::DocumentEnd)
+        || !matches!(events.next()?, Event::StreamEnd)
     {
         return Err("CARRIER_INVALID");
     }

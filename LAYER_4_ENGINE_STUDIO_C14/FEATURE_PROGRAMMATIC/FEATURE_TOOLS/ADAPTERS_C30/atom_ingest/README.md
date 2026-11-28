@@ -161,8 +161,9 @@ This staging command is a standalone integration trial. Its YAML parser
 preserves the header and body and extracts native identity, Status, and
 Version. It resolves supported YAML scalar values before extraction and
 checks identity aliases within each carrier. The staged text preserves
-source line endings. Production Model admission and cross-Atom checks
-occur downstream.
+source line endings. Literal Unicode line and paragraph separators in a
+YAML Header produce a `YAML_UNSUPPORTED` diagnostic. Production Model
+admission and cross-Atom checks occur downstream.
 
 The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
 (MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT).

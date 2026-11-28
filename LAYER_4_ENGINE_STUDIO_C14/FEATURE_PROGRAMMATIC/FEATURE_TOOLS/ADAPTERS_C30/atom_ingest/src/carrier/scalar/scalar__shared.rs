@@ -1,5 +1,6 @@
 #[path = "formats.rs"]
 mod formats;
+mod iso_datetime;
 #[path = "numbers.rs"]
 mod numbers;
 
@@ -10,7 +11,8 @@ use num_bigint::BigInt;
 use regex::RegexSet;
 use saphyr_parser::{ScalarStyle, Tag};
 
-use formats::{DATE, TIMESTAMP, Timestamp, binary, datetime_text, timestamp};
+use formats::{DATE, TIMESTAMP, Timestamp, binary, timestamp};
+use iso_datetime::datetime_text;
 use numbers::{float, integer};
 
 pub(super) type Issue = &'static str;
