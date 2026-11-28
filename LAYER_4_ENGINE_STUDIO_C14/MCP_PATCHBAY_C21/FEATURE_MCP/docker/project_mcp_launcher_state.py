@@ -54,11 +54,9 @@ def _state_root(selection: object) -> Path:
     try:
         for part in relative.parts:
             current = current / part
-            if os.path.lexists(current):
-                if current.is_symlink() or not current.is_dir():
-                    raise LaunchError("PROJECT_SELECTION_REFUSED")
-            else:
-                current.mkdir(mode=0o700)
+            current.mkdir(mode=0o700, exist_ok=True)
+            if current.is_symlink() or not current.is_dir():
+                raise LaunchError("PROJECT_SELECTION_REFUSED")
         return state
     except LaunchError:
         raise

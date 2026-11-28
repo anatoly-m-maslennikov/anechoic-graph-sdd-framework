@@ -188,19 +188,32 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
 
     def test_concurrent_calls_share_the_project_lock_and_start_once(self):
         self.backend.release_start = threading.Event()
+        state = self.project_root / ".anechoic_runtime"
+        contenders = threading.Barrier(2)
+        mkdir = Path.mkdir
         results = []
 
+        def create(path, *args, **kwargs):
+            if path == state and not path.exists():
+                contenders.wait(timeout=2)
+            return mkdir(path, *args, **kwargs)
+
         def call():
-            results.append(self.launch())
+            results.append(
+                self.launcher.launch(
+                    self.project_root, None, source_root=APP.parents[2]
+                )
+            )
 
         first = threading.Thread(target=call)
         second = threading.Thread(target=call)
-        first.start()
-        self.assertTrue(self.backend.start_entered.wait(timeout=2))
-        second.start()
-        self.backend.release_start.set()
-        first.join(timeout=3)
-        second.join(timeout=3)
+        with self.project_selection(), patch.object(Path, "mkdir", create):
+            first.start()
+            second.start()
+            self.assertTrue(self.backend.start_entered.wait(timeout=2))
+            self.backend.release_start.set()
+            first.join(timeout=3)
+            second.join(timeout=3)
         self.assertFalse(first.is_alive())
         self.assertFalse(second.is_alive())
         self.assertEqual(1, self.backend.start_calls)

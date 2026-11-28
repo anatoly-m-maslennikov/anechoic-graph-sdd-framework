@@ -7,6 +7,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     execute_native_lifecycle,
 )
 
+from ._lifecycle_spec_asset_cases_1 import ProjectSpecFixtureModel
+
 
 class LifecycleGridCases2:
     def _grid_arguments(self, case, atom_id, container, body, changed):
@@ -175,6 +177,7 @@ class LifecycleGridCases2:
         )
 
     def _execute_grid_case(self, project, route, args, capture, snapshot):
+        model = ProjectSpecFixtureModel(lambda *args: None)
         return execute_native_lifecycle(
             project,
             "atom_lifecycle_" + route,
@@ -183,7 +186,7 @@ class LifecycleGridCases2:
             None,
             previous_capture=None,
             ticket_labels=(),
-            validate_project_spec=lambda *args: None,
+            validate_project_spec=model.validate,
             admitted_structure=snapshot,
         )
 

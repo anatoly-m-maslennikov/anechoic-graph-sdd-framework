@@ -138,14 +138,17 @@ class LauncherStartupFixture:
 
     def launch(self, *, token=None, **kwargs):
         kwargs.setdefault("source_root", APP.parents[2])
-        with patch(
+        with self.project_selection():
+            return self.launcher.launch(self.project_root, token, **kwargs)
+
+    def project_selection(self):
+        return patch(
             (
                 "MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher.reso"
                 "lve_project"
             ),
             return_value=self.selection,
-        ):
-            return self.launcher.launch(self.project_root, token, **kwargs)
+        )
 
     def assert_public_failure(self, result, disposition, condition):
         self.assertEqual(disposition, result["disposition"])

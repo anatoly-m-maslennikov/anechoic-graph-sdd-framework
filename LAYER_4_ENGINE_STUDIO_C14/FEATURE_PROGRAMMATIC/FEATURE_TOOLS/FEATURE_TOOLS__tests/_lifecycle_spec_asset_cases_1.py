@@ -41,8 +41,12 @@ class ProjectSpecFixtureModel:
         self.check = check
 
     def project_spec_template(self, template):
-        tier = {"axiom": 0, "applicable_principle": 2}[template]
-        return template, tier, True
+        tier = {
+            "axiom": 0,
+            "project_contract": 0,
+            "applicable_principle": 2,
+        }.get(template)
+        return (template, tier, True) if tier is not None else None
 
     def validate(self, template, header, owner, body):
         if template == "axiom" and (
