@@ -1,0 +1,125 @@
+---
+atom_family: TKT
+atom_id: AN-T-4109
+container:
+  atom: AN-T-4108
+priority: 2
+context:
+  template: Spec Proposal
+state:
+  status: draft
+  version: 1
+  updated_at: "2026-11-28T22:03:07Z"
+---
+
+## Summary
+
+Separate Studio runtimes by responsibility
+
+## Proposal
+
+Give Studio separate runtimes for database execution, source capture,
+Canon building, orchestration, tools and the API Gateway. Put the DB
+Server in the Kernel. Treat the other Backend responsibilities as
+operations with defined inputs and outputs.
+
+Use the technical name with its recording-studio name on first use.
+For example, use Atom Loader (Vocal Channel).
+
+### Runtime structure
+
+**Backend (Control Room)**
+
+- **DB Server (Recorder) · Rust.** Owns the live DuckDB database.
+  Executes queries, batch loads and publication transactions.
+- **Staging loaders (Input Stage) · Rust.** Run separately from the
+  DB Server. Send bounded batches through its interface.
+  - **Filewatcher (Input Monitor).** Reports changed paths to the
+    Orchestrator.
+  - **Atom Loader (Vocal Channel).** Reads, hashes and parses Atom
+    carriers. Stages typed data and capture failures.
+  - **Realization Source Loader (Instrument Channel).** Stages observed
+    folders, files and implementation facts for the Realization Graph.
+- **Canon builders and loaders · Python.** Build the Canon (Score) from
+  staged declarations. Load governing `int` rows through the DB Server.
+  - **Model builder and loader (C51).** Compiles Atom schemas, templates,
+    allowed values and Relation rules.
+  - **Structure builder and loader (C93).** Compiles expected Component
+    folders and placement rules.
+- **Orchestrator (Transport) · Python or Rust.** Starts and sequences jobs
+  from API calls, startup and file events. Owns retries, cancellation,
+  foreground Ready and Archive completion.
+- **Adapters and tools (Rack) · Python.** Run as separate job processes
+  as needed. Provide Atom, Component and Formal Spec lifecycle tools,
+  write and atomic-read adapters, Code Analysis and Formal Verification.
+- **API Gateway (Interface) · Python or Rust.** Exposes Backend queries,
+  commands and job status.
+
+**Frontend (Control Surfaces)**
+
+- **MCP (Patchbay) · Python.** Exposes the agent-facing interface and
+  calls the API Gateway.
+- **IWE Web (Console) · TypeScript and Svelte.** Exposes the human-facing
+  interface and calls the API Gateway.
+
+### Data flow
+
+1. The Input Stage captures observed state from Project files. Load
+   source facts into `src` and typed capture results into `stg`.
+2. The Canon builders read staged declarations. They compile the Model
+   and expected Project Structure and load their governing rules into
+   `int`.
+3. The Orchestrator schedules the Tuner (Mixdown). The Tuner applies the
+   governing rules to the observed state. The DB Server executes its
+   DuckDB SQL to publish `mrt`, derive `biz` and record `ops`.
+
+Use a transaction to publish the generation and its checkpoint
+together. A failed publication leaves the last complete generation
+queryable. Bind each build to a specific source capture and Canon.
+
+Use an intermediate processor when DuckDB SQL lacks a required
+operation or a benchmark shows that SQL misses the performance target.
+Load the processor's results into private `int` tables. Derive the
+Realization Graph from staged facts with the same division of work.
+
+### Tools and calls
+
+For managed work, the Gateway calls the tool entry point. The tool
+submits work to the Orchestrator. The Orchestrator invokes the
+operation. The operation uses the DB Server for database access.
+Query handlers can read the published projection directly.
+
+The Filewatcher submits refresh triggers to the Orchestrator. A
+lifecycle tool also reports the paths it changes. A source-write
+result confirms the file change. A publication result confirms that
+the new projection is queryable.
+
+Lifecycle tools use the published projection to identify targets.
+Give the write adapter the exact files in scope. The adapter checks
+the source revision as part of the write operation. A one-file edit
+reads one file. A multi-file operation supplies its complete file set.
+
+Canon building produces governing rows for the data pipeline. Formal
+Spec tools create and update Formal Specs and Spec Bind files. Formal
+Verification translates Formal Specs and code to Lean and records
+evidence from implementation checks. The Orchestrator can schedule
+each operation as a job.
+
+### Runtime contracts
+
+- Enforce zero imports between runtime implementations, including
+  runtimes written in the same language.
+- Use versioned process interfaces for queries, job requests and
+  results, file events and typed data batches. Each runtime may use
+  its own client generated from the interface schemas.
+- Route database access through the DB Server. Keep bulk operations
+  batched across the process boundary.
+- Build each runtime independently in CI. Check imports and package
+  dependencies. Exercise calls, transaction behavior, and failure
+  recovery across actual process boundaries.
+
+### Open choices
+
+Choose Python or Rust for the Orchestrator and separately for the API
+Gateway when their process contracts are defined. Record the choice
+for each runtime in the implementation design.
