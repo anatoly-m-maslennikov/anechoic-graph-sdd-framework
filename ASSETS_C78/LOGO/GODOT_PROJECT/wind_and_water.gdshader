@@ -7,6 +7,7 @@ uniform bool show_technology = true;
 uniform bool use_storm_texture = false;
 uniform sampler2D storm_waves : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 storm_layout;
+uniform sampler2D water_noise_map : filter_linear, repeat_enable;
 
 float gust(vec2 p, vec2 start, float end, float rise, float bow, float width) {
 	float t = clamp((p.x - start.x) / (end - start.x), 0.0, 1.0);
@@ -38,6 +39,17 @@ vec3 windy_sky(vec2 p) {
 
 float surface_y(float x) {
 	return texture(waterline, vec2(x / 500.0, 0.5)).r * 500.0;
+}
+
+vec3 underwater_texture(vec2 pixel, float crest, vec3 water) {
+	float depth = clamp((pixel.y - crest) / (500.0 - crest), 0.0, 1.0);
+	float energy = pow(1.0 - depth, 1.55);
+	vec2 flow = pixel + vec2(0.36 * (pixel.y - crest), 5.0 * sin(pixel.x * 0.025));
+	float eddies = texture(water_noise_map, flow / vec2(620.0, 360.0)).r - 0.5;
+	float grain = texture(water_noise_map, flow / vec2(108.0, 92.0)).r - 0.5;
+	vec3 rolls = vec3(0.15, 0.23, 0.22) * eddies * mix(0.08, 1.0, energy);
+	vec3 specks = vec3(0.065, 0.095, 0.093) * grain * energy * energy;
+	return max(water + rolls + specks, vec3(0.0));
 }
 
 vec3 distant_water(vec2 pixel, vec3 sky) {
@@ -194,6 +206,7 @@ void fragment() {
 			float falloff = 1.0 - smoothstep(36.0, 116.0, depth_under_wave);
 			float shadow = smoothstep(4.0, 27.0, depth_under_wave) * falloff;
 			water *= mix(vec3(1.0), vec3(0.44, 0.59, 0.67), shadow * (0.33 + 0.67 * height));
+			water = underwater_texture(pixel, crest, water);
 		} else {
 			water = surface_water(pixel, surface, depth_below_swell, water);
 		}

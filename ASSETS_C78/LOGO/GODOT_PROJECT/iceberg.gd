@@ -108,6 +108,11 @@ func _build_view(figure_scale: float, icon: bool) -> void:
 		shader.set_shader_parameter("use_storm_texture", true)
 		shader.set_shader_parameter("storm_waves", storm_waves)
 		shader.set_shader_parameter("storm_layout", layout)
+		var noise := FastNoiseLite.new()
+		noise.seed = 341
+		noise.frequency = 0.065
+		var noise_map := ImageTexture.create_from_image(noise.get_seamless_image(128, 128))
+		shader.set_shader_parameter("water_noise_map", noise_map)
 		waterline = _trace_storm_crest(image, layout)
 	else:
 		waterline = _build_waterline()
