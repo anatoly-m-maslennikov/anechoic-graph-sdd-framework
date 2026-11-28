@@ -89,7 +89,7 @@ fn open_directory(root: &File, path: &Path) -> io::Result<Option<File>> {
 pub(super) fn read_from(
     root: &File,
     path: &Path,
-    limit: usize,
+    limit: impl FnOnce(usize) -> usize,
 ) -> io::Result<(Vec<u8>, String)> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let directory = match open_directory(root, parent) {
@@ -114,7 +114,7 @@ pub(super) fn read_from(
 pub(super) fn read_file(
     parent: &File,
     path: &Path,
-    limit: usize,
+    limit: impl FnOnce(usize) -> usize,
 ) -> io::Result<(Vec<u8>, String)> {
     let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
@@ -129,7 +129,9 @@ pub(super) fn read_file(
     if FileType::from_raw_mode(metadata.st_mode) != FileType::RegularFile {
         return Err(io::ErrorKind::NotFound.into());
     }
-    let limit = limit as u64;
+    let version = file_version(&metadata);
+    let source_version = version_text(version);
+    let limit = limit(source_version.len()) as u64;
     let size = u64::try_from(metadata.st_size)
         .map_err(|_| io::ErrorKind::InvalidData)?;
     if size > limit {
@@ -140,11 +142,10 @@ pub(super) fn read_file(
     if raw.len() as u64 > limit {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    let version = file_version(&metadata);
     if version != file_version(&fstat(&file)?) {
         return Err(io::ErrorKind::WouldBlock.into());
     }
-    Ok((raw, version_text(version)))
+    Ok((raw, source_version))
 }
 
 pub(super) fn file_version(info: &Stat) -> [i128; 7] {

@@ -63,13 +63,14 @@ impl Capture {
         let root_metadata = descriptor.metadata()?;
         let root_identity = (root_metadata.dev(), root_metadata.ino());
         let manifest_path = root.join(manifest_file);
-        let (raw, _) = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
-            .map_err(|error| {
-            format!(
-                "cannot read Manifest {}: {error}",
-                manifest_path.display()
-            )
-        })?;
+        let (raw, _) =
+            read_from(&descriptor, manifest_file, |_| MAX_FILE_BYTES)
+                .map_err(|error| {
+                    format!(
+                        "cannot read Manifest {}: {error}",
+                        manifest_path.display()
+                    )
+                })?;
         let project =
             manifest::parse(&raw, manifest_file).map_err(|error| {
                 format!(

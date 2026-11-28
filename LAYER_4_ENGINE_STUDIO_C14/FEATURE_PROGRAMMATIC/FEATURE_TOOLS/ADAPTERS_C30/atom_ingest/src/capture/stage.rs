@@ -17,8 +17,6 @@ use super::{
     },
 };
 
-const SOURCE_VERSION_BYTES: usize = 160;
-
 impl Capture {
     pub(crate) fn changed(
         &self,
@@ -83,11 +81,12 @@ impl Capture {
         relative: &str,
         directory: Option<&File>,
     ) -> Result<bool> {
-        let overhead = relative.len()
-            + staging::ROW_OVERHEAD_BYTES
-            + SOURCE_VERSION_BYTES;
-        let limit =
-            MAX_FILE_BYTES.min(staging::BATCH_BYTES.saturating_sub(overhead));
+        let overhead = relative.len() + staging::ROW_OVERHEAD_BYTES;
+        let limit = |version_bytes| {
+            MAX_FILE_BYTES.min(
+                staging::BATCH_BYTES.saturating_sub(overhead + version_bytes),
+            )
+        };
         let path = Path::new(relative);
         let read = match directory {
             Some(directory) => read_file(directory, path, limit),

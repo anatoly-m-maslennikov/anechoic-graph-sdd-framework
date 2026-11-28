@@ -28,6 +28,7 @@ Build with the pinned Rust toolchain and DuckDB 2.0.0. Set the limits while
 compiling. Changing either value recompiles the binary. The defaults are
 256 rows and 67,108,864 input bytes. Rust flushes before the next row would
 exceed either limit. An input too large for one batch gets a diagnostic row.
+If that row alone exceeds the byte estimate, Rust writes it in its own batch.
 These bounds apply to staging input. A startup transaction spans all
 batches in its phase. Measure process RSS to include DuckDB's working
 memory.

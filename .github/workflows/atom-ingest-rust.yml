@@ -34,6 +34,12 @@ jobs:
           persist-credentials: false
       - name: Run formatting, Clippy, and native tests
         run: ./check.sh
+      - name: Verify diagnostics at a small batch limit
+        env:
+          ANECHOIC_INGEST_BATCH_BYTES: '256'
+        run: >-
+          cargo test --locked --release
+          records_metadata_only_failure_at_small_batch_limits
 
   audit:
     if: github.event_name != 'pull_request'
