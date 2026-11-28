@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 65
-  updated_at: "2026-11-28T08:32:32.211395+00:00"
+  status: active
+  version: 66
+  updated_at: "2026-11-28T10:18:04Z"
 ---
 
 ## Summary
@@ -511,47 +511,40 @@ Return the Tool result or a failure for a stale registry, disabled Tool,
 or invalid request.
 
 For `POST /`, return HTTP 200 with the result when the operation succeeds.
-Return HTTP 400 with a typed error for invalid request input. Return HTTP 500
+Return HTTP 200 with a typed error for a Tool failure. Return HTTP 400
+with a typed error for invalid request input. Return HTTP 500
 with a typed, sanitized error for an internal fault that prevents handling the
 request. An accepted input can still fail during operation. Do not classify
 other failures as HTTP 400.
 
-##### Formal Claim
+#### Formal Contract
 
-This small claim checks only the three Tool API transport cases and the result
-or typed-error response kind. It does not model message sanitization or the
-complete response schema.
+This bounded Contract records the Tool transport outcomes. The success trace
+covers a query delegated to C59. The refusal trace covers an invalid request
+envelope rejected before provider dispatch. SQL may also be rejected after
+dispatch. Other branches and the full request and response schemas are not
+modeled by these traces. View processing may transform the submitted SQL.
 
-```lean
-namespace WorkbenchToolApi
-
-inductive Classification where
-  | acceptedOperation
-  | invalidRequestInput
-  | internalFault
-  deriving DecidableEq
-
-inductive ResponseKind where
-  | result
-  | typedError
-  deriving DecidableEq
-
-def accepts (code : Nat) (classification : Classification)
-    (kind : ResponseKind) : Bool :=
-  match code, classification, kind with
-  | 200, .acceptedOperation, .result => true
-  | 400, .invalidRequestInput, .typedError => true
-  | 500, .internalFault, .typedError => true
-  | _, _, _ => false
-
-example : accepts 200 .acceptedOperation .result = true := by decide
-example : accepts 400 .invalidRequestInput .typedError = true := by decide
-example : accepts 500 .internalFault .typedError = true := by decide
-example : accepts 200 .acceptedOperation .typedError = false := by decide
-example : accepts 400 .invalidRequestInput .result = false := by decide
-example : accepts 400 .internalFault .typedError = false := by decide
-
-end WorkbenchToolApi
+```python contract
+declare_http_contract(
+    interface='tool_api', action='workbench_backend_run_query',
+    route_name='invoke', endpoint='POST /',
+    outcomes={
+        'success': (200, 'result'),
+        'tool_failure': (200, 'typed_error'),
+        'invalid_input': (400, 'typed_error'),
+        'internal_error': (500, 'typed_error'),
+    },
+    checks={
+        'interface': {'protocol': 'http'},
+        'input_format': {'fields': (
+            'name', 'arguments', 'instance_id', 'session_id',
+            'public_base_url', 'asserted_project_root',
+        )},
+    },
+    effects={'delegate': ('C59', 'succeeded')},
+    cases={'succeeded': {'must_effect': ('delegate',)}, 'refused': {}},
+)
 ```
 
 #### Process boundary
@@ -594,3 +587,44 @@ Accept optional boolean `include_health` on `iwe_console_status` and
 A detailed request also reads active and latest Worker Runs through the
 declared Worker Runs route. Return observations for the same Project.
 Reject invalid arguments before dispatch.
+
+## Tool API Lean Claim
+
+This small claim checks four Tool API transport cases and the result
+or typed-error response kind. It does not model message sanitization or the
+complete response schema.
+
+```lean
+namespace WorkbenchToolApi
+
+inductive Classification where
+  | acceptedOperation
+  | toolFailure
+  | invalidRequestInput
+  | internalFault
+  deriving DecidableEq
+
+inductive ResponseKind where
+  | result
+  | typedError
+  deriving DecidableEq
+
+def accepts (code : Nat) (classification : Classification)
+    (kind : ResponseKind) : Bool :=
+  match code, classification, kind with
+  | 200, .acceptedOperation, .result => true
+  | 200, .toolFailure, .typedError => true
+  | 400, .invalidRequestInput, .typedError => true
+  | 500, .internalFault, .typedError => true
+  | _, _, _ => false
+
+example : accepts 200 .acceptedOperation .result = true := by decide
+example : accepts 200 .toolFailure .typedError = true := by decide
+example : accepts 400 .invalidRequestInput .typedError = true := by decide
+example : accepts 500 .internalFault .typedError = true := by decide
+example : accepts 200 .acceptedOperation .typedError = false := by decide
+example : accepts 400 .invalidRequestInput .result = false := by decide
+example : accepts 400 .internalFault .typedError = false := by decide
+
+end WorkbenchToolApi
+```

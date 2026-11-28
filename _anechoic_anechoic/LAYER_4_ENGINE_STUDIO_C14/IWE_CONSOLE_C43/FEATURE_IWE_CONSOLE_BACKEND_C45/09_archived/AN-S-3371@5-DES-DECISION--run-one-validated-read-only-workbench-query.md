@@ -11,7 +11,7 @@ relations:
   IS_SOLUTION_FOR:
   - AN-S-3185@11
 state:
-  status: active
+  status: archived
   version: 5
   updated_at: "2026-11-27T15:50:51.353081+00:00"
 ---

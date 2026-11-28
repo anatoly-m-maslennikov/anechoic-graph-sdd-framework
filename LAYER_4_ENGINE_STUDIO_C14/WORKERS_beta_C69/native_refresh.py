@@ -98,7 +98,10 @@ def _compile_receipt(binding, output, compile_artifacts):
         prefix=".beta-compile-", dir=Path(output).parent
     ) as temporary:
         stage = Path(temporary)
-        receipt, _, endpoints = compile_artifacts(binding, stage)
+        compiled = compile_artifacts(binding, stage)
+        if len(compiled) > 3 and compiled[3]:
+            return None
+        receipt, _, endpoints = compiled[:3]
         compiler = {
             "receipt": receipt,
             "model": (stage / "model.json").read_text(encoding="utf-8"),
@@ -110,7 +113,10 @@ def _compile_receipt(binding, output, compile_artifacts):
 
 
 def _compile_refresh(binding, reuse, before, output, compile_artifacts):
-    compiler, endpoints = _compile_receipt(binding, output, compile_artifacts)
+    compiled = _compile_receipt(binding, output, compile_artifacts)
+    if compiled is None:
+        return None
+    compiler, endpoints = compiled
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         ADAPTERS_C30__shared import (
         status_domains,

@@ -37,6 +37,10 @@ class Registry:
             raise ToolRegistryStaleError("changed")
         if name == "broken":
             raise RuntimeError("secret detail")
+        if name == "refused":
+            raise ValueError("SQL refused")
+        if name == "nan":
+            return {"value": float("nan")}
         return {"ok": True}
 
 
@@ -161,6 +165,8 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                     ("ok", 200, None),
                     ("invalid", 400, "tool_input_invalid"),
                     ("broken", 500, "internal"),
+                    ("nan", 500, "internal"),
+                    ("refused", 400, "value_error"),
                     ("stale", 200, "tool_registry_stale"),
                     ("missing", 200, "tool_unavailable"),
                 ):

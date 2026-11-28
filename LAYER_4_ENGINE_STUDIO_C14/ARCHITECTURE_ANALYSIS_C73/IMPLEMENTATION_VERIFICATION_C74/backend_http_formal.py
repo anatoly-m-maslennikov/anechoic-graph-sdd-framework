@@ -34,18 +34,33 @@ _PATHS = {
         "01_TIER_1_ARCHITECTURE/AN-S-3059-SPEC-COMPONENT_MANIFEST--declare-iwe"
         "-console-backend.md"
     ),
-    "solution": _BASE
+    "solution_legacy": _BASE
     + (
         "FEATURE_IWE_CONSOLE_BACKEND_C45/01_TIER_1_ARCHITECTURE/AN-S-3371-DES-"
         "DECISION--run-one-validated-read-only-workbench-query.md"
+    ),
+    "solution": _BASE
+    + (
+        "FEATURE_IWE_CONSOLE_BACKEND_C45/AN-S-3371-DES-SOLUTION--"
+        "run-one-validated-read-only-workbench-query.md"
     ),
 }
 
 
 def _carrier(root, name, identity, component):
-    path = Path(root) / _PATHS[name]
-    raw = path.read_bytes()
-    parsed = parse_carrier(raw, path)
+    paths = [name, "solution_legacy"] if name == "solution" else [name]
+    candidates = []
+    for key in paths:
+        path = Path(root) / _PATHS[key]
+        if not path.exists():
+            continue
+        raw = path.read_bytes()
+        parsed = parse_carrier(raw, path)
+        if parsed.metadata.get("state", {}).get("status") == "active":
+            candidates.append((key, raw, parsed))
+    if len(candidates) != 1:
+        raise ValueError("expected exactly one active " + name)
+    key, raw, parsed = candidates[0]
     meta = parsed.metadata
     state = meta.get("state", {})
     if (
@@ -56,8 +71,19 @@ def _carrier(root, name, identity, component):
         or type(state.get("version")) is not int
     ):
         raise ValueError("invalid " + name + " identity or state")
+    if name == "solution":
+        tier = 0 if key == "solution" else 1
+        template = meta.get("context", {}).get("template")
+        allowed = {"solution"} if tier == 0 else {"solution", "decision"}
+        if (
+            type(meta.get("tier")) is not int
+            or meta["tier"] != tier
+            or not isinstance(template, str)
+            or template.casefold() not in allowed
+        ):
+            raise ValueError("invalid solution tier or template")
     return parsed, {
-        "path": _PATHS[name],
+        "path": _PATHS[key],
         "atom_id": identity,
         "version": state["version"],
         "sha256": hashlib.sha256(raw).hexdigest(),
@@ -90,6 +116,14 @@ def _manifest_api(manifest):
 def _facts(root):
     manifest, me = _carrier(root, "manifest", "AN-S-3059", "C43")
     solution, se = _carrier(root, "solution", "AN-S-3371", "C45")
+    if solution.metadata.get("tier") == 0:
+        relations = solution.metadata.get("relations")
+        pins = (
+            relations.get("ANSWERS") if isinstance(relations, dict) else None
+        )
+        target = f"AN-S-3059@{me['version']}"
+        if not isinstance(pins, list) or target not in pins:
+            raise ValueError("missing exact ANSWERS link to active Manifest")
     api = _manifest_api(manifest)
     fences = list(component_contract_fences(manifest.body) or ())
     if len(fences) != 1 or fences[0][0] != "python contract":

@@ -1,5 +1,5 @@
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { replaceSql } from './workbench-fixture';
 import { mockGraph } from './console-graph-mock';
 import { isToolCall, matchesToolPath, toolReply,
@@ -148,3 +148,60 @@ for (const queryId of [undefined, 'run-1']) {
     await expect(page.getByRole('grid')).toHaveCount(0);
   });
 }
+
+async function mockPages(page: Page) {
+  await mockGraph(page, 'table', 'vertical', 'SELECT 1');
+  let release!: () => void;
+  let started!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const pending = new Promise<void>(resolve => { started = resolve; });
+  let pages = 0;
+  await page.route(matchesToolPath, async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    const { name, arguments: args } = toolRequest(route);
+    if (name !== 'view_fetch') return route.fallback();
+    const offset = Number(args.offset || 0);
+    if (offset && ++pages === 2) { started(); await held; }
+    const value = offset ? (pages === 1 ? 'wrong' : 'new') : 'old';
+    return route.fulfill({ json: toolReply(route, {
+      query_id: value === 'wrong' ? 'other' : 'q1',
+      columns: [{ name: 'value', type: 'VARCHAR' }], rows: [[value]],
+      row_count: 2, column_count: 1, offset, page_size: 1,
+      has_more: offset === 0,
+    }) });
+  });
+  return { release, pending };
+}
+
+test('paging refuses another query and preserves a pending format error',
+  async ({ page }) => {
+  const { release, pending } = await mockPages(page);
+  await page.goto(process.env.WORKBENCH_E2E_URL!);
+  const grid = page.getByRole('grid');
+  await expect(grid).toContainText('old');
+  await page.getByRole('tab', { name: 'Settings', exact: true }).click();
+  await page.getByRole('radio', { name: 'Fixed' }).check();
+  await page.getByRole('tab', { name: 'Graph', exact: true }).click();
+  await expect(grid).toContainText('old');
+  const next = page.getByRole('navigation', { name: 'Result pages' })
+    .getByRole('button', { name: 'Next' });
+  const first = page.waitForResponse(response => isToolCall(response.request()) &&
+    response.request().postDataJSON()?.name === 'view_fetch' &&
+    response.request().postDataJSON()?.arguments?.offset > 0);
+  await next.click();
+  await (await first).finished();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(
+    () => requestAnimationFrame(resolve))));
+  await expect(grid).toContainText('old');
+  await expect(grid).not.toContainText('wrong');
+  await next.click();
+  await pending;
+  await replaceSql(page, 'select [');
+  await page.getByRole('button', { name: 'Format', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(/Parse error/);
+  release();
+  await expect(grid).toContainText('new');
+  await expect(page.getByRole('alert')).toContainText(/Parse error/);
+  await expect(page.getByRole('textbox', { name: 'Query editor' }))
+    .toContainText('select [');
+});

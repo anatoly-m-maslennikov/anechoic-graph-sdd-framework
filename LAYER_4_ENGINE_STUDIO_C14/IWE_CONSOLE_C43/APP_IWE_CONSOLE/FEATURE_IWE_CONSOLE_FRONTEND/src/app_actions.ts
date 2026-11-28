@@ -199,7 +199,7 @@ export function resultPager(ctx: {
         'Workspace is unavailable.');
       const result = await workspace.fetch(tab.id, offset, pageSize, grid);
       if (current() && result.query_id === queryId) ctx.updateTab(tab.id, {
-        error: '', result: { ...result, sql } });
+        result: { ...result, sql } });
     } catch (error) {
       if (current()) ctx.updateTab(tab.id, { error: ctx.message(error) });
     } finally {

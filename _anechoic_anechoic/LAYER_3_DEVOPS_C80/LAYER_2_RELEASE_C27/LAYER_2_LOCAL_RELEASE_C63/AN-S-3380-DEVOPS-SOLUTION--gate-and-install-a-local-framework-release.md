@@ -3,17 +3,17 @@ atom_family: SPEC
 atom_id: AN-S-3380
 container:
   component: C63
-tier: 1
+tier: 0
 context:
-  template: DECISION
+  template: solution
   lens: DevOps
 relations:
-  IS_SOLUTION_FOR:
-  - AN-S-3292@13
+  ANSWERS:
+  - AN-S-3290@19
 state:
-  status: "active"
-  version: 9
-  updated_at: "2026-11-26T16:43:14.697710+00:00"
+  status: active
+  version: 10
+  updated_at: '2026-11-28T10:13:43.794431+00:00'
 ---
 
 ## Summary
@@ -49,7 +49,7 @@ component_workflow(
         'states': {
             'idle': {'on': {
                 'local_release_requested': {'target': 'preparing', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'trigger'}}},
+                    {'kind': 'trigger', 'target': 'local_release', 'detail': {'transport': 'cli', 'runner': 'uv', 'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py', 'command': 'local'}}}},
             }},
             'preparing': {'on': {
                 'inputs_validated_and_version_bumped': {'target': 'testing', 'guard': {'type': 'matchesTrace', 'params':
@@ -58,30 +58,42 @@ component_workflow(
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'testing': {'on': {
-                'static_and_host_functional_tests_passed': {'target': 'building', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'C19', 'outcome': 'passed'}}},
+                'static_passed': {'target': 'functional_testing', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'effect', 'target': 'static tests', 'outcome': 'passed'}}},
+                'tests_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'output', 'outcome': 'failed'}}},
+            }},
+            'functional_testing': {'on': {
+                'functional_passed': {'target': 'building', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'effect', 'target': 'functional tests', 'outcome': 'passed'}}},
                 'tests_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'building': {'on': {
                 'candidate_image_prepared': {'target': 'checking_image_suite', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'C63'}}},
+                    {'kind': 'effect', 'target': 'prepare candidate image', 'outcome': 'completed'}}},
                 'build_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'checking_image_suite': {'on': {
                 'image_suite_passed': {'target': 'checking_mcp_canary', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'C19', 'outcome': 'passed'}}},
+                    {'kind': 'effect', 'target': 'verify candidate image', 'outcome': 'passed'}}},
                 'image_suite_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'checking_mcp_canary': {'on': {
                 'mcp_canary_passed': {'target': 'installing', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'C19', 'outcome': 'passed'}}},
+                    {'kind': 'effect', 'target': 'verify candidate canary', 'outcome': 'passed'}}},
                 'mcp_canary_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'installing': {'on': {
+                'package_installed': {'target': 'starting', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'effect', 'target': 'copy product to installed framework', 'outcome': 'completed'}}},
+                'installation_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'output', 'outcome': 'failed'}}},
+            }},
+            'starting': {'on': {
                 'runtime_installed_and_started': {'target': 'reporting', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63'}}},
                 'installation_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':

@@ -8,25 +8,33 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 18
-  updated_at: "2026-11-28T08:59:24.411445+00:00"
+  status: active
+  version: 19
+  updated_at: '2026-11-28T10:13:43.794431+00:00'
 ---
 
 ## Summary
 
 Declare Local Release
 
+## Purpose
+
+Verify and install a selected Framework Release and report its outcome.
+
 ## Component Identity
 
 ```python
+from anechoic.formal_claims import declare_entity
 from anechoic.model import ComponentManifest
 
-ComponentManifest(
-    component_id='C63',
-    name='Local Release',
-    layer=2,
-    lens_whitelist=['DevOps'],
+declare_entity(
+    entity_name='Component Manifest',
+    instance=ComponentManifest(
+        component_id='C63',
+        name='Local Release',
+        layer=2,
+        lens_whitelist=['DevOps'],
+    ),
 )
 ```
 
@@ -167,3 +175,50 @@ affected Docker port or resource. Apply cleanup ownership checks.
 #### References
 
 AN-S-3055 and AN-S-4731.
+
+The formal cases below cover a fresh same-Project run with separate image
+checks. The phase facts refer to the run journal and retained verification
+evidence. The legacy combined image phase and continuation are governed by
+the Guarantee above; these cases do not assert a fresh trace for them.
+
+```python cli
+declare_cli_contract(
+    interface='local_release',
+    action='run_local_release',
+    command='local',
+    cases={'completed': {'must_effect': (('static tests', 'passed'),
+                               ('functional tests', 'passed'),
+                               ('prepare candidate image', 'completed'),
+                               ('verify candidate image', 'passed'),
+                               ('verify candidate canary', 'passed'),
+                               ('copy product to installed framework', 'completed')),
+               'must_precede': ((('static tests', 'passed'), ('functional tests', 'passed')),
+                                (('functional tests', 'passed'),
+                                 ('prepare candidate image', 'completed')),
+                                (('prepare candidate image', 'completed'),
+                                 ('verify candidate image', 'passed')),
+                                (('verify candidate image', 'passed'),
+                                 ('verify candidate canary', 'passed')),
+                                (('verify candidate canary', 'passed'),
+                                 ('copy product to installed framework', 'completed')))},
+ 'completed_with_cleanup_pending': {'must_effect': (('static tests', 'passed'),
+                                                    ('functional tests', 'passed'),
+                                                    ('prepare candidate image', 'completed'),
+                                                    ('verify candidate image', 'passed'),
+                                                    ('verify candidate canary', 'passed'),
+                                                    ('copy product to installed framework',
+                                                     'completed')),
+                                    'must_precede': ((('static tests', 'passed'),
+                                                      ('functional tests', 'passed')),
+                                                     (('functional tests', 'passed'),
+                                                      ('prepare candidate image', 'completed')),
+                                                     (('prepare candidate image', 'completed'),
+                                                      ('verify candidate image', 'passed')),
+                                                     (('verify candidate image', 'passed'),
+                                                      ('verify candidate canary', 'passed')),
+                                                     (('verify candidate canary', 'passed'),
+                                                      ('copy product to installed framework',
+                                                       'completed')))},
+ 'failed': {}},
+)
+```

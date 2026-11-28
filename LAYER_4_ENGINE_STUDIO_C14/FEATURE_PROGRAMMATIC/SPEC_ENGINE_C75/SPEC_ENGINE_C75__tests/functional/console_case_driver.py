@@ -65,6 +65,31 @@ def pinned_patchbay_claims(root):
         "status": "draft",
         "container_component": "C21",
     }
+    return _patchbay_claims(root, manifest, solution)
+
+
+def pinned_patchbay_rest_claims(root):
+    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
+    manifest = {
+        "path": base + "01_TIER_1_ARCHITECTURE/AN-S-3044-SPEC-"
+        "COMPONENT_MANIFEST--declare-mcp.md",
+        "atom_id": "AN-S-3044",
+        "version": 75,
+        "status": "active",
+        "container_component": "C14",
+    }
+    solution = {
+        "path": base + "MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
+        "bridge-the-canonical-backend-tool-rest-operations.md",
+        "atom_id": "AN-S-5186",
+        "version": 5,
+        "status": "active",
+        "container_component": "C21",
+    }
+    return _patchbay_claims(root, manifest, solution)
+
+
+def _patchbay_claims(root, manifest, solution):
     model = load_boundary_model(root, "C21", manifest, solution=solution)
     compiled = compile_lean(model)
     if model["issues"] or compiled["issues"]:
@@ -120,16 +145,22 @@ def _outputs_after(states, start):
 def _case_inputs(action, states, initial, selecting):
     inputs = {}
     for edge in states[initial]:
-        if not selecting and edge["expect"]["kind"] != "trigger":
+        expect = edge["expect"]
+        if expect["kind"] == "output":
+            names, arguments = (expect["outcome"],), {}
+        elif selecting or expect["kind"] == "trigger":
+            names = _outputs_after(states, edge["target"])
+            arguments = expect.get("detail", {})
+        else:
             continue
-        for name in _outputs_after(states, edge["target"]):
+        for name in names:
             if selecting and edge["event"] != name:
                 raise ValueError(
                     f"{action}: binding {edge['event']} leads to {name}"
                 )
             if name in inputs:
                 raise ValueError(f"{action}: ambiguous input for {name}")
-            inputs[name] = edge["expect"].get("detail", {})
+            inputs[name] = arguments
     return inputs
 
 
@@ -208,7 +239,8 @@ def main():
     output = {}
     rebuild = "rebuild_only_realization_graph"
     patchbay = "forward_console_document"
-    browser_actions = set(actions) - {patchbay, rebuild}
+    rest = "forward_tool_rest"
+    browser_actions = set(actions) - {patchbay, rebuild, rest}
     if browser_actions:
         claims = pinned_console_claims(root)
         output.update(
@@ -225,6 +257,10 @@ def main():
     if patchbay in actions:
         claims = pinned_patchbay_claims(root)
         output[patchbay] = list(observable_cases(claims, patchbay, True))
+    if rest in actions:
+        output[rest] = list(
+            observable_cases(pinned_patchbay_rest_claims(root), rest)
+        )
     print(json.dumps(output))
 
 

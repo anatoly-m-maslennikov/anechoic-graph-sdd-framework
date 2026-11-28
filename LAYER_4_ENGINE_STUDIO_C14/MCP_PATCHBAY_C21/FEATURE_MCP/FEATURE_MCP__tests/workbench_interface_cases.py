@@ -13,6 +13,23 @@ API_PATH = f"/anechoic/{PROJECT_NAME}/api"
 
 
 class WorkbenchInterfaceCases:
+    def test_legacy_interface_dispatches_only_an_admitted_request(self):
+        gateway = FakeGateway()
+        app = Starlette(routes=self.routes(gateway, shared=True))
+        path = f"{LEGACY_PROJECT_PATH}/interface"
+        operation = "query_check"
+        arguments = {"sql": "SELECT 1"}
+        body = {"operation": operation, "arguments": arguments}
+        with TestClient(app) as client:
+            denied = client.post(path, json={**body, "project_root": "/other"})
+            self.assertEqual(400, denied.status_code)
+            self.assertEqual([], gateway.workbench.calls)
+            admitted = client.post(
+                path, json={**body, "project_root": "/project"}
+            )
+            self.assertEqual(200, admitted.status_code)
+            self.assertEqual([(operation, arguments)], gateway.workbench.calls)
+
     def _case_1(
         self,
     ):

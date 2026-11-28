@@ -153,7 +153,13 @@ class ProjectionTest(ProjectionCases1, ProjectionCases2, unittest.TestCase):
         ):
             time.sleep(0.05)
         if not (self.path / (name + ".sock")).exists():
-            self.fail("API process did not start")
+            os.set_blocking(process.stderr.fileno(), False)
+            stderr = process.stderr.read1(65536) or b""
+            self.fail(
+                f"API {name} socket did not appear: exit status={process.poll()}, "
+                f"elapsed={time.monotonic() - (deadline - 10):.2f}s, "
+                f"timeout=10s, stderr tail={stderr[-4096:].decode(errors='replace')}"
+            )
 
     def tearDown(self):
         for client in self.clients:

@@ -152,8 +152,8 @@ class ToolRestFixture:
         )
         self.assertEqual((200, reply), (response.status_code, response.json()))
         self.assertEqual(
-            ["/selection", "/", "/"],
-            [request.url.path for request in sent],
+            [("POST", "/selection"), ("GET", "/"), ("POST", "/")],
+            [(request.method, request.url.path) for request in sent],
         )
         self.assertEqual(
             INSTANCE, sent[-1].headers["x-anechoic-project-instance"]
@@ -163,8 +163,16 @@ class ToolRestFixture:
             json.loads(sent[-1].content),
         )
 
-    async def _assert_shared_receipt_mismatch(self, client, gateway):
+    async def _assert_shared_receipt_mismatch(self, client, gateway, sent):
+        previous = len(sent)
         response = await client.post("/", json=invocation(), headers=BINDING)
+        self.assertEqual(
+            [("POST", "/")],
+            [
+                (request.method, request.url.path)
+                for request in sent[previous:]
+            ],
+        )
         self.assertEqual(502, response.status_code)
         self.assertEqual(
             "project_receipt_mismatch", response.json()["error"]["code"]

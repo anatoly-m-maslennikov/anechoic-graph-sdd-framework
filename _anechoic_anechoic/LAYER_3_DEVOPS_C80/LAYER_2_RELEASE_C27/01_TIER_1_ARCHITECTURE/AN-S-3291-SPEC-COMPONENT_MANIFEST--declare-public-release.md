@@ -8,8 +8,8 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 9
+  status: active
+  version: 10
   updated_at: "2026-11-26T15:52:25.464631+00:00"
 ---
 
@@ -20,13 +20,17 @@ Declare Public Release
 ## Component Identity
 
 ```python
+from anechoic.formal_claims import declare_entity
 from anechoic.model import ComponentManifest
 
-ComponentManifest(
-    component_id='C64',
-    name='Public Release',
-    layer=3,
-    lens_whitelist=['DevOps'],
+declare_entity(
+    entity_name='Component Manifest',
+    instance=ComponentManifest(
+        component_id='C64',
+        name='Public Release',
+        layer=3,
+        lens_whitelist=['DevOps'],
+    ),
 )
 ```
 
@@ -53,7 +57,9 @@ ComponentManifest(
 
 #### Guarantee
 
-From the Framework checkout, append `public --run-id <id>` to the host `uv` command in AN-S-3288. Use `--project-root <path>` to select a Project checkout. The defaults are `--base origin/main` and `--head amm/dev`; those options select other Git refs.
+From the Framework checkout, run `./release__public public --run-id <id>`.
+Use `--project-root <path>` to select a Project checkout. The defaults are
+`--base origin/main` and `--head amm/dev`.
 
 C64 imports no Project code outside the Release subtree and calls no subsystem. It reads Git directly through the host operating-system interface.
 
@@ -65,8 +71,33 @@ The commit pins must match the comparison. Mark one to five changes as highlight
 
 The JSON result carries the detailed Local Release change record as the pull request description and a brief Version History draft. C64 does not publish externally or write those drafts to the checkout.
 
-Progress goes to stderr. Exit 0 means completed. Exit 1 means another reported outcome, including the evidence handoff. Exit 2 means invalid CLI usage. Exit 130 means interruption.
+Progress goes to stderr. Exit 0 means completed. Exit 1 means another
+reported outcome, including the evidence handoff. The argument parser
+refuses invalid CLI usage with exit 2. If the host invocation catches an
+interruption, it reports a failed JSON outcome and exits 130. Publication
+remains the Operator’s responsibility.
 
 #### References
 
 AN-S-3291@6.
+
+```python cli
+declare_cli_contract(
+    interface='public_release',
+    action='prepare_public_release',
+    command='public',
+    effects={
+        'resolve_git_pins': ('git_base_head', 'resolved'),
+        'read_ticket_evidence': ('ticket_evidence', 'read'),
+    },
+    cases={
+        'completed': {'must_effect': ('resolve_git_pins',)},
+        'input_required': {
+            'must_effect': ('resolve_git_pins', 'read_ticket_evidence'),
+            'must_precede': (('resolve_git_pins', 'read_ticket_evidence'),),
+        },
+        'failed': {},
+    },
+    invariant={'forbid_effect': ('external_publish', 'checkout_write')},
+)
+```

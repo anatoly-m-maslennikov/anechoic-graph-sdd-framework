@@ -32,26 +32,26 @@ PINS = {
         "path": (
             BASE
             / (
-                "01_draft/AN-S-3069@63-draft-SPEC-COMPONENT_MANIFEST--declare-"
+                "01_TIER_1_ARCHITECTURE/AN-S-3069-SPEC-COMPONENT_MANIFEST--declare-"
                 "adapters.md"
             )
         ).as_posix(),
         "atom_id": "AN-S-3069",
-        "version": 63,
-        "status": "draft",
+        "version": 71,
+        "status": "active",
         "container_component": "C16",
     },
     "solution": {
         "path": (
             BASE
             / (
-                "ADAPTERS_C30/01_draft/AN-S-4742@2-draft-SWD-SOLUTION--extract"
+                "ADAPTERS_C30/AN-S-4742-SWD-SOLUTION--extract"
                 "-the-carrier-body.md"
             )
         ).as_posix(),
         "atom_id": "AN-S-4742",
-        "version": 2,
-        "status": "draft",
+        "version": 4,
+        "status": "active",
         "container_component": "C30",
     },
 }
@@ -96,6 +96,15 @@ class GeneratedCarrierTests(unittest.TestCase):
                 self.assertEqual(actual, case["solution"])
             rejected += actual["bounds"] is None and actual["body"] is None
         self.assertGreater(rejected, 0)
+
+    def test_missing_delimiter_error_keeps_the_supplied_path(self):
+        path = Path("missing/carrier.md")
+        self.assertIsNone(frontmatter_bounds(b"not a carrier"))
+        with self.assertRaises(ValueError) as error:
+            source_body(b"not a carrier", path)
+        self.assertEqual(
+            str(error.exception), f"{path}: unsupported frontmatter delimiter"
+        )
 
     def test_trailing_space_in_closing_delimiter_is_covered(self):
         raw = b"---\r\n\x00\r\n--- \r\n"

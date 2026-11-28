@@ -52,7 +52,7 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
             "project": PROJECT | {"instance_id": "b" * 64},
         }
         status = 200
-        await self._assert_shared_receipt_mismatch(client, gateway)
+        await self._assert_shared_receipt_mismatch(client, gateway, sent)
 
     async def test_shared_rejects_unsafe_requests_before_any_backend_call(
         self,
@@ -96,7 +96,10 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
             )
 
     async def test_shared_catalog_rejects_invalid_descriptors(self):
-        def backend(_request):
+        requests = []
+
+        def backend(request):
+            requests.append((request.method, request.url.path))
             return httpx2.Response(200, json={"result": {"tools": [None]}})
 
         client, gateway = await self.shared(backend)
@@ -105,6 +108,7 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             "shared_gateway_failure", response.json()["error"]["code"]
         )
+        self.assertEqual([("GET", "/")], requests)
         with self.assertRaises(ValueError):
             await gateway._load_catalog()
 
@@ -165,13 +169,13 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
         ):
             for reply in (success, malformed):
                 with self.subTest(reply=reply):
+                    requests.clear()
                     rest = await client.post(
                         "/", json=invocation(), headers=BINDING
                     )
+                    self.assertEqual([("POST", "/")], requests)
                     mcp = await gateway.call(None, params)
-                    self.assertEqual(
-                        [("POST", "/"), ("POST", "/")], requests[-2:]
-                    )
+                    self.assertEqual([("POST", "/"), ("POST", "/")], requests)
                     if reply is malformed:
                         self.assertEqual(503, rest.status_code)
                         self.assertTrue(mcp.is_error)
@@ -244,12 +248,14 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
 
     async def test_direct_catalog_binding_context_and_backend_status(self):
         sent = []
+        requests = []
         expected_fault = {
             "error": FAULT | {"scope": "tool"},
             "project": PROJECT,
         }
 
         def backend(request):
+            requests.append((request.method, request.url.path))
             if request.method == "GET":
                 self.assertEqual(INSTANCE, request.url.params["instance_id"])
                 return httpx2.Response(
@@ -282,4 +288,6 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
             page.text,
         )
         await self._assert_direct_rejections(client, sent)
+        self.assertEqual([("GET", "/")], requests)
         await self._assert_direct_invocation(client, sent, expected_fault)
+        self.assertEqual([("POST", "/")] * 3, requests[1:])

@@ -129,14 +129,14 @@ test(
 });
 
 test(
-  'keeps dirty SQL through Run and Check under the Project Workbench header',
+  'keeps dirty SQL through Run and Check under the IWE Console header',
   async ({ page }) => {
   await page.goto(url);
   const layout = await page.locator('.workspace').evaluate((node) => ({
     width: node.getBoundingClientRect().width, viewport: innerWidth }));
   expect(layout.width).toBeGreaterThan(layout.viewport * 0.9);
   const header = page.locator('header');
-  await expect(header.getByText('Workbench', { exact: true })).toBeVisible();
+  await expect(header.getByText('IWE Console', { exact: true })).toBeVisible();
   await expect(header.getByText(`Project: ${projectName}`,
     { exact: true })).toBeVisible();
   await expect(header.getByRole('tab', { name:

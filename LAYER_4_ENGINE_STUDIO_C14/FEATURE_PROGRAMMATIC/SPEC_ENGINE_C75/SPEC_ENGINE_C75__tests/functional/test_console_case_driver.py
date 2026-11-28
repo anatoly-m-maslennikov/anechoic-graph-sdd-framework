@@ -8,6 +8,7 @@ from .console_case_driver import (
     observable_cases,
     pinned_console_claims,
     pinned_patchbay_claims,
+    pinned_patchbay_rest_claims,
     pinned_rebuild_claims,
 )
 
@@ -120,3 +121,23 @@ class ConsoleCaseDriverTests(unittest.TestCase):
         initial.clear()
         with self.assertRaisesRegex(ValueError, "no input reaches"):
             list(observable_cases(claims, action))
+
+    def test_active_patchbay_workflow_includes_initial_refusals(self):
+        cases = {
+            case["name"]: case
+            for case in observable_cases(
+                pinned_patchbay_rest_claims(ROOT), "forward_tool_rest"
+            )
+        }
+        self.assertEqual(10, len(cases))
+        for name, forbidden in (
+            (
+                "transport_refused",
+                {"C45.shared_tool_coordinator", "bound_backend_client"},
+            ),
+            ("legacy_refused", {"Backend.tool_dispatch"}),
+        ):
+            with self.subTest(name=name):
+                self.assertEqual(forbidden, set(cases[name]["forbid_effect"]))
+                self.assertEqual({}, cases[name]["input"])
+                self.assertIsNone(cases[name]["effect"])

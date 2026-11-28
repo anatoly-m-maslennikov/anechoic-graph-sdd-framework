@@ -45,7 +45,10 @@ def _compare_formal(root, lean, emit):
 def _formal_report(
     results, observed, facts, outcomes, extra, solution, sources
 ):
-    pins = solution.metadata.get("relations", {}).get("IS_SOLUTION_FOR", [])
+    relation = (
+        "ANSWERS" if solution.metadata.get("tier") == 0 else "IS_SOLUTION_FOR"
+    )
+    pins = solution.metadata.get("relations", {}).get(relation, [])
     target = f"AN-S-3059@{sources['manifest']['version']}"
     reason = (
         "Solution binding targets a retired Contract, not the active Manifest"

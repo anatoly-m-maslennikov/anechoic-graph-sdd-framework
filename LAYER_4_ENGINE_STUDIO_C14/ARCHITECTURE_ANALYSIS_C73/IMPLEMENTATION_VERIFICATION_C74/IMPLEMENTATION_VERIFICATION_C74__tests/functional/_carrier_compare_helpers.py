@@ -17,7 +17,7 @@ from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
 
 
 ROOT = Path(__file__).resolve().parents[5]
-_DIRECT_PATHS = {
+_LEGACY_PATHS = {
     "manifest": (
         Path(_PATHS["manifest"]).parent.parent
         / (
@@ -29,6 +29,13 @@ _DIRECT_PATHS = {
     "solution": (
         Path(_PATHS["solution"]).parent
         / "AN-S-4742@2-draft-SWD-SOLUTION--extract-the-carrier-body.md"
+    ),
+}
+_DIRECT_PATHS = {
+    "manifest": Path(_PATHS["manifest"]),
+    "solution": (
+        Path(_PATHS["solution"]).parent.parent
+        / "AN-S-4742-SWD-SOLUTION--extract-the-carrier-body.md"
     ),
 }
 SPEC = """import Lean
@@ -75,15 +82,15 @@ def _witness_pins():
         "manifest": {
             "path": _DIRECT_PATHS["manifest"].as_posix(),
             "atom_id": "AN-S-3069",
-            "version": 63,
-            "status": "draft",
+            "version": 71,
+            "status": "active",
             "container_component": "C16",
         },
         "solution": {
             "path": _DIRECT_PATHS["solution"].as_posix(),
             "atom_id": "AN-S-4742",
-            "version": 2,
-            "status": "draft",
+            "version": 4,
+            "status": "active",
             "container_component": "C30",
         },
     }
@@ -172,7 +179,7 @@ def _test_unbound_solution_is_rejected(self):
         for name, rel in _PATHS.items():
             target = Path(tmp) / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            data = (ROOT / _DIRECT_PATHS[name]).read_bytes()
+            data = (ROOT / _LEGACY_PATHS[name]).read_bytes()
             target.write_bytes(
                 data.replace(b"status: draft", b"status: active")
                 if name == "manifest"
@@ -187,7 +194,7 @@ def _test_embedded_contract_uses_manifest_hash(self):
         for name, rel in _PATHS.items():
             target = Path(tmp) / rel
             target.parent.mkdir(parents=True, exist_ok=True)
-            data = (ROOT / _DIRECT_PATHS[name]).read_bytes()
+            data = (ROOT / _LEGACY_PATHS[name]).read_bytes()
             data = (
                 data.replace(b"status: draft", b"status: active")
                 if name == "manifest"

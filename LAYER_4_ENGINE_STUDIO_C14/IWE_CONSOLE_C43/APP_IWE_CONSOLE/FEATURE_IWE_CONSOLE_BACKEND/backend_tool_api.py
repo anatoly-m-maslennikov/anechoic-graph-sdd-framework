@@ -92,6 +92,18 @@ def _failure(code, message, *, emit=False, status_code=200):
     )
 
 
+def _render(value, text):
+    try:
+        return JSONResponse({"result": {"value": value, "text": text}})
+    except Exception:
+        return _failure(
+            "internal",
+            "Backend Tool operation failed",
+            emit=True,
+            status_code=500,
+        )
+
+
 def _context(value, selection):
     base, root = value["public_base_url"], value["asserted_project_root"]
     if root is not None and root not in {
@@ -233,7 +245,6 @@ class BackendToolAPI:
                 if name in _CSV
                 else None
             )
-            return JSONResponse({"result": {"value": value, "text": text}})
         except FutureCancelledError:
             raise
         except ExplicitBlockingRuntimeFailure as error:
@@ -255,6 +266,7 @@ class BackendToolAPI:
                 emit=True,
                 status_code=500,
             )
+        return _render(value, text)
 
     async def close(self):
         if self._registry is not None:

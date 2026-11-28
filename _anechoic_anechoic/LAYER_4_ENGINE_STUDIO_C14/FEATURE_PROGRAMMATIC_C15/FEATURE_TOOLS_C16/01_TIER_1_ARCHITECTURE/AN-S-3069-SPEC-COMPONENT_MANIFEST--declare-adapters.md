@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 70
+  version: 71
   updated_at: "2026-11-28T08:19:40.569840+00:00"
 ---
 ## Summary
@@ -392,7 +392,8 @@ ComponentManifest(
                       'work_journal__pub.canonical_json_bytes': 'public',
                       'work_journal__pub.journal_inbox': 'public',
                       'work_journal__pub.pending_database_journal': 'public'}},
- 'io': {'server': {'native_snapshot': {'transport': 'cli',
+ 'io': {'server': {'carrier_body_framing': {'operations': ['frontmatter_bounds', 'source_body']},
+                   'native_snapshot': {'transport': 'cli',
                                        'runner': 'managed_python',
                                        'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.native_snapshot_cli',
                                        'input_fields': ['root',
@@ -487,9 +488,47 @@ Read Current legacy carriers with their exact source bytes and pins.
 Select Model Declarations and verify any explicit Draft overlay against
 its predecessor and revision pins.
 
-#### Claim
+#### References
 
-##### Formal Claim
+AN-S-3069 and AN-T-2944.
+
+### Extract the carrier body
+
+#### Guarantee
+
+Use the supplied bytes. Require an exact opening line of three hyphens
+with an LF or CRLF terminator at the start. Return the zero-based bounds
+of the first exact closing line and the body bytes that follow it.
+Permit LF or CRLF independently at each line boundary.
+
+The bounds contain the offset after the opening line, the offset of the
+line separator before the closing delimiter, and the offset after the
+closing line. An empty frontmatter section can share the opening line's
+final LF with the closing boundary.
+
+If a delimiter is missing, `frontmatter_bounds` returns no bounds.
+`source_body` reports an unsupported-delimiter error that includes the
+supplied path. Both operations use only their inputs and make no Project
+state changes, filesystem accesses, or network accesses.
+
+#### Formal Claim
+
+```python framing
+declare_framing_contract(
+    delimiter=[45, 45, 45],
+    line_endings=[[13, 10], [10]],
+)
+```
+
+#### References
+
+AN-S-3069@65 contains the earlier Lean formulation of the byte bounds
+and body extraction.
+
+
+## Earlier framing evidence
+
+### Lean formulation from AN-S-3069@70
 
 The following Lean claim covers only `frontmatter_bounds` and `source_body`
 in `carrier_body__pub.py`. Each `Nat` in an input list denotes one byte
@@ -539,7 +578,3 @@ def body (raw : List Nat) : Outcome :=
 -- the pure definitions above do not establish it for the Python implementation.
 end CarrierBodyContract
 ```
-
-#### References
-
-AN-S-3069 and AN-T-2944.
