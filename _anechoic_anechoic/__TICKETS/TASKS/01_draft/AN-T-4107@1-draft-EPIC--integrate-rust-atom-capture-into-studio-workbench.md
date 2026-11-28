@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:44:43.301Z'
+  updated_at: '2026-11-28T19:46:17.730Z'
 ---
 
 ## Summary
@@ -23,6 +23,25 @@ Use Rust for file reads, hashing, and carrier parsing on the live Studio
 Atom load path. Pass typed staging data through the C30 `capture_native`
 boundary. Use DuckDB for bulk admission, projection, and operational
 state updates. IWE Console and MCP query the admitted projection.
+
+## Component structure
+
+- C30 Adapters owns source capture. The Rust helper writes `stg` with
+  typed carriers, source evidence, and capture failures.
+- The existing Python Structure and Model build reads the relevant
+  Manifest and declaration rows from `stg`. C75 Spec Engine, through
+  C51 Formal Model, supplies the effective Model rules. Python refreshes
+  the private admission inputs from the admitted Structure and Model.
+- The Kernel owns DuckDB admission and publication. C59 is the
+  `capture_native` caller in the Studio handoff. C71 Database Server,
+  under C67 Kernel Mixer Beta, contains the existing typed admission,
+  delta, and `ops` SQL that this work can reuse.
+- C43 IWE Console and C21 MCP read the published Workbench projection.
+
+Use set-based DuckDB SQL for admission and operational updates. Add
+Rust to this stage only when DuckDB cannot express the required
+operation or a benchmark shows that the SQL path misses the performance
+target. Keep the admitted Project Model as the source of the rules.
 
 ## DuckDB admission inputs
 
