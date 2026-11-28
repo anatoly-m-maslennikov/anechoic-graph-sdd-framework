@@ -187,7 +187,14 @@ void fragment() {
 	if (depth_below_swell > -1.0) {
 		float depth = (p.y - 0.5) * 2.0;
 		vec3 water = mix(vec3(0.236, 0.455, 0.47), vec3(0.057, 0.162, 0.206), smoothstep(0.0, 0.98, depth));
-		if (!use_storm_texture) {
+		if (use_storm_texture) {
+			float crest = surface_y(pixel.x);
+			float depth_under_wave = pixel.y - crest;
+			float height = 1.0 - smoothstep(197.0, 255.0, crest);
+			float falloff = 1.0 - smoothstep(36.0, 116.0, depth_under_wave);
+			float shadow = smoothstep(4.0, 27.0, depth_under_wave) * falloff;
+			water *= mix(vec3(1.0), vec3(0.44, 0.59, 0.67), shadow * (0.33 + 0.67 * height));
+		} else {
 			water = surface_water(pixel, surface, depth_below_swell, water);
 		}
 		if (show_technology) {

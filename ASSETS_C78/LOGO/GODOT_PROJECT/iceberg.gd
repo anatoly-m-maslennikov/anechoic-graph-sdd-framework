@@ -6,6 +6,7 @@ const VIEW_SIZE := 6.4
 const SECTION_RESOLUTION := 1000
 const SIDES := 15
 const ICE_WIDTH := 0.876
+const ICE_DEPTH := 2.0
 const FIGURE_HEAD := Vector3(0, 0.35, 0)
 const ICON_FIGURE_SCALE := 2.0
 const FIGURE_SPACING := 0.29
@@ -110,10 +111,10 @@ func _build_view(figure_scale: float, icon: bool) -> void:
 		waterline = _trace_storm_crest(image, layout)
 	else:
 		waterline = _build_waterline()
-		var profile_texture := CurveTexture.new()
-		profile_texture.width = 512
-		profile_texture.curve = waterline
-		shader.set_shader_parameter("waterline", profile_texture)
+	var profile_texture := CurveTexture.new()
+	profile_texture.width = 512
+	profile_texture.curve = waterline
+	shader.set_shader_parameter("waterline", profile_texture)
 	var panel := MeshInstance3D.new()
 	panel.name = "AnalogSkyDigitalWater"
 	panel.mesh = background
@@ -237,18 +238,22 @@ func _build_ice(icon: bool) -> ShaderMaterial:
 	var rings: Array[PackedVector3Array] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 893
+	var depth_scale := 1.0 if icon else ICE_DEPTH
 	for level in range(ice_profile.size()):
 		var profile: Vector4 = ice_profile[level]
 		var ring := PackedVector3Array()
 		for side in range(SIDES):
 			var angle := TAU * float(side) / SIDES
 			var radial := 1.0 + rng.randf_range(-0.09, 0.09)
+			var y := profile.x
+			if not icon and level > 0 and level < ice_profile.size() - 1:
+				angle += rng.randf_range(-0.14, 0.14)
+				y += rng.randf_range(-0.12, 0.12)
 			var x := (profile.w + sin(angle) * profile.y * radial) * ICE_WIDTH
 			var z := cos(angle) * profile.z * radial
-			var y := profile.x
 			if level == 0:
 				y += 0.11 * z
-			ring.append(Vector3(x, y, z))
+			ring.append(Vector3(x, y, z * depth_scale))
 		rings.append(ring)
 
 	var surface := SurfaceTool.new()
@@ -258,8 +263,12 @@ func _build_ice(icon: bool) -> ShaderMaterial:
 		var lower := rings[level + 1]
 		for side in range(SIDES):
 			var next := (side + 1) % SIDES
-			_ice_face(surface, upper[side], lower[side], upper[next], rng.randf(), icon)
-			_ice_face(surface, upper[next], lower[side], lower[next], rng.randf(), icon)
+			if not icon and (level * 7 + side * 3) % 5 < 2:
+				_ice_face(surface, upper[side], lower[side], lower[next], rng.randf(), icon)
+				_ice_face(surface, upper[side], lower[next], upper[next], rng.randf(), icon)
+			else:
+				_ice_face(surface, upper[side], lower[side], upper[next], rng.randf(), icon)
+				_ice_face(surface, upper[next], lower[side], lower[next], rng.randf(), icon)
 	for side in range(SIDES):
 		_ice_face(surface, _summit(), rings[0][side], rings[0][(side + 1) % SIDES], rng.randf(), icon)
 	var ice := _mesh("FacetedIceberg", surface, Color.WHITE)
@@ -299,8 +308,9 @@ func _ice_face(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3,
 		surface.add_vertex(point)
 
 func _build_path(icon: bool) -> ImageTexture:
-	var above := _route_sections(ROUTE_TOP, 0.0, 140)
-	var underwater := _route_sections(0.0, ROUTE_BOTTOM, 200)
+	var depth_scale := 1.0 if icon else ICE_DEPTH
+	var above := _route_sections(ROUTE_TOP, 0.0, 140, depth_scale)
+	var underwater := _route_sections(0.0, ROUTE_BOTTOM, 200, depth_scale)
 	assert(above[-1] == underwater[0])
 	if not icon:
 		_build_path_section(above, false)
@@ -325,8 +335,10 @@ func _ramp_x(progress: float) -> float:
 		return lerpf(LEFT_EDGE, RIGHT_EDGE, smoothstep(FIRST_TURN, SECOND_TURN, progress))
 	return lerpf(RIGHT_EDGE, -0.36, smoothstep(SECOND_TURN, 1.0, progress))
 
-func _route_sections(top: float, bottom: float, steps: int) -> Array[PackedVector3Array]:
+func _route_sections(top: float, bottom: float, steps: int,
+		depth_scale: float) -> Array[PackedVector3Array]:
 	var sections: Array[PackedVector3Array] = []
+	var depth := Vector3(1.0, 1.0, depth_scale)
 	for index in range(steps + 1):
 		var y := lerpf(top, bottom, float(index) / steps)
 		var progress := inverse_lerp(ROUTE_TOP, ROUTE_BOTTOM, y)
@@ -346,7 +358,7 @@ func _route_sections(top: float, bottom: float, steps: int) -> Array[PackedVecto
 		var outer := center + spoke - direction * minf(0.08, spoke.length() * 0.33)
 		var inner := outer - direction * minf(0.27, spoke.length() * 0.47)
 		var guard := outer + Vector3.UP * minf(0.15, headroom)
-		sections.append(PackedVector3Array([inner, outer, guard]))
+		sections.append(PackedVector3Array([inner * depth, outer * depth, guard * depth]))
 	return sections
 
 func _route_headroom(y: float) -> float:
