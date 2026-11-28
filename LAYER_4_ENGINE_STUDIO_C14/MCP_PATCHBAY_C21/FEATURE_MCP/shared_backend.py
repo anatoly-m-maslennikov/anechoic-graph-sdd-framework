@@ -28,6 +28,7 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.project_tool_context import (
     valid_project_instance,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import runtime_stack
+from MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest import _valid_fault
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
     call_mcp,
     make_server,
@@ -47,13 +48,18 @@ def _operation_timeout(seconds):
     )
 
 
-def _validated_receipt(envelope, project_instance_id):
+def _validated_reply(envelope, project_instance_id):
     receipt = envelope.get("project")
     if receipt is not None and (
         project_instance_id is None
         or not valid_project_receipt(receipt, project_instance_id)
     ):
         raise project_receipt_mismatch()
+    if set(envelope) != {"result", "project"} and (
+        set(envelope) != {"error", "project"}
+        or not _valid_fault(envelope.get("error"))
+    ):
+        _raise_fault({})
     return receipt
 
 
@@ -244,22 +250,17 @@ class SharedBackendGateway:
         public_base_url: str | None = None,
         project_instance_id: str | None = None,
     ) -> dict[str, Any]:
-        context = current_request_context()
         response = error = project = None
         try:
-            (
-                status,
-                envelope,
-                project_instance_id,
-            ) = await _call_tool_exchange(
+            status, envelope, project_instance_id = await _call_tool_exchange(
                 self,
                 name,
                 arguments,
                 public_base_url,
                 project_instance_id,
-                context,
+                current_request_context(),
             )
-            project = _validated_receipt(envelope, project_instance_id)
+            project = _validated_reply(envelope, project_instance_id)
             result = envelope.get("result")
             if 200 <= status < 300 and valid_tool_response(result):
                 if project is None:

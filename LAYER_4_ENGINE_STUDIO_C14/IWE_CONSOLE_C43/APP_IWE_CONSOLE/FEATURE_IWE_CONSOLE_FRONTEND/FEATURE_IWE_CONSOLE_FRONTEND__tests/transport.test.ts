@@ -81,7 +81,7 @@ test('HTTP preserves Tool and Project faults at either HTTP status',
   } finally { globalThis.fetch = previous; }
 });
 
-test('HTTP rejects malformed responses and missing or mismatched receipts',
+test('HTTP rejects malformed responses',
   async () => {
   const previous = globalThis.fetch;
   try {
@@ -96,14 +96,44 @@ test('HTTP rejects malformed responses and missing or mismatched receipts',
     await assert.rejects(caller.call('query_run', {}), /expected JSON/);
     globalThis.fetch = async () => new Response('[]');
     await assert.rejects(caller.call('query_run', {}), /expected an object/);
-    globalThis.fetch = async () => Response.json({ error: 'bad SQL' });
+    globalThis.fetch = async () => Response.json({
+      error: 'bad SQL', project: null,
+    });
     await assert.rejects(caller.call('query_run', {}), /error response/);
     globalThis.fetch = async () => Response.json({
       result: { value: {}, text: false }, project,
     });
     await assert.rejects(caller.call('query_run', {}), /expected a Tool result/);
-    for (const receipt of [undefined, { ...project, instance_id: 'b'.repeat(
-      64) }]) {
+    for (const envelope of [
+      { result: { value: {}, text: null } },
+      { result: { value: {}, text: null }, project, extra: true },
+      { error: { message: 'bad SQL', code: 'query_error', scope: 'tool',
+        tool_result: null }, result: { value: {}, text: null }, project },
+      { error: { message: 'bad SQL', code: 'query_error', scope: 'tool',
+        tool_result: null }, project, extra: true },
+    ]) {
+      globalThis.fetch = async () => Response.json(envelope);
+      await assert.rejects(caller.call('query_run', {}), /response envelope/);
+    }
+    for (const error of [
+      { message: 'bad', code: 'bad', scope: 'tool' },
+      { message: 'bad', code: 'bad', scope: 'project', extra: true },
+      { message: 'bad', code: 'bad', scope: 'tool', tool_result: 'bad' },
+    ]) {
+      globalThis.fetch = async () => Response.json({ error, project: null });
+      await assert.rejects(caller.call('query_run', {}), /error response/);
+    }
+  } finally { globalThis.fetch = previous; }
+});
+
+test('HTTP rejects missing, malformed, and mismatched Project receipts',
+  async () => {
+  const previous = globalThis.fetch;
+  try {
+    const caller = new HttpOperationCaller(instance, null);
+    for (const receipt of [null, { instance_id: instance },
+      { ...project, prefix: '' }, { ...project, extra: true },
+      { ...project, instance_id: 'b'.repeat(64) }]) {
       globalThis.fetch = async () => Response.json({
         result: { value: {}, text: null }, project: receipt,
       });

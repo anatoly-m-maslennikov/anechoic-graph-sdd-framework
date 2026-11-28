@@ -76,6 +76,10 @@ async function runView(
     ctx.resetGrid();
     updateTab(id, { revision: response.revision, run: response,
       result: undefined, saveError: response.save_error });
+    if (save) {
+      recordSaved(ctx, tab, response, name);
+      updateTab(id, { busy: true });
+    }
     if (response.status === 'failed') {
       updateTab(id, { busy: false, error: response.error || 'Query failed' });
     } else if (typeof response.query_id === 'string' &&
@@ -89,10 +93,7 @@ async function runView(
     } else updateTab(id, {
       busy: false, error: 'The completed query has no result ID.',
     });
-    if (save) {
-      recordSaved(ctx, tab, response, name);
-      await refreshSaved();
-    }
+    if (save) await refreshSaved();
     reportLogWarning(id, response.query_log_error);
   } catch (error) { fail(id, error); }
 }
@@ -197,7 +198,7 @@ export function resultPager(ctx: {
       if (!workspace || !pageSize) throw new Error(
         'Workspace is unavailable.');
       const result = await workspace.fetch(tab.id, offset, pageSize, grid);
-      if (current()) ctx.updateTab(tab.id, {
+      if (current() && result.query_id === queryId) ctx.updateTab(tab.id, {
         error: '', result: { ...result, sql } });
     } catch (error) {
       if (current()) ctx.updateTab(tab.id, { error: ctx.message(error) });

@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
-import { STRUCTURE_SQL } from '../src/lib/lib__shared';
+import { loadLib } from './FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
 import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 
+const { STRUCTURE_SQL } = await loadLib();
 const rows = (values: unknown[][], column = 'value') => ({
   sql: '', query_id: 'q1', columns: [{ name: column, type:
   'VARCHAR' }], rows: values, row_count: values.length,

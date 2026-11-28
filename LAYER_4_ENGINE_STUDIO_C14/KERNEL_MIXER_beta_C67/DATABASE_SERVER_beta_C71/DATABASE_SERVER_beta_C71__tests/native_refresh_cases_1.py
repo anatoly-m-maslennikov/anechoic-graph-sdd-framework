@@ -2,6 +2,23 @@
 
 from . import test_native_refresh as source
 
+STATUS_DOMAINS = {
+    "S": ["active", "archived", "draft", "ready"],
+    "T": [
+        "active",
+        "archived",
+        "backlog",
+        "canceled",
+        "complete",
+        "done",
+        "draft",
+        "in_queue",
+        "resolved",
+    ],
+    "P": ["active", "archived", "draft"],
+    "C": ["active", "archived", "draft"],
+}
+
 
 class NativeRefreshCases:
     def test_reuse_witness_persists_and_tracks_native_generation(self):
@@ -20,6 +37,7 @@ class NativeRefreshCases:
             self.assert_reuse_reopen(database, base, witness, data)
 
     def assert_initial_reuse(self, database, data, witness):
+        expected = {**witness, "status_domains": STATUS_DOMAINS}
         with source._server(database) as client:
             self.assertIsNone(
                 client.get("/generation/reuse", params=source.BINDING).json()[
@@ -42,7 +60,7 @@ class NativeRefreshCases:
             refused = client.put("/generation", json=data | {"reuse": bad})
             self.assertEqual(400, refused.status_code, refused.text)
             self.assertEqual(
-                {"base_generation": base, **witness},
+                {"base_generation": base, **expected},
                 client.get("/generation/reuse", params=source.BINDING).json()[
                     "result"
                 ],
@@ -54,7 +72,7 @@ class NativeRefreshCases:
             self.assertEqual(200, ordinary.status_code, ordinary.text)
             base = ordinary.json()["result"]["generation"]
             self.assertEqual(
-                {"base_generation": base, **witness},
+                {"base_generation": base, **expected},
                 client.get("/generation/reuse", params=source.BINDING).json()[
                     "result"
                 ],
@@ -62,9 +80,10 @@ class NativeRefreshCases:
         return base
 
     def assert_reuse_reopen(self, database, base, witness, data):
+        expected = {**witness, "status_domains": STATUS_DOMAINS}
         with source._server(database) as client:
             self.assertEqual(
-                {"base_generation": base, **witness},
+                {"base_generation": base, **expected},
                 client.get("/generation/reuse", params=source.BINDING).json()[
                     "result"
                 ],
@@ -80,7 +99,7 @@ class NativeRefreshCases:
             self.assertEqual(200, updated.status_code, updated.text)
             base = updated.json()["result"]["generation"]
             self.assertEqual(
-                {"base_generation": base, **witness},
+                {"base_generation": base, **expected},
                 client.get("/generation/reuse", params=source.BINDING).json()[
                     "result"
                 ],
@@ -224,6 +243,7 @@ class NativeRefreshCases:
                 {
                     "base_generation": base,
                     **witness,
+                    "status_domains": STATUS_DOMAINS,
                     "carrier_hashes": hashes,
                     "archive_pending": True,
                 },
@@ -238,6 +258,7 @@ class NativeRefreshCases:
                 {
                     "base_generation": response.json()["result"]["generation"],
                     **witness,
+                    "status_domains": STATUS_DOMAINS,
                     "carrier_hashes": hashes,
                 },
                 proof,

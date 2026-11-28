@@ -115,3 +115,36 @@ for (const save of [false, true]) {
     });
   }
 }
+
+for (const queryId of [undefined, 'run-1']) {
+  test(`a saved query keeps the ${queryId ? 'mismatched' : 'missing'} result refusal`,
+    async ({ page }) => {
+    await mockGraph(page, 'table', 'vertical', 'SELECT 1');
+    let submitted = false;
+    await page.route(matchesToolPath, async route => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const { name } = toolRequest(route);
+      if (name === 'view_run') {
+        submitted = true;
+        return route.fulfill({ json: toolReply(route, {
+          status: 'success', revision: 1, query_id: queryId,
+          saved_query_id: 'saved-1', saved_query_url: '/saved/saved-1',
+        }) });
+      }
+      if (submitted && name === 'view_fetch') return route.fulfill({ json: toolReply(route, {
+        query_id: 'run-2', columns: [], rows: [],
+      }) });
+      return route.fallback();
+    });
+    await page.goto(process.env.WORKBENCH_E2E_URL!);
+    await expect(page.getByRole('grid')).toBeVisible();
+    await page.getByRole('button', { name: 'Run & Save' }).click();
+    await page.getByRole('dialog', { name: 'Bookmark name' })
+      .getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: queryId
+      ? 'The View result changed before it could be displayed.'
+      : 'The completed query has no result ID.' })).toBeVisible();
+    await expect(page.locator('.saved-reference')).toHaveCount(1);
+    await expect(page.getByRole('grid')).toHaveCount(0);
+  });
+}

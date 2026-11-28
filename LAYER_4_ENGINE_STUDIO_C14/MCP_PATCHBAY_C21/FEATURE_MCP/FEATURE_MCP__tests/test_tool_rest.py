@@ -3,8 +3,10 @@
 import asyncio
 import json
 import unittest
+from unittest.mock import patch
 
 import httpx2
+from mcp import types
 
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import ToolProtocolError
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.\
@@ -143,6 +145,45 @@ class ToolRestTests(ToolRestFixture, unittest.IsolatedAsyncioTestCase):
                     response.json()["error"]["tool_result"],
                     caught.exception.tool_result,
                 )
+
+    async def test_shared_mcp_and_rest_validate_reply_envelopes(self):
+        reply = {}
+        requests = []
+
+        def backend(request):
+            requests.append((request.method, request.url.path))
+            return httpx2.Response(200, json=reply)
+
+        client, gateway = await self.shared(backend)
+        params = types.CallToolRequestParams(
+            name=TOOL["name"], arguments={"project_root": "/canonical/project"}
+        )
+        success = {"result": RESULT, "project": PROJECT}
+        malformed = success | {"error": FAULT}
+        with patch.object(
+            gateway, "select_project", return_value={"instance_id": INSTANCE}
+        ):
+            for reply in (success, malformed):
+                with self.subTest(reply=reply):
+                    rest = await client.post(
+                        "/", json=invocation(), headers=BINDING
+                    )
+                    mcp = await gateway.call(None, params)
+                    self.assertEqual(
+                        [("POST", "/"), ("POST", "/")], requests[-2:]
+                    )
+                    if reply is malformed:
+                        self.assertEqual(503, rest.status_code)
+                        self.assertTrue(mcp.is_error)
+                        self.assertEqual(
+                            "failed", mcp.structured_content["outcome"]
+                        )
+                    else:
+                        self.assertEqual(200, rest.status_code)
+                        self.assertFalse(mcp.is_error)
+                        self.assertEqual(
+                            RESULT["value"], mcp.structured_content
+                        )
 
     async def test_shared_limit_applies_after_inserting_trusted_origin(self):
         sizes = []

@@ -1,6 +1,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createServer } from 'vite';
 import type { QueryResult, SavedIdentity,
   ViewResult } from '../src/lib/lib__shared';
 import { loadLib } from './FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
@@ -170,3 +171,36 @@ test('a stale poll cannot overwrite an acknowledged permanent-unsaved draft', ()
   assert.equal(tabs[0].dirty, true);
 });
 
+
+test('AN-S-3060: paging refuses a result for another query', async () => {
+  const server = await createServer({ server: { middlewareMode: true,
+    hmr: false }, ssr: { noExternal: ['tabulator-tables'] }, plugins: [{
+      name: 'test-tabulator', enforce: 'pre',
+      resolveId: (id) => id === 'tabulator-tables' ? '\0test-tabulator' : null,
+      load: (id) => id === '\0test-tabulator' ?
+        'export class TabulatorFull {}' : null,
+    }] });
+  try {
+    const { resultPager } = await server.ssrLoadModule(
+      '/src/app_actions.ts') as typeof import('../src/app_actions');
+    const result = queryResult('current', [[1]]);
+    const tab = { id: 'a', title: 'View 1', sql: result.sql, cursor: 0,
+      savedSql: result.sql, dirty: false, result };
+    const updates: unknown[] = [];
+    let responseId = 'other';
+    const api = { fetch: async () => queryResult(responseId, [[2]]) };
+    const pager = resultPager({
+      workspace: () => api as unknown as
+        import('../src/lib/lib__shared').WorkspaceApi,
+      active: () => tab, tabById: () => tab,
+      updateTab: (_id, changes) => updates.push(changes),
+      message: String,
+    });
+    const grid = { sort: [], filters: [] };
+    await pager(100, 100, grid);
+    assert.deepEqual(updates, []);
+    responseId = 'current';
+    await pager(100, 100, grid);
+    assert.deepEqual(updates, [{ error: '', result: queryResult('current', [[2]]) }]);
+  } finally { await server.close(); }
+});
