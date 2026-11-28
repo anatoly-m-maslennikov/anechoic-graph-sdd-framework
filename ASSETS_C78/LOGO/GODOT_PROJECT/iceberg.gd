@@ -105,6 +105,7 @@ func _build_view(figure_scale: float, icon: bool) -> void:
 	var wind_origin := Vector2(figure_head.x, -figure_head.y) / VIEW_SIZE + Vector2(0.5, 0.5)
 	shader.set_shader_parameter("wind_origin", wind_origin)
 	shader.set_shader_parameter("show_technology", not icon)
+	shader.set_shader_parameter("full_logo_layout", not favicon_presentation)
 	var waterline: Curve
 	if storm_waves != null and not icon:
 		var image := storm_waves.get_image()

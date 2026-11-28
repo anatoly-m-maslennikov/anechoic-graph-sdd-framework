@@ -6,7 +6,11 @@ The logo composites a generated [storm-wave texture](storm_waves.png) behind the
 
 Irregular ice facets, pale acoustic ridges along the outer faces, and cast shadows give the cutaway depth. It reveals a curved walkway with one guardrail and a consistent deck width. The turns approach the edges of the ice. Below the waterline, a frameless glass canopy covers the route.
 
-Tiny atoms and molecules form the bottom layer. Above them, sine waves and lightning bolts represent electricity. Then come microcircuits, assembly, C and Rust, then Python, TypeScript, and Java. Letters from six writing systems form the foam in pale colors, with different fonts, sizes, and angles.
+Tiny atoms and molecules form the bottom layer. Above them are sine waves and
+lightning bolts, then discrete electronic components and microchips. Assembly,
+C and Rust, and finally Python, TypeScript, and Java sit higher in the water.
+Letters from six writing systems form the foam in pale colors, with different
+fonts, sizes, and angles.
 
 Edit the iceberg profile and the route in `iceberg.gd`. The scene uses Avenir Next Demi Bold for the wordmark, with a system sans-serif fallback.
 

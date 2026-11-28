@@ -4,6 +4,7 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform vec2 wind_origin;
 uniform sampler2D waterline : filter_linear, repeat_disable;
 uniform bool show_technology = true;
+uniform bool full_logo_layout = true;
 uniform bool use_storm_texture = false;
 uniform sampler2D storm_waves : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 storm_layout;
@@ -144,6 +145,43 @@ vec3 circuitry(vec2 pixel, vec3 water) {
 	return mix(water, vec3(0.46, 0.72, 0.66), clamp(circuits + 0.58 * wiring + 0.50 * pads, 0.0, 1.0));
 }
 
+vec3 electronics_and_chips(vec2 pixel, vec3 water) {
+	float chips = chip(pixel - vec2(24.0, 382.0), vec2(10.0, 8.0))
+		+ chip(pixel - vec2(68.0, 381.0), vec2(14.0))
+		+ chip(pixel - vec2(112.0, 386.0), vec2(10.0, 7.0))
+		+ chip(pixel - vec2(405.0, 385.0), vec2(8.0, 9.0))
+		+ chip(pixel - vec2(443.0, 379.0), vec2(14.0, 9.0))
+		+ chip(pixel - vec2(481.0, 386.0), vec2(9.0, 7.0));
+	float resistor = box(pixel - vec2(49.0, 414.0), vec2(10.0, 3.5))
+		+ box(pixel - vec2(468.0, 424.0), vec2(8.0, 3.5));
+	float stripes = box(pixel - vec2(45.0, 414.0), vec2(1.0, 3.5))
+		+ box(pixel - vec2(51.0, 414.0), vec2(1.0, 3.5))
+		+ box(pixel - vec2(466.0, 424.0), vec2(1.0, 3.5))
+		+ box(pixel - vec2(471.0, 424.0), vec2(1.0, 3.5));
+	float plates = trace(pixel, vec2(98.0, 415.0), vec2(98.0, 431.0), 1.4)
+		+ trace(pixel, vec2(103.0, 415.0), vec2(103.0, 431.0), 1.4)
+		+ trace(pixel, vec2(421.0, 407.0), vec2(421.0, 423.0), 1.4)
+		+ trace(pixel, vec2(426.0, 407.0), vec2(426.0, 423.0), 1.4);
+	float wiring = trace(pixel, vec2(15.0, 414.0), vec2(39.0, 414.0), 1.2)
+		+ trace(pixel, vec2(59.0, 414.0), vec2(75.0, 414.0), 1.2)
+		+ trace(pixel, vec2(75.0, 414.0), vec2(84.0, 423.0), 1.2)
+		+ trace(pixel, vec2(84.0, 423.0), vec2(98.0, 423.0), 1.2)
+		+ trace(pixel, vec2(103.0, 423.0), vec2(145.0, 423.0), 1.2)
+		+ trace(pixel, vec2(391.0, 415.0), vec2(421.0, 415.0), 1.2)
+		+ trace(pixel, vec2(426.0, 415.0), vec2(444.0, 415.0), 1.2)
+		+ trace(pixel, vec2(444.0, 415.0), vec2(453.0, 424.0), 1.2)
+		+ trace(pixel, vec2(453.0, 424.0), vec2(460.0, 424.0), 1.2)
+		+ trace(pixel, vec2(476.0, 424.0), vec2(487.0, 424.0), 1.2);
+	float pads = box(pixel - vec2(15.0, 414.0), vec2(2.0))
+		+ box(pixel - vec2(145.0, 423.0), vec2(2.0))
+		+ box(pixel - vec2(391.0, 415.0), vec2(2.0))
+		+ box(pixel - vec2(487.0, 424.0), vec2(2.0));
+	float electronics = 0.65 * plates + 0.60 * wiring + 0.72 * pads;
+	water = mix(water, vec3(0.46, 0.72, 0.66), clamp(chips + electronics, 0.0, 1.0));
+	water = mix(water, vec3(0.62, 0.61, 0.46), 0.78 * resistor);
+	return mix(water, vec3(0.44, 0.34, 0.26), 0.75 * stripes);
+}
+
 float atom_orbit(vec2 point) {
 	float ring = abs(length(point / vec2(6.3, 2.6)) - 1.0);
 	return 1.0 - smoothstep(0.06, 0.23, ring);
@@ -175,7 +213,8 @@ vec3 atoms_and_molecules(vec2 pixel, vec3 water) {
 }
 
 float electrical_wave_y(float x, float row) {
-	return 432.0 + row * 8.0 + 1.5 * sin(x * (0.225 + row * 0.024) + row * 1.4);
+	float first_row = full_logo_layout ? 452.0 : 432.0;
+	return first_row + row * 8.0 + 1.5 * sin(x * (0.225 + row * 0.024) + row * 1.4);
 }
 
 vec3 electricity(vec2 pixel, vec3 water) {
@@ -221,7 +260,7 @@ void fragment() {
 			water = surface_water(pixel, surface, depth_below_swell, water);
 		}
 		if (show_technology) {
-			water = circuitry(pixel, water);
+			water = full_logo_layout ? electronics_and_chips(pixel, water) : circuitry(pixel, water);
 			water = electricity(pixel, water);
 			water = atoms_and_molecules(pixel, water);
 		}
