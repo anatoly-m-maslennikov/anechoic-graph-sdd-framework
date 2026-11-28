@@ -26,10 +26,13 @@ walkdir = "=2.5.0"
 
 [lints.rust]
 unsafe_code = "forbid"
+unused_must_use = "deny"
 
 [lints.clippy]
 dbg_macro = "deny"
 expect_used = "deny"
+let_underscore_must_use = "deny"
+panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 unwrap_used = "deny"

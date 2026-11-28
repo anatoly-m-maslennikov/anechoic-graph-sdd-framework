@@ -105,22 +105,27 @@ Rust module is at most 6 KiB.
 
 Run `./check.sh` from this crate. The script checks formatting, runs
 Clippy with warnings treated as errors, and runs the tests. The tests
-check the package layout and size limits. Both Cargo
-checks use the lockfile and the release profile. The manifest forbids
-unsafe code and denies debug macros, unfinished code, and direct
-`unwrap` or `expect` calls.
+check the package layout and size limits, fuzz the framing and Manifest
+parsers with repeatable byte mutations, and compare native watch results
+to a fresh load after each file change. CI runs these checks on Linux and
+macOS. Both Cargo checks use the lockfile and the release profile.
+
+The manifest forbids unsafe code and denies discarded must-use results,
+explicit panics, debug macros, unfinished code, and direct `unwrap` or
+`expect` calls.
 
 Open this crate directory in an editor with a
 [rust-analyzer client](https://rust-analyzer.github.io/book/installation.html).
 Rustup installs the analyzer and standard library sources with the pinned
 toolchain. The analyzer uses this crate's Cargo manifest and build script.
 
-Run the [RustSec audit](https://rustsec.org/) from this crate to check the
-locked Rust dependencies against current advisories.
+The [RustSec audit](https://rustsec.org/) checks the locked Rust
+dependencies against current advisories. The image test suite checks the
+lockfile from the immutable candidate image. A weekly CI run checks the
+source lockfile. Run that same audit locally from this crate.
 
 ```sh
-cargo install cargo-audit --locked --version 0.23.0
-cargo audit
+sh audit/check.sh < Cargo.lock
 ```
 
 ## Pipeline checks

@@ -8,6 +8,8 @@ use super::{ARCHIVE_DIR, Capture};
 
 #[path = "recovery.rs"]
 mod recovery;
+#[path = "watch.rs"]
+mod watch;
 
 const MANIFEST: &str = "AN-S-1-SPEC-PROJECT_MANIFEST--test.md";
 const VALID: &[u8] = b"---\natom_id: AN-T-1\n---\nbody";
@@ -18,6 +20,10 @@ fn parsed(db: &Connection) -> duckdb::Result<u64> {
 
 #[test]
 fn commits_foreground_before_archive_and_can_skip_archive() -> Result<()> {
+    with_temp_project(check_archive_startup)
+}
+
+fn with_temp_project(check: impl FnOnce(&Path) -> Result<()>) -> Result<()> {
     let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?;
     let root = std::env::temp_dir().join(format!(
         "anechoic-ingest-{}-{}",
@@ -26,18 +32,14 @@ fn commits_foreground_before_archive_and_can_skip_archive() -> Result<()> {
     ));
     fs::create_dir(&root)?;
     let root = root.canonicalize()?;
-    let result = check_archive_startup(&root);
+    let result = check(&root);
     fs::remove_dir_all(root)?;
     result
 }
 
-fn check_archive_startup(root: &Path) -> Result<()> {
-    let control = Path::new("_anechoic_test");
-    let manifest = Path::new(MANIFEST);
-    let archive = root.join(control).join("tickets").join(ARCHIVE_DIR);
-    fs::create_dir_all(&archive)?;
+fn write_manifest(root: &Path) -> Result<()> {
     fs::write(
-        root.join(manifest),
+        root.join(MANIFEST),
         concat!(
             "---\natom_family: SPEC\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
             "context: {template: project_manifest}\n",
@@ -48,6 +50,15 @@ fn check_archive_startup(root: &Path) -> Result<()> {
             "parameters={'root': {'prefix': 'underscore'}})\n```\n"
         ),
     )?;
+    Ok(())
+}
+
+fn check_archive_startup(root: &Path) -> Result<()> {
+    let control = Path::new("_anechoic_test");
+    let manifest = Path::new(MANIFEST);
+    let archive = root.join(control).join("tickets").join(ARCHIVE_DIR);
+    fs::create_dir_all(&archive)?;
+    write_manifest(root)?;
     fs::write(root.join("AN-S-1-outside.md"), VALID)?;
     let dot = root.join(".anechoic_test");
     fs::create_dir(&dot)?;

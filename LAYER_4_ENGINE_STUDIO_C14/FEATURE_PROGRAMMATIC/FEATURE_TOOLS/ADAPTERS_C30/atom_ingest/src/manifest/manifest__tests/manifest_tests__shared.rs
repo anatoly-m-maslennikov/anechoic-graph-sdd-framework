@@ -4,23 +4,38 @@ use super::Project;
 
 const FILE: &str = "AN-S-1-SPEC-PROJECT_MANIFEST--test.md";
 
+const MARKDOWN: &str = concat!(
+    "---\natom_family: SPEC\natom_id: AN-S-1\n",
+    "tier: -1\ncontainer: {component: C0}\n",
+    "context: {template: project_manifest}\n",
+    "state: {status: active, version: 1, ",
+    "updated_at: '2026-11-28T00:00:00Z'}\n---\n\n",
+    "## Example\n\n```python\n",
+    "ComponentManifest(name='Wrong', prefix='AQ')\n```\n\n",
+    "## Formal Manifest\n\n```python\n",
+    "from anechoic.model import ComponentManifest\n",
+    "ComponentManifest(prefix='AN', name='Anechoic', ",
+    "parameters={'project': {'root': {'prefix': 'dot'}}})\n```\n"
+);
+
 fn parse(raw: &[u8]) -> crate::Result<Project> {
     super::parse(raw, Path::new(FILE))
 }
 
 #[test]
+fn fuzzes_manifest_parsing_against_declared_prefix() {
+    for seed in [MARKDOWN.to_owned(), MARKDOWN.replace('\n', "\r\n")] {
+        crate::parser_tests::mutate(seed.as_bytes(), |input| {
+            if let Ok(project) = parse(input) {
+                assert_eq!(project.prefix, "AN");
+            }
+        });
+    }
+}
+
+#[test]
 fn reads_literal_manifest_settings() -> crate::Result<()> {
-    let markdown = concat!(
-        "---\natom_family: SPEC\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
-        "context: {template: project_manifest}\n",
-        "state: {status: active, version: 1, updated_at: '2026-11-28T00:00:00Z'}\n---\n\n",
-        "## Example\n\n```python\n",
-        "ComponentManifest(name='Wrong', prefix='AQ')\n```\n\n",
-        "## Formal Manifest\n\n```python\n",
-        "from anechoic.model import ComponentManifest\n",
-        "ComponentManifest(prefix='AN', name='Anechoic', ",
-        "parameters={'project': {'root': {'prefix': 'dot'}}})\n```\n"
-    );
+    let markdown = MARKDOWN;
     let project = parse(markdown.as_bytes())?;
     assert_eq!(project.prefix, "AN");
     assert_eq!(project.name, "anechoic");

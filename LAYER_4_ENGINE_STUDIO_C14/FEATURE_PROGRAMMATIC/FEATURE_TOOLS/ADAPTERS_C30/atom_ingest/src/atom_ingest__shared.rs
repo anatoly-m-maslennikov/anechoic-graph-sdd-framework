@@ -6,6 +6,9 @@ mod carrier;
 mod layout;
 #[path = "manifest/manifest__shared.rs"]
 mod manifest;
+#[cfg(test)]
+#[path = "parser__tests/parser_tests__shared.rs"]
+mod parser_tests;
 #[path = "staging/staging__shared.rs"]
 mod staging;
 #[path = "watcher/watcher__shared.rs"]

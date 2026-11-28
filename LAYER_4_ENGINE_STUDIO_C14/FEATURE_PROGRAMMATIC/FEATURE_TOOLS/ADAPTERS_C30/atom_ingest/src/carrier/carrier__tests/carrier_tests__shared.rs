@@ -1,5 +1,8 @@
 use super::parse;
 
+#[path = "framing.rs"]
+mod framing;
+
 #[test]
 fn extracts_native_fields_and_preserves_body() {
     let row = parse(
