@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:42:57.890Z'
+  updated_at: '2026-11-28T19:44:43.301Z'
 ---
 
 ## Summary
@@ -26,10 +26,12 @@ state updates. IWE Console and MCP query the admitted projection.
 
 ## DuckDB admission inputs
 
-Load typed carrier rows and capture failures from Rust staging. Load the
-effective rules compiled from the admitted Project Model and the
-Component rows derived from the parsed Component Manifests. Use these
-private admission tables.
+Rust writes typed carrier rows and capture failures to `stg`. The Python
+components that prepare the Structure and Model read the relevant parsed
+Manifest and Model declaration rows from those tables. C30 and the Model
+compiler use the staged metadata, body, and source evidence from the same
+capture. Python loads the admitted Component rows and effective Model
+rules into the private admission tables.
 
 | Table | Input |
 | --- | --- |
@@ -40,8 +42,9 @@ private admission tables.
 | `int_admission_allowed_values` | Typed allowed values by field and scope, including Status domains |
 
 Reuse existing intake tables where they carry equivalent data. Bind
-the rule inputs to the admitted Model and Structure digests. Reuse them
-on file-only updates and refresh them when either digest changes.
+the rule inputs to the admitted Model and Structure digests. Python
+refreshes the rule tables when either digest changes. File-only updates
+reuse the current rules.
 
 DuckDB joins the staged carriers to the rules and publishes admitted
 Atoms and Relations to `mrt_*`. It derives `biz_*` views and aggregates
