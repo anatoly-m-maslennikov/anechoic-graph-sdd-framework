@@ -107,7 +107,6 @@ class LifecycleLatencyImageTest(unittest.TestCase):
             ClientSession(*streams) as client,
         ):
             await client.initialize()
-            # Establish the schema before measuring changes to existing shapes.
             await self._sequence(client, {})
             initial_atoms = (
                 await self._sql(client, "SELECT count(*) FROM atoms")
