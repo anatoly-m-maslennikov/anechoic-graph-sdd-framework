@@ -23,7 +23,11 @@ Declare Package
 
 ## Semantics
 
-Determine the kind of a local Package from its folder name and contents. Use the reserved suffixes `__tests`, `__agentic`, and `__assets`. Count executable files in the Package folder and all of its descendants.
+Determine the kind of a local Package from its Project-relative folder path
+and contents. Use the reserved suffixes `__tests`, `__agentic`, and
+`__assets`. Apply the recursive executable rule of the applicable subtype.
+Test and Agentic Package rules use markers in the full Project-relative
+path.
 
 The actual Package folder establishes the Package’s identity and membership.
 

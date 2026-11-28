@@ -61,6 +61,31 @@ def test_rejects_invalid_options(tmp_path):
         assert not result.stdout
 
 
+def test_reports_executable_files_in_marked_asset_trees(tmp_path):
+    for name in (
+        "docs__assets/area/first.py",
+        "docs__assets/second.py",
+        "guide__agentic/examples/sample.py",
+        "ordinary/main.py",
+    ):
+        source = tmp_path / name
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text("pass\n")
+    result = run_provider(tmp_path, {})
+    assert result.returncode == 0, result.stderr
+    rows = [
+        (row[1], row[-1])
+        for row in json.loads(result.stdout)["code_access_findings"]
+        if row[4] == "Package contents" and row[5] == "denied"
+    ]
+    assert rows == [
+        ("docs__assets/area/first.py",
+         "Expected zero executable files in docs__assets"),
+        ("guide__agentic/examples/sample.py",
+         "Expected zero executable files in guide__agentic"),
+    ]
+
+
 def test_state_findings_are_unresolved_when_lean_is_unavailable(
     tmp_path, monkeypatch
 ):

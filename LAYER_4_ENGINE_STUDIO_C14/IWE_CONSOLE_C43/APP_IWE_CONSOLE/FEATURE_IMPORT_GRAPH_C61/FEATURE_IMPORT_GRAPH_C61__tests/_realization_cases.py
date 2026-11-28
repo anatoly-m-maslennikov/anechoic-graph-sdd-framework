@@ -96,21 +96,27 @@ class RealizationCases:
         tmp_path = self._temporary_project()
         for name in (
             "pkg/__init__.py",
-            "pkg/pkg__tests/test_one.py",
             "pkg/other__tests/test_two.py",
             "other/pkg__tests/test_three.py",
-            "pkg/pkg__tests/nested/test_four.py",
+            "pkg/pkg__tests/group/nested/test_four.py",
         ):
             path = tmp_path / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("pass\n")
         sources = capture(tmp_path, None)
-        nodes, occurrences, edges, tests, _ = resolve_realization(
+        nodes, occurrences, edges, tests, test_keys = resolve_realization(
             tmp_path, sources
         )
         packages = {node[0]: node for node in nodes if node[1] == "package"}
         assert ("package:local:pkg/pkg__tests", "package:local:pkg") in tests
         assert tests == [("package:local:pkg/pkg__tests", "package:local:pkg")]
+        assert test_keys == {
+            "package:local:pkg/pkg__tests",
+            "package:local:pkg/pkg__tests/group",
+            "package:local:pkg/pkg__tests/group/nested",
+            "package:local:pkg/other__tests",
+            "package:local:other/pkg__tests",
+        }
         assert packages["package:local:pkg/pkg__tests"][1] == "package"
         assert not occurrences and not edges
         assert relevant_change(

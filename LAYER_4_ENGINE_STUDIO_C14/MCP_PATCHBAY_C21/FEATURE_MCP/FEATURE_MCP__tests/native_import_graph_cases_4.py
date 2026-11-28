@@ -34,6 +34,8 @@ _TESTS_COMPONENT = """
 class ImportGraphCases4:
     async def test_component_test_package_and_unmarked_package(self):
         self._source("src/UNIT_C1/UNIT_C1__tests/test_e2e.py", "pass\n")
+        nested_test = "src/UNIT_C1/UNIT_C1__tests/helpers"
+        self._source(f"{nested_test}/data.py", "pass\n")
         implementation = self._source(
             "src/UNIT_C1/service_pkg1/main.py", "pass\n"
         )
@@ -54,10 +56,15 @@ class ImportGraphCases4:
             self.assertFalse(response.is_error, response.structured_content)
             return response.structured_content["rows"]
 
-        self.assertEqual([["src/UNIT_C1/UNIT_C1__tests"], ["src/UNIT_C1/service_pkg1"],
+        self.assertEqual([["src/UNIT_C1/UNIT_C1__tests"], [nested_test],
+                          ["src/UNIT_C1/service_pkg1"],
                           ["src/UNIT_C1/service_pkg1/service_pkg1__tests"]],
                          await rows("SELECT relative_path FROM import_nodes WHERE kind = 'package' "
                                     "AND relative_path LIKE 'src/UNIT_C1%' ORDER BY relative_path"))
+        self.assertEqual([["Test Package"]], await rows(
+            "SELECT package_type FROM import_nodes "
+            f"WHERE relative_path = '{nested_test}'"
+        ))
         self.assertEqual([
             ["package:local:src/UNIT_C1/UNIT_C1__tests", "C1"],
             ["package:local:src/UNIT_C1/service_pkg1/service_pkg1__tests",

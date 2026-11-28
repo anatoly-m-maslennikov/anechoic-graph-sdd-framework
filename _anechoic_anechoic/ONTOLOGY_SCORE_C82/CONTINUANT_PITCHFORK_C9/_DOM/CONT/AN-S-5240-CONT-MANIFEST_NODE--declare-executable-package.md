@@ -2,7 +2,7 @@
 atom_family: SPEC
 atom_id: AN-S-5240
 concern:
-  subject: Realization Package
+  subject: Executable Package
   path: Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package
   relation: is_narrower_than
 container:
@@ -19,19 +19,19 @@ state:
 
 ## Summary
 
-Declare Realization Package
+Declare Executable Package
 
 ## Semantics
 
-A Realization Package contains at least one executable file in its folder
-or any descendant. Count every descendant folder, including Test Package
-folders. The Test Package and Implementation Package rules determine its
-subtype.
+An Executable Package contains at least one executable file in its folder
+or any descendant. Every Executable Package is either a Test Package or
+an Implementation Package. Use its Project-relative folder path to
+select the subtype.
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(RealizationPackage, Package)
+node(ExecutablePackage, Package)
 ```

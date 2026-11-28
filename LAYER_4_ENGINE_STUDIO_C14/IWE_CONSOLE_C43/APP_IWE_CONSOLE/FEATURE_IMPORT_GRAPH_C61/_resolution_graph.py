@@ -45,7 +45,8 @@ def _nodes(root: Path, sources: dict[str, Source]) -> dict[str, tuple]:
         with manifest.open(encoding="utf-8") as handle:
             root_package = bool(json.load(handle).get("name"))
     for path, source in sorted(sources.items()):
-        relative = PurePosixPath(path).parent.as_posix()
+        folder = PurePosixPath(path).parent
+        relative = folder.as_posix()
         owner = None
         if relative != "." or root_package:
             owner = f"package:local:{relative}"
@@ -53,6 +54,18 @@ def _nodes(root: Path, sources: dict[str, Source]) -> dict[str, tuple]:
                 owner,
                 (owner, "package", source.language, relative, None, None),
             )
+            for parent in folder.parents:
+                if not _test_path(parent):
+                    break
+                parent_path = parent.as_posix()
+                parent_key = f"package:local:{parent_path}"
+                nodes.setdefault(
+                    parent_key,
+                    (
+                        parent_key, "package", source.language, parent_path,
+                        None, None,
+                    ),
+                )
         key = f"module:{path}"
         nodes[key] = (
             key,
@@ -63,6 +76,10 @@ def _nodes(root: Path, sources: dict[str, Source]) -> dict[str, tuple]:
             owner,
         )
     return nodes
+
+
+def _test_path(folder):
+    return any(part.endswith("__tests") for part in folder.parts)
 
 
 def _candidates(
@@ -203,8 +220,9 @@ def _realization_tests(root, nodes, components):
     for path, key in sorted(packages.items()):
         directory = PurePosixPath(path)
         parent = directory.parent
-        if directory.name == (parent.name or root.name) + "__tests":
+        if _test_path(directory):
             test_keys.add(key)
+        if directory.name == (parent.name or root.name) + "__tests":
             if target := targets.get(parent.as_posix()):
                 test_edges.append((key, target))
     return test_edges, test_keys

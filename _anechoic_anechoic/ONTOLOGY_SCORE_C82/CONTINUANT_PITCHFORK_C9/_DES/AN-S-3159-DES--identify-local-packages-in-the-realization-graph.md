@@ -22,4 +22,10 @@ Identify local Packages in the Realization Graph
 
 Give each admitted local folder one Package node across languages. Determine its kind from its name and contents using AN-S-2596, AN-S-5240, AN-S-4837, AN-S-4838, AN-S-4917, and AN-S-4916.
 
-Count executable files throughout the folder tree. A Test Package can target a Package or a Component.
+Use the Test Package rule when a folder in the Project-relative path ends
+in `__tests`. Use the Implementation Package rule for other Executable
+Packages. A Test Package can target a Package or a Component.
+
+Use the Agentic Package rule when an Asset Package path contains a folder
+whose name ends in `__agentic`. Otherwise apply the ordinary Asset Package
+rule.

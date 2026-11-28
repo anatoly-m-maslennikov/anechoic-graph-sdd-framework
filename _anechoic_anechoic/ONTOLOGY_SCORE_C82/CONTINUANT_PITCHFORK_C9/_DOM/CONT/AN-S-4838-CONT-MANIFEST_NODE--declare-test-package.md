@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4838
 concern:
   subject: Test Package
-  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Realization Package"
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Executable Package"
   relation: is_narrower_than
 container:
   component: C9
@@ -23,12 +23,15 @@ Declare Test Package
 
 ## Semantics
 
-A Test Package is a Realization Package whose folder name ends in `__tests`. It contains at least one executable file in the folder or any descendant.
+An Executable Package is a Test Package when at least one folder in its
+Project-relative path has a name that ends in `__tests`. This rule applies
+to the marked folder and all of its descendant folders. A Test Package
+contains at least one executable file in its folder or descendants.
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(TestPackage, RealizationPackage)
+node(TestPackage, ExecutablePackage)
 ```

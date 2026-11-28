@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4837
 concern:
   subject: Implementation Package
-  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Realization Package"
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Executable Package"
   relation: is_narrower_than
 container:
   component: C9
@@ -23,7 +23,8 @@ Declare Implementation Package
 
 ## Semantics
 
-An Implementation Package is a Realization Package whose folder name does not end in `__tests`. Count executable files in all descendant folders, including Test Package folders.
+An Implementation Package is an Executable Package with no folder whose
+name ends in `__tests` in its Project-relative folder path.
 
 Each Implementation Package has exactly one direct executable entry file. Its stem ends in `__shared` or `__public`.
 
@@ -36,5 +37,5 @@ A `__public` entry is available to any importer.
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(ImplementationPackage, RealizationPackage)
+node(ImplementationPackage, ExecutablePackage)
 ```

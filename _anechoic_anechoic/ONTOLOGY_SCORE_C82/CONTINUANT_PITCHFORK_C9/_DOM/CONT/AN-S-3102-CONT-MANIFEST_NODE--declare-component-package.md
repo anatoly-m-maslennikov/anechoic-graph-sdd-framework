@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3102
 concern:
   subject: Component Package
-  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Realization Package//Implementation Package"
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Executable Package//Implementation Package"
   relation: is_narrower_than
 container:
   component: C9

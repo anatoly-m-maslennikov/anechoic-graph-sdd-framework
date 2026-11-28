@@ -61,6 +61,29 @@ def _package_entry_problems(sources):
     return problems
 
 
+def _asset_content_problems(sources):
+    witnesses = {}
+    for name in sorted(sources):
+        if "__assets/" not in name and "__agentic/" not in name:
+            continue
+        if name.endswith((".d.ts", ".d.cts", ".d.mts")):
+            continue
+        for folder in PurePosixPath(name).parents:
+            if folder.name.endswith(("__assets", "__agentic")):
+                witnesses.setdefault(folder, name)
+    return [
+        CodeAccessProblem(
+            name,
+            None,
+            None,
+            "Package contents",
+            "denied",
+            f"Expected zero executable files in {folder}",
+        )
+        for folder, name in sorted(witnesses.items())
+    ]
+
+
 def _component_lineage(ownership, owner):
     lineage = []
     while owner is not None:
@@ -161,7 +184,9 @@ def check_code_access(
 ):  # noqa: C901
     """Check import access and enforce entry rules when requested."""
     problems = (
-        _package_entry_problems(sources) if include_entry_bypasses else []
+        _package_entry_problems(sources) + _asset_content_problems(sources)
+        if include_entry_bypasses
+        else []
     )
     if ownership is None:
         return tuple(problems)

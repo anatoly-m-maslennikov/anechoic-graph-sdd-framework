@@ -222,7 +222,12 @@ def replace_package_audit(connection, selection, capture, nodes, binding_states=
         for node in nodes
         if node[1] == "package" and node[3]
     ]
-    test_packages = {node[0] for node in nodes if node[6] == "Test Package"}
+    test_packages = {
+        node[0]
+        for node in nodes
+        if node[6] == "Test Package" and node[3]
+        and node[3].endswith("__tests")
+    }
     test_sources, test_targets = (
         {source for source, _ in tests},
         {target for _, target in tests},

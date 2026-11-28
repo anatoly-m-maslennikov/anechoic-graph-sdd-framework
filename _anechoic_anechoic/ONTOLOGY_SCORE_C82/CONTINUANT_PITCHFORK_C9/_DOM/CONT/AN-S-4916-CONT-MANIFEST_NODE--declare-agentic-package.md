@@ -23,7 +23,13 @@ Declare Agentic Package
 
 ## Semantics
 
-An Agentic Package is a subtype of Asset Package. Its folder name ends in `__agentic` and contains at least one direct Markdown file. It contains zero executable files across the folder and its descendants.
+An Agentic Package is a subtype of Asset Package. It applies when a folder
+in the Asset Package's Project-relative path has a name that ends in
+`__agentic`. The marked folder and its descendant Asset Packages use
+this subtype.
+
+A folder whose name ends in `__agentic` must contain zero executable files
+in the folder and all descendants.
 
 ## Formal Manifest
 
