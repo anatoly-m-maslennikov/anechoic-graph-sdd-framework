@@ -8,9 +8,9 @@ context:
   template: task
   label: Epic
 state:
-  status: in_queue
+  status: done
   version: 1
-  updated_at: '2026-11-28T09:57:46+00:00'
+  updated_at: '2026-11-28T18:31:08.770932+00:00'
 ---
 
 ## Summary
@@ -20,6 +20,18 @@ Rewrite the Atom parsing hot loop in Rust
 ## Objective
 
 Reduce the time ANECHOIC spends parsing Atoms during source capture.
+
+## Completion
+
+The standalone Rust ingestion path is complete on this worktree at
+`e5265a4fd6`. It includes batched DuckDB staging, restart from stored
+file versions, native watcher updates, and regression checks.
+Production Workbench admission remains a separate integration result.
+
+Work Reports AN-T-4102, AN-T-4103, and AN-T-4104 preserve performance,
+verification, and Lean extraction evidence. AN-T-4101 takes forward
+the Realization Graph work. The PyO3 trial and candidate notes below
+remain as historical evidence.
 
 ## Tasks
 
