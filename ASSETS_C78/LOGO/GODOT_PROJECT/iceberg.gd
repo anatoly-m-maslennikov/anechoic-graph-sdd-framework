@@ -526,6 +526,11 @@ func _build_summit_figure(figure_size: Vector3, bold_outline: bool, index: int) 
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stroke := 0.021 if bold_outline else 0.010
 	var outline_color := Color("#365954") if bold_outline else Color("#5b7779")
+	var head_outline_scale := 1.34 if bold_outline else 1.18
+	if favicon_presentation:
+		stroke = 0.027
+		outline_color = Color("#183a36")
+		head_outline_scale = 1.45
 	var sole := 0.009 if bold_outline else 0.018
 	_figure_bar(boots, outline,
 		Vector3(-0.060, sole, 0.02), Vector3(-0.041, 0.137, 0.02), 0.024, stroke)
@@ -554,7 +559,7 @@ func _build_summit_figure(figure_size: Vector3, bold_outline: bool, index: int) 
 	var head_outline := _mesh("SummitFigureHeadOutline", face, outline_color)
 	head_outline.reparent(figure, false)
 	head_outline.position = FIGURE_HEAD - Vector3(0, 0, 0.15)
-	head_outline.scale = Vector3.ONE * (1.34 if bold_outline else 1.18)
+	head_outline.scale = Vector3.ONE * head_outline_scale
 
 func _figure_bar(surface: SurfaceTool, outline: SurfaceTool,
 		start: Vector3, finish: Vector3, radius: float, stroke: float) -> void:
