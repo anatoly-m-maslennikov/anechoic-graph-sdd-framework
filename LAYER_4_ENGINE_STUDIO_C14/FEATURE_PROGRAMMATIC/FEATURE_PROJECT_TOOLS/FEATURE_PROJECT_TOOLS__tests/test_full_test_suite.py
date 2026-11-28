@@ -46,7 +46,8 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
                 "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/e"
                 "ngine/pyproject.toml"
             ),
-            "[tool.ruff]\n",
+            '[tool.ruff.lint]\nselect = ["F"]\n'
+            '[tool.ruff.format]\nexclude = ["*.py"]\n',
         )
         self.output = io.StringIO()
         self.errors = io.StringIO()
@@ -300,7 +301,10 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
     ) -> None:
         (self.root / "LAYER_4_ENGINE_STUDIO_C14").rmdir()
         self.assertEqual(1, self.run_suite())
-        self.assertIn("Test discovery failed", self.errors.getvalue())
+        with self.assertRaisesRegex(
+            OSError, "source test root is unavailable"
+        ):
+            full.discover_test_modules(self.root)
 
     def test_symlink_test_directory_cannot_silently_shrink_the_full_suite(
         self,

@@ -3,6 +3,9 @@
 from unittest.mock import patch
 
 from LAYER_1_RUNTIME_IMAGES_C81 import release_images as images
+from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
+    LICENSE_INPUTS,
+)
 
 
 from ._release_image_fixture import ReleaseImageFixture
@@ -46,10 +49,6 @@ class ReleaseImagesTests(ReleaseImageFixture):
         )
 
     def test_license_edits_keep_the_runtime_fingerprint(self):
-        from LAYER_1_RUNTIME_IMAGES_C81.release_image_identity import (
-            LICENSE_INPUTS,
-        )
-
         manager = self.make_manager()
         baseline = manager.identity()
         for relative in LICENSE_INPUTS:

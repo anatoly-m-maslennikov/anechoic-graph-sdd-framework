@@ -155,7 +155,7 @@ try:
         ]
         paths = [p for root in roots for p in root.rglob("query_store.py")]
         paths += list(
-            checkout.glob("LAYER_*/KERNEL_MIXER_C59/query_results.py")
+            checkout.glob("LAYER_*/KERNEL_MIXER_C59/_result_lifecycle.py")
         )
         if len(paths) != 1:
             raise ValueError("expected one rebuild source")

@@ -3,10 +3,17 @@
 import os
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
     read_release_selection,
+)
+from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
+    _assert_source_clean,
+    _rewrite_port,
+    prepare_local,
+    project_port,
 )
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests import (
     _prepare_local_fixture as fixture,
@@ -22,10 +29,6 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
     def test_release_port_prefers_mounted_settings_and_refuses_invalid_config(
         self,
     ):
-        from LAYER_2_LOCAL_RELEASE_C63.local_release_package_phases import (
-            project_port,
-        )
-
         selection = read_release_selection(self.root)
         self.assertEqual(35001, project_port(self.root, selection))
         config = self.root / ".anechoic_runtime_config.toml"
@@ -65,14 +68,6 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         self.assertIn("http_port = 7777", config.read_text())
 
     def test_scoped_source_carries_ignored_mounted_settings(self):
-        from unittest.mock import patch
-        from LAYER_2_LOCAL_RELEASE_C63 import (
-            LAYER_2_LOCAL_RELEASE_C63__shared as local_release,
-        )
-        from LAYER_2_LOCAL_RELEASE_C63.snapshot_inputs import (
-            _assert_source_clean,
-        )
-
         (self.root / ".gitignore").write_text(
             "/.anechoic_runtime_config.toml\n"
         )
@@ -85,7 +80,7 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         )
         (self.root / "edit.txt").write_text("requested")
         with patch.object(Path, "home", return_value=self.scratch):
-            result = local_release.prepare_local(
+            result = prepare_local(
                 self.root,
                 run_id="scoped",
                 base=self.base,
@@ -97,8 +92,6 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         _assert_source_clean(checkout, result["revision"])
 
     def test_rewrite_port_in_formal_component_manifest(self):
-        from LAYER_2_LOCAL_RELEASE_C63.prepare_local import _rewrite_port
-
         for fence in ("python", "python anechoic-edsl"):
             with self.subTest(fence=fence):
                 manifest = self.root / _MANIFEST
@@ -156,11 +149,6 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         )
 
     def test_no_port_keeps_manifest_and_base_history_in_private_checkout(self):
-        from unittest.mock import patch
-        from LAYER_2_LOCAL_RELEASE_C63 import (
-            LAYER_2_LOCAL_RELEASE_C63__shared as local_release,
-        )
-
         ancestor = self.base
         (self.root / "history.txt").write_text("base history")
         _git(self.root, "add", "history.txt")
@@ -175,7 +163,7 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         installed.parent.mkdir(parents=True)
         installed.write_text('[framework]\nversion = "1.2.3.7"\n')
         with patch.object(Path, "home", return_value=self.scratch):
-            result = local_release.prepare_local(
+            result = prepare_local(
                 self.root,
                 run_id="no-port",
                 base=self.base,

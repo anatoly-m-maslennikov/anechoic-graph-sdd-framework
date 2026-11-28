@@ -50,6 +50,7 @@ def effect_name(effects, stmt, code, renamed):
         stmt, (ast.If, ast.For, ast.While, ast.Try)
     ):
         raise ValueError("unsupported conditional or nested effect")
+    code = code.replace("runtime.quote_identifier(", "quote_identifier(")
     if code in (
         (
             "new_id, result = self._materialize(old.sql, old.pr"
@@ -241,5 +242,12 @@ def validate_helper(helper):
         for n in ast.walk(stmt)
         if isinstance(n, ast.Name)
     }
-    if names - {"self", "old", "new_id", "result", "quote_identifier"}:
+    if names - {
+        "self",
+        "old",
+        "new_id",
+        "result",
+        "quote_identifier",
+        "runtime",
+    }:
         raise ValueError("unsupported helper name binding")

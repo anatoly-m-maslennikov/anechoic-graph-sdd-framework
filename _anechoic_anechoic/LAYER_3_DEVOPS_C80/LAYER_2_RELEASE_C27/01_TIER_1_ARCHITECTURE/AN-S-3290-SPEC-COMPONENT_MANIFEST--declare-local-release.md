@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 17
-  updated_at: "2026-11-27T14:45:10.285943+00:00"
+  version: 18
+  updated_at: "2026-11-28T08:59:24.411445+00:00"
 ---
 
 ## Summary
@@ -49,7 +49,10 @@ ComponentManifest(
                       'LAYER_2_LOCAL_RELEASE_C63__shared.phase_inputs': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
                       'LAYER_2_LOCAL_RELEASE_C63__shared.test_environment': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
                       'LAYER_2_LOCAL_RELEASE_C63__shared.write_receipt': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
-                      'LAYER_2_LOCAL_RELEASE_C63__shared.prepare_local': {'private': ['parent']},
+                      'LAYER_2_LOCAL_RELEASE_C63__shared.prepare_local': {'private': ['parent', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
+                      'LAYER_2_LOCAL_RELEASE_C63__shared.project_port': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
+                      'LAYER_2_LOCAL_RELEASE_C63__shared._rewrite_port': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
+                      'LAYER_2_LOCAL_RELEASE_C63__shared._assert_source_clean': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
                       'LAYER_2_LOCAL_RELEASE_C63__shared.run_snapshot_release': {'private': ['parent',
                                                                                              'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests']},
                       'LAYER_2_LOCAL_RELEASE_C63__shared.verify_image': {'private': ['parent',

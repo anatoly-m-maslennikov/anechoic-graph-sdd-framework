@@ -18,7 +18,7 @@ class ProductionControls:
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/query_results.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
         ).read_text()
         good = self.run_case(source, ["A", "B"], [["A", "B"]])
         self.assertEqual(good, {"findings": [], "unresolved": []})
@@ -30,7 +30,7 @@ class ProductionControls:
             checkout = Path(tmp)
             target = (
                 checkout
-                / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/query_results.py"
+                / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
             )
             target.parent.mkdir(parents=True)
             target.write_text(source)
@@ -61,10 +61,7 @@ class ProductionControls:
         return json.loads(run.stdout)
 
     def _production_variants(self, source):
-        bind = (
-            'f"ALTER TABLE workbench_results.{quote_identifier('
-            'result.table_name)} "'
-        )
+        bind = '"ALTER TABLE workbench_results."'
         self.assertIn(bind, source)
         changed_sql = source.replace(
             bind, bind.replace("ALTER TABLE", "DELETE FROM"), 1
@@ -73,10 +70,11 @@ class ProductionControls:
             self.run_case(changed_sql, ["A", "B"], [["A", "B"]])["unresolved"]
         )
         statement = (
-            '        self._connection.execute(\n            f"A'
-            "LTER TABLE workbench_results.{quote_identifier(res"
-            'ult.table_name)} "\n            f"RENAME TO {quote'
-            '_identifier(old.table_name)}"\n        )\n'
+            "        self._connection.execute(\n"
+            '            "ALTER TABLE workbench_results."\n'
+            '            f"{runtime.quote_identifier(result.table_name)} "\n'
+            '            f"RENAME TO {runtime.quote_identifier(old.table_name)}"\n'
+            "        )\n"
         )
         self.assertIn(statement, source)
         lost = self.run_case(
@@ -105,18 +103,15 @@ class ProductionControls:
                 "return new_id, result\n", "return result, new_id\n", 1
             ),
             source.replace(
-                "    def _stage_result_replacement(self, old:",
-                (
-                    "    @staticmethod\n    def _stage_result_replaceme"
-                    "nt(self, old:"
-                ),
+                "    def _stage_result_replacement(",
+                "    @staticmethod\n    def _stage_result_replacement(",
                 1,
             ),
             source.replace(
-                "        new_id, result = self._materialize(old.sql",
+                "        new_id, result = self._materialize(",
                 (
                     "        self._stage_result_replacement = other\n  "
-                    "      new_id, result = self._materialize(old.sql"
+                    "      new_id, result = self._materialize("
                 ),
                 1,
             ),

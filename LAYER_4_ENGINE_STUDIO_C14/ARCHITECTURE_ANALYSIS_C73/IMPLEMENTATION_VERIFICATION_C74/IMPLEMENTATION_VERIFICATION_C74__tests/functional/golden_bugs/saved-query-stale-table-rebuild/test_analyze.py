@@ -76,7 +76,7 @@ class SavedQueryControls(
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/query_results.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
         ).read_text()
         guard = "            if old.table_name.lower() not in retained:\n"
         self.assertEqual(source.count(guard), 1)
@@ -112,7 +112,7 @@ class SavedQueryControls(
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/query_results.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
         ).read_text()
         loop = "for old_id, old in self._results.items():"
         self.assertEqual(source.count(loop), 1)

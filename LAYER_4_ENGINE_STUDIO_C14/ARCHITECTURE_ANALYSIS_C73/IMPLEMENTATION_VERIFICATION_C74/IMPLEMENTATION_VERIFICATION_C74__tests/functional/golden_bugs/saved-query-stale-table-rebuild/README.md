@@ -1,6 +1,8 @@
 The default case rebuilds A and B in that order, with B reading A. Supply `--case graph.json` to select a different full rebuild. The JSON has `order`, a list of unique query identities in rebuild order, and `edges`, pairs `[upstream, dependent]`. An edge states that the dependent reads the upstream stable table. The graph must be acyclic and contain at most 32 queries and 256 edges. Independent queries need no particular order. Optional `released` is a list of unique identities from `order`; it records which retained results are released and defaults to empty.
 
-Use `--file path/from/checkout.py` for a moved source module; the default discovers one historical Workbench `query_store.py` or C59 `query_results.py`; multiple candidates are unresolved.
+Use `--file path/from/checkout.py` for a moved source module. The default
+discovers one historical Workbench `query_store.py` or C59
+`_result_lifecycle.py`. Multiple candidates are unresolved.
 
 The model uses supplied dependencies; it does not parse or execute SQL. It supports the documented full-rebuild source shapes and successful effects. The extracted `_stage_result_replacement` helper is resolved from the same class and its body is checked for effects and bindings. Other branches, binding forms, and effect orders return `unresolved`. A finding identifies the edge whose dependent materializes before the upstream stable table is rebound.
 

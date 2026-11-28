@@ -50,6 +50,8 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE
             + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
+            ENGINE + "/API_MIXER_beta_C91/__init__.py": "",
+            ENGINE + "/API_MIXER_beta_C91/openapi.py": "pass\n",
             ENGINE + "/mod/code.py": "pass\n",
             ENGINE + "/mod/имя.txt": "unicode",
             ENGINE + "/mod/.pyc": "C21 includes this filename",

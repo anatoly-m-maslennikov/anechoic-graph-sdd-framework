@@ -45,3 +45,8 @@ The AN-T-4095 owner moved its temporary test outside the checkout
 and passed the scoped C53 Code Access check. Release and host test
 launches use the existing Project bytecode cache boundary. The
 sealed-candidate Static and Realization Graph receipts remain open.
+
+Trial source `56ea40c6213a` passed 53 Static tests. Its full graph
+found six extra denied imports in Release tests. The tests now use
+the owning Package entries, and the scoped DevOps check passes.
+Repeat both gates on the corrected candidate.

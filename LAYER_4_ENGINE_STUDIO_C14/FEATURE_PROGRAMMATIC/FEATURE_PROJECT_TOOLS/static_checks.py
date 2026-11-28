@@ -173,9 +173,10 @@ def _typed_web(root):
 
 
 def check(root):
+    suite = root / CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
     boundary_scope = (
         ("--import-component", "C14", "--require-state")
-        if (root / CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC").is_dir()
+        if (suite / "test_suite__pub.py").is_file()
         else ()
     )
     checks = [

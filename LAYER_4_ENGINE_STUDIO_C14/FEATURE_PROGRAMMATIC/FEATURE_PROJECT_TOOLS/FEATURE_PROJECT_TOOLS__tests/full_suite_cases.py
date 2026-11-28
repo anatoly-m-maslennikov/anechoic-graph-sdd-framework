@@ -77,6 +77,7 @@ class FullSuiteCases:
                             {
                                 "PYTHONPATH": "inherited",
                                 "VIRTUAL_ENV": "/wrong/env",
+                                "UV_COMPILE_BYTECODE": "1",
                             },
                         )[0]
                     )
@@ -223,6 +224,7 @@ class FullSuiteCases:
             (
                 "uv",
                 "run",
+                "--no-compile-bytecode",
                 "--project",
                 str(
                     self.root
@@ -236,7 +238,7 @@ class FullSuiteCases:
                 "--managed-python",
                 "python",
             ),
-            args[:10],
+            args[:11],
         )
         self.assertEqual("package.test_example", args[-1])
         self.assertEqual(str(self.root / child), env["PYTHONPATH"])
@@ -245,6 +247,7 @@ class FullSuiteCases:
             env["UV_PROJECT_ENVIRONMENT"],
         )
         self.assertNotIn("VIRTUAL_ENV", env)
+        self.assertNotIn("UV_COMPILE_BYTECODE", env)
 
     def discovery_selected(self):
         return [
