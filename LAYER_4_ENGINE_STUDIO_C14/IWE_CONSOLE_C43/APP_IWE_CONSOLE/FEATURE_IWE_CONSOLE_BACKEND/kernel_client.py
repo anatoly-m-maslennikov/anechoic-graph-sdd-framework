@@ -12,6 +12,8 @@ from time import monotonic, sleep
 
 import httpx2
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    container_settings__pub import read_container_settings  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     ExplicitBlockingRuntimeFailure,
 )
@@ -62,7 +64,11 @@ class KernelClient:
             "manifest_sha256": self.selection.manifest_sha256,
             "pid": self._process.pid,
         }
-        deadline = monotonic() + _STARTUP_SECONDS
+        settings = read_container_settings(self.selection.project_root)
+        budget = (
+            settings.startup_timeout_seconds if settings else _STARTUP_SECONDS
+        )
+        deadline = monotonic() + budget
         bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
         while self.available and (not bounded or monotonic() < deadline):
             try:

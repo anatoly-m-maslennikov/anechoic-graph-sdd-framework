@@ -11,6 +11,8 @@ from time import monotonic, sleep
 
 import httpx2
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    container_settings__pub import read_container_settings  # fmt: skip
 from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import TOOL_REST_PATH
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
@@ -137,11 +139,13 @@ class BackendClient:
 
     def start(self):
         """Attach to the admitted Project transport."""
-        dev_local = (
-            self._process is not None
-            and os.getenv("ANECHOIC_RUNTIME_PROFILE") == "dev-local"
-        )
+        profile = os.getenv("ANECHOIC_RUNTIME_PROFILE")
+        dev_local = self._process is not None and profile == "dev-local"
         budget = _DEV_LOCAL_STARTUP_SECONDS if dev_local else _STARTUP_SECONDS
+        if self._process is not None and self.selection is not None:
+            settings = read_container_settings(self.selection.root)
+            if settings is not None:
+                budget = settings.startup_timeout_seconds
         deadline = monotonic() + budget
         bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
         while not self._closed and (not bounded or monotonic() < deadline):

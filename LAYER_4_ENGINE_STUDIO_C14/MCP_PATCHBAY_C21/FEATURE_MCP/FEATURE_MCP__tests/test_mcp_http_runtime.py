@@ -40,6 +40,24 @@ class BackendStartupBudgetTests(unittest.TestCase):
                 self.assertEqual(code, caught.exception.code)
                 self.assertEqual(failure, caught.exception.tool_result)
 
+    def test_uses_the_project_startup_budget(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            (root / ".anechoic_runtime_config.toml").write_text(
+                "[container]\nhttp_port = 7777\nstartup_timeout_seconds = 420\n"
+            )
+            client = BackendClient(Mock(root=root), Mock(pid=42), None)
+            client._process.poll.return_value = None
+            with (
+                patch.dict(os.environ, {}, clear=True),
+                patch(
+                    "MCP_PATCHBAY_C21.FEATURE_MCP.backend_client.monotonic",
+                    side_effect=[0, 320],
+                ),
+                patch.object(client, "_probe_state", return_value="ready"),
+            ):
+                client.start()
+
     def test_dev_local_budget_only_applies_to_managed_backend(self):
         cases = (
             ("dev-local", True, 419, True),
