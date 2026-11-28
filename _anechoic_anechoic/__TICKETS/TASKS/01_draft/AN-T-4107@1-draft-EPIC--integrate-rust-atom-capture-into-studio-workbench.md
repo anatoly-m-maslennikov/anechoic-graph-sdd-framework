@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:40:23.288Z'
+  updated_at: '2026-11-28T19:42:57.890Z'
 ---
 
 ## Summary
@@ -23,6 +23,30 @@ Use Rust for file reads, hashing, and carrier parsing on the live Studio
 Atom load path. Pass typed staging data through the C30 `capture_native`
 boundary. Use DuckDB for bulk admission, projection, and operational
 state updates. IWE Console and MCP query the admitted projection.
+
+## DuckDB admission inputs
+
+Load typed carrier rows and capture failures from Rust staging. Load the
+effective rules compiled from the admitted Project Model and the
+Component rows derived from the parsed Component Manifests. Use these
+private admission tables.
+
+| Table | Input |
+| --- | --- |
+| `int_admission_components` | Component IDs, parent IDs, paths, and Manifest references |
+| `int_admission_relations` | Allowed Relation types, endpoint rules, cardinalities, and inverse types |
+| `int_admission_templates` | Template IDs, applicable Atom types, and template rules |
+| `int_admission_fields` | Effective Header and Content field paths, types, required fields, and constraints |
+| `int_admission_allowed_values` | Typed allowed values by field and scope, including Status domains |
+
+Reuse existing intake tables where they carry equivalent data. Bind
+the rule inputs to the admitted Model and Structure digests. Reuse them
+on file-only updates and refresh them when either digest changes.
+
+DuckDB joins the staged carriers to the rules and publishes admitted
+Atoms and Relations to `mrt_*`. It derives `biz_*` views and aggregates
+from admitted rows. It records issues, affected paths, and generation
+checkpoints in `ops_*`.
 
 ## Work
 
@@ -74,6 +98,7 @@ Studio loads Atoms through the C30 Rust capture path in a disposable
 packaged Workbench. DuckDB performs bulk admission and projection writes
 and records the matching operational state. All parity checks match, and
 both paths return the expected foreground and Archive counts through the
-same Workbench SQL endpoint. Verify that failed publication preserves the
-last complete projection and its restart checkpoint. Record the readiness
-measurements and any remaining differences.
+same Workbench SQL endpoint. Verify that rule changes invalidate reuse
+even when carrier hashes match. Verify that failed publication preserves
+the last complete projection and its restart checkpoint. Record the
+readiness measurements and any remaining differences.
