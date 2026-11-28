@@ -114,12 +114,20 @@ impl Capture {
             && self.control_path(path)
     }
 
+    fn control_relative<'a>(&self, path: &'a Path) -> Option<&'a Path> {
+        let relative = path.strip_prefix(&self.control).ok()?;
+        (!protected(path) && !relative.starts_with("000_ANECHOIC_framework"))
+            .then_some(relative)
+    }
+
+    pub(crate) fn watched_path(&self, path: &Path) -> bool {
+        self.control_relative(path).is_some()
+    }
+
     pub(crate) fn control_path(&self, path: &Path) -> bool {
-        path.strip_prefix(&self.control).is_ok_and(|relative| {
-            !protected(path)
-                && !relative.starts_with("000_ANECHOIC_framework")
-                && (self.load_archives
-                    || !relative.iter().any(|part| part == ARCHIVE_DIR))
+        self.control_relative(path).is_some_and(|relative| {
+            self.load_archives
+                || !relative.iter().any(|part| part == ARCHIVE_DIR)
         })
     }
 

@@ -1,7 +1,4 @@
-use std::{
-    os::unix::fs::MetadataExt,
-    path::{Path, PathBuf},
-};
+use std::{os::unix::fs::MetadataExt, path::Path};
 
 use duckdb::Connection;
 use notify::{
@@ -18,18 +15,6 @@ pub(super) fn control_moved(control: &Path, event: &Event) -> bool {
             | EventKind::Remove(_)
             | EventKind::Modify(ModifyKind::Name(_))
     ) && event.paths.iter().any(|path| path == control)
-}
-
-pub(super) fn linked_path_changed(
-    capture: &Capture,
-    paths: &[PathBuf],
-) -> bool {
-    paths.iter().any(|path| {
-        capture.control_path(path)
-            && path
-                .symlink_metadata()
-                .is_ok_and(|info| info.is_file() && info.nlink() > 1)
-    })
 }
 
 pub(crate) fn needs_reconciliation(

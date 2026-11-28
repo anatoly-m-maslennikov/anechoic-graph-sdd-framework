@@ -2,6 +2,8 @@
 mod events;
 #[path = "registration.rs"]
 mod registration;
+#[path = "writes.rs"]
+mod writes;
 
 #[cfg(test)]
 pub(crate) use events::needs_reconciliation;
@@ -87,6 +89,7 @@ pub(crate) fn watch(
     if control_identity(capture).ok() != watched {
         lost.store(true, Ordering::Release);
     }
+    let mut writes = writes::Writes::default();
     loop {
         let first = match events.recv_timeout(Duration::from_millis(250)) {
             Ok(event) => Some(event),
@@ -94,6 +97,9 @@ pub(crate) fn watch(
             Err(error) => return Err(error.into()),
         };
         capture.verify_root()?;
+        if first.is_none() {
+            writes.clear();
+        }
         let mut paths = Vec::new();
         let mut rescan = false;
         for event in first
@@ -103,6 +109,7 @@ pub(crate) fn watch(
         {
             if !rescan {
                 rescan = needs_reconciliation(capture, connection, &event)?;
+                writes.observe(capture, &event);
             }
             paths.extend(event.paths);
         }
@@ -113,7 +120,7 @@ pub(crate) fn watch(
         if coverage_lost
             || queue_overflow
             || rescan
-            || events::linked_path_changed(capture, &paths)
+            || writes.requires_reconciliation(capture, &paths)
         {
             let recovered = (|| -> Result<u64> {
                 capture.verify_root()?;
@@ -153,6 +160,8 @@ pub(crate) fn watch(
                 } else {
                     overflow.store(true, Ordering::Release);
                 }
+            } else {
+                writes.clear();
             }
             continue;
         }
