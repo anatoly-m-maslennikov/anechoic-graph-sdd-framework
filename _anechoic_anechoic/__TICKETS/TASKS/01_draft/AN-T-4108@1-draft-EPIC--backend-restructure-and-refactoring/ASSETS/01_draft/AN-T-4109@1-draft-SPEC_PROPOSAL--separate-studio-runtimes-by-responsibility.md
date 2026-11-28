@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:22:58Z"
+  updated_at: "2026-11-28T22:26:51Z"
 ---
 
 ## Summary
@@ -45,14 +45,16 @@ For example, use Atom Loader (Vocal Channel).
 - **DB Server (Recorder) · Rust after the boundary work.** Owns the
   live DuckDB database. Executes queries, batch loads and publication
   transactions.
-- **Staging loaders (Input Stage) · Rust.** Run separately from the
-  DB Server. Send bounded batches through its interface.
+- **Source capture (Input Stage) · Rust.** Runs separately from the
+  DB Server. Loads Atoms and prepares staging facts for the Realization
+  Graph. Sends bounded batches through the DB Server interface.
   - **Filewatcher (Input Monitor).** Reports changed paths to the
     Orchestrator.
   - **Atom Loader (Vocal Channel).** Reads, hashes and parses Atom
     carriers. Stages typed data and capture failures.
-  - **Realization Source Loader (Instrument Channel).** Stages observed
-    folders, files and implementation facts for the Realization Graph.
+  - **Realization Graph source capture.** Reads the implementation tree
+    and projects folder, file and dependency facts into the staged
+    Realization Graph (Spectrograph).
 - **Canon builders and loaders · Python.** Build the Canon (Score) from
   staged declarations. Load governing `int` rows through the DB Server.
   - **Model builder and loader (C51).** Compiles Atom schemas, templates,
@@ -77,8 +79,9 @@ For example, use Atom Loader (Vocal Channel).
 
 ### Data flow
 
-1. The Input Stage captures observed state from Project files. Load
-   source facts into `src` and typed capture results into `stg`.
+1. The Atom Loader loads Atom source facts into `src` and parsed
+   carriers into `stg`. The Spectrograph is the Realization Graph
+   projection in `stg`, derived from the implementation tree.
 2. The Canon builders read staged declarations. They compile the Model
    and expected Project Structure and load their governing rules into
    `int`.
@@ -92,8 +95,8 @@ queryable. Bind each build to a specific source capture and Canon.
 
 Use an intermediate processor when DuckDB SQL lacks a required
 operation or a benchmark shows that SQL misses the performance target.
-Load the processor's results into private `int` tables. Derive the
-Realization Graph from staged facts with the same division of work.
+Load the processor's results into private `int` tables. Build the
+published Realization Graph from the Spectrograph.
 
 ### Tools and calls
 
