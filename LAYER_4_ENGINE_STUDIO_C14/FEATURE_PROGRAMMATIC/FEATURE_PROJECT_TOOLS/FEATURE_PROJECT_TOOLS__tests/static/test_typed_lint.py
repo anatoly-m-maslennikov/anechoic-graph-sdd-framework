@@ -29,6 +29,27 @@ class TypedLintTests(unittest.TestCase):
         manifest.write_text(json.dumps(data), encoding="utf-8")
         return root, package, manifest, data
 
+    def test_import_deferral_retains_required_state(self):
+        root, _, _, _ = self.make_package()
+        suite = (
+            root
+            / static_checks.CODE_ROOTS[0]
+            / ("FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS")
+        )
+        suite.mkdir(parents=True)
+        (suite / "test_suite__pub.py").touch()
+        config = root / static_checks.ENGINE_CONFIG
+        config.parent.mkdir(parents=True)
+        config.write_text(
+            "[tool.anechoic.test_suite]\nenforce_import_analysis = false\n"
+        )
+
+        with patch.object(static_checks, "_run", return_value=0) as run:
+            self.assertEqual(list(static_checks._boundary_checks(root)), [0])
+        self.assertEqual(run.call_count, 1)
+        self.assertIn("--require-state", run.call_args.args[1])
+        self.assertNotIn("--import-component", run.call_args.args[1])
+
     def test_only_configured_typed_lint_packages_gate_the_static_phase(self):
         root, package, manifest, data = self.make_package()
         self.assertEqual(list(static_checks.npm_static_commands(root)), [])

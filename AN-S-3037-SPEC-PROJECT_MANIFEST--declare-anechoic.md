@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 23
-  updated_at: '2026-11-27T17:52:19.903351+00:00'
+  version: 24
+  updated_at: '2026-11-28T19:22:26+00:00'
 ---
 
 ## Summary
@@ -49,6 +49,7 @@ ComponentManifest(
         },
         'runtime': {
             'duck_db.storage': 'disk',
+            'iwe_console': {'import_graph': False},
             'journal.storage': 'duckdb',
         },
     },

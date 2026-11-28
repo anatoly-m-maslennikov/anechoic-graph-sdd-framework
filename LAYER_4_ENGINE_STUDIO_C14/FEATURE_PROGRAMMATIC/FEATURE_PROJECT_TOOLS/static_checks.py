@@ -14,6 +14,7 @@ from . import (
     source_line_length,
     source_sizes,
 )
+from .suite_config import load_suite_config
 
 
 CODE_ROOTS = (
@@ -172,22 +173,23 @@ def _typed_web(root):
         yield 1
 
 
-def check(root):
+def _boundary_checks(root):
+    try:
+        config = load_suite_config(root)
+    except FileNotFoundError:
+        config = {}
+    settings = config.get("tool", {}).get("anechoic", {}).get("test_suite", {})
+    imports = settings.get("enforce_import_analysis", True)
+    if type(imports) is not bool:
+        raise ValueError("enforce_import_analysis must be a boolean")
     suite = root / CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
-    boundary_scope = (
-        ("--import-component", "C14", "--require-state")
-        if (suite / "test_suite__pub.py").is_file()
-        else ()
-    )
-    checks = [
-        python_bytecode.check(root),
-        *_python_quality(root),
-        source_sizes.check(root),
-        source_line_length.check(root),
-        source_languages.check(root),
-        python_boundaries.check(root),
-        *_typed_web(root),
-        _run(
+    scope = ()
+    if (suite / "test_suite__pub.py").is_file():
+        scope = ("--require-state",)
+        if imports:
+            scope = ("--import-component", "C14", *scope)
+    if imports:
+        yield _run(
             "import ownership",
             (
                 sys.executable,
@@ -199,19 +201,33 @@ def check(root):
             ),
             FRAMEWORK / CODE_ROOTS[0],
             90,
+        )
+    else:
+        print("Static check: import analysis disabled", flush=True)
+    yield _run(
+        "Manifest boundaries",
+        (
+            sys.executable,
+            "-B",
+            "-m",
+            "KERNEL_MIXER_C59.state_lint",
+            str(root.resolve()),
+            *scope,
         ),
-        _run(
-            "Manifest boundaries",
-            (
-                sys.executable,
-                "-B",
-                "-m",
-                "KERNEL_MIXER_C59.state_lint",
-                str(root.resolve()),
-                *boundary_scope,
-            ),
-            FRAMEWORK,
-            120,
-        ),
+        FRAMEWORK,
+        120,
+    )
+
+
+def check(root):
+    checks = [
+        python_bytecode.check(root),
+        *_python_quality(root),
+        source_sizes.check(root),
+        source_line_length.check(root),
+        source_languages.check(root),
+        python_boundaries.check(root),
+        *_typed_web(root),
+        *_boundary_checks(root),
     ]
     return int(any(checks))
