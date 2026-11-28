@@ -36,17 +36,29 @@ fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
             "output directory must be outside the watched Project".into()
         );
     }
-    let database = directory.join("capture.duckdb");
-    if resume {
-        if !directory.symlink_metadata()?.is_dir()
-            || !database.symlink_metadata()?.is_file()
+    let directory = if resume {
+        if !directory.symlink_metadata()?.is_dir() {
+            return Err("resume requires an existing staging database".into());
+        }
+        let directory = directory.canonicalize()?;
+        if directory.starts_with(root) {
+            return Err(
+                "output directory must be outside the watched Project".into(),
+            );
+        }
+        if !directory
+            .join("capture.duckdb")
+            .symlink_metadata()?
+            .is_file()
         {
             return Err("resume requires an existing staging database".into());
         }
+        directory
     } else {
         fs::create_dir(&directory)?;
-    }
-    Ok(database)
+        directory
+    };
+    Ok(directory.join("capture.duckdb"))
 }
 
 fn main() -> Result<()> {

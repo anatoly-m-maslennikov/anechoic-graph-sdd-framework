@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rustpython_parser::ast;
 
@@ -94,4 +94,40 @@ pub(super) fn string(expr: &ast::Expr) -> Option<&str> {
     } else {
         None
     }
+}
+
+pub(super) fn read_import<'a>(
+    import: &'a ast::StmtImportFrom,
+    imports: &mut BTreeMap<&'a str, &'a str>,
+) -> Result<()> {
+    let module = import
+        .module
+        .as_ref()
+        .ok_or("relative Manifest import")?
+        .as_str();
+    let allowed: &[&str] = match module {
+        "anechoic.model" => &[],
+        "anechoic.formal_claims" => {
+            &["declare_entity", "declare_relation", "Cardinality"]
+        }
+        "datetime" => &["date", "datetime", "time", "timedelta"],
+        "dataclasses" => &["dataclass", "field"],
+        "typing" => &["Annotated", "ClassVar", "Literal", "Optional"],
+        "__future__" => &["annotations"],
+        _ => return Err("unsupported Project Manifest import".into()),
+    };
+    if import.level.is_some_and(|level| level.to_u32() != 0) {
+        return Err("relative Project Manifest import".into());
+    }
+    for symbol in &import.names {
+        let name = symbol.name.as_str();
+        if name == "*"
+            || symbol.asname.is_some()
+            || (module != "anechoic.model" && !allowed.contains(&name))
+            || imports.insert(name, module).is_some()
+        {
+            return Err("invalid Project Manifest import symbol".into());
+        }
+    }
+    Ok(())
 }

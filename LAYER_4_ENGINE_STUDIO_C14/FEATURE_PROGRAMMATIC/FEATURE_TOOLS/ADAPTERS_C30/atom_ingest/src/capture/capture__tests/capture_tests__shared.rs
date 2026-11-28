@@ -39,9 +39,11 @@ fn check_archive_startup(root: &Path) -> Result<()> {
     fs::write(
         root.join(manifest),
         concat!(
-            "---\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
-            "context: {template: project_manifest}\nstate: {status: active, version: 1}\n---\n",
+            "---\natom_family: SPEC\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\n",
+            "context: {template: project_manifest}\n",
+            "state: {status: active, version: 1, updated_at: '2026-11-28T00:00:00Z'}\n---\n",
             "\n## Formal Manifest\n\n```python anechoic-edsl\n",
+            "from anechoic.model import ComponentManifest\n",
             "ComponentManifest(name='Test', prefix='AN', ",
             "parameters={'root': {'prefix': 'underscore'}})\n```\n"
         ),

@@ -2,6 +2,8 @@
 mod framing;
 #[path = "header.rs"]
 mod header;
+#[path = "manifest_header.rs"]
+mod manifest_header;
 #[path = "scalar_formats.rs"]
 mod scalar_formats;
 #[cfg(test)]
@@ -43,7 +45,9 @@ fn read(raw: &[u8]) -> Result<(&str, &str, Value), Issue> {
         );
     };
     let header = &text[start..end.max(start)];
-    Ok((header, &text[body_start..], yaml::parse(header)?))
+    let metadata = yaml::parse(header)?;
+    metadata.check_groups()?;
+    Ok((header, &text[body_start..], metadata))
 }
 
 pub(crate) fn parse(raw: &[u8]) -> Carrier<'_> {
@@ -71,37 +75,5 @@ pub(crate) fn parse(raw: &[u8]) -> Carrier<'_> {
 
 pub(crate) fn manifest(raw: &[u8]) -> Result<(&str, String), Issue> {
     let (_, body, metadata) = read(raw)?;
-    let required = "invalid Active Tier -1 Project Manifest header";
-    let context = metadata.get("context").ok_or(required)?;
-    let state = metadata.get("state").ok_or(required)?;
-    if context.get("template").and_then(Value::text)
-        != Some("project_manifest")
-        || state.get("status").and_then(Value::text) != Some("active")
-        || metadata.grouped("state", "status")?.and_then(Value::text)
-            != Some("active")
-        || metadata
-            .grouped("state", "version")?
-            .and_then(Value::integer)
-            .is_none_or(|version| version < 1)
-        || metadata
-            .grouped("context", "tier")?
-            .and_then(Value::integer)
-            != Some(-1)
-    {
-        return Err(required);
-    }
-    let container = metadata
-        .grouped("context", "container")?
-        .and_then(Value::mapping)
-        .ok_or(required)?;
-    if container.len() != 1
-        || container
-            .get("component")
-            .and_then(Value::text)
-            .is_none_or(|component| component.trim().is_empty())
-    {
-        return Err(required);
-    }
-    let id = metadata.identity()?.ok_or(required)?;
-    Ok((body, id.to_owned()))
+    Ok((body, manifest_header::manifest_id(&metadata)?.to_owned()))
 }

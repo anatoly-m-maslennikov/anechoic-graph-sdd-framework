@@ -35,6 +35,7 @@ pub(crate) struct Capture {
     pub(crate) binding: String,
     file_prefix: String,
     descriptor: File,
+    root_identity: (u64, u64),
     load_archives: bool,
 }
 
@@ -58,6 +59,8 @@ impl Capture {
             OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW,
             Mode::empty(),
         )?);
+        let root_metadata = descriptor.metadata()?;
+        let root_identity = (root_metadata.dev(), root_metadata.ino());
         let manifest_path = root.join(manifest_file);
         let (raw, _) = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
             .map_err(|error| {
@@ -71,7 +74,7 @@ impl Capture {
         })?;
         let control = project.control(&root)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v3\0");
+        binding.update(b"anechoic-atom-ingest-resume-v4\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());
@@ -86,6 +89,7 @@ impl Capture {
             binding: format!("{:x}", binding.finalize()),
             file_prefix: format!("{}-", project.prefix),
             descriptor,
+            root_identity,
             load_archives,
         })
     }
@@ -116,10 +120,9 @@ impl Capture {
     }
 
     pub(crate) fn verify_root(&self) -> Result<()> {
-        let held = self.descriptor.metadata()?;
         if !self.root.symlink_metadata().is_ok_and(|current| {
             current.is_dir()
-                && (current.dev(), current.ino()) == (held.dev(), held.ino())
+                && (current.dev(), current.ino()) == self.root_identity
         }) {
             return Err(
                 "Project root changed during capture; restart the loader"

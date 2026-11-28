@@ -73,9 +73,10 @@ pub(crate) fn watch(
     let callback_lost = Arc::clone(&lost);
     let overflow = Arc::new(AtomicBool::new(false));
     let callback_overflow = Arc::clone(&overflow);
+    let control = capture.control.clone();
     let handler = move |event: notify::Result<Event>| match event {
         Ok(event) if !event.kind.is_access() => {
-            if event.need_rescan() {
+            if event.need_rescan() || events::control_moved(&control, &event) {
                 callback_lost.store(true, Ordering::Release);
             } else if event.paths.len() > 16
                 || matches!(
@@ -110,6 +111,7 @@ pub(crate) fn watch(
             Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
             Err(error) => return Err(error.into()),
         };
+        capture.verify_root()?;
         let mut paths = Vec::new();
         let mut rescan = false;
         for event in first

@@ -44,10 +44,12 @@ dependencies = [
 name = "anechoic-atom-ingest"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "caseless",
  "chrono",
  "duckdb",
  "notify",
+ "num-bigint 0.4.8",
  "pulldown-cmark",
  "regex",
  "rustix",

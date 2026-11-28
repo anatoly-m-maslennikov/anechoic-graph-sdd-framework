@@ -1,9 +1,11 @@
-use std::{num::IntErrorKind, sync::LazyLock};
+use std::{borrow::Cow, sync::LazyLock};
+
+use num_bigint::BigInt;
 
 use regex::RegexSet;
 use saphyr_parser::{ScalarStyle, Tag};
 
-use super::scalar_formats::{DATE, TIMESTAMP, valid_binary, valid_timestamp};
+use super::scalar_formats::{DATE, TIMESTAMP, Timestamp, binary, timestamp};
 
 pub(super) type Issue = &'static str;
 
@@ -11,7 +13,12 @@ pub(super) type Issue = &'static str;
 pub(super) enum Scalar {
     Text(String),
     Integer(i64),
-    Other,
+    LargeInteger(BigInt),
+    Null,
+    Boolean(bool),
+    Float(f64),
+    Timestamp(Timestamp),
+    Binary(Vec<u8>),
 }
 
 const IMPLICIT_TAGS: &[&str] = &[
@@ -47,6 +54,11 @@ pub(super) fn explicit_tag(tag: Option<&Tag>) -> Result<Option<&str>, Issue> {
         None => Ok(None),
         Some(tag) if tag.handle.is_empty() && tag.suffix == "!" => Ok(None),
         Some(tag) if tag.is_yaml_core_schema() => Ok(Some(&tag.suffix)),
+        Some(tag) if tag.handle.is_empty() => tag
+            .suffix
+            .strip_prefix("tag:yaml.org,2002:")
+            .map(Some)
+            .ok_or("CARRIER_INVALID"),
         _ => Err("CARRIER_INVALID"),
     }
 }
@@ -77,73 +89,78 @@ pub(super) fn resolve(
     match kind {
         "str" => Ok(Scalar::Text(text.to_owned())),
         "int" => integer(text).ok_or(invalid),
-        "null" => Ok(Scalar::Other),
-        "bool"
-            if matches!(
-                text.to_ascii_lowercase().as_str(),
-                "yes" | "no" | "true" | "false" | "on" | "off"
-            ) =>
-        {
-            Ok(Scalar::Other)
-        }
-        "float" if valid_float(text) => Ok(Scalar::Other),
-        "timestamp" if valid_timestamp(text) => Ok(Scalar::Other),
-        "binary" if valid_binary(text) => Ok(Scalar::Other),
+        "null" => Ok(Scalar::Null),
+        "bool" => match text.to_ascii_lowercase().as_str() {
+            "yes" | "true" | "on" => Ok(Scalar::Boolean(true)),
+            "no" | "false" | "off" => Ok(Scalar::Boolean(false)),
+            _ => Err(invalid),
+        },
+        "float" => float(text).map(Scalar::Float).ok_or(invalid),
+        "timestamp" => timestamp(text).map(Scalar::Timestamp).ok_or(invalid),
+        "binary" => binary(text).map(Scalar::Binary).ok_or(invalid),
         "merge" => Err("YAML_UNSUPPORTED"),
         _ => Err(invalid),
     }
 }
 
 fn integer(text: &str) -> Option<Scalar> {
-    let text = text.replace('_', "");
+    let text = normalized_number(text);
     let negative = text.starts_with('-');
     let digits = text.strip_prefix(['-', '+']).unwrap_or(&text);
-    let number = if let Some(digits) = digits.strip_prefix("0b") {
-        radix(digits, 2, negative)?
+    let (digits, base) = if let Some(digits) = digits.strip_prefix("0b") {
+        (digits, 2)
     } else if let Some(digits) = digits.strip_prefix("0x") {
-        radix(digits, 16, negative)?
+        (digits, 16)
     } else if digits.starts_with('0') {
-        radix(digits, 8, negative)?
+        (digits, 8)
     } else {
-        let mut total = Some(0i64);
-        for part in digits.split(':') {
-            let part = radix(part, 10, negative)?;
-            total = total.zip(part).and_then(|(total, part)| {
-                total.checked_mul(60)?.checked_add(part)
-            });
-        }
-        total
+        (digits, 10)
     };
-    Some(number.map_or(Scalar::Other, Scalar::Integer))
+    if !digits.contains(':') {
+        let signed = if negative {
+            Cow::Owned(format!("-{digits}"))
+        } else {
+            Cow::Borrowed(digits)
+        };
+        if let Ok(number) = i64::from_str_radix(&signed, base) {
+            return Some(Scalar::Integer(number));
+        }
+    }
+    let number = if base == 10 && digits.contains(':') {
+        digits.split(':').try_fold(BigInt::from(0), |acc, part| {
+            BigInt::parse_bytes(part.as_bytes(), 10)
+                .map(|value| acc * 60 + value)
+        })?
+    } else {
+        BigInt::parse_bytes(digits.as_bytes(), base)?
+    };
+    let number = if negative { -number } else { number };
+    Some(
+        i64::try_from(&number)
+            .map_or(Scalar::LargeInteger(number), Scalar::Integer),
+    )
 }
 
-fn radix(digits: &str, radix: u32, negative: bool) -> Option<Option<i64>> {
-    if digits.is_empty() || !digits.chars().all(|digit| digit.is_digit(radix))
-    {
-        return None;
-    }
-    let number = if negative {
-        i64::from_str_radix(&format!("-{digits}"), radix)
+fn normalized_number(text: &str) -> Cow<'_, str> {
+    if text.contains('_') {
+        Cow::Owned(text.replace('_', ""))
     } else {
-        i64::from_str_radix(digits, radix)
-    };
-    match number {
-        Ok(value) => Some(Some(value)),
-        Err(error)
-            if matches!(
-                error.kind(),
-                IntErrorKind::PosOverflow | IntErrorKind::NegOverflow
-            ) =>
-        {
-            Some(None)
-        }
-        Err(_) => None,
+        Cow::Borrowed(text)
     }
 }
 
-fn valid_float(text: &str) -> bool {
-    let text = text.replace('_', "").to_ascii_lowercase();
-    let text = text.strip_prefix(['-', '+']).unwrap_or(&text);
-    matches!(text, ".inf" | ".nan")
-        || text.split(':').all(|part| part.parse::<f64>().is_ok())
+fn float(text: &str) -> Option<f64> {
+    let text = normalized_number(text).to_ascii_lowercase();
+    let digits = text.strip_prefix(['-', '+']).unwrap_or(&text);
+    let value = match digits {
+        ".inf" => f64::INFINITY,
+        ".nan" => f64::NAN,
+        digits if digits.contains(':') => {
+            digits.split(':').try_fold(0.0, |acc, part| {
+                part.parse::<f64>().ok().map(|value| acc * 60.0 + value)
+            })?
+        }
+        digits => digits.parse().ok()?,
+    };
+    Some(if text.starts_with('-') { -value } else { value })
 }

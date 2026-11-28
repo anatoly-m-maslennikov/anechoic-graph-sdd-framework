@@ -84,3 +84,38 @@ fn resolves_yaml_values_and_identity_aliases() {
         None
     );
 }
+
+#[test]
+fn compares_resolved_header_aliases() {
+    let tag = parse(b"---\natom_id: !<tag:yaml.org,2002:str> AN-T-1\na: !<tag:yaml.org,2002:int> 7\n---\n");
+    assert_eq!(tag.issue, None);
+    assert_eq!(tag.atom_id.as_deref(), Some("AN-T-1"));
+    for header in [
+        "atom_id: no\nidentity: {id: yes}",
+        "atom_id: null\nidentity: {id: false}",
+        "atom_id: AN-T-1\nidentity: invalid",
+        "context: {role: Plan}\ncontent_role: Spec",
+        "state: {updated_at: yesterday}\nupdated_at: today",
+        "context: {container: {component: C1}}\ncontainer: {component: C2}",
+        "topics: {main_subject: [First]}\nsubjects: {governs: [Second]}",
+    ] {
+        let raw = format!("---\n{header}\n---\n");
+        assert_eq!(
+            parse(raw.as_bytes()).issue,
+            Some("CARRIER_ALIAS_CONFLICT"),
+            "{header}"
+        );
+    }
+    for header in [
+        "atom_id: no\nidentity: {id: false}",
+        "state: {updated_at: 2026-11-28T00:00:00Z}\nupdated_at: 2026-11-28T04:00:00+04:00",
+        "context: {role: Plan}\ncontent_role: Plan",
+        "topics: {main_subject: [First]}\nsubjects: {governs: [First]}",
+    ] {
+        assert_eq!(
+            parse(format!("---\n{header}\n---\n").as_bytes()).issue,
+            None,
+            "{header}"
+        );
+    }
+}

@@ -48,7 +48,7 @@ fn value<'a>(
             loop {
                 let key = match next(parser, count)? {
                     Event::MappingEnd if kind == Some("set") => {
-                        return Ok(Value::Other);
+                        return Ok(Value::Set(values.into_keys().collect()));
                     }
                     Event::MappingEnd => return Ok(Value::Mapping(values)),
                     Event::Scalar(text, style, _, tag) => {
@@ -77,10 +77,16 @@ fn value<'a>(
                 return Err("CARRIER_INVALID");
             }
             let pairs = matches!(kind, Some("omap" | "pairs"));
+            let mut entries = Vec::new();
+            let mut pair_entries = Vec::new();
             loop {
                 let child = next(parser, count)?;
                 if matches!(child, Event::SequenceEnd) {
-                    return Ok(Value::Other);
+                    return Ok(if pairs {
+                        Value::Pairs(pair_entries)
+                    } else {
+                        Value::Sequence(entries)
+                    });
                 }
                 if pairs {
                     if depth + 1 >= MAX_DEPTH {
@@ -89,18 +95,19 @@ fn value<'a>(
                     if !matches!(child, Event::MappingStart(..)) {
                         return Err("CARRIER_INVALID");
                     }
-                    for _ in 0..2 {
-                        let item = next(parser, count)?;
-                        if matches!(item, Event::MappingEnd) {
-                            return Err("CARRIER_INVALID");
-                        }
-                        value(item, parser, count, depth + 2)?;
+                    let key = next(parser, count)?;
+                    if matches!(key, Event::MappingEnd) {
+                        return Err("CARRIER_INVALID");
                     }
+                    let key = value(key, parser, count, depth + 2)?;
+                    let item = next(parser, count)?;
+                    let item = value(item, parser, count, depth + 2)?;
                     if !matches!(next(parser, count)?, Event::MappingEnd) {
                         return Err("CARRIER_INVALID");
                     }
+                    pair_entries.push((key, item));
                 } else {
-                    value(child, parser, count, depth + 1)?;
+                    entries.push(value(child, parser, count, depth + 1)?);
                 }
             }
         }

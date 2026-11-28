@@ -63,9 +63,10 @@ The loader groups queued paths in one transaction. If the queue loses
 events or a directory changes, it checks the selected tree against the
 stored file versions and commits the reconciled rows in one transaction.
 If the control directory is replaced, the loader restores the recursive
-watch before reconciliation. A full application queue triggers
-reconciliation on the existing watch. If the Project root is replaced,
-the loader exits and requires a restart with the new Manifest. For an
+watch before reconciliation, including when the original directory returns.
+A full application queue triggers reconciliation on the existing watch.
+The watcher checks the Project directory identity on each wait. If the
+Project root changes, the loader exits and requires a restart. For an
 ambiguous rename, the loader looks for staged children of the old path.
 During each scan, the loader keeps one parent directory handle for
 consecutive files. It reopens the directory from the Project root and
@@ -78,9 +79,9 @@ against the device, inode, size, modification time, and change time. It
 reuses matching rows, computes SHA-256 for newly read files, and removes
 rows for absent files. The version check uses filesystem metadata.
 The restart keeps the path and version index in memory. A fresh staging
-run reads and hashes the full selected scope. When you upgrade from a
-build that predates typed YAML extraction, seed a fresh staging directory.
-Then use `--resume` with that directory.
+run reads and hashes the full selected scope. When the parser revision
+changes, seed a fresh staging directory. Then use `--resume` with that
+directory.
 
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that

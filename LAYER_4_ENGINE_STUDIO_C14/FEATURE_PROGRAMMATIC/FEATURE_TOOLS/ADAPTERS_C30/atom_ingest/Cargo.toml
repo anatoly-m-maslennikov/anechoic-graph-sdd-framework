@@ -10,6 +10,7 @@ name = "anechoic-atom-ingest"
 path = "src/atom_ingest__shared.rs"
 
 [dependencies]
+base64 = "=0.23.1"
 caseless = "=0.2.2"
 chrono = { version = "=0.4.45", default-features = false }
 duckdb = "=1.20000.2"
@@ -18,6 +19,7 @@ regex = "=1.13.2"
 rustpython-parser = { version = "=0.4.0", default-features = false, features = ["num-bigint"] }
 rustix = { version = "=1.1.6", features = ["fs"] }
 notify = "=9.0.0"
+num-bigint = "=0.4.8"
 saphyr-parser = "=0.4.0"
 sha2 = "=0.10.9"
 walkdir = "=2.5.0"

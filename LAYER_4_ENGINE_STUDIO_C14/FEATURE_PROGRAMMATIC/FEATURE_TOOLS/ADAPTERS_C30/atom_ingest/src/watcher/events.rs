@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use duckdb::Connection;
 use notify::{
     Event, EventKind,
@@ -5,6 +7,15 @@ use notify::{
 };
 
 use crate::{Result, capture::Capture, staging};
+
+pub(super) fn control_moved(control: &Path, event: &Event) -> bool {
+    matches!(
+        event.kind,
+        EventKind::Create(_)
+            | EventKind::Remove(_)
+            | EventKind::Modify(ModifyKind::Name(_))
+    ) && event.paths.iter().any(|path| path == control)
+}
 
 pub(crate) fn needs_reconciliation(
     capture: &Capture,
