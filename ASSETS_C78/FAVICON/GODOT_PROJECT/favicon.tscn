@@ -1,7 +1,32 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://iceberg.gd" id="1"]
+[ext_resource type="Script" path="res://favicon.gd" id="1"]
 
-[node name="AnechoicFavicon" type="Node3D"]
+[sub_resource type="SystemFont" id="SystemFont_A"]
+font_names = PackedStringArray("Avenir Next", "DejaVu Sans", "sans-serif")
+font_weight = 600
+
+[node name="AnechoicFavicon" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
 script = ExtResource("1")
-favicon_mode = true
+
+[node name="Logo" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+mouse_filter = 2
+
+[node name="LetterA" type="Label" parent="."]
+anchor_right = 1.0
+offset_top = -160.0
+offset_bottom = 756.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.99, 0.94, 0.5)
+theme_override_colors/font_outline_color = Color(0.0627451, 0.168627, 0.156863, 1)
+theme_override_constants/outline_size = 21
+theme_override_fonts/font = SubResource("SystemFont_A")
+theme_override_font_sizes/font_size = 405
+text = "A"
+horizontal_alignment = 1
+vertical_alignment = 1
