@@ -6,8 +6,8 @@ const VIEW_SIZE := 6.4
 const SECTION_RESOLUTION := 1000
 const SIDES := 15
 const ICE_WIDTH := 0.876
+const ICE_DEPTH := 2.0
 const FIGURE_HEAD := Vector3(0, 0.35, 0)
-const ICON_FIGURE_SCALE := 2.0
 const FIGURE_SPACING := 0.29
 const ROUTE_TOP := 1.79
 const ROUTE_BOTTOM := -2.62
@@ -18,38 +18,29 @@ const PRISM := [
 ]
 # Height, horizontal radius, depth radius, and horizontal center.
 const PROFILE := [
-	Vector4(1.92, 0.55, 0.26, 0.00),
-	Vector4(1.62, 0.57, 0.43, -0.04),
-	Vector4(1.11, 0.98, 0.73, -0.10),
-	Vector4(0.55, 1.37, 0.96, -0.12),
-	Vector4(0.00, 1.58, 1.11, -0.03),
-	Vector4(-0.56, 1.88, 1.28, 0.05),
-	Vector4(-1.18, 2.00, 1.37, 0.06),
-	Vector4(-1.83, 1.63, 1.13, -0.08),
-	Vector4(-2.40, 0.97, 0.67, -0.11),
+	Vector4(1.92, 0.47, 0.22, 0.00),
+	Vector4(1.62, 0.58, 0.43, 0.10),
+	Vector4(1.11, 0.98, 0.70, -0.22),
+	Vector4(0.55, 1.40, 0.92, -0.27),
+	Vector4(0.00, 1.69, 1.11, -0.22),
+	Vector4(-0.56, 1.80, 1.28, -0.08),
+	Vector4(-1.18, 1.91, 1.37, 0.29),
+	Vector4(-1.83, 1.47, 1.10, 0.39),
+	Vector4(-2.40, 0.84, 0.64, 0.14),
 	Vector4(-2.85, 0.055, 0.075, -0.05),
 ]
 
-var ice_profile := PROFILE.duplicate()
 @export var favicon_mode := false
 
 func _ready() -> void:
 	var arguments := OS.get_cmdline_user_args()
 	var icon := favicon_mode or arguments.has("--icon")
-	var figure_scale := ICON_FIGURE_SCALE if icon else 1.0
-	if icon:
-		ice_profile[0] = Vector4(1.92, 0.92, 0.46, 0.00)
-		ice_profile[1] = Vector4(1.62, 0.96, 0.59, -0.04)
-		for index in range(2, ice_profile.size() - 1):
-			var section: Vector4 = ice_profile[index]
-			section.y *= 1.34
-			ice_profile[index] = section
-	_build_view(figure_scale, icon)
+	_build_view(icon)
 	var ice := _build_ice()
 	ice.set_shader_parameter("opening_mask", _build_path(icon))
 	ice.set_shader_parameter("route_strength", 0.16 if icon else 1.0)
 	for index in range(-1, 2):
-		_build_summit_figure(figure_scale, icon, index)
+		_build_summit_figure(icon, index)
 	_build_title(icon)
 	var export_index := arguments.find("--render")
 	if export_index >= 0:
@@ -59,7 +50,7 @@ func _ready() -> void:
 		else:
 			_save_png(arguments[export_index + 1])
 
-func _build_view(figure_scale: float, icon: bool) -> void:
+func _build_view(icon: bool) -> void:
 	var camera := Camera3D.new()
 	camera.name = "ProfileCamera"
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -73,7 +64,7 @@ func _build_view(figure_scale: float, icon: bool) -> void:
 	background.size = Vector2.ONE * (VIEW_SIZE + 0.02)
 	var shader := ShaderMaterial.new()
 	shader.shader = BACKDROP
-	var figure_head := _summit() + FIGURE_HEAD * figure_scale
+	var figure_head := _summit() + FIGURE_HEAD
 	var wind_origin := Vector2(figure_head.x, -figure_head.y) / VIEW_SIZE + Vector2(0.5, 0.5)
 	shader.set_shader_parameter("wind_origin", wind_origin)
 	shader.set_shader_parameter("show_technology", not icon)
@@ -153,14 +144,21 @@ func _build_ice() -> ShaderMaterial:
 	var rings: Array[PackedVector3Array] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 893
-	for profile: Vector4 in ice_profile:
+	for level in range(PROFILE.size()):
+		var profile: Vector4 = PROFILE[level]
 		var ring := PackedVector3Array()
 		for side in range(SIDES):
 			var angle := TAU * float(side) / SIDES
 			var radial := 1.0 + rng.randf_range(-0.09, 0.09)
+			var y := profile.x
+			if level > 0 and level < PROFILE.size() - 1:
+				angle += rng.randf_range(-0.14, 0.14)
+				y += rng.randf_range(-0.12, 0.12)
 			var x := (profile.w + sin(angle) * profile.y * radial) * ICE_WIDTH
 			var z := cos(angle) * profile.z * radial
-			ring.append(Vector3(x, profile.x, z))
+			if level == 0:
+				y += 0.11 * z
+			ring.append(Vector3(x, y, z * ICE_DEPTH))
 		rings.append(ring)
 
 	var surface := SurfaceTool.new()
@@ -170,8 +168,12 @@ func _build_ice() -> ShaderMaterial:
 		var lower := rings[level + 1]
 		for side in range(SIDES):
 			var next := (side + 1) % SIDES
-			_ice_face(surface, upper[side], lower[side], upper[next], rng.randf())
-			_ice_face(surface, upper[next], lower[side], lower[next], rng.randf())
+			if (level * 7 + side * 3) % 5 < 2:
+				_ice_face(surface, upper[side], lower[side], lower[next], rng.randf())
+				_ice_face(surface, upper[side], lower[next], upper[next], rng.randf())
+			else:
+				_ice_face(surface, upper[side], lower[side], upper[next], rng.randf())
+				_ice_face(surface, upper[next], lower[side], lower[next], rng.randf())
 	for side in range(SIDES):
 		_ice_face(surface, _summit(), rings[0][side], rings[0][(side + 1) % SIDES], rng.randf())
 	var ice := _mesh("FacetedIceberg", surface, Color.WHITE)
@@ -260,12 +262,12 @@ func _route_headroom(y: float) -> float:
 
 # Ellipse radii and horizontal center, in the same coordinates as the ice.
 func _ellipse_at(y: float) -> Vector3:
-	for i in range(ice_profile.size() - 1):
-		var top: Vector4 = ice_profile[i]
-		var bottom: Vector4 = ice_profile[i + 1]
+	for i in range(PROFILE.size() - 1):
+		var top: Vector4 = PROFILE[i]
+		var bottom: Vector4 = PROFILE[i + 1]
 		if y >= bottom.x:
-			var before: Vector4 = ice_profile[maxi(i - 1, 0)]
-			var after: Vector4 = ice_profile[mini(i + 2, ice_profile.size() - 1)]
+			var before: Vector4 = PROFILE[maxi(i - 1, 0)]
+			var after: Vector4 = PROFILE[mini(i + 2, PROFILE.size() - 1)]
 			var span := top.x - bottom.x
 			var start := Vector3(top.y, top.z, top.w)
 			var end := Vector3(bottom.y, bottom.z, bottom.w)
@@ -395,11 +397,10 @@ func _route_tube(surface: SurfaceTool, points: PackedVector3Array, radius: float
 func _summit() -> Vector3:
 	return Vector3(PROFILE[0].w * ICE_WIDTH, PROFILE[0].x, 0.0)
 
-func _build_summit_figure(figure_scale: float, icon: bool, index: int) -> void:
+func _build_summit_figure(icon: bool, index: int) -> void:
 	var figure := Node3D.new()
 	figure.name = ["LeftFigure", "CenterFigure", "RightFigure"][index + 1]
-	figure.position = _summit() + Vector3.RIGHT * index * FIGURE_SPACING * figure_scale
-	figure.scale = Vector3.ONE * figure_scale
+	figure.position = _summit() + Vector3.RIGHT * index * FIGURE_SPACING
 	add_child(figure)
 
 	var outline := SurfaceTool.new()
@@ -484,18 +485,17 @@ func _build_title(icon: bool) -> void:
 	var title := Label.new()
 	title.text = "A" if icon else "Anechoic"
 	title.anchor_right = 1.0
-	# The icon glyph starts at the summit in the 500 px viewport.
-	title.offset_top = -147.0 if icon else 13.0
-	title.offset_bottom = 769.0 if icon else 76.0
+	title.offset_top = -160.0 if icon else 13.0
+	title.offset_bottom = 756.0 if icon else 76.0
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_font_override("font", font)
-	title.add_theme_font_size_override("font_size", 530 if icon else 46)
-	title.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94, 0.88) if icon else Color("#173d34"))
+	title.add_theme_font_size_override("font_size", 405 if icon else 46)
+	title.add_theme_color_override("font_color", Color(1.0, 0.99, 0.94, 0.50) if icon else Color("#173d34"))
 	if icon:
 		title.add_theme_color_override("font_outline_color", Color("#102b28"))
-		title.add_theme_constant_override("outline_size", 26)
+		title.add_theme_constant_override("outline_size", 21)
 	overlay.add_child(title)
 
 func _save_png(output: String) -> void:
