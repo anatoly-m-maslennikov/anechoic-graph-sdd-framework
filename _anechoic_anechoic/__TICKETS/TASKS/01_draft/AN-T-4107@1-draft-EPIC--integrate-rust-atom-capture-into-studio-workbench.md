@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:33:42.462Z'
+  updated_at: '2026-11-28T19:40:23.288Z'
 ---
 
 ## Summary
@@ -20,9 +20,9 @@ Integrate Rust Atom capture into Studio Workbench
 ## Objective
 
 Use Rust for file reads, hashing, and carrier parsing on the live Studio
-Atom load path. C59 calls the C30 `capture_native` boundary, applies the
-admitted Project Model, and publishes Atoms and Relations to DuckDB.
-IWE Console and MCP query that projection.
+Atom load path. Pass typed staging data through the C30 `capture_native`
+boundary. Use DuckDB for bulk admission, projection, and operational
+state updates. IWE Console and MCP query the admitted projection.
 
 ## Work
 
@@ -30,19 +30,25 @@ IWE Console and MCP query that projection.
    and source evidence from Rust. Reuse the selected file inventory and
    the parsed metadata and body. Eliminate a second filesystem scan and a
    second YAML parse.
-2. Keep Model admission, cross-Atom validation, and source-error reporting
-   in their existing owners. Let C59 publish the complete Atom and Relation
-   generation in its existing transaction.
-3. Compare the Python and Rust paths on the same frozen full Project with
+2. Reuse the Kernel's typed DuckDB intake for `stg → mrt`. Use SQL joins,
+   grouping, and bulk writes for projection shaping, duplicate checks,
+   Relation endpoint matching, and replacement of affected rows. Apply
+   the admitted Project Model and preserve existing validation and
+   source-error reporting semantics.
+3. Reuse the DuckDB `ops` tables for ingestion issues, change sets, and
+   restart checkpoints. Commit successful generation metadata with
+   its Atom and Relation rows. Keep the last complete projection
+   queryable if a publish fails.
+4. Compare the Python and Rust paths on the same frozen full Project with
    the same admitted Model. Compare exact Ref and source-path inventories,
    Status, Summary, admitted Relation edges, and source errors.
-4. Exercise cold startup, an unchanged restart, offline add, edit, and
+5. Exercise cold startup, an unchanged restart, offline add, edit, and
    delete, and a watcher update. Use the same Workbench SQL endpoint
    for both lanes and disable the Realization Graph in both.
-5. Measure elapsed time from launch or the triggering change through the
-   first complete SQL result. Report foreground Ready and Archive
-   completion separately. Use a disposable Workbench instance on an
-   isolated port.
+6. Measure elapsed time from launch or the triggering change through the
+   first complete SQL result. Record capture, Model evaluation, and SQL
+   admission time. Report foreground Ready and Archive completion
+   separately. Use a disposable Workbench instance on an isolated port.
 
 ## Starting evidence
 
@@ -54,12 +60,20 @@ The current Rust helper stages raw `header_yaml` and `body` in
 `parsed_files` and capture failures in `failed_files`. The C30 integration
 must define the parsed values and source evidence it passes to Studio.
 
+C71 already stages typed rows in `int_admission_atoms` and applies delta
+joins against admitted References. It stores ingestion issues and
+generation checkpoints in `ops`. Extend these paths where parity and
+measurement support more work in SQL.
+
 AN-T-4087 owns v0.5.0 qualification on Current. That qualification
 uses the existing Atom load path with the Realization Graph disabled.
 
 ## Done when
 
 Studio loads Atoms through the C30 Rust capture path in a disposable
-packaged Workbench. All parity checks match, and both paths return the
-expected foreground and Archive counts through the same Workbench SQL
-endpoint. Record the readiness measurements and any remaining differences.
+packaged Workbench. DuckDB performs bulk admission and projection writes
+and records the matching operational state. All parity checks match, and
+both paths return the expected foreground and Archive counts through the
+same Workbench SQL endpoint. Verify that failed publication preserves the
+last complete projection and its restart checkpoint. Record the readiness
+measurements and any remaining differences.
