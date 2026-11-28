@@ -41,15 +41,26 @@ float surface_y(float x) {
 	return texture(waterline, vec2(x / 500.0, 0.5)).r * 500.0;
 }
 
-vec3 underwater_texture(vec2 pixel, float crest, vec3 water) {
-	float depth = clamp((pixel.y - crest) / (500.0 - crest), 0.0, 1.0);
-	float energy = pow(1.0 - depth, 1.55);
-	vec2 flow = pixel + vec2(0.36 * (pixel.y - crest), 5.0 * sin(pixel.x * 0.025));
-	float eddies = texture(water_noise_map, flow / vec2(620.0, 360.0)).r - 0.5;
-	float grain = texture(water_noise_map, flow / vec2(108.0, 92.0)).r - 0.5;
-	vec3 rolls = vec3(0.15, 0.23, 0.22) * eddies * mix(0.08, 1.0, energy);
-	vec3 specks = vec3(0.065, 0.095, 0.093) * grain * energy * energy;
-	return max(water + rolls + specks, vec3(0.0));
+vec3 storm_water(vec2 pixel) {
+	float crest = 0.5 * surface_y(pixel.x) + 0.25 * (
+		surface_y(pixel.x - 20.0) + surface_y(pixel.x + 20.0));
+	float depth = max(pixel.y - crest, 0.0);
+	vec3 transmission = exp(-depth * vec3(0.012, 0.008, 0.006));
+	vec3 water = mix(vec3(0.047, 0.128, 0.174),
+		vec3(0.28, 0.51, 0.49), transmission);
+
+	float light_x = pixel.x - 0.30 * depth;
+	float swell = 1.0 - smoothstep(198.0, 262.0, surface_y(light_x));
+	float shadow = swell * smoothstep(10.0, 39.0, depth) * exp(-depth / 88.0);
+	water *= mix(vec3(1.0), vec3(0.46, 0.62, 0.70), shadow);
+
+	vec2 flow = vec2(light_x, depth + 13.0 * sin(pixel.x * 0.022));
+	float currents = texture(water_noise_map, flow / vec2(360.0, 570.0)).r;
+	float grain = texture(water_noise_map, flow / vec2(105.0, 86.0)).r - 0.5;
+	float light = smoothstep(0.27, 0.74, currents) - 0.45;
+	float turbulence = exp(-depth / 41.0);
+	return water + vec3(0.13, 0.22, 0.20) * light * exp(-depth / 93.0)
+		+ vec3(0.08, 0.13, 0.13) * grain * turbulence;
 }
 
 vec3 distant_water(vec2 pixel, vec3 sky) {
@@ -159,7 +170,7 @@ vec3 atoms_and_molecules(vec2 pixel, vec3 water) {
 }
 
 float electrical_wave_y(float x, float row) {
-	return 429.0 + row * 11.0 + 2.6 * sin(x * (0.17 + row * 0.018) + row * 1.4);
+	return 432.0 + row * 8.0 + 1.5 * sin(x * (0.225 + row * 0.024) + row * 1.4);
 }
 
 vec3 electricity(vec2 pixel, vec3 water) {
@@ -177,8 +188,8 @@ vec3 electricity(vec2 pixel, vec3 water) {
 	float clear_space = 1.0 - smoothstep(6.0, 12.0, length(bolt * vec2(1.0, 0.62)));
 	for (int index = 0; index < 3; index++) {
 		float distance = abs(pixel.y - electrical_wave_y(pixel.x, float(index)));
-		float glow = (1.0 - smoothstep(0.6, 3.1, distance)) * 0.15;
-		float current = 1.0 - smoothstep(0.3, 1.25, distance);
+		float glow = (1.0 - smoothstep(0.5, 2.2, distance)) * 0.15;
+		float current = 1.0 - smoothstep(0.25, 1.0, distance);
 		water = mix(water, vec3(0.34, 0.84, 0.77), (glow + 0.66 * current) * (1.0 - 0.84 * clear_space));
 	}
 	float flash = max(trace(bolt, vec2(3.5, -9.0), vec2(-3.5, 0.0), 2.5),
@@ -200,13 +211,7 @@ void fragment() {
 		float depth = (p.y - 0.5) * 2.0;
 		vec3 water = mix(vec3(0.236, 0.455, 0.47), vec3(0.057, 0.162, 0.206), smoothstep(0.0, 0.98, depth));
 		if (use_storm_texture) {
-			float crest = surface_y(pixel.x);
-			float depth_under_wave = pixel.y - crest;
-			float height = 1.0 - smoothstep(197.0, 255.0, crest);
-			float falloff = 1.0 - smoothstep(36.0, 116.0, depth_under_wave);
-			float shadow = smoothstep(4.0, 27.0, depth_under_wave) * falloff;
-			water *= mix(vec3(1.0), vec3(0.44, 0.59, 0.67), shadow * (0.33 + 0.67 * height));
-			water = underwater_texture(pixel, crest, water);
+			water = storm_water(pixel);
 		} else {
 			water = surface_water(pixel, surface, depth_below_swell, water);
 		}
