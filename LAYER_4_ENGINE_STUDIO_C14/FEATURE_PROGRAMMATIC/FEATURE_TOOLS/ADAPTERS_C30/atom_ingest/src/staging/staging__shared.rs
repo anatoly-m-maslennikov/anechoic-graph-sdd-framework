@@ -8,6 +8,11 @@ include!(concat!(env!("OUT_DIR"), "/batch_limits.rs"));
 
 pub(crate) const ROW_OVERHEAD_BYTES: usize = 128;
 
+pub(crate) fn clear(connection: &Connection) -> duckdb::Result<usize> {
+    Ok(connection.execute("DELETE FROM parsed_files", [])?
+        + connection.execute("DELETE FROM failed_files", [])?)
+}
+
 pub(crate) fn initialize(
     connection: &Connection,
     binding: &str,

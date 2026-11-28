@@ -21,8 +21,8 @@ use std::{
 };
 
 use duckdb::Connection;
-use notify::{Event, RecursiveMode, Watcher};
-use registration::{control_identity, native_watch};
+use notify::Event;
+use registration::native_watch;
 
 use crate::{Result, capture::Capture};
 
@@ -74,7 +74,7 @@ pub(crate) fn watch(
         Err(_) => callback_lost.store(true, Ordering::Release),
         _ => {}
     };
-    let mut watched = Some(control_identity(capture)?);
+    let mut watched = Some(capture.control_identity()?);
     let native = native_watch(capture, handler);
     let count = if resume {
         capture.resume(connection)?
@@ -86,7 +86,7 @@ pub(crate) fn watch(
     let mut watcher = native.map_err(|error| {
         format!("startup staging complete; native watch unavailable: {error}")
     })?;
-    if control_identity(capture).ok() != watched {
+    if capture.control_identity().ok() != watched {
         lost.store(true, Ordering::Release);
     }
     let mut writes = writes::Writes::default();
@@ -122,35 +122,13 @@ pub(crate) fn watch(
             || rescan
             || writes.requires_reconciliation(capture, &paths)
         {
-            let recovered = (|| -> Result<u64> {
-                capture.verify_root()?;
-                let current = control_identity(capture)?;
-                if coverage_lost || Some(current) != watched {
-                    if watched.is_some() {
-                        match watcher.unwatch(&capture.control) {
-                            Ok(()) => {}
-                            Err(error)
-                                if matches!(
-                                    error.kind,
-                                    notify::ErrorKind::WatchNotFound
-                                        | notify::ErrorKind::PathNotFound
-                                ) => {}
-                            Err(error) => return Err(error.into()),
-                        }
-                        watched = None;
-                    }
-                    watcher
-                        .watch(&capture.control, RecursiveMode::Recursive)?;
-                    watched = Some(current);
-                    if control_identity(capture)? != current {
-                        return Err(io::Error::from(
-                            io::ErrorKind::WouldBlock,
-                        )
-                        .into());
-                    }
-                }
-                capture.reconcile(connection)
-            })();
+            let recovered = registration::reconcile(
+                capture,
+                connection,
+                &mut watcher,
+                &mut watched,
+                coverage_lost,
+            );
             if let Err(error) = recovered {
                 if !retry_reconcile(error.as_ref()) {
                     return Err(error);
@@ -165,6 +143,11 @@ pub(crate) fn watch(
             }
             continue;
         }
-        capture.changed(connection, &paths)?;
+        if let Err(error) = capture.changed(connection, &paths) {
+            if !retry_reconcile(error.as_ref()) {
+                return Err(error);
+            }
+            overflow.store(true, Ordering::Release);
+        }
     }
 }

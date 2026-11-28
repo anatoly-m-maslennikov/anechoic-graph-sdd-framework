@@ -69,6 +69,9 @@ events or a directory changes, it checks the selected tree against the
 stored file versions and commits the reconciled rows in one transaction.
 If the control directory is replaced, the loader restores the recursive
 watch before reconciliation, including when the original directory returns.
+When the control directory disappears, the loader clears its staged rows
+and waits for the directory to return. A symlink or file at that path
+causes an error. Each scan checks the directory identity before it commits.
 A full application queue triggers reconciliation on the existing watch.
 The watcher checks the Project directory identity on each wait. If the
 Project root changes, the loader exits and requires a restart. For an

@@ -98,6 +98,18 @@ pub(super) fn check(
         Some("output directory must be outside the watched Project")
     );
 
+    let prior_control = root.join("paused-control");
+    fs::rename(&capture.control, &prior_control)?;
+    std::os::unix::fs::symlink(&prior_control, &capture.control)?;
+    assert!(capture.resume(db).is_err());
+    assert!(capture.withdraw(db).is_err());
+    assert_eq!(parsed(db)?, 2);
+    fs::remove_file(&capture.control)?;
+    assert_eq!(capture.withdraw(db)?, 2);
+    assert_eq!(parsed(db)?, 0);
+    fs::rename(prior_control, &capture.control)?;
+    assert_eq!(capture.reconcile(db)?, 2);
+
     let manifest_path = root.join(manifest);
     let source = fs::read_to_string(&manifest_path)?;
     fs::write(

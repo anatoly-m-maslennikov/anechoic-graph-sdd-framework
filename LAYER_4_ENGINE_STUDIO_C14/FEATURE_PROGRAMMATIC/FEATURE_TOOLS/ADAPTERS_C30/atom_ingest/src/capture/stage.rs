@@ -29,6 +29,7 @@ impl Capture {
             return Ok(());
         }
         self.verify_root()?;
+        let control = self.control_identity()?;
         let tx = connection.transaction()?;
         for path in paths.iter().filter(|path| self.included(path)) {
             let path = self.relative(path)?;
@@ -41,7 +42,7 @@ impl Capture {
             }
             batch.flush()?;
         }
-        self.verify_root()?;
+        self.verify_control(control)?;
         tx.commit()?;
         Ok(())
     }

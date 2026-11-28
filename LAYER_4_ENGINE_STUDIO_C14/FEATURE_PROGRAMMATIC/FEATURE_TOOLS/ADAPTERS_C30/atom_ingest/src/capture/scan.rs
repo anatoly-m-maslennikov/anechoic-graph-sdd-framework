@@ -28,10 +28,11 @@ impl Capture {
         checkpoint: &mut Checkpoint,
     ) -> Result<u64> {
         self.verify_root()?;
+        let control = self.control_identity()?;
         let tx = connection.transaction()?;
         let (count, archives) = self.non_archived(&tx, checkpoint)?;
         checkpoint.remove_missing(&tx, false)?;
-        self.verify_root()?;
+        self.verify_control(control)?;
         tx.commit()?;
         if !self.load_archives
             || (archives.is_empty() && checkpoint.pending.is_empty())
@@ -41,7 +42,7 @@ impl Capture {
         let tx = connection.transaction()?;
         let archived = self.archived(&tx, archives, checkpoint)?;
         checkpoint.remove_missing(&tx, true)?;
-        self.verify_root()?;
+        self.verify_control(control)?;
         tx.commit()?;
         Ok(count + archived)
     }
@@ -51,18 +52,38 @@ impl Capture {
         connection: &mut Connection,
     ) -> Result<u64> {
         self.verify_root()?;
+        let control = self.control_identity()?;
         let tx = connection.transaction()?;
         let mut checkpoint = Checkpoint::load(&tx)?;
         let (count, archives) = self.non_archived(&tx, &mut checkpoint)?;
         checkpoint.remove_missing(&tx, false)?;
         let archived = self.archived(&tx, archives, &mut checkpoint)?;
         checkpoint.remove_missing(&tx, true)?;
-        self.verify_root()?;
+        self.verify_control(control)?;
         tx.commit()?;
         if count + archived != checkpoint.reused || checkpoint.removed != 0 {
             checkpoint.report("watch reconcile", count + archived);
         }
         Ok(count + archived)
+    }
+
+    pub(crate) fn withdraw(
+        &self,
+        connection: &mut Connection,
+    ) -> Result<usize> {
+        self.verify_root()?;
+        let tx = connection.transaction()?;
+        let count = staging::clear(&tx)?;
+        self.verify_root()?;
+        match self.control_identity() {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error.into()),
+            Ok(_) => {
+                return Err(io::Error::from(io::ErrorKind::WouldBlock).into());
+            }
+        }
+        tx.commit()?;
+        Ok(count)
     }
 
     fn non_archived(
