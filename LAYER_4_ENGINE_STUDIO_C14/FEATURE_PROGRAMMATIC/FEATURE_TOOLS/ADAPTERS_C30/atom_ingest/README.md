@@ -44,7 +44,8 @@ manifest=AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md
 ```
 
 Add `--watch` to keep staging changes in the same output file using native
-notifications. If Notify cannot watch the selected tree, the loader
+notifications. The recursive watch excludes symlinked directories. If
+Notify cannot watch the selected tree, the loader
 commits startup staging and exits with an error. Use `--resume` for a
 one-shot update based on stored file versions. The output directory
 must be outside the Project and must not already exist for a fresh
@@ -54,6 +55,10 @@ Notify uses FSEvents on macOS and inotify on Linux. For WSL2 live
 watching, keep the Project on the Linux filesystem. Windows-side edits
 under `/mnt/c` can bypass inotify. The source reader uses Unix file APIs.
 [Notify platform notes](https://docs.rs/notify/9.0.0/notify/#known-problems)
+
+Changes through a hard link inside the control tree reconcile the staged
+paths that share that file. Use `--resume` to capture changes made through
+a hard link outside the watched tree.
 
 At startup, the loader commits non-archived files before it reads files
 under `09_archived`. The Archive phase has its own transaction. Add

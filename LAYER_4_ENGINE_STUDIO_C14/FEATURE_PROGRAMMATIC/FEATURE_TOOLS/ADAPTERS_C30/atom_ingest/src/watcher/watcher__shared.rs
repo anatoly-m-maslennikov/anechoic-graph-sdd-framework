@@ -1,5 +1,7 @@
 #[path = "events.rs"]
 mod events;
+#[path = "registration.rs"]
+mod registration;
 
 #[cfg(test)]
 pub(crate) use events::needs_reconciliation;
@@ -8,7 +10,6 @@ use events::needs_reconciliation;
 
 use std::{
     io::{self, Write},
-    os::unix::fs::MetadataExt,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -18,31 +19,12 @@ use std::{
 };
 
 use duckdb::Connection;
-use notify::{
-    Event, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
-};
+use notify::{Event, RecursiveMode, Watcher};
+use registration::{control_identity, native_watch};
 
 use crate::{Result, capture::Capture};
 
 const EVENT_CAPACITY: usize = 64;
-
-fn native_watch(
-    capture: &Capture,
-    handler: impl EventHandler,
-) -> notify::Result<RecommendedWatcher> {
-    let mut watcher = notify::recommended_watcher(handler)?;
-    watcher.watch(&capture.root, RecursiveMode::NonRecursive)?;
-    watcher.watch(&capture.control, RecursiveMode::Recursive)?;
-    Ok(watcher)
-}
-
-fn control_identity(capture: &Capture) -> io::Result<(u64, u64)> {
-    let metadata = capture.control.symlink_metadata()?;
-    if !metadata.is_dir() {
-        return Err(io::ErrorKind::NotFound.into());
-    }
-    Ok((metadata.dev(), metadata.ino()))
-}
 
 fn retry_reconcile(error: &(dyn std::error::Error + 'static)) -> bool {
     let notify = error.downcast_ref::<notify::Error>();
@@ -126,7 +108,13 @@ pub(crate) fn watch(
         }
         let coverage_lost = lost.swap(false, Ordering::AcqRel);
         let queue_overflow = overflow.swap(false, Ordering::AcqRel);
-        if coverage_lost || queue_overflow || rescan {
+        paths.sort_unstable();
+        paths.dedup();
+        if coverage_lost
+            || queue_overflow
+            || rescan
+            || events::linked_path_changed(capture, &paths)
+        {
             let recovered = (|| -> Result<u64> {
                 capture.verify_root()?;
                 let current = control_identity(capture)?;
@@ -168,8 +156,6 @@ pub(crate) fn watch(
             }
             continue;
         }
-        paths.sort_unstable();
-        paths.dedup();
         capture.changed(connection, &paths)?;
     }
 }

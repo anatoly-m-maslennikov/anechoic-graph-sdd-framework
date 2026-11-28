@@ -107,6 +107,22 @@ pub(crate) fn has_descendants(
         .query_row(params![prefix, prefix], |row| row.get(0))
 }
 
+pub(crate) fn source_aliases(
+    connection: &Connection,
+    path: &str,
+    inode_prefix: &str,
+) -> duckdb::Result<Vec<String>> {
+    connection
+        .prepare_cached(
+            "SELECT source_path FROM parsed_files
+         WHERE source_path <> ?1 AND starts_with(source_version, ?2)
+         UNION ALL SELECT source_path FROM failed_files
+         WHERE source_path <> ?1 AND starts_with(source_version, ?2)",
+        )?
+        .query_map(params![path, inode_prefix], |row| row.get(0))?
+        .collect()
+}
+
 pub(crate) struct Batch<'a> {
     connection: &'a Connection,
     parsed: Appender<'a>,
