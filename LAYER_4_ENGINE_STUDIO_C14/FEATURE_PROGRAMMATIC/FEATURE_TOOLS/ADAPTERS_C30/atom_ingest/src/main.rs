@@ -31,7 +31,11 @@ fn subscribe(
     watcher.watch(&capture.control, RecursiveMode::Recursive)
 }
 
-fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
+fn watch(
+    capture: &Capture,
+    connection: &mut Connection,
+    resume: bool,
+) -> Result<()> {
     let (produce, events) = sync_channel::<Event>(64);
     let lost = Arc::new(AtomicBool::new(false));
     let callback_lost = Arc::clone(&lost);
@@ -65,7 +69,12 @@ fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
             (None, Some(watcher))
         }
     };
-    println!("staged {} carriers", capture.startup(connection)?);
+    let count = if resume {
+        capture.resume(connection)?
+    } else {
+        capture.startup(connection)?
+    };
+    println!("staged {count} carriers");
     io::stdout().flush()?;
     loop {
         if lost.swap(false, Ordering::AcqRel)
@@ -110,7 +119,7 @@ fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
     }
 }
 
-fn output(root: &Path, requested: &Path) -> Result<PathBuf> {
+fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
     let name = requested
         .file_name()
         .ok_or("output directory needs a name")?;
@@ -125,14 +134,23 @@ fn output(root: &Path, requested: &Path) -> Result<PathBuf> {
         );
     }
     let directory = parent.join(name);
-    fs::create_dir(&directory)?;
-    Ok(directory.join("capture.duckdb"))
+    let database = directory.join("capture.duckdb");
+    if resume {
+        if !directory.symlink_metadata()?.is_dir()
+            || !database.symlink_metadata()?.is_file()
+        {
+            return Err("resume requires an existing staging database".into());
+        }
+    } else {
+        fs::create_dir(&directory)?;
+    }
+    Ok(database)
 }
 
 fn main() -> Result<()> {
     let usage = concat!(
         "usage: anechoic-atom-ingest ",
-        "PROJECT MANIFEST OUTPUT_DIR [--watch] [--skip-archives]",
+        "PROJECT MANIFEST OUTPUT_DIR [--watch] [--skip-archives] [--resume]",
     );
     let mut arguments = env::args_os().skip(1);
     let root = PathBuf::from(arguments.next().ok_or(usage)?);
@@ -140,26 +158,33 @@ fn main() -> Result<()> {
     let destination = PathBuf::from(arguments.next().ok_or(usage)?);
     let mut follow = false;
     let mut load_archives = true;
+    let mut resume = false;
     for flag in arguments {
         if flag == "--watch" && !follow {
             follow = true;
         } else if flag == "--skip-archives" && load_archives {
             load_archives = false;
+        } else if flag == "--resume" && !resume {
+            resume = true;
         } else {
             return Err(usage.into());
         }
     }
     let capture = Capture::new(&root, &manifest, load_archives)?;
     let mut connection =
-        Connection::open(output(&capture.root, &destination)?)?;
+        Connection::open(output(&capture.root, &destination, resume)?)?;
     let engine: String =
         connection.query_row("SELECT version()", [], |row| row.get(0))?;
     if engine.trim_start_matches('v') != "2.0.0" {
         return Err(format!("expected DuckDB 2.0.0, found {engine}").into());
     }
-    staging::initialize(&connection)?;
+    if !resume {
+        staging::initialize(&connection, &capture.binding)?;
+    }
     if follow {
-        watch(&capture, &mut connection)?;
+        watch(&capture, &mut connection, resume)?;
+    } else if resume {
+        println!("staged {} carriers", capture.resume(&mut connection)?);
     } else {
         println!("staged {} carriers", capture.startup(&mut connection)?);
     }

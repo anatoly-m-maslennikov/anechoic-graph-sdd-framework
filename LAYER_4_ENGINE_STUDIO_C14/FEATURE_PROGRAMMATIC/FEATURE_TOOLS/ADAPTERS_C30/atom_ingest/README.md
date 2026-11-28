@@ -58,6 +58,15 @@ consecutive files. It reopens the directory from the Project root and
 checks its identity before accepting that group. A moved or replaced
 directory causes the scan transaction to roll back.
 
+Use `--resume` with an existing staging database made for the same Project,
+Manifest, Archive mode, and byte limit. Rust checks the stored file version
+against the device, inode, size, modification time, and change time. It
+reuses matching rows, computes SHA-256 for newly read files, and removes
+rows for absent files. The version check uses filesystem metadata.
+The restart keeps the path and version index in memory. A fresh staging
+run reads and hashes the full selected scope. To use `--resume` with output
+from an older loader, seed a new staging database first.
+
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that
 library available through the system loader. The binary uses its compiled

@@ -1,23 +1,29 @@
 use std::{
+    collections::HashMap,
     ffi::OsStr,
-    fs::{self, File},
+    fs::File,
     io::{self, Read},
     os::unix::fs::MetadataExt,
     path::{Component, Path, PathBuf},
 };
 
-use duckdb::{Connection, params};
-use rustix::fs::{Mode, OFlags, open, openat};
+use duckdb::Connection;
+use rustix::fs::{
+    AtFlags, FileType, Mode, OFlags, Stat, fstat, open, openat, statat,
+};
+use sha2::{Digest, Sha256};
 use walkdir::{DirEntry, WalkDir};
 
 use crate::{Result, carrier, manifest, staging};
 
 const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
 const ARCHIVE_DIR: &str = "09_archived";
+const SOURCE_VERSION_BYTES: usize = 160;
 
 pub struct Capture {
     pub root: PathBuf,
     pub control: PathBuf,
+    pub binding: String,
     file_prefix: String,
     descriptor: File,
     load_archives: bool,
@@ -44,20 +50,31 @@ impl Capture {
             Mode::empty(),
         )?);
         let manifest_path = root.join(manifest_file);
-        let raw = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
+        let (raw, _) = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
             .map_err(|error| {
-                format!(
-                    "cannot read Manifest {}: {error}",
-                    manifest_path.display()
-                )
-            })?;
+            format!(
+                "cannot read Manifest {}: {error}",
+                manifest_path.display()
+            )
+        })?;
         let project = manifest::parse(&raw).map_err(|error| {
             format!("invalid Manifest {}: {error}", manifest_path.display())
         })?;
         let control = project.control(&root)?;
+        let mut binding = Sha256::new();
+        binding.update(b"anechoic-atom-ingest-resume-v1\0");
+        binding.update(root.as_os_str().as_encoded_bytes());
+        binding.update([0]);
+        binding.update(manifest_file.as_os_str().as_encoded_bytes());
+        binding.update([0]);
+        binding.update(control.as_os_str().as_encoded_bytes());
+        binding.update([0, u8::from(load_archives)]);
+        binding.update(staging::BATCH_BYTES.to_string());
+        binding.update(Sha256::digest(raw));
         Ok(Self {
             root,
             control,
+            binding: format!("{:x}", binding.finalize()),
             file_prefix: format!("{}-", project.prefix),
             descriptor,
             load_archives,
@@ -90,14 +107,48 @@ impl Capture {
     }
 
     pub fn startup(&self, connection: &mut Connection) -> Result<u64> {
+        self.capture_phases(connection, &mut None)
+    }
+
+    pub fn resume(&self, connection: &mut Connection) -> Result<u64> {
+        staging::validate_binding(connection, &self.binding)?;
+        let mut checkpoint = Some(Checkpoint {
+            pending: staging::checkpoint(connection)?,
+            reused: 0,
+            removed: 0,
+        });
+        let count = self.capture_phases(connection, &mut checkpoint)?;
+        if let Some(checkpoint) = checkpoint {
+            eprintln!(
+                "resume: reused {}, restaged {}, removed {}",
+                checkpoint.reused,
+                count - checkpoint.reused,
+                checkpoint.removed
+            );
+        }
+        Ok(count)
+    }
+
+    fn capture_phases(
+        &self,
+        connection: &mut Connection,
+        checkpoint: &mut Option<Checkpoint>,
+    ) -> Result<u64> {
         let tx = connection.transaction()?;
-        let (count, archives) = self.non_archived(&tx)?;
+        let (count, archives) = self.non_archived(&tx, checkpoint)?;
+        if let Some(checkpoint) = checkpoint {
+            checkpoint.remove_missing(&tx, false)?;
+        }
         tx.commit()?;
-        if archives.is_empty() {
+        if !self.load_archives || (archives.is_empty() && checkpoint.is_none())
+        {
             return Ok(count);
         }
         let tx = connection.transaction()?;
-        let archived = self.archived(&tx, archives)?;
+        let archived = self.archived(&tx, archives, checkpoint)?;
+        if let Some(checkpoint) = checkpoint {
+            checkpoint.remove_missing(&tx, true)?;
+        }
         tx.commit()?;
         Ok(count + archived)
     }
@@ -107,8 +158,8 @@ impl Capture {
         tx.execute_batch(
             "DELETE FROM parsed_files; DELETE FROM failed_files",
         )?;
-        let (count, archives) = self.non_archived(&tx)?;
-        let archived = self.archived(&tx, archives)?;
+        let (count, archives) = self.non_archived(&tx, &mut None)?;
+        let archived = self.archived(&tx, archives, &mut None)?;
         tx.commit()?;
         Ok(count + archived)
     }
@@ -116,6 +167,7 @@ impl Capture {
     fn non_archived(
         &self,
         connection: &Connection,
+        checkpoint: &mut Option<Checkpoint>,
     ) -> Result<(u64, Vec<PathBuf>)> {
         let mut batch = staging::Batch::new(connection)?;
         let mut scan = ScanDirectory::new(&self.descriptor);
@@ -144,6 +196,7 @@ impl Capture {
                 count += u64::from(self.stage_scan(
                     &mut batch,
                     &mut scan,
+                    checkpoint,
                     entry.path(),
                 )?);
             }
@@ -157,6 +210,7 @@ impl Capture {
         &self,
         connection: &Connection,
         archives: Vec<PathBuf>,
+        checkpoint: &mut Option<Checkpoint>,
     ) -> Result<u64> {
         if archives.is_empty() {
             return Ok(0);
@@ -186,6 +240,7 @@ impl Capture {
                     count += u64::from(self.stage_scan(
                         &mut batch,
                         &mut scan,
+                        checkpoint,
                         entry.path(),
                     )?);
                 }
@@ -207,14 +262,7 @@ impl Capture {
         let tx = connection.transaction()?;
         for path in paths.iter().filter(|path| self.included(path)) {
             let path = self.relative(path)?;
-            tx.execute(
-                "DELETE FROM parsed_files WHERE source_path = ?",
-                params![path],
-            )?;
-            tx.execute(
-                "DELETE FROM failed_files WHERE source_path = ?",
-                params![path],
-            )?;
+            staging::remove(&tx, path)?;
         }
         {
             let mut batch = staging::Batch::new(&tx)?;
@@ -237,11 +285,32 @@ impl Capture {
         &self,
         batch: &mut staging::Batch<'_>,
         scan: &mut ScanDirectory<'_>,
+        checkpoint: &mut Option<Checkpoint>,
         path: &Path,
     ) -> Result<bool> {
         let relative = self.relative(path)?;
         let parent = Path::new(relative).parent().ok_or("missing parent")?;
-        self.stage(batch, relative, scan.select(parent)?)
+        let directory = scan.select(parent)?;
+        if let Some(checkpoint) = checkpoint
+            && let Some(previous) = checkpoint.pending.remove(relative)
+        {
+            if let (Some(directory), Some(previous), Some(name)) =
+                (directory, previous, path.file_name())
+                && let Ok(info) =
+                    statat(directory, name, AtFlags::SYMLINK_NOFOLLOW)
+                && FileType::from_raw_mode(info.st_mode)
+                    == FileType::RegularFile
+                && version_text(file_version(&info)) == previous
+            {
+                checkpoint.reused += 1;
+                return Ok(true);
+            }
+            batch.remove(relative)?;
+            let staged = self.stage(batch, relative, directory)?;
+            checkpoint.removed += u64::from(!staged);
+            return Ok(staged);
+        }
+        self.stage(batch, relative, directory)
     }
 
     fn stage(
@@ -250,15 +319,18 @@ impl Capture {
         relative: &str,
         directory: Option<&File>,
     ) -> Result<bool> {
-        let limit = MAX_FILE_BYTES
-            .min(staging::BATCH_BYTES.saturating_sub(relative.len() + 128));
+        let overhead = relative.len()
+            + staging::ROW_OVERHEAD_BYTES
+            + SOURCE_VERSION_BYTES;
+        let limit =
+            MAX_FILE_BYTES.min(staging::BATCH_BYTES.saturating_sub(overhead));
         let path = Path::new(relative);
         let read = match directory {
             Some(directory) => read_file(directory, path, limit),
             None => read_from(&self.descriptor, path, limit),
         };
-        let raw = match read {
-            Ok(raw) => raw,
+        let (raw, version) = match read {
+            Ok(payload) => payload,
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(false),
             Err(e) => {
                 let issue = match e.kind() {
@@ -273,12 +345,43 @@ impl Capture {
                         ..Default::default()
                     },
                     0,
+                    None,
                 )?;
                 return Ok(true);
             }
         };
-        batch.append(relative, carrier::parse(&raw), raw.len())?;
+        batch.append(
+            relative,
+            carrier::parse(&raw),
+            raw.len(),
+            Some(&version),
+        )?;
         Ok(true)
+    }
+}
+
+struct Checkpoint {
+    pending: HashMap<String, Option<String>>,
+    reused: u64,
+    removed: u64,
+}
+
+impl Checkpoint {
+    fn remove_missing(
+        &mut self,
+        connection: &Connection,
+        archived: bool,
+    ) -> Result<()> {
+        for (path, _) in self.pending.extract_if(|path, _| {
+            let in_archive = Path::new(path).parent().is_some_and(|parent| {
+                parent.iter().any(|part| part == ARCHIVE_DIR)
+            });
+            in_archive == archived
+        }) {
+            staging::remove(connection, &path)?;
+            self.removed += 1;
+        }
+        Ok(())
     }
 }
 
@@ -371,48 +474,67 @@ fn open_directory(root: &File, path: &Path) -> io::Result<Option<File>> {
     Ok(directory)
 }
 
-fn read_from(root: &File, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+fn read_from(
+    root: &File,
+    path: &Path,
+    limit: usize,
+) -> io::Result<(Vec<u8>, String)> {
     let parent = path.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let directory = open_directory(root, parent)?;
     read_file(directory.as_ref().unwrap_or(root), path, limit)
 }
 
-fn read_file(parent: &File, path: &Path, limit: usize) -> io::Result<Vec<u8>> {
+fn read_file(
+    parent: &File,
+    path: &Path,
+    limit: usize,
+) -> io::Result<(Vec<u8>, String)> {
     let name = path.file_name().ok_or(io::ErrorKind::InvalidInput)?;
     let flags = OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK;
     let mut file = File::from(openat(parent, name, flags, Mode::empty())?);
-    let metadata = file.metadata()?;
-    if !metadata.is_file() {
+    let metadata = fstat(&file)?;
+    if FileType::from_raw_mode(metadata.st_mode) != FileType::RegularFile {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
     let limit = limit as u64;
-    if metadata.len() > limit {
+    let size = u64::try_from(metadata.st_size)
+        .map_err(|_| io::ErrorKind::InvalidData)?;
+    if size > limit {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    let mut raw = Vec::with_capacity(metadata.len() as usize);
+    let mut raw = Vec::with_capacity(size as usize);
     file.by_ref().take(limit + 1).read_to_end(&mut raw)?;
     if raw.len() as u64 > limit {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    if file_version(&metadata) != file_version(&file.metadata()?) {
+    let version = file_version(&metadata);
+    if version != file_version(&fstat(&file)?) {
         return Err(io::ErrorKind::WouldBlock.into());
     }
-    Ok(raw)
+    Ok((raw, version_text(version)))
 }
 
-fn file_version(info: &fs::Metadata) -> (u64, i64, i64, i64, i64) {
-    (
-        info.len(),
-        info.mtime(),
-        info.mtime_nsec(),
-        info.ctime(),
-        info.ctime_nsec(),
-    )
+fn file_version(info: &Stat) -> [i128; 7] {
+    [
+        i128::from(info.st_dev),
+        i128::from(info.st_ino),
+        i128::from(info.st_size),
+        i128::from(info.st_mtime),
+        i128::from(info.st_mtime_nsec),
+        i128::from(info.st_ctime),
+        i128::from(info.st_ctime_nsec),
+    ]
+}
+
+fn version_text(
+    [device, inode, size, mtime, mtime_ns, ctime, ctime_ns]: [i128; 7],
+) -> String {
+    format!("{device}:{inode}:{size}:{mtime}:{mtime_ns}:{ctime}:{ctime_ns}")
 }
 
 #[cfg(test)]
 mod tests {
-    use std::time::SystemTime;
+    use std::{fs, time::SystemTime};
 
     use super::*;
 
@@ -467,7 +589,7 @@ mod tests {
         fs::write(archive.join("AN-S-2-broken.md"), b"missing frontmatter")?;
         let capture = Capture::new(root, manifest, true)?;
         let mut db = Connection::open_in_memory()?;
-        staging::initialize(&db)?;
+        staging::initialize(&db, &capture.binding)?;
         db.execute_batch(
             "CREATE UNIQUE INDEX injected ON parsed_files (atom_id)",
         )?;
@@ -492,16 +614,49 @@ mod tests {
             })?;
         assert_eq!(issue, "CARRIER_INVALID");
 
+        assert_eq!(capture.resume(&mut db)?, 5);
+        let active = foreground.join("AN-T-1-active.md");
+        let before = active.metadata()?;
+        fs::write(&active, b"---\natom_id: AN-T-1\n---\nedit")?;
+        File::open(&active)?.set_times(
+            fs::FileTimes::new().set_modified(before.modified()?),
+        )?;
+        fs::remove_file(foreground.join("AN-P-1-plan.md"))?;
+        assert_eq!(capture.resume(&mut db)?, 4);
+        assert_eq!(parsed(&db)?, 3);
+        let edited: (String, String) = db.query_row(
+            "SELECT body, source_sha256 FROM parsed_files
+             WHERE source_path LIKE '%/AN-T-1-active.md'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        assert_eq!(edited.0, "edit");
+        assert_eq!(
+            edited.1,
+            format!("{:x}", Sha256::digest(fs::read(&active)?)),
+        );
+        assert!(skip.resume(&mut db).is_err());
+
+        fs::write(
+            archive.join("AN-S-2-broken.md"),
+            b"---\natom_id: AN-S-2\n---\nfixed",
+        )?;
+        assert_eq!(capture.resume(&mut db)?, 4);
+        assert_eq!(parsed(&db)?, 4);
+
         let mut scan = ScanDirectory::new(&capture.descriptor);
         let relative = archive.strip_prefix(root)?;
         assert!(scan.select(relative)?.is_some());
-        let moved = archive.with_file_name("moved");
+        let moved = root.join("moved-archive");
         fs::rename(&archive, &moved)?;
         std::os::unix::fs::symlink(&moved, &archive)?;
         assert_eq!(
             scan.verify().unwrap_err().kind(),
             io::ErrorKind::WouldBlock
         );
+        fs::remove_file(&archive)?;
+        assert_eq!(capture.resume(&mut db)?, 2);
+        assert_eq!(parsed(&db)?, 2);
         Ok(())
     }
 }
