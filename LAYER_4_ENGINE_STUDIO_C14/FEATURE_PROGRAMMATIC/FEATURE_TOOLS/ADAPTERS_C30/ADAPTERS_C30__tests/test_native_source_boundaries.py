@@ -38,7 +38,7 @@ class NativeSourceBoundaryTests(NativeCaptureFixture, unittest.TestCase):
                 ]
                 for name, values in (
                     ("Specification", ["draft", "active", "archived"]),
-                    ("Ticket", ["draft", "active", "archived"]),
+                    ("Ticket", ["draft", "in_queue", "reviewed", "archived"]),
                     (
                         "project_config",
                         ["draft", "active", "reviewed", "archived"],
@@ -149,6 +149,28 @@ class NativeSourceBoundaryTests(NativeCaptureFixture, unittest.TestCase):
                 {},
                 domains=domains,
             )
+
+    def test_typed_atom_model_requires_declared_status_domains(self):
+        bindings = self._status_bindings()
+        bindings["declarations"] = [
+            entry
+            for entry in bindings["declarations"]
+            if "entity_class" in entry[1]["arguments"]
+        ]
+        with self.assertRaisesRegex(
+            ValueError, "Incomplete scoped Model Status"
+        ):
+            status_domains(bindings)
+        self.assertIn("active", status_domains({})["T"])
+
+    def test_ticket_capture_uses_only_the_admitted_status_domain(self):
+        self.write("AN-T-1--reviewed.md", "AN-T-1", "reviewed", 1)
+        old = self.write("AN-T-2--active.md", "AN-T-2", "active", 1)
+        result = capture_native(
+            self.selection, domains=status_domains(self._status_bindings())
+        )
+        self.assertIn("AN-T-1", {row["id"] for row in result.atoms})
+        self.assertIn(old.relative_to(self.root).as_posix(), result.errors)
 
     def test_ingestion_issues_report_malformed_and_duplicate_carriers(self):
         malformed = self.control / "malformed.md"

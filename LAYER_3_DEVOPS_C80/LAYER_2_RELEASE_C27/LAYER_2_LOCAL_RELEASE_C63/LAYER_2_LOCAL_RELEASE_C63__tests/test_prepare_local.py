@@ -119,6 +119,11 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
                 )
 
     def test_cli_pins_only_requested_bytes_and_preserves_source_git(self):
+        ancestor = self.base
+        (self.root / "history.txt").write_text("base history")
+        _git(self.root, "add", "history.txt")
+        _git(self.root, "commit", "--quiet", "-m", "base descendant")
+        self.base = _git(self.root, "rev-parse", "HEAD").decode().strip()
         (self.root / "later.txt").write_text("later commit", encoding="utf-8")
         _git(self.root, "add", "--", "later.txt")
         _git(self.root, "commit", "--quiet", "-m", "unselected commit")
@@ -143,6 +148,9 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         )
         self.assertEqual("completed", prepared["outcome"], prepared)
         checkout = Path(prepared["project_root"])
+        self.assertEqual(
+            b"base", _git(checkout, "show", f"{ancestor}:edit.txt")
+        )
         self.assert_prepared_checkout(prepared, checkout, addition)
         self.assert_prepared_selection(
             prepared, checkout, source_head, source_index

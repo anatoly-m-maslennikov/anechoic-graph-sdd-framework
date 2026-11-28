@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 75
-  updated_at: "2026-11-28T08:33:39.564167+00:00"
+  version: 76
+  updated_at: "2026-11-28T11:56:30+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
@@ -382,6 +382,16 @@ cross-Component imports.
 #### References
 
 AN-S-1381, AN-S-1391, AN-S-3044, and AN-T-2944.
+
+```python trace
+declare_trace_contract(
+    action='mcp_forward_tool',
+    cases={
+        'succeeded': {'must_effect': (('C45.shared_tool_coordinator', 'invoke', {'endpoint': 'POST /'}),)},
+        'failed': {},
+    },
+)
+```
 
 ### Expose the Backend Tool API on the Console origin
 

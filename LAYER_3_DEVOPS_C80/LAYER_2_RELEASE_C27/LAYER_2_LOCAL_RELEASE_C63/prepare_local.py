@@ -78,7 +78,7 @@ def _validate_base(root, base):
         _parts(path, overlay=False)
 
 
-def _checkout(root, checkout, base, identity, *, full_history):
+def _checkout(root, checkout, base, identity):
     _git(
         checkout,
         "init",
@@ -86,12 +86,10 @@ def _checkout(root, checkout, base, identity, *, full_history):
         "--template=",
         "--object-format=" + ("sha1" if len(base) == 40 else "sha256"),
     )
-    depth = () if full_history else ("--depth=1",)
     _git(
         checkout,
         "fetch",
         "--quiet",
-        *depth,
         "--no-tags",
         "--no-recurse-submodules",
         "--",
@@ -188,7 +186,7 @@ def _prepare_version(root, checkout, copied):
 def _prepare_checkout(root, stage, base, paths, port, identity, selection):
     checkout = stage / "checkout"
     checkout.mkdir(mode=0o700)
-    _checkout(root, checkout, base, identity, full_history=port is None)
+    _checkout(root, checkout, base, identity)
     copied = {path: _overlay(root, checkout, path) for path in paths}
     config = container_settings(root)
     if port is None or config is not None:

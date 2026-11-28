@@ -74,7 +74,7 @@ def pinned_patchbay_rest_claims(root):
         "path": base + "01_TIER_1_ARCHITECTURE/AN-S-3044-SPEC-"
         "COMPONENT_MANIFEST--declare-mcp.md",
         "atom_id": "AN-S-3044",
-        "version": 75,
+        "version": 76,
         "status": "active",
         "container_component": "C14",
     }
@@ -82,11 +82,13 @@ def pinned_patchbay_rest_claims(root):
         "path": base + "MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
         "bridge-the-canonical-backend-tool-rest-operations.md",
         "atom_id": "AN-S-5186",
-        "version": 5,
+        "version": 6,
         "status": "active",
         "container_component": "C21",
     }
-    return _patchbay_claims(root, manifest, solution)
+    claims = _patchbay_claims(root, manifest, solution)
+    claims["contract"] = claims["contract"]["operations"]["forward_tool_rest"]
+    return claims
 
 
 def _patchbay_claims(root, manifest, solution):

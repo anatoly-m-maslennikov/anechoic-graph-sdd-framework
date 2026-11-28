@@ -111,7 +111,8 @@ Repeat `--changed-path` for each literal repository-relative file.
 An absent source file removes that file from the base.
 
 Preparation commits the specified paths in a private temporary checkout
-outside the source Project. When mounted settings are available, it stores
+outside the source Project. It retains the base history for historical
+tests. When mounted settings are available, it stores
 the isolated port in that checkout’s runtime TOML. The JSON
 result gives its `project_root` and exact `revision`. Run the existing
 `local` command from that checkout with its own Release script.

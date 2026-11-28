@@ -15,32 +15,31 @@ from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
 from . import common
 from .source import bind_query_reader
 
-PROJECT_SPEC_TIERS = {
-    "project_contract": (0,),
-    "axiom": (0,),
-    "applicable_principle": (1, 2),
-}
+PROJECT_SPEC_TEMPLATES = {"project_contract", "axiom", "applicable_principle"}
+
+
+def _project_spec_model(validate):
+    model = getattr(validate, "__self__", None)
+    if not callable(getattr(model, "project_spec_template", None)):
+        raise common.InputError(
+            "newAtom", "Project SPEC validation requires the admitted Model."
+        )
+    return model
 
 
 def project_spec_template(template, validate):
-    model = getattr(validate, "__self__", None)
-    if model is not None and hasattr(model, "project_spec_template"):
-        return model.project_spec_template(template)
-    tiers = PROJECT_SPEC_TIERS.get(template)
-    return (template, tiers[-1], True) if tiers else None
+    return _project_spec_model(validate).project_spec_template(template)
 
 
 def validate_project_spec(header, validate, body=None):
+    _project_spec_model(validate)
     view = native_header_view(header)
     context = view["context"]
     template = context.get("template")
     container = context.get("container")
-    tiers = PROJECT_SPEC_TIERS.get(template)
-    model = getattr(validate, "__self__", None)
     if (
         container != {"component": "C00"}
         or type(context.get("tier")) is not int
-        or (model is None and (tiers is None or context["tier"] not in tiers))
     ):
         raise common.InputError(
             "newAtom",
@@ -70,6 +69,8 @@ def _project_spec_preflight(values, validate):
         )
     try:
         declaration = project_spec_template(values["template"], validate)
+    except common.InputError:
+        raise
     except ValueError as error:
         raise common.InputError("newAtom", str(error)) from error
     if declaration is None or not declaration[2]:
@@ -77,19 +78,11 @@ def _project_spec_preflight(values, validate):
             "newAtom",
             "The compiled Model does not enable this Project SPEC Template for creation.",
         )
-    tiers = PROJECT_SPEC_TIERS.get(values["template"], (declaration[1],))
     tier = values.get("tier", declaration[1])
-    model = getattr(validate, "__self__", None)
-    if type(tier) is not int or (model is None and tier not in tiers):
+    if type(tier) is not int:
         raise common.InputError(
             "tier", "Tier must match the selected Project SPEC template."
         )
-    if (
-        model is None
-        and values["template"] == "axiom"
-        and values["lens"] != "SPEC"
-    ):
-        raise common.InputError("lens", "Axiom requires the SPEC Lens.")
     try:
         spec_lens_directories(values["lens"])
     except ValueError as error:

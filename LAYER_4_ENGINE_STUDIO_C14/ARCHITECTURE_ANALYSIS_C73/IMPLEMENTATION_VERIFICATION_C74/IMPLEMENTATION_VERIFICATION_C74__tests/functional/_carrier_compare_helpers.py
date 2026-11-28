@@ -82,7 +82,7 @@ def _witness_pins():
         "manifest": {
             "path": _DIRECT_PATHS["manifest"].as_posix(),
             "atom_id": "AN-S-3069",
-            "version": 71,
+            "version": 72,
             "status": "active",
             "container_component": "C16",
         },

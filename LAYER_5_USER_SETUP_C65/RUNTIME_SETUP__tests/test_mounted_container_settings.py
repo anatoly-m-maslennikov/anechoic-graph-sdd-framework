@@ -1,5 +1,6 @@
 """Verify Setup and Docker use the same saved container settings."""
 
+import json
 import os
 from pathlib import Path
 import tomllib
@@ -55,6 +56,30 @@ class MountedContainerSettingsTests(unittest.TestCase):
         self.assertEqual(config["mode"], "projects")
         self.assertEqual(config["workbench_storage"], "memory")
         self.assertEqual(config["journal_storage"], "duckdb")
+
+    def test_upgrade_carries_saved_host_settings_to_mounted_file(self):
+        prior = self.root / "anechoic/runtime.toml"
+        prior.parent.mkdir()
+        folder = json.dumps(str(self.mount), ensure_ascii=False)
+        original = (
+            "schema_version = 1\n[shared_mcp]\n"
+            f"project_root = {folder}\nhttp_port = 47777\n"
+            '[project_defaults]\nworkbench_storage = "memory"\n'
+            'journal_storage = "duckdb"\n[logging]\nlevel = "DEBUG"\n'
+        )
+        prior.write_text(original)
+        args = parse_arguments(["install", "--project", str(self.mount)])
+        values, create = select_settings(args)
+        self.assertTrue(create)
+        write_settings(values)
+        mounted, create = select_settings(args)
+        self.assertFalse(create)
+        self.assertEqual(prior.read_text(), original)
+        self.assertEqual(mounted.path.parent, self.mount)
+        self.assertEqual(mounted.port, 47777)
+        self.assertEqual(mounted.workbench_storage, "memory")
+        self.assertEqual(mounted.journal_storage, "duckdb")
+        self.assertEqual(mounted.log_level, "DEBUG")
 
     def test_saved_container_fields_survive_read(self):
         path = self.mount / ".anechoic_runtime_config.toml"

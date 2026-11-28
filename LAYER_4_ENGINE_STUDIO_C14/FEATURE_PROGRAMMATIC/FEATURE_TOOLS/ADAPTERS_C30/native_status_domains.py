@@ -151,7 +151,11 @@ def _finish_domains(domains, targets, scoped_atom_status):
         raise ValueError(
             "Model Status scopes do not match Atom class declarations"
         )
-    if not domains:
+    legacy = all(
+        target.startswith("Node//Artifact//Atom//")
+        for target in targets.values()
+    )
+    if not domains and legacy:
         return {
             family: values | {"draft", "archived"}
             for family, values in CURRENT_STATUSES.items()

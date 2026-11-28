@@ -65,7 +65,7 @@ from .native_draft_custom_replacement import (
     _publish_custom_replacement as _publish_custom_replacement,
 )
 from .native_project_spec import (
-    PROJECT_SPEC_TIERS as PROJECT_SPEC_TIERS,
+    PROJECT_SPEC_TEMPLATES as PROJECT_SPEC_TEMPLATES,
     project_spec_template as project_spec_template,
 )
 from .source import bind_query_reader as bind_query_reader

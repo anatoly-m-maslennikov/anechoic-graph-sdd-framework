@@ -45,7 +45,7 @@ from .native_draft_task import _create_task as _create_task
 from .native_draft_promotion import promote_draft as promote_draft
 from .effects import _project_write_lock
 from .native_project_spec import (
-    PROJECT_SPEC_TIERS,
+    PROJECT_SPEC_TEMPLATES,
     create_project_spec as create_project_spec,
     project_spec_template,
     validate_project_spec,
@@ -69,7 +69,7 @@ def _validate_project_template(header, validate, body=None):
     template = native_header_view(header)["context"].get("template")
     _reject_component_contract(template, "target")
     if isinstance(template, str) and (
-        template in PROJECT_SPEC_TIERS
+        template in PROJECT_SPEC_TEMPLATES
         or (
             validate is not None
             and project_spec_template(template, validate) is not None

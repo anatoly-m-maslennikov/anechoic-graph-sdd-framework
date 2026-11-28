@@ -68,7 +68,7 @@ def _check_template(context, header, path, validate_project_spec_model):
     from . import native_draft_promotion as p
 
     if (
-        context.get("template") not in (None, *p.PROJECT_SPEC_TIERS)
+        context.get("template") not in (None, *p.PROJECT_SPEC_TEMPLATES)
         and not (
             validate_project_spec_model
             and p.project_spec_template(

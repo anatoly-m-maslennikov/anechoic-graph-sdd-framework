@@ -18,6 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared im
     change_spec_status,
 )
 import FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.test_native_lifecycle_draft as fixtures
+from ._lifecycle_spec_asset_cases_1 import ProjectSpecFixtureModel
 
 
 class LifecycleSpecAssetCases2:
@@ -36,9 +37,6 @@ class LifecycleSpecAssetCases2:
             "body": "\n## Summary\n\nExample\n",
         }
 
-        def allow(template, header, owner, body):
-            return None
-
         def reject(template, header, owner, body):
             if header["state"]["status"] != "draft":
                 raise ValueError("Status is not enabled")
@@ -52,6 +50,8 @@ class LifecycleSpecAssetCases2:
                 validate_project_spec_model=validate,
             )
 
+        allow = ProjectSpecFixtureModel(lambda *_: None).validate
+        reject_model = ProjectSpecFixtureModel(reject).validate
         first = create_draft(
             project,
             {"newAtom": values},
@@ -60,11 +60,11 @@ class LifecycleSpecAssetCases2:
         )["savedDraft"]
         before = self.files(project)
         with self.assertRaisesRegex(InputError, "Status is not enabled"):
-            publish(first, reject)
+            publish(first, reject_model)
         self.assertEqual(before, self.files(project))
 
         self._assert_rejected_current_status(
-            project, first, allow, reject, publish
+            project, first, allow, reject_model, publish
         )
 
     def _candidate_status_project(self):
@@ -75,13 +75,12 @@ class LifecycleSpecAssetCases2:
                 "component: C0}", "component: C00}"
             )
         )
-        project = replace(
+        return replace(
             project,
             manifest_sha256=sha256(
                 project.manifest_path.read_bytes()
             ).hexdigest(),
         )
-        return project
 
     def _assert_rejected_current_status(
         self, project, first, allow, reject, publish
@@ -92,6 +91,7 @@ class LifecycleSpecAssetCases2:
             project,
             {"sourceCurrent": target},
             current_rows=capture_native(project).atoms,
+            validate_project_spec_model=allow,
         )
         before = self.files(project)
         with self.assertRaisesRegex(InputError, "Status is not enabled"):
@@ -151,28 +151,17 @@ class LifecycleSpecAssetCases2:
         self.assertEqual(before, self.files(project))
 
     def _check_project_spec_template(self, template, contained):
-        fixtures.NativeRevisionCarrierTests.setUp(self)
-        project = self.selection
-        project.manifest_path.write_text(
-            project.manifest_path.read_text().replace(
-                "component: C0}", "component: C00}"
-            )
-        )
-        self.selection = project = replace(
-            project,
-            manifest_sha256=sha256(
-                project.manifest_path.read_bytes()
-            ).hexdigest(),
-        )
+        self.selection = project = self._candidate_status_project()
 
         def rows():
             return capture_native(project).atoms
 
         calls = []
 
-        def validate(kind, header, component, body):
+        def observe(kind, header, component, body):
             calls.append((kind, component, body))
 
+        validate = ProjectSpecFixtureModel(observe).validate
         values = {
             "template": template,
             "container": {"atom": "AN-T-1"}

@@ -252,7 +252,7 @@ def _is_project_spec(template, values):
         isinstance(template, str)
         and template not in ("task", "epic")
         and (
-            template in draft.PROJECT_SPEC_TIERS
+            template in draft.PROJECT_SPEC_TEMPLATES
             or isinstance(values, dict)
             and "lens" in values
         )

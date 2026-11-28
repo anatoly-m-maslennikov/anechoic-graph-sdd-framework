@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 71
-  updated_at: "2026-11-28T08:19:40.569840+00:00"
+  version: 72
+  updated_at: "2026-11-28T12:19:01+00:00"
 ---
 ## Summary
 
@@ -79,11 +79,14 @@ ComponentManifest(
                                'ADAPTERS_C30__shared.parse_carrier']},
           'exports': {'ADAPTERS_C30__shared.component_contract_fences': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests', 'C59', 'C74', 'C83']},
                       'concern_path__pub.parse_concern_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
+                      'concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH': {'private': ['C75']},
+                      'concern_path__pub.concern_locator_parts': {'private': ['C75']},
+                      'concern_path__pub.concern_path_parts': {'private': ['C75']},
                       'subject_notation__pub.MembershipPredicate': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'subject_notation__pub.SelectionSuffix': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'subject_notation__pub.parse_subject_expression': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'subject_notation__pub.render_subject': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
-                      'model_capture.model_inputs': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
+                      'model_capture.model_inputs': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests', 'C75']},
                       'native_generation_snapshot._atoms': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'ADAPTERS_C30__shared.component_manifest_parent': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE']},
                       'ADAPTERS_C30__shared.is_ontology_model_source': {'private': ['C68']},

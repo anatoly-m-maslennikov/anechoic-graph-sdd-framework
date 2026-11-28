@@ -36,6 +36,22 @@ class Model:
             raise ValueError("Invalid Project SPEC")
 
 
+class ProjectSpecFixtureModel:
+    def __init__(self, check):
+        self.check = check
+
+    def project_spec_template(self, template):
+        tier = {"axiom": 0, "applicable_principle": 2}[template]
+        return template, tier, True
+
+    def validate(self, template, header, owner, body):
+        if template == "axiom" and (
+            header["tier"] != 0 or header["context"]["lens"] != "SPEC"
+        ):
+            raise ValueError("Invalid Axiom Tier or Lens")
+        self.check(template, header, owner, body)
+
+
 class LifecycleSpecAssetCases1:
     def test_project_template_creation_and_disabled_history(self):
         fixtures.NativeRevisionCarrierTests.setUp(self)

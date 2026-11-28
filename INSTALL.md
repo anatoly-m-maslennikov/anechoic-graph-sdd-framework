@@ -71,6 +71,15 @@ Re-run the same command to reuse the configuration. If setup fails, report the f
 
 ## Upgrade an installed Project
 
+For a prior install with only `anechoic/runtime.toml` under
+`XDG_CONFIG_HOME` or `~/.config`, rerun Setup from the new checkout with
+the same Project or Projects root, configuration directory, and engine.
+Omit `--port` and the storage flags to keep their saved values. Setup
+builds the image and writes its pin to `.anechoic_runtime_config.toml`
+in the mounted folder.
+
+If the mounted settings file already exists, use the steps below.
+
 From the new Framework checkout, build the image with
 `./release__public build-image --run-id upgrade-v0-5-0`. Pass
 `--engine orbstack` or `--engine docker` to match the installed Project.
