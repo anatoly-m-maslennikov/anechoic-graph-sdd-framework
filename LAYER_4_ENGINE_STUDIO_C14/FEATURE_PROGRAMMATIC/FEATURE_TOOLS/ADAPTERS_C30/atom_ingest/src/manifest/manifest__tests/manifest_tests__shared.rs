@@ -1,4 +1,12 @@
-use super::parse;
+use std::path::Path;
+
+use super::Project;
+
+const FILE: &str = "AN-S-1-SPEC-PROJECT_MANIFEST--test.md";
+
+fn parse(raw: &[u8]) -> crate::Result<Project> {
+    super::parse(raw, Path::new(FILE))
+}
 
 #[test]
 fn reads_literal_manifest_settings() -> crate::Result<()> {
@@ -58,5 +66,57 @@ fn reads_literal_manifest_settings() -> crate::Result<()> {
         "{markdown}\n## Claim\n\n### Formal Claim\n\n```python\nignored()\n```\n"
     );
     assert!(parse(ambiguous.as_bytes()).is_err());
+    for valid in [
+        "2026-11-28T17:52Z",
+        "2026-11-28T17:52+00:00",
+        "20261128T1752Z",
+        "2026-W48-6T17:52",
+    ] {
+        assert!(
+            parse(markdown.replace("2026-11-28T00:00:00Z", valid).as_bytes())
+                .is_ok(),
+            "{valid}"
+        );
+    }
+    let invalid =
+        markdown.replace("2026-11-28T00:00:00Z", "2026-11-28  17:52:19");
+    assert!(parse(invalid.as_bytes()).is_err());
+    let huge =
+        markdown.replace("version: 1,", "version: 9223372036854775808,");
+    assert!(parse(huge.as_bytes()).is_ok());
+    let grouped = markdown.replace(
+        "atom_family: SPEC\natom_id: AN-S-1\ntier: -1\ncontainer: {component: C0}\ncontext: {template: project_manifest}",
+        "identity: {atom_id: AN-S-1}\ncontext: {template: project_manifest, tier: -1, container: {component: C0}}",
+    );
+    assert!(parse(grouped.as_bytes()).is_ok());
+    assert!(
+        parse(
+            grouped
+                .replace("{atom_id: AN-S-1}", "{id: AN-S-1}")
+                .as_bytes()
+        )
+        .is_err()
+    );
+    assert!(
+        super::parse(
+            grouped.as_bytes(),
+            Path::new("AN-S-9-SPEC-PROJECT_MANIFEST--wrong.md")
+        )
+        .is_err()
+    );
+
+    let layout = "'folder_layout': {'active_spec_by_tier': {'0': '.', '1': '01_ARCHITECTURE', '2+': '_{lens}/{sublenses}'}}";
+    let configured =
+        markdown.replace("parameters={", &format!("parameters={{{layout},"));
+    assert!(parse(configured.as_bytes()).is_ok());
+    assert!(
+        parse(configured.replace("01_ARCHITECTURE", "01_DRAFT").as_bytes())
+            .is_err()
+    );
+    let duplicate =
+        configured.replace("'project': {", &format!("'project': {{{layout},"));
+    assert!(parse(duplicate.as_bytes()).is_err());
+    let runtime = markdown.replace("parameters={", "parameters={'runtime': {'journal.storage': 'duckdb', 'journal': {'storage': 'disk'}},");
+    assert!(parse(runtime.as_bytes()).is_err());
     Ok(())
 }

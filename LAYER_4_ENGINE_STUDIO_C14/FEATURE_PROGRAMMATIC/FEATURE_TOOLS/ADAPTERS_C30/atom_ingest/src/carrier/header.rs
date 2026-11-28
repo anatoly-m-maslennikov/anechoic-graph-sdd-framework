@@ -1,9 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{
-    scalar_formats::{Timestamp, datetime_text},
-    yaml_scalar::{Issue, Scalar},
-};
+use num_bigint::Sign;
+
+use super::scalar::{Issue, Scalar};
 
 #[derive(PartialEq)]
 pub(super) enum Value {
@@ -33,6 +32,16 @@ impl Value {
         match self {
             Self::Scalar(Scalar::Integer(value)) => Some(*value),
             _ => None,
+        }
+    }
+
+    pub(super) fn positive_integer(&self) -> bool {
+        match self {
+            Self::Scalar(Scalar::Integer(value)) => *value > 0,
+            Self::Scalar(Scalar::LargeInteger(value)) => {
+                value.sign() == Sign::Plus
+            }
+            _ => false,
         }
     }
 
@@ -131,13 +140,7 @@ impl Value {
     }
 
     pub(super) fn is_datetime(&self) -> bool {
-        match self {
-            Self::Scalar(Scalar::Timestamp(
-                Timestamp::Local(_) | Timestamp::Offset(_),
-            )) => true,
-            Self::Scalar(Scalar::Text(text)) => datetime_text(text),
-            _ => false,
-        }
+        matches!(self, Self::Scalar(value) if value.is_datetime())
     }
 
     pub(super) fn grouped(

@@ -1,11 +1,17 @@
-use std::{borrow::Cow, sync::LazyLock};
+#[path = "formats.rs"]
+mod formats;
+#[path = "numbers.rs"]
+mod numbers;
+
+use std::sync::LazyLock;
 
 use num_bigint::BigInt;
 
 use regex::RegexSet;
 use saphyr_parser::{ScalarStyle, Tag};
 
-use super::scalar_formats::{DATE, TIMESTAMP, Timestamp, binary, timestamp};
+use formats::{DATE, TIMESTAMP, Timestamp, binary, datetime_text, timestamp};
+use numbers::{float, integer};
 
 pub(super) type Issue = &'static str;
 
@@ -103,64 +109,14 @@ pub(super) fn resolve(
     }
 }
 
-fn integer(text: &str) -> Option<Scalar> {
-    let text = normalized_number(text);
-    let negative = text.starts_with('-');
-    let digits = text.strip_prefix(['-', '+']).unwrap_or(&text);
-    let (digits, base) = if let Some(digits) = digits.strip_prefix("0b") {
-        (digits, 2)
-    } else if let Some(digits) = digits.strip_prefix("0x") {
-        (digits, 16)
-    } else if digits.starts_with('0') {
-        (digits, 8)
-    } else {
-        (digits, 10)
-    };
-    if !digits.contains(':') {
-        let signed = if negative {
-            Cow::Owned(format!("-{digits}"))
-        } else {
-            Cow::Borrowed(digits)
-        };
-        if let Ok(number) = i64::from_str_radix(&signed, base) {
-            return Some(Scalar::Integer(number));
+impl Scalar {
+    pub(super) fn is_datetime(&self) -> bool {
+        match self {
+            Self::Timestamp(Timestamp::Local(_) | Timestamp::Offset(_)) => {
+                true
+            }
+            Self::Text(text) => datetime_text(text),
+            _ => false,
         }
     }
-    let number = if base == 10 && digits.contains(':') {
-        digits.split(':').try_fold(BigInt::from(0), |acc, part| {
-            BigInt::parse_bytes(part.as_bytes(), 10)
-                .map(|value| acc * 60 + value)
-        })?
-    } else {
-        BigInt::parse_bytes(digits.as_bytes(), base)?
-    };
-    let number = if negative { -number } else { number };
-    Some(
-        i64::try_from(&number)
-            .map_or(Scalar::LargeInteger(number), Scalar::Integer),
-    )
-}
-
-fn normalized_number(text: &str) -> Cow<'_, str> {
-    if text.contains('_') {
-        Cow::Owned(text.replace('_', ""))
-    } else {
-        Cow::Borrowed(text)
-    }
-}
-
-fn float(text: &str) -> Option<f64> {
-    let text = normalized_number(text).to_ascii_lowercase();
-    let digits = text.strip_prefix(['-', '+']).unwrap_or(&text);
-    let value = match digits {
-        ".inf" => f64::INFINITY,
-        ".nan" => f64::NAN,
-        digits if digits.contains(':') => {
-            digits.split(':').try_fold(0.0, |acc, part| {
-                part.parse::<f64>().ok().map(|value| acc * 60.0 + value)
-            })?
-        }
-        digits => digits.parse().ok()?,
-    };
-    Some(if text.starts_with('-') { -value } else { value })
 }

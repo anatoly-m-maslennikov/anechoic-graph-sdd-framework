@@ -119,3 +119,18 @@ fn compares_resolved_header_aliases() {
         );
     }
 }
+
+#[test]
+fn respects_scalar_and_document_limits() {
+    let number = parse("---\nstate: {version: !!int １２}\n---\n".as_bytes());
+    assert_eq!(number.version, Some(12));
+    let huge = format!("---\nnumber: {}\n---\n", "1".repeat(4_301));
+    assert_eq!(parse(huge.as_bytes()).issue, Some("CARRIER_INVALID"));
+    for tag in ["pairs", "omap"] {
+        let raw =
+            format!("---\nstate: {{version: !!{tag} []}}\nversion: []\n---\n");
+        assert_eq!(parse(raw.as_bytes()).issue, None);
+    }
+    let second = b"---\na: b\n...\n--- # second YAML document\nc: d\n---\n";
+    assert_eq!(parse(second).issue, Some("CARRIER_INVALID"));
+}

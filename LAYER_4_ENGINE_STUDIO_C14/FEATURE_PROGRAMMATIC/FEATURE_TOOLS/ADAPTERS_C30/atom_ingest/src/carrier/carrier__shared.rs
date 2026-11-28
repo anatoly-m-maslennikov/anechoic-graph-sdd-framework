@@ -4,22 +4,20 @@ mod framing;
 mod header;
 #[path = "manifest_header.rs"]
 mod manifest_header;
-#[path = "scalar_formats.rs"]
-mod scalar_formats;
+#[path = "scalar/scalar__shared.rs"]
+mod scalar;
 #[cfg(test)]
 #[path = "carrier__tests/carrier_tests__shared.rs"]
 mod tests;
 #[path = "yaml.rs"]
 mod yaml;
-#[path = "yaml_scalar.rs"]
-mod yaml_scalar;
 
-use std::str;
+use std::{path::Path, str};
 
 use sha2::{Digest, Sha256};
 
 use header::Value;
-use yaml_scalar::Issue;
+use scalar::Issue;
 
 #[derive(Default)]
 pub(crate) struct Carrier<'a> {
@@ -73,7 +71,13 @@ pub(crate) fn parse(raw: &[u8]) -> Carrier<'_> {
     row
 }
 
-pub(crate) fn manifest(raw: &[u8]) -> Result<(&str, String), Issue> {
+pub(crate) fn manifest<'a>(
+    raw: &'a [u8],
+    file: &Path,
+) -> Result<(&'a str, String), Issue> {
     let (_, body, metadata) = read(raw)?;
-    Ok((body, manifest_header::manifest_id(&metadata)?.to_owned()))
+    Ok((
+        body,
+        manifest_header::manifest_id(&metadata, file)?.to_owned(),
+    ))
 }

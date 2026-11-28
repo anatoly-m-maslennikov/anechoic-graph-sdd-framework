@@ -69,12 +69,16 @@ impl Capture {
                 manifest_path.display()
             )
         })?;
-        let project = manifest::parse(&raw).map_err(|error| {
-            format!("invalid Manifest {}: {error}", manifest_path.display())
-        })?;
+        let project =
+            manifest::parse(&raw, manifest_file).map_err(|error| {
+                format!(
+                    "invalid Manifest {}: {error}",
+                    manifest_path.display()
+                )
+            })?;
         let control = project.control(&root)?;
         let mut binding = Sha256::new();
-        binding.update(b"anechoic-atom-ingest-resume-v4\0");
+        binding.update(b"anechoic-atom-ingest-resume-v5\0");
         binding.update(root.as_os_str().as_encoded_bytes());
         binding.update([0]);
         binding.update(manifest_file.as_os_str().as_encoded_bytes());

@@ -4,7 +4,7 @@ use saphyr_parser::{Event, Parser, StrInput};
 
 use super::{
     header::Value,
-    yaml_scalar::{self, Issue, Scalar},
+    scalar::{self, Issue, Scalar},
 };
 
 const MAX_EVENTS: usize = 100_000;
@@ -37,10 +37,10 @@ fn value<'a>(
 ) -> Result<Value, Issue> {
     match event {
         Event::Scalar(text, style, _, tag) => Ok(Value::Scalar(
-            yaml_scalar::resolve(&text, style, tag.as_deref())?,
+            scalar::resolve(&text, style, tag.as_deref())?,
         )),
         Event::MappingStart(_, tag) if depth < MAX_DEPTH => {
-            let kind = yaml_scalar::explicit_tag(tag.as_deref())?;
+            let kind = scalar::explicit_tag(tag.as_deref())?;
             if !matches!(kind, None | Some("map" | "set")) {
                 return Err("CARRIER_INVALID");
             }
@@ -52,11 +52,8 @@ fn value<'a>(
                     }
                     Event::MappingEnd => return Ok(Value::Mapping(values)),
                     Event::Scalar(text, style, _, tag) => {
-                        let Scalar::Text(key) = yaml_scalar::resolve(
-                            &text,
-                            style,
-                            tag.as_deref(),
-                        )?
+                        let Scalar::Text(key) =
+                            scalar::resolve(&text, style, tag.as_deref())?
                         else {
                             return Err("YAML_INVALID");
                         };
@@ -72,7 +69,7 @@ fn value<'a>(
             }
         }
         Event::SequenceStart(_, tag) if depth < MAX_DEPTH => {
-            let kind = yaml_scalar::explicit_tag(tag.as_deref())?;
+            let kind = scalar::explicit_tag(tag.as_deref())?;
             if !matches!(kind, None | Some("seq" | "omap" | "pairs")) {
                 return Err("CARRIER_INVALID");
             }
@@ -82,7 +79,7 @@ fn value<'a>(
             loop {
                 let child = next(parser, count)?;
                 if matches!(child, Event::SequenceEnd) {
-                    return Ok(if pairs {
+                    return Ok(if pairs && !pair_entries.is_empty() {
                         Value::Pairs(pair_entries)
                     } else {
                         Value::Sequence(entries)
@@ -128,10 +125,12 @@ pub(super) fn parse(header: &str) -> Result<Value, Issue> {
     }
     let first = next(&mut parser, &mut count)?;
     let parsed = value(first, &mut parser, &mut count, 0)?;
-    if !matches!(parsed, Value::Mapping(_))
-        || !matches!(next(&mut parser, &mut count)?, Event::DocumentEnd)
+    if !matches!(next(&mut parser, &mut count)?, Event::DocumentEnd)
         || !matches!(next(&mut parser, &mut count)?, Event::StreamEnd)
     {
+        return Err("CARRIER_INVALID");
+    }
+    if !matches!(parsed, Value::Mapping(_)) {
         return Err("YAML_INVALID");
     }
     Ok(parsed)

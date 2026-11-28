@@ -2,6 +2,8 @@
 mod declaration;
 #[path = "document.rs"]
 mod document;
+#[path = "parameters.rs"]
+mod parameters;
 #[path = "settings.rs"]
 mod settings;
 #[cfg(test)]
@@ -59,8 +61,8 @@ impl Project {
     }
 }
 
-pub(crate) fn parse(raw: &[u8]) -> Result<Project> {
-    let (body, atom_id) = carrier::manifest(raw)?;
+pub(crate) fn parse(raw: &[u8], file: &Path) -> Result<Project> {
+    let (body, atom_id) = carrier::manifest(raw, file)?;
     let source = formal_manifest(body)?;
     declaration::parse(&source, &atom_id)
 }

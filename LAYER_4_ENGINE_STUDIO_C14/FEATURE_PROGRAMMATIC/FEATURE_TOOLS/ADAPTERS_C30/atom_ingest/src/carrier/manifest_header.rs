@@ -1,24 +1,26 @@
-use super::{header::Value, yaml_scalar::Issue};
+use std::path::Path;
+
+use super::{header::Value, scalar::Issue};
 
 const REQUIRED: Issue = "invalid Active Tier -1 Project Manifest header";
 
-pub(super) fn manifest_id(metadata: &Value) -> Result<&str, Issue> {
+pub(super) fn manifest_id<'a>(
+    metadata: &'a Value,
+    file: &Path,
+) -> Result<&'a str, Issue> {
     let context = metadata.get("context").ok_or(REQUIRED)?;
     let state = metadata.get("state").ok_or(REQUIRED)?;
     if context.get("template").and_then(Value::text)
         != Some("project_manifest")
         || state.get("status").and_then(Value::text) != Some("active")
-        || state
-            .get("version")
-            .and_then(Value::integer)
-            .is_none_or(|version| version < 1)
+        || !state.get("version").is_some_and(Value::positive_integer)
     {
         return Err(REQUIRED);
     }
-    let structure = if ["atom_family", "atom_id", "structure", "container"]
+    let native = ["atom_family", "atom_id", "structure", "container"]
         .iter()
-        .any(|key| metadata.get(key).is_some())
-    {
+        .any(|key| metadata.get(key).is_some());
+    let structure = if native {
         native_structure(metadata, context, state)?
     } else {
         context
@@ -33,7 +35,21 @@ pub(super) fn manifest_id(metadata: &Value) -> Result<&str, Issue> {
     {
         return Err(REQUIRED);
     }
-    metadata.identity()?.ok_or(REQUIRED)
+    if native {
+        return metadata.identity()?.ok_or(REQUIRED);
+    }
+    let id = metadata
+        .get("identity")
+        .and_then(|identity| identity.get("atom_id"))
+        .and_then(Value::text)
+        .ok_or(REQUIRED)?;
+    let prefix = format!("{id}-");
+    if !file.file_name().is_some_and(|name| {
+        name.as_encoded_bytes().starts_with(prefix.as_bytes())
+    }) {
+        return Err("Project Manifest filename contradicts its Atom ID");
+    }
+    Ok(id)
 }
 
 fn native_structure<'a>(

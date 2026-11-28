@@ -41,15 +41,7 @@ pub(super) fn literal(expr: &ast::Expr, depth: usize) -> bool {
 }
 
 pub(super) fn root_marker(parameters: &ast::Expr) -> Result<Option<char>> {
-    let direct = dict_field(parameters, "root")?;
-    let nested = match dict_field(parameters, "project")? {
-        Some(project) => dict_field(project, "root")?,
-        None => None,
-    };
-    if direct.is_some() && nested.is_some() {
-        return Err("duplicate Project Manifest root settings".into());
-    }
-    let Some(root) = direct.or(nested) else {
+    let Some(root) = project_option(parameters, "root")? else {
         return Ok(None);
     };
     match dict_field(root, "prefix")? {
@@ -61,6 +53,24 @@ pub(super) fn root_marker(parameters: &ast::Expr) -> Result<Option<char>> {
         },
         None => Ok(None),
     }
+}
+
+pub(super) fn project_option<'a>(
+    parameters: &'a ast::Expr,
+    key: &str,
+) -> Result<Option<&'a ast::Expr>> {
+    let direct = dict_field(parameters, key)?;
+    let nested = if let Some(project) = dict_field(parameters, "project")? {
+        dict_field(project, key)?
+    } else {
+        None
+    };
+    if direct.is_some() && nested.is_some() {
+        return Err(
+            format!("duplicate Project Manifest parameter: {key}").into()
+        );
+    }
+    Ok(direct.or(nested))
 }
 
 pub(super) fn dict_field<'a>(

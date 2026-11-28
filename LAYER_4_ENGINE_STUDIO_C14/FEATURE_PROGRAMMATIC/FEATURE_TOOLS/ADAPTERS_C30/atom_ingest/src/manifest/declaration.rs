@@ -5,7 +5,7 @@ use rustpython_parser::{Parse, ast};
 use crate::Result;
 
 use super::{
-    Project,
+    Project, parameters,
     settings::{dict_field, literal, read_import, root_marker, string},
 };
 
@@ -89,6 +89,7 @@ pub(super) fn parse(source: &str, atom_id: &str) -> Result<Project> {
                         .into(),
                 );
             }
+            parameters::validate(parameters)?;
             root_marker(parameters)?
         }
         None => None,
