@@ -137,7 +137,7 @@ Version. Production Model admission and cross-Atom checks occur downstream.
 
 The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
 (MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT).
-[pulldown-cmark](https://docs.rs/pulldown-cmark/0.13.4/pulldown_cmark/)
+[pulldown-cmark](https://docs.rs/pulldown-cmark/0.13.6/pulldown_cmark/)
 and [RustPython's parser](https://docs.rs/rustpython-parser/0.4.0/rustpython_parser/)
 read the Manifest block as Markdown and Python syntax. Cargo pins the
 dependencies in the lockfile.
