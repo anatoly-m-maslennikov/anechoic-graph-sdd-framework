@@ -150,7 +150,6 @@ class ManagedBuildTests(unittest.TestCase):
 
         wait_for(ready, orchestrator, timeout=90)
         self._assert_full_and_graph_rebuild(control, db, jobs, binding)
-        self._assert_model_targets(db, jobs, binding)
 
     def _query(self, db, sql):
         status, body = request_json(
@@ -174,6 +173,7 @@ class ManagedBuildTests(unittest.TestCase):
             jobs, binding | {"instance_id": "test", "refresh_target": "all"}
         )
         self.assertEqual(200, status, body)
+        self._assert_model_targets(db, jobs, binding)
 
         atoms = self._query(db, _ATOMS_SQL)
         self.assertIn(["AN-T-1", "Fresh source"], atoms)
