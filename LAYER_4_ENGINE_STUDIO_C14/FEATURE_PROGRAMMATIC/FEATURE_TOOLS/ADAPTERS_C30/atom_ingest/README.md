@@ -7,23 +7,52 @@ result in either `parsed_files` or `failed_files`. Failed rows have an
 error code and a digest when the file could be read. Different paths in
 `parsed_files` can have the same Atom ID.
 
+Rust reads the root Project Manifest at startup. It uses the literal
+`ComponentManifest` name, prefix, and root settings from the Python
+Formal Manifest block. The selected control directory is
+`<Project>/.anechoic_<name>` or `<Project>/_anechoic_<name>`. When the root
+prefix is absent, exactly one of those directories must exist. For this
+Project, Rust selects `_anechoic_anechoic`.
+If the Manifest is missing or invalid, the loader exits with an error
+before it creates a staging directory.
+
+Rust stages only Markdown files in the selected directory tree with names
+that match `<prefix>-T-*`, `<prefix>-S-*`, or `<prefix>-P-*`. The root
+Project Manifest supplies settings. Restart the loader after a change to
+the Project name, Atom prefix, or control directory prefix.
+
 Build with the pinned Rust toolchain and DuckDB 2.0.0. Set the limits while
 compiling. Changing either value recompiles the binary. The defaults are
 256 rows and 67,108,864 input bytes. Rust flushes before the next row would
 exceed either limit. An input too large for one batch gets a diagnostic row.
-These bounds apply to staging input. Measure DuckDB's working memory
-separately.
+These bounds apply to staging input. A startup transaction spans all
+batches in its phase. Measure process RSS to include DuckDB's working
+memory.
+
+Run from the repository root.
 
 ```sh
-ANECHOIC_INGEST_BATCH_ROWS=256 ANECHOIC_INGEST_BATCH_BYTES=67108864 \
-  cargo run --locked --release -- \
-    /path/to/project _anechoic_project PROJECT_MANIFEST.md /tmp/atom-stage
+project="$PWD"
+engine="$project/LAYER_4_ENGINE_STUDIO_C14"
+crate="$engine/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest"
+manifest=AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md
+(
+  cd "$crate" &&
+    ANECHOIC_INGEST_BATCH_ROWS=256 ANECHOIC_INGEST_BATCH_BYTES=67108864 \
+      cargo run --locked --release -- "$project" "$manifest" /tmp/atom-stage
+)
 ```
 
 Add `--watch` to keep staging changes in the same output file. The watcher
 falls back to Rust polling if the native backend cannot start. The output
 directory must be outside the Project and must not already exist. The
 database is `atom-stage/capture.duckdb`.
+
+At startup, the loader commits non-archived files before it reads files
+under `09_archived`. The Archive phase has its own transaction. Add
+`--skip-archives` to exclude Archive carriers from staging. With
+`--watch`, the backend can still observe metadata in those directories.
+Watch rescans replace the staging snapshot in one transaction.
 
 The DuckDB Rust bindings can download the pinned shared library or use
 `DUCKDB_LIB_DIR`. When running the compiled binary directly, make that
@@ -36,10 +65,42 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
 ```
 
+## Pipeline checks
+
+- **Watch recovery.** Watch directories before scanning and reconcile
+  from disk after a Notify rescan flag or a full event queue. Verify
+  replace-on-save, renames, deletes, and convergence after a burst on each
+  supported backend. [Notify behavior](https://docs.rs/notify/9.0.0/notify/)
+  and [rescan flags](https://docs.rs/notify-types/latest/notify_types/event/struct.Event.html#method.need_rescan).
+- **Bounded input.** Cap reads even if a file grows after the metadata
+  check. Keep both compile-time batch limits and bound any added worker
+  queues. Exercise both limits with small test settings. Check that
+  changing the byte limit preserves the expected file counts before
+  comparing timings.
+  [Rust read limit](https://doc.rust-lang.org/std/io/trait.Read.html#method.take)
+  and [bounded channels](https://doc.rust-lang.org/std/sync/mpsc/fn.sync_channel.html).
+- **Atomic writes.** Keep one writer for this staging file. Use DuckDB
+  appenders, check each flush, and commit explicitly. Exercise rollback
+  between startup phases and check that a malformed carrier appears only
+  in `failed_files`. [DuckDB Rust import](https://duckdb.org/docs/current/clients/rust/data_import).
+- **Parser parity.** Compare valid and malformed inputs with the current
+  runtime before cutover. Include missing delimiters, duplicate keys,
+  aliases, nesting and event limits, UTF-8, and line endings.
+- **Performance.** Use a locked release build and a pinned Project
+  snapshot. Measure startup through `SELECT count(*) FROM atoms` in
+  Workbench with Archive skipped and with Archive loaded. Record elapsed
+  time, CPU, disk reads, and peak, median, and mean RSS. Use release line
+  tables for a separate CPU profile.
+  [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html)
+  and [Rust profiling](https://nnethercote.github.io/perf-book/profiling.html).
+
 This staging command is a standalone integration trial. Its YAML parser
 preserves the header and body and extracts native identity, Status, and
 Version. Production Model admission and cross-Atom checks occur downstream.
 
 The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
-(MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT). Cargo pins them and
-their dependencies in the lockfile.
+(MIT or Apache-2.0), and `duckdb` 1.20000.2 (MIT).
+[pulldown-cmark](https://docs.rs/pulldown-cmark/0.13.4/pulldown_cmark/)
+and [RustPython's parser](https://docs.rs/rustpython-parser/0.4.0/rustpython_parser/)
+read the Manifest block as Markdown and Python syntax. Cargo pins the
+dependencies in the lockfile.

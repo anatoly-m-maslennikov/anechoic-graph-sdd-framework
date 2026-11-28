@@ -10,23 +10,32 @@ use duckdb::{Connection, params};
 use rustix::fs::{Mode, OFlags, open, openat};
 use walkdir::{DirEntry, WalkDir};
 
-use crate::{Result, carrier, staging};
+use crate::{Result, carrier, manifest, staging};
 
 const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
+const ARCHIVE_DIR: &str = "09_archived";
 
 pub struct Capture {
     pub root: PathBuf,
     pub control: PathBuf,
-    manifest: PathBuf,
+    file_prefix: String,
     descriptor: File,
+    load_archives: bool,
 }
 
 impl Capture {
-    pub fn new(root: &Path, control: &Path, manifest: &Path) -> Result<Self> {
+    pub fn new(
+        root: &Path,
+        manifest_file: &Path,
+        load_archives: bool,
+    ) -> Result<Self> {
         let root = root.canonicalize()?;
-        if !one_part(control) || !one_part(manifest) {
+        if !one_part(manifest_file)
+            || manifest_file.extension() != Some(OsStr::new("md"))
+            || protected(&root.join(manifest_file))
+        {
             return Err(
-                "control and manifest must name direct Project entries".into(),
+                "Manifest must name a Markdown file at Project root".into()
             );
         }
         let descriptor = File::from(open(
@@ -34,37 +43,63 @@ impl Capture {
             OFlags::RDONLY | OFlags::DIRECTORY | OFlags::NOFOLLOW,
             Mode::empty(),
         )?);
-        let control = root.join(control);
-        let manifest = root.join(manifest);
-        if !control.symlink_metadata()?.file_type().is_dir()
-            || !manifest.symlink_metadata()?.file_type().is_file()
-        {
-            return Err("control directory or manifest is invalid".into());
-        }
+        let manifest_path = root.join(manifest_file);
+        let raw = read_from(&descriptor, manifest_file, MAX_FILE_BYTES)
+            .map_err(|error| {
+                format!(
+                    "cannot read Manifest {}: {error}",
+                    manifest_path.display()
+                )
+            })?;
+        let project = manifest::parse(&raw).map_err(|error| {
+            format!("invalid Manifest {}: {error}", manifest_path.display())
+        })?;
+        let control = project.control(&root)?;
         Ok(Self {
             root,
             control,
-            manifest,
+            file_prefix: format!("{}-", project.prefix),
             descriptor,
+            load_archives,
         })
     }
 
     fn included(&self, path: &Path) -> bool {
-        !protected(path)
-            && path.starts_with(&self.root)
-            && path.extension() == Some(OsStr::new("md"))
-            && (path == self.manifest
-                || self.control_path(path)
-                || path.parent() == Some(self.root.as_path())
-                    && path.file_name().and_then(OsStr::to_str).is_some_and(
-                        |name| name.contains("-SPEC-PROJECT_GOAL--"),
-                    ))
+        path.extension() == Some(OsStr::new("md"))
+            && path
+                .file_stem()
+                .and_then(OsStr::to_str)
+                .is_some_and(|name| {
+                    name.strip_prefix(&self.file_prefix).is_some_and(|tail| {
+                        matches!(
+                            tail.as_bytes(),
+                            [b'T' | b'S' | b'P', b'-', ..]
+                        )
+                    })
+                })
+            && self.control_path(path)
     }
 
     pub fn control_path(&self, path: &Path) -> bool {
-        !protected(path)
-            && path.starts_with(&self.control)
-            && !path.starts_with(self.control.join("000_ANECHOIC_framework"))
+        path.strip_prefix(&self.control).is_ok_and(|relative| {
+            !protected(path)
+                && !relative.starts_with("000_ANECHOIC_framework")
+                && (self.load_archives
+                    || !relative.iter().any(|part| part == ARCHIVE_DIR))
+        })
+    }
+
+    pub fn startup(&self, connection: &mut Connection) -> Result<u64> {
+        let tx = connection.transaction()?;
+        let (count, archives) = self.non_archived(&tx)?;
+        tx.commit()?;
+        if archives.is_empty() {
+            return Ok(count);
+        }
+        let tx = connection.transaction()?;
+        let archived = self.archived(&tx, archives)?;
+        tx.commit()?;
+        Ok(count + archived)
     }
 
     pub fn full(&self, connection: &mut Connection) -> Result<u64> {
@@ -72,32 +107,80 @@ impl Capture {
         tx.execute_batch(
             "DELETE FROM parsed_files; DELETE FROM failed_files",
         )?;
-        let count = {
-            let mut batch = staging::Batch::new(&tx)?;
-            let mut count = 0;
-            for item in fs::read_dir(&self.root)? {
-                let item = item?;
-                if item.file_type()?.is_file() && self.included(&item.path()) {
-                    count += u64::from(self.stage(&mut batch, &item.path())?);
+        let (count, archives) = self.non_archived(&tx)?;
+        let archived = self.archived(&tx, archives)?;
+        tx.commit()?;
+        Ok(count + archived)
+    }
+
+    fn non_archived(
+        &self,
+        connection: &Connection,
+    ) -> Result<(u64, Vec<PathBuf>)> {
+        let mut batch = staging::Batch::new(connection)?;
+        let mut count = 0;
+        let mut archives = Vec::new();
+        for entry in WalkDir::new(&self.control)
+            .follow_root_links(false)
+            .max_open(16)
+            .into_iter()
+            .filter_entry(|entry: &DirEntry| {
+                if !self.control_path(entry.path()) {
+                    return false;
                 }
+                if entry.depth() > 0
+                    && entry.file_type().is_dir()
+                    && entry.file_name() == ARCHIVE_DIR
+                {
+                    archives.push(entry.path().to_owned());
+                    return false;
+                }
+                true
+            })
+        {
+            let entry = entry?;
+            if entry.file_type().is_file() && self.included(entry.path()) {
+                count += u64::from(self.stage(&mut batch, entry.path())?);
             }
-            for entry in WalkDir::new(&self.control)
+        }
+        batch.flush()?;
+        Ok((count, archives))
+    }
+
+    fn archived(
+        &self,
+        connection: &Connection,
+        archives: Vec<PathBuf>,
+    ) -> Result<u64> {
+        if archives.is_empty() {
+            return Ok(0);
+        }
+        let mut batch = staging::Batch::new(connection)?;
+        let mut count = 0;
+        for root in archives {
+            for entry in WalkDir::new(root)
                 .follow_links(false)
+                .follow_root_links(false)
                 .max_open(16)
                 .into_iter()
-                .filter_entry(|entry: &DirEntry| {
-                    self.control_path(entry.path())
-                })
+                .filter_entry(|entry| self.control_path(entry.path()))
             {
-                let entry = entry?;
+                let entry = match entry {
+                    Err(error)
+                        if error.io_error().is_some_and(|error| {
+                            error.kind() == io::ErrorKind::NotFound
+                        }) =>
+                    {
+                        continue;
+                    }
+                    result => result?,
+                };
                 if entry.file_type().is_file() && self.included(entry.path()) {
                     count += u64::from(self.stage(&mut batch, entry.path())?);
                 }
             }
-            batch.flush()?;
-            count
-        };
-        tx.commit()?;
+        }
+        batch.flush()?;
         Ok(count)
     }
 
@@ -235,4 +318,89 @@ fn file_version(info: &fs::Metadata) -> (u64, i64, i64, i64, i64) {
         info.ctime(),
         info.ctime_nsec(),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::SystemTime;
+
+    use super::*;
+
+    #[test]
+    fn commits_foreground_before_archive_and_can_skip_archive() -> Result<()> {
+        let stamp =
+            SystemTime::now().duration_since(SystemTime::UNIX_EPOCH)?;
+        let root = std::env::temp_dir().join(format!(
+            "anechoic-ingest-{}-{}",
+            std::process::id(),
+            stamp.as_nanos(),
+        ));
+        fs::create_dir(&root)?;
+        let result = check_archive_startup(&root);
+        fs::remove_dir_all(root)?;
+        result
+    }
+
+    fn check_archive_startup(root: &Path) -> Result<()> {
+        let control = Path::new("_anechoic_test");
+        let manifest = Path::new("AN-S-1-SPEC-PROJECT_MANIFEST--test.md");
+        let archive = root.join(control).join("tickets").join(ARCHIVE_DIR);
+        fs::create_dir_all(&archive)?;
+        fs::write(
+            root.join(manifest),
+            concat!(
+                "---\natom_id: AN-S-1\n---\n",
+                "\n## Formal Manifest\n\n```python anechoic-edsl\n",
+                "ComponentManifest(name='Test', prefix='AN', ",
+                "parameters={'root': {'prefix': 'underscore'}})\n```\n"
+            ),
+        )?;
+        let valid = b"---\natom_id: AN-T-1\n---\nbody";
+        fs::write(root.join("AN-S-1-outside.md"), valid)?;
+        let dot = root.join(".anechoic_test");
+        fs::create_dir(&dot)?;
+        fs::write(dot.join("AN-T-3-wrong-directory.md"), valid)?;
+        let foreground = root.join(control);
+        fs::write(foreground.join("AN-T-1-active.md"), valid)?;
+        fs::write(
+            foreground.join("AN-P-1-plan.md"),
+            b"---\natom_id: AN-P-1\n---\n",
+        )?;
+        fs::write(
+            foreground.join("AN-S-1-spec.md"),
+            b"---\natom_id: AN-S-1\n---\n",
+        )?;
+        fs::write(foreground.join("AN2-T-2-other.md"), valid)?;
+        fs::write(foreground.join("AN-C-2-component.md"), valid)?;
+        fs::write(foreground.join("README.md"), b"missing frontmatter")?;
+        fs::write(archive.join("AN-T-1@1-old.md"), valid)?;
+        fs::write(archive.join("AN-S-2-broken.md"), b"missing frontmatter")?;
+        let capture = Capture::new(root, manifest, true)?;
+        let mut db = Connection::open_in_memory()?;
+        staging::initialize(&db)?;
+        db.execute_batch(
+            "CREATE UNIQUE INDEX injected ON parsed_files (atom_id)",
+        )?;
+        assert!(capture.startup(&mut db).is_err());
+        let parsed = |db: &Connection| {
+            db.query_row("SELECT count(*) FROM parsed_files", [], |row| {
+                row.get::<_, u64>(0)
+            })
+        };
+        assert_eq!(parsed(&db)?, 3);
+
+        let skip = Capture::new(root, manifest, false)?;
+        assert_eq!(skip.full(&mut db)?, 3);
+        assert_eq!(parsed(&db)?, 3);
+
+        db.execute_batch("DROP INDEX injected")?;
+        assert_eq!(capture.full(&mut db)?, 5);
+        assert_eq!(parsed(&db)?, 4);
+        let issue: String =
+            db.query_row("SELECT issue FROM failed_files", [], |row| {
+                row.get(0)
+            })?;
+        assert_eq!(issue, "CARRIER_INVALID");
+        Ok(())
+    }
 }

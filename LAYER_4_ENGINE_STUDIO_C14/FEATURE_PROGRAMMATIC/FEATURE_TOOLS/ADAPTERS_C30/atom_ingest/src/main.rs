@@ -2,6 +2,7 @@
 
 mod capture;
 mod carrier;
+mod manifest;
 mod staging;
 
 use std::{
@@ -64,7 +65,7 @@ fn watch(capture: &Capture, connection: &mut Connection) -> Result<()> {
             (None, Some(watcher))
         }
     };
-    println!("staged {} carriers", capture.full(connection)?);
+    println!("staged {} carriers", capture.startup(connection)?);
     io::stdout().flush()?;
     loop {
         if lost.swap(false, Ordering::AcqRel) {
@@ -122,19 +123,24 @@ fn output(root: &Path, requested: &Path) -> Result<PathBuf> {
 fn main() -> Result<()> {
     let usage = concat!(
         "usage: anechoic-atom-ingest ",
-        "PROJECT CONTROL_DIR MANIFEST OUTPUT_DIR [--watch]",
+        "PROJECT MANIFEST OUTPUT_DIR [--watch] [--skip-archives]",
     );
     let mut arguments = env::args_os().skip(1);
     let root = PathBuf::from(arguments.next().ok_or(usage)?);
-    let control = PathBuf::from(arguments.next().ok_or(usage)?);
     let manifest = PathBuf::from(arguments.next().ok_or(usage)?);
     let destination = PathBuf::from(arguments.next().ok_or(usage)?);
-    let follow = match arguments.next() {
-        None => false,
-        Some(flag) if flag == "--watch" && arguments.next().is_none() => true,
-        _ => return Err(usage.into()),
-    };
-    let capture = Capture::new(&root, &control, &manifest)?;
+    let mut follow = false;
+    let mut load_archives = true;
+    for flag in arguments {
+        if flag == "--watch" && !follow {
+            follow = true;
+        } else if flag == "--skip-archives" && load_archives {
+            load_archives = false;
+        } else {
+            return Err(usage.into());
+        }
+    }
+    let capture = Capture::new(&root, &manifest, load_archives)?;
     let mut connection =
         Connection::open(output(&capture.root, &destination)?)?;
     let engine: String =
@@ -146,7 +152,7 @@ fn main() -> Result<()> {
     if follow {
         watch(&capture, &mut connection)?;
     } else {
-        println!("staged {} carriers", capture.full(&mut connection)?);
+        println!("staged {} carriers", capture.startup(&mut connection)?);
     }
     Ok(())
 }
