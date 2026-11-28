@@ -1,7 +1,7 @@
 use std::{
     fs,
     path::Path,
-    thread,
+    thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
 
@@ -19,9 +19,14 @@ fn native_watch_matches_fresh_staging_after_each_operation() -> Result<()> {
 fn check_operations(directory: &Path) -> Result<()> {
     let root = directory.join("project");
     let control = root.join("_anechoic_test");
+    let framework = control.join("000_ANECHOIC_framework");
+    let link = framework.join("ordinary-note.txt");
     fs::create_dir_all(control.join("nested"))?;
+    fs::create_dir(&framework)?;
     write_manifest(&root)?;
-    fs::write(control.join("AN-T-1-initial.md"), VALID)?;
+    let initial = control.join("AN-T-1-initial.md");
+    fs::write(&initial, VALID)?;
+    fs::hard_link(&initial, &link)?;
 
     let capture = Capture::new(&root, Path::new(MANIFEST), true)?;
     let watched = Capture::new(&root, Path::new(MANIFEST), true)?;
@@ -37,21 +42,7 @@ fn check_operations(directory: &Path) -> Result<()> {
         let mut fresh = Connection::open_in_memory()?;
         staging::initialize(&fresh, &capture.binding)?;
         capture.startup(&mut fresh)?;
-        let expected = rows(&fresh)?;
-        let deadline = Instant::now() + Duration::from_secs(10);
-        loop {
-            let actual = rows(&reader)?;
-            if actual == expected {
-                return Ok(());
-            }
-            if task.is_finished() || Instant::now() >= deadline {
-                return Err(format!(
-                    "{operation}: expected {expected:?}, found {actual:?}"
-                )
-                .into());
-            }
-            thread::sleep(Duration::from_millis(25));
-        }
+        wait_for_rows(&reader, &rows(&fresh)?, operation, &task)
     };
 
     let added = control.join("AN-T-2-added.md");
@@ -70,7 +61,17 @@ fn check_operations(directory: &Path) -> Result<()> {
         fs::rename(renamed, &moved)?;
         check("move")?;
         fs::remove_file(moved)?;
-        check("remove")
+        check("remove")?;
+        fs::write(&link, b"---\natom_id: AN-T-1\n---\nhard link update")?;
+        check("write through an excluded path")?;
+
+        let alias = root.join("_anechoic_TEST");
+        fs::rename(&control, &alias)?;
+        wait_for_rows(&reader, &[], "case-only control rename", &task)?;
+        fs::rename(alias, &control)?;
+        check("control restored")?;
+        fs::write(control.join("nested/AN-T-3.md"), VALID)?;
+        check("nested update after restoration")
     })();
 
     // Trigger the watcher's root identity check so the thread can exit.
@@ -82,6 +83,28 @@ fn check_operations(directory: &Path) -> Result<()> {
         return Err(message.into());
     }
     result
+}
+
+fn wait_for_rows(
+    db: &Connection,
+    expected: &[(String, String)],
+    operation: &str,
+    watcher: &JoinHandle<std::result::Result<(), String>>,
+) -> Result<()> {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let actual = rows(db)?;
+        if actual == expected {
+            return Ok(());
+        }
+        if watcher.is_finished() || Instant::now() >= deadline {
+            return Err(format!(
+                "{operation}: expected {expected:?}, found {actual:?}"
+            )
+            .into());
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
 }
 
 fn rows(db: &Connection) -> duckdb::Result<Vec<(String, String)>> {

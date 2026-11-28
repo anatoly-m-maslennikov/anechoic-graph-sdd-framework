@@ -1,4 +1,4 @@
-use std::{os::unix::fs::MetadataExt, path::Path};
+use std::{ffi::OsStr, os::unix::fs::MetadataExt, path::Path};
 
 use duckdb::Connection;
 use notify::{
@@ -14,7 +14,22 @@ pub(super) fn control_moved(control: &Path, event: &Event) -> bool {
         EventKind::Create(_)
             | EventKind::Remove(_)
             | EventKind::Modify(ModifyKind::Name(_))
-    ) && event.paths.iter().any(|path| path == control)
+    ) && event
+        .paths
+        .iter()
+        .any(|path| path == control || macos_control_alias(control, path))
+}
+
+fn macos_control_alias(control: &Path, path: &Path) -> bool {
+    cfg!(target_os = "macos")
+        && path.parent() == control.parent()
+        && control
+            .file_name()
+            .and_then(OsStr::to_str)
+            .zip(path.file_name().and_then(OsStr::to_str))
+            .is_some_and(|(expected, actual)| {
+                caseless::canonical_caseless_match_str(expected, actual)
+            })
 }
 
 pub(crate) fn needs_reconciliation(

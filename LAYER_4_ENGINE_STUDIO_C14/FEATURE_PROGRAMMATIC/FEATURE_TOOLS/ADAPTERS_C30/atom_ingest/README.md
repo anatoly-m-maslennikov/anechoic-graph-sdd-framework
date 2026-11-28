@@ -62,8 +62,9 @@ under `/mnt/c` can bypass inotify. The source reader uses Unix file APIs.
 [Notify platform notes](https://docs.rs/notify/9.0.0/notify/#known-problems)
 
 Changes through a hard link inside the control tree reconcile the staged
-paths that share that file. Use `--resume` to capture changes made through
-a hard link outside the watched tree.
+paths that share that file, even when the link is in an excluded folder.
+Use `--resume` to capture changes made through a hard link outside the
+watched tree.
 
 At startup, the loader commits non-archived files before it reads files
 under `09_archived`. The Archive phase has its own transaction. Add
@@ -75,8 +76,9 @@ stored file versions and commits the reconciled rows in one transaction.
 If the control directory is replaced, the loader restores the recursive
 watch before reconciliation, including when the original directory returns.
 When the control directory disappears, the loader clears its staged rows
-and waits for the directory to return. A symlink or file at that path
-causes an error. Each scan checks the directory identity before it commits.
+and waits for the directory to return under its declared spelling. A
+symlink or file at that path causes an error. Each scan checks the
+directory identity before it commits.
 A full application queue triggers reconciliation on the existing watch.
 The watcher checks the Project directory identity on each wait. If the
 Project root changes, the loader exits and requires a restart. For an

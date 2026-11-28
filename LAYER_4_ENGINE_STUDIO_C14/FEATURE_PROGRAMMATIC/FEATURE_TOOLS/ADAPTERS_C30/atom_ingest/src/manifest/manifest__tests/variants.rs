@@ -13,7 +13,10 @@ fn admits_both_static_manifest_forms() -> crate::Result<()> {
         )
         .replace(
             "ComponentManifest(prefix='AN'",
-            "declare_entity(entity_name='Project Manifest', instance=ProjectManifest(prefix='AN'",
+            concat!(
+                "declare_entity(entity_name='Project Manifest', ",
+                "instance=ProjectManifest(prefix='AN'"
+            ),
         )
         .replace("}}})\n", "}}}))\n");
     assert_eq!(parse(wrapped.as_bytes())?.prefix, "AN");

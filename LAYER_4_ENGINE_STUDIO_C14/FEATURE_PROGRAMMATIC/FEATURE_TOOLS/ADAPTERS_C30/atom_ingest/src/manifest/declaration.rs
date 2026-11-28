@@ -163,7 +163,8 @@ fn project_instance(wrapper: &ast::ExprCall) -> Result<&ast::ExprCall> {
     if wrapper.keywords.len() == 2
         && entity == Some("Project Manifest")
         && let Some(ast::Expr::Call(call)) = instance
-        && matches!(call.func.as_ref(), ast::Expr::Name(name) if name.id.as_str() == "ProjectManifest")
+        && let ast::Expr::Name(name) = call.func.as_ref()
+        && name.id.as_str() == "ProjectManifest"
         && call.args.is_empty()
     {
         Ok(call)

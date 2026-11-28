@@ -1,3 +1,4 @@
+mod authority;
 #[path = "checkpoint.rs"]
 mod checkpoint;
 #[path = "file_read.rs"]
@@ -14,7 +15,6 @@ mod tests;
 use std::{
     ffi::OsStr,
     fs::File,
-    io,
     os::unix::fs::MetadataExt,
     path::{Component, Path, PathBuf},
 };
@@ -126,7 +126,7 @@ impl Capture {
     }
 
     pub(crate) fn watched_path(&self, path: &Path) -> bool {
-        self.control_relative(path).is_some()
+        path.starts_with(&self.control)
     }
 
     pub(crate) fn control_path(&self, path: &Path) -> bool {
@@ -134,42 +134,6 @@ impl Capture {
             self.load_archives
                 || !relative.iter().any(|part| part == ARCHIVE_DIR)
         })
-    }
-
-    pub(crate) fn verify_root(&self) -> Result<()> {
-        if !self.root.symlink_metadata().is_ok_and(|current| {
-            current.is_dir()
-                && (current.dev(), current.ino()) == self.root_identity
-        }) {
-            return Err(
-                "Project root changed during capture; restart the loader"
-                    .into(),
-            );
-        }
-        Ok(())
-    }
-
-    pub(crate) fn control_identity(&self) -> io::Result<(u64, u64)> {
-        let metadata = self.control.symlink_metadata()?;
-        if !metadata.is_dir() {
-            return Err(io::Error::new(
-                io::ErrorKind::NotADirectory,
-                "Project control path must be a real directory",
-            ));
-        }
-        Ok((metadata.dev(), metadata.ino()))
-    }
-
-    fn verify_control(&self, expected: (u64, u64)) -> Result<()> {
-        self.verify_root()?;
-        if self.control_identity()? != expected {
-            return Err(io::Error::new(
-                io::ErrorKind::WouldBlock,
-                "Project control directory changed during capture",
-            )
-            .into());
-        }
-        Ok(())
     }
 
     pub(crate) fn relative<'a>(&self, path: &'a Path) -> Result<&'a str> {
