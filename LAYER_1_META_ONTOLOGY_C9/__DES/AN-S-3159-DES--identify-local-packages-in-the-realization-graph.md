@@ -6,10 +6,6 @@ container:
 tier: 3
 context:
   lens: DES
-relations:
-  IS_REFERENCE:
-  - AN-S-2596
-  - AN-S-3014@2
 state:
   status: active
   version: 2

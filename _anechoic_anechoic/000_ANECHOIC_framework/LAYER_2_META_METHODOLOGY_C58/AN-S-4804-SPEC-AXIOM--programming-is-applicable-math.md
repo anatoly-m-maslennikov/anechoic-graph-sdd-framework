@@ -11,9 +11,6 @@ state:
   status: active
   version: 1
   updated_at: '2026-11-24T10:51:56+00:00'
-relations:
-  IS_REFERENCE:
-  - AN-T-3470
 ---
 
 ## Summary
