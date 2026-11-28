@@ -1,23 +1,17 @@
 [gd_scene load_steps=3 format=3]
 
-[ext_resource type="Script" path="res://favicon.gd" id="1"]
+[ext_resource type="PackedScene" path="res://iceberg.tscn" id="1"]
 
 [sub_resource type="SystemFont" id="SystemFont_A"]
 font_names = PackedStringArray("Avenir Next", "DejaVu Sans", "sans-serif")
 font_weight = 600
 
-[node name="AnechoicFavicon" type="Control"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("1")
+[node name="AnechoicFavicon" instance=ExtResource("1")]
+favicon_presentation = true
 
-[node name="Logo" type="TextureRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-expand_mode = 1
-mouse_filter = 2
+[node name="FaviconOverlay" type="CanvasLayer" parent="."]
 
-[node name="LetterA" type="Label" parent="."]
+[node name="LetterA" type="Label" parent="FaviconOverlay"]
 anchor_right = 1.0
 offset_top = -160.0
 offset_bottom = 756.0

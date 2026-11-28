@@ -54,6 +54,7 @@ const WATERLINE := [
 
 var ice_profile := PROFILE.duplicate()
 @export var favicon_mode := false
+@export var favicon_presentation := false
 @export var storm_waves: Texture2D
 
 func _ready() -> void:
@@ -71,9 +72,13 @@ func _ready() -> void:
 	var ice := _build_ice(icon)
 	ice.set_shader_parameter("opening_mask", _build_path(icon))
 	ice.set_shader_parameter("route_strength", 0.16 if icon else 1.0)
+	var figure_size := Vector3.ONE * figure_scale
+	if favicon_presentation:
+		figure_size = Vector3(1.08, 1.75, 1.0)
 	for index in range(-1, 2):
-		_build_summit_figure(figure_scale, icon, index)
-	_build_title(icon)
+		_build_summit_figure(figure_size, icon or favicon_presentation, index)
+	if not favicon_presentation:
+		_build_title(icon)
 	var export_index := arguments.find("--render")
 	if export_index >= 0:
 		if export_index + 1 >= arguments.size():
@@ -507,11 +512,11 @@ func _route_tube(surface: SurfaceTool, points: PackedVector3Array, radius: float
 func _summit() -> Vector3:
 	return Vector3(PROFILE[0].w * ICE_WIDTH, PROFILE[0].x, 0.0)
 
-func _build_summit_figure(figure_scale: float, icon: bool, index: int) -> void:
+func _build_summit_figure(figure_size: Vector3, bold_outline: bool, index: int) -> void:
 	var figure := Node3D.new()
 	figure.name = ["LeftFigure", "CenterFigure", "RightFigure"][index + 1]
-	figure.position = _summit() + Vector3.RIGHT * index * FIGURE_SPACING * figure_scale
-	figure.scale = Vector3.ONE * figure_scale
+	figure.position = _summit() + Vector3.RIGHT * index * FIGURE_SPACING * figure_size.x
+	figure.scale = figure_size
 	add_child(figure)
 
 	var outline := SurfaceTool.new()
@@ -519,9 +524,9 @@ func _build_summit_figure(figure_scale: float, icon: bool, index: int) -> void:
 	var jacket := SurfaceTool.new()
 	for surface: SurfaceTool in [outline, boots, jacket]:
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stroke := 0.021 if icon else 0.010
-	var outline_color := Color("#365954") if icon else Color("#5b7779")
-	var sole := 0.009 if icon else 0.018
+	var stroke := 0.021 if bold_outline else 0.010
+	var outline_color := Color("#365954") if bold_outline else Color("#5b7779")
+	var sole := 0.009 if bold_outline else 0.018
 	_figure_bar(boots, outline,
 		Vector3(-0.060, sole, 0.02), Vector3(-0.041, 0.137, 0.02), 0.024, stroke)
 	_figure_bar(boots, outline,
@@ -549,7 +554,7 @@ func _build_summit_figure(figure_scale: float, icon: bool, index: int) -> void:
 	var head_outline := _mesh("SummitFigureHeadOutline", face, outline_color)
 	head_outline.reparent(figure, false)
 	head_outline.position = FIGURE_HEAD - Vector3(0, 0, 0.15)
-	head_outline.scale = Vector3.ONE * (1.34 if icon else 1.18)
+	head_outline.scale = Vector3.ONE * (1.34 if bold_outline else 1.18)
 
 func _figure_bar(surface: SurfaceTool, outline: SurfaceTool,
 		start: Vector3, finish: Vector3, radius: float, stroke: float) -> void:
