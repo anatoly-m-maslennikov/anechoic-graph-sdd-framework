@@ -1,72 +1,17 @@
 use std::{
     fs::File,
     io::{self, Read},
-    os::unix::fs::MetadataExt,
-    path::{Component, Path, PathBuf},
+    path::{Component, Path},
 };
 
 use rustix::fs::{
     AtFlags, FileType, Mode, OFlags, Stat, fstat, openat, statat,
 };
 
-pub(super) struct ScanDirectory<'a> {
-    root: &'a File,
-    current: Option<(PathBuf, File)>,
-}
-
-impl<'a> ScanDirectory<'a> {
-    pub(super) fn new(root: &'a File) -> Self {
-        Self {
-            root,
-            current: None,
-        }
-    }
-
-    pub(super) fn select(
-        &mut self,
-        parent: &Path,
-    ) -> io::Result<Option<&File>> {
-        if !self
-            .current
-            .as_ref()
-            .is_some_and(|(path, _)| path == parent)
-        {
-            self.verify()?;
-            // A failed open uses the per-file path to keep its diagnostic.
-            self.current = open_directory(self.root, parent)
-                .ok()
-                .flatten()
-                .map(|directory| (parent.to_owned(), directory));
-        }
-        Ok(self.current.as_ref().map(|(_, directory)| directory))
-    }
-
-    pub(super) fn verify(&self) -> io::Result<()> {
-        if let Some((path, directory)) = &self.current {
-            let held = directory.metadata()?;
-            // Keep rows from a moved directory out of the committed snapshot.
-            let reopened = open_directory(self.root, path)
-                .and_then(|parent| {
-                    parent.ok_or(io::ErrorKind::NotFound.into())
-                })
-                .and_then(|parent| parent.metadata());
-            if !reopened.is_ok_and(|parent| {
-                (held.dev(), held.ino()) == (parent.dev(), parent.ino())
-            }) {
-                return Err(io::Error::new(
-                    io::ErrorKind::WouldBlock,
-                    format!(
-                        "directory changed during scan: {}",
-                        path.display()
-                    ),
-                ));
-            }
-        }
-        Ok(())
-    }
-}
-
-fn open_directory(root: &File, path: &Path) -> io::Result<Option<File>> {
+pub(super) fn open_directory(
+    root: &File,
+    path: &Path,
+) -> io::Result<Option<File>> {
     let mut directory = None;
     for part in path.components() {
         let Component::Normal(name) = part else {

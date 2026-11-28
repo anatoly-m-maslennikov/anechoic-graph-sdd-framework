@@ -12,9 +12,8 @@ use crate::{Result, carrier, staging};
 use super::{
     Capture, MAX_FILE_BYTES,
     checkpoint::Checkpoint,
-    file_read::{
-        ScanDirectory, file_version, read_file, read_from, version_text,
-    },
+    file_read::{file_version, read_file, read_from, version_text},
+    scan_directory::ScanDirectory,
 };
 
 impl Capture {

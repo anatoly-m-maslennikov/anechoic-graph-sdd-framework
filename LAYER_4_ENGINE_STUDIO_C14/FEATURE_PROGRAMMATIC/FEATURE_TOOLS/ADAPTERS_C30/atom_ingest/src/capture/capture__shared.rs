@@ -4,6 +4,7 @@ mod checkpoint;
 mod file_read;
 #[path = "scan.rs"]
 mod scan;
+mod scan_directory;
 #[path = "stage.rs"]
 mod stage;
 #[cfg(test)]
@@ -23,9 +24,9 @@ use sha2::{Digest, Sha256};
 
 use crate::{Result, manifest, staging};
 
-#[cfg(test)]
-use file_read::ScanDirectory;
 use file_read::read_from;
+#[cfg(test)]
+use scan_directory::ScanDirectory;
 
 const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
 const ARCHIVE_DIR: &str = "09_archived";
@@ -118,8 +119,10 @@ impl Capture {
 
     fn control_relative<'a>(&self, path: &'a Path) -> Option<&'a Path> {
         let relative = path.strip_prefix(&self.control).ok()?;
-        (!protected(path) && !relative.starts_with("000_ANECHOIC_framework"))
-            .then_some(relative)
+        (relative.to_str().is_some()
+            && !protected(path)
+            && !relative.starts_with("000_ANECHOIC_framework"))
+        .then_some(relative)
     }
 
     pub(crate) fn watched_path(&self, path: &Path) -> bool {

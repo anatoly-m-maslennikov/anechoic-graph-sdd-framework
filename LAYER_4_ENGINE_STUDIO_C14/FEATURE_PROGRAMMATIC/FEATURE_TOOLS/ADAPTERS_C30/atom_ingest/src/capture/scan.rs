@@ -6,7 +6,8 @@ use walkdir::{DirEntry, WalkDir};
 use crate::{Result, staging};
 
 use super::{
-    ARCHIVE_DIR, Capture, checkpoint::Checkpoint, file_read::ScanDirectory,
+    ARCHIVE_DIR, Capture, checkpoint::Checkpoint,
+    scan_directory::ScanDirectory,
 };
 
 impl Capture {
@@ -30,8 +31,11 @@ impl Capture {
         self.verify_root()?;
         let control = self.control_identity()?;
         let tx = connection.transaction()?;
-        let (count, archives) = self.non_archived(&tx, checkpoint)?;
+        let mut scan = ScanDirectory::new(&self.descriptor);
+        let (count, archives) =
+            self.non_archived(&tx, checkpoint, &mut scan)?;
         checkpoint.remove_missing(&tx, false)?;
+        scan.verify()?;
         self.verify_control(control)?;
         tx.commit()?;
         if !self.load_archives
@@ -40,8 +44,10 @@ impl Capture {
             return Ok(count);
         }
         let tx = connection.transaction()?;
-        let archived = self.archived(&tx, archives, checkpoint)?;
+        let mut scan = ScanDirectory::new(&self.descriptor);
+        let archived = self.archived(&tx, archives, checkpoint, &mut scan)?;
         checkpoint.remove_missing(&tx, true)?;
+        scan.verify()?;
         self.verify_control(control)?;
         tx.commit()?;
         Ok(count + archived)
@@ -55,10 +61,14 @@ impl Capture {
         let control = self.control_identity()?;
         let tx = connection.transaction()?;
         let mut checkpoint = Checkpoint::load(&tx)?;
-        let (count, archives) = self.non_archived(&tx, &mut checkpoint)?;
+        let mut scan = ScanDirectory::new(&self.descriptor);
+        let (count, archives) =
+            self.non_archived(&tx, &mut checkpoint, &mut scan)?;
         checkpoint.remove_missing(&tx, false)?;
-        let archived = self.archived(&tx, archives, &mut checkpoint)?;
+        let archived =
+            self.archived(&tx, archives, &mut checkpoint, &mut scan)?;
         checkpoint.remove_missing(&tx, true)?;
+        scan.verify()?;
         self.verify_control(control)?;
         tx.commit()?;
         if count + archived != checkpoint.reused || checkpoint.removed != 0 {
@@ -90,9 +100,9 @@ impl Capture {
         &self,
         connection: &Connection,
         checkpoint: &mut Checkpoint,
+        scan: &mut ScanDirectory<'_>,
     ) -> Result<(u64, Vec<PathBuf>)> {
         let mut batch = staging::Batch::new(connection)?;
-        let mut scan = ScanDirectory::new(&self.descriptor);
         let mut count = 0;
         let mut archives = Vec::new();
         for entry in WalkDir::new(&self.control)
@@ -117,13 +127,12 @@ impl Capture {
             if entry.file_type().is_file() && self.included(entry.path()) {
                 count += u64::from(self.stage_scan(
                     &mut batch,
-                    &mut scan,
+                    scan,
                     checkpoint,
                     entry.path(),
                 )?);
             }
         }
-        scan.verify()?;
         batch.flush()?;
         Ok((count, archives))
     }
@@ -133,12 +142,12 @@ impl Capture {
         connection: &Connection,
         archives: Vec<PathBuf>,
         checkpoint: &mut Checkpoint,
+        scan: &mut ScanDirectory<'_>,
     ) -> Result<u64> {
         if archives.is_empty() {
             return Ok(0);
         }
         let mut batch = staging::Batch::new(connection)?;
-        let mut scan = ScanDirectory::new(&self.descriptor);
         let mut count = 0;
         for root in archives {
             for entry in WalkDir::new(root)
@@ -161,14 +170,13 @@ impl Capture {
                 if entry.file_type().is_file() && self.included(entry.path()) {
                     count += u64::from(self.stage_scan(
                         &mut batch,
-                        &mut scan,
+                        scan,
                         checkpoint,
                         entry.path(),
                     )?);
                 }
             }
         }
-        scan.verify()?;
         batch.flush()?;
         Ok(count)
     }

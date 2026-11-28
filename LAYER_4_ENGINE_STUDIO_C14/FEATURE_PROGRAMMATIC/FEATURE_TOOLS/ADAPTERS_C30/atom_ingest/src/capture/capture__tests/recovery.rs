@@ -48,6 +48,7 @@ pub(super) fn check(
     let mut scan = ScanDirectory::new(&capture.descriptor);
     let relative = archive.strip_prefix(root)?;
     assert!(scan.select(relative)?.is_some());
+    assert!(scan.select(foreground.strip_prefix(root)?)?.is_some());
     let moved = root.join("moved-archive");
     fs::rename(&archive, &moved)?;
     std::os::unix::fs::symlink(&moved, &archive)?;

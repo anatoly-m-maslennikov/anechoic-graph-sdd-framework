@@ -13,15 +13,16 @@ the header and the literal settings in a `ComponentManifest` or wrapped
 control directory uses the Unicode case-folded Project name. It is
 `<Project>/.anechoic_<name>` or `<Project>/_anechoic_<name>`. When the root
 prefix is absent, exactly one of those directories must exist. Names must
-match the actual directory entries. Reserved control roots and symlinked
-control candidates are excluded. For this Project, Rust selects
+match the actual directory entries. Rust skips reserved control roots
+and rejects symlinked control candidates. For this Project, Rust selects
 `_anechoic_anechoic`.
 If the Manifest is missing or invalid, the loader exits with an error
 before it creates a staging directory.
 
 Rust stages only Markdown files in the selected directory tree with names
 that match `<prefix>-T-*`, `<prefix>-S-*`, or `<prefix>-P-*`. The root
-Project Manifest supplies settings. Restart the loader after a change to
+Project Manifest supplies settings. Paths below the control directory
+must be UTF-8. Restart the loader after a change to
 the Project name, Atom prefix, or control directory prefix.
 
 Build with the pinned Rust toolchain and DuckDB 2.0.0. Set the limits while
@@ -81,9 +82,9 @@ The watcher checks the Project directory identity on each wait. If the
 Project root changes, the loader exits and requires a restart. For an
 ambiguous rename, the loader looks for staged children of the old path.
 During each scan, the loader keeps one parent directory handle for
-consecutive files. It reopens the directory from the Project root and
-checks its identity before accepting that group. A moved or replaced
-directory causes the scan transaction to roll back.
+consecutive files. It checks the directory identity when leaving the
+group and rechecks the contributing parents before committing. A failed
+identity check rolls back the scan transaction.
 
 Use `--resume` with an existing staging database made for the same Project,
 Manifest, Archive mode, and byte limit. Rust checks the stored file version

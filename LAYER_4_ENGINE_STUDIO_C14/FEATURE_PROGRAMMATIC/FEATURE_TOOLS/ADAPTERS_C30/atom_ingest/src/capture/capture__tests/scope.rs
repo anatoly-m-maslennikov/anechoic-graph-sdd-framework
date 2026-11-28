@@ -31,3 +31,41 @@ fn uses_exact_root_names_and_refuses_reserved_controls() -> Result<()> {
         Ok(())
     })
 }
+
+#[cfg(target_os = "linux")]
+#[test]
+fn keeps_valid_carriers_alongside_non_utf8_paths() -> Result<()> {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+    use duckdb::Connection;
+
+    use crate::staging;
+
+    with_temp_project(|directory| {
+        let root = directory.join(OsStr::from_bytes(b"ancestor-\xff"));
+        let control = root.join("_anechoic_test");
+        let invalid = control.join(OsStr::from_bytes(b"nested-\xff"));
+        fs::create_dir_all(&invalid)?;
+        write_manifest(&root)?;
+        let valid_atom = control.join("AN-T-1.md");
+        let invalid_atom = invalid.join("AN-T-2.md");
+        fs::write(&valid_atom, super::VALID)?;
+        fs::write(&invalid_atom, super::VALID)?;
+
+        let capture = Capture::new(&root, Path::new(MANIFEST), true)?;
+        let mut db = Connection::open_in_memory()?;
+        staging::initialize(&db, &capture.binding)?;
+        assert_eq!(capture.startup(&mut db)?, 1);
+
+        fs::write(&valid_atom, b"---\natom_id: AN-T-1\n---\nupdated")?;
+        assert_eq!(capture.resume(&mut db)?, 1);
+        fs::write(&valid_atom, b"---\natom_id: AN-T-1\n---\nevent")?;
+        capture.changed(&mut db, &[invalid_atom, valid_atom])?;
+        let body: String =
+            db.query_row("SELECT body FROM parsed_files", [], |row| {
+                row.get(0)
+            })?;
+        assert_eq!(body, "event");
+        Ok(())
+    })
+}
