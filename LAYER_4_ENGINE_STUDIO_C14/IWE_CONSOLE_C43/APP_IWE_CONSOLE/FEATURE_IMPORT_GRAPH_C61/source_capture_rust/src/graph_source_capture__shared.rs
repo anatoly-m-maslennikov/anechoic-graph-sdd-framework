@@ -1,0 +1,56 @@
+mod bindings;
+#[cfg(test)]
+mod checks;
+mod facts;
+mod inputs;
+mod staging;
+
+use std::{
+    env, fs,
+    io::{self, BufRead, Read},
+    path::Path,
+};
+
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+const MAX_PATH_RECORD: u64 = 64 * 1024;
+
+fn main() -> Result<()> {
+    let mut args = env::args_os().skip(1);
+    let usage = "usage: anechoic-graph-source-capture PROJECT OUTPUT.duckdb";
+    let root = args.next().ok_or(usage)?;
+    let output = args.next().ok_or(usage)?;
+    if args.next().is_some()
+        || !fs::symlink_metadata(&output)
+            .is_err_and(|error| error.kind() == io::ErrorKind::NotFound)
+    {
+        return Err(usage.into());
+    }
+    let root = inputs::open_root(Path::new(&root))?;
+    let config = duckdb::Config::default().threads(1)?.max_memory("128MB")?;
+    let mut connection = duckdb::Connection::open_with_flags(&output, config)?;
+    let tx = connection.transaction()?;
+    {
+        let mut stage = staging::Batch::new(&tx)?;
+        let mut input = io::stdin().lock();
+        let mut line = Vec::new();
+        while (&mut input)
+            .take(MAX_PATH_RECORD)
+            .read_until(b'\n', &mut line)?
+            > 0
+        {
+            if !line.ends_with(b"\n") {
+                return Err("invalid graph source path record".into());
+            }
+            let relative: String = serde_json::from_slice(&line)?;
+            if let Ok(source) = inputs::read(&root, Path::new(&relative))
+                && let Some(facts) = facts::extract(&source)
+            {
+                stage.append(&relative, facts)?;
+            }
+            line.clear();
+        }
+        stage.flush()?;
+    }
+    tx.commit()?;
+    Ok(())
+}

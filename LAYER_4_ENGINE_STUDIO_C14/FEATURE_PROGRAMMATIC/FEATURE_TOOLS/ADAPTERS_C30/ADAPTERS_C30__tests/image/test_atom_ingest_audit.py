@@ -1,4 +1,4 @@
-"""Audit the Rust lockfile from the immutable candidate image."""
+"""Audit the Rust lockfiles from the immutable candidate image."""
 
 import os
 import subprocess
@@ -14,6 +14,15 @@ class AtomIngestAuditTests(unittest.TestCase):
         image = os.environ["ANECHOIC_IMAGE"]
         self.assertIsNotNone(image_reference.IMMUTABLE_IMAGE.fullmatch(image))
         crate = Path(__file__).resolve().parents[2] / "atom_ingest"
+        graph = crate.parents[3] / (
+            "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61"
+            "/source_capture_rust"
+        )
+        for source in (crate, graph):
+            with self.subTest(crate=source.name):
+                self._audit(image, source, crate / "audit/check.sh")
+
+    def _audit(self, image, crate, script):
         packed_crate = Path("/workspace") / crate.relative_to(Path.cwd())
         packaged_lock = subprocess.check_output(
             [
@@ -24,7 +33,7 @@ class AtomIngestAuditTests(unittest.TestCase):
             timeout=full_suite_docker.image_timeout(30),
         )
         subprocess.run(
-            ["sh", str(crate / "audit/check.sh")],
+            ["sh", str(script)],
             input=packaged_lock,
             check=True,
             timeout=full_suite_docker.image_timeout(180),

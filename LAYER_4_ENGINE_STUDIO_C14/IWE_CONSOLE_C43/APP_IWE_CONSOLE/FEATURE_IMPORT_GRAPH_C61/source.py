@@ -34,6 +34,16 @@ _RESOLUTION_INPUTS = frozenset(
         "tsconfig.json",
     }
 )
+_RUST_CAPTURE = "ANECHOIC_C61_CAPTURE_BIN"
+
+
+def _rust_binary() -> Path | None:
+    if sys.version_info[:2] == (3, 14) and (binary := os.getenv(_RUST_CAPTURE)):
+        path = Path(binary)
+        if not path.is_absolute():
+            raise ValueError("C61 Rust source capture binary must be absolute")
+        return path
+    return None
 
 
 def _root_path(root: Path) -> Path:
@@ -252,10 +262,21 @@ def capture(
             )
         }
     )
+    discovered = _discover(root, include, changed)
+    if binary := _rust_binary():
+        from .rust_source_capture import capture_python
+
+        staged = capture_python(binary, root, discovered, prior, _stat_signature)
+    else:
+        staged = {}
     retained.update(
         {
-            relative: _scan(relative, path, language, prior.get(relative))
-            for relative, path, language in _discover(root, include, changed)
+            relative: (
+                staged[relative]
+                if relative in staged
+                else _scan(relative, path, language, prior.get(relative))
+            )
+            for relative, path, language in discovered
         }
     )
     from .web_imports import capture_web

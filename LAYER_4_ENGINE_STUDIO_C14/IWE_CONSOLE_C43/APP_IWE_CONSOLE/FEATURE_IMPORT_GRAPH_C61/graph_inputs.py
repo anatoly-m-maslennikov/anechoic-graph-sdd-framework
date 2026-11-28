@@ -33,6 +33,7 @@ from .source import (
     _discover,
     _iter_files,
     _root_path,
+    _rust_binary,
     _stat_signature,
 )
 from .state_effects import _CHECKER, _LANGUAGES
@@ -286,6 +287,8 @@ def graph_input_signature(root: Path, config: dict) -> str | None:
             lean,
             _content_identity(Path(check_code_access.__code__.co_filename)),
         ]
+        if binary := _rust_binary():
+            witness.append(_content_identity(binary))
         return sha256(
             json.dumps(witness, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
