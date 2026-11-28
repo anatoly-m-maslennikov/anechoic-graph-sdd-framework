@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:17:09Z"
+  updated_at: "2026-11-28T22:22:58Z"
 ---
 
 ## Summary
@@ -28,11 +28,14 @@ For example, use Atom Loader (Vocal Channel).
 
 ### Migration order
 
-1. Give each runtime an independent entry point and process lifecycle.
+1. Define the purpose, boundaries and contracts of each runtime and
+   component. Record which state each one owns and which call
+   interfaces it provides and uses.
+2. Give each runtime an independent entry point and process lifecycle.
    Use the existing implementations for this step.
-2. Replace imports between runtime implementations with the process
+3. Replace imports between runtime implementations with the process
    contracts below. Verify independent builds and cross-process calls.
-3. Port the DB Server (Recorder) to Rust behind the same contract.
+4. Port the DB Server (Recorder) to Rust behind the same contract.
    Profile the end-to-end path before choosing any further Rust ports.
 
 ### Target runtime structure

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:17:09Z"
+  updated_at: "2026-11-28T22:22:58Z"
 ---
 
 ## Summary
@@ -25,16 +25,19 @@ implementations. Keep the DB Server as the owner of the live DuckDB.
 
 ## Work
 
-1. **Run each runtime independently.** Give the DB Server, source
+1. **Define the purpose, boundaries and contracts of each runtime and
+   component.** Record what each one owns and which calls it provides
+   and uses. Capture the design in AN-T-4109.
+2. **Run each runtime independently.** Give the DB Server, source
    loaders, Canon builders, Orchestrator, tools and API Gateway their
    own entry points and process lifecycles. Start with the existing
-   implementations. Define their call interfaces in AN-T-4109.
-2. **Remove all imports between runtimes.** Replace them with versioned
+   implementations.
+3. **Remove all imports between runtimes.** Replace them with versioned
    calls and structured job results. Build each runtime independently
    in CI. Check import and package dependencies, including between
    runtimes written in the same language.
-3. **Port the DB Server to Rust first.** Preserve the query, batch load
-   and publication contracts established in the first two steps.
+4. **Port the DB Server to Rust first.** Preserve the query, batch load
+   and publication contracts verified in the earlier steps.
    Profile the resulting Studio path before selecting any further
    Rust work.
 
