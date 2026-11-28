@@ -16,7 +16,7 @@ from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CON
     load_host_runtime_config,
     resolve_host_project,
 )
-from .test_native_startup import RuntimeSelectionTests  # noqa: E402
+from . import test_native_startup  # noqa: E402
 
 
 class HostRuntimeConfigTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class HostRuntimeConfigTests(unittest.TestCase):
     def _make_project(self, name: str, prefix: str = "DUP") -> Path:
         root = self.projects / name
         control = root / f".anechoic_{name}"
-        RuntimeSelectionTests.manifest(
+        test_native_startup.RuntimeSelectionTests.manifest(
             self, control, name=name, prefix=prefix, component="C00"
         )
         return root
@@ -73,6 +73,30 @@ class HostRuntimeConfigTests(unittest.TestCase):
         )
         self.assertEqual(64, len(config.shared_runtime_id))
         self.assertTrue(config.shared_runtime_id == config.shared_runtime_id)
+
+    def test_loads_mounted_setup_settings(self):
+        path = self.projects / ".anechoic_runtime_config.toml"
+        for mode in ("project", "projects"):
+            with self.subTest(mode=mode):
+                self._write_config(
+                    "schema_version = 1\n[container]\nhttp_port = 54321\n"
+                    f'mode = "{mode}"\nmax_loaded_projects = 3\n'
+                    'workbench_storage = "memory"\njournal_storage = "duckdb"\n'
+                    'log_level = "DEBUG"\n',
+                    path,
+                )
+                config = load_host_runtime_config(path)
+                self.assertEqual(self.projects, config.projects_root)
+                self.assertEqual(mode == "project", config.single_project)
+                self.assertEqual(54321, config.http_port)
+                self.assertEqual(3, config.max_loaded_projects)
+                self.assertEqual("memory", config.workbench_storage)
+                self.assertEqual("duckdb", config.journal_storage)
+                self.assertEqual("DEBUG", config.log_level)
+                self.assertEqual(
+                    hashlib.sha256(path.read_bytes()).hexdigest(),
+                    config.raw_sha256,
+                )
 
     def test_logging_levels_are_exact_and_the_table_has_no_other_keys(self):
         original = self._write_config().read_text()
