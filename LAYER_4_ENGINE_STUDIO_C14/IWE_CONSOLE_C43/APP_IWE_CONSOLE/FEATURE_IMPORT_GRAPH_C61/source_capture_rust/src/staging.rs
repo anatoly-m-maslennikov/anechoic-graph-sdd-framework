@@ -14,7 +14,8 @@ pub(super) struct Batch<'a> {
 impl<'a> Batch<'a> {
     pub(super) fn new(connection: &'a Connection) -> duckdb::Result<Self> {
         connection.execute_batch(
-            "CREATE TABLE sources (path VARCHAR PRIMARY KEY);
+            "CREATE TABLE sources (
+                 path VARCHAR PRIMARY KEY, status VARCHAR NOT NULL);
              CREATE TABLE sites (
                  path VARCHAR NOT NULL, ordinal BIGINT NOT NULL,
                  module VARCHAR NOT NULL, name VARCHAR, level BIGINT NOT NULL,
@@ -36,9 +37,10 @@ impl<'a> Batch<'a> {
     pub(super) fn append(
         &mut self,
         path: &str,
+        status: &str,
         facts: Facts,
     ) -> duckdb::Result<()> {
-        self.sources.append_row(params![path])?;
+        self.sources.append_row(params![path, status])?;
         self.add_row()?;
         for (ordinal, (module, name, level, line, column, image)) in
             facts.imports.iter().enumerate()

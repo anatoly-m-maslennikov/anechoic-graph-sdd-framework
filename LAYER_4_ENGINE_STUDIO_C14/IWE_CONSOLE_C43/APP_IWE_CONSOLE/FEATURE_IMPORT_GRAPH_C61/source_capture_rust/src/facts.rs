@@ -12,8 +12,11 @@ use super::bindings::Bindings;
 
 const IMAGE_MARKER: &str = "# import-graph: previous-image";
 
+pub(super) type Import = (String, Option<String>, u32, usize, usize, bool);
+
+#[derive(Default)]
 pub(super) struct Facts {
-    pub(super) imports: Vec<(String, Option<String>, u32, usize, usize, bool)>,
+    pub(super) imports: Vec<Import>,
     pub(super) forwarded: Vec<(String, String, usize, usize)>,
 }
 
@@ -37,7 +40,7 @@ impl Locations {
 struct Imports<'a> {
     locations: &'a Locations,
     image_lines: &'a HashSet<usize>,
-    rows: Vec<(String, Option<String>, u32, usize, usize, bool)>,
+    rows: Vec<Import>,
     compatible: bool,
 }
 

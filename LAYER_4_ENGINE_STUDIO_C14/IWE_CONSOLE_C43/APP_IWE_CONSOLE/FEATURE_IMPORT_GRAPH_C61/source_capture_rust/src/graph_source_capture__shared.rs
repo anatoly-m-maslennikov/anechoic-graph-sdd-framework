@@ -1,6 +1,8 @@
 mod bindings;
 #[cfg(test)]
 mod checks;
+#[path = "dependencies/dependencies__shared.rs"]
+mod dependencies;
 mod facts;
 mod inputs;
 mod staging;
@@ -29,6 +31,7 @@ fn main() -> Result<()> {
     let config = duckdb::Config::default().threads(1)?.max_memory("128MB")?;
     let mut connection = duckdb::Connection::open_with_flags(&output, config)?;
     let tx = connection.transaction()?;
+    let mut parser = dependencies::Parser::default();
     {
         let mut stage = staging::Batch::new(&tx)?;
         let mut input = io::stdin().lock();
@@ -41,11 +44,30 @@ fn main() -> Result<()> {
             if !line.ends_with(b"\n") {
                 return Err("invalid graph source path record".into());
             }
-            let relative: String = serde_json::from_slice(&line)?;
-            if let Ok(source) = inputs::read(&root, Path::new(&relative))
-                && let Some(facts) = facts::extract(&source)
-            {
-                stage.append(&relative, facts)?;
+            let request: serde_json::Value = serde_json::from_slice(&line)?;
+            let (relative, language) = match &request {
+                serde_json::Value::String(path) => (path.as_str(), "python"),
+                serde_json::Value::Array(parts) => {
+                    let [path, language] = parts.as_slice() else {
+                        return Err("invalid graph source path record".into());
+                    };
+                    (
+                        path.as_str().ok_or("invalid graph source path")?,
+                        language.as_str().ok_or("invalid graph language")?,
+                    )
+                }
+                _ => return Err("invalid graph source path record".into()),
+            };
+            if let Ok(source) = inputs::read(&root, Path::new(relative)) {
+                if language == "python" {
+                    if let Some(facts) = facts::extract(&source) {
+                        stage.append(relative, "parsed", facts)?;
+                    }
+                } else if let Some((status, facts)) =
+                    parser.extract(language, &source)?
+                {
+                    stage.append(relative, status, facts)?;
+                }
             }
             line.clear();
         }

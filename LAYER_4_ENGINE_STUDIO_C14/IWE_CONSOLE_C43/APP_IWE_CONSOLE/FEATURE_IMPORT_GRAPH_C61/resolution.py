@@ -23,6 +23,7 @@ from ._resolution_graph import (
     _packages as _packages,
 )
 from .source import Source
+from .dependency_resolution import Dependencies
 from .web_imports import _WEB, lookup_web
 
 
@@ -188,9 +189,10 @@ def _resolve_source(path, source, context, output, lookup_bases):
         packages,
         external_by_root,
         external,
+        dependencies,
     ) = context
     nodes, seen, occurrences, edges = output
-    if source.language not in _WEB and source.language != "python":
+    if not source.imports:
         return
     source_key = f"module:{path}"
     file = PurePosixPath(path)
@@ -209,7 +211,7 @@ def _resolve_source(path, source, context, output, lookup_bases):
     for site in source.imports:
         if source.language in _WEB:
             result = lookup_web(root, site, file, sources, nodes)
-        else:
+        elif source.language == "python":
             result = _lookup(
                 site,
                 parent,
@@ -221,6 +223,10 @@ def _resolve_source(path, source, context, output, lookup_bases):
                 image_modules,
                 lookup_bases=lookup_bases,
             )
+        else:
+            result = dependencies.lookup(site, file, source.language, nodes)
+        if result is None:
+            continue
         _record_occurrence(
             site, source_key, *result, seen, nodes, occurrences, edges
         )
@@ -274,6 +280,7 @@ def resolve(
         packages,
         external_by_root,
         external,
+        Dependencies(root, sources),
     )
     output = (nodes, seen, occurrences, edges)
     lookup_bases = cache(_lookup_bases)

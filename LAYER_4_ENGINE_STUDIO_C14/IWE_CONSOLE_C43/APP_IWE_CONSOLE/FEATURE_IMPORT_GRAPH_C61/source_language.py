@@ -6,14 +6,14 @@ import stat
 
 _SUFFIX_LANGUAGES = {
     ".py": "python",
-    ".sh": "script",
+    ".sh": "bash",
     ".js": "javascript",
     ".mjs": "javascript",
     ".cjs": "javascript",
     ".ts": "typescript",
     ".cts": "typescript",
     ".svelte": "svelte",
-    ".bash": "script",
+    ".bash": "bash",
     ".bat": "batch",
     ".c": "c",
     ".cc": "cpp",
@@ -29,6 +29,11 @@ _SUFFIX_LANGUAGES = {
     ".fish": "script",
     ".fs": "fsharp",
     ".go": "go",
+    ".h": "cpp",
+    ".hh": "cpp",
+    ".hpp": "cpp",
+    ".hxx": "cpp",
+    ".hcl": "hcl",
     ".hs": "haskell",
     ".java": "java",
     ".jl": "julia",
@@ -47,10 +52,14 @@ _SUFFIX_LANGUAGES = {
     ".rs": "rust",
     ".scala": "scala",
     ".swift": "swift",
+    ".tf": "hcl",
     ".tsx": "typescript",
     ".zig": "zig",
     ".zsh": "script",
 }
+NATIVE_DEPENDENCY_LANGUAGES = frozenset({
+    "bash", "cpp", "csharp", "go", "hcl", "java", "php", "rust",
+})
 
 
 def _suffix_language(path: Path) -> str | None:
@@ -65,6 +74,11 @@ def _shebang_language(first_line: bytes) -> str | None:
         return "python"
     if any(name in text for name in ("node", "deno", "bun", "tsx", "ts-node")):
         return "javascript"
+    if any(
+        part.rsplit("/", 1)[-1] in {"bash", "sh", "dash"}
+        for part in text[2:].split()
+    ):
+        return "bash"
     return "script"
 
 

@@ -17,7 +17,11 @@ from dulwich.ignore import (
 )
 from dulwich.repo import Repo
 
-from .source_language import _file_language, _suffix_language
+from .source_language import (
+    NATIVE_DEPENDENCY_LANGUAGES,
+    _file_language,
+    _suffix_language,
+)
 
 
 from .source_parser import ImportSite as ImportSite, Source as Source, _parse
@@ -28,6 +32,8 @@ from .source_paths import excluded_source_path as excluded_source_path
 _RESOLUTION_INPUTS = frozenset(
     {
         ".gitignore",
+        "Cargo.toml",
+        "go.mod",
         "pyproject.toml",
         "uv.lock",
         "package.json",
@@ -212,6 +218,10 @@ def _scan(
         and previous.status != "read_error"
         and previous.language == language
         and previous.signature == signature
+        and (
+            language not in NATIVE_DEPENDENCY_LANGUAGES
+            or previous.status == "unsupported"
+        )
     ):
         return previous
     try:
@@ -264,9 +274,11 @@ def capture(
     )
     discovered = _discover(root, include, changed)
     if binary := _rust_binary():
-        from .rust_source_capture import capture_python
+        from .rust_source_capture import capture_sources
 
-        staged = capture_python(binary, root, discovered, prior, _stat_signature)
+        staged = capture_sources(
+            binary, root, discovered, prior, _stat_signature
+        )
     else:
         staged = {}
     retained.update(
@@ -323,7 +335,8 @@ def _path_relevant(
     path = _event_path(root, relative)
     if path is None:
         return False
-    if PurePosixPath(relative).name.casefold() in _RESOLUTION_INPUTS:
+    name = PurePosixPath(relative).name
+    if name in _RESOLUTION_INPUTS or name.casefold() in _RESOLUTION_INPUTS:
         return True
     if path.is_dir():
         return not excluded_source_path(

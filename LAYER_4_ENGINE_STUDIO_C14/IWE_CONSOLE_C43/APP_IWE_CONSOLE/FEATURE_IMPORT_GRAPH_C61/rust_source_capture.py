@@ -1,4 +1,4 @@
-"""Bridge selected Python sources to a private Rust DuckDB staging file."""
+"""Bridge selected sources to a private Rust DuckDB staging file."""
 
 import json
 import subprocess
@@ -8,26 +8,30 @@ from tempfile import TemporaryDirectory, TemporaryFile
 
 import duckdb
 
+from .source_language import NATIVE_DEPENDENCY_LANGUAGES
 from .source_parser import ImportSite, Source
 
 
-def capture_python(binary, root, discovered, prior, signature):
+def capture_sources(binary, root, discovered, prior, signature):
     reused = {}
     pending = {}
     for relative, path, language in discovered:
-        if language != "python" or not _utf8_path(relative):
+        if (
+            language != "python"
+            and language not in NATIVE_DEPENDENCY_LANGUAGES
+        ) or not _utf8_path(relative):
             continue
         current = signature(path)
         previous = prior.get(relative)
         if (
             previous is not None
-            and previous.status != "read_error"
+            and previous.status in {"parsed", "parse_error"}
             and previous.language == language
             and previous.signature == current
         ):
             reused[relative] = previous
         else:
-            pending[relative] = (path, current)
+            pending[relative] = (path, current, language)
     if not pending:
         return reused
 
@@ -36,8 +40,8 @@ def capture_python(binary, root, discovered, prior, signature):
         TemporaryFile(mode="w+b") as paths,
     ):
         output = Path(directory) / "capture.duckdb"
-        for path in pending:
-            paths.write(json.dumps(path).encode("ascii") + b"\n")
+        for path, (_, _, language) in pending.items():
+            paths.write(json.dumps([path, language]).encode("ascii") + b"\n")
         paths.seek(0)
         process = subprocess.run(
             [binary, root, output],
@@ -82,14 +86,14 @@ def _read_stage(connection, pending, signature):
         forwarded[path].append((bound, name, line, col))
 
     observed = {}
-    for (relative,) in connection.execute(
-        "SELECT path FROM sources"
+    for relative, status in connection.execute(
+        "SELECT path, status FROM sources"
     ).fetchall():
-        path, before = pending[relative]
+        path, before, language = pending[relative]
         if signature(path) == before:
             observed[relative] = Source(
-                "python",
-                "parsed",
+                language,
+                status,
                 before,
                 tuple(sites.get(relative, ())),
                 forwarded=tuple(forwarded.get(relative, ())),
