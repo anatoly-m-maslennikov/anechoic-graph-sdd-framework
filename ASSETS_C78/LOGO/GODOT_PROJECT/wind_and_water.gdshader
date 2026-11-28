@@ -4,7 +4,6 @@ render_mode unshaded, cull_disabled, fog_disabled;
 uniform vec2 wind_origin;
 uniform sampler2D waterline : filter_linear, repeat_disable;
 uniform bool show_technology = true;
-uniform bool full_logo_layout = true;
 uniform bool use_storm_texture = false;
 uniform sampler2D storm_waves : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 storm_layout;
@@ -127,24 +126,6 @@ float chip(vec2 p, vec2 half_size) {
 	return rim * 0.52 + die * 0.25 + pins * 0.75;
 }
 
-vec3 circuitry(vec2 pixel, vec3 water) {
-	float wiring = trace(pixel, vec2(24.0, 369.0), vec2(47.0, 369.0), 1.3)
-		+ trace(pixel, vec2(47.0, 369.0), vec2(56.0, 378.0), 1.3)
-		+ trace(pixel, vec2(75.0, 392.0), vec2(88.0, 405.0), 1.3)
-		+ trace(pixel, vec2(88.0, 405.0), vec2(148.0, 405.0), 1.3)
-		+ trace(pixel, vec2(397.0, 387.0), vec2(408.0, 376.0), 1.3)
-		+ trace(pixel, vec2(408.0, 376.0), vec2(419.0, 376.0), 1.3)
-		+ trace(pixel, vec2(461.0, 376.0), vec2(485.0, 376.0), 1.3)
-		+ trace(pixel, vec2(439.0, 388.0), vec2(439.0, 409.0), 1.3);
-	float pads = box(pixel - vec2(24.0, 369.0), vec2(2.0))
-		+ box(pixel - vec2(148.0, 405.0), vec2(2.0))
-		+ box(pixel - vec2(485.0, 376.0), vec2(2.0))
-		+ box(pixel - vec2(439.0, 409.0), vec2(2.0));
-	float circuits = max(chip(pixel - vec2(70.0, 382.0), vec2(14.0)),
-		chip(pixel - vec2(440.0, 376.0), vec2(21.0, 10.0)));
-	return mix(water, vec3(0.46, 0.72, 0.66), clamp(circuits + 0.58 * wiring + 0.50 * pads, 0.0, 1.0));
-}
-
 vec3 electronics_and_chips(vec2 pixel, vec3 water) {
 	float chips = chip(pixel - vec2(24.0, 382.0), vec2(10.0, 8.0))
 		+ chip(pixel - vec2(68.0, 381.0), vec2(14.0))
@@ -213,8 +194,7 @@ vec3 atoms_and_molecules(vec2 pixel, vec3 water) {
 }
 
 float electrical_wave_y(float x, float row) {
-	float first_row = full_logo_layout ? 452.0 : 432.0;
-	return first_row + row * 8.0 + 1.5 * sin(x * (0.225 + row * 0.024) + row * 1.4);
+	return 452.0 + row * 8.0 + 1.5 * sin(x * (0.225 + row * 0.024) + row * 1.4);
 }
 
 vec3 electricity(vec2 pixel, vec3 water) {
@@ -260,7 +240,7 @@ void fragment() {
 			water = surface_water(pixel, surface, depth_below_swell, water);
 		}
 		if (show_technology) {
-			water = full_logo_layout ? electronics_and_chips(pixel, water) : circuitry(pixel, water);
+			water = electronics_and_chips(pixel, water);
 			water = electricity(pixel, water);
 			water = atoms_and_molecules(pixel, water);
 		}
