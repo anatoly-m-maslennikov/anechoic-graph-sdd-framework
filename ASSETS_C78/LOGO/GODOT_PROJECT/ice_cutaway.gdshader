@@ -45,7 +45,8 @@ void fragment() {
 	vec3 wall = mix(ice, vec3(0.13, 0.24, 0.26), 0.54 + 0.16 * (1.0 - ceiling));
 	if (cast_shadows) {
 		float recess = smoothstep(0.05, 2.0, -ice_position.z);
-		wall *= mix(vec3(1.0), vec3(0.48, 0.63, 0.72), recess);
+		wall = mix(wall, vec3(0.34, 0.51, 0.54), 0.38);
+		wall *= mix(vec3(1.0), vec3(0.76, 0.85, 0.89), recess);
 	}
 	ALBEDO = mix(ice, wall, opening * route_strength);
 }
