@@ -1,9 +1,8 @@
 """Seal an explicit source scope in an isolated checkout for Local Release."""
 
 import ast
-import json
 from contextlib import ExitStack
-from dataclasses import asdict, replace
+from dataclasses import replace
 from hashlib import file_digest
 import os
 from pathlib import Path
@@ -23,16 +22,8 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     read_release_selection,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME,
-    parse_container_settings,
-    read_container_settings,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings_carrier__pub import (
-    write_settings_carrier,
-)
-
 from .local_release_package_phases import project_port
+from .mounted_settings import container_settings
 from .release_support import _read_version
 from .snapshot_inputs import _source_version
 
@@ -357,7 +348,7 @@ def _prepare_checkout(root, stage, base, paths, port, identity, selection):
     checkout.mkdir(mode=0o700)
     _checkout(root, checkout, base, identity, full_history=port is None)
     copied = {path: _overlay(root, checkout, path) for path in paths}
-    config = read_container_settings(root)
+    config = container_settings("read", root)
     if port is None or config is not None:
         pinned = read_release_selection(checkout, selection.control_relative)
         installed = _project_path(
@@ -387,20 +378,9 @@ def _prepare_checkout(root, stage, base, paths, port, identity, selection):
     manifest = pinned.manifest_path.relative_to(checkout)
     revision = _seal(checkout, base, copied)
     if config is not None:
-        config = replace(
-            config, http_port=port if port is not None else config.http_port
-        )
-        content = "schema_version = 1\n\n[container]\n" + "".join(
-            f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
-            for key, value in asdict(config).items()
-            if value is not None
-        )
-        write_settings_carrier(
-            checkout / CONTAINER_SETTINGS_FILENAME,
-            content,
-            validate=parse_container_settings,
-            replace_existing=False,
-        )
+        if port is not None:
+            config["http_port"] = port
+        container_settings("create", checkout, config)
     return {
         "outcome": "completed",
         "project_root": str(checkout),
@@ -445,7 +425,7 @@ def _prepare(root, stage, base, changed_paths, port):
         raise LocalReleaseError("prepare-local-source-not-git-root")
     _validate_base(root, base)
     selection = read_release_selection(root)
-    config = read_container_settings(root)
+    config = container_settings("read", root)
     if port is not None and port == project_port(root, selection):
         raise LocalReleaseError("prepare-local-port-matches-source")
     identity = tuple(
@@ -459,7 +439,7 @@ def _prepare(root, stage, base, changed_paths, port):
         )
         if (
             read_release_selection(root) != selection
-            or read_container_settings(root) != config
+            or container_settings("read", root) != config
         ):
             raise LocalReleaseError("prepare-local-source-selection-changed")
         return result

@@ -188,9 +188,9 @@ def _build_image(source: Path, engine: str, *, timeout: int = 900) -> str:
 def _start_image(
     source: Path, engine: str, values: Settings, image: str
 ) -> None:
-    config = values.container
-    startup = config.startup_timeout_seconds if config else 420
-    readiness = config.readiness_timeout_seconds if config else 420
+    config = values.container or {}
+    startup = config.get("startup_timeout_seconds", 420)
+    readiness = config.get("readiness_timeout_seconds", 420)
     launch = _run_json(
         source,
         RELEASE,
@@ -224,12 +224,8 @@ def _start_image(
 
 def install(arguments: argparse.Namespace, *, source: Path = SOURCE) -> dict:
     values, create_settings = select_settings(arguments)
-    config = values.container
-    context = (
-        config.docker_context
-        if config and config.docker_context
-        else docker_context(arguments.engine)
-    )
+    config = values.container or {}
+    context = config.get("docker_context") or docker_context(arguments.engine)
     engine = next(
         (
             name
@@ -238,8 +234,8 @@ def install(arguments: argparse.Namespace, *, source: Path = SOURCE) -> dict:
         ),
         None,
     )
-    image = config.image if config else None
-    if image is None and config and not config.build_if_missing:
+    image = config.get("image")
+    if image is None and not config.get("build_if_missing", True):
         raise ValueError(
             "Set container.image or enable container.build_if_missing"
         )
@@ -253,7 +249,7 @@ def install(arguments: argparse.Namespace, *, source: Path = SOURCE) -> dict:
     _preflight(arguments.agent == "codex", env)
     initialized = _initialize(source, values, arguments)
     if image is None:
-        timeout = config.build_timeout_seconds + 300 if config else 900
+        timeout = config.get("build_timeout_seconds", 600) + 300
         image = _build_image(source, engine, timeout=timeout)
     if create_settings:
         if config:

@@ -25,10 +25,7 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     release_image_provenance,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    read_container_settings,
-)
-
+from .mounted_settings import container_settings
 from .release_support import (
     _GENERATED_ASSETS,
     _PRESERVED_NAMES,
@@ -253,17 +250,17 @@ def validate_package_inputs(root, selection):
 
 def project_port(root, selection):
     try:
-        config = read_container_settings(root)
+        config = container_settings("read", root)
         if config is not None:
-            if config.mode != "project" or (
-                config.control_root is not None
-                and config.control_root
+            if config["mode"] != "project" or (
+                config["control_root"] is not None
+                and config["control_root"]
                 != selection.control_relative.as_posix()
             ):
                 raise ValueError(
                     "Project release settings do not match selection"
                 )
-            return config.http_port
+            return config["http_port"]
         settings = selection.parameters.get("project_mcp")
         port = (
             settings.get("http_port") if isinstance(settings, dict) else None

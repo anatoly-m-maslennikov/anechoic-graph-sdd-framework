@@ -1,7 +1,6 @@
 """Bind reusable Local Release phase evidence to its inputs and source."""
 
 import json
-from dataclasses import asdict
 from hashlib import sha256
 from pathlib import Path
 
@@ -13,14 +12,11 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     read_release_selection,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    read_container_settings,
-)
-
 from .local_release_delivery import PRESERVE_FRAMEWORK, verify_recorded_targets
 from .local_release_gates import _LOGS, _ROOT as COMMAND_ROOT, _canary_endpoint
 from .local_release_git import ReleaseGitCheckpoints
 from .local_release_state import PHASES, source_identity
+from .mounted_settings import container_settings
 from .prepare_test_environment import (
     check_locked_engine,
     ensure_test_environment,
@@ -132,9 +128,9 @@ class ReleaseProgress(ReleaseGitCheckpoints):
             self.selection.manifest_sha256,
             target_runtime_digest(self.root),
         ]
-        settings = read_container_settings(self.root)
+        settings = container_settings("read", self.root)
         if settings is not None:
-            binding.append(asdict(settings))
+            binding.append(settings)
         return binding
 
     def _bind_target(self):
