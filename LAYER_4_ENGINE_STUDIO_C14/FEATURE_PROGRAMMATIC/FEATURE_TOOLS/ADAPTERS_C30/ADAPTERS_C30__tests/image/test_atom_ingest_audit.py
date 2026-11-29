@@ -5,8 +5,10 @@ import subprocess
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import full_suite_docker
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image.release_image__shared import (
+    image_timeout,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image import (
     image_reference,
 )
 
@@ -41,11 +43,11 @@ class AtomIngestAuditTests(unittest.TestCase):
                 image,
                 str(packed_crate / "Cargo.lock"),
             ],
-            timeout=full_suite_docker.image_timeout(30),
+            timeout=image_timeout(30),
         )
         subprocess.run(
             ["sh", str(script)],
             input=packaged_lock,
             check=True,
-            timeout=full_suite_docker.image_timeout(180),
+            timeout=image_timeout(180),
         )

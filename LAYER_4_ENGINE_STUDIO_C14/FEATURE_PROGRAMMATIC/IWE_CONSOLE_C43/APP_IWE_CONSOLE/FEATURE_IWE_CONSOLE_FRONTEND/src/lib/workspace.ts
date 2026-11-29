@@ -6,7 +6,7 @@ type Tab = {
     savedSql?: string; cursor: number; dirty: boolean;
   syncDirty?: boolean; revision?: number; saved?:
     SavedIdentity; result?: QueryResult; run?: ViewResult;
-  busy?: boolean; error?: string; saveError?: string; formatError?: string; check?: { sql:
+  busy?: boolean; error?: string; saveError?: string; check?: { sql:
     string; result: CheckResult } | { sql: string; error: string };
   conflict?: boolean; serverSql?: string; serverRevision?: number;
 };

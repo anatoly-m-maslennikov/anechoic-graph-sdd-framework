@@ -10,7 +10,7 @@ type Check = { sql: string; result:
   CheckResult } | { sql: string; error: string };
 export type Tab = Omit<ReturnType<typeof newView>, 'id'> & { id: string; name?:
   string; busy?: boolean; error?: string;
-    saveError?: string; result?: QueryResult;
+    saveError?: string; formatError?: string; result?: QueryResult;
   check?: Check; saved?: SavedIdentity; revision?
     : number; run?: ViewResult; conflict?:
     boolean; syncDirty?: boolean; serverSql?
