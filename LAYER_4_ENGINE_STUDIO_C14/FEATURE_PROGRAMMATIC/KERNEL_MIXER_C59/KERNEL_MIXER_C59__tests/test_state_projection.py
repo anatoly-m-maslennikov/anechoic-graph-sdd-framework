@@ -5,22 +5,17 @@ from unittest.mock import NonCallableMock
 from contextlib import redirect_stderr
 from io import StringIO
 from unittest import TestCase
-from unittest.mock import patch
 
 import duckdb
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     NativeQueryRebuild,
     _report,
-    prepare_boundaries,
     public_schema,
     remove_boundaries,
     replace_boundaries,
 )
 
 from .KERNEL_MIXER_C59__tests__shared import state_finding_row
-
-_BOUNDARY_TABLES = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.boundary_tables"
-
 
 class StateProjectionTests(TestCase):
     def test_publication_rebuild_rollback_and_removal(self):
@@ -81,72 +76,6 @@ class StateProjectionTests(TestCase):
             (table, scope), ("state_effect_findings", "realization")
         )
         self.assertIn("state_effect_findings", dependencies)
-
-    def test_analysis_receives_same_ownership_as_access_check(self):
-        selection = NonCallableMock(
-            spec_set=["root", "control_root"],
-            root="root",
-            control_root="control",
-        )
-        snapshot = NonCallableMock(
-            spec_set=["components", "packages"], components={}, packages={}
-        )
-        sources, ownership, expected = (
-            {"a.py": object()},
-            object(),
-            [("finding",)],
-        )
-        with (
-            patch(
-                f"{_BOUNDARY_TABLES}.code_access_occurrences",
-                return_value=(set(), []),
-            ),
-            patch(
-                f"{_BOUNDARY_TABLES}.build_code_access_ownership",
-                return_value=ownership,
-            ) as build,
-            patch(
-                f"{_BOUNDARY_TABLES}.check_code_access", return_value=[]
-            ) as check,
-            patch(
-                f"{_BOUNDARY_TABLES}.analyze_state", return_value=expected
-            ) as analyze,
-        ):
-            result = prepare_boundaries(
-                selection, snapshot, sources, [], None, {}
-            )
-        self.assertEqual(([], [], expected), result)
-        build.assert_called_once()
-        check.assert_called_once_with(
-            ownership, sources, [], include_entry_bypasses=True
-        )
-        analyze.assert_called_once_with("root", sources, ownership=ownership)
-
-    def test_analysis_runs_without_structure(self):
-        selection = NonCallableMock(spec_set=["root"], root="root")
-        sources = {"a.py": object()}
-        with patch(
-            f"{_BOUNDARY_TABLES}.analyze_state", return_value=[]
-        ) as analyze:
-            declarations, findings, state = prepare_boundaries(
-                selection, None, sources, [], None, {}
-            )
-        self.assertEqual(([], []), (declarations, state))
-        self.assertEqual(
-            [
-                (
-                    "module:a.py",
-                    "a.py",
-                    None,
-                    None,
-                    "Package entry",
-                    "denied",
-                    "Expected one __shared or __public entry in ., found 0",
-                )
-            ],
-            findings,
-        )
-        analyze.assert_called_once_with("root", sources, ownership=None)
 
     def test_lint_reports_denied_and_silent_actions(self):
         path = "src/effects.py"

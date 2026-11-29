@@ -58,6 +58,16 @@ def prepare(
     force_parse=False,
     structure_changed=False,
 ):
+    rebuild = structure_changed or bool(
+        changes and _measurements_changed(selection.root, changes)
+    )
+    if changes is not None and not rebuild and all(
+        excluded_source_path(path)
+        for change in changes
+        for key in ("old_path", "new_path")
+        if (path := change.get(key)) is not None
+    ):
+        return None
     with store._lock:
         previous = read_import_sources(store._connection)
     snapshot = selection.structure_snapshot
@@ -69,8 +79,7 @@ def prepare(
             "previous": SOURCE_RECORDS.dump_python(previous, mode="json"),
             "changes": changes,
             "force_parse": force_parse,
-            "rebuild": structure_changed
-            or bool(changes and _measurements_changed(selection.root, changes)),
+            "rebuild": rebuild,
         }
     )
     if "error" in response:
