@@ -1,16 +1,21 @@
 """Exercise the candidate's MCP surface in a host-only Project copy."""
 
 import asyncio
-import os
 from pathlib import Path
 import shutil
-import sys
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
 from time import monotonic
+from urllib.parse import quote
 
-from ._dev_canary_fixtures import seed_editable_drafts
-from ._dev_canary_lifecycle import exercise_lifecycle
-from ._dev_canary_queries import exercise_queries
+from .dev_e2e.dev_e2e__shared import (
+    dev_canary_progress,
+    exercise_lifecycle,
+    exercise_queries,
+    host_canary,
+    prepare_browser,
+    run_browser,
+    seed_editable_drafts,
+)
 
 _RELEASE_ENTRY = Path("LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py")
 
@@ -23,6 +28,7 @@ class _Probe:
         self.report = report
         self.remaining = set(tools)
         self.failed = False
+        self.seen = set()
 
     def record(self, tool, start, error, case=None):
         entry = {
@@ -51,6 +57,7 @@ class _Probe:
         if tool not in self.tools:
             return {}
         self.remaining.discard(tool)
+        self.seen.add(tool)
         start = monotonic()
         print(f"Dev E2E Canary calling {tool}", flush=True)
         result = await self.session.call_tool(
@@ -99,48 +106,101 @@ def _reply_error(tool, result, data, expected, refused_field):
     return None
 
 
-async def _exercise(source, project, selection, run_id, report, drafts):
-    from mcp import ClientSession, StdioServerParameters
-    from mcp.client.stdio import stdio_client
+async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
+    advertised = sorted(probe.tools)
+    previous = (
+        prior.get("mcp_cases", {})
+        if prior.get("advertised_tools") == advertised
+        else {}
+    )
+    cases = report["mcp_cases"] = {}
+    report["advertised_tools"] = advertised
 
-    engine = source / "LAYER_4_ENGINE_STUDIO_C14"
-    environment = dict(
-        os.environ,
-        PYTHONPATH=str(engine),
-        ANECHOIC_RUNTIME_PROFILE="host-test",
-        ANECHOIC_ARCHIVES="load",
+    async def run_case(case_id, action, *args, **kwargs):
+        saved = previous.get(case_id, {})
+        if saved.get("status") == "passed":
+            cases[case_id] = saved
+            probe.remaining.difference_update(saved["tools"])
+            return
+        probe.failed = False
+        probe.seen.clear()
+        try:
+            await action(*args, **kwargs)
+        except Exception as error:
+            probe.record(
+                case_id, monotonic(), str(error) or type(error).__name__
+            )
+        cases[case_id] = {
+            "status": "failed" if probe.failed else "passed",
+            "tools": sorted(probe.seen),
+            "revision": report.get("case_revision"),
+        }
+
+    await exercise_queries(run_case, probe, selection, run_id)
+    await exercise_lifecycle(run_case, probe, selection, drafts)
+    await run_case("abort", probe, "workbench_abort")
+    await run_case("rebuild-atoms", probe, "query_rebuild", target="atoms")
+    for tool in sorted(probe.remaining):
+        probe.record(tool, monotonic(), "no Dev E2E Canary case")
+    return bool(probe.remaining) or not _all_passed(cases)
+
+
+async def _exercise(
+    endpoint, project, selection, run_id, report, drafts, prior
+):
+    from httpx2 import AsyncClient
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+
+    async with (
+        AsyncClient(trust_env=False, timeout=None) as client,
+        streamable_http_client(
+            endpoint + "/anechoic/mcp", http_client=client
+        ) as streams,
+        ClientSession(*streams) as session,
+    ):
+        await session.initialize()
+        tools = {tool.name for tool in (await session.list_tools()).tools}
+        if not tools:
+            raise ValueError("The selected Project published no MCP tools")
+        probe = _Probe(session, project, tools, report["tools"])
+        return await _run_scenarios(
+            probe, selection, run_id, drafts, prior, report
+        )
+
+
+def _all_passed(cases):
+    return bool(cases) and all(
+        row.get("status") == "passed" for row in cases.values()
     )
-    environment.pop("ANECHOIC_RUNTIME_NAMESPACE", None)
-    environment.setdefault("ANECHOIC_TEST_IMAGE_DEADLINES", "0")
-    server = StdioServerParameters(
-        command=sys.executable,
-        args=[
-            "-B",
-            "-P",
-            "-m",
-            "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-            "--project-root",
-            str(project),
-            "--control-root",
-            selection["control_root"],
-        ],
-        env=environment,
-        cwd=str(engine),
-    )
-    async with stdio_client(server) as streams:
-        async with ClientSession(*streams) as session:
-            await session.initialize()
-            tools = {tool.name for tool in (await session.list_tools()).tools}
-            if not tools:
-                raise ValueError("The selected Project published no MCP tools")
-            probe = _Probe(session, project, tools, report)
-            await exercise_queries(probe, selection, run_id)
-            await exercise_lifecycle(probe, selection, drafts)
-            await probe("workbench_abort")
-            await probe("query_rebuild", target="atoms")
-            for tool in sorted(probe.remaining):
-                probe.record(tool, monotonic(), "no Dev E2E Canary case")
-            return int(probe.failed)
+
+
+def _check_browser(source, endpoint, selection, artifacts, report, prior):
+    previous = prior.get("browser_cases", {})
+    if _all_passed(previous):
+        report["browser_cases"] = previous
+        return False
+    try:
+        prepare_browser(source)
+        project_name = quote(selection["project_name"], safe="")
+        results = run_browser(
+            source,
+            f"{endpoint}/anechoic/workbench/{project_name}",
+            artifacts / "browser",
+            previous,
+        )
+    except Exception as error:
+        report["browser_error"] = str(error)
+        return True
+    for case_id, row in results.items():
+        old = previous.get(case_id, {})
+        row["revision"] = (
+            old.get("revision")
+            if old.get("status") == "passed"
+            else report.get("case_revision")
+        )
+    report["browser_cases"] = results
+    return not _all_passed(results)
 
 
 def _copy_release_entrypoint(root, project):
@@ -151,12 +211,17 @@ def _copy_release_entrypoint(root, project):
         shutil.copyfile(path, dest)
 
 
-def run_dev_canary(source, root, selection, run_id, report):
+def run_dev_canary(source, root, selection, run_id, report, *, context=None):
     from ._release_canary import _stage_canary_project
     from ._release_canary_support import _selection, _verify_manifest
 
     selection = _selection(selection)
     _verify_manifest(root, selection)
+    prior = dev_canary_progress(source, root, run_id, context, report)
+    reports = source / ".anechoic_tmp/test_reports"
+    reports.mkdir(parents=True, exist_ok=True)
+    artifacts = Path(mkdtemp(dir=reports, prefix="dev-e2e-"))
+    report["artifacts"] = str(artifacts)
     started = monotonic()
     with TemporaryDirectory(prefix="anechoic-dev-canary-") as temporary:
         project = Path(temporary).resolve()
@@ -164,8 +229,23 @@ def run_dev_canary(source, root, selection, run_id, report):
         _copy_release_entrypoint(source, project)
         drafts = seed_editable_drafts(project, selection)
         report["staging_seconds"] = round(monotonic() - started, 3)
-        return asyncio.run(
-            _exercise(
-                source, project, selection, run_id, report["tools"], drafts
+        with host_canary(source, project, artifacts) as endpoint:
+            try:
+                mcp_failed = asyncio.run(
+                    _exercise(
+                        endpoint,
+                        project,
+                        selection,
+                        run_id,
+                        report,
+                        drafts,
+                        prior,
+                    )
+                )
+            except Exception as error:
+                report["mcp_error"] = str(error)
+                mcp_failed = True
+            browser_failed = _check_browser(
+                source, endpoint, selection, artifacts, report, prior
             )
-        )
+    return int(mcp_failed or browser_failed)

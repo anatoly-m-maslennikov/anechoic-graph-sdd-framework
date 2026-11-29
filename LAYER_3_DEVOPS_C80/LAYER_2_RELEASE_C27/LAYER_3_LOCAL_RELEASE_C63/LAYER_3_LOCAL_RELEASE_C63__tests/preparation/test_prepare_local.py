@@ -65,13 +65,15 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
             manifest.read_text(), (checkout / _MANIFEST).read_text()
         )
         self.assertIn(
-            "http_port = 39002", (checkout / config.name).read_text()
+            "http_port = 39002",
+            (checkout / ".anechoic_global_runtime_settings.toml").read_text(),
         )
         self.assertIn("http_port = 7777", config.read_text())
 
     def test_scoped_source_carries_ignored_mounted_settings(self):
         (self.root / ".gitignore").write_text(
             "/.anechoic_runtime_config.toml\n"
+            "/.anechoic_global_runtime_settings.toml\n"
         )
         _git(self.root, "add", ".gitignore")
         _git(self.root, "commit", "--quiet", "-m", "ignore runtime settings")
@@ -79,6 +81,7 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
         config = self.root / ".anechoic_runtime_config.toml"
         config.write_text(
             "schema_version = 1\n[container]\nhttp_port = 7777\n"
+            "\n[timeouts]\nenabled = false\nprobe_seconds = 0.25\n"
         )
         (self.root / "edit.txt").write_text("requested")
         with patch.object(Path, "home", return_value=self.scratch):
@@ -90,7 +93,12 @@ class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
             )
         checkout = Path(result["project_root"])
         self.assertEqual(7777, result["port"])
-        self.assertIn("http_port = 7777", (checkout / config.name).read_text())
+        mounted = (
+            checkout / ".anechoic_global_runtime_settings.toml"
+        ).read_text()
+        self.assertIn("http_port = 7777", mounted)
+        self.assertIn("enabled = false", mounted)
+        self.assertIn("probe_seconds = 0.25", mounted)
         _assert_source_clean(checkout, result["revision"])
 
     def test_rewrite_port_in_formal_component_manifest(self):

@@ -1,5 +1,7 @@
 """Bind reusable Local Release phase evidence to its inputs and source."""
 
+from pathlib import Path
+
 from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
 )
@@ -87,6 +89,17 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         }
         if proof["log_path"] is not None and not legacy:
             proof["log_identity"] = self._log_identity(proof["log_path"])
+        if (
+            phase == DEV_CANARY
+            and proof["log_path"] is not None
+            and not legacy
+        ):
+            report = Path(proof["log_path"]).with_suffix(".json")
+            if (self.root / report).exists():
+                proof["report_path"] = report.as_posix()
+                proof["report_identity"] = self._log_identity(
+                    report.as_posix()
+                )
         if phase == CANARY:
             proof["endpoint"] = self.canary_endpoint
         if legacy:
@@ -112,7 +125,9 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         target = self._target_canary_identity() if checks_target else None
         if phase == CANARY and target != data.get("canary_inputs"):
             self.canary_endpoint = None
-        observed_endpoint = self._run_tests(phase)
+        observed_endpoint = self._run_tests(
+            phase, **({"dev_target": target} if phase == DEV_CANARY else {})
+        )
         self.failed_step = "validate_project_selection"
         if read_release_selection(self.root) != self.selection:
             raise LocalReleaseError("local-release-project-selection-changed")

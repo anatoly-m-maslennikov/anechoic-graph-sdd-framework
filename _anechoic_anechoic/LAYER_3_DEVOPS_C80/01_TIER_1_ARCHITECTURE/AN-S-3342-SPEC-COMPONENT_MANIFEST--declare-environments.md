@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 5
-  updated_at: "2026-11-26T15:52:25.371451+00:00"
+  status: active
+  version: 6
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -46,4 +46,18 @@ ComponentManifest(
     layer=1,
     lens_whitelist=['DevOps'],
 )
+```
+
+## Component Boundaries
+
+```python
+{'io': {'server': {}}}
+```
+
+## Component Contract
+
+Environments provides the three locked uv projects. Their callers own the commands.
+
+```python group
+declare_group_contract(roles={}, entry_points=())
 ```

@@ -33,7 +33,9 @@ from ..image_identity.image_identity__shared import (
     ImageIdentity,
     ImageInputIdentity,
 )
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")

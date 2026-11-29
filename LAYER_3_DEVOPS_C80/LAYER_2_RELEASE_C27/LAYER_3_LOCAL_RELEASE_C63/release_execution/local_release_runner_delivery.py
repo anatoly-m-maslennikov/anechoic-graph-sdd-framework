@@ -21,19 +21,19 @@ class RunnerDelivery:
         self._prepare_cleanup()
         run_id = self.run_id
         if existing is None:
-            existing, self.cleanup_note, self.cleanup_pending = (
-                r.previous_container(
-                    self.root,
-                    self.selection,
-                    self.prior_project,
-                    self.candidate_image,
-                    self.cleanup,
-                    self.runner,
-                    self.cleanup_runner,
-                    r.image_labels,
-                    self.cleanup_note,
-                )
+            prior = r.previous_container(
+                self.root,
+                self.selection,
+                self.prior_project,
+                self.production_port,
+                self.candidate_image,
+                self.cleanup,
+                self.runner,
+                self.cleanup_runner,
+                r.image_labels,
+                self.cleanup_note,
             )
+            existing, self.cleanup_note, self.cleanup_pending = prior
             if existing is not None:
                 run_id = None
                 self.journal.data["adopted_container"] = existing

@@ -8,12 +8,8 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
-    CODE_ROOTS,
-    run_full_suite,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    language_checks.python_bytecode import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.language_checks.python_bytecode import (
+    check,
     python_findings,
     shell_findings,
     unsafe,
@@ -22,7 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
 
 
 class PythonBytecodeTests(unittest.TestCase):
-    def test_static_phase_excludes_generated_state(self):
+    def test_bytecode_check_excludes_generated_state(self):
         root, _, launcher = self.make_launcher()
         launcher.touch()
         unsafe_source = (
@@ -46,9 +42,7 @@ class PythonBytecodeTests(unittest.TestCase):
             redirect_stdout(StringIO()),
             redirect_stderr(StringIO()) as errors,
         ):
-            self.assertEqual(
-                0, run_full_suite(root, phase="static"), errors.getvalue()
-            )
+            self.assertEqual(0, check(root), errors.getvalue())
 
     def test_interpreter_options_stop_at_target(self):
         self.assertTrue(unsafe(["python", "app.py", "-B"]))
@@ -114,20 +108,11 @@ class PythonBytecodeTests(unittest.TestCase):
     def make_launcher(self):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         subprocess.run(("git", "init", "--quiet", str(root)), check=True)
-        for name in CODE_ROOTS:
-            (root / name).mkdir(parents=True, exist_ok=True)
-        config = (
-            root
-            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72"
-            / "engine/pyproject.toml"
-        )
-        config.parent.mkdir(parents=True)
-        config.write_text("[tool.ruff]\n", encoding="utf-8")
-        (root / "LAYER_3_DEVOPS_C80/_bypass__shared.py").touch()
         relative = "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/launcher__shared.py"
+        (root / relative).parent.mkdir(parents=True)
         return root, relative, root / relative
 
-    def test_static_phase_reports_and_rejects_an_unguarded_launch(self):
+    def test_bytecode_check_reports_and_rejects_an_unguarded_launch(self):
         root, relative, launcher = self.make_launcher()
         unsafe_source = (
             "import subprocess\n\n"
@@ -138,7 +123,7 @@ class PythonBytecodeTests(unittest.TestCase):
             redirect_stdout(StringIO()),
             redirect_stderr(StringIO()) as errors,
         ):
-            self.assertEqual(1, run_full_suite(root, phase="static"))
+            self.assertEqual(1, check(root))
         self.assertIn(
             (
                 f"{relative}"
@@ -156,7 +141,7 @@ class PythonBytecodeTests(unittest.TestCase):
             redirect_stdout(StringIO()),
             redirect_stderr(StringIO()) as errors,
         ):
-            self.assertEqual(1, run_full_suite(root, phase="static"))
+            self.assertEqual(1, check(root))
         self.assertIn(
             (
                 "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/__pycache__: bytecode "
@@ -168,7 +153,7 @@ class PythonBytecodeTests(unittest.TestCase):
         temporary.mkdir()
         outside.rename(temporary / "__pycache__")
         with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
-            self.assertEqual(0, run_full_suite(root, phase="static"))
+            self.assertEqual(0, check(root))
 
 
 if __name__ == "__main__":

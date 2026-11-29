@@ -322,7 +322,12 @@ def open_artifacts(root):
                 for failure in data.get("failures", ())
                 for path in failure["logs"].values()
             )
-            yield data.get("staging"), data.get("image_id"), logs
+            reports = tuple(
+                proof["report_path"]
+                for proof in data.get("proofs", {}).values()
+                if isinstance(proof, dict) and "report_path" in proof
+            )
+            yield data.get("staging"), data.get("image_id"), logs + reports
 
 
 def source_identity(root, runner_root, *, external=True):

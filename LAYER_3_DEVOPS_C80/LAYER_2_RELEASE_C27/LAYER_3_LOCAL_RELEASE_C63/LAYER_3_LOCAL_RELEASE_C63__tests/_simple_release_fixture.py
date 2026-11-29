@@ -21,12 +21,30 @@ from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests import (
     _simple_release_engine_fixture as engine_fixture,
 )
 
+_GATES = Path(__file__).parents[2] / "LAYER_1_TEST_GATES_C96/test_gates.toml"
+
 
 class SimpleReleaseFixture(engine_fixture.SimpleReleaseEngineFixture):
     def setUp(self) -> None:
         self._setup_filesystem()
         self._setup_engine()
         self._setup_mocks()
+        self._enable_image_gate()
+
+    def _enable_image_gate(self):
+        config = self.root / ".anechoic_tmp/test_gates.toml"
+        config.parent.mkdir(exist_ok=True)
+        config.write_text(
+            _GATES.read_text().replace(
+                "image-tests = false", "image-tests = true"
+            )
+        )
+        self.enterContext(
+            patch(
+                "LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared._CONFIG",
+                config,
+            )
+        )
 
     def _setup_filesystem(self):
         self.temporary = tempfile.TemporaryDirectory(

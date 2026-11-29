@@ -37,16 +37,25 @@ class RunnerPhases:
             self.failed_step = "bump_candidate_version"
             r._read_version(self.root)
 
-    def _run_tests(self, phase):
-        self.failed_step = phase.replace(" ", "_")
-        suite_phase = r._TEST_GATES[phase]
-        log_phase = "image" if suite_phase == "image-tests" else suite_phase
+    def _gate_options(self, dev_target):
         options = self._test_gate_options()
+        if dev_target is not None and self.default_runner:
+            options["dev_canary_context"] = {
+                "revision": self._phase_source(),
+                "environment": self.journal.data["inputs"]["environment"],
+                "target": dev_target,
+            }
         options["functional_fast"] = self.functional_suite == "fast"
         options["allow_combined_image"] = {
             "verify candidate image",
             "verify candidate canary",
         }.issubset(self.journal.test_gates)
+        return options
+
+    def _run_tests(self, phase, *, dev_target=None):
+        self.failed_step = phase.replace(" ", "_")
+        suite_phase = r._TEST_GATES[phase]
+        log_phase = "image" if suite_phase == "image-tests" else suite_phase
         if suite_phase == "canary" and self.canary_endpoint is not None:
             r._verify_package(self.package, self.package_identity)
             if "image" in self.test_log_paths:
@@ -76,7 +85,7 @@ class RunnerPhases:
                 ),
                 failed_output=r._failed_test_output,
                 record_logs=self.journal.record_logs,
-                **options,
+                **self._gate_options(dev_target),
             )
         finally:
             self.test_log_path = self.test_log_paths.get(log_phase)

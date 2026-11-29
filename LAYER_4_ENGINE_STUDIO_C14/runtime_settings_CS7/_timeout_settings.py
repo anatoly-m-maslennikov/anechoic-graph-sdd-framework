@@ -45,7 +45,6 @@ class ContainerStartupSettings:
     mode: str = "project"
     image: str | None = None
     docker_context: str | None = None
-    control_root: str | None = None
     build_if_missing: bool = True
     build_timeout_seconds: int = 600
     startup_timeout_seconds: int = 420
@@ -95,12 +94,6 @@ def parse_container_settings(
         r"[A-Za-z0-9][A-Za-z0-9_.-]*", settings.docker_context
     ):
         raise ValueError("invalid container.docker_context")
-    if settings.control_root is not None and (
-        settings.control_root in ("", ".", "..")
-        or "/" in settings.control_root
-        or "\\" in settings.control_root
-    ):
-        raise ValueError("invalid container.control_root")
     return settings
 
 
@@ -118,8 +111,9 @@ def _container_fields(document):
     names = {field.name for field in fields(ContainerStartupSettings)} - {
         "timeouts",
     }
-    if not isinstance(values, dict) or set(values) - names:
+    # Older files may still carry the former Project selector.
+    if not isinstance(values, dict) or set(values) - names - {"control_root"}:
         raise ValueError("invalid container settings fields")
     if "http_port" not in values:
         raise ValueError("container.http_port is required")
-    return values
+    return {key: value for key, value in values.items() if key in names}

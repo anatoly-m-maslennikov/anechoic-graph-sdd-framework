@@ -12,12 +12,25 @@ def _target(ref, version=1):
     return {"ref_id": ref, "version": version}
 
 
-async def exercise_lifecycle(call, selection, drafts):
+async def exercise_lifecycle(run_case, call, selection, drafts):
     prefix = selection["project_prefix"]
     for family, ref, body, predecessor in drafts:
-        await _edit_draft(call, family, ref, body, predecessor)
-    await _spec(call, prefix)
-    await _ticket(call, prefix)
+        await run_case(
+            f"edit-{family.lower()}-draft",
+            _edit_draft,
+            call,
+            family,
+            ref,
+            body,
+            predecessor,
+        )
+    await run_case("spec-revisions", _spec, call, prefix)
+    await run_case("spec-archive", _archive_spec_draft, call)
+    await run_case("ticket-status", _ticket, call, prefix)
+    await run_case("work-log", _asset, call, prefix)
+
+
+async def _asset(call, prefix):
     asset = await call(
         "atom_lifecycle_create_asset",
         newAtom={
@@ -167,21 +180,24 @@ async def _spec(call, prefix):
     current = artifact.get("atom_id", f"{prefix}-S-0")
     if artifact:
         await _spec_ready_edit(call, current)
-    await _archive_spec_draft(call)
 
 
 async def _archive_spec_draft(call):
     created = await call(
         "atom_lifecycle_create_draft",
         newAtom={
-            "template": "axiom", "container": _CONTAINER, "lens": "SPEC",
+            "template": "axiom",
+            "container": _CONTAINER,
+            "lens": "SPEC",
             "body": _AXIOM.replace("Canary Axiom", "Canary Discarded Axiom"),
         },
     )
     if not created:
         return
     draft = created["savedDraft"]
-    archived = await call("atom_lifecycle_archive", target=_target(draft["ref_id"]))
+    archived = await call(
+        "atom_lifecycle_archive", target=_target(draft["ref_id"])
+    )
     if archived:
         archived_ref = archived["artifact"]["ref_id"]
         await call(
@@ -215,10 +231,20 @@ async def _spec_ready_edit(call, current):
     if not ready:
         return
     staged = ready["artifact"]
-    await call("iwe_console_atom_document", ref_id=current,
-               expected={"status": "active", "version": 1, "body": _AXIOM})
-    await call("iwe_console_atom_document", ref_id=staged["ref_id"],
-               expected={"status": "ready", "version": draft["version"], "body": body})
+    await call(
+        "iwe_console_atom_document",
+        ref_id=current,
+        expected={"status": "active", "version": 1, "body": _AXIOM},
+    )
+    await call(
+        "iwe_console_atom_document",
+        ref_id=staged["ref_id"],
+        expected={
+            "status": "ready",
+            "version": draft["version"],
+            "body": body,
+        },
+    )
     edited_body = body + "\nEdited through a Draft.\n"
     staged = await _replace_ready(call, staged, edited_body)
     if staged:
@@ -248,8 +274,11 @@ async def _replace_ready(call, staged, body):
         targetStatus="ready",
     )
     if result:
-        await call("iwe_console_atom_document", ref_id=staged["ref_id"],
-                   expected={"status": "archived"})
+        await call(
+            "iwe_console_atom_document",
+            ref_id=staged["ref_id"],
+            expected={"status": "archived"},
+        )
         return result["artifact"]
 
 
@@ -263,8 +292,16 @@ async def _activate_renamed_spec(call, current, staged, body):
     if activated:
         active = activated["artifact"]
         if active["atom_id"] == current or active["version"] != 1:
-            raise RuntimeError("Renamed SPEC activation must create a new Atom")
-        await call("iwe_console_atom_document", ref_id=active["ref_id"],
-                   expected={"status": "active", "body": body})
-        await call("iwe_console_atom_document", ref_id=f"{current}@1",
-                   expected={"status": "archived", "body": _AXIOM})
+            raise RuntimeError(
+                "Renamed SPEC activation must create a new Atom"
+            )
+        await call(
+            "iwe_console_atom_document",
+            ref_id=active["ref_id"],
+            expected={"status": "active", "body": body},
+        )
+        await call(
+            "iwe_console_atom_document",
+            ref_id=f"{current}@1",
+            expected={"status": "archived", "body": _AXIOM},
+        )

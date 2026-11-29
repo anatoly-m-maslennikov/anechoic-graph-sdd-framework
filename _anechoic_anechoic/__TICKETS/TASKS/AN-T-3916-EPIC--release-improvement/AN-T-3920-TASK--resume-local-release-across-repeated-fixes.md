@@ -29,6 +29,8 @@ Run Functional tests locally in locked virtual environments. Fast path uses Test
 
 - Exercise at least two failure, fix, and continuation cycles in one run. Verify that a canary-only fix reruns the MCP canary on the same image, and that a runtime fix builds and verifies a new image.
 - Continue split verification from a corrected exact revision, then install the verified image on the target Manifest port. Reject mismatched source, target, and image evidence. Once delivery starts, reconcile the recorded artifact.
+- Fail the packaged canary if Docker marks the candidate unhealthy while MCP reports Ready.
+- Replace the verified Project container on the production port. Keep unrelated stopped containers and running containers on other ports.
 - Retain failure evidence. Complete verified startup, prod tagging, and cleanup in order.
 - Stop an aborted run before delivery and retain its tests and logs. Refuse abort after the delivery claim. Require a Run ID when multiple open runs match.
 - Measure Fast path from start to production readiness, including fixes and continuations. Report the ideal 10-minute and mandatory 15-minute results. An overrun is a QA performance miss. Verification and delivery continue under their normal gates.

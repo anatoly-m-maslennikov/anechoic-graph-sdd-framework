@@ -34,7 +34,7 @@ class DockerHealthcheckTests(unittest.IsolatedAsyncioTestCase):
 
         def client(**kwargs):
             self.assertEqual(
-                {"trust_env": False, "follow_redirects": False, "timeout": 3},
+                {"trust_env": False, "follow_redirects": False, "timeout": 0.5},
                 kwargs,
             )
             return client_class(
@@ -68,9 +68,14 @@ class DockerHealthcheckTests(unittest.IsolatedAsyncioTestCase):
                 "send_ping",
                 side_effect=RuntimeError("ping failed"),
             ):
-                with self.assertRaises(ExceptionGroup) as failure:
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    "ANECHOIC_HEALTH_BLOCKED: MCP initialization or ping failed",
+                ) as failure:
                     await self.probe(self.app)
-        self.assertIsNotNone(failure.exception.subgroup(RuntimeError))
+        self.assertIsNotNone(
+            failure.exception.__cause__.subgroup(RuntimeError)
+        )
 
     async def test_rejects_a_pending_health_response_before_initializing(self):
         async with self.app.starlette_app.router.lifespan_context(

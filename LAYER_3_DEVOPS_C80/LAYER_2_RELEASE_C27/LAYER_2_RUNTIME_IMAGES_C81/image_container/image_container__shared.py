@@ -8,12 +8,16 @@ import time
 
 from ..release_assets import LocalReleaseError
 from ._release_container_diagnostics import (
+    _blocking_probe,
+    _ready_endpoint,
     _inspect_container,
     _note_failed_start,
     _run_label,
 )
 from ._release_container_runtime import _container_command, _docker
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 _STOPPED = {"created", "exited", "dead"}
 
@@ -30,20 +34,14 @@ def _wait_healthy(
                 raise LocalReleaseError("local-release-container-exited")
             health = state.get("Health", {}).get("Status")
             if health == "healthy":
-                endpoint = f"http://127.0.0.1:{port}/anechoic/mcp"
-                if evidence is not None:
-                    evidence.update(
-                        container_id=container,
-                        image_id=image,
-                        project_root=str(root),
-                        port=port,
-                        fingerprint=labels["org.anechoic.runtime.fingerprint"],
-                        project_instance=labels["org.anechoic.project"],
-                        control_root=labels["org.anechoic.control_root"],
-                        endpoint=endpoint,
-                        readiness=health,
-                    )
-                return endpoint
+                return _ready_endpoint(
+                    evidence, container, root, image, labels, port
+                )
+            blocked = _blocking_probe(state)
+            if blocked is not None:
+                raise LocalReleaseError(
+                    f"local-release-container-health-failed: {blocked}"
+                )
             if health not in ("starting", "unhealthy"):
                 raise LocalReleaseError(
                     "local-release-container-health-failed"
@@ -98,9 +96,7 @@ def _discard_failed_start(
     force = container is not None
     if container is None and run_id is not None:
         try:
-            container = _find_release_container(
-                docker, selection, run_id, timeout=runtime_timeout("request", mounted_folder=root)
-            )
+            container = _find_release_container(docker, selection, run_id)
         except LocalReleaseError:
             failure.add_note(
                 "Candidate container discovery unavailable or ambiguous."

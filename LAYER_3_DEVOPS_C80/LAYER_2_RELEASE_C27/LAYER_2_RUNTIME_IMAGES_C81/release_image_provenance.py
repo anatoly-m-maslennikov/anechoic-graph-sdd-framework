@@ -7,7 +7,9 @@ import subprocess
 from typing import Protocol
 
 from .release_cleanup_identity import Runner
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 class SelectedProject(Protocol):

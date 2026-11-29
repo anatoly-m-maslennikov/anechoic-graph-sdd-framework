@@ -502,7 +502,7 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                  'authored_only': True,
                                  'publish_status': 'backlog',
                                  'current_status': 'in_queue',
-                                 'summary_error': 'Changing a Summary is not supported.',
+                                 'summary_updates_in_place': True,
                                  'reopens_existing': True}),)},
  'configured_status': {'must_effect': (('C46.lifecycle_observation',
                                         'observed',

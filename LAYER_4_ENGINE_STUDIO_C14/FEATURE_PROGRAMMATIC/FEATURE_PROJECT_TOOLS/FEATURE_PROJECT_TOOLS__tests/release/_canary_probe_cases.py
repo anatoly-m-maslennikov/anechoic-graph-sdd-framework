@@ -7,16 +7,13 @@ import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import NonCallableMock
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
     _release_canary as release_canary,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import (
     test_suite__shared as suite,
-)
-from .canary_test_support import (
-    assert_failed_queries,
 )
 
 
@@ -121,64 +118,111 @@ class CanaryProbeCases:
         self.assertIs(failure, caught.exception)
         self.assertIn("cleanup failed", failure.__notes__[0])
 
-    def test_mcp_probe_requires_a_working_query_on_the_loopback_port(self):
+    def _enable_evidence_tools(self, session):
+        session.list_tools.return_value = NonCallableMock(
+            tools=[NonCallableMock(), NonCallableMock()]
+        )
+        session.list_tools.return_value.tools[0].name = "query_run"
+        session.list_tools.return_value.tools[
+            1
+        ].name = "iwe_console_atom_document"
+
+    def _ready_smoke_replies(self):
+        status = NonCallableMock(
+            is_error=False,
+            structured_content={
+                "exact_ref": "AN-S-1@1",
+                "status": "active",
+                "archive_pending": False,
+            },
+        )
+        rows = NonCallableMock(
+            is_error=False,
+            structured_content={
+                "rows": [
+                    ["AN-S-1", 1, "active"],
+                    ["AN-S-42", 2, "active"],
+                    ["AN-S-42@3-draft", 3, "draft"],
+                    ["AN-S-42@1", 1, "archived"],
+                ]
+            },
+        )
+        return status, rows
+
+    def test_mcp_probe_checks_archive_and_exact_revisions(self):
         with (
-            patch("httpx2.AsyncClient") as client,
-            patch(
-                "mcp.client.streamable_http.streamable_http_client"
-            ) as transport,
+            patch("httpx2.AsyncClient"),
+            patch("mcp.client.streamable_http.streamable_http_client"),
             patch("mcp.client.session.ClientSession") as session,
         ):
-            streams = (object(), object())
-            transport.return_value.__aenter__.return_value = streams
-            initialize = AsyncMock()
-            session.return_value.__aenter__.return_value.initialize = (
-                initialize
+            active = session.return_value.__aenter__.return_value
+            self._enable_evidence_tools(active)
+            call = active.call_tool
+            status, rows = self._ready_smoke_replies()
+            call.side_effect = [status, rows]
+            args = {"manifest_ref": "AN-S-1@1", "seed_ref": "AN-S-42"}
+            self.assertEqual(
+                "ready", release_canary._mcp_ready(54321, 2, **args)
             )
-            query = AsyncMock(
-                return_value=NonCallableMock(
-                    spec_set=["is_error", "structured_content"],
-                    is_error=False,
-                    structured_content={"rows": [[1]]},
-                )
+            self.assertIn(
+                '"header.state.version"', call.call_args.args[1]["sql"]
             )
-            session.return_value.__aenter__.return_value.call_tool = query
-            self.assertTrue(release_canary._mcp_ready(54321, 2.0))
-            client.assert_called_once_with(
-                trust_env=False, follow_redirects=False, timeout=2.0
+            status.structured_content["archive_pending"] = True
+            call.side_effect = [status]
+            self.assertEqual(
+                "pending", release_canary._mcp_ready(54321, 2, **args)
             )
-            transport.assert_called_once_with(
-                "http://127.0.0.1:54321/anechoic/mcp",
-                http_client=client.return_value.__aenter__.return_value,
+            status.structured_content["archive_pending"] = False
+            rows.structured_content["rows"].pop()
+            call.side_effect = [status, rows]
+            self.assertEqual(
+                "failed", release_canary._mcp_ready(54321, 2, **args)
             )
-            session.assert_called_once_with(*streams)
-            initialize.assert_awaited_once_with()
-            query.assert_awaited_once_with(
-                "query_run",
-                {
-                    "sql": "SELECT 1 AS ready FROM framework.atoms LIMIT 1",
-                    "result_delivery": "inline",
-                    "result_format": "json_matrix",
-                },
+            self.assertEqual(
+                "failed",
+                release_canary._mcp_ready(
+                    54321, 2, query_enabled=False, **args
+                ),
             )
-            assert_failed_queries(self, query)
-            self._assert_ping_and_failed_initialization(
-                session, query, initialize
+            active.list_tools.return_value.tools.pop()
+            self.assertEqual(
+                "tools-unavailable",
+                release_canary._mcp_ready(54321, 2, **args),
             )
 
-    def _assert_ping_and_failed_initialization(
-        self, session, query, initialize
-    ):
-        ping = AsyncMock()
-        session.return_value.__aenter__.return_value.send_ping = ping
-        query.reset_mock()
-        self.assertTrue(
-            release_canary._mcp_ready(54321, 2.0, query_enabled=False)
-        )
-        ping.assert_awaited_once_with()
-        query.assert_not_awaited()
-        initialize.side_effect = RuntimeError("could not initialize")
-        self.assertFalse(release_canary._mcp_ready(54321, 2.0))
+    def test_mcp_probe_refuses_incomplete_carrier_inventory(self):
+        with (
+            patch("httpx2.AsyncClient"),
+            patch("mcp.client.streamable_http.streamable_http_client"),
+            patch("mcp.client.session.ClientSession") as session,
+        ):
+            active = session.return_value.__aenter__.return_value
+            self._enable_evidence_tools(active)
+            status, rows = self._ready_smoke_replies()
+            args = {
+                "manifest_ref": "AN-S-1@1",
+                "seed_ref": "AN-S-42",
+                "inventory": ("AN", 5, "expected"),
+            }
+            for digest, outcome in (
+                ("expected", "ready"),
+                ("wrong", "inventory-mismatch"),
+            ):
+                observed = NonCallableMock(
+                    is_error=False, structured_content={"rows": [[5, digest]]}
+                )
+                no_issues = NonCallableMock(
+                    is_error=False, structured_content={"ingestion_issues": []}
+                )
+                active.call_tool.side_effect = [
+                    status,
+                    rows,
+                    observed,
+                    no_issues,
+                ]
+                self.assertEqual(
+                    outcome, release_canary._mcp_ready(54321, 2, **args)
+                )
 
     def test_cli_reports_endpoint_and_rejects_missing_arguments(self):
         image = "sha256:" + "c" * 64

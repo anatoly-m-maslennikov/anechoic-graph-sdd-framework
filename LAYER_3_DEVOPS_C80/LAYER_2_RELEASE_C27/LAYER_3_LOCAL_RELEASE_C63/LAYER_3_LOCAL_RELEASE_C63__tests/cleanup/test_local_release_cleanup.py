@@ -5,9 +5,15 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import _launcher_cleanup_cases as cases
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import test_release_cleanup as docker_tests
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.simple import test_simple_local_release as local_tests
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import (
+    _launcher_cleanup_cases as cases,
+)
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import (
+    test_release_cleanup as docker_tests,
+)
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.simple import (
+    test_simple_local_release as local_tests,
+)
 from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared import (
     run_local_release,
 )
@@ -234,13 +240,23 @@ class LocalReleaseCleanupTests(cases.LauncherCleanupCases, unittest.TestCase):
             )
         )
 
-    def test_same_fingerprint_different_prior_image_is_replaced_before_candidate_launch(
-        self,
-    ) -> None:
+    def _other_port_containers(self, docker):
+        unrelated, _ = docker.add(
+            "1", Config={"Labels": {"org.anechoic.project": docker.project_id}}
+        )
+        isolated, _ = docker.add(
+            "2",
+            State={"Running": True, "Status": "running"},
+            Ports={"8092/tcp": [{"HostIp": "127.0.0.1", "HostPort": "12346"}]},
+        )
+        return {unrelated, isolated}
+
+    def test_prior_port_owner_is_replaced_before_candidate_launch(self):
         fixture, docker = self.fixture()
         identifier, prior_image = docker.add(
             "b", State={"Running": True, "Status": "running"}
         )
+        retained = self._other_port_containers(docker)
         self.assertNotEqual(prior_image, fixture.image_id)
         self.assertEqual("b" * 64, fixture.image.identity().fingerprint)
         calls: list[tuple[str, ...]] = []
@@ -250,24 +266,24 @@ class LocalReleaseCleanupTests(cases.LauncherCleanupCases, unittest.TestCase):
         ) -> subprocess.CompletedProcess[str]:
             calls.append(argv)
             if argv[:2] == ("docker", "ps"):
-                return subprocess.CompletedProcess(argv, 0, identifier, "")
+                return subprocess.CompletedProcess(
+                    argv, 0, "\n".join(docker.containers), ""
+                )
             if argv[0] == "docker":
                 return docker.run(argv, root)
             return self._successful_host_command(argv)
 
         def launch(*args, **kwargs):
-            self.assertNotIn(identifier, docker.containers)
+            self.assertEqual(retained, docker.containers.keys())
             self.assertEqual(fixture.image_id, args[2])
             calls.append(("launch",))
             return "http://127.0.0.1:18092/anechoic/mcp"
 
         fixture.startup.side_effect = launch
-        with (
-            patch(
-                "LAYER_3_LOCAL_RELEASE_C63.local_release_runner._launcher_image",
-                side_effect=self._launcher_image(
-                    fixture, prior_image, fixture.image_id
-                ),
+        with patch(
+            "LAYER_3_LOCAL_RELEASE_C63.local_release_runner._launcher_image",
+            side_effect=self._launcher_image(
+                fixture, prior_image, fixture.image_id
             ),
         ):
             result = run_local_release(

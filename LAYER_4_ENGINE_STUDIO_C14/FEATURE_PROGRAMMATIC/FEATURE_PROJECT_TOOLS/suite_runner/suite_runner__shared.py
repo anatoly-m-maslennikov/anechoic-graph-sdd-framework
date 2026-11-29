@@ -126,7 +126,12 @@ def _run_dev_canary(root, arguments, report):
         project = (arguments.canary_project_root or root).resolve(strict=True)
         selection = json.loads(arguments.canary_selection)
         return run_dev_canary(
-            root, project, selection, arguments.run_id, report
+            root,
+            project,
+            selection,
+            arguments.run_id,
+            report,
+            context=arguments.dev_canary_context,
         )
     except Exception as error:
         report["error"] = str(error)

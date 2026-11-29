@@ -14,6 +14,9 @@ def _remove_previous(
     cleanup_runner,
     image_labels,
 ):
+    if identifier in cleanup.attempted:
+        note = f"Prior container {identifier} retained after failed removal."
+        return None, note, True
     prior_id = row.get("Image", "")
     if prior_id == candidate_image:
         return (
@@ -24,15 +27,14 @@ def _remove_previous(
         )
     image_labels(root, cleanup_runner, prior_id)
     cleanup.attempted.add(identifier)
-    if row["State"]["Running"]:
-        stopped = runner(("docker", "container", "stop", identifier), root)
-        if getattr(stopped, "returncode", 1) != 0:
-            return (
-                None,
-                "The proven prior Project MCP container was retained "
-                "because stop failed.",
-                True,
-            )
+    stopped = runner(("docker", "container", "stop", identifier), root)
+    if getattr(stopped, "returncode", 1) != 0:
+        return (
+            None,
+            "The proven prior Project MCP container was retained "
+            "because stop failed.",
+            True,
+        )
     removed = runner(("docker", "container", "rm", identifier), root)
     if getattr(removed, "returncode", 1) == 0:
         return (
@@ -49,20 +51,21 @@ def _remove_previous(
     )
 
 
-def _owned_previous(row, inspected, root, selection, prior_project):
+def _owns_port(row, root, selection, prior_project, port):
     labels = (
         row.get("Config", {}).get("Labels") if isinstance(row, dict) else None
     )
     return (
-        getattr(inspected, "returncode", 1) == 0
-        and isinstance(labels, dict)
+        isinstance(labels, dict)
         and labels.get("org.anechoic.project") == prior_project
         and labels.get("org.anechoic.service") == "mcp-http"
         and labels.get("org.anechoic.control_root")
         == selection.control_relative.as_posix()
         and labels.get("org.anechoic.host_project_root") == str(root)
         and isinstance(row.get("State"), dict)
-        and isinstance(row["State"].get("Running"), bool)
+        and row["State"].get("Running") is True
+        and (row.get("Ports") or {}).get("8092/tcp")
+        == [{"HostIp": "127.0.0.1", "HostPort": str(port)}]
     )
 
 
@@ -73,97 +76,51 @@ def _inspect_previous_row(root, identifier, runner):
             "container",
             "inspect",
             "--format",
-            '{"Image":{{json .Image}},"State":{'
-            '"Running":{{json .State.Running}}},'
-            '"Config":{"Labels":{{json .Config.Labels}}}}',
+            (
+                '{"Image":{{json .Image}},"State":{'
+                '"Running":{{json .State.Running}}},'
+                '"Config":{"Labels":{{json .Config.Labels}}},'
+                '"Ports":{{json .NetworkSettings.Ports}}}'
+            ),
             identifier,
         ),
         root,
     )
-    row = json.loads(getattr(inspected, "stdout", ""))
-    return inspected, row
+    if inspected.returncode != 0:
+        raise ValueError("Prior container inspection failed.")
+    return json.loads(inspected.stdout)
 
 
-def _inspect_previous(
-    root,
-    selection,
-    identifier,
-    prior_project,
-    candidate_image,
-    cleanup,
-    runner,
-    cleanup_runner,
-    image_labels,
-):
-    try:
-        inspected, row = _inspect_previous_row(root, identifier, runner)
-        if _owned_previous(row, inspected, root, selection, prior_project):
-            return _remove_previous(
-                root,
-                identifier,
-                row,
-                candidate_image,
-                cleanup,
-                runner,
-                cleanup_runner,
-                image_labels,
-            )
-        return (
-            None,
-            "A prior Project MCP container was retained because its exact "
-            "stopped ownership was not proven.",
-            True,
-        )
-    except OSError, TypeError, ValueError, json.JSONDecodeError:
-        return (
-            None,
-            "A prior Project MCP container was retained because inspection "
-            "was unavailable.",
-            True,
-        )
-
-
-def _discover_previous(root, prior_project, runner):
-    try:
-        result = runner(
-            (
-                "docker",
-                "ps",
-                "--all",
-                "--no-trunc",
-                "--filter",
-                f"label=org.anechoic.project={prior_project}",
-                "--format",
-                "{{.ID}}",
-            ),
-            root,
-        )
-    except OSError:
-        result = None
-    identifiers = (
-        [
-            value
-            for value in getattr(result, "stdout", "").splitlines()
-            if re.fullmatch(r"[0-9a-f]{12,64}", value)
-        ]
-        if getattr(result, "returncode", 1) == 0
-        and isinstance(getattr(result, "stdout", ""), str)
-        else []
+def _port_owners(root, selection, prior_project, port, runner):
+    result = runner(
+        (
+            "docker",
+            "ps",
+            "--no-trunc",
+            "--filter",
+            f"label=org.anechoic.project={prior_project}",
+            "--format",
+            "{{.ID}}",
+        ),
+        root,
     )
-    if getattr(result, "returncode", 1) != 0:
-        return identifiers, (
-            None,
-            "A prior Project MCP container was retained because discovery "
-            "was unavailable.",
-            True,
-        )
-    return identifiers, None
+    if result.returncode != 0:
+        raise ValueError("Prior container discovery failed.")
+    matches = []
+    for identifier in result.stdout.splitlines():
+        if re.fullmatch(r"[0-9a-f]{64}", identifier) is None:
+            raise ValueError("Prior container identity is invalid.")
+        row = _inspect_previous_row(root, identifier, runner)
+        if _owns_port(row, root, selection, prior_project, port):
+            matches.append((identifier, row))
+    return matches
 
 
 def previous_container(
     root,
     selection,
     prior_project,
+    port,
     candidate_image,
     cleanup,
     runner,
@@ -173,33 +130,32 @@ def previous_container(
 ):
     if prior_project is None:
         return None, default_note, False
-    identifiers, error = _discover_previous(root, prior_project, runner)
-    if error is not None:
-        return error
-    if len(identifiers) > 1:
+    try:
+        matches = _port_owners(root, selection, prior_project, port, runner)
+    except AttributeError, OSError, TypeError, ValueError:
         return (
             None,
-            "Prior Project MCP containers were retained because ownership "
-            "was ambiguous.",
+            "Prior containers were retained because discovery or inspection "
+            "failed.",
             True,
         )
-    if identifiers and identifiers[0] in cleanup.attempted:
+    if len(matches) > 1:
         return (
             None,
-            f"Prior container {identifiers[0]} retained after its earlier "
-            "removal attempt; no retry.",
+            "Prior Project MCP containers were retained because production "
+            "port ownership was ambiguous.",
             True,
         )
-    if identifiers:
-        return _inspect_previous(
-            root,
-            selection,
-            identifiers[0],
-            prior_project,
-            candidate_image,
-            cleanup,
-            runner,
-            cleanup_runner,
-            image_labels,
-        )
-    return None, default_note, False
+    if not matches:
+        return None, default_note, False
+    identifier, row = matches[0]
+    return _remove_previous(
+        root,
+        identifier,
+        row,
+        candidate_image,
+        cleanup,
+        runner,
+        cleanup_runner,
+        image_labels,
+    )

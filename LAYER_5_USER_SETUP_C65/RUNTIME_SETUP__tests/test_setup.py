@@ -70,7 +70,13 @@ class RuntimeSetupTests(unittest.TestCase):
     def test_preflight_uses_selected_context_for_both_checks(self):
         env = {"DOCKER_CONTEXT": "orbstack"}
         with (
-            patch.dict(install.__globals__, {"_available": Mock()}),
+            patch.dict(
+                install.__globals__,
+                {
+                    "_available": Mock(),
+                    "runtime_timeout": Mock(return_value=30),
+                },
+            ),
             patch.object(
                 subprocess,
                 "run",
@@ -101,7 +107,13 @@ class RuntimeSetupTests(unittest.TestCase):
             ),
         ]
         with (
-            patch.dict(install.__globals__, {"_preflight": Mock()}),
+            patch.dict(
+                install.__globals__,
+                {
+                    "_preflight": Mock(),
+                    "runtime_timeout": Mock(return_value=30),
+                },
+            ),
             patch.object(subprocess, "run", side_effect=replies) as run,
         ):
             install(arguments, source=source)

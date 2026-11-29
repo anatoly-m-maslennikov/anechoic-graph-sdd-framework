@@ -17,7 +17,9 @@ from LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared import (
     gate_command as _gate_command,
 )
 from .local_release_gate_flow import run_gate_flow
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 _ROOT = Path(__file__).resolve().parents[4]
 _LOGS = Path(".anechoic_tmp/simple_local_release")
@@ -50,7 +52,7 @@ def _test_environment(engine):
     return env
 
 
-def _source_image_phase(root, suite_phase, engine, *, allow_combined=True):
+def _source_suite_help(root, engine):
     argv = _gate_command(root, None, engine, True)
     try:
         result = subprocess.run(
@@ -70,8 +72,23 @@ def _source_image_phase(root, suite_phase, engine, *, allow_combined=True):
         raise LocalReleaseError(
             f"local-release-source-test-suite-help-failed: {_PREFLIGHT_SETUP}"
         )
+    return result.stdout
+
+
+def _source_dev_canary_context(root, engine):
+    return (
+        re.search(
+            r"(?m)^[ \t]*--dev-canary-context(?:[ \t]|$)",
+            _source_suite_help(root, engine),
+        )
+        is not None
+    )
+
+
+def _source_image_phase(root, suite_phase, engine, *, allow_combined=True):
     phase_option = re.search(
-        r"(?m)^[ \t]*--phase[ \t]+\{([^}]+)\}", result.stdout
+        r"(?m)^[ \t]*--phase[ \t]+\{([^}]+)\}",
+        _source_suite_help(root, engine),
     )
     choices = (
         {choice.strip() for choice in phase_option[1].split(",")}
@@ -250,6 +267,7 @@ def run_gate(
     record_logs=None,
     functional_fast=False,
     allow_combined_image=True,
+    dev_canary_context=None,
 ):
     return run_gate_flow(locals(), sys.modules[__name__])
 

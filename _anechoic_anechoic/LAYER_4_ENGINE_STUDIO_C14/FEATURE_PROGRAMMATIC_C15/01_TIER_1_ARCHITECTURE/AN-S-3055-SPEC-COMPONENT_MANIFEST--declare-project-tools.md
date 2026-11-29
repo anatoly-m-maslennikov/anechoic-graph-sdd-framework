@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 36
-  updated_at: '2026-11-29T09:53:42.892380+00:00'
+  version: 37
+  updated_at: '2026-11-29T19:20:01.236746+00:00'
 ---
 
 ## Summary
@@ -38,6 +38,13 @@ ComponentManifest(
                       'release_image._release_canary.verify_candidate_image',
                       'release_image.release_image__shared',
                       'release_image.release_image__shared.APP',
+                      'release_image.dev_e2e.dev_e2e__shared.dev_canary_progress',
+                      'release_image.dev_e2e.dev_e2e__shared.exercise_lifecycle',
+                      'release_image.dev_e2e.dev_e2e__shared.exercise_queries',
+                      'release_image.dev_e2e.dev_e2e__shared.host_canary',
+                      'release_image.dev_e2e.dev_e2e__shared.prepare_browser',
+                      'release_image.dev_e2e.dev_e2e__shared.run_browser',
+                      'release_image.dev_e2e.dev_e2e__shared.seed_editable_drafts',
                       'release_image.release_image__shared.IMAGE_DEADLINES',
                       'release_image.release_image__shared.candidate_test_image',
                       'release_image.release_image__shared.run_dev_canary',
@@ -106,6 +113,7 @@ ComponentManifest(
                       'source_inventory.source_sizes',
                       'source_inventory.source_inventory__shared',
                       'suite_runner.suite_preflight',
+                      'language_checks.python_bytecode.check',
                       'language_checks.python_bytecode.python_findings',
                       'language_checks.python_bytecode.shell_findings',
                       'language_checks.python_bytecode.unsafe',
@@ -180,8 +188,15 @@ ComponentManifest(
                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},
                       'release_image.release_image__shared.IMAGE_DEADLINES': {'private': ['parent',
                                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/suite_runner']},
+                      'release_image.dev_e2e.dev_e2e__shared.dev_canary_progress': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.exercise_lifecycle': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.exercise_queries': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.host_canary': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.prepare_browser': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release/dev_e2e']},
+                      'release_image.dev_e2e.dev_e2e__shared.run_browser': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release/dev_e2e']},
+                      'release_image.dev_e2e.dev_e2e__shared.seed_editable_drafts': {'private': ['parent']},
                       'release_image.release_image__shared.candidate_test_image': {'private': ['parent']},
-                      'release_image.release_image__shared.run_dev_canary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/suite_runner']},
+                      'release_image.release_image__shared.run_dev_canary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/suite_runner', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release/dev_e2e']},
                       'release_image.release_image__shared.current_code_test_image': {'private': ['parent']},
                       'release_image.release_image__shared.image_deadline_mode': {'private': ['parent',
                                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/suite_runner']},
@@ -431,7 +446,8 @@ ComponentManifest(
                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},
                       'test_suite__shared._release_canary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests',
                                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/unit',
-                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release']},
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release',
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/image']},
                       'test_suite__shared.full_suite_docker': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests',
                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/suite']},
                       'test_suite__shared.prune_private_tmp': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests',
@@ -459,6 +475,7 @@ ComponentManifest(
                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
                       'suite_runner.suite_preflight': {'private': ['parent',
                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/unit']},
+                      'language_checks.python_bytecode.check': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
                       'language_checks.python_bytecode.python_findings': {'private': ['parent',
                                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
                       'language_checks.python_bytecode.shell_findings': {'private': ['parent',

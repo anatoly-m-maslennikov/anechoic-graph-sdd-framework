@@ -5,7 +5,9 @@ import json
 import re
 
 from ..release_assets import LocalReleaseError
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 _DIAGNOSTIC_STATE = (
@@ -28,6 +30,44 @@ _LOG_FIELDS = (
     "code",
     "exception_class",
 )
+
+
+def _ready_endpoint(evidence, container, root, image, labels, port):
+    endpoint = f"http://127.0.0.1:{port}/anechoic/mcp"
+    if evidence is not None:
+        evidence.update(
+            container_id=container,
+            image_id=image,
+            project_root=str(root),
+            port=port,
+            fingerprint=labels["org.anechoic.runtime.fingerprint"],
+            project_instance=labels["org.anechoic.project"],
+            control_root=labels["org.anechoic.control_root"],
+            endpoint=endpoint,
+            readiness="healthy",
+        )
+    return endpoint
+
+
+def _blocking_probe(state):
+    checks = state.get("Health", {}).get("Log") or []
+    if not checks:
+        return None
+    output = checks[-1].get("Output", "")
+    if (
+        state["Health"].get("Status") == "unhealthy"
+        and "ANECHOIC_HEALTH_MCP_PROBE" in output
+    ):
+        return "MCP initialization or ping failed"
+    if checks[-1].get("ExitCode") in (126, 127):
+        return output.strip() or "probe executable unavailable"
+    for line in output.splitlines():
+        if line.startswith(("ImportError:", "ModuleNotFoundError:")):
+            return line
+        if line.startswith("RuntimeError: ANECHOIC_HEALTH_BLOCKED: "):
+            return line.partition("ANECHOIC_HEALTH_BLOCKED: ")[2]
+    return None
+
 
 def _inspect_container(
     docker, container, root, image, labels, port, *, timeout="request"

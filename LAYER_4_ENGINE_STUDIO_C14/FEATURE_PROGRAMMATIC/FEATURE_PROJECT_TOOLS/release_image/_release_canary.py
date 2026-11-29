@@ -23,6 +23,7 @@ from ._release_canary_command import (
     _inspect_canary,
     _published_port,
 )
+from ._release_canary_mcp import _seed_canary, _staged_inventory
 from ._canary_copy import _copy_tree
 from ._release_canary_support import (
     CanaryError,
@@ -80,7 +81,7 @@ def verify_candidate_image(
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
         raise CanaryError("local-release-canary-image-invalid")
     staging = _workspace(root, package, run_id)
-    selection = _selection(selection)
+    selection = dict(_selection(selection))
     _verify_manifest(root, selection)
     attempt = Path(mkdtemp(prefix="canary-attempt-", dir=staging))
     failure = None
@@ -138,6 +139,12 @@ def _verify_candidate_image(
             container,
             port,
             query_enabled=selection["query_enabled"],
+            manifest_ref=selection.get("manifest_ref"),
+            seed_ref=selection.get("seed_ref"),
+            inventory=_staged_inventory(project, selection)
+            if selection.get("seed_ref")
+            else None,
+            skip_archives=skip_archives,
         )
     except subprocess.SubprocessError as error:
         raise CanaryError("local-release-canary-command-failed") from error
@@ -166,6 +173,9 @@ def _stage_canary_project(root, project, selection, *, skip_archives=False):
             raise CanaryError("canary-copy-unsafe")
         shutil.copyfile(source, destination)
     _copy_runtime_settings(root, project, selection)
+    selection["seed_ref"] = _seed_canary(
+        control, selection["project_prefix"], skip_archives
+    )
     _verify_manifest(project, selection)
 
 
@@ -196,28 +206,88 @@ def _start_canary_container(
 
 
 def _await_canary(
-    root: Path, container: str, port: int, *, query_enabled: bool
+    root: Path,
+    container: str,
+    port: int,
+    *,
+    query_enabled: bool,
+    manifest_ref: str | None = None,
+    seed_ref: str | None = None,
+    skip_archives: bool = False,
+    inventory=None,
 ) -> str:
     base = f"http://127.0.0.1:{port}"
     while True:
+        state = None
         try:
             with _HTTP.open(
                 base + "/anechoic/health",
                 timeout=3,
             ) as response:
-                if (state := json.load(response).get("state")) == "ready":
-                    break
+                state = json.load(response).get("state")
                 if state == "degraded":
                     raise CanaryError("local-release-canary-health-degraded")
         except OSError, ValueError:
             pass
-        running = _inspect_canary(root, container, image_timeout(30))
-        if running != "true":
+        running, health = _inspect_canary(root, container, image_timeout(30))
+        if not running:
             raise CanaryError("local-release-canary-container-exited")
+        if health not in ("starting", "healthy", "unhealthy") or (
+            state == "ready" and health == "unhealthy"
+        ):
+            raise CanaryError("local-release-canary-docker-health-failed")
+        if state == "ready" and health == "healthy":
+            break
         time.sleep(2)
-    if not _mcp_ready(port, None, query_enabled=query_enabled):
-        raise CanaryError("local-release-canary-mcp-failed")
+    _await_evidence(
+        root,
+        container,
+        port,
+        query_enabled,
+        manifest_ref,
+        seed_ref,
+        skip_archives,
+        inventory,
+    )
     return base + "/anechoic/mcp"
+
+
+def _await_evidence(
+    root,
+    container,
+    port,
+    query_enabled,
+    manifest_ref,
+    seed_ref,
+    skip_archives,
+    inventory=None,
+):
+    if not query_enabled:
+        raise CanaryError("local-release-canary-query-disabled")
+    while True:
+        result = _mcp_ready(
+            port,
+            None,
+            query_enabled=True,
+            manifest_ref=manifest_ref,
+            seed_ref=seed_ref,
+            skip_archives=skip_archives,
+            **({"inventory": inventory} if inventory is not None else {}),
+        )
+        if result == "ready":
+            break
+        if result == "tools-unavailable":
+            raise CanaryError(
+                "local-release-canary-evidence-tools-unavailable"
+            )
+        if result == "inventory-mismatch":
+            raise CanaryError("local-release-canary-inventory-mismatch")
+        if result != "pending":
+            raise CanaryError("local-release-canary-mcp-evidence-failed")
+        running, health = _inspect_canary(root, container, image_timeout(30))
+        if not running or health == "unhealthy":
+            raise CanaryError("local-release-canary-docker-health-failed")
+        time.sleep(2)
 
 
 def _remove_canary_container(

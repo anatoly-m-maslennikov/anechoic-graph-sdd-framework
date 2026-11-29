@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 20
-  updated_at: '2026-11-29T09:48:52.608067+00:00'
+  status: active
+  version: 23
+  updated_at: '2026-11-29T19:03:46.494082+00:00'
 ---
 
 ## Summary
@@ -43,7 +43,7 @@ ComponentManifest(
                                'LAYER_1_TEST_GATES_C96__shared.valid_gate_plan',
                                'LAYER_1_TEST_GATES_C96__shared.gate_command',
                                'LAYER_1_TEST_GATES_C96__shared.SUITE',
-                               'release_runtime_settings__shared.runtime_timeout', 'local_release_delivery.COPY_PHASES',
+                               'release_runtime_settings.release_runtime_settings__shared.runtime_timeout', 'local_release_delivery.COPY_PHASES',
                                'local_release_delivery.INSTALL_PHASES',
                                'local_release_delivery.PRESERVE_FRAMEWORK',
                                'local_release_delivery.abort_lock',
@@ -358,17 +358,22 @@ ComponentManifest(
 
 #### Guarantee
 
-Use the host command in AN-S-3288. Checkpoint Git only for a direct release.
+Use the host command in AN-S-3038. Checkpoint Git only for a direct release.
 A fresh direct release bumps the candidate version. Package Active source Atoms.
 
 Use the C19 Test Suite CLI in AN-S-3055. Read the C96 gate plan at
 Start and record the enabled suites and Functional mode. Continue
 uses that plan. Each enabled suite must pass before release can proceed.
 
-The default gates are Preflight, Static, Dev E2E Canary, candidate
-End-to-End checks, and the packaged MCP Canary. Run the Host suites
-before building. Run the image checks on the exact candidate before
-installation. Apply AN-S-4731 to image liveness and deadlines.
+The default plan runs Preflight, Static, and Dev E2E Canary on the host.
+Then build the production image and run its packaged MCP smoke on a
+temporary port. The full image suite is optional. Run all enabled
+image gates on the exact candidate before installation.
+
+The packaged smoke checks readiness, MCP, the selected Manifest, and exact
+seeded Current, Draft, and Archived revisions. It reconciles the staged
+Atom carrier inventory with admitted rows and carrier issues. Apply
+AN-S-4731 to image liveness and deadlines.
 
 When Preflight is enabled,
 launch pinned Chromium, load pinned DuckPGQ, and check locked frontend
@@ -404,11 +409,15 @@ revision and accept a corrected split SHA from the same source checkout.
 Save progress atomically. Continue at the earliest incomplete or invalidated
 phase. Reuse a pass only when the phase inputs and required evidence match.
 Keep the source revision, input digests, and log path for each retained pass.
+For supported Dev E2E continuation, retain the case report with the gate log
+and record the exact revision that passed each case. Reuse individual passes
+only with the same Project, test environment, and suite inputs. A pinned
+source without case continuation support runs the complete Dev E2E suite.
 Protect the artifacts of open runs.
 
 For a canary-only fix, reuse the exact image and matching image suite result.
 Rerun Static when it reads changed verifier source. A runtime input fix
-requires a new image and both image checks. Shared input changes invalidate
+requires a new image and the enabled image gates. Shared input changes invalidate
 each phase that uses them.
 
 Freeze the accepted revision, package, and image at the delivery claim.
@@ -430,3 +439,102 @@ affected Docker port or resource. Apply cleanup ownership checks.
 #### References
 
 AN-S-3055 and AN-S-4731.
+
+```python cli
+declare_cli_contract(
+    interface='local_release', action='run_local_release', command='local',
+    cases={'completed': {'must_effect': (('preflight tests', 'passed'),
+                               ('static tests', 'passed'),
+                               ('dev e2e canary', 'passed'),
+                               ('prepare candidate image', 'completed'),
+                               ('verify candidate canary', 'passed'),
+                               ('copy product to installed framework',
+                                'completed')),
+               'must_precede': ((('preflight tests', 'passed'),
+                                 ('static tests', 'passed')),
+                                (('static tests', 'passed'),
+                                 ('dev e2e canary', 'passed')),
+                                (('dev e2e canary', 'passed'),
+                                 ('prepare candidate image', 'completed')),
+                                (('prepare candidate image', 'completed'),
+                                 ('verify candidate canary', 'passed')),
+                                (('verify candidate canary', 'passed'),
+                                 ('copy product to installed framework',
+                                  'completed')))},
+ 'completed_with_cleanup_pending': {'must_effect': (('preflight tests',
+                                                     'passed'),
+                                                    ('static tests', 'passed'),
+                                                    ('dev e2e canary',
+                                                     'passed'),
+                                                    ('prepare candidate image',
+                                                     'completed'),
+                                                    ('verify candidate canary',
+                                                     'passed'),
+                                                    ('copy product to '
+                                                     'installed framework',
+                                                     'completed')),
+                                    'must_precede': ((('preflight tests',
+                                                       'passed'),
+                                                      ('static tests',
+                                                       'passed')),
+                                                     (('static tests',
+                                                       'passed'),
+                                                      ('dev e2e canary',
+                                                       'passed')),
+                                                     (('dev e2e canary',
+                                                       'passed'),
+                                                      ('prepare candidate '
+                                                       'image',
+                                                       'completed')),
+                                                     (('prepare candidate '
+                                                       'image',
+                                                       'completed'),
+                                                      ('verify candidate '
+                                                       'canary',
+                                                       'passed')),
+                                                     (('verify candidate '
+                                                       'canary',
+                                                       'passed'),
+                                                      ('copy product to '
+                                                       'installed framework',
+                                                       'completed')))},
+ 'failed': {}},
+)
+```
+
+```python trace
+declare_trace_contract(
+    action='authorize_local_delivery',
+    cases={'claimed': {'must_effect': (('C63.gate_evidence', 'verified'),
+                             ('C63.packaged_smoke', 'verified'),
+                             ('C63.delivery_claim', 'recorded')),
+             'must_precede': ((('C63.gate_evidence', 'verified'),
+                               ('C63.delivery_claim', 'recorded')),
+                              (('C63.packaged_smoke', 'verified'),
+                               ('C63.delivery_claim', 'recorded'))),
+             'same_values': ((('smoke_verified', 'image_id'),
+                              ('claim_verified_image', 'image_id')),
+                             (('smoke_verified', 'project_instance'),
+                              ('claim_verified_image', 'project_instance')))},
+ 'claimed_without_smoke': {'must_effect': (('C63.gate_evidence', 'verified'),
+                                           ('C63.delivery_claim', 'recorded')),
+                           'must_precede': ((('C63.gate_evidence', 'verified'),
+                                             ('C63.delivery_claim', 'recorded')),)},
+ 'resumed': {'must_effect': (('C63.recorded_delivery', 'verified'),
+                              ('C63.delivery', 'retained')),
+             'same_values': ((('recorded_identity', 'accepted_source_sha'),
+                              ('delivery_retained', 'accepted_source_sha')),
+                             (('recorded_identity', 'package_identity'),
+                              ('delivery_retained', 'package_identity')),
+                             (('recorded_identity', 'image_id'),
+                              ('delivery_retained', 'image_id')),
+                             (('recorded_identity', 'project_instance'),
+                              ('delivery_retained', 'project_instance')),
+                             (('recorded_identity', 'port'),
+                              ('delivery_retained', 'port')))},
+ 'refused': {'forbid_effect': ('C63.delivery_claim',
+                               'C63.delivery',
+                               'C63.install',
+                               'C63.start_mcp')}},
+)
+```

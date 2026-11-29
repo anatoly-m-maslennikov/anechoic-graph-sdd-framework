@@ -12,9 +12,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from ._public_release_draft import PublicReleaseError, _draft, _draft_example
-from release_runtime_settings__shared import runtime_timeout
 
 
+_GIT_TIMEOUT_SECONDS = 120
 _REVIEW_INSTRUCTIONS = (
     "Delegate a Luna review of the pinned Git diff against completed Task "
     "and Epic evidence. Start with the pinned --stat and --name-status "
@@ -66,7 +66,7 @@ def _git(root: Path, *args: str) -> str:
             text=True,
             encoding="utf-8",
             check=False,
-            timeout=runtime_timeout("work"),
+            timeout=_GIT_TIMEOUT_SECONDS,
         )
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
         raise PublicReleaseError(
@@ -157,7 +157,7 @@ def _ticket_batch(root, candidates):
             input="".join(f"{oid}\n" for _, oid, _, _ in candidates).encode(),
             capture_output=True,
             check=False,
-            timeout=runtime_timeout("work"),
+            timeout=_GIT_TIMEOUT_SECONDS,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise PublicReleaseError(
@@ -166,6 +166,22 @@ def _ticket_batch(root, candidates):
     if batch.returncode:
         raise PublicReleaseError("git cat-file failed")
     return batch.stdout
+
+
+def _ticket_kind_matches(front, kind):
+    context = re.search(r"(?m)^context:[ \t]*\n((?:  [^\n]*(?:\n|$))+)", front)
+    if context is None:
+        return False
+    template = re.search(
+        r"""(?m)^  template:[ \t]*(['"]?)(task|epic)\1[ \t]*$""", context[1]
+    )
+    epic = (
+        re.search(r"""(?m)^  label:[ \t]*(['"]?)Epic\1[ \t]*$""", context[1])
+        is not None
+    )
+    return bool(template) and (
+        kind == "epic" if template[2] == "epic" or epic else kind == "task"
+    )
 
 
 def _ticket_evidence(root: Path, candidates) -> list[_CompletedTicket]:
@@ -193,9 +209,7 @@ def _ticket_evidence(root: Path, candidates) -> list[_CompletedTicket]:
                     r"""\1[ \t]*$""",
                     front,
                 )
-                or not re.search(
-                    rf"""(?m)^  template:[ \t]*(['"]?){kind}\1[ \t]*$""", front
-                )
+                or not _ticket_kind_matches(front, kind)
                 or not re.search(
                     r"""(?m)^state:[ \t]*\n(?:  [^\n]*\n)*?"""
                     r"""  status:[ \t]*(['"]?)done\1[ \t]*$""",

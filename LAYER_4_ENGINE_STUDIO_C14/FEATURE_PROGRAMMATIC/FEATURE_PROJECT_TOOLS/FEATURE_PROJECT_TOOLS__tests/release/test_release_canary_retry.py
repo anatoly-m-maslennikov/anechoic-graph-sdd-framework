@@ -1,6 +1,7 @@
 """Verify retry isolation for a retained release package."""
 
 import io
+import json
 from hashlib import sha256
 from functools import partial
 import os
@@ -43,6 +44,60 @@ class CanaryRetryTests(unittest.TestCase):
             )
         inspect.assert_not_called()
 
+    def test_ready_http_does_not_hide_failed_docker_healthcheck(self):
+        with (
+            patch.object(
+                release_canary._HTTP,
+                "open",
+                return_value=io.BytesIO(b'{"state":"ready"}'),
+            ),
+            patch.object(
+                release_canary,
+                "_inspect_canary",
+                return_value=(True, "unhealthy"),
+            ),
+            patch.object(release_canary, "_mcp_ready") as probe,
+            self.assertRaisesRegex(
+                release_canary.CanaryError,
+                "local-release-canary-docker-health-failed",
+            ),
+        ):
+            release_canary._await_canary(
+                Path("."), "canary", 5050, query_enabled=True
+            )
+        probe.assert_not_called()
+
+    def test_blocking_probe_is_rejected_during_docker_start_period(self):
+        state = {
+            "Running": True,
+            "Health": {
+                "Status": "starting",
+                "Log": [
+                    {
+                        "ExitCode": 1,
+                        "Output": "RuntimeError: ANECHOIC_HEALTH_BLOCKED: MCP initialization or ping failed",
+                    }
+                ],
+            },
+        }
+        with (
+            patch.object(
+                release_canary._HTTP,
+                "open",
+                return_value=io.BytesIO(b'{"state":"ready"}'),
+            ),
+            patch.object(release_canary.subprocess, "run") as inspect,
+            patch.object(release_canary.time, "sleep") as sleep,
+            self.assertRaisesRegex(
+                release_canary.CanaryError, "MCP initialization or ping failed"
+            ),
+        ):
+            inspect.return_value.stdout = json.dumps(state)
+            release_canary._await_canary(
+                Path("."), "canary", 5050, query_enabled=True
+            )
+        sleep.assert_not_called()
+
     def _assert_candidate_cleanup(
         self, root, staging, image, calls, deadline_mode
     ):
@@ -55,6 +110,7 @@ class CanaryRetryTests(unittest.TestCase):
         self.assertIn("127.0.0.1::8092", launch)
         self.assertIn("type=volume,dst=/var/lib/anechoic", launch)
         self.assertIn("ANECHOIC_FRAMEWORK_DB_ROOT=/var/lib/anechoic", launch)
+        self.assertIn("ANECHOIC_MCP_HTTP_HEALTHCHECK=1", launch)
         self.assertIn(f"ANECHOIC_TEST_IMAGE_DEADLINES={deadline_mode}", launch)
         self.assertIn("sha256:" + "c" * 64, launch)
         attempt = Path(launch[launch.index("--cidfile") + 1]).parent
@@ -99,7 +155,7 @@ class CanaryRetryTests(unittest.TestCase):
             "manifest_sha256": sha256(b"control").hexdigest(),
             "project_name": "test",
             "project_prefix": "AN",
-            "query_enabled": False,
+            "query_enabled": True,
             "runtime_settings_sha256": sha256(SETTINGS).hexdigest(),
         }
         return root, staging, package, selection
@@ -144,13 +200,15 @@ class CanaryRetryTests(unittest.TestCase):
             ),
             patch.object(release_canary._HTTP, "open", return_value=health),
             patch.object(
-                release_canary, "_mcp_ready", return_value=ready
+                release_canary,
+                "_mcp_ready",
+                return_value="ready" if ready else "failed",
             ) as probe,
         ):
             self._assert_retry_result(root, package, image, selection, ready)
             self.assertEqual(54321, probe.call_args.args[0])
             self.assertIsNone(probe.call_args.args[1])
-            self.assertFalse(probe.call_args.kwargs["query_enabled"])
+            self.assertTrue(probe.call_args.kwargs["query_enabled"])
         self.assertEqual(not ready, any(argv[1] == "logs" for argv in calls))
         tag, attempt = self._assert_candidate_cleanup(
             root, staging, image, calls, deadline_mode

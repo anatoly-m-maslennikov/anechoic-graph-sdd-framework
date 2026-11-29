@@ -95,7 +95,7 @@ class DockerFixture:
         if argv[1:3] == ("container", "ls"):
             output = self._listed_containers(argv)
         elif argv[1:3] == ("container", "inspect"):
-            output = json.dumps(self.containers[argv[-1]])
+            output = self._inspect_container(argv)
         elif argv[1:3] == ("container", "rm"):
             del self.containers[argv[-1]]
         elif argv[1:3] == ("image", "ls"):
@@ -120,6 +120,15 @@ class DockerFixture:
                     del self.images[image]
                     del self.image_tags[image]
         return subprocess.CompletedProcess(argv, 0, output, "")
+
+    def _inspect_container(self, argv):
+        row = self.containers[argv[-1]]
+        if '"Ports":' in argv[4]:
+            ports = {
+                "8092/tcp": [{"HostIp": "127.0.0.1", "HostPort": "12345"}]
+            }
+            row = {"Ports": ports, **row}
+        return json.dumps(row)
 
     def _listed_containers(self, argv):
         used = any(f"ancestor={image}" in argv for image in self.references)
@@ -258,16 +267,23 @@ class ReleaseCleanupTests(unittest.TestCase):
                     1,
                 )
 
-    def test_default_docker_invocation_has_timeout_and_no_force(self) -> None:
-        with patch(
-            "LAYER_3_LOCAL_RELEASE_C63.release_cleanup.subprocess.run",
-            return_value=subprocess.CompletedProcess([], 0, "", ""),
-        ) as run:
+    def test_docker_cleanup_uses_configured_timeout_and_no_force(self):
+        with (
+            patch(
+                "LAYER_2_RUNTIME_IMAGES_C81.release_cleanup_identity.runtime_timeout",
+                return_value=37,
+            ) as timeout,
+            patch(
+                "LAYER_3_LOCAL_RELEASE_C63.release_cleanup.subprocess.run",
+                return_value=subprocess.CompletedProcess([], 0, "", ""),
+            ) as run,
+        ):
             cleanup = cleanup_stopped_containers(
                 ROOT, "project", ".anechoic_anechoic", CURRENT, FINGER
             )
         self.assertFalse(cleanup.pending)
-        self.assertEqual(run.call_args.kwargs["timeout"], 30)
+        timeout.assert_called_once_with("request")
+        self.assertEqual(run.call_args.kwargs["timeout"], 37)
         self.assertNotIn("--force", run.call_args.args[0])
 
     def test_post_smoke_repeat_does_not_retry_failed_container_removal(

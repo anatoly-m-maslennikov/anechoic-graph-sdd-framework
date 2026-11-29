@@ -50,6 +50,21 @@ class PublicReleaseTest(PublicReleaseFixture, unittest.TestCase):
         self._assert_reviewed_draft()
         self.assertEqual(self.git("status", "--porcelain"), before)
 
+    def test_completed_epic_uses_the_task_template(self):
+        path = self.tickets / "AN-T-2-EPIC--done.md"
+        path.write_text(
+            "---\natom_id: AN-T-2\ncontext:\n  template: task\n"
+            '  label: "Epic"\nstate:\n  status: done\n---\n'
+        )
+        self.git("add", str(path))
+        self.git("commit", "-qm", "Complete Epic")
+        self.head = self.git("rev-parse", "HEAD")
+        result = self.run_release()
+        self.assertIn(
+            path.relative_to(self.root).as_posix(),
+            {ticket["path"] for ticket in result["completed_tickets"]},
+        )
+
     def _assert_reviewed_draft(self):
         draft = {
             "base_commit": self.base,

@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 8
-  updated_at: '2026-11-29T09:48:52.608067+00:00'
+  status: active
+  version: 9
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -37,7 +37,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['release_runtime_settings__shared.runtime_timeout', 'C81',
+{'code': {'imports': {'only': ['release_runtime_settings.release_runtime_settings__shared.runtime_timeout', 'C81',
                                'image_container.image_container__shared',
                                'image_container.image_container__shared.find_release_container',
                                'image_container.image_container__shared.reconcile_release_container',
@@ -330,7 +330,7 @@ ComponentManifest(
 
 #### Guarantee
 
-Use the Release CLI in AN-S-3288. `build-image --project-root <root> --run-id <id>`
+Use the Release CLI in AN-S-3038. `build-image --project-root <root> --run-id <id>`
 builds from the selected checkout. It returns the immutable image ID, input
 fingerprint, and version. It performs no release or installation.
 
@@ -344,3 +344,54 @@ result identifies the image and readiness outcome. Use `--verify-mcp` with
 
 For Local Release, start the selected image for the Project on the supplied
 loopback port and return the health-checked MCP endpoint.
+Report a blocking probe failure. Wait while the runtime is still starting.
+
+```python cli
+declare_cli_contract(
+    interface='runtime_images',
+    action='build_and_run_runtime_images',
+    cases={
+        'launch_planned': {
+            'must_effect': (('C81', 'launch_plan_prepared'),),
+            'forbid_effect': ('C21', 'apply_shared_runtime_launch'),
+        },
+        'image_result_reported': {
+            'must_effect': (('C81.image_result', 'reported'),),
+        },
+    },
+)
+```
+
+```python trace
+declare_trace_contract(
+    action='apply_shared_runtime_launch', output='runtime_ready',
+    must_effect=(('shared_runtime_launch', 'apply_selected'), ('C21', 'launch_requested'), ('C21', 'ready')),
+    must_precede=((('shared_runtime_launch', 'apply_selected'), ('C21', 'launch_requested')), (('C21', 'launch_requested'), ('C21', 'ready'))),
+    forbid_effect=('shared_runtime_mcp_probe', 'shared_runtime_mcp'),
+)
+```
+
+```python trace
+declare_trace_contract(
+    action='apply_shared_runtime_launch', output='mcp_verified',
+    must_effect=(('shared_runtime_launch', 'apply_selected'), ('C21', 'launch_requested'), ('C21', 'ready'), ('shared_runtime_mcp_probe', 'requested'), ('shared_runtime_mcp', 'verified')),
+    must_precede=((('shared_runtime_launch', 'apply_selected'), ('C21', 'launch_requested')), (('C21', 'launch_requested'), ('C21', 'ready')), (('C21', 'ready'), ('shared_runtime_mcp_probe', 'requested')), (('shared_runtime_mcp_probe', 'requested'), ('shared_runtime_mcp', 'verified'))),
+)
+```
+
+```python trace
+declare_trace_contract(
+    action='build_project_image',
+    output='succeeded',
+    must_effect=(('C81.image', 'built'),),
+)
+```
+
+```python trace
+declare_trace_contract(
+    action='start_project_runtime',
+    output='succeeded',
+    must_effect=(('C81.project_container', 'launch_requested'), ('C81.mcp_endpoint', 'healthy')),
+    must_precede=((('C81.project_container', 'launch_requested'), ('C81.mcp_endpoint', 'healthy')),),
+)
+```

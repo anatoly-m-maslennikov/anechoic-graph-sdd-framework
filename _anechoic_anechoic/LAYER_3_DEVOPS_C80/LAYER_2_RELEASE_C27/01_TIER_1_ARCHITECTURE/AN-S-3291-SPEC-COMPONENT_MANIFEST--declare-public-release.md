@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 9
-  updated_at: '2026-11-29T09:48:52.608067+00:00'
+  status: active
+  version: 10
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -33,7 +33,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['release_runtime_settings__shared.runtime_timeout', 'C64']},
+{'code': {'imports': {'only': ['C64']},
           'exports': {'LAYER_4_PUBLIC_RELEASE_C64__shared.PublicReleaseError': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']},
                       'LAYER_4_PUBLIC_RELEASE_C64__shared.run_public_release': {'private': ['parent',
                                                                                             'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']}}},
@@ -53,11 +53,12 @@ ComponentManifest(
 
 #### Guarantee
 
-From the Framework checkout, append `public --run-id <id>` to the host `uv` command in AN-S-3288. Use `--project-root <path>` to select a Project checkout. The defaults are `--base origin/main` and `--head amm/dev`; those options select other Git refs.
+From the Framework checkout, append `public --run-id <id>` to the host `uv` command in AN-S-3038. Use `--project-root <path>` to select a Project checkout. The defaults are `--base origin/main` and `--head amm/dev`; those options select other Git refs.
 
 C64 imports no Project code outside the Release subtree and calls no subsystem. It reads Git directly through the host operating-system interface.
 
 It selects changed, completed Task and Epic Markdown at the pinned head and returns that evidence, the commit pins, and a Luna diff-review handoff.
+An Epic uses the Task template and the Epic label.
 
 A second invocation supplies `--content-draft <file>` as UTF-8 JSON with `base_commit`, `head_commit`, and `changes`. Each change has `title`, `details`, `evidence`, and `highlight`.
 
@@ -67,6 +68,23 @@ The JSON result carries the detailed Local Release change record as the pull req
 
 Progress goes to stderr. Exit 0 means completed. Exit 1 means another reported outcome, including the evidence handoff. Exit 2 means invalid CLI usage. Exit 130 means interruption.
 
-#### References
-
-AN-S-3291@6.
+```python cli
+declare_cli_contract(
+    interface='public_release',
+    action='prepare_public_release',
+    command='public',
+    effects={
+        'resolve_git_pins': ('git_base_head', 'resolved'),
+        'read_ticket_evidence': ('ticket_evidence', 'read'),
+    },
+    cases={
+        'completed': {'must_effect': ('resolve_git_pins',)},
+        'input_required': {
+            'must_effect': ('resolve_git_pins', 'read_ticket_evidence'),
+            'must_precede': (('resolve_git_pins', 'read_ticket_evidence'),),
+        },
+        'failed': {},
+    },
+    invariant={'forbid_effect': ('external_publish', 'checkout_write')},
+)
+```

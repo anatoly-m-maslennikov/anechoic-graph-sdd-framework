@@ -30,7 +30,6 @@ class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
         for phase, option in (
             ("functional", "--functional-suite"),
             ("image-tests", "--image-suite"),
-            ("canary", "--image-suite"),
         ):
             (command,) = [
                 argv
@@ -39,6 +38,10 @@ class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
                 and argv[argv.index("--phase") + 1] == phase
             ]
             self.assertEqual("fast", command[command.index(option) + 1])
+        (smoke,) = [
+            argv for argv in calls if "--phase" in argv and "canary" in argv
+        ]
+        self.assertNotIn("--image-suite", smoke)
         refused = run_local_release(
             self.root, resume=True, functional_suite="full", **options
         )

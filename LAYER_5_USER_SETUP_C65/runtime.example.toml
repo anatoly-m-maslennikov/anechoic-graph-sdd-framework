@@ -5,7 +5,6 @@ mode = "projects"
 http_port = 7777
 # image = "sha256:<64 lowercase hex digits>"
 # docker_context = "orbstack"
-# control_root = "_anechoic_anechoic"
 build_if_missing = true
 max_loaded_projects = 2
 workbench_storage = "disk"

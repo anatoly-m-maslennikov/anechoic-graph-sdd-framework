@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T10:05:55.469Z'
+  version: 2
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -50,4 +50,19 @@ ComponentManifest(
     'LAYER_1_TEST_GATES_C96__shared.gate_command': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_environment']},
     'LAYER_1_TEST_GATES_C96__shared.SUITE': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_environment']},
 }}}
+```
+
+## Component Contract
+
+Return one ordered plan for the configured switches and Functional mode.
+Refuse a missing, extra, or non-Boolean gate switch.
+
+```python trace
+declare_trace_contract(
+    action='select_release_gate_plan',
+    cases={
+        'selected': {'must_effect': (('gate_plan', 'selected'),)},
+        'refused': {'forbid_effect': ('gate_plan',)},
+    },
+)
 ```

@@ -96,7 +96,11 @@ class SimpleReleaseFourCases2:
             self.assertIn("-B", argv)
             probes.append(argv)
             return subprocess.CompletedProcess(
-                argv, 0, f"options:\n  --phase {{{choices}}}\n", ""
+                argv,
+                0,
+                f"options:\n  --phase {{{choices}}}\n"
+                + ("  --dev-canary-context BINDING\n" if failed_phase else ""),
+                "",
             )
 
         def gate(argv, cwd, log, **kwargs):
@@ -108,6 +112,8 @@ class SimpleReleaseFourCases2:
                 "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:49152/anechoic/"
                 "mcp\n"
             )
+            if "--dev-canary-context" in argv:
+                return self._case_report(source, argv)
             if phase == failed_phase:
                 return subprocess.CompletedProcess(
                     argv, 1, f"{phase} failed", ""
@@ -118,6 +124,28 @@ class SimpleReleaseFourCases2:
 
         result = self._run_source_suite(options, runner, probe, gate)
         return result, calls, probes
+
+    def _case_report(self, source, argv):
+        binding = json.loads(argv[argv.index("--dev-canary-context") + 1])
+        report = source / ".anechoic_tmp/test_reports/dev-canary.json"
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(
+            json.dumps(
+                {
+                    "run_id": "source-gate-capabilities",
+                    "phase": "dev-canary",
+                    "status": "passed",
+                    "case_revision": binding["revision"],
+                    "case_scope": {
+                        "environment": binding["environment"],
+                        "target": binding["target"],
+                    },
+                }
+            )
+        )
+        return subprocess.CompletedProcess(
+            argv, 0, f"Test report: {report}\n", ""
+        )
 
     def _run_source_suite(self, options, runner, probe, gate):
         with (
@@ -154,7 +182,8 @@ class SimpleReleaseFourCases2:
             "preflight static dev-canary image".split(),
             [phase for phase, _ in calls],
         )
-        self.assertEqual(1, len(probes))
+        self.assertEqual(2, len(probes))
+        self.assertNotIn("--dev-canary-context", calls[2][1])
         argv = calls[-1][1]
         self.assertEqual(
             self.image_id, argv[argv.index("--candidate-image") + 1]
@@ -193,7 +222,12 @@ class SimpleReleaseFourCases2:
             "preflight static dev-canary image-tests canary".split(),
             [phase for phase, _ in calls],
         )
-        self.assertEqual(2, len(probes))
+        self.assertEqual(3, len(probes))
+        self.assertIn("--dev-canary-context", calls[2][1])
+        retained = (
+            self.root / result["test_log_paths"]["dev-canary"]
+        ).with_suffix(".json")
+        self.assertEqual("passed", json.loads(retained.read_bytes())["status"])
         self.assertNotEqual(
             result["test_log_paths"]["image"],
             result["test_log_paths"]["canary"],

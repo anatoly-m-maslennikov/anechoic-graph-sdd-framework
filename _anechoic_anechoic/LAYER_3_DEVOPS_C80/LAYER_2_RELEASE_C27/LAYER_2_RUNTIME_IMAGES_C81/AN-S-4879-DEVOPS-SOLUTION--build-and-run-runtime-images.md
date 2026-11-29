@@ -3,17 +3,17 @@ atom_family: SPEC
 atom_id: AN-S-4879
 container:
   component: C81
-tier: 1
+tier: 0
 context:
-  template: DECISION
+  template: solution
   lens: DevOps
 relations:
-  IS_SOLUTION_FOR:
-  - AN-S-4732@2-draft
+  ANSWERS:
+  - AN-S-4704@9
 state:
-  status: draft
+  status: active
   version: 1
-  updated_at: '2026-11-25T00:00:00+00:00'
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -24,16 +24,7 @@ Build and run runtime images.
 
 ### Prose Claim
 
-Build returns the immutable image ID, input fingerprint, and version without
-release or installation. Run uses the selected exact image and host settings.
-Without `--apply`, it returns the plan without container changes. The CLI reports wire outcome `completed` for dry-run; the logical outcome is `launch_planned`. With `--apply`,
-it waits for readiness; `--verify-mcp` adds an MCP probe before success.
-Record the image result before reporting it.
-
-For Local Release, the same build owner receives the selected checkout and
-returns its immutable image. Start uses the selected Project, the exact selected
-image, and the supplied loopback port. It returns the health-checked MCP endpoint.
-C81 uses `start_container` to launch Docker directly for this Project runtime. The separate shared-image apply path calls C21. These logical calls do not select a CLI or API transport.
+Use the immutable image ID for Project startup. Wait for a healthy probe and report a blocking probe diagnostic to the caller.
 
 ### Formal Claim
 
@@ -198,8 +189,3 @@ component_workflow(
     },
 )
 ```
-
-## Details
-
-This Solution defines the expected event sequence for the selected workflow.
-Trace conformance requires recorded evidence.

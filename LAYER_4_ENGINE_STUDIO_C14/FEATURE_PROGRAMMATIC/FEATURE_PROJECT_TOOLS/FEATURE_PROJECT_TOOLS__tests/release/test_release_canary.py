@@ -4,6 +4,7 @@ from ._canary_probe_cases import CanaryProbeCases
 
 from functools import partial
 import io
+import json
 from hashlib import sha256
 import tempfile
 import unittest
@@ -120,7 +121,7 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                     "image",
                 )
             self.assertIn(
-                "ANECHOIC_RUNTIME_PROFILE=container-test",
+                "ANECHOIC_RUNTIME_PROFILE=container-prod",
                 launch.call_args.args[0],
             )
             self.assertEqual(
@@ -252,14 +253,11 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
             self.assertTrue(tail.endswith("startup context\nstartup error\n"))
             self.assertLessEqual(len(tail), 8001)
 
-    def test_canary_waits_for_ready_state_past_default_deadline(self):
+    def test_canary_waits_for_http_ready_and_docker_health(self):
         with (
             patch.dict(
                 release_canary.os.environ,
                 {"ANECHOIC_TEST_IMAGE_DEADLINES": "1"},
-            ),
-            patch.object(
-                release_canary.time, "monotonic", side_effect=[0] + [500] * 10
             ),
             patch.object(release_canary.time, "sleep"),
             patch.object(
@@ -269,17 +267,24 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                     io.BytesIO(b'{"state": "pending"}'),
                     io.BytesIO(b'{"ready": true}'),
                     io.BytesIO(b'{"state": "ready"}'),
+                    io.BytesIO(b'{"state": "ready"}'),
                 ],
             ),
             patch.object(
                 release_canary.subprocess,
                 "run",
-                return_value=NonCallableMock(
-                    spec_set=["stdout"], stdout="true\n"
-                ),
+                side_effect=[
+                    NonCallableMock(
+                        spec_set=["stdout"],
+                        stdout=json.dumps(
+                            {"Running": True, "Health": {"Status": state}}
+                        ),
+                    )
+                    for state in ["starting"] * 3 + ["healthy"]
+                ],
             ) as inspect,
             patch.object(
-                release_canary, "_mcp_ready", return_value=True
+                release_canary, "_mcp_ready", return_value="ready"
             ) as probe,
         ):
             self.assertEqual(
@@ -288,9 +293,16 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                 ),
                 "http://127.0.0.1:5050/anechoic/mcp",
             )
-            self.assertEqual(2, inspect.call_count)
+            self.assertEqual(4, inspect.call_count)
             self.assertEqual(30, inspect.call_args.kwargs["timeout"])
-            probe.assert_called_once_with(5050, None, query_enabled=True)
+            probe.assert_called_once_with(
+                5050,
+                None,
+                query_enabled=True,
+                manifest_ref=None,
+                seed_ref=None,
+                skip_archives=False,
+            )
 
 
 if __name__ == "__main__":

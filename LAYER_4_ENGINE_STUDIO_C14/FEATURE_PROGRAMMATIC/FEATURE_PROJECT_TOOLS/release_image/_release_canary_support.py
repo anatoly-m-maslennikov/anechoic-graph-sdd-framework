@@ -1,6 +1,5 @@
 """Validation, project staging, and probes for release canaries."""
 
-import asyncio
 from contextlib import contextmanager, suppress
 from errno import ENOTEMPTY
 from hashlib import file_digest, sha256
@@ -11,6 +10,7 @@ import stat
 import subprocess
 import sys
 
+from ._release_canary_mcp import _mcp_ready as _mcp_ready
 from .release_image__shared import image_timeout
 
 _RUNTIME_SETTINGS = Path(".anechoic_runtime/anechoic_runtime_settings.toml")
@@ -42,53 +42,6 @@ def _workspace(root: Path, package: Path, run_id: str) -> Path:
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise CanaryError("canary-workspace-unsafe")
     return staging
-
-
-def _mcp_ready(
-    port: int, timeout: float | None, *, query_enabled: bool = True
-) -> bool:
-    if timeout is not None and timeout <= 0:
-        return False
-
-    async def query() -> bool:
-        from httpx2 import AsyncClient
-        from mcp.client.session import ClientSession
-        from mcp.client.streamable_http import streamable_http_client
-
-        async with AsyncClient(
-            trust_env=False, follow_redirects=False, timeout=timeout
-        ) as client:
-            url = f"http://127.0.0.1:{port}/anechoic/mcp"
-            async with streamable_http_client(
-                url, http_client=client
-            ) as streams:
-                async with ClientSession(*streams) as session:
-                    await session.initialize()
-                    if not query_enabled:
-                        await session.send_ping()
-                        return True
-                    result = await session.call_tool(
-                        "query_run",
-                        {
-                            "sql": (
-                                "SELECT 1 AS ready "
-                                "FROM framework.atoms LIMIT 1"
-                            ),
-                            "result_delivery": "inline",
-                            "result_format": "json_matrix",
-                        },
-                    )
-                    data = result.structured_content
-                    return (
-                        not result.is_error
-                        and isinstance(data, dict)
-                        and data.get("rows") == [[1]]
-                    )
-
-    try:
-        return asyncio.run(asyncio.wait_for(query(), timeout))
-    except Exception:
-        return False
 
 
 @contextmanager

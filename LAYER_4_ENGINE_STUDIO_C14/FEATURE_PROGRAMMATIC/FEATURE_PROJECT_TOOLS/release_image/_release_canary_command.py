@@ -1,6 +1,7 @@
 """Build and inspect the release canary container."""
 
 from hashlib import sha256
+import json
 import os
 import re
 from pathlib import Path
@@ -34,7 +35,8 @@ def _container_command(
     command += ["--mount", "type=volume,dst=/var/lib/anechoic"]
     command += ["-e", "ANECHOIC_FRAMEWORK_DB_ROOT=/var/lib/anechoic"]
     command += ["-e", "ANECHOIC_RUNTIME_NAMESPACE=docker"]
-    command += ["-e", "ANECHOIC_RUNTIME_PROFILE=container-test"]
+    command += ["-e", "ANECHOIC_RUNTIME_PROFILE=container-prod"]
+    command += ["-e", "ANECHOIC_MCP_HTTP_HEALTHCHECK=1"]
     command += ["-e", f"{IMAGE_DEADLINES}={image_deadline_mode(os.environ)}"]
     command += ["-e", f"ANECHOIC_CONTROL_ROOT={selection['control_root']}"]
     command += ["-e", f"ANECHOIC_PROJECT_INSTANCE_ID={instance_id}"]
@@ -47,14 +49,16 @@ def _container_command(
     return command
 
 
-def _inspect_canary(root: Path, container: str, timeout: float | None) -> str:
-    return subprocess.run(
+def _inspect_canary(
+    root: Path, container: str, timeout: float | None
+) -> tuple[bool, str]:
+    output = subprocess.run(
         [
             "docker",
             "container",
             "inspect",
             "--format",
-            "{{.State.Running}}",
+            "{{json .State}}",
             container,
         ],
         cwd=root,
@@ -63,6 +67,34 @@ def _inspect_canary(root: Path, container: str, timeout: float | None) -> str:
         text=True,
         timeout=timeout,
     ).stdout.strip()
+    state = json.loads(output)
+    health = state.get("Health") or {}
+    checks = health.get("Log") or []
+    if checks and checks[-1].get("ExitCode") != 0:
+        check = checks[-1]
+        output = check.get("Output", "")
+        if (
+            health.get("Status") == "unhealthy"
+            and "ANECHOIC_HEALTH_MCP_PROBE" in output
+        ):
+            raise CanaryError(
+                "local-release-canary-docker-health-failed: MCP initialization or ping failed"
+            )
+        for line in output.splitlines():
+            if line.startswith("RuntimeError: ANECHOIC_HEALTH_BLOCKED: "):
+                raise CanaryError(
+                    "local-release-canary-docker-health-failed: "
+                    + line.partition("ANECHOIC_HEALTH_BLOCKED: ")[2]
+                )
+            if line.startswith(("ImportError:", "ModuleNotFoundError:")):
+                raise CanaryError(
+                    f"local-release-canary-docker-health-failed: {line}"
+                )
+        if check.get("ExitCode") in (126, 127):
+            raise CanaryError(
+                "local-release-canary-docker-health-failed: probe executable unavailable"
+            )
+    return state.get("Running") is True, health.get("Status", "")
 
 
 def _initialize_project(root: Path, project: Path, timeout: float | None):

@@ -24,7 +24,9 @@ from ..prepare_local_files import _overlay, _parts
 from ..prepare_local_port import _project_port, _rewrite_port
 from ..release_support import _read_version
 from ..snapshot_inputs import _source_version
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 _COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})\Z")

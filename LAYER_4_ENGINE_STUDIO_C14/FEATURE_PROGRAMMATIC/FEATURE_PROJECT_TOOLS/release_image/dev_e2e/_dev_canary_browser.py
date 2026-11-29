@@ -1,0 +1,115 @@
+"""Run the locked Workbench browser suite on the host."""
+
+import json
+import os
+import subprocess
+from pathlib import Path
+
+FRONTEND = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+    "FEATURE_IWE_CONSOLE_FRONTEND"
+)
+CONFIG = "FEATURE_IWE_CONSOLE_FRONTEND__tests/playwright.config.ts"
+
+
+def prepare_browser(source: Path) -> None:
+    """Build the frontend after Release Preflight verifies the lockfile."""
+    frontend = source / FRONTEND
+    subprocess.run(("npm", "run", "build"), cwd=frontend, check=True)
+
+
+def _cases(suites):
+    for suite in suites:
+        yield from suite.get("specs", [])
+        yield from _cases(suite.get("suites", []))
+
+
+def _outcome(spec):
+    tests = spec["tests"]
+    results = [result for test in tests for result in test["results"]]
+    if any(test["status"] in ("unexpected", "flaky") for test in tests):
+        status = "failed"
+    elif not results or any(test["status"] == "skipped" for test in tests):
+        status = "blocked"
+    else:
+        status = "passed"
+    details = [
+        attachment["path"]
+        for result in results
+        for attachment in result.get("attachments", [])
+        if attachment.get("name") == "trace" and attachment.get("path")
+    ]
+    return {
+        "status": status,
+        **({"detail": "\n".join(details)} if details else {}),
+    }
+
+
+def _playwright(source, base_url, output, unresolved):
+    last_run = output / "last-run.json"
+    report_path = output / "report.json"
+    report_path.unlink(missing_ok=True)
+    command = [
+        "./node_modules/.bin/playwright",
+        "test",
+        "--config",
+        CONFIG,
+        "--reporter=json",
+        "--trace=retain-on-failure",
+        "--output",
+        str(output / "results"),
+        "--last-failed-file",
+        str(last_run),
+    ]
+    if unresolved:
+        last_run.write_text(
+            json.dumps({"failedTests": unresolved}), encoding="utf-8"
+        )
+        command.append("--last-failed")
+    env = {
+        **os.environ,
+        "WORKBENCH_E2E_URL": base_url,
+        "WORKBENCH_LIFECYCLE_E2E": "1",
+        "PLAYWRIGHT_BROWSERS_PATH": str(
+            source / ".anechoic_tmp/workbench/playwright-browsers"
+        ),
+        "PLAYWRIGHT_JSON_OUTPUT_FILE": str(report_path),
+    }
+    result = subprocess.run(
+        command, cwd=source / FRONTEND, env=env, check=False
+    )
+    if not report_path.exists():
+        raise RuntimeError(
+            f"Playwright did not produce a report (exit {result.returncode})"
+        )
+    return result.returncode, json.loads(
+        report_path.read_text(encoding="utf-8")
+    )
+
+
+def run_browser(
+    source: Path, base_url: str, output: Path, prior: dict
+) -> dict:
+    """Run all cases, or only unresolved cases from a prior explicit run."""
+    output = output.resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    unresolved = [
+        key for key, value in prior.items() if value["status"] != "passed"
+    ]
+    if prior and not unresolved:
+        return dict(prior)
+    returncode, report = _playwright(source, base_url, output, unresolved)
+    observed = {
+        spec["id"]: _outcome(spec) for spec in _cases(report["suites"])
+    }
+    if not observed or report.get("errors"):
+        raise RuntimeError(
+            f"Playwright could not complete: {report.get('errors', [])}"
+        )
+    if prior and set(observed) != set(unresolved):
+        raise RuntimeError("Playwright did not run every unresolved case")
+    if returncode and all(
+        item["status"] == "passed" for item in observed.values()
+    ):
+        raise RuntimeError(f"Playwright exited with status {returncode}")
+    return {**prior, **observed}

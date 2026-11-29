@@ -7,5 +7,5 @@ dev-canary = true
 functional = false
 unit = false
 console = false
-image-tests = true
+image-tests = false
 canary = true

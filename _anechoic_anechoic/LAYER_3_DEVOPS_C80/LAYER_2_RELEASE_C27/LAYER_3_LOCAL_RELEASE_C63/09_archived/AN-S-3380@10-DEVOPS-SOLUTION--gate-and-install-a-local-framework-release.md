@@ -9,40 +9,24 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3290@19-draft
+  - AN-S-3290@22
 state:
-  status: draft
+  status: archived
   version: 10
-  updated_at: '2026-11-28T10:13:43.794431+00:00'
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
 
-Gate and install a local Framework release.
+Gate and install a local framework release.
 
 ## Claim
 
 ### Prose Claim
 
-The default Host Test gates are Static then Dev E2E Canary. Running
-Functional requires an explicit Full or Fast suite selection.
-
-The Dev E2E Canary runs in Host Test against a disposable copy of the target
-Project, including Archive. It reads back SPEC and Ticket status changes,
-authored relation removal, and content edits through MCP. The Pre-prod Canary verifies the
-candidate in Container Test. Standalone image verification ends with verification
-evidence.
-
-Each continuation keeps the Run ID, target, and candidate version. Before
-delivery, it accepts the corrected exact source revision and reuses each
-passing phase whose inputs and evidence still match. The delivery claim
-pins the accepted revision and exact artifact. Reconcile the artifact before
-repeating an effect. After verified promotion, resume only pending cleanup.
+The journal freezes gate inputs and case evidence. The delivery claim binds the exact image verified by the packaged smoke.
 
 ### Formal Claim
-
-This claim covers a fresh same-Project attempt with the default suite. The run journal provides
-evidence for continuations.
 
 ```python
 component_workflow(
@@ -53,8 +37,14 @@ component_workflow(
         'initial': 'idle',
         'states': {
             'idle': {'on': {
-                'local_release_requested': {'target': 'preparing', 'guard': {'type': 'matchesTrace', 'params':
+                'local_release_requested': {'target': 'preflight', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'trigger', 'target': 'local_release', 'detail': {'transport': 'cli', 'runner': 'uv', 'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py', 'command': 'local'}}}},
+            }},
+            'preflight': {'on': {
+                'preflight_passed': {'target': 'preparing', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'effect', 'target': 'preflight tests', 'outcome': 'passed'}}},
+                'preflight_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'preparing': {'on': {
                 'inputs_validated_and_version_bumped': {'target': 'testing', 'guard': {'type': 'matchesTrace', 'params':
@@ -75,15 +65,9 @@ component_workflow(
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'building': {'on': {
-                'candidate_image_prepared': {'target': 'checking_image_suite', 'guard': {'type': 'matchesTrace', 'params':
+                'candidate_image_prepared': {'target': 'checking_mcp_canary', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'prepare candidate image', 'outcome': 'completed'}}},
                 'build_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'output', 'outcome': 'failed'}}},
-            }},
-            'checking_image_suite': {'on': {
-                'image_suite_passed': {'target': 'checking_mcp_canary', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'verify candidate image', 'outcome': 'passed'}}},
-                'image_suite_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'checking_mcp_canary': {'on': {
@@ -119,8 +103,3 @@ component_workflow(
     },
 )
 ```
-
-## Details
-
-This Solution defines the expected event sequence for the selected workflow.
-Trace conformance requires recorded evidence.

@@ -9,22 +9,22 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3038@12-draft
+  - AN-S-3038@14
 state:
-  status: draft
+  status: archived
   version: 10
-  updated_at: '2026-11-28T10:15:18+00:00'
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
 
-Dispatch release CLI requests and report child results.
+Dispatch release cli requests and report child results.
 
 ## Claim
 
-The workflow shows the first child call for each standard command. The
-`local` command also supports snapshot and maintenance modes. Those modes
-select other C63 entry points and require separate checks.
+### Prose Claim
+
+The dispatcher returns one JSON result. Each selected child owns the operation and its effects.
 
 ### Formal Claim
 
@@ -57,42 +57,42 @@ component_workflow(
             'dispatching_local': {'on': {
                 'local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@19-draft', 'action': 'run_local_release',
+                        'manifest': 'AN-S-3290@22', 'action': 'run_local_release',
                         'entry': 'run_local_release',
                     }}}},
             }},
             'dispatching_prepare_local': {'on': {
                 'prepare_local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@19-draft', 'action': 'prepare_local',
+                        'manifest': 'AN-S-3290@22', 'action': 'prepare_local',
                         'entry': 'prepare_local',
                     }}}},
             }},
             'dispatching_public': {'on': {
                 'public_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C64', 'detail': {
-                        'manifest': 'AN-S-3291@10-draft', 'action': 'prepare_public_release',
+                        'manifest': 'AN-S-3291@10', 'action': 'prepare_public_release',
                         'entry': 'run_public_release',
                     }}}},
             }},
             'dispatching_build_image': {'on': {
                 'build_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C81', 'detail': {
-                        'manifest': 'AN-S-4704@7', 'action': 'build_and_run_runtime_images',
+                        'manifest': 'AN-S-4704@9', 'action': 'build_and_run_runtime_images',
                         'entry': 'build_image',
                     }}}},
             }},
             'dispatching_verify_image': {'on': {
                 'verify_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@19-draft', 'action': 'verify_image',
+                        'manifest': 'AN-S-3290@22', 'action': 'verify_image',
                         'entry': 'verify_image',
                     }}}},
             }},
             'dispatching_run_image': {'on': {
                 'run_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C81', 'detail': {
-                        'manifest': 'AN-S-4704@7', 'action': 'build_and_run_runtime_images',
+                        'manifest': 'AN-S-4704@9', 'action': 'build_and_run_runtime_images',
                         'entry': 'launch_shared_image',
                     }}}},
             }},

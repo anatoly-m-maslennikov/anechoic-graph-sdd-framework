@@ -111,7 +111,8 @@ RUN PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode \
     /workspace/LAYER_4_ENGINE_STUDIO_C14 \
     && chmod -R a+rX "$PYTHONPYCACHEPREFIX"
 HEALTHCHECK --interval=2s --timeout=5s --start-period=420s --retries=25 \
-    CMD ["/opt/venv/bin/python", "-B", \
+    CMD ["/usr/bin/env", "PYTHONPATH=/workspace/LAYER_4_ENGINE_STUDIO_C14", \
+    "/opt/venv/bin/python", "-B", \
 "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/healthcheck.py"]
 ENTRYPOINT ["/opt/venv/bin/python", "-B", \
 "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/entrypoint.py"]

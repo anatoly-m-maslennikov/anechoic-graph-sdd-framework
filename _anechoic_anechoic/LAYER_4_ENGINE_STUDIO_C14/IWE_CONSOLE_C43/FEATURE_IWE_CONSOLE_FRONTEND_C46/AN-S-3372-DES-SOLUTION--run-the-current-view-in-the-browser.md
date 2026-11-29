@@ -899,7 +899,7 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                                            'authored_only': True,
                                                                            'publish_status': 'backlog',
                                                                            'current_status': 'in_queue',
-                                                                           'summary_error': 'Changing a Summary is not supported.',
+                                                                           'summary_updates_in_place': True,
                                                                            'reopens_existing': True}}}}},
             'task_edit_output': {'on': {'returned': {'to': 'done',
                                                      'expect': {'kind': 'output',

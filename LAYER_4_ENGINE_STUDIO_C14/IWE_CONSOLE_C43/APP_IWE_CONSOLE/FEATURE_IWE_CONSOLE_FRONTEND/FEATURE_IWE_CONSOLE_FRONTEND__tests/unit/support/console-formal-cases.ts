@@ -62,8 +62,8 @@ export function checkObservedValues(scenario: CorrelatedCase,
 export function formalCases<T>(...actions: string[]): Record<string, T[]> {
   const root = resolve(import.meta.dirname, '../../../../../../..');
   const engine = resolve(root, 'LAYER_4_ENGINE_STUDIO_C14');
-  const python = process.env.C46_FORMAL_PYTHON ?? resolve(root,
-    'LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/.venv/bin/python');
+  const python = process.env.C46_FORMAL_PYTHON ??
+    resolve(engine, '.venv-dev/bin/python');
   const driver = resolve(engine,
     'FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/console_case_driver.py');
   return JSON.parse(execFileSync(python, ['-B', driver, ...actions], {

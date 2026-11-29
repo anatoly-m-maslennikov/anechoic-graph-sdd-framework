@@ -40,7 +40,7 @@ def startup_run(self, calls, deadline_mode, log_timeout, argv, **kwargs):
         )
         return NonCallableMock(spec_set=["stdout"], stdout="127.0.0.1:54321\n")
     if argv[1] == "container":
-        return NonCallableMock(spec_set=["stdout"], stdout="false\n")
+        return NonCallableMock(spec_set=["stdout"], stdout='{"Running":false}')
     if argv[1] == "logs":
         self.assertEqual(5, kwargs["timeout"])
         if log_timeout:
@@ -68,5 +68,10 @@ def retry_run(self, calls, selection, settings, argv, **kwargs):
     if argv[1] == "logs":
         return NonCallableMock(
             spec_set=["stdout", "stderr"], stdout="", stderr=""
+        )
+    if argv[1] == "container":
+        return NonCallableMock(
+            spec_set=["stdout"],
+            stdout='{"Running":true,"Health":{"Status":"healthy"}}',
         )
     return NonCallableMock(spec_set=["stdout"], stdout="127.0.0.1:54321\n")

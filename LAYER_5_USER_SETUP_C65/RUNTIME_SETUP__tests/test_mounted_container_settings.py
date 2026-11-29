@@ -92,7 +92,7 @@ class MountedContainerSettingsTests(unittest.TestCase):
         self.assertEqual(mounted.journal_storage, "duckdb")
         self.assertEqual(mounted.log_level, "DEBUG")
 
-    def test_saved_container_fields_survive_read(self):
+    def test_saved_runtime_fields_survive_read_without_project_control_root(self):
         path = self.mount / ".anechoic_global_runtime_settings.toml"
         path.write_text(
             "schema_version = 1\n[container]\nhttp_port = 7777\n"
@@ -103,7 +103,7 @@ class MountedContainerSettingsTests(unittest.TestCase):
         values, create = select_settings(arguments)
         self.assertFalse(create)
         self.assertEqual(values.container["build_timeout_seconds"], 123)
-        self.assertEqual(values.container["control_root"], "control")
+        self.assertNotIn("control_root", values.container)
         self.assertFalse(values.container["build_if_missing"])
         with self.assertRaises(FileExistsError):
             write_settings(values)

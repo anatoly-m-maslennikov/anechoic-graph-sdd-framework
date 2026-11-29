@@ -165,8 +165,11 @@ class ReleaseProofRecords:
         ):
             return True
         try:
-            return self._log_identity(proof["log_path"]) == proof.get(
-                "log_identity"
+            return all(
+                self._log_identity(proof[f"{kind}_path"])
+                == proof.get(f"{kind}_identity")
+                for kind in ("log", "report")
+                if f"{kind}_path" in proof
             )
         except LocalReleaseError, OSError:
             return False

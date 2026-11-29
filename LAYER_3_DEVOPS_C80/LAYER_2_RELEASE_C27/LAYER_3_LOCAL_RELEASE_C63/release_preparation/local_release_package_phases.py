@@ -32,7 +32,9 @@ from LAYER_2_RUNTIME_IMAGES_C81.input_selection.input_selection__shared import (
 from .local_release_settings import _settings_response
 from ..release_support import _GENERATED_ASSETS, _PRESERVED_NAMES
 from ..release_support import _prepare_package
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 def stage_active_sources(root, selection, staged, *, tracked=None):
@@ -289,10 +291,10 @@ def project_port(root, selection):
     try:
         config = container_settings(root)
         if config is not None:
-            if config["mode"] != "project" or (
-                config["control_root"] is not None
-                and config["control_root"]
-                != selection.control_relative.as_posix()
+            control_root = config.get("control_root")
+            if config["mode"] != "project" or control_root not in (
+                None,
+                selection.control_relative.as_posix(),
             ):
                 raise ValueError(
                     "Project release settings do not match selection"

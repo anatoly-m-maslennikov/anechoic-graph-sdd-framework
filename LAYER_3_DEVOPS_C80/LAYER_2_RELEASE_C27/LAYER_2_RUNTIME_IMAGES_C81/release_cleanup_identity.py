@@ -8,7 +8,9 @@ import subprocess
 
 from pydantic import BaseModel, ConfigDict
 from pydantic.dataclasses import dataclass
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 Runner = Callable[[tuple[str, ...], Path], subprocess.CompletedProcess[str]]
 IMAGE = re.compile(r"sha256:[0-9a-f]{64}")

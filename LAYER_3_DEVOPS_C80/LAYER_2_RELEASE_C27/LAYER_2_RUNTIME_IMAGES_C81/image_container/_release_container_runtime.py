@@ -5,7 +5,9 @@ from pathlib import Path
 import subprocess
 
 from ..release_assets import LocalReleaseError
-from release_runtime_settings__shared import runtime_timeout
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
 
 
 def _append_container_environment(

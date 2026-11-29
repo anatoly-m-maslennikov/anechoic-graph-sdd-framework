@@ -43,6 +43,24 @@ class ContainerTests(ContainerFixture):
         self.assertEqual(command[-2:], (self.image, "mcp-http"))
         self.assertEqual(len(self.calls), 2)
 
+    def test_blocking_health_probe_stops_pending_start(self):
+        for health, output in (
+            ("starting", "ModuleNotFoundError: missing probe dependency"),
+            (
+                "unhealthy",
+                "RuntimeError: ANECHOIC_HEALTH_BLOCKED: runtime degraded",
+            ),
+        ):
+            with self.subTest(health=health):
+                self.row["State"]["Health"] = {
+                    "Status": health,
+                    "Log": [{"Output": output}],
+                }
+                with self.assertRaisesRegex(
+                    LocalReleaseError, "local-release-container-health-failed"
+                ):
+                    self.start()
+
     def test_direct_release_validates_logging_level(
         self,
     ):

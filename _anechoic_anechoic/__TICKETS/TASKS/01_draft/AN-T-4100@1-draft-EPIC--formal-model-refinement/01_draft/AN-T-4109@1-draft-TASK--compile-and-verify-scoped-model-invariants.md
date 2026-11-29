@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T08:31:48.375245+00:00'
+  updated_at: "2026-11-29T11:16:18.656646+00:00"
 ---
 
 ## Summary
@@ -26,5 +26,7 @@ report incomplete coverage when archive keys are unavailable.
 
 Cover duplicate revision keys across status groups, duplicate Current
 IDs, valid revision history, and preservation of the Ready constraint.
-Cover equal, disjoint, nested, and partially overlapping Lens scopes,
-unknown names, and cyclic groups. Check affected keys on changes.
+Bind each Lens check to one Component instance and read its own
+Manifest's whitelist. Verify that it never compares another Component's
+selections. Cover equal, disjoint, nested, and partially overlapping
+scopes, unknown names, and cyclic groups. Check affected keys on changes.

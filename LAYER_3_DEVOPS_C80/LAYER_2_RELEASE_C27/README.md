@@ -45,8 +45,8 @@ from another directory. Run `./release__public --help` for all commands.
 
 Edit [test_gates.toml](LAYER_1_TEST_GATES_C96/test_gates.toml) in the
 checkout that runs Release. Each suite has one boolean switch. The default
-enables Preflight, Static, Dev E2E Canary, image tests, and the packaged
-MCP canary. Release validates the switches before it checkpoints or builds.
+enables Preflight, Static, Dev E2E Canary, and the packaged smoke check.
+Release validates the switches before it checkpoints or builds.
 The receipt records the effective suite order.
 
 The Test Gates layer defines the plan. Runtime Images builds the candidate,
@@ -56,7 +56,8 @@ to a suite, including suites switched off for releases.
 
 `./release__public local --suite full` adds the Full Functional suite.
 `./release__public local --suite fast` adds the Fast Functional suite and
-selects the Fast image checks. `--suite off` skips Host Functional.
+selects Fast image tests when the optional image gate is enabled.
+`--suite off` skips Host Functional.
 When the Functional switch is on, `functional_mode` selects Full or Fast.
 Continue retains the gate plan and mode saved at Start.
 
@@ -66,10 +67,16 @@ rounded up. A hash of the run ID and Package path orders the sample. Reports
 record the selection so continue reuses it. A sampled failure is eligible for
 the next run. Release retains Test Suite reports for seven days.
 
-Fast image checks use the exact candidate in two disposable containers to
-check the Project mount, packaged Workbench, and process supervision. The
-canary uses the target Manifest, its current inputs, and a real MCP query.
-The default and Full paths run extended packaged workflows and load checks.
+The optional image tests check the Project mount, packaged Workbench, and
+process supervision. The default smoke check starts the production image
+on a temporary loopback port. It waits for Docker health and checks MCP,
+the selected Manifest, and known Current, Draft, and Archived fixture
+revisions in the database of a disposable Project copy. It compares the
+staged Atom carrier filenames with the indexed rows and carrier issues.
+
+Continue can retain passed Dev E2E cases when the Project, environment,
+and suite inputs match. Older pinned Test Suites run every case. Open
+releases keep their case reports beside the corresponding gate logs.
 
 Fast path measures elapsed time from start to production readiness, including
 continuations. Ten minutes is ideal and fifteen minutes is the mandatory
@@ -88,23 +95,27 @@ its candidate and production container.
 default and `docker` selects Docker Desktop. On other platforms, Docker
 is the default. The flag selects the context for this command.
 
-The Dev E2E Canary runs MCP in Host Test on a disposable
-copy of the target Project, including its Archive. It calls each advertised
-tool and records its outcome and duration. It checks SPEC and Ticket
-lifecycle operations and reads back their effects.
-Release command tools return commands for inspection.
+The Dev E2E Canary runs MCP and Playwright in Host Test against a disposable
+copy of the target Project, including its Archive. It exercises the
+advertised tools, reads back lifecycle effects, and collects independent
+case failures in one report. After a fix, Continue reruns the unresolved
+scenarios on a fresh copy if the Project and test inputs still match.
+Each result records the revision it tested.
 
-After the enabled Host gates pass, Local Release builds the candidate and
-runs the enabled Container Test suites. Each gate has its own checkpoint
-and log. For an older source with a combined image phase, enable both
-image switches to run that phase. Its passing result proves both gates.
+After the enabled Host gates pass, Local Release builds one production
+image and verifies it before cutover. Each gate has a checkpoint and log.
+For an older source with a combined image phase, enable both image
+switches to run that phase. Its passing result proves both gates.
 Local Release waits for Container Prod to become Ready while it is running.
 Container exit fails the release.
+Before startup, Release replaces the verified Project container on the
+configured production port. Stopped containers and other ports do not
+participate in that selection.
 
-After a failure, fix the cause and run `local --resume --run-id <id>`
-with the original run ID, Project root, and engine. Repeat after each failure.
-Continue uses the recorded version and any passing phase evidence whose
-inputs still match. See
+After a failure, fix the cause and run
+`./release__public local --continue --run-id <id>` from the target.
+Continue uses the recorded source, engine, and version. It reuses passing
+phase evidence whose inputs still match. See
 [Operator Documentation](../../LAYER_6_OPERATOR_DOCUMENTATION_C25/README.md).
 
 Use `local --status --run-id <id>` to read the recorded phase, test logs,

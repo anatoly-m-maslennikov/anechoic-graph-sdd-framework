@@ -211,16 +211,8 @@ class Launcher(LauncherRuntime):
         )
 
         settings = read_container_settings(project_root)
-        if settings is not None:
-            if settings.mode != "project":
-                raise ValueError("Project MCP requires project mode")
-            if (
-                control_root is not None
-                and settings.control_root is not None
-                and str(control_root) != settings.control_root
-            ):
-                raise ValueError("control root does not match settings")
-            control_root = control_root or settings.control_root
+        if settings is not None and settings.mode != "project":
+            raise ValueError("Project MCP requires project mode")
         return resolve_project(project_root, control_root), settings
 
     def _launch_selection(

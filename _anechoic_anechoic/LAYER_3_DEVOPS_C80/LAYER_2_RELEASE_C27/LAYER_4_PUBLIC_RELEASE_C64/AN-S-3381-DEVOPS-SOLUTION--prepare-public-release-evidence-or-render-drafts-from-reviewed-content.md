@@ -9,11 +9,11 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3291@10-draft
+  - AN-S-3291@10
 state:
-  status: draft
+  status: active
   version: 5
-  updated_at: "2026-11-26T16:43:14.701559+00:00"
+  updated_at: '2026-11-29T15:49:58.147897+00:00'
 ---
 
 ## Summary
@@ -24,9 +24,7 @@ Prepare public release evidence or render drafts from reviewed content.
 
 ### Prose Claim
 
-Public Release pins the Git comparison and either returns completed ticket
-evidence for review or renders PR and Version History drafts from a
-matching content draft.
+Select the canonical Task and Epic carriers from pinned Git blobs. Use the reviewed content only when its commit pins match.
 
 ### Formal Claim
 
@@ -72,10 +70,3 @@ component_workflow(
     },
 )
 ```
-
-## Details
-
-This Solution defines the expected event sequence for the selected workflow.
-Trace conformance requires recorded evidence. Parser refusal occurs before this
-workflow. If the host invocation catches an interruption, it reports a failed
-JSON outcome and exits 130.

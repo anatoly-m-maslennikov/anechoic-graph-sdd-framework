@@ -4,7 +4,12 @@ _SQL = "SELECT reference FROM atoms ORDER BY reference LIMIT 2"
 _INLINE = {"result_delivery": "inline", "result_format": "json_matrix"}
 
 
-async def exercise_queries(call, selection, run_id):
+async def exercise_queries(run_case, call, selection, run_id):
+    await run_case("queries", _query_tools, call, selection, run_id)
+    await run_case("workspace", _workspace, call)
+
+
+async def _query_tools(call, selection, run_id):
     ref = selection["manifest_ref"].partition("@")[0]
     await call("query_schema")
     await call("query_check", sql=_SQL)
@@ -22,7 +27,6 @@ async def exercise_queries(call, selection, run_id):
     await call("workbench_status", include_health=True)
     await call("local_release_command", run_id=run_id)
     await call("public_release_command", run_id=run_id)
-    await _workspace(call)
     logs = await call("query_log_list", limit=1)
     items = logs.get("items", [])
     await call(

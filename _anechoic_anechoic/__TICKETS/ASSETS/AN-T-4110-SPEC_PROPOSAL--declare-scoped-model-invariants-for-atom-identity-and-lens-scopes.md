@@ -20,14 +20,15 @@ Declare scoped Model invariants for Atom identity and Lens scopes
 
 Use the existing Formal Model eDSL to declare invariants over a named
 scope. Extend `population_unique` for Project scope and status-group
-filters. Declare the Lens check as a pairwise set predicate.
+filters. Use a Set Constraint for the Lens check.
 
 - In each Project, `(Atom ID, Version)` is unique across Draft, Ready,
   Current, and Archived revisions. In the Model's Current group, Atom ID
   alone is unique. Keep the existing Ready uniqueness rule.
-- In each Component Manifest, expand each whitelist entry to atomic
-  Lenses in the canonical tree after resolving Project groups. Two sets
-  may be disjoint, equal, or nested. Reject partial overlap.
+- For the Lens Set Constraint, the object is one Component instance and
+  the subject is its own Manifest's Lens whitelist. Expand each entry to
+  atomic Lenses in the canonical tree after resolving Project groups.
+  Accept disjoint, equal, or nested sets. Reject partial overlap.
 
 ## Verification
 

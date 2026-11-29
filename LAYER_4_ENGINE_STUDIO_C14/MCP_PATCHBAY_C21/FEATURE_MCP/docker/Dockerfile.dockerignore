@@ -44,6 +44,12 @@
 **/tests
 **/*__tests
 **/test_support
+**/FEATURE_PROJECT_TOOLS/release_image
+**/FEATURE_PROJECT_TOOLS/suite_runner
+**/FEATURE_PROJECT_TOOLS/test_suite__pub.py
+**/FEATURE_PROJECT_TOOLS/test_suite__shared.py
+**/FEATURE_PROJECT_TOOLS/functional_suite.py
+**/FEATURE_PROJECT_TOOLS/static_checks.py
 **/fixtures
 **/*.md
 !**/SKILL.md
