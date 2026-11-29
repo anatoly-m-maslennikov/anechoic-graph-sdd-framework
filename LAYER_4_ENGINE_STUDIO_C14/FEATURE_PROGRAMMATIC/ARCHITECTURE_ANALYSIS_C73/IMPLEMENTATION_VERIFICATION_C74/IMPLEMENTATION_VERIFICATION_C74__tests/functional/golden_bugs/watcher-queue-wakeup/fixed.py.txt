@@ -59,7 +59,7 @@ class Jobs:
             env = {key: value for key, value in os.environ.items() if key != "PYTHONHOME"}
             env["PYTHONPATH"] = str(ENGINE)
             process = subprocess.run(
-                [sys.executable, "-B", "-P", "-m", "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.WORKERS_beta_C69__shared"],
+                [sys.executable, "-B", "-P", "-m", "WORKERS_beta_C69.WORKERS_beta_C69__shared"],
                 input=json.dumps(binding), text=True, capture_output=True,
                 timeout=operation_timeout(DEADLINE_SECONDS), cwd=ENGINE,
                 env=env, check=False)
