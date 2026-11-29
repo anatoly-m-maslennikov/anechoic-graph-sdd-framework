@@ -124,6 +124,26 @@ def _prepare_generation(binding, output, options):
     )
 
 
+def _compile_managed_refresh(
+    output, source, domains, compile_capture, binding, stage
+):
+    options = _GenerationOptions(
+        managed=True,
+        watcher_guarded=True,
+        foreground=True,
+        replay_graph=False,
+        model_source=source,
+        batch_full=False,
+        defer_graph=True,
+        domains=domains,
+    )
+    prepared = _prepare_generation(binding, output, options)
+    compiled, _ = compile_capture(
+        binding, stage, prepared[4], source, prepared[3]
+    )
+    return compiled
+
+
 def _generation_result(
     binding, config, compiled, captured, options, archive_versions
 ):

@@ -16,7 +16,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 )  # fmt: skip
 
 from .spec_staging import _stage_spec_rows
-from .worker_generation import _GenerationOptions, _build_generation
+from .worker_generation import (
+    _GenerationOptions,
+    _build_generation,
+    _compile_managed_refresh,
+)
 from .worker_graph import (
     _build_graph as _build_graph,
     _graph_only,
@@ -257,7 +261,15 @@ def _deferred_result(
     admitted, binding, reuse, foreground, guarded, incremental, output
 ):
     if admitted.defer_graph and incremental and admitted.paths is None:
-        compile_artifacts = _compile if admitted.model_source is None else None
+        compile_artifacts = _compile
+        if admitted.model_source is not None and reuse is not None:
+            compile_artifacts = partial(
+                _compile_managed_refresh,
+                output,
+                admitted.model_source,
+                _domain_option(reuse).get("domains"),
+                _compile_and_capture,
+            )
         return deferred_incremental(
             binding, reuse, foreground, guarded, output, compile_artifacts
         )
