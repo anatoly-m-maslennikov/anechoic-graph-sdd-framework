@@ -25,6 +25,10 @@ from .ORCHESTRATOR_beta_C68__tests__shared import (
 _ATOMS_SQL = (
     'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
 )
+_DB_MODULE = (
+    "FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71."
+    "DATABASE_SERVER_beta_C71__shared"
+)
 
 
 class Connection(http.client.HTTPConnection):
@@ -109,10 +113,7 @@ class ManagedBuildTests(unittest.TestCase):
         self, start, db, worker, jobs, binding, root, control
     ):
         database = start(
-            (
-                "FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_S"
-                "ERVER_beta_C71__shared"
-            ),
+            _DB_MODULE,
             "--socket",
             db,
             "--instance-id",

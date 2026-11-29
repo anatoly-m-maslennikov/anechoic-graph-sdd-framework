@@ -18,6 +18,7 @@ import httpx2
 
 
 ENGINE = Path(__file__).resolve().parents[3]
+QUERY_SCHEMA = Path(__file__).resolve().parents[1] / "query_run.schema.json"
 DIGEST = "a" * 64
 MODULE = "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__shared"
 UNKNOWN = {
@@ -184,13 +185,7 @@ class LifecycleTest(unittest.TestCase):
         tools = self.api.get(
             "/tools", params={"instance_id": "instance"}
         ).json()["result"]["tools"]
-        schema = json.loads(
-            (
-                ENGINE
-                / "FEATURE_PROGRAMMATIC/API_MIXER_beta_C91"
-                / "query_run.schema.json"
-            ).read_text(encoding="utf-8")
-        )
+        schema = json.loads(QUERY_SCHEMA.read_text(encoding="utf-8"))
         self.assertEqual(
             schema,
             next(
