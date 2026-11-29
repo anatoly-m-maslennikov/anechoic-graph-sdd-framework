@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3174
 concern:
   subject: Lens
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification.Header.Context
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification.Header.Context
   relation: is_property_of
 container:
   component: C9

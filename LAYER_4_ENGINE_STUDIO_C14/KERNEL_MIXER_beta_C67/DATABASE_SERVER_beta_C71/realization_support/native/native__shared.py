@@ -186,7 +186,8 @@ def write_staged_atoms(connection):
             "header.tier", "header.context.template" FROM int_admission_atoms""")
     connection.execute("""INSERT INTO main.mrt_atom_references
         SELECT relative_path, filename, status_group, reference,
-            CASE WHEN status_group = 'Current' THEN reference ELSE NULL END, exact_ref
+            CASE WHEN status_group = 'Current' AND "header.state.status" <> 'ready'
+                THEN reference ELSE NULL END, exact_ref
         FROM int_admission_atoms""")
 
 

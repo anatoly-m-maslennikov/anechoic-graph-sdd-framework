@@ -33,6 +33,7 @@ _DEPLOYMENT_FIELDS = (
 _TEST_STEPS = {
     "preflight_tests",
     "static_tests",
+    "dev_e2e_canary",
     "functional_tests",
     "verify_candidate_image",
     "verify_candidate_canary",

@@ -1,11 +1,28 @@
 """Bind a Model instance check after its Python source has been reviewed."""
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from hashlib import sha256
+from types import MappingProxyType
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared import (
     parse_native_model_claim,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class LensValidationContext:
+    """Admitted Lens paths and expanded Project Lens groups."""
+
+    lens_paths: frozenset[str]
+    lens_groups: Mapping[str, frozenset[str]]
+
+    def __post_init__(self):
+        object.__setattr__(self, "lens_paths", frozenset(self.lens_paths))
+        groups = {
+            name: frozenset(paths) for name, paths in self.lens_groups.items()
+        }
+        object.__setattr__(self, "lens_groups", MappingProxyType(groups))
 
 
 def bind_reviewed_instance_check(
@@ -14,7 +31,7 @@ def bind_reviewed_instance_check(
     reference: str,
     reviewed_claim_sha256: str,
     model_types: Mapping[str, type],
-) -> Callable[[object], bool]:
+) -> Callable[..., bool]:
     "Bind the exact reviewed Claim using Model types supplied by the Engine."
     if sha256(claim.encode("utf-8")).hexdigest() != reviewed_claim_sha256:
         raise ValueError(
@@ -29,16 +46,27 @@ def bind_reviewed_instance_check(
     if not isinstance(model_type, type):
         raise ValueError(f"{reference}: unbound Model type {model_name}")
 
+    contextual = "context_type" in check
     namespace = {model_name: model_type}
+    if contextual:
+        namespace["LensValidationContext"] = LensValidationContext
     exec(compile(check["source"], reference, "exec"), namespace)
     callback = namespace[check["name"]]
 
-    def validate(instance: object) -> bool:
+    def validate(
+        instance: object, context: LensValidationContext | None = None
+    ) -> bool:
         if not isinstance(instance, model_type):
             raise TypeError(
                 f"{reference}: instance check requires {model_name}"
             )
-        result = callback(instance)
+        if contextual and not isinstance(context, LensValidationContext):
+            raise TypeError(
+                f"{reference}: check requires LensValidationContext"
+            )
+        result = (
+            callback(instance, context) if contextual else callback(instance)
+        )
         if type(result) is not bool:
             raise TypeError(f"{reference}: instance check must return bool")
         return result

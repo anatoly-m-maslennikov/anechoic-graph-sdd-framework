@@ -230,13 +230,14 @@ class NativeRevisionCarrierTests(
             current_rows=rows(),
         )
         self.assertEqual("completed", ready["outcome"], ready)
+        self.assertTrue(source.exists())
+        self._assert_tier_active(source, atom_id, rows)
         self.assertTrue(
             (
                 self.control
                 / f"UNIT_C9/09_archived/{atom_id}@1-DES--example.md"
             ).exists()
         )
-        self._assert_tier_active(source, atom_id, rows)
 
     def _assert_tier_active(self, source, atom_id, rows):
         active = change_spec_status(

@@ -271,6 +271,7 @@ def _validate_constraint_owner(arguments, kind, node):
                 "model_relation_constraints",
                 "instance_relation_constraints",
                 "population_unique_constraints",
+                "ssot_carrier_path",
             }
         ):
             _fail(

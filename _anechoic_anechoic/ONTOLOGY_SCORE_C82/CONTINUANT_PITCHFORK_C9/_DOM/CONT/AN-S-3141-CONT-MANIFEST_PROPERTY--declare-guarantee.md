@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3141
 concern:
   subject: Guarantee
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Contract
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract
   relation: is_property_of
 container:
   component: C9

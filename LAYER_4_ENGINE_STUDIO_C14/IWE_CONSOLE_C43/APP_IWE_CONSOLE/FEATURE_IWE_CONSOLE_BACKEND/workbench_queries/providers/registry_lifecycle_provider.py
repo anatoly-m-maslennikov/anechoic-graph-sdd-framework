@@ -34,7 +34,7 @@ _TOOLS = {
         {"target": {}, "targetStatus": {}},
     ),
     "atom_lifecycle_direct_update": (
-        "Update the Markdown body of a Ticket Asset.",
+        "Update the Markdown body of a Draft or Current Ticket Asset.",
         {"target": {}, "changes": {}},
     ),
     "atom_lifecycle_promote_draft": (
@@ -42,7 +42,7 @@ _TOOLS = {
         {"target": {}, "targetStatus": {}},
     ),
     "atom_lifecycle_update": (
-        "Create a Draft revision of a Current Atom or update an exact Draft.",
+        "Create a Draft revision or save an exact Draft in place.",
         {
             "sourceCurrent": {},
             "target": {"type": "object"},

@@ -122,6 +122,8 @@ def _validate_descriptor_identity(selection, row, domains, exacts):
         row["status"],
         row["status_group"],
     )
+    reference = atom_id if group == "Current" else row["_exact_ref"]
+    references = {reference, row["_exact_ref"]} if status == "ready" else {reference}
     if (
         match is None
         or type(version) is not int
@@ -132,7 +134,7 @@ def _validate_descriptor_identity(selection, row, domains, exacts):
         or group
         != (status.title() if status in ("draft", "archived") else "Current")
         or row["_exact_ref"] != derive_atom_ref(atom_id, version, status)
-        or row["ref"] != (atom_id if group == "Current" else row["_exact_ref"])
+        or row["ref"] not in references
         or row["_exact_ref"] in exacts
     ):
         raise ValueError("Invalid indexed carrier identity")
@@ -213,6 +215,8 @@ def _capture(
 
 
 def _captured_row(item, by_path):
+    if item["status"] == "ready":
+        item = {**item, "ref": item["_exact_ref"]}
     kind = item["owner_kind"].lower()
     if item["read"]:
         row = by_path[item["source_path"]]

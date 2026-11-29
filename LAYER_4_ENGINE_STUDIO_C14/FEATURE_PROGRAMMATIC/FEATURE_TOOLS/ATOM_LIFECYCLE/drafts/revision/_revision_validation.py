@@ -4,7 +4,8 @@ from . import native_draft_revision__shared as origin
 
 
 def _check_revision_headers(
-    draft_header, previous_header, draft_body, previous_body, typed
+    draft_header, previous_header, draft_body, previous_body, typed,
+    *, allow_summary_change=False,
 ):
     draft_revision, previous_revision = (
         origin._revision_header(draft_header),
@@ -38,9 +39,10 @@ def _check_revision_headers(
         raise origin.common.InputError(
             "target", "A Draft may only remove existing authored relations."
         )
-    if draft_revision != previous_revision or origin._summary(
-        draft_body
-    ) != origin._summary(previous_body):
+    if draft_revision != previous_revision or (
+        not allow_summary_change
+        and origin._summary(draft_body) != origin._summary(previous_body)
+    ):
         raise origin.common.InputError(
             "target",
             "Only a body revision with unchanged Summary is supported.",
@@ -112,11 +114,12 @@ def _normalize_typed_headers(
 
 
 def _check_promotion_destinations(
-    archive_path, destination, previous_path, capture, atom_id
+    archive_path, destination, previous_path, capture, atom_id, *,
+    preserve_current=False,
 ):
     if (
-        archive_path.exists()
-        or archive_path.is_symlink()
+        not preserve_current
+        and (archive_path.exists() or archive_path.is_symlink())
         or (
             destination != previous_path
             and (destination.exists() or destination.is_symlink())
@@ -125,7 +128,7 @@ def _check_promotion_destinations(
         raise origin.common.InputError(
             "target", "A promotion destination already exists."
         )
-    if destination != previous_path and (
+    if not preserve_current and destination != previous_path and (
         previous_path.with_suffix("").exists()
         or previous_path.with_suffix("").is_symlink()
         or any(
@@ -141,7 +144,10 @@ def _check_promotion_destinations(
         raise origin.common.InputError(
             "target", "A container cannot change status during promotion."
         )
-    for parent in (archive_path.parent, destination.parent):
+    parents = (destination.parent,) if preserve_current else (
+        archive_path.parent, destination.parent
+    )
+    for parent in parents:
         if parent.is_symlink() or (parent.exists() and not parent.is_dir()):
             raise origin.common.InputError(
                 "target", "A promotion destination directory is unsafe."

@@ -67,22 +67,29 @@ def _validate_atom_identity(row, domains):
         "-draft" if status == "draft" else ""
     )
     expected_ref = identity if group == "Current" else expected_exact
+    references = {expected_ref, expected_exact} if status == "ready" else {expected_ref}
     if (
         group != expected_group
         or exact != expected_exact
-        or row.reference != expected_ref
+        or row.reference not in references
     ):
         raise ValueError("Native Atom identity, version or status disagrees")
 
 
 def _atom_references(atoms, domains):
     exacts, references, paths = set(), set(), set()
+    ready_ids = set()
     records = []
     for value in atoms:
         row = _validate_atom_fields(value)
         records.append(row)
         _validate_atom_identity(row, domains)
         exact = row.exact_ref
+        if row.status == "ready":
+            atom_id = exact.partition("@")[0]
+            if atom_id in ready_ids:
+                raise DuplicateNativeAtom("Duplicate Ready Atom identity")
+            ready_ids.add(atom_id)
         path, filename = row.relative_path, row.filename
         _validate_atom_path(path, filename)
         location = (path, filename)

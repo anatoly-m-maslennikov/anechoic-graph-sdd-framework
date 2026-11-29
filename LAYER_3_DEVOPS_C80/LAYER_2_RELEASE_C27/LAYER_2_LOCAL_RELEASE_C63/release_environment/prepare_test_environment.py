@@ -1,4 +1,4 @@
-"""Prepare the selected checkout's pinned Engine test environment."""
+"""Prepare the selected checkout's pinned Host Test environment."""
 
 import os
 from pathlib import Path
@@ -51,9 +51,7 @@ def check_locked_engine(root):
             encoding="utf-8"
         )
         if "include-system-site-packages = false" not in config.splitlines():
-            raise ValueError(
-                "Engine virtual environment enables ambient packages"
-            )
+            raise ValueError("Host Test environment enables ambient packages")
         subprocess.run(
             (*_engine_sync(root), "--check"),
             cwd=root,

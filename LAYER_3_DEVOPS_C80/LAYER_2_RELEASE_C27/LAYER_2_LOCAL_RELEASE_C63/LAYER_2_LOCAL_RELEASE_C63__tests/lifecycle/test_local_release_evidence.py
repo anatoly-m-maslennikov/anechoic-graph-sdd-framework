@@ -85,7 +85,7 @@ class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
             if "--phase" in argv
         ]
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary functional image-tests canary".split(),
             phases,
         )
         receipt = (self.root / result["receipt_path"]).read_text()

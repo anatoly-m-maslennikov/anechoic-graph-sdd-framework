@@ -17,13 +17,14 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
     run_startup,
     runtime_log_level,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import runtime_stack
+from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
+    runtime_stack,
+)
 
 
 def _serve(args):
     runtime_stack()
-    os.environ.setdefault("ANECHOIC_RUNTIME_PROFILE", "dev-local")
+    os.environ.setdefault("ANECHOIC_RUNTIME_PROFILE", "host-test")
     selection = startup_selection(args.project_root)
     with native_runtime_gateway(selection) as gateway:
         app = create_app(

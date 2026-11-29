@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3197
 concern:
   subject: Tier
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Applicable Principle.Header
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Applicable Principle.Header
   relation: is_property_of
 container:
   component: C9

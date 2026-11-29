@@ -13,11 +13,13 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
 
 from ..local_release_delivery import PRESERVE_FRAMEWORK
 from ..local_release_gates import _LOGS, _canary_endpoint
+from ..local_release_state import release_phases
 from ..release_support import _ROOT_PROJECT_GOAL
 from ..snapshot_inputs import _COMMIT
 
 PREFLIGHT = "preflight tests"
 STATIC = "static tests"
+DEV_CANARY = "dev e2e canary"
 COPY = "copy active sources"
 BUILD = "build package"
 IMAGE = "prepare candidate image"
@@ -26,6 +28,7 @@ CANARY = "verify candidate canary"
 _GATES = {
     PREFLIGHT: ("preflight", ("runtime", "environment")),
     STATIC: ("static", ("runtime", "image", "canary", "environment")),
+    DEV_CANARY: ("dev-canary", ("runtime", "environment")),
     "functional tests": ("functional", ("runtime", "environment")),
     IMAGE_TEST: ("image", ("runtime", "image", "environment")),
     CANARY: ("canary", ("runtime", "canary", "environment")),
@@ -72,6 +75,8 @@ def _proof_inputs(phase, data, inputs):
         ]
     if phase == CANARY:
         fields["target"] = data.get("canary_inputs")
+    if phase == DEV_CANARY:
+        fields["target"] = data.get("dev_canary_inputs")
     return fields
 
 
@@ -114,6 +119,27 @@ def _proof_matches(phase, proof, data, inputs):
 
 
 class ReleaseProofRecords:
+    def _target_canary_identity(self):
+        data = self.journal.data
+        files = (
+            _walk_regular_files(self.installed)
+            if self.installed.exists()
+            else []
+        )
+        original = (data.get("canary_inputs") or {}).get("target_install")
+        installed = (
+            original
+            if data.get("delivery") is not None
+            else _tree_digest(self.root, files)
+        )
+        authoring = _target_canary_files(
+            self.root, self.selection.control_root, self.installed, files
+        )
+        return {
+            "target": _tree_digest(self.root, authoring),
+            "target_install": installed,
+        }
+
     def _log_identity(self, value):
         if not isinstance(value, str) or not Path(value).is_relative_to(_LOGS):
             raise LocalReleaseError("local-release-test-log-path-invalid")
@@ -154,9 +180,12 @@ class ReleaseProofRecords:
 
     def _verify_gate_proofs(self):
         data = self.journal.data
-        if set(
-            _proved_phases(data)
-        ) != _GATES.keys() or self._invalid_gate_proofs(data["inputs"]):
+        if data.get("dev_canary_inputs") != data.get("canary_inputs"):
+            raise LocalReleaseError("local-release-dev-canary-inputs-changed")
+        required = _GATES.keys() & {PREFLIGHT, *release_phases(data)}
+        if set(_proved_phases(data)) != required or self._invalid_gate_proofs(
+            data["inputs"]
+        ):
             raise LocalReleaseError("local-release-gate-evidence-unverified")
 
     def _check_claimed_inputs(self, invalid):

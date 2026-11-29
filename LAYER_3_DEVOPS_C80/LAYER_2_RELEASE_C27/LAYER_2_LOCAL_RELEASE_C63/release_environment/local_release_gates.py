@@ -19,7 +19,7 @@ _ROOT = Path(__file__).resolve().parents[4]
 _LOGS = Path(".anechoic_tmp/simple_local_release")
 _SUITE = "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py"
 _PREFLIGHT_SETUP = (
-    "Prepare the pinned Engine test environment with release.py local "
+    "Prepare the pinned Host Test environment with release.py local "
     "--prepare-environment "
     "--project-root <source-checkout> --run-id <id>."
 )
@@ -148,8 +148,7 @@ def _canary_arguments(
             raise LocalReleaseError("local-release-canary-selection-invalid")
         handoff["runtime_settings_sha256"] = settings_sha256
     arguments = (
-        "--canary-package",
-        str(package),
+        *(("--canary-package", str(package)) if package is not None else ()),
         "--run-id",
         run_id,
         "--canary-selection",

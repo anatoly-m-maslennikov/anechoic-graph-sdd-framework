@@ -48,6 +48,7 @@ PHASES = (
     "validate inputs",
     "bump candidate version",
     "static tests",
+    "dev e2e canary",
     "functional tests",
     "copy active sources",
     "build package",
@@ -60,8 +61,16 @@ PHASES = (
     "final",
 )
 _OLD_PHASES = tuple(
-    phase for phase in PHASES if phase != "verify candidate canary"
+    phase
+    for phase in PHASES
+    if phase not in {"dev e2e canary", "verify candidate canary"}
 )
+
+
+def release_phases(data):
+    if data.get("functional_suite") == "off":
+        return tuple(phase for phase in PHASES if phase != "functional tests")
+    return PHASES
 
 
 def abort_request_path(root, journal_path):
@@ -74,7 +83,15 @@ def abort_request_path(root, journal_path):
 
 def failure_evidence(journal, error, port):
     data = journal.data if journal is not None else {}
-    phases = PHASES[1:2] + PHASES[4:7] + PHASES[9:12]
+    phases = (
+        "bump candidate version",
+        "copy active sources",
+        "build package",
+        "prepare candidate image",
+        "copy product to installed framework",
+        "install project runtime",
+        "start mcp",
+    )
     if data.get("source_binding") is not None:
         phases = tuple(
             phase
@@ -165,12 +182,12 @@ def _read(path):
 def _checked(data, run_id):
     if (
         not isinstance(data, dict)
-        or data.get("schema") not in (1, 2)
+        or data.get("schema") not in (1, 2, 3)
         or data.get("run_id") != run_id
         or not isinstance(data.get("done"), list)
         or (
             data.get("working") is not None
-            and data.get("working") not in PHASES
+            and data.get("working") not in release_phases(data)
         )
         or not isinstance(data.get("binding"), list)
         or not isinstance(data.get("options"), list)
@@ -193,17 +210,23 @@ def _checked(data, run_id):
     expected = (
         list(_OLD_PHASES[: len(done)])
         if data["schema"] == 1
-        else [phase for phase in PHASES if phase in done]
+        else [phase for phase in release_phases(data) if phase in done]
     )
     if done != expected or (data.get("working") in done):
         raise LocalReleaseError("local-release-resume-journal-invalid")
     if data["schema"] == 1:
         _upgrade_combined_gate(data)
-    if data.get("delivery") is not None and any(
-        phase not in done for phase in PHASES[:9]
-    ):
+    if data.get("delivery") is not None and not _delivery_gates_done(data):
         raise LocalReleaseError("local-release-resume-journal-invalid")
     return data
+
+
+def _delivery_gates_done(data):
+    plan = release_phases(data)
+    phases = set(plan[: plan.index("copy product to installed framework")])
+    if data["schema"] < 3:
+        phases.discard("dev e2e canary")
+    return phases.issubset(data["done"])
 
 
 def _checked_failures(failures):
@@ -219,7 +242,8 @@ def _upgrade_combined_gate(data):
         if not isinstance(data.get("canary"), str):
             raise LocalReleaseError("local-release-resume-journal-invalid")
         data["done"].insert(
-            PHASES.index("verify candidate canary"), "verify candidate canary"
+            data["done"].index("verify candidate image") + 1,
+            "verify candidate canary",
         )
     source = data.get("source_binding")
     build = data.get("provenance", {}).get("head_commit")

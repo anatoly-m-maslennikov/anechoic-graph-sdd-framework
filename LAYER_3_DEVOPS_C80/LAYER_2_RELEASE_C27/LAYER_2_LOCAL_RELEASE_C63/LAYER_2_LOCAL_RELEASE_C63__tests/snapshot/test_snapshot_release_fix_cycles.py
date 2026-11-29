@@ -22,7 +22,8 @@ _IMAGE_CHECK = Path(
     "FEATURE_MCP__tests/image/test_fix.py"
 )
 _CANARY_CHECK = (
-    _PROJECT_TOOLS / "FEATURE_PROJECT_TOOLS__tests/release/test_release_canary.py"
+    _PROJECT_TOOLS
+    / "FEATURE_PROJECT_TOOLS__tests/release/test_release_canary.py"
 )
 _IMAGE = "verify candidate image"
 _CANARY = "verify candidate canary"
@@ -83,7 +84,7 @@ class SnapshotReleaseFixTests(
             (evidence["image_build_sha"], evidence["accepted_source_sha"]),
         )
         proofs = evidence["verified_phases"]
-        self.assertEqual(source_a, proofs["functional tests"]["source_sha"])
+        self.assertEqual(source_a, proofs["dev e2e canary"]["source_sha"])
         self.assertEqual(source_b, proofs[_IMAGE]["source_sha"])
         self.assertEqual(source_d, proofs[_CANARY]["source_sha"])
         self.assertEqual(
@@ -121,7 +122,7 @@ class SnapshotReleaseFixTests(
 
         self.assertEqual("completed", completed["outcome"], completed)
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             self.phases(),
         )
         self.assertNotEqual(original["staging"], self.journal()["staging"])
@@ -178,7 +179,7 @@ class SnapshotReleaseFixTests(
             result = self.attempt()
 
         self.assertEqual("completed", result["outcome"], result)
-        self.assertEqual(["canary"], self.phases())
+        self.assertEqual(["dev-canary", "canary"], self.phases())
         self.assertEqual(original["staging"], self.journal()["staging"])
         self.assertEqual(
             original["proofs"][_IMAGE], self.journal()["proofs"][_IMAGE]
@@ -222,13 +223,13 @@ class SnapshotReleaseFixTests(
         )
 
     def _test_legacy_combined(self):
-        self.stop_before_claim()
+        self.stop_before_claim(functional_suite="full")
         self.schema_one()
 
         completed = self.attempt()
 
         self.assertEqual("completed", completed["outcome"], completed)
-        self.assertEqual(["canary"], self.phases())
+        self.assertEqual(["dev-canary", "canary"], self.phases())
         migrated = self.journal()["legacy_proofs"]
         self.assertTrue(migrated[_IMAGE]["legacy_combined"])
         self.assertTrue(migrated[_CANARY]["legacy_combined"])
@@ -243,7 +244,7 @@ class SnapshotReleaseFixTests(
         self.image.prune_build_cache.side_effect = RuntimeError(
             "cleanup pending"
         )
-        pending = self.attempt(resume=False)
+        pending = self.attempt(resume=False, functional_suite="full")
         self.assertEqual(
             "completed_with_cleanup_pending", pending["outcome"], pending
         )
@@ -272,7 +273,9 @@ class SnapshotReleaseFixTests(
     ] = _test_legacy_cleanup
 
     def test_legacy_failed_combined_gate_proves_neither_gate(self):
-        failed = self.attempt("image-tests", resume=False)
+        failed = self.attempt(
+            "image-tests", resume=False, functional_suite="full"
+        )
         self.assertEqual(
             "verify_candidate_image", failed["failed_step"], failed
         )
@@ -281,7 +284,9 @@ class SnapshotReleaseFixTests(
         completed = self.attempt()
 
         self.assertEqual("completed", completed["outcome"], completed)
-        self.assertEqual(["image-tests", "canary"], self.phases())
+        self.assertEqual(
+            ["dev-canary", "image-tests", "canary"], self.phases()
+        )
         migrated = self.journal()["legacy_proofs"]
         self.assertNotIn(_IMAGE, migrated)
         self.assertNotIn(_CANARY, migrated)

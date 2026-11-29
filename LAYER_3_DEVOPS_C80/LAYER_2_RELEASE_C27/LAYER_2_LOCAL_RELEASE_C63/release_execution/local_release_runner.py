@@ -18,7 +18,9 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     image_labels as image_labels,
 )
 from ..release_cleanup_images import record_ready_images as record_ready_images
-from ..release_cleanup_tmp import prune_temporary_files as prune_temporary_files
+from ..release_cleanup_tmp import (
+    prune_temporary_files as prune_temporary_files,
+)
 from LAYER_1_RUNTIME_IMAGES_C81.image_container.image_container__shared import (
     find_release_container as find_release_container,
     reconcile_release_container as reconcile_release_container,
@@ -71,6 +73,7 @@ package_phases = local_release_package_phases
 _TEST_GATES = {
     "preflight tests": "preflight",
     "static tests": "static",
+    "dev e2e canary": "dev-canary",
     "functional tests": "functional",
     "verify candidate image": "image-tests",
     "verify candidate canary": "canary",

@@ -29,9 +29,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
 )
 
 from ... import effects as effects
+from ... import common as common
 from ...effects import _project_write_lock
 from ...common import InputError, SourceChanged, result as result, saved as saved
-from ..replacement.native_replacement_promotion import _check_replacement_activation
+from ..replacement.native_replacement_promotion import (
+    _check_replacement_activation as _check_replacement_activation,
+)
 from ..native_update_selection import _status_bytes
 from ...sources.source__shared import bind_query_reader as bind_query_reader
 from .native_spec_archive import (
@@ -63,11 +66,17 @@ def change_spec_status(
     target, status, selected = select_spec_status(
         sys.modules[__name__], selection, params, current_rows
     )
-    root = _revision_root(
-        selection, selected, structure_snapshot, current_rows
-    )
-    path = selection.root / selected["source_path"]
-    digest = selected.get("_source_sha256")
+    if selected["status"] == "draft":
+        from .native_spec_archive import _archive_draft_location
+
+        draft_target = {**target, "ref_id": selected["_exact_ref"]}
+        path, digest, root = _archive_draft_location(
+            selection, draft_target, selected, structure_snapshot, current_rows
+        )
+    else:
+        root = _revision_root(selection, selected, structure_snapshot, current_rows)
+        path = selection.root / selected["source_path"]
+        digest = selected.get("_source_sha256")
     if not isinstance(digest, str) or not re.fullmatch(
         r"[0-9a-f]{64}", digest
     ):
@@ -82,6 +91,7 @@ def change_spec_status(
         status,
         validate_project_spec_model,
         previous_capture,
+        structure_snapshot,
     )
 
 
@@ -112,9 +122,8 @@ def _change_spec_selected(
     status,
     validate_project_spec_model,
     previous_capture,
+    structure_snapshot,
 ):
-    from ..native_update__shared import _move_ticket
-
     with _project_write_lock(selection.root):
         capture, _ = _revalidate_spec_capture(
             selection,
@@ -124,29 +133,27 @@ def _change_spec_selected(
             "Current SPEC changed after selection.",
         )
         _check_spec_container(path, selected, capture.atoms)
-        raw, bounds, destination, candidate = _plan_spec_status(
-            selection,
-            selected,
-            path,
-            digest,
-            root,
-            status,
-            validate_project_spec_model,
-            capture.atoms,
-        )
-        return _move_ticket(
-            selection,
-            target,
-            selected,
-            digest,
-            path,
-            destination,
-            status,
-            lambda: None,
-            locked=True,
-            preflight=(raw, bounds, None),
-            candidate=candidate,
-        )
+        if status == "active":
+            from .native_spec_activation import activate_spec
+
+            return activate_spec(
+                selection, selected, path, digest, root, capture,
+                structure_snapshot, validate_project_spec_model,
+            )
+        return _archive_active(selection, target, selected, path, digest, root)
+
+
+def _archive_active(selection, target, selected, path, digest, root):
+    from ..native_update__shared import _move_ticket
+
+    raw, bounds, destination, candidate = _plan_spec_archive(
+        selection, selected, path, digest, root
+    )
+    return _move_ticket(
+        selection, target, selected, digest, path, destination,
+        "archived", lambda: None, locked=True,
+        preflight=(raw, bounds, None), candidate=candidate,
+    )
 
 
 def _revalidate_spec_capture(
@@ -196,29 +203,13 @@ def _check_spec_container(path, selected, atoms):
         raise InputError("target", "SPEC containers cannot change Status.")
 
 
-def _plan_spec_status(
-    selection,
-    selected,
-    path,
-    digest,
-    root,
-    status,
-    validate_project_spec_model,
-    atoms,
-):
-    from ...drafts.native_draft__shared import _validate_project_template
-
+def _plan_spec_archive(selection, selected, path, digest, root):
     try:
         raw, bounds = _selected_spec_bytes(selection, selected, path, digest)
         header = selected["header_json"]
         body = raw[bounds[2] :].decode("utf-8")
-        candidate = _status_bytes(raw, bounds, path, status)
+        candidate = _status_bytes(raw, bounds, path, "archived")
         projected = parse_carrier(candidate, path).metadata
-        if status == "active":
-            _check_replacement_activation([selected], atoms)
-            _validate_project_template(
-                projected, validate_project_spec_model, body
-            )
         destination = _spec_status_destination(
             selection,
             root,
@@ -242,7 +233,9 @@ def _plan_spec_status(
     return raw, bounds, destination, candidate
 
 
-def _spec_status_destination(selection, root, path, header, projected, body):
+def _spec_status_destination(
+    selection, root, path, header, projected, body, *, draft=False
+):
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
         native_carrier_path,
     )
@@ -256,7 +249,7 @@ def _spec_status_destination(selection, root, path, header, projected, body):
         owner_directory=root,
         parameters=parameters,
     )
-    if path != expected and not (
+    if not draft and path != expected and not (
         expected.parent == selection.root
         and path == selection.control_root / expected.name
     ):

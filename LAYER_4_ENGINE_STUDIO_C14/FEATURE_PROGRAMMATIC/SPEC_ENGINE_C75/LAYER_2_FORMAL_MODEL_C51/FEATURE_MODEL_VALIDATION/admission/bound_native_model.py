@@ -1,5 +1,6 @@
 """Bind admitted Model declarations to generated runtime classes."""
 
+from functools import partial
 from hashlib import sha256
 from types import SimpleNamespace as SimpleNamespace
 
@@ -156,7 +157,7 @@ class BoundNativeModel:
     def _validate_instance(self, *args, **kwargs):
         return validate_model_instance(*args, **kwargs)
 
-    def _validate(self, name, properties, relations):
+    def _validate(self, name, properties, relations, *, context=None):
         model_class = self._types[name]
         has_supplied_ref = "ref_id" in properties and isinstance(
             getattr(model_class, "ref_id", None), property
@@ -174,11 +175,7 @@ class BoundNativeModel:
             outgoing_relations=relations,
             relation_declarations=self._bindings,
             model_types=self._types,
-            checks=dict(
-                self._checks[base.__name__]
-                for base in model_class.__mro__
-                if base.__name__ in self._checks
-            ),
+            checks=self._instance_checks(model_class, context),
             population_declarations=self._population,
             population_peers={self._types["Atom"]: ()},
             endpoint_registry=self._endpoints,
@@ -188,6 +185,18 @@ class BoundNativeModel:
                 "ref_id: supplied value differs from derived Ref ID"
             )
         return instance
+
+    def _instance_checks(self, model_class, context):
+        checks = {}
+        for base in model_class.__mro__:
+            if entry := self._checks.get(base.__name__):
+                name, check = entry
+                checks[name] = (
+                    check
+                    if context is None
+                    else partial(check, context=context)
+                )
+        return checks
 
     @property
     def ticket_labels(self):
@@ -228,7 +237,7 @@ class BoundNativeModel:
             "Project Manifest", fields, {self._containment_relation: [project]}
         )
 
-    def validate_component_manifest(self, fields, parent_id):
+    def validate_component_manifest(self, fields, parent_id, *, context=None):
         project = self._validate("Project", {}, {})
         parent = (
             project
@@ -242,6 +251,7 @@ class BoundNativeModel:
             "Component Manifest",
             fields,
             {self._containment_relation: [parent]},
+            context=context,
         )
 
     def project_spec_template(self, template):

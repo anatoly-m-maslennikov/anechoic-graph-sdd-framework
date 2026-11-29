@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-2607
 concern:
   subject: Atom
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts
   relation: is_contained_by
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 24
-  updated_at: "2026-11-26T14:46:18.727895+00:00"
+  version: 25
+  updated_at: '2026-11-28T19:51:22.464181+00:00'
 ---
 
 ## Summary
@@ -24,14 +24,7 @@ Declare Atom
 ## Formal Manifest
 
 ```python anechoic-edsl
-# Anechoic Python eDSL
-
-from anechoic.formal_claims import value
-from anechoic.model import MarkdownWithYAMLFrontMatter, Prescribed
-
-class Atom(Prescribed):
-    node.identity = header.atom_id
-    node.ssot_carrier = value(fixed=MarkdownWithYAMLFrontMatter)
+primary_entity(name=Atom, parent=Prescribed, identity=header.atom_id)
 ```
 
 ## Semantics

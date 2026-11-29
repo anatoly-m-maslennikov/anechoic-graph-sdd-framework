@@ -11,6 +11,8 @@ import sys
 import tempfile
 import uuid
 
+from .dev_canary import run_dev_canary as run_dev_canary
+
 APP = Path("LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP")
 CODE_ROOT = Path(__file__).resolve().parents[3]
 IMAGE_CLI = ".".join((*APP.parts[1:], "docker", "candidate_image_cli"))

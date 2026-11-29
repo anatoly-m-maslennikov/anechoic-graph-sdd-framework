@@ -128,6 +128,8 @@ def _replacement_row(atom_id, capture, current_rows, adopted):
             "Replacement target changed after selection."
         )
     current = [row for row in rows if row.get("status_group") == "Current"]
+    if "-S-" in atom_id and len(current) > 1:
+        current = [row for row in current if row.get("status") == "active"]
     if (
         len(current) > 1
         or not current

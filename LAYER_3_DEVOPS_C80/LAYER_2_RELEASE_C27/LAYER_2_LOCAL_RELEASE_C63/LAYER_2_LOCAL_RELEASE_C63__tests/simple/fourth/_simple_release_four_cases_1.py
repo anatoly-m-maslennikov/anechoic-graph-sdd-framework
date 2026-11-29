@@ -135,10 +135,10 @@ class SimpleReleaseFourCases1:
             events.index("preflight-green"), events.index("static-green")
         )
         self.assertLess(
-            events.index("static-green"), events.index("functional-green")
+            events.index("static-green"), events.index("dev-canary-green")
         )
         self.assertLess(
-            events.index("functional-green"), events.index("candidate-resolve")
+            events.index("dev-canary-green"), events.index("candidate-resolve")
         )
         self.assertLess(
             events.index("candidate-resolve"),
@@ -260,7 +260,10 @@ class SimpleReleaseFourCases1:
 
         with patch.object(package_phases, "build_package") as build_package:
             result = run_local_release(
-                self.root, run_id="functional-failed", runner=fail_functional
+                self.root,
+                run_id="functional-failed",
+                runner=fail_functional,
+                functional_suite="full",
             )
         self.assertEqual(
             ("failed", "functional_tests"),
@@ -271,7 +274,9 @@ class SimpleReleaseFourCases1:
             for argv in calls
             if "--phase" in argv
         ]
-        self.assertEqual(["preflight", "static", "functional"], phases)
+        self.assertEqual(
+            "preflight static dev-canary functional".split(), phases
+        )
         build_package.assert_not_called()
         self.image_factory.assert_not_called()
         self.image.mark_production_image.assert_not_called()

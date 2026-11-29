@@ -82,14 +82,10 @@ def _select(jobs, base, ref, atom_id):
         raise ValueError("Generation changed during Atom document read")
     entries, relations, contained = map(json.loads, rows[0][1:])
     matches = [
-        entry
-        for entry in entries
-        if (
-            entry["exact_ref"] == ref
-            if "@" in ref
-            else entry["status_group"] == "Current"
-        )
+        entry for entry in entries if ref in (entry["exact_ref"], entry["ref_id"])
     ]
+    if not matches and "@" not in ref:
+        matches = [entry for entry in entries if entry["status"] == "ready"]
     if len(matches) != 1:
         return None, entries, relations, contained
     return matches[0], entries, relations, contained

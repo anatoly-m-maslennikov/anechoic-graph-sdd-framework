@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-2451
+concern:
+  subject: Implementation rebuild from Spec
+  path: Project Practice/Framework configuration and evolution
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,13 +12,15 @@ context:
   lens: SWD
   template: applicable_principle
 state:
-  status: active
-  version: 24
-  updated_at: '2026-11-22T11:34:35.965837+00:00'
+  status: "active"
+  version: 29
+  updated_at: '2026-11-27T17:49:09.957980+00:00'
 relations:
   SERVES:
-  - AN-S-1233
+  - AN-S-3037
 ---
+**8.4**
+
 ## Summary
 
 Rebuild Implementation from its governing specification

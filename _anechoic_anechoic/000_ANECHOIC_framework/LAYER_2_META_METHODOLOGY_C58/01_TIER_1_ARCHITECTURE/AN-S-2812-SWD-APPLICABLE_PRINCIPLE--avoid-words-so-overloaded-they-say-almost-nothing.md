@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-2812
+concern:
+  subject: Overloaded terminology
+  path: Project Practice/Specification language
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,13 +12,15 @@ context:
   lens: SWD
   template: applicable_principle
 state:
-  status: active
-  version: 5
-  updated_at: '2026-11-22T11:34:35.965837+00:00'
+  status: "active"
+  version: 10
+  updated_at: '2026-11-27T17:49:09.957980+00:00'
 relations:
   SERVES:
-  - AN-S-1233
+  - AN-S-3037
 ---
+**4.3**
+
 ## Summary
 
 Avoid words so overloaded they say almost nothing

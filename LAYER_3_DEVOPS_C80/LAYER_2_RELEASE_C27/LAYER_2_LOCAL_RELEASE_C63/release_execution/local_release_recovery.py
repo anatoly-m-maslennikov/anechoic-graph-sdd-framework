@@ -26,13 +26,14 @@ from .local_release_recovery_artifacts import RecoveryArtifacts
 from ..local_release_progress import (
     BUILD,
     CANARY,
+    DEV_CANARY,
     COPY,
     IMAGE,
     IMAGE_TEST,
     STATIC,
     ReleaseProgress,
 )
-from ..local_release_state import PHASES, Journal
+from ..local_release_state import Journal, release_phases
 from ..release_support import _build_predecessor
 
 _VERSION = "bump candidate version"
@@ -76,7 +77,13 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
         else:
             self.head = None
         self._select_previous()
-        for phase in PHASES:
+        for phase in release_phases(self.journal.data):
+            if (
+                phase == DEV_CANARY
+                and self.journal.data["schema"] < 3
+                and self.journal.data.get("delivery") is not None
+            ):
+                continue
             if phase not in self.journal.data["done"]:
                 self._run_phase(phase)
         return None
@@ -95,20 +102,20 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
     def _select_functional_suite(self):
         requested = self.requested_functional_suite
         recorded = self.journal.data.get("functional_suite", "full")
-        self.functional_suite = (
-            recorded if self.resume else requested or "full"
-        )
-        if self.functional_suite not in {"full", "fast"} or (
+        self.functional_suite = recorded if self.resume else requested or "off"
+        if self.functional_suite not in {"off", "full", "fast"} or (
             self.resume and requested not in (None, recorded)
         ):
             raise LocalReleaseError("local-release-functional-suite-invalid")
-        if self.functional_suite == "fast":
+        if self.functional_suite == "off":
+            self.test_scope = "static and Dev E2E Canary"
+        elif self.functional_suite == "fast":
             self.test_selection = (
                 "recently failing Test Packages and a sampled 10% of others"
             )
-            if not self.resume:
-                self.journal.data["functional_suite"] = self.functional_suite
-                self.journal.save()
+        if not self.resume:
+            self.journal.data["functional_suite"] = self.functional_suite
+            self.journal.save()
 
     def _restore_options(self):
         mode, modules = self.journal.data["options"]
@@ -222,7 +229,13 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
         self._checkpoint_phase(phase, interrupted)
         if phase in (*INSTALL_PHASES, _PUBLISH):
             self._prepare_delivery_phase(phase)
-        if phase in {STATIC, "functional tests", IMAGE_TEST, CANARY}:
+        if phase in {
+            STATIC,
+            DEV_CANARY,
+            "functional tests",
+            IMAGE_TEST,
+            CANARY,
+        }:
             self._ensure_preflight()
             self._run_verified_gate(phase)
         elif phase == "final":

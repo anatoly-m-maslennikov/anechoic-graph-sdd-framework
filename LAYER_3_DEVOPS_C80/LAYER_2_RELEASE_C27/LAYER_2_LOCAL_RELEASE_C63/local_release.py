@@ -17,7 +17,6 @@ from .local_release_delivery import abort_lock
 from .local_release_reports import failure_path
 from .local_release_runner import LocalReleaseRun
 from .local_release_state import (
-    PHASES,
     _RUNS,
     _checked,
     _current_delivery,
@@ -25,6 +24,7 @@ from .local_release_state import (
     _read,
     abort_request_path,
     atomic_write,
+    release_phases,
 )
 
 
@@ -36,7 +36,7 @@ def run_local_release(
     test_modules: tuple[str, ...] | None = None,
     image_mode: str | None = None,
     resume: bool = False,
-    functional_suite: Literal["full", "fast"] | None = None,
+    functional_suite: Literal["off", "full", "fast"] | None = None,
     started_at: float | None = None,
     mode: Literal["release", "status", "prepare", "abort"] = "release",
 ) -> dict[str, object]:
@@ -161,7 +161,12 @@ def _recorded_status(root, data, delivery, abort_requested):
         "working_phase": data.get("working"),
         "completed_phases": data["done"],
         "next_phase": next(
-            (phase for phase in PHASES if phase not in data["done"]), None
+            (
+                phase
+                for phase in release_phases(data)
+                if phase not in data["done"]
+            ),
+            None,
         ),
         "docker_context": data.get("docker_context"),
         "functional_suite": data.get("functional_suite", "full"),

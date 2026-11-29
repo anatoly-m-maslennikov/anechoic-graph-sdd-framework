@@ -91,7 +91,7 @@ Workbench reports coverage in `package_audit.component_contracts`.
 
 ## Run
 
-Use the project-local environment from the source checkout:
+Use Host Test from the source checkout:
 
 ```sh
 UV_PROJECT_ENVIRONMENT="$PWD/LAYER_4_ENGINE_STUDIO_C14/.venv-dev" PYTHONPATH="$PWD/LAYER_4_ENGINE_STUDIO_C14" uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-sync --python 3.14 --managed-python --no-env-file \
@@ -107,15 +107,24 @@ For runtime installation and the isolated Docker HTTP transport, use
 
 ### Runtime profiles
 
-Set `ANECHOIC_RUNTIME_PROFILE` to choose the Beta runtime settings. The local
-host launcher defaults to `dev-local`. Beta images default to `dev-preprod`.
+Host launchers select Host Test by default. Runtime images select Container
+Prod by default. The Pre-prod Canary selects Container Test.
+For Host Prod, select `ANECHOIC_RUNTIME_PROFILE=host-prod`, use
+`.venv-prod`, and sync the locked `runtime` group.
 
-| Profile | Workbench | Journal | Archives |
-| --- | --- | --- | --- |
-| `dev-local` | `memory` | `files` | `skip` |
-| `dev-preprod` | `disk` | `duckdb` | `load` |
-| `test` | `memory` | `files` | `load` |
-| `prod` | `disk` | `duckdb` | `load` |
+The values below are the Beta peer defaults for `ANECHOIC_RUNTIME_PROFILE`.
+The Current stack reads its storage settings from the Project.
+
+| Environment | Profile | Workbench | Journal | Archives |
+| --- | --- | --- | --- | --- |
+| Host Test | `host-test` | `memory` | `files` | `skip` |
+| Container Test | `container-test` | `disk` | `duckdb` | `load` |
+| Host Prod | `host-prod` | `disk` | `duckdb` | `load` |
+| Container Prod | `container-prod` | `disk` | `duckdb` | `load` |
+
+Earlier values remain valid. `dev-local` selects Host Test defaults,
+`dev-preprod` selects Container Test defaults, and `prod` selects the Prod
+defaults. The older `test` preset uses memory, files, and Archive loading.
 
 Override each setting with `ANECHOIC_WORKBENCH_STORAGE`,
 `ANECHOIC_JOURNAL_STORAGE`, or `ANECHOIC_ARCHIVES`. An environment profile takes
@@ -124,12 +133,12 @@ settings, such as the file Journal path, still come from the Manifest.
 
 `skip` omits archived rows and Atom lifecycle mutations return
 `archive_disabled`. Set `ANECHOIC_ARCHIVES=load` before launch to enable
-history and lifecycle writes.
+history and lifecycle writes. The Dev E2E Canary sets this value.
 
-Set `ANECHOIC_WORKBENCH_STORAGE=disk` in `dev-local` to persist the Workbench in
+Set `ANECHOIC_WORKBENCH_STORAGE=disk` in Host Test to persist the Workbench in
 `.anechoic_runtime/workbench/beta/`. Local filenames end in
 `-dev-local-skip.duckdb` or `-dev-local-load.duckdb`. Each is separate from the
-image's projection. Disk storage with `skip` is available in `dev-local`.
+container's projection. Host Test supports disk storage with `skip`.
 
 ## Health and restart
 

@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1486
+concern:
+  subject: Information display and retention
+  path: Project Practice/Project information and context
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,15 +12,17 @@ context:
   lens: SWD
   template: applicable_principle
 state:
-  status: active
-  version: 9
-  updated_at: '2026-11-22T11:34:35.965837+00:00'
+  status: "active"
+  version: 14
+  updated_at: '2026-11-27T17:49:09.957980+00:00'
 relations:
   APPLIES:
   - AN-S-1484
   SERVES:
-  - AN-S-1233
+  - AN-S-3037
 ---
+**3.5**
+
 ## Summary
 
 Show what is needed; keep the rest

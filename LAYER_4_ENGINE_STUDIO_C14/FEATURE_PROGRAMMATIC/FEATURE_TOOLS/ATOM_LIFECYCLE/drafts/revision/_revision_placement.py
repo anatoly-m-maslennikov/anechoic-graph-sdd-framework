@@ -22,14 +22,18 @@ def _revision_placement(
     draft_path, previous_path = paths
     suffix = draft_path.name[len(target["ref_id"]) :]
     typed = origin.is_c9_typed_manifest(draft["header_json"])
-    if not typed and previous_path.name != atom_id + suffix:
+    current_name, draft_name = previous_path.name, atom_id + suffix
+    if "-S-" in atom_id:
+        current_name = current_name.partition("--")[0]
+        draft_name = draft_name.partition("--")[0]
+    if not typed and current_name != draft_name:
         raise origin.common.InputError(
             "target", "Draft and Current filename must agree."
         )
     previous_suffix = previous_path.name[len(atom_id) :]
     archive_path = (
         root / origin.ARCHIVE_DIRECTORY / f"{atom_id}@{previous['version']}"
-        f"{previous_suffix if typed else suffix}"
+        f"{previous_suffix}"
     )
     destination = (
         root

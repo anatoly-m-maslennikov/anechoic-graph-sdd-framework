@@ -30,7 +30,10 @@ from ORCHESTRATOR_beta_C68.peers._project_peer_configuration import (
     _open_peer_processes,
     _worker_arguments,
 )
-from ORCHESTRATOR_beta_C68.peers.warm_worker_process import process_environment, stop_process
+from ORCHESTRATOR_beta_C68.peers.warm_worker_process import (
+    process_environment,
+    stop_process,
+)
 
 
 ORCHESTRATOR = "ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
@@ -39,6 +42,10 @@ DATABASE = (
     "shared"
 )
 _PROFILES = {
+    "host-test": ("memory", "files", "skip"),
+    "container-test": ("disk", "duckdb", "load"),
+    "host-prod": ("disk", "duckdb", "load"),
+    "container-prod": ("disk", "duckdb", "load"),
     "dev-local": ("memory", "files", "skip"),
     "dev-preprod": ("disk", "duckdb", "load"),
     "test": ("memory", "files", "load"),
@@ -254,7 +261,8 @@ def _database_launch_args(
 ):
     local_archives = (
         archives
-        if os.environ.get("ANECHOIC_RUNTIME_PROFILE") == "dev-local"
+        if os.environ.get("ANECHOIC_RUNTIME_PROFILE")
+        in ("host-test", "dev-local")
         else None
     )
     db_path = database_path(

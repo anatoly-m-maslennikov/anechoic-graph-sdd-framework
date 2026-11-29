@@ -149,10 +149,7 @@ def _create_revision(
             previous_capture,
         )
         body = changes.get("body", old_body)
-        if _summary(body) != _summary(old_body):
-            raise common.InputError(
-                "summary", "Changing a Summary is not supported."
-            )
+        _summary(body)
         return _write_revision(
             selection,
             target,
@@ -215,6 +212,7 @@ def _check_revision_capture(capture, target, selected):
         for row in capture.atoms
         if row.get("id") == target["ref_id"]
         and row.get("status_group") == "Current"
+        and row.get("version") == target["version"]
     ]
     if (
         capture.errors

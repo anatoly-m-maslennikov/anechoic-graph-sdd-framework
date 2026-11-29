@@ -16,6 +16,7 @@ def _suite_parser(description):
         choices=(
             "preflight",
             "static",
+            "dev-canary",
             "functional",
             "unit",
             "image",
@@ -40,5 +41,3 @@ def _suite_parser(description):
     parser.add_argument("--canary-selection")
     parser.add_argument("--run-id")
     return parser
-
-

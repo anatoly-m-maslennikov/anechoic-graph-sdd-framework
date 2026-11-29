@@ -17,6 +17,39 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_d
 
 
 class NativeDraftCases1:
+    def test_changed_summary_preserves_draft_identity_and_path(self):
+        original = self.path.read_bytes()
+        renamed = self.params["changes"]["body"].replace("Example", "Renamed")
+        created = create_draft(
+            self.selection,
+            {**self.params, "changes": {"body": renamed}},
+            current_rows=self.rows,
+        )
+        draft = created["savedDraft"]
+        self.assertEqual("AN-T-1@2-draft", draft["ref_id"])
+        changed = renamed.replace("Renamed", "Revised again")
+        result = execute_native_lifecycle(
+            self.selection,
+            "atom_lifecycle_update",
+            {
+                "target": {"ref_id": draft["ref_id"], "version": 2},
+                "changes": {"body": changed},
+                "expectedUpdatedAt": draft["updated_at"],
+            },
+            capture_native(self.selection),
+            None,
+            previous_capture=None,
+            ticket_labels=(),
+            validate_project_spec=None,
+        )
+        self.assertEqual("completed", result["outcome"], result)
+        for key in ("ref_id", "version", "path"):
+            self.assertEqual(draft[key], result["artifact"][key])
+        self.assertEqual(original, self.path.read_bytes())
+        capture = capture_native(self.selection)
+        row = next(r for r in capture.atoms if r["_exact_ref"] == draft["ref_id"])
+        self.assertEqual(changed.encode(), row["_content_bytes"])
+
     def test_creates_next_version_without_changing_current_or_manifest(self):
         self.write(
             "001_TICKETS/TASKS/09_archived/AN-T-1@4-TASK--example.md",

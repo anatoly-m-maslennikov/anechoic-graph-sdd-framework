@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-5025
 concern:
   subject: "Specification"
-  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom"
+  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom"
   relation: "is_narrower_than"
 container:
   component: C83

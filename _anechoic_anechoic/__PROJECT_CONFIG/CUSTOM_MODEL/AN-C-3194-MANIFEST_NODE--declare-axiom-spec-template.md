@@ -14,7 +14,7 @@ state:
   version: 5
   updated_at: '2026-11-27T17:50:26.617704+00:00'
 concern:
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//.Header.Context
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//.Header.Context
   relation: .
   subject: Template := axiom
 ---

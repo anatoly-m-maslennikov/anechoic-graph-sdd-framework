@@ -17,10 +17,10 @@ def _gate_arguments(values, gate, cwd, phase, engine, source_bound):
             )
         argv += ("--candidate-image", values["candidate_image"])
         values["verify"](values["package"], values["package_identity"])
-    if phase in {"image", "canary"}:
+    if phase in {"image", "canary", "dev-canary"}:
         argv += gate._canary_arguments(
             cwd,
-            values["package"],
+            None if phase == "dev-canary" else values["package"],
             values["selection"],
             values["run_id"],
             values["canary_root"],

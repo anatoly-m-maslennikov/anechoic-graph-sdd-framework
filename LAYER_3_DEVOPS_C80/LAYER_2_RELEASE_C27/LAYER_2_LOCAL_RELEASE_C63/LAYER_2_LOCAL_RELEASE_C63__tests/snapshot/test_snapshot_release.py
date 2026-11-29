@@ -7,7 +7,9 @@ from unittest.mock import patch
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
     run_local_release,
 )
-from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.snapshot import _snapshot_release_fixture as fixture
+from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.snapshot import (
+    _snapshot_release_fixture as fixture,
+)
 
 SnapshotReleaseFixture = fixture.SnapshotReleaseFixture
 _ANE = fixture._ANE
@@ -30,7 +32,7 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(before, [path.read_bytes() for path in indexes])
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             self.phases(),
         )
         self.assert_git_unchanged()
@@ -102,7 +104,7 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
     def test_resume_requires_original_target_manifest_and_runtime_settings(
         self,
     ):
-        self.fail_phase = "functional"
+        self.fail_phase = "dev-canary"
         settings = self.root / _SETTINGS
         settings.write_text("[beta]\nquery_ttl_seconds = 20\n")
         self.assertEqual("failed", self.release()["outcome"])
@@ -220,7 +222,7 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
     def test_resume_rechecks_required_gates_when_environment_changes_before_delivery(
         self,
     ):
-        self.fail_phase = "functional"
+        self.fail_phase = "dev-canary"
         self.assertEqual("failed", self.release()["outcome"])
         self.calls.clear()
         self.fail_phase = None
@@ -230,7 +232,7 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
 
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             self.phases(),
         )
         self.assert_git_unchanged()
@@ -253,7 +255,7 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
         self.start_container.assert_not_called()
 
     def test_legacy_resume_cannot_reopen_split_journal(self):
-        self.fail_phase = "functional"
+        self.fail_phase = "dev-canary"
         self.assertEqual("failed", self.release()["outcome"])
         self.calls.clear()
         with patch(

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3122
 concern:
   subject: Family Marker
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Ticket
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket
   relation: is_property_of
 container:
   component: C9

@@ -65,7 +65,7 @@ RUN rm -rf /usr/local/bin/uv /usr/local/bin/uvx /usr/local/bin/pip* \
     && ! command -v git && ! command -v perl && ! command -v strip
 
 FROM scratch AS current
-ARG ANECHOIC_RUNTIME_PROFILE=dev-preprod
+ARG ANECHOIC_RUNTIME_PROFILE=container-prod
 ENV ANECHOIC_RUNTIME_PROFILE=${ANECHOIC_RUNTIME_PROFILE}
 ENV ANECHOIC_RUNTIME_STACK=current
 LABEL org.anechoic.runtime.stack=current

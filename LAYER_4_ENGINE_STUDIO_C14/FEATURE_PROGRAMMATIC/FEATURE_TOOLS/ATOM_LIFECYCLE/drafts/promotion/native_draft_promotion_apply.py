@@ -163,12 +163,9 @@ def _publish_first_spec(
             path,
             digest,
         )
-        plans = p._plan_replacements(
+        p._plan_replacements(
             selection, draft, current_rows, structure_snapshot, capture
         )
-        archived = p._archive_replacements(selection, plans, draft)
-        if archived["outcome"] != "completed":
-            return archived
         return _write_spec(
             selection,
             path,
@@ -177,7 +174,6 @@ def _publish_first_spec(
             promoted,
             version,
             atom_id,
-            archived,
         )
 
 
@@ -209,7 +205,7 @@ def _spec_location(selection, draft, ref_id):
 
 
 def _write_spec(
-    selection, path, digest, destination, promoted, version, atom_id, archived
+    selection, path, digest, destination, promoted, version, atom_id
 ):
     from . import native_draft_promotion__shared as p
 
@@ -217,7 +213,7 @@ def _write_spec(
         written = p.common.write_destination(
             selection.root, destination, promoted
         )
-        recorded = archived["effects"] + list(written.effects)
+        recorded = list(written.effects)
         errors = list(written.errors)
         if not errors:
             removed = p.effects.remove(selection.root, path, digest)
@@ -228,7 +224,8 @@ def _write_spec(
         if errors
         else {
             "artifact": p.common.saved(
-                selection, destination, atom_id, atom_id, version, "ready"
+                selection, destination, atom_id, f"{atom_id}@{version}",
+                version, "ready"
             )
         }
     )

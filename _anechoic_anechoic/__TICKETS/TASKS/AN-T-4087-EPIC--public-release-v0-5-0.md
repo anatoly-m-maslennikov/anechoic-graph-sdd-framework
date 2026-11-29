@@ -33,6 +33,12 @@ Operator approval for any deferral that affects an existing gate.
 - Beta OpenAPI packaging (AN-T-4076) and the MCP SDK evaluation (AN-T-4080).
 - Studio Spec cleanup (AN-T-4074).
 
+The Operator deferred the Realization Graph and its import analysis
+for v0.5.0. The Anechoic Project Manifest disables Realization Graph.
+The release Static phase omits Import Ownership and Manifest Code
+Access checks. State, Model, and Atom checks still apply. Rust Atom
+ingestion integration belongs to AN 8.
+
 The current Active Continuant carriers can ship if the candidate
 compiles and passes its canary. Their migration remains under
 AN-T-3985 and AN-T-4007.

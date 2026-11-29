@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3312
 concern:
   subject: Project Contract
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Contract
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract
   relation: is_narrower_than
 container:
   component: C9

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4913
 concern:
   subject: Status
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification.Header.State
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification.Header.State
   relation: is_property_of
 container:
   component: C9

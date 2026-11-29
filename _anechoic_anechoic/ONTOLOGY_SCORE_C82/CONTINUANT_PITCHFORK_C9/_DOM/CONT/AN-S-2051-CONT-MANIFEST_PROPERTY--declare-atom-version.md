@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-2051
 concern:
   subject: Version
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom.Header.State
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom.Header.State
   relation: is_property_of
 container:
   component: C9

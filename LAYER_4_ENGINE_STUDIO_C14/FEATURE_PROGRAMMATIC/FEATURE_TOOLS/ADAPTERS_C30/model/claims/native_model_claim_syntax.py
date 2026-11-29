@@ -131,6 +131,16 @@ def _class(node: ast.ClassDef, names: set[str]) -> dict[str, Any]:
     }
 
 
+def _check_context_type(parameter: ast.arg) -> str:
+    annotation = parameter.annotation
+    if (
+        not isinstance(annotation, ast.Name)
+        or annotation.id != "LensValidationContext"
+    ):
+        _fail(parameter, "second argument must be LensValidationContext")
+    return "LensValidationContext"
+
+
 def _instance_check(
     node: ast.FunctionDef, names: set[str], text: str
 ) -> dict[str, Any]:
@@ -144,13 +154,13 @@ def _instance_check(
         or args.kwonlyargs
         or args.defaults
         or args.kw_defaults
-        or len(args.args) != 1
+        or len(args.args) not in (1, 2)
     ):
         _fail(
             node,
             (
-                "instance check requires one typed argument without defaults "
-                "or decorators"
+                "instance check requires a typed Model argument and optional "
+                "LensValidationContext without defaults or decorators"
             ),
         )
     parameter = args.args[0]
@@ -163,10 +173,13 @@ def _instance_check(
         _fail(
             node, "instance check requires a bound Model type and bool return"
         )
-    return {
+    check = {
         "name": node.name,
         "parameter": parameter.arg,
         "parameter_type": parameter.annotation.id,
         "source": ast.get_source_segment(text, node),
         "line": node.lineno,
     }
+    if len(args.args) == 2:
+        check["context_type"] = _check_context_type(args.args[1])
+    return check

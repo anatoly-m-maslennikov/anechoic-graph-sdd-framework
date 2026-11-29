@@ -22,27 +22,22 @@ from .....FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
 )
 from .active._package__shared import (
     ModelSourceError,
-    _source_error,
-    _validate_model_row,
-    extend_current_status,
-    is_project_model_source,
-)
-from .active._package__shared import (
+    _check_continuant_address,
+    _check_continuant_containment,
+    _check_entity_parent_anchors,
+    _classify_typed_sources,
     _collect_active_source,
     _collect_manifest_claims as _collect_manifest_claims,
-)
-from .active._package__shared import _inherit_status_groups
-from .active._package__shared import _inventory_active_sources
-from .active._package__shared import _check_continuant_address
-from .active._package__shared import (
-    _check_entity_parent_anchors,
-    _check_continuant_containment,
     _collect_node_metadata,
-)
-from .active._package__shared import (
-    _classify_typed_sources,
+    _inherit_status_groups,
+    _inventory_active_sources,
     _lower_ready_nodes,
     _resolve_typed_scopes,
+    _source_error,
+    _validate_model_row,
+    apply_axis_branches,
+    extend_current_status,
+    is_project_model_source,
 )
 from .typed_node_constraints import lower_node_constraints
 from .typed_property_relation_lowering import (
@@ -288,7 +283,7 @@ def _lower_active_sources(
     node_metadata=None,
     node_locations=None,
 ):
-    pending, field_sources = _classify_typed_sources(typed)
+    pending, field_sources, branches = _classify_typed_sources(typed)
     node_sources = pending[:]
     relation_names = declared_relation_names(records, field_sources)
     addresses, derived_scopes = _resolve_typed_scopes(
@@ -313,6 +308,7 @@ def _lower_active_sources(
     )
     _lower_ready_nodes(pending, records, append_claim, require_all=True)
     _inherit_status_groups(records)
+    apply_axis_branches(records, branches)
     _collect_node_metadata(
         records, node_sources, addresses, node_locations, node_metadata
     )

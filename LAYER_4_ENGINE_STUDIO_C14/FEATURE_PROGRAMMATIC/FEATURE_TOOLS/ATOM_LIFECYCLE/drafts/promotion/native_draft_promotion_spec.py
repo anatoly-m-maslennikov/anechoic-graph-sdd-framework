@@ -60,7 +60,7 @@ def _check_history(capture, draft, atom_id, ref_id):
         or any(row["status_group"] != "Draft" for row in history)
     ):
         raise p.common.SourceChanged(
-            "Spec Draft changed or the identity has published revisions."
+            "Spec Draft changed or the identity has a conflicting revision."
         )
 
 
@@ -112,7 +112,9 @@ def _spec_destination(
         raise p.common.InputError(
             "target", "Select a Spec Draft with a valid Lens."
         ) from error
-    destination = directory / (atom_id + path.name[len(ref_id) :])
+    stem = path.name[len(ref_id):].partition("--")[0]
+    slug = p._native_slug(draft["_content_bytes"].decode("utf-8"))
+    destination = directory / f"{atom_id}{stem}--{slug}.md"
     proposed = {
         **draft,
         "source_path": destination.relative_to(selection.root).as_posix(),

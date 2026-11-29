@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-5052
 concern:
   subject: Form
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Content/Module/Unit
+  path: Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit
   relation: is_property_of
 container:
   component: C9

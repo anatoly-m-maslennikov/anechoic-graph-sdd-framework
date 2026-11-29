@@ -7,6 +7,7 @@ import unittest
 
 
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.admission.reviewed_instance_check import (
+    LensValidationContext,
     bind_reviewed_instance_check,
 )
 
@@ -69,3 +70,43 @@ class ReviewedInstanceCheckTests(unittest.TestCase):
         validate = self.bind(claim, reviewed_claim=claim)
         with self.assertRaisesRegex(TypeError, "must return bool"):
             validate(ScopeUnit(0))
+
+    def test_contextual_check_uses_a_read_only_lens_catalog(self):
+        claim = (
+            CLAIM.replace(
+                "import declare_entity",
+                "import declare_entity, LensValidationContext",
+            )
+            .replace(
+                "unit: ScopeUnit",
+                "unit: ScopeUnit, context: LensValidationContext",
+            )
+            .replace(
+                "unit.structural_level == expected",
+                "unit.structural_level == expected and 'SWD' in context.lens_paths",
+            )
+        )
+        validate = self.bind(claim, reviewed_claim=claim)
+        paths, groups = {"SWD"}, {"SWE": {"SWD"}}
+        context = LensValidationContext(paths, groups)
+        paths.clear()
+        groups["SWE"].clear()
+        self.assertTrue(validate(ScopeUnit(0), context))
+        self.assertEqual(context.lens_groups["SWE"], {"SWD"})
+        self.assertFalse(validate(ScopeUnit(0), LensValidationContext((), {})))
+        with self.assertRaisesRegex(
+            TypeError, "requires LensValidationContext"
+        ):
+            validate(ScopeUnit(0))
+
+    def test_contextual_check_requires_the_declared_context_type(self):
+        claim = CLAIM.replace(
+            "unit: ScopeUnit", "unit: ScopeUnit, context: int"
+        )
+        with self.assertRaisesRegex(
+            ValueError, "must be LensValidationContext"
+        ):
+            self.bind(claim, reviewed_claim=claim)
+        claim = claim.replace("context: int", "context: LensValidationContext")
+        with self.assertRaisesRegex(ValueError, "must be imported"):
+            self.bind(claim, reviewed_claim=claim)

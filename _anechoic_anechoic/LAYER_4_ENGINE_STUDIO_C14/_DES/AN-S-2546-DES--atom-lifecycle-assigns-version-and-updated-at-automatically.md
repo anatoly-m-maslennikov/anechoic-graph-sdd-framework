@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-2546
 concern:
   subject: "State"
-  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom.Header"
+  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom.Header"
   relation: "is_property_of"
 container:
   component: C14

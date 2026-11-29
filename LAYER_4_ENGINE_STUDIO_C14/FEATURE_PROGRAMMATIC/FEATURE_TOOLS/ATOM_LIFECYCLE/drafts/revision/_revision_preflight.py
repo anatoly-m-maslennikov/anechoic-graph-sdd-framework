@@ -117,6 +117,11 @@ def _revision_paths(first, second, third, capture, bodies):
             (draft_body, previous_body),
             version,
         )
+    if "-S-" in atom_id:
+        stem = destination.name.partition("--")[0]
+        destination = destination.with_name(
+            f"{stem}--{origin._native_slug(draft_body)}.md"
+        )
     return archive_path, destination, typed, (draft_header, previous_header)
 
 
@@ -138,10 +143,12 @@ def _revision_bytes(first, second, locations, data, validate_project_template):
     draft_path, previous_path = paths
     draft_header, previous_header = headers
     origin._check_revision_headers(
-        draft_header, previous_header, draft_body, previous_body, typed
+        draft_header, previous_header, draft_body, previous_body, typed,
+        allow_summary_change=status == "ready",
     )
     origin._check_promotion_destinations(
-        archive_path, destination, previous_path, capture, previous["id"]
+        archive_path, destination, previous_path, capture, previous["id"],
+        preserve_current=status == "ready" and previous["status"] == "active",
     )
     archive = origin._state_bytes(
         raw_previous,
@@ -233,12 +240,15 @@ def _validate_typed_draft(
 ):
     origin._validate_c9_typed_manifest(draft_header, draft_body)
     parameters = getattr(selection, "parameters", None)
-    if draft_path != origin.native_carrier_path(
+    expected = origin.native_carrier_path(
         draft_header,
         origin._summary(draft_body),
         project_root=selection.control_root,
         owner_directory=root,
         parameters=parameters,
+    )
+    if draft_path.parent != expected.parent or (
+        draft_path.name.partition("--")[0] != expected.name.partition("--")[0]
     ):
         raise origin.common.InputError(
             "target",

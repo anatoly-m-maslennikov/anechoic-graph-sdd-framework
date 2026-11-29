@@ -47,6 +47,7 @@ from ...effects import _project_write_lock
 from ..native_draft_guards import (
     _check_owner as _check_owner,
     _summary as _summary,
+    _native_slug as _native_slug,
     is_c9_typed_manifest as is_c9_typed_manifest,
     _validate_c9_typed_manifest as _validate_c9_typed_manifest,
     _has_formal_declaration as _has_formal_declaration,
@@ -136,24 +137,22 @@ def _promote_under_lock(first, second, third):
 
 def _commit_under_lock(first, second, third, preflight):
     selection, status, draft, previous = first
-    (
-        current_rows,
-        structure_snapshot,
-        previous_capture,
-        validate_project_spec_model,
-    ) = second
-    root, paths, original_archive, original_destination, atom_id, version = (
-        third
-    )
+    current_rows, structure_snapshot, _, _ = second
+    _, paths, _, _, atom_id, version = third
     archive_path, destination, archive, promoted, capture = preflight
     plans = _plan_replacements(
-        selection,
-        draft,
-        current_rows,
-        structure_snapshot,
-        capture,
+        selection, draft, current_rows, structure_snapshot, capture,
         previous=previous,
     )
+    if status == "ready" and previous["status"] == "active":
+        from ..promotion.native_draft_promotion_apply import _write_spec
+
+        return _write_spec(
+            selection, paths[0], draft["_source_sha256"], destination,
+            promoted, version, atom_id,
+        )
+    if status == "ready":
+        plans = []
     if status == "active":
         _check_replacement_activation(
             [draft], capture.atoms, {row["id"] for row, *_ in plans}

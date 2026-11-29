@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1501
+concern:
+  subject: Verification of commitments and results
+  path: Project Practice/Verification and rework
+  relation: is_contained_by
 container:
   component: C00
 tier: 2
@@ -8,13 +12,15 @@ context:
   lens: QA
   template: applicable_principle
 state:
-  status: active
-  version: 38
-  updated_at: '2026-11-22T11:00:54.983176+00:00'
+  status: "active"
+  version: 42
+  updated_at: "2026-11-27T13:13:59.191652+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-1440
 ---
+**6.4**
+
 ## Summary
 
 Make governed commitments and results checkable

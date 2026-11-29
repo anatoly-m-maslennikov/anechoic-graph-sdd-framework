@@ -1,5 +1,7 @@
 """Prepare and write same-ID Draft revisions."""
 
+from .native_draft_parameters import _revision_parameters
+
 
 def _write_revision(
     selection,
@@ -193,8 +195,9 @@ def _revision_input(selection, params, current_rows):
         for row in current_rows
         if row.get("id") == target["ref_id"]
         and row.get("status_group") == "Current"
+        and row.get("version") == target["version"]
     ]
-    if len(matches) != 1 or matches[0].get("version") != target["version"]:
+    if len(matches) != 1:
         raise draft.common.SourceChanged(
             "Current carrier selection is missing, ambiguous, or stale."
         )
@@ -212,37 +215,6 @@ def _revision_input(selection, params, current_rows):
             "Current carrier capture lacks a valid path or source digest."
         )
     return target, changes, selected, digest, relative
-
-
-def _revision_parameters(selection, params):
-    from .. import native_draft__shared as draft
-
-    target = params["sourceCurrent"]
-    if (
-        not isinstance(target, dict)
-        or set(target) != {"ref_id", "version"}
-        or not isinstance(target["ref_id"], str)
-        or not draft.re.fullmatch(
-            draft.re.escape(selection.project_prefix) + r"-[STPC]-[0-9]+",
-            target["ref_id"],
-        )
-        or type(target["version"]) is not int
-        or target["version"] < 1
-    ):
-        raise draft.common.InputError(
-            "sourceCurrent",
-            "Supply a Current carrier reference and positive Version.",
-        )
-    changes = params.get("changes", {})
-    if (
-        not isinstance(changes, dict)
-        or set(changes) - {"body"}
-        or ("body" in changes and not isinstance(changes["body"], str))
-    ):
-        raise draft.common.InputError(
-            "changes", "Supply only a Markdown body change."
-        )
-    return target, changes
 
 
 def _is_project_spec(template, values):

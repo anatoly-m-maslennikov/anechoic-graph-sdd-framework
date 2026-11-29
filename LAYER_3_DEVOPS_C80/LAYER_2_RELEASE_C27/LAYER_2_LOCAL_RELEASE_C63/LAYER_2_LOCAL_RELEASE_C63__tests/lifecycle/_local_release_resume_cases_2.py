@@ -10,12 +10,39 @@ from LAYER_2_LOCAL_RELEASE_C63 import (
 
 
 class LocalReleaseResumeCases2:
+    def test_dev_canary_failure_stops_before_build_and_resumes(self):
+        runner, calls = self._runner()
+        failure = self.release(self.failed_gate(runner, "dev-canary"))
+
+        self.assertEqual("dev_e2e_canary", failure["failed_step"], failure)
+        self.assertEqual(
+            "preflight static dev-canary".split(), self.gates(calls)
+        )
+        argv = next(argv for argv in calls if self.gate(argv) == "dev-canary")
+        self.assertIn("--canary-selection", argv)
+        self.assertNotIn("--candidate-image", argv)
+        self.assertNotIn("--canary-package", argv)
+        self.image_factory.assert_not_called()
+        self.start_container.assert_not_called()
+
+        runner, calls = self._runner()
+        result = self.release(runner, resume=True)
+
+        self.assertEqual("completed", result["outcome"], result)
+        self.assertEqual(
+            "dev-canary image-tests canary".split(),
+            self.gates(calls),
+        )
+        self.assertIn("dev e2e canary", result["evidence"]["verified_phases"])
+
     def test_resume_reuses_static_after_functional_failure_and_keeps_version(
         self,
     ):
         runner, calls = self._runner()
         failed = self.release(
-            self.failed_gate(runner, "functional"), image_mode="existing"
+            self.failed_gate(runner, "functional"),
+            image_mode="existing",
+            functional_suite="full",
         )
         self.assertEqual(
             ("failed", "functional_tests"),
@@ -23,7 +50,8 @@ class LocalReleaseResumeCases2:
             failed,
         )
         self.assertEqual(
-            ["preflight", "static", "functional"], self.gates(calls)
+            "preflight static dev-canary functional".split(),
+            self.gates(calls),
         )
         self.start_container.assert_not_called()
         self.image_factory.assert_not_called()
@@ -70,7 +98,7 @@ class LocalReleaseResumeCases2:
 
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(
-            ["static", "functional", "image-tests", "canary"],
+            "static dev-canary image-tests canary".split(),
             self.gates(calls),
         )
         self.assert_same_candidate_version(version)

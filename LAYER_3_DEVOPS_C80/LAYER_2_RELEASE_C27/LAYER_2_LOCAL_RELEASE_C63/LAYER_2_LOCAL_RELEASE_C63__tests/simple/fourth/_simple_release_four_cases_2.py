@@ -147,11 +147,11 @@ class SimpleReleaseFourCases2:
 
     def test_legacy_source_suite_runs_combined_verification_once(self):
         result, calls, probes = self._release_from_source_suite(
-            "preflight,static,functional,unit,image"
+            "preflight,static,dev-canary,functional,unit,image"
         )
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(
-            ["preflight", "static", "functional", "image"],
+            "preflight static dev-canary image".split(),
             [phase for phase, _ in calls],
         )
         self.assertEqual(1, len(probes))
@@ -181,7 +181,7 @@ class SimpleReleaseFourCases2:
         self,
     ):
         result, calls, probes = self._release_from_source_suite(
-            "preflight,static,functional,unit,image,image-tests,canary",
+            "preflight,static,dev-canary,functional,unit,image,image-tests,canary",
             failed_phase="canary",
         )
         self.assertEqual(
@@ -190,7 +190,7 @@ class SimpleReleaseFourCases2:
             result,
         )
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             [phase for phase, _ in calls],
         )
         self.assertEqual(2, len(probes))

@@ -10,7 +10,7 @@ context:
 state:
   status: in_queue
   version: 1
-  updated_at: "2026-11-28T15:17:10+00:00"
+  updated_at: "2026-11-28T19:32:57+00:00"
 ---
 
 ## Summary
@@ -23,8 +23,9 @@ Use the committed formatter and the full-checkout line and source
 size checks. Resolve each finding without changing supported
 behavior. Preserve exact fixtures and generated artifact checks.
 Retain every selected test and its normal discovery path. Verify
-the 6 KiB Module and 45-nonblank-line function limits, the four-level
-nesting cap, and the 67 Rule for folders (AN-S-5197).
+the 6 KiB Module and 45-nonblank-line function limits, the three-level
+AST nesting cap, and the 67 Rule for folders (AN-S-5197). Apply the cap
+to tests as well. Clear all findings without exceptions (AN-S-5051@5).
 
 ## Progress
 

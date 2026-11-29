@@ -10,8 +10,7 @@ import httpx2
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[4]
-from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared \
-    import Runtime  # noqa: E402
+from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import Runtime  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (  # noqa: E402
     HEALTH_PATH,
     MCP_PATH,
@@ -45,10 +44,11 @@ class BackendStartupBudgetTests(unittest.TestCase):
 
     def test_dev_local_budget_only_applies_to_managed_backend(self):
         cases = (
+            ("host-test", True, 419, True),
+            ("host-test", True, 420, False),
+            ("host-test", False, 180, False),
+            ("container-test", True, 180, False),
             ("dev-local", True, 419, True),
-            ("dev-local", True, 420, False),
-            ("dev-local", False, 180, False),
-            ("dev-preprod", True, 180, False),
             ("prod", True, 180, False),
         )
         for profile, managed, elapsed, ready in cases:

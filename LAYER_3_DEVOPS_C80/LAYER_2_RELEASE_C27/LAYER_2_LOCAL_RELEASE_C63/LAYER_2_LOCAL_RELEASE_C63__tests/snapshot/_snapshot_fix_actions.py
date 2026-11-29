@@ -33,18 +33,22 @@ class SnapshotFixActions:
         ).strip()
         return self.source_revision
 
-    def attempt(self, failed_phase=None, *, resume=True):
+    def attempt(
+        self, failed_phase=None, *, resume=True, functional_suite=None
+    ):
         self.calls.clear()
         self.fail_phase = failed_phase
-        return self.release(resume=resume)
+        return self.release(resume=resume, functional_suite=functional_suite)
 
-    def stop_before_claim(self):
+    def stop_before_claim(self, *, functional_suite=None):
         with patch.object(
             SnapshotReleaseRun,
             "_before_delivery",
             side_effect=LocalReleaseError("stop before claim"),
         ):
-            result = self.attempt(resume=False)
+            result = self.attempt(
+                resume=False, functional_suite=functional_suite
+            )
         self.assertEqual("stop before claim", result["error"], result)
         self.assertNotIn("delivery", self.journal())
 
@@ -54,14 +58,19 @@ class SnapshotFixActions:
             schema=1, inputs=[self.source_revision, list(gate_environment())]
         )
         for field in (
+            "functional_suite",
             "proofs",
             "canary_inputs",
+            "dev_canary_inputs",
             "accepted_source_sha",
             "build_source_sha",
         ):
             journal.pop(field, None)
-        if _CANARY in journal["done"]:
-            journal["done"].remove(_CANARY)
+        journal["done"] = [
+            phase
+            for phase in journal["done"]
+            if phase not in {_CANARY, "dev e2e canary"}
+        ]
         self.state.write_text(json.dumps(journal))
 
     def test_failed_startup_keeps_its_bounded_diagnostics_after_resume(self):

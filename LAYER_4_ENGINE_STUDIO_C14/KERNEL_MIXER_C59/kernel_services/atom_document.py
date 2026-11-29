@@ -122,15 +122,9 @@ def _links(store, row):
 def _select_atom(capture, ref):
     atom_id, exact_lookup, _ = ref.partition("@")
     entries = [row for row in capture.atoms if row["id"] == atom_id]
-    matches = [
-        row
-        for row in entries
-        if (
-            row["_exact_ref"] == ref
-            if exact_lookup
-            else row["status_group"] == "Current"
-        )
-    ]
+    matches = [row for row in entries if ref in (row["ref"], row["_exact_ref"])]
+    if not matches and not exact_lookup:
+        matches = [row for row in entries if row["status"] == "ready"]
     if len(matches) != 1:
         raise ExplicitBlockingRuntimeFailure(
             "atom_not_found", "Atom revision is unavailable or ambiguous"

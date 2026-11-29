@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3147
 concern:
   subject: Constraints
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom
   relation: is_property_of
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 8
-  updated_at: '2026-11-28T09:45:28.218991+00:00'
+  version: 9
+  updated_at: '2026-11-28T19:51:22.464181+00:00'
 ---
 
 ## Summary
@@ -35,7 +35,9 @@ and the marker specified by the native Carrier format for its Status.
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-from anechoic.model import Atom, Component, NodeConstraints
+from anechoic.model import (
+    Atom, Component, MarkdownWithYAMLFrontMatter, NodeConstraints,
+)
 
 def check_atom_identity(atom: Atom) -> bool:
     parts = atom.atom_id.split("-")
@@ -51,6 +53,7 @@ def check_atom_identity(atom: Atom) -> bool:
 
 class Constraints(NodeConstraints):
     bearer = Atom
+    node.constraints.ssot_carrier = MarkdownWithYAMLFrontMatter
     node.constraints.instance_check = check_atom_identity
     node.constraints.instance_relations = {'IS_CONTAINED_BY': {'target_entity_paths': (Component, Atom), 'targets_per_source': 1}}
     node.constraints.population_unique = (

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3313
 concern:
   subject: Constraints
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Contract//Project Contract
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Contract//Project Contract
   relation: is_property_of
 container:
   component: C9

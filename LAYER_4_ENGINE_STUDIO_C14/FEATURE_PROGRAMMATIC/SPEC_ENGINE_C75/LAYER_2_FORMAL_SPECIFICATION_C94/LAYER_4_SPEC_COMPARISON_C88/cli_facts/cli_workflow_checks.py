@@ -199,10 +199,16 @@ def _release_checks(claim, edges):
         for stage, rows in stages.items()
         if len(rows) == 1 and (owner := rows[0][1]["expect"].get("target"))
     }
-    host = _stage_bypasses(claim, stages, ("static", "functional", "build"))
+    host_gate = "dev_canary" if "dev_canary" in stages else "functional"
+    host = _stage_bypasses(claim, stages, ("static", host_gate, "build"))
     if host is not None:
+        guarantee = (
+            "static_then_dev_e2e_canary"
+            if host_gate == "dev_canary"
+            else "static_then_functional"
+        )
         checks["guarantees.host_checks_before_build"] = (
-            {"bypassed_before": host} if host else ["static_then_functional"]
+            {"bypassed_before": host} if host else [guarantee]
         )
     image = _stage_bypasses(claim, stages, ("build", "verify_image", "install"))
     if image is not None:

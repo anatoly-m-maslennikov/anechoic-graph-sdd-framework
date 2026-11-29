@@ -10,7 +10,7 @@ context:
 state:
   status: in_queue
   version: 1
-  updated_at: '2026-11-28T07:48:09+00:00'
+  updated_at: "2026-11-28T19:32:57+00:00"
 ---
 ## Summary
 
@@ -37,6 +37,10 @@ Eliminate all import violations across the Project. Preserve behavior at support
    end-to-end suite and one MCP canary.
 
 ## Static alignment
+
+AN-T-4065 enforces a maximum of three AST control-flow levels per
+function or method, including tests, with no exceptions. AN-S-5051@5
+records the Draft Standard. The baseline is 149 of 15,583 functions.
 
 Ruff lint passed, and all 2,129 files in the formatter scope passed.
 The 300/45 check found no violations. The Pydantic check reported zero

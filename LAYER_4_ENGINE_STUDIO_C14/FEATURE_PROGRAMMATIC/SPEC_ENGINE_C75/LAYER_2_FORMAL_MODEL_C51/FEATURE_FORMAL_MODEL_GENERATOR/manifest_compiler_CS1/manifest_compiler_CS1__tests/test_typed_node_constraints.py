@@ -10,6 +10,44 @@ from ...model_constraint_claims import _merge_constraint_claims
 
 
 class TypedNodeConstraintsTests(unittest.TestCase):
+    def test_identity_declaration_can_keep_its_carrier_rule_separate(self):
+        subject = "MODEL//ANECHOIC <+ Graph/Node//Example"
+        text = (
+            "from anechoic.model import Example, Markdown, NodeConstraints\n"
+            "class Constraints(NodeConstraints):\n"
+            "    bearer = Example\n"
+            "    node.constraints.ssot_carrier = Markdown\n"
+        )
+        addresses = {
+            "Example": "Graph/Node//Example",
+            "Markdown": "Carrier/Filesystem//Markdown",
+        }
+        claim = lower_node_constraints(
+            text, subject + ".Constraints", addresses
+        )
+        declaration = parse_native_model_claim(claim)
+        owner = {
+            "kind": "entity",
+            "arguments": {
+                "entity_name": "Example",
+                "entity_class": "Example",
+                "entity_kind": "Primary",
+            },
+        }
+        merged = _merge_constraint_claims(
+            [
+                ("owner", subject, owner),
+                ("carrier", subject + ".Constraints", declaration),
+            ]
+        )
+        self.assertEqual(
+            merged[0][2]["arguments"]["ssot_carrier_path"],
+            addresses["Markdown"],
+        )
+        addresses["Markdown"] = "Graph/Node//Document"
+        with self.assertRaisesRegex(ValueError, "requires a declared Carrier"):
+            lower_node_constraints(text, subject + ".Constraints", addresses)
+
     def test_model_relation_constraint_is_lowered_validated_and_merged(self):
         path = "Node//Projection"
         subject = "MODEL//ANECHOIC <+ " + path

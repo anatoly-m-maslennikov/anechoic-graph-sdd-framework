@@ -110,7 +110,7 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                 "query_enabled": True,
             }
             release_canary._selection(selection)
-            with patch.object(release_canary.subprocess, "run"):
+            with patch.object(release_canary.subprocess, "run") as launch:
                 release_canary._start_canary_container(
                     root,
                     selection,
@@ -119,6 +119,10 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                     root / "cid",
                     "image",
                 )
+            self.assertIn(
+                "ANECHOIC_RUNTIME_PROFILE=container-test",
+                launch.call_args.args[0],
+            )
             self.assertEqual(
                 (root / "project" / manifest.name).read_text(), "valid"
             )

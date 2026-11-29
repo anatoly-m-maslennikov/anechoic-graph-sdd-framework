@@ -4,6 +4,60 @@ from . import test_native_projection as fixtures
 
 
 class NativeProjectionRelationCases:
+    def test_unknown_relation_preserves_atoms_and_is_cleared_on_edit(self):
+        source = self.write("AN-T-09--task.md", "AN-T-09", "active", 1)
+        original = source.read_text().replace(
+            "---\n", "---\nrelations:\n  REFERENCES: [AN-S-001]\n", 1
+        )
+        invalid = original.replace(
+            "  REFERENCES:", "  IS_REFERENCE: [AN-S-001]\n  REFERENCES:"
+        )
+        store = fixtures.QueryStore(
+            extension_directory=fixtures.EXTENSIONS, native=True
+        )
+        self.addCleanup(store.close)
+        bindings = dict(
+            relation_types={"CONTAINED_BY", "CONTAINS", "REFERENCES"},
+            inverses={"CONTAINED_BY": "CONTAINS"},
+        )
+        source.write_text(invalid)
+        capture = fixtures.capture_native(self.selection)
+        fixtures.project_native(store, capture, **bindings)
+        self._assert_relation_issue(store, source, True)
+        path = fixtures.PurePosixPath(source.relative_to(self.root).as_posix())
+        for text, expected in ((original, False), (invalid, True)):
+            source.write_text(text)
+            capture = fixtures.capture_native(self.selection)
+            self.assertTrue(
+                fixtures.project_native_delta(
+                    store, capture, paths={path}, **bindings
+                )
+            )
+            self._assert_relation_issue(store, source, expected)
+
+    def _assert_relation_issue(self, store, source, expected):
+        issue = store.run(
+            "SELECT reference, filename, observed FROM atom_schema_issues "
+            "WHERE issue_category = 'undeclared_relation'"
+        )["rows"]
+        self.assertEqual(
+            [["AN-T-09@1", source.name, "IS_REFERENCE"]] if expected else [],
+            issue,
+        )
+        self.assertEqual(
+            [["AN-T-09"]],
+            store.run(
+                "SELECT reference FROM atoms WHERE reference = 'AN-T-09'"
+            )["rows"],
+        )
+        self.assertEqual(
+            [["REFERENCES"]],
+            store.run(
+                "SELECT relation_type FROM relations WHERE source_ref = 'AN-T-09' "
+                "AND NOT derived AND relation_type IN ('REFERENCES', 'IS_REFERENCE')"
+            )["rows"],
+        )
+
     def test_authored_relation_to_config_exact_reference(self):
         row = {
             "ref": "AN-P-1",

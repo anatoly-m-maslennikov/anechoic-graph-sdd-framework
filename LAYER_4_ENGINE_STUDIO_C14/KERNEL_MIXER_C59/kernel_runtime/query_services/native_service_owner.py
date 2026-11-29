@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import PurePosixPath
 from typing import Any
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    sources.capture.capture__shared import (
+        capture_indexed_lifecycle,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
     NATIVE_LIFECYCLE__shared import (
     LIFECYCLE_TOOLS,
     execute_native_lifecycle,
-)
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.RUNTIME_SUPPORT.\
     RUNTIME_SUPPORT__shared import (
     bind_native_runtime,
-)
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
         read_structure,
@@ -23,6 +29,31 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 from ...atom_document import atom_document
 from ...errors import WorkbenchUnavailableError
 from .native_query_runtime import NativeQueryRuntime
+
+
+def _new_project_spec(name, arguments):
+    values = arguments.get("newAtom")
+    return (
+        name == "atom_lifecycle_create_draft"
+        and isinstance(values, dict)
+        and "lens" in values
+        and values.get("template") not in ("task", "epic")
+    )
+
+
+def _project_spec_capture(selection, store, capture):
+    prefix = f"{selection.project_prefix}-S-"
+    last = store.lifecycle_last_id(prefix)
+    number = int(last.removeprefix(prefix)) if last else 0
+    identity = re.compile(re.escape(prefix) + r"([0-9]+)(?:[-@.]|$)")
+    for issue in capture.ingestion_issues:
+        filename = PurePosixPath(issue["relative_path"] or "").name
+        for value in (issue["atom_ref"] or "", filename):
+            if match := identity.match(value):
+                number = max(number, int(match[1]))
+    return capture_indexed_lifecycle(
+        selection, [], {"S": str(number)}, domains=capture.status_domains
+    )
 
 
 class NativeQueryOwner(NativeQueryRuntime):
@@ -66,11 +97,15 @@ class NativeQueryOwner(NativeQueryRuntime):
                         }
                     ],
                 }
+            if _new_project_spec(name, arguments):
+                previous = _project_spec_capture(
+                    self.selection, store, self._capture
+                )
             outcome = execute_native_lifecycle(
                 self.selection,
                 name,
                 arguments,
-                self._capture,
+                previous if previous is not None else self._capture,
                 read_structure,
                 previous_capture=previous,
                 ticket_labels=self._inputs.ticket_labels,

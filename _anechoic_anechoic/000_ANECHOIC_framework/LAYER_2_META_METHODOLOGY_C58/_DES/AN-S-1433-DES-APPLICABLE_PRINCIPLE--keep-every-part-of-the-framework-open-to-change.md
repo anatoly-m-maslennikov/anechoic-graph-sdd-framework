@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1433
+concern:
+  subject: Operator control of instance changes
+  path: Project Practice/Framework configuration and evolution
+  relation: is_contained_by
 container:
   component: C00
 tier: 2
@@ -8,13 +12,15 @@ context:
   lens: DES
   template: applicable_principle
 state:
-  status: active
-  version: 4
-  updated_at: '2026-11-22T11:34:35.965837+00:00'
+  status: "active"
+  version: 8
+  updated_at: "2026-11-27T13:13:58.908852+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-1438
 ---
+
+**8.2**
 
 ## Summary
 

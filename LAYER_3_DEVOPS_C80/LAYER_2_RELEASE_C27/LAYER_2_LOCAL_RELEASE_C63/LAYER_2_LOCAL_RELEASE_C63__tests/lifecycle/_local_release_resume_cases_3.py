@@ -41,7 +41,9 @@ class LocalReleaseResumeCases3:
         self,
     ):
         runner, _ = self._runner()
-        failed = self.release(self.failed_gate(runner, "functional"))
+        failed = self.release(
+            self.failed_gate(runner, "functional"), functional_suite="full"
+        )
         self.assertEqual("functional_tests", failed["failed_step"], failed)
         version = (self.root / "version.toml").read_text()
 
@@ -68,7 +70,9 @@ class LocalReleaseResumeCases3:
         self,
     ):
         runner, _ = self._runner()
-        failed = self.release(self.failed_gate(runner, "functional"))
+        failed = self.release(
+            self.failed_gate(runner, "functional"), functional_suite="full"
+        )
         self.assertEqual("functional_tests", failed["failed_step"], failed)
         version = (self.root / "version.toml").read_text()
         manifest = read_release_selection(self.root).manifest_path
@@ -110,7 +114,9 @@ class LocalReleaseResumeCases3:
                 return self.git(*argv[1:], check=False)
             return runner(argv, cwd)
 
-        failed = self.release(self.failed_gate(run, "functional"))
+        failed = self.release(
+            self.failed_gate(run, "functional"), functional_suite="full"
+        )
         self.assertEqual("functional_tests", failed["failed_step"], failed)
         version = (self.root / "version.toml").read_text()
         source = self.native_sources[0]
@@ -127,7 +133,7 @@ class LocalReleaseResumeCases3:
 
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary functional image-tests canary".split(),
             self.gates(calls),
         )
         self.assert_same_candidate_version(version)

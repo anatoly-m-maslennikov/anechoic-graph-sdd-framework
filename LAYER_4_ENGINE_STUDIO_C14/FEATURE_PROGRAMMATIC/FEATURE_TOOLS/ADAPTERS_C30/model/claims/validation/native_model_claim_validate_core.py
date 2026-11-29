@@ -117,6 +117,13 @@ def _validate_declared_callback(
             if module == "anechoic.model"
         }
         callback = next(item for item in functions if item["name"] == check.id)
+        if (context := callback.get("context_type")) and imports.get(
+            context
+        ) != "anechoic.formal_claims":
+            _fail(
+                check,
+                f"{context} must be imported from anechoic.formal_claims",
+            )
         if callback["parameter_type"] not in model_types:
             _fail(check, "instance check argument must be a Model class")
         if (

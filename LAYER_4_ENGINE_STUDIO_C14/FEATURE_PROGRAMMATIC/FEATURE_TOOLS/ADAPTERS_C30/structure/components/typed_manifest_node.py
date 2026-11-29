@@ -2,6 +2,8 @@
 
 import ast
 
+from ._typed_node_markers import _identity_path, _marker
+
 NODE_LINK_PREFIX = "=>"
 
 _DOTTED_FIELDS = {
@@ -75,34 +77,6 @@ def _imports_and_node(tree):
     return imports, node
 
 
-def _marker(call):
-    if (
-        not isinstance(call, ast.Call)
-        or not isinstance(call.func, ast.Name)
-        or call.func.id != "node"
-        or call.keywords
-        or not call.args
-        or any(not isinstance(arg, ast.Name) for arg in call.args)
-    ):
-        raise ValueError(
-            "typed node marker requires a name and optional bases"
-        )
-    name, *bases = (arg.id for arg in call.args)
-    if len(bases) != len(set(bases)) or set(bases) & {
-        "Property",
-        "Relation",
-        "NodeConstraints",
-    }:
-        raise ValueError("invalid typed node bases")
-    return {
-        "name": name,
-        "bases": tuple(bases),
-        "identity": None,
-        "values": {},
-        "axes": None,
-    }
-
-
 def _node_values(node, imports):
     values, identity, axes, metadata = {}, None, None, {}
     for item in node.body:
@@ -127,14 +101,10 @@ def _node_values(node, imports):
             axes = _axes(call)
             continue
         if name == "identity":
-            if identity is not None or not (
-                isinstance(call, ast.Attribute)
-                and call.attr == "atom_id"
-                and isinstance(call.value, ast.Name)
-                and call.value.id == "header"
-            ):
-                raise ValueError("unsupported identity path")
-            identity = "Header.Atom ID"
+            if identity is not None:
+                raise ValueError("duplicate identity path")
+            path = _identity_path(call)
+            identity = {"header.atom_id": "Header.Atom ID"}.get(path, path)
             continue
         values[name] = _value_assignment(name, call, values, imports)
     return values, identity, axes, metadata

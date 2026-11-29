@@ -107,6 +107,8 @@ def _make_carrier_rows(
     if group == "Current" and match[1] == "S":
         row["_source_lines"] = len(raw.splitlines())
     row["_exact_ref"] = exact
+    if status == "ready":
+        row["ref"] = exact
     canonical_row(row)
     edge = {
         "source_kind": "Atom",

@@ -98,6 +98,7 @@ class SimpleReleaseCases3:
             self.root,
             run_id="focused-forwarding",
             runner=runner,
+            functional_suite="full",
             test_modules=modules,
         )
 
@@ -106,7 +107,7 @@ class SimpleReleaseCases3:
         self.assertIsNone(result["test_modules"])
         test_commands = [argv for argv in calls if "--phase" in argv]
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary functional image-tests canary".split(),
             [argv[argv.index("--phase") + 1] for argv in test_commands],
         )
         self.assertTrue(
@@ -152,13 +153,13 @@ class SimpleReleaseCases3:
             ("failed", "static_tests"),
             (result["outcome"], result["failed_step"]),
         )
-        self.assertEqual("static and functional", result["test_scope"])
+        self.assertEqual("static and Dev E2E Canary", result["test_scope"])
         self.assertIsNone(result["test_modules"])
         self.start_container.assert_not_called()
         report = (self.root / result["report_path"]).read_text(
             encoding="utf-8"
         )
-        self.assertIn("Test scope: `static and functional`", report)
+        self.assertIn("Test scope: `static and Dev E2E Canary`", report)
         self.assertIn(
             "Selected test modules: configured required tests", report
         )

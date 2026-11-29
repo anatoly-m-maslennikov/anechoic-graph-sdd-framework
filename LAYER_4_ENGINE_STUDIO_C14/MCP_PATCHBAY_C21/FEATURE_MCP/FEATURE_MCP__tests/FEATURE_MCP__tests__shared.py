@@ -68,8 +68,9 @@ def project(root):
     import_graph = selection.parameters["runtime"]["iwe_console"].get(
         "import_graph", {}
     )
-    for relative in import_graph.get("python_roots", ()):
-        (root / relative).mkdir(parents=True, exist_ok=True)
+    if import_graph is not False:
+        for relative in import_graph.get("python_roots", ()):
+            (root / relative).mkdir(parents=True, exist_ok=True)
     return selection
 
 

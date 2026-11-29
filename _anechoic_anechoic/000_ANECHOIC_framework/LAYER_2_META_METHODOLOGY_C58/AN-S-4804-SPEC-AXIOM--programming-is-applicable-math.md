@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-4804
+concern:
+  subject: Mathematics of computation
+  path: Design Foundations/Reuse automation and maintenance
+  relation: is_contained_by
 container:
   component: C00
 tier: 0
@@ -8,13 +12,13 @@ context:
   lens: SPEC
   template: axiom
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-24T10:51:56+00:00'
-relations:
-  IS_REFERENCE:
-  - AN-T-3470
+  status: "active"
+  version: 4
+  updated_at: "2026-11-27T12:46:31.237969+00:00"
+
 ---
+
+**3.3**
 
 ## Summary
 

@@ -108,8 +108,8 @@ def _local_arguments(command):
     )
     command.add_argument(
         "--suite",
-        choices=("full", "fast"),
-        help="Functional suite (default: full)",
+        choices=("off", "full", "fast"),
+        help="Optional Host Functional suite (default: off)",
     )
     command.add_argument(
         "--base", help="exact base commit for a scoped release"

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-2424
 concern:
   subject: "Atom"
-  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content"
+  path: "Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts"
   relation: "is_contained_by"
 container:
   component: C18

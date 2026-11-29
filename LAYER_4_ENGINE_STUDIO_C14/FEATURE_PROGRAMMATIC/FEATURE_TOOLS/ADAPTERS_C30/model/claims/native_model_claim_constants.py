@@ -22,6 +22,7 @@ _IMPORTS = {
         "declare_entity",
         "declare_relation",
         "Cardinality",
+        "LensValidationContext",
     },
     "datetime": {"date", "datetime", "time", "timedelta"},
     "dataclasses": {"dataclass", "field"},

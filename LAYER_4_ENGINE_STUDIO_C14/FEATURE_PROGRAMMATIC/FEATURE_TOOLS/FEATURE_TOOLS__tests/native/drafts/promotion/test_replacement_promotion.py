@@ -75,12 +75,25 @@ class ReplacementPromotionTests(
                 / "UNIT_C9/02_ready/AN-S-3196-SPEC-MANIFEST_NODE--declare-applicable-principle.md"
             ).exists()
         )
+        self.assertTrue(all(path.exists() for path in self.paths[:2]))
+        result = self.activate_ready(result["artifact"])
+        self.assertEqual("completed", result["outcome"], result)
         self.assertFalse(any(path.exists() for path in self.paths))
         archives = list((self.control / "UNIT_C9/09_archived").glob("*.md"))
         self.assertEqual(2, len(archives))
         self.assertIn(
             "2026-11-21T18:17:21+00:00",
             next(p for p in archives if "3196@" in p.name).read_text(),
+        )
+
+    def activate_ready(self, artifact):
+        return change_spec_status(
+            self.selection,
+            {
+                "target": {"ref_id": artifact["ref_id"], "version": artifact["version"]},
+                "targetStatus": "active",
+            },
+            current_rows=capture_native(self.selection).atoms,
         )
 
     def test_new_link_cannot_target_archive_only_predecessor(self):
@@ -120,6 +133,8 @@ class ReplacementPromotionTests(
         result = self.promote()
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(before, archived.read_bytes())
+        result = self.activate_ready(result["artifact"])
+        self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(2, len(list(archived.parent.glob("*.md"))))
         self.assertIn(
             relation,
@@ -170,16 +185,20 @@ class ReplacementPromotionTests(
             current_rows=capture_native(self.selection).atoms,
         )
         self.assertEqual("completed", result["outcome"], result)
-        self.assertFalse(self.paths[0].exists())
-        self.assertFalse(ready.exists())
-        self.assertEqual(
-            2, len(list((self.control / "UNIT_C9/09_archived").glob("*.md")))
-        )
+        self.assertTrue(self.paths[0].exists())
+        self.assertTrue(ready.exists())
         self.assertTrue(
             (
                 self.control
                 / "UNIT_C9/02_ready/AN-S-9000-SPEC-MANIFEST_NODE--declare-applicable-principle.md"
             ).exists()
+        )
+        result = self.activate_ready(result["artifact"])
+        self.assertEqual("completed", result["outcome"], result)
+        self.assertFalse(self.paths[0].exists())
+        self.assertFalse(ready.exists())
+        self.assertEqual(
+            2, len(list((self.control / "UNIT_C9/09_archived").glob("*.md")))
         )
 
     def test_invalid_target_and_other_header_drift_are_refused(self):
@@ -195,14 +214,14 @@ class ReplacementPromotionTests(
             self.assertTrue(all(path.exists() for path in self.paths))
             self.assertFalse((self.control / "UNIT_C9/09_archived").exists())
 
-    def test_activation_refuses_active_predecessor_or_successor(self):
+    def test_activation_archives_predecessor_and_refuses_active_successor(self):
         ready = self.control / "UNIT_C9/02_ready" / self.paths[0].name
         ready.parent.mkdir()
         self.paths[0].unlink()
         self.paths[2].unlink()
         relation = "relations:\n  IS_REPLACEMENT_FOR:\n  - {}\n"
         ready_text = SOURCE_0.replace("status: active", "status: ready")
-        for outgoing in (True, False):
+        for outgoing in (False, True):
             with self.subTest(outgoing=outgoing):
                 ready.write_text(
                     ready_text.replace(
@@ -222,16 +241,21 @@ class ReplacementPromotionTests(
                     "target": {"ref_id": "AN-S-3196", "version": 1},
                     "targetStatus": "active",
                 }
-                with self.assertRaisesRegex(
-                    InputError, "cannot both be Active"
-                ):
-                    change_spec_status(
+                if outgoing:
+                    result = change_spec_status(
                         self.selection,
                         target,
                         current_rows=capture_native(self.selection).atoms,
                     )
-                self.assertTrue(ready.exists())
-                self.assertTrue(self.paths[1].exists())
+                    self.assertEqual("completed", result["outcome"], result)
+                else:
+                    with self.assertRaisesRegex(InputError, "cannot both be Active"):
+                        change_spec_status(
+                            self.selection, target,
+                            current_rows=capture_native(self.selection).atoms,
+                        )
+                self.assertEqual(not outgoing, ready.exists())
+                self.assertEqual(not outgoing, self.paths[1].exists())
 
     def test_draft_container_is_refused_when_target_is_archived(self):
         archived = (
@@ -278,7 +302,7 @@ class ReplacementPromotionTests(
                 self.selection,
                 {
                     "target": {"ref_id": "AN-S-9000@1-draft", "version": 1},
-                    "targetStatus": "ready",
+                    "targetStatus": "active",
                 },
                 current_rows=capture_native(self.selection).atoms,
             )

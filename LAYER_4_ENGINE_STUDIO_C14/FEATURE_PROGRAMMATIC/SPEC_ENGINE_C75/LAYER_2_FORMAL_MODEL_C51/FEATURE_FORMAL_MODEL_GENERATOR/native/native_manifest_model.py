@@ -23,7 +23,10 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL
 from ...FEATURE_MODEL_VALIDATION.FEATURE_MODEL_VALIDATION__shared import (
     validate_model_instance,
 )
-from ..assembly.model_class_assembly import assemble_model_classes, model_module_name
+from ..assembly.model_class_assembly import (
+    assemble_model_classes,
+    model_module_name,
+)
 from ..model_node_axes import _inherit_node_axes
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model__shared import (
     model_class_target,
@@ -35,7 +38,8 @@ from ..model_declaration_sources import (
 
 
 _ASSETS = (
-    Path(__file__).resolve().parent.parent.parent / "FEATURE_GENERATED_MODEL_C52"
+    Path(__file__).resolve().parent.parent.parent
+    / "FEATURE_GENERATED_MODEL_C52"
 )
 _CLAIM_FILES = {
     "native-graph-claims.json": (
@@ -247,7 +251,11 @@ def _reviewed_checks(reviewed):
             )
             targets[target] = target
             if target in _CHECK_TARGET_MIGRATION:
-                targets[_CHECK_TARGET_MIGRATION[target]] = target
+                migrated = _CHECK_TARGET_MIGRATION[target]
+                targets[migrated] = target
+                targets[
+                    migrated.replace("/Content/", "/Content Artifacts/")
+                ] = target
     return checks, targets
 
 

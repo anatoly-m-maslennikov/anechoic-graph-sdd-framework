@@ -95,7 +95,7 @@ class SimpleReleaseCases2:
             if any(arg.endswith("test_suite__pub.py") for arg in call)
         ]
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             [argv[argv.index("--phase") + 1] for argv in gates],
         )
         self.assertNotIn("--candidate-image", gates[1])
@@ -177,7 +177,7 @@ class SimpleReleaseCases2:
             if any(arg.endswith("test_suite__pub.py") for arg in argv)
         ]
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             [argv[argv.index("--phase") + 1] for argv in gates],
         )
         self.assertNotIn("--candidate-image", gates[1])

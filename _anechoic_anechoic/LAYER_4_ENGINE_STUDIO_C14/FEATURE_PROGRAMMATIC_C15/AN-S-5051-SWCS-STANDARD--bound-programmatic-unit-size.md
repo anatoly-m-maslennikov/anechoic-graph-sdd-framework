@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-5051
 concern:
   subject: '(.Form in (function, method))'
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Content/Module/Unit
+  path: Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module/Unit
   relation: is_narrower_than
 container:
   component: C15

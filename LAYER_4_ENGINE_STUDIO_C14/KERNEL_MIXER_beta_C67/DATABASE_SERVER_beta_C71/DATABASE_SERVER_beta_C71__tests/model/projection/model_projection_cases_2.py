@@ -4,6 +4,43 @@ from . import test_model_projection as source
 
 
 class ModelProjectionCases2:
+    def test_axis_catalog_groups_lenses_and_omits_repeated_leaf_values(self):
+        declarations = [
+            source.entity(path, name)
+            for path, name in (
+                ("Graph", "Graph"),
+                ("Graph/Axis", "Axis"),
+                ("Graph/Axis//Review", "Review"),
+                ("Graph/Axis//Review/Pending", "Pending"),
+                ("Graph/Axis//Review/Done", "Done"),
+                ("Graph/Axis//Review/Done/Receipt", "Receipt"),
+                ("Graph/Lens", "Lens"),
+                ("Graph/Lens//SPEC", "SPEC"),
+                ("Graph/Node", "Node"),
+            )
+        ]
+        declarations.append(
+            source.prop(
+                "Graph/Node >| Review",
+                "Review",
+                "Graph/Node",
+                allowed_axis_values={"Review": ["Pending", "Done"]},
+            )
+        )
+        with source._server() as client:
+            source.admit(client, declarations)
+            rows = source.rows(
+                client,
+                "SELECT entity_path, concern_path, parent_path FROM model_tree",
+            )
+        projected = {path: [concern, parent] for path, concern, parent in rows}
+        self.assertEqual(
+            ["Graph/Axis//Lens//SPEC", "Graph/Lens"], projected["Graph/Lens//SPEC"]
+        )
+        self.assertEqual(["Graph/Axis//Lens", "Graph/Axis"], projected["Graph/Lens"])
+        self.assertNotIn("Graph/Axis//Review/Pending", projected)
+        self.assertIn("Graph/Axis//Review/Done/Receipt", projected)
+
     def test_tree_includes_axes_declared_for_their_bearer(self):
         axis = [
             "ANECHOIC_MODEL <+ Node >| Review",
@@ -24,9 +61,7 @@ class ModelProjectionCases2:
             )
         self.assertEqual(1, len(result))
         line, parent, operator, values = result[0]
-        self.assertEqual(
-            ("    Review", "Node", " >| "), (line, parent, operator)
-        )
+        self.assertEqual(("    Review", "Node", " >| "), (line, parent, operator))
         self.assertEqual(["Pending", "Done"], source.json.loads(values))
 
     def assert_relation_axes(self, client):
@@ -50,9 +85,7 @@ class ModelProjectionCases2:
             source.entity("Graph/Axis", "Axis"),
             source.entity("Graph/Structure/Component", "Component"),
             source.entity("Graph/Other/Component", "Component"),
-            source.prop(
-                "Structure/Component.Tier", "Tier", "Graph/Other/Component"
-            ),
+            source.prop("Structure/Component.Tier", "Tier", "Graph/Other/Component"),
             [
                 "ANECHOIC_MODEL <+ Relation//IS_CHILD_OF",
                 {
@@ -133,6 +166,27 @@ class ModelProjectionCases2:
                 ),
             )
             self.assert_relation_axes(client)
+            catalog = source.rows(
+                client,
+                "SELECT entity_name, entity_path, parent_path FROM model_tree "
+                "WHERE allowed_values IS NOT NULL ORDER BY entity_name",
+            )
+            self.assertEqual(
+                [
+                    ["Container", "Graph/Axis >| Container", "Graph/Axis"],
+                    [
+                        "Functional",
+                        "Graph/Relation >| Functional",
+                        "Graph/Axis",
+                    ],
+                    [
+                        "Transitive",
+                        "Graph/Relation >| Transitive",
+                        "Graph/Axis",
+                    ],
+                ],
+                catalog,
+            )
             self.assert_applies_relation(client)
 
     def assert_applies_relation(self, client):

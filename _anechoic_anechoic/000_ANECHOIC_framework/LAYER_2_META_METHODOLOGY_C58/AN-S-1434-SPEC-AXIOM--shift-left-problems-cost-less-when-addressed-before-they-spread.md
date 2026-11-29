@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1434
+concern:
+  subject: Early problem prevention and correction
+  path: Design Foundations/Reuse automation and maintenance
+  relation: is_contained_by
 container:
   component: C00
 tier: 0
@@ -8,10 +12,12 @@ context:
   lens: SPEC
   template: axiom
 state:
-  status: active
-  version: 3
-  updated_at: '2026-11-22T11:49:27.339015+00:00'
+  status: "active"
+  version: 7
+  updated_at: "2026-11-27T17:10:27.219580+00:00"
 ---
+
+**3.6**
 
 ## Summary
 

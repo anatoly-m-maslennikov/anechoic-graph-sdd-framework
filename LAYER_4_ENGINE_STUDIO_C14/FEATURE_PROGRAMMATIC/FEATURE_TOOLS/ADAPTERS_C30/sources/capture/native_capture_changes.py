@@ -115,7 +115,8 @@ def _unique_revisions(
     for relative, (row, _) in ordered:
         revisions.setdefault(row["_exact_ref"], []).append(relative)
         if row["status_group"] == "Current":
-            currents.setdefault(row["id"], []).append(relative)
+            slot = (row["id"], row["status"] == "ready")
+            currents.setdefault(slot, []).append(relative)
     _record_duplicates(
         revisions, currents, candidates, errors, issues, manifest_path
     )

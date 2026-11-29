@@ -20,7 +20,7 @@ def _edge(destination, **params):
 def _release_stages(refs, build_owner):
     stages = (
         "static",
-        "functional",
+        "dev_canary",
         "build",
         "verify_image",
         "install",
@@ -126,8 +126,8 @@ class CliReleaseSpecTests(unittest.TestCase):
             "outcomes={'succeeded': 'zero', 'failed': 'nonzero'}",
             (
                 "command='local', checks={'guarantees': {\n"
-                "                'host_checks_before_build':'static_th"
-                "en_functional',\n"
+                "                'host_checks_before_build':"
+                "'static_then_dev_e2e_canary',\n"
                 "                'image_checks_before_install':'exact_"
                 "candidate', 'build_owner':'C81'}}"
             ),

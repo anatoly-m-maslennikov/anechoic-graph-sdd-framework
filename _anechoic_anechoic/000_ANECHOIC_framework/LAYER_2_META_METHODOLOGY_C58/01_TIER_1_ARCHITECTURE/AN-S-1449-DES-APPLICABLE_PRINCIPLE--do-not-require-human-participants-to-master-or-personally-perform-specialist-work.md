@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1449
+concern:
+  subject: Access to specialist work
+  path: Project Practice/Operator authority and delegation
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,15 +12,17 @@ context:
   lens: DES
   template: applicable_principle
 state:
-  status: active
-  version: 4
-  updated_at: '2026-11-22T11:34:35.965837+00:00'
+  status: "active"
+  version: 9
+  updated_at: '2026-11-27T17:49:09.957980+00:00'
 relations:
   APPLIES:
   - AN-S-1448
   SERVES:
-  - AN-S-1233
+  - AN-S-3037
 ---
+
+**1.2**
 
 ## Summary
 

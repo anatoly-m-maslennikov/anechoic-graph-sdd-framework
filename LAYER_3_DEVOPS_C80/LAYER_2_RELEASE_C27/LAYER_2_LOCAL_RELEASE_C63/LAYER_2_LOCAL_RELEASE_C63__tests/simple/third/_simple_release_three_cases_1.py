@@ -55,7 +55,7 @@ class SimpleReleaseThreeCases1:
             ],
         )
 
-    def test_functional_gate_worktree_drift_is_refused_before_build(self):
+    def test_dev_canary_worktree_drift_is_refused_before_build(self):
         runner, calls = self._runner()
         drifted = False
 
@@ -64,7 +64,7 @@ class SimpleReleaseThreeCases1:
             result = runner(argv, cwd)
             if (
                 "--phase" in argv
-                and argv[argv.index("--phase") + 1] == "functional"
+                and argv[argv.index("--phase") + 1] == "dev-canary"
             ):
                 drifted = True
             if drifted and argv[:2] == ("git", "status"):

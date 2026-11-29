@@ -30,3 +30,4 @@ from .active_source_nodes import (
     _lower_ready_nodes as _lower_ready_nodes,
     _resolve_typed_scopes as _resolve_typed_scopes,
 )
+from .active_axis_branches import apply_axis_branches as apply_axis_branches

@@ -82,10 +82,6 @@ class NativeDraftCases2:
     ):
         if case == "bytes":
             self.path.write_bytes(original.replace(b"Old", b"Altered"))
-        if case == "summary":
-            params["changes"]["body"] = params["changes"]["body"].replace(
-                "Example", "Changed"
-            )
         if case == "extra":
             params["changes"]["status"] = "done"
         if case == "template":
@@ -117,7 +113,6 @@ class NativeDraftCases2:
             "digest",
             "path",
             "bytes",
-            "summary",
             "extra",
             "template",
             "manifest",

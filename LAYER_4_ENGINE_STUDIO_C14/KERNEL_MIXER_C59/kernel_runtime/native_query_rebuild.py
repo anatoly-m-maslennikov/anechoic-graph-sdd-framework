@@ -8,6 +8,7 @@ import sys
 from typing import Any
 
 from ..audit_tables import TABLES as AUDIT_TABLES, create_tables
+from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
 from .. import boundary_tables, realization_projection
 from ..import_cache import clear_import_sources
 from ..import_tables import remove_imports
@@ -23,6 +24,7 @@ ATOM_TABLES = frozenset(
         "native_references",
         "components",
         "component_seeds",
+        audit_storage.SCHEMA_ISSUES,
     }
 )
 REALIZATION_TABLES = frozenset(
@@ -60,6 +62,9 @@ QUERY_TABLES = (
     | frozenset(AUDIT_TABLES)
     | {"work_journal"}
 )
+OTHER_AUDIT_TABLES = tuple(
+    table for table in AUDIT_TABLES if table != audit_storage.SCHEMA_ISSUES
+)
 
 
 class NativeQueryRebuild:
@@ -92,8 +97,10 @@ class NativeQueryRebuild:
                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
                     store._diagnostic_rows,
                 )
-        if target == "all" or target in AUDIT_TABLES:
-            create_tables(connection)
+        if target == "all":
+            create_tables(connection, OTHER_AUDIT_TABLES)
+        elif target in OTHER_AUDIT_TABLES:
+            create_tables(connection, (target,))
 
     def _rebuild_scope(
         self, store: QueryStore, target: str
@@ -222,6 +229,6 @@ class NativeQueryRebuild:
             remove_native_traces(store._connection)
         self._rebuild_observations(store, table, query_attempts)
         if scope == "atoms":
-            create_tables(store._connection)
+            create_tables(store._connection, OTHER_AUDIT_TABLES)
         if scope in ("all", "atoms", "realization"):
             self._publish_realization_metadata(store, capture, bindings)

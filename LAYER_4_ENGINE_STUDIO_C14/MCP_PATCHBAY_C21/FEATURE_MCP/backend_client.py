@@ -11,8 +11,7 @@ from time import monotonic, sleep
 
 import httpx2
 
-from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     TOOL_REST_PATH,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
@@ -25,7 +24,7 @@ _MODULE = (
     "FEATURE_IWE_CONSOLE_BACKEND.backend_process"
 )
 _STARTUP_SECONDS = 180
-_DEV_LOCAL_STARTUP_SECONDS = 420
+_HOST_TEST_STARTUP_SECONDS = 420
 
 
 def _validate_kernel_readiness(observed):
@@ -140,11 +139,10 @@ class BackendClient:
 
     def start(self):
         """Attach to the admitted Project transport."""
-        dev_local = (
-            self._process is not None
-            and os.getenv("ANECHOIC_RUNTIME_PROFILE") == "dev-local"
-        )
-        budget = _DEV_LOCAL_STARTUP_SECONDS if dev_local else _STARTUP_SECONDS
+        host_test = self._process is not None and os.getenv(
+            "ANECHOIC_RUNTIME_PROFILE"
+        ) in ("host-test", "dev-local")
+        budget = _HOST_TEST_STARTUP_SECONDS if host_test else _STARTUP_SECONDS
         deadline = monotonic() + budget
         bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
         while not self._closed and (not bounded or monotonic() < deadline):

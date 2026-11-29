@@ -10,11 +10,21 @@ def promote_draft(
     previous_capture=None,
     validate_project_spec_model=None,
 ):
-    """Publish a native Draft."""
     from . import native_draft_promotion__shared as p
 
     target, status, match = p._promotion_input(selection, params)
-    atom_id, version = match[1], target["version"]
+    atom_id = match[1]
+    if "-S-" in atom_id and status == "active":
+        from ...updates.spec.native_update_spec__shared import change_spec_status
+
+        return change_spec_status(
+            selection,
+            params,
+            current_rows=current_rows,
+            structure_snapshot=structure_snapshot,
+            previous_capture=previous_capture,
+            validate_project_spec_model=validate_project_spec_model,
+        )
     draft, previous = _select_draft(target, status, atom_id, current_rows)
     if previous is None:
         return _publish_initial(
@@ -26,8 +36,6 @@ def promote_draft(
             structure_snapshot,
             previous_capture,
             validate_project_spec_model,
-            atom_id,
-            version,
         )
     return _publish_revision(
         selection,
@@ -39,7 +47,6 @@ def promote_draft(
         structure_snapshot,
         previous_capture,
         validate_project_spec_model,
-        version,
     )
 
 
@@ -57,6 +64,9 @@ def _select_draft(target, status, atom_id, current_rows):
         for row in current_rows
         if row.get("id") == atom_id and row.get("status_group") == "Current"
     ]
+    if "-S-" in atom_id:
+        staged = [row for row in predecessors if row["status"] == "ready"]
+        predecessors = staged or predecessors
     if len(chosen) != 1 or len(predecessors) > 1:
         raise p.common.SourceChanged(
             "Draft or Current predecessor is missing or ambiguous."
@@ -88,11 +98,10 @@ def _publish_initial(
     structure_snapshot,
     previous_capture,
     validate_project_spec_model,
-    atom_id,
-    version,
 ):
     from . import native_draft_promotion__shared as p
 
+    atom_id, version = draft["id"], draft["version"]
     if version == 1 and p._is_custom_replacement(draft["header_json"]):
         return p._publish_custom_replacement(
             selection, draft, current_rows, previous_capture
@@ -123,10 +132,10 @@ def _publish_revision(
     structure_snapshot,
     previous_capture,
     validate_project_spec_model,
-    version,
 ):
     from . import native_draft_promotion__shared as p
 
+    version = target["version"]
     if previous.get("version") == version:
         return p._cleanup_published_draft(
             selection,

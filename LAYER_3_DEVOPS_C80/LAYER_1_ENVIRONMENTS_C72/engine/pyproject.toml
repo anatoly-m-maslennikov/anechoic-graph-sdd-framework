@@ -76,6 +76,7 @@ follow_imports = "silent"
 enforce_source_languages = true
 enforce_source_size = true
 enforce_source_line_length = false
+enforce_import_analysis = false
 functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/boundaries/test_boundary_model.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/console/test_c71_console_formal.py",
@@ -204,6 +205,7 @@ functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/query/group_1/test_current_console_structure.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_1/test_tool_rest.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_1/test_project_spec_lifecycle_process.py",
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_1/test_indexed_project_spec_creation.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_1/test_backend_tool_api.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/launch/group_2/test_native_production_startup.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_1/test_native_lifecycle_structure_pinning.py",
@@ -211,6 +213,7 @@ functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/routing/test_lifecycle_route_matrix.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/native/trees/test_native_lifecycle_tree_failures.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/launch/group_1/test_native_startup.py",
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_1/test_host_runtime_config.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/launch/group_1/test_native_host_launcher.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/launch/group_1/test_project_mcp_launcher_startup.py",
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/launch/group_2/test_project_mcp_launcher_startup_failures.py",

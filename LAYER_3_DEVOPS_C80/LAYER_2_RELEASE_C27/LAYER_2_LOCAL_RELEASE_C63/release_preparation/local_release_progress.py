@@ -2,7 +2,6 @@
 
 from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
-    _walk_regular_files,
 )
 from LAYER_1_RUNTIME_IMAGES_C81.input_selection.input_selection__shared import (
     read_release_selection,
@@ -15,14 +14,13 @@ from ..local_release_git import ReleaseGitCheckpoints
 from .local_release_proofs import (
     PREFLIGHT,
     STATIC,
+    DEV_CANARY,
     COPY,
     BUILD,
     IMAGE as IMAGE,
     IMAGE_TEST,
     CANARY,
     _GATES,
-    _tree_digest,
-    _target_canary_files,
     _proof_inputs,
     _proved_phases,
     _canary_matches,
@@ -63,27 +61,6 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
             external=self.default_runner,
             cache=self._phase_input_cache,
         )
-
-    def _target_canary_identity(self):
-        data = self.journal.data
-        files = (
-            _walk_regular_files(self.installed)
-            if self.installed.exists()
-            else []
-        )
-        original = (data.get("canary_inputs") or {}).get("target_install")
-        installed = (
-            original
-            if data.get("delivery") is not None
-            else _tree_digest(self.root, files)
-        )
-        authoring = _target_canary_files(
-            self.root, self.selection.control_root, self.installed, files
-        )
-        return {
-            "target": _tree_digest(self.root, authoring),
-            "target_install": installed,
-        }
 
     def _phase_source(self):
         return self.head
@@ -129,7 +106,7 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
             and self.default_runner
             and self._test_gate_options().get("source_root") is not None
         )
-        checks_target = phase == CANARY or (
+        checks_target = phase in {DEV_CANARY, CANARY} or (
             legacy_image and CANARY not in data["done"]
         )
         target = self._target_canary_identity() if checks_target else None
@@ -143,11 +120,14 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         self._check_resume_head()
         self._verify_release_inputs()
         if checks_target and (
-            phase == CANARY or observed_endpoint is not None
+            phase in {DEV_CANARY, CANARY} or observed_endpoint is not None
         ):
             if target != self._target_canary_identity():
                 raise LocalReleaseError("local-release-canary-inputs-changed")
-            data["canary_inputs"] = target
+            key = (
+                "dev_canary_inputs" if phase == DEV_CANARY else "canary_inputs"
+            )
+            data[key] = target
             if phase == IMAGE_TEST:
                 self.canary_endpoint = observed_endpoint
         data["proofs"][phase] = self._new_proof(
@@ -257,6 +237,12 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         if data.get("delivery") is not None:
             self._check_claimed_inputs(changed or invalid)
             return
+        dev_target = data.get("dev_canary_inputs")
+        if (
+            DEV_CANARY in data["done"]
+            and dev_target != self._target_canary_identity()
+        ):
+            invalid.add(DEV_CANARY)
         if data.get("canary") and (
             changed
             and CANARY not in data["done"]

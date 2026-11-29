@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3169
 concern:
   subject: Priority
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Ticket.Header
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket.Header
   relation: is_property_of
 container:
   component: C9

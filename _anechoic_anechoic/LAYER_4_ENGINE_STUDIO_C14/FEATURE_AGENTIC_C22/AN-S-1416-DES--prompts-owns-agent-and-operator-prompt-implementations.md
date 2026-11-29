@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-1416
 concern:
   subject: "Prompt"
-  path: "Model/Graph/Node//Artifact//SSOT//Realization/Content"
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts"
   relation: "is_contained_by"
 container:
   component: C22

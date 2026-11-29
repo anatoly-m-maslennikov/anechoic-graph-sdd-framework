@@ -136,7 +136,7 @@ def contract_header():
 HEADER_CHECKS = (
     "\n"
     'def atomRoot := "Graph/Node//Artifact//SSOT//Prescribed'
-    '/Content/Atom"\n'
+    '/Content Artifacts/Atom"\n'
     'def specRoot := atomRoot ++ "//Specification"\n'
     'def ticketRoot := atomRoot ++ "//Ticket"\n'
     'def header : AtomHeader := ⟨"SPEC", specRoot ++ "//Axio'

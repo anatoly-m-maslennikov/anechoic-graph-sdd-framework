@@ -24,9 +24,14 @@ Gate and install a local Framework release.
 
 ### Prose Claim
 
-Local Release checks prerequisites, runs the host gates, builds the candidate,
-and verifies the image suite and MCP canary as separate phases. Standalone
-image verification ends with verification evidence.
+The default Host Test gates are Static then Dev E2E Canary. Running
+Functional requires an explicit Full or Fast suite selection.
+
+The Dev E2E Canary runs in Host Test against a disposable copy of the target
+Project, including Archive. It reads back SPEC and Ticket status changes,
+authored relation removal, and content edits through MCP. The Pre-prod Canary verifies the
+candidate in Container Test. Standalone image verification ends with verification
+evidence.
 
 Each continuation keeps the Run ID, target, and candidate version. Before
 delivery, it accepts the corrected exact source revision and reuses each
@@ -36,7 +41,7 @@ repeating an effect. After verified promotion, resume only pending cleanup.
 
 ### Formal Claim
 
-This claim covers a fresh same-Project attempt. The run journal provides
+This claim covers a fresh same-Project attempt with the default suite. The run journal provides
 evidence for continuations.
 
 ```python
@@ -58,14 +63,14 @@ component_workflow(
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'testing': {'on': {
-                'static_passed': {'target': 'functional_testing', 'guard': {'type': 'matchesTrace', 'params':
+                'static_passed': {'target': 'dev_canary', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'static tests', 'outcome': 'passed'}}},
                 'tests_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
-            'functional_testing': {'on': {
-                'functional_passed': {'target': 'building', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'target': 'functional tests', 'outcome': 'passed'}}},
+            'dev_canary': {'on': {
+                'dev_canary_passed': {'target': 'building', 'guard': {'type': 'matchesTrace', 'params':
+                    {'kind': 'effect', 'target': 'dev e2e canary', 'outcome': 'passed'}}},
                 'tests_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},

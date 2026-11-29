@@ -41,8 +41,10 @@ def request(path, route, payload=None):
 
 _CASES = (
     ("legacy", None, {}, ("", "files", "load")),
-    ("local", "dev-local", {}, (None, "files", "skip")),
-    ("preprod", "dev-preprod", {}, ("", "duckdb", "load")),
+    ("host-test", "host-test", {}, (None, "files", "skip")),
+    ("container-test", "container-test", {}, ("", "duckdb", "load")),
+    ("host-prod", "host-prod", {}, ("", "duckdb", "load")),
+    ("container-prod", "container-prod", {}, ("", "duckdb", "load")),
     ("test", "test", {}, (None, "files", "load")),
     ("prod", "prod", {}, ("", "duckdb", "load")),
     (
@@ -53,7 +55,7 @@ _CASES = (
     ),
     (
         "disk-skip",
-        "dev-local",
+        "host-test",
         {"ANECHOIC_WORKBENCH_STORAGE": "disk"},
         ("-dev-local-skip", "files", "skip"),
     ),
@@ -78,7 +80,7 @@ _INVALID = (
             "ANECHOIC_RUNTIME_PROFILE": "prod",
             "ANECHOIC_ARCHIVES": "skip",
         },
-        "requires the dev-local profile",
+        "requires the Host Test profile",
     ),
     (
         {"ANECHOIC_JOURNAL_STORAGE": "bad"},

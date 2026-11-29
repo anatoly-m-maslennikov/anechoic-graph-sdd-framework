@@ -177,6 +177,8 @@ def _typed_manifest_source(manifest):
 def _validate_typed_declaration(source, template, *, unscoped):
     tree = ast.parse(source)
     is_node = template == "manifest_node"
+    if _keyword_declaration(tree, template):
+        return
     if is_node and len(tree.body) == 1 and isinstance(tree.body[0], ast.Expr):
         parse_typed_manifest_node(source)
         return
@@ -198,7 +200,7 @@ def _validate_typed_declaration(source, template, *, unscoped):
         allowed += (ast.FunctionDef,)
     if (
         any(not isinstance(node, allowed) for node in tree.body)
-        or (is_node and class_bases & {"Property", "Relation"})
+        or (is_node and "Relation" in class_bases)
         or (
             not is_node
             and (class_bases != bases[template] or len(classes[0].bases) != 1)
@@ -216,6 +218,32 @@ def _validate_typed_declaration(source, template, *, unscoped):
                 "An unscoped Property requires a bearer and "
                 "cannot declare an axis"
             )
+
+
+def _keyword_declaration(tree, template):
+    if not tree.body or not isinstance(tree.body[-1], ast.Expr):
+        return False
+    call = tree.body[-1].value
+    if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Name):
+        return False
+    forms = {
+        "manifest_node": {"property", "axis", "set_axis_branch"},
+        "manifest_property": {"property", "axis"},
+        "manifest_relation": {"relation"},
+    }
+    if call.func.id not in forms.get(template, ()):
+        return False
+    keys = {keyword.arg for keyword in call.keywords}
+    if (
+        call.args
+        or None in keys
+        or len(keys) != len(call.keywords)
+        or any(not isinstance(node, ast.ImportFrom) for node in tree.body[:-1])
+    ):
+        raise ValueError(
+            "Model declarations require distinct keyword arguments"
+        )
+    return True
 
 
 def _summary(body):
@@ -262,7 +290,9 @@ def _check_first_spec(selection, header, body, path, owner):
                 "target",
                 "Spec Draft Header or Summary cannot be projected to a path.",
             ) from error
-        if path != projected:
+        if path.parent != projected.parent or path.name.partition("--")[0] != (
+            projected.name.partition("--")[0]
+        ):
             raise common.InputError(
                 "target",
                 "Spec Draft path disagrees with its Header and Summary.",

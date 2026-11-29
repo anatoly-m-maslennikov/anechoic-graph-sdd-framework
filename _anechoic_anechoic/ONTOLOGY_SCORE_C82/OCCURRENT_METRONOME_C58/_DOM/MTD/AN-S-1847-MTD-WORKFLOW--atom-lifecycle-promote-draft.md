@@ -37,7 +37,7 @@ This Workflow's Purpose is Runtime; its scheme follows AN-S-1709.
 #### Input
 
 An exact source revision selector and an allowed `targetStatus`.
-For SPEC, use Draft to Ready or Ready to Active. An optional
+For SPEC, use Draft to Ready, Draft to Active, or Ready to Active. An optional
 `savedArchivedAtom` identifies a target already archived by a
 composed Update.
 

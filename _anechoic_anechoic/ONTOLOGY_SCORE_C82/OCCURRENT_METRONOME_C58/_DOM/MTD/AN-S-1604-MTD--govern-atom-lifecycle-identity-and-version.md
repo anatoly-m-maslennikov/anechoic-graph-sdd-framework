@@ -21,18 +21,23 @@ Govern Atom lifecycle identity and Version
 
 Initialize Updated At when creating an Atom revision. On every in-place edit, set Updated At to the edit time and retain the Atom ID and Version. This includes changes to Status during promotion or archival. A file-only move preserves Updated At. Archival preserves unrelated content and uses the archived Status and version-qualified reference.
 
-Bind an edit Draft to the selected Current revision. Assign one more than the greatest occupied Version for that Atom ID. A no-op retains its Version and Updated At. Draft identity and promotion depend on the selected source and admitted fields. A retained Draft history or Journal entry is optional. Promotion retains that Version when Summary and Content Role are unchanged. A changed Summary or Content Role instead requires a fresh Atom ID and Version 1 at promotion. Lossless serialization that preserves the Summary value is not a Summary change. A spelling correction changes the value. If a new revision makes the previous Summary inaccurate, apply the new-identity rule and record the replacement evidence. Check Summary faithfulness against the revised contribution.
+Bind an edit Draft to the selected Current revision. Assign one more
+than the greatest occupied Version for that Atom ID. Save later edits
+in place and retain the Draft's ID and Version. A no-op also retains
+Updated At. Apply the SPEC activation identity rule in AN-S-1846.
 
-A Current Atom update composes creation of a new Draft, archival of its Current predecessor, and promotion of the Draft. Capture the predecessor's Current Status once and use that same Status for promotion. A new Atom is assigned its own ID and initial Version. Preserve a descendant's Updated At when an ancestor move leaves that descendant's Header and Content unchanged.
+Edit a Current Atom through a Draft. A Current Ticket Asset can accept
+in-place body edits. Preserve a descendant's Updated At when an ancestor
+move leaves the descendant's Header and Content unchanged.
 
 ## Status transitions
 
 A Draft can leave Content incomplete and always carries its Atom ID.
 Check the complete applicable Atom requirements before finalizing it.
-A finalized SPEC Draft becomes Ready in the Draft namespace. It becomes
-Active when implementation starts and Archived when retired. When a
-Ready revision becomes Active, archive its Active predecessor and the
-Active predecessors it names through `IS_REPLACEMENT_FOR`.
+A SPEC Draft can become Ready, Active, or Archived. A Ready revision can
+coexist with one Active revision of the same ID. Edit a Ready revision
+through a Draft. On activation, archive the Active predecessors according
+to AN-S-1846.
 
 Validate a Project SPEC against its compiled Template in the destination
 Status before publishing or activating it.

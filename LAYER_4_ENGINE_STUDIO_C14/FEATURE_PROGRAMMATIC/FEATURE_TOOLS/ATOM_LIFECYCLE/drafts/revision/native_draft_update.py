@@ -1,8 +1,7 @@
 """Update the body and authored relations of one exact native Draft."""
 
-from datetime import datetime, timezone
+from datetime import datetime
 from hashlib import sha256
-import json
 from pathlib import Path
 import re
 
@@ -24,6 +23,7 @@ from ...common import InputError, SourceChanged, result, saved
 from ...effects import _project_write_lock
 from ..native_draft_guards import _summary
 from ...sources.source__shared import bind_query_reader
+from ._draft_edit_bytes import candidate_bytes
 
 
 def _validate_target(selection, target):
@@ -200,20 +200,11 @@ def _prepare(
             selection, target, selected, digest, path, previous_capture
         )
         header = selected["header_json"]
-        stamp = header.get("state", {}).get("updated_at")
-        observed = stamp.isoformat() if isinstance(stamp, datetime) else stamp
-        if (
-            "expectedUpdatedAt" in params
-            and observed != params["expectedUpdatedAt"]
-        ):
-            raise SourceChanged(
-                "Draft updated_at does not match the expected timestamp."
-            )
+        observed = _check_timestamp(header, params)
         old_body = raw[bounds[2] :].decode("utf-8")
         body = changes.get("body", old_body)
-        if _summary(body) != _summary(old_body):
-            raise InputError("summary", "Changing a Summary is not supported.")
-        candidate = _candidate(
+        _summary(body)
+        candidate = candidate_bytes(
             raw, bounds, path, header, body, changes.get("removeRelations", [])
         )
         return candidate if candidate is not None else (None, observed)
@@ -232,77 +223,11 @@ def _prepare(
         raise SourceChanged(message) from error
 
 
-def _draft_header(header, before, removals):
-    node = yaml.compose(header, Loader=yaml.SafeLoader)
-    fields = {key.value: value for key, value in node.value}
-    state = fields["state"]
-    timestamps = [
-        value for key, value in state.value if key.value == "updated_at"
-    ]
-    if len(timestamps) != 1 or not isinstance(timestamps[0], yaml.ScalarNode):
-        raise InputError(
-            "target", "Draft requires a scalar updated_at timestamp."
+def _check_timestamp(header, params):
+    stamp = header.get("state", {}).get("updated_at")
+    observed = stamp.isoformat() if isinstance(stamp, datetime) else stamp
+    if params.get("expectedUpdatedAt", observed) != observed:
+        raise SourceChanged(
+            "Draft updated_at does not match the expected timestamp."
         )
-    relations = before.get("relations", {})
-    if not isinstance(relations, dict):
-        raise InputError("changes", "Draft relations are invalid.")
-    relations = {
-        k: list(v) if isinstance(v, list) else v for k, v in relations.items()
-    }
-    for item in removals:
-        values = relations.get(item["type"])
-        if not isinstance(values, list) or item["ref_id"] not in values:
-            raise InputError(
-                "changes", "Remove only relations authored on this Draft."
-            )
-        values.remove(item["ref_id"])
-        if not values:
-            del relations[item["type"]]
-    return node, timestamps[0], relations
-
-
-def _candidate(raw, bounds, path, before, body, removals):
-    header = raw[bounds[0] : bounds[1]].decode("utf-8")
-    node, stamp, relations = _draft_header(header, before, removals)
-    body_bytes = body.encode("utf-8")
-    if not removals and body_bytes == raw[bounds[2] :]:
-        return None
-    updated = datetime.now(timezone.utc).isoformat()
-    edits = [
-        (stamp.start_mark.index, stamp.end_mark.index, json.dumps(updated))
-    ]
-    expected = dict(before)
-    if removals:
-        relation_key, relation_node = next(
-            (key, value)
-            for key, value in node.value
-            if key.value == "relations"
-        )
-        end = relation_node.end_mark.index
-        newline = (
-            "\n"
-            if header[relation_key.start_mark.index : end].endswith("\n")
-            else ""
-        )
-        edits.append(
-            (
-                relation_key.start_mark.index,
-                end,
-                "relations: " + json.dumps(relations) + newline,
-            )
-        )
-        expected["relations"] = relations
-    expected["state"] = {**before["state"], "updated_at": updated}
-    for start, end, value in sorted(edits, reverse=True):
-        header = header[:start] + value + header[end:]
-    candidate = (
-        raw[: bounds[0]]
-        + header.encode("utf-8")
-        + raw[bounds[1] : bounds[2]]
-        + body_bytes
-    )
-    if parse_carrier(candidate, path).metadata != expected:
-        raise InputError(
-            "changes", "The Draft header cannot be updated safely."
-        )
-    return candidate, updated
+    return observed

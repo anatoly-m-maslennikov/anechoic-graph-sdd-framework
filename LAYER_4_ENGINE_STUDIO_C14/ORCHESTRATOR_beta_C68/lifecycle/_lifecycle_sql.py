@@ -32,13 +32,20 @@ _SQL = """WITH RECURSIVE
       UNION SELECT n.owner_ref FROM native n JOIN owners o ON n.id=o.id
         WHERE n.owner_kind='Atom' AND (n.status_group='Current' OR (n.status_group='Draft' AND n.version=1))
     ),
+    replacements(id) AS (
+      SELECT target_ref FROM main.relations
+      WHERE {checks_replacements} AND relation_type='IS_REPLACEMENT_FOR' AND NOT derived
+        AND source_ref IN ({exact_lit}, {addressed_lit}) AND target_kind='Atom'
+    ),
     selected AS (
       SELECT DISTINCT n.*, (n.id={target_lit} AND (n.ref={exact_lit} OR n.status_group='Current')
           OR n.id IN (SELECT id FROM owners) AND (n.status_group='Current' OR (n.status_group='Draft' AND n.version=1))
           OR n.id IN {sources} AND n.status_group='Current'
+          OR n.id IN (SELECT id FROM replacements) AND n.status_group='Current'
           OR n.ref IN (SELECT source_ref FROM main.relations WHERE relation_type='IS_REPLACEMENT_FOR'
               AND NOT derived AND target_ref={target_lit}) AND n.status_group='Current') AS should_read
       FROM native n WHERE n.id={target_lit} OR n.id IN (SELECT id FROM owners)
+        OR n.id IN (SELECT id FROM replacements)
         OR n.id IN {sources} AND n.status_group='Current'
         OR n.ref IN (SELECT source_ref FROM main.relations WHERE relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY')
             AND NOT derived AND target_kind='Atom' AND target_ref={target_lit})
@@ -102,13 +109,11 @@ def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
         if name == "atom_lifecycle_change_status"
         else "('')"
     )
-    numbers = "TRUE" if is_create else "FALSE"
-    needs_model = _include_model(name, new, container, is_create, target_id)
-    model_sql = (
-        'json_merge_patch(g.model::JSON, \'{"declarations":null,"ticket_labels":null}\')::VARCHAR'
-        if needs_model
-        else "NULL"
+    activates, checks_replacements, addressed = _spec_publication(
+        name, arguments, target, target_id
     )
+    numbers = "TRUE" if is_create or activates else "FALSE"
+    needs_model = _include_model(name, new, container, is_create, target_id)
     archive_version = (
         f"COALESCE((SELECT max_version FROM main.ops_archive_versions WHERE atom_id={target_lit}), 0)::VARCHAR"
         if archive_versions
@@ -118,10 +123,12 @@ def lifecycle_sql(prefix, name, arguments, *, archive_versions=False):
         prefix=prefix,
         target_lit=target_lit,
         exact_lit=exact_lit,
+        addressed_lit=_literal(addressed),
+        checks_replacements="TRUE" if checks_replacements else "FALSE",
         owner_lit=owner_lit,
         sources=sources,
         numbers=numbers,
-        model_sql=model_sql,
+        model_sql=_model_projection(needs_model),
         allocation_refs=_allocation_references(archive_versions),
         archive_version=archive_version,
     )
@@ -138,6 +145,24 @@ def _selectors(name, arguments):
     if not isinstance(target, str) or not isinstance(owner, str):
         raise ValueError("Invalid lifecycle selector")
     return target, owner, new, container
+
+
+def _spec_publication(name, arguments, target, atom_id):
+    spec = "-S-" in atom_id
+    activates = spec and arguments.get("targetStatus") == "active"
+    locator = arguments.get("target")
+    version = locator.get("version") if isinstance(locator, dict) else None
+    addressed = f"{atom_id}@{version}" if type(version) is int else target
+    return activates, activates or spec and name == "atom_lifecycle_promote_draft", addressed
+
+
+def _model_projection(include):
+    if include:
+        return (
+            "json_merge_patch(g.model::JSON, "
+            "'{\"declarations\":null,\"ticket_labels\":null}')::VARCHAR"
+        )
+    return "NULL"
 
 
 def _include_model(name, new, container, is_create, target_id):

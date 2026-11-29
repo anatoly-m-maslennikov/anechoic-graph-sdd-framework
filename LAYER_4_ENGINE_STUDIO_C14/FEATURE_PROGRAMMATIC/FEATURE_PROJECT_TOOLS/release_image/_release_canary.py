@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from hashlib import sha256
 import json
-import os
+import os as os
 import shutil
-import stat
 import re
 import subprocess
 import sys
@@ -16,7 +15,7 @@ from pathlib import Path
 from urllib.request import ProxyHandler, build_opener
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared \
-    import ARCHIVE_DIRECTORY, project_goal_filename  # fmt: skip
+    import project_goal_filename  # fmt: skip
 
 from ._release_canary_command import (
     _container_command,
@@ -24,6 +23,7 @@ from ._release_canary_command import (
     _inspect_canary,
     _published_port,
 )
+from ._canary_copy import _copy_tree
 from ._release_canary_support import (
     CanaryError,
     _candidate_tag,
@@ -41,52 +41,6 @@ from .release_image__shared import (
 
 _RUNTIME_SETTINGS = Path(".anechoic_runtime/anechoic_runtime_settings.toml")
 _RUNTIME_SETTINGS_LIMIT = 65536
-
-
-def _copy_tree(
-    source: Path, destination: Path, *, skip_archives: bool = False
-) -> None:
-    if (
-        source.is_symlink()
-        or not source.is_dir()
-        or destination.exists()
-        or destination.is_symlink()
-    ):
-        raise CanaryError("canary-copy-unsafe")
-
-    def fail(error):
-        raise error
-
-    for folder, directories, names in os.walk(
-        source, followlinks=False, onerror=fail
-    ):
-        base = Path(folder)
-        directories[:] = [
-            name for name in directories if not _ignored(name, skip_archives)
-        ]
-        for name in directories + [
-            name for name in names if not _ignored(name)
-        ]:
-            entry = base / name
-            mode = entry.lstat().st_mode
-            if not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
-                raise CanaryError("canary-copy-unsafe")
-    shutil.copytree(
-        source,
-        destination,
-        ignore=lambda _, names: [
-            n for n in names if _ignored(n, skip_archives)
-        ],
-    )
-
-
-def _ignored(name: str, skip_archives: bool = False) -> bool:
-    return (
-        name == ".DS_Store"
-        or name.startswith(".env")
-        or name.endswith(".env")
-        or (skip_archives and name == ARCHIVE_DIRECTORY)
-    )
 
 
 _HTTP = build_opener(ProxyHandler({}))
@@ -191,17 +145,7 @@ def _verify_candidate_image(
         _remove_canary_container(root, cidfile, failure=sys.exception())
 
 
-def _start_canary_container(
-    root: Path,
-    selection: dict,
-    package: Path,
-    project: Path,
-    cidfile: Path,
-    image: str,
-    *,
-    skip_archives=False,
-) -> None:
-    _copy_tree(package, project)
+def _stage_canary_project(root, project, selection, *, skip_archives=False):
     control = project / selection["control_root"]
     _copy_tree(
         root / selection["control_root"], control, skip_archives=skip_archives
@@ -223,6 +167,22 @@ def _start_canary_container(
         shutil.copyfile(source, destination)
     _copy_runtime_settings(root, project, selection)
     _verify_manifest(project, selection)
+
+
+def _start_canary_container(
+    root: Path,
+    selection: dict,
+    package: Path,
+    project: Path,
+    cidfile: Path,
+    image: str,
+    *,
+    skip_archives=False,
+) -> None:
+    _copy_tree(package, project)
+    _stage_canary_project(
+        root, project, selection, skip_archives=skip_archives
+    )
     _initialize_project(root, project, image_timeout(30))
     command = _container_command(project, cidfile, image, selection)
     subprocess.run(

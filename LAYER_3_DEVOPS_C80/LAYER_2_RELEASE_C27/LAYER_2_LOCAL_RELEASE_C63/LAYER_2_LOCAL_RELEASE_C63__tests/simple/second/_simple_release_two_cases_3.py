@@ -30,7 +30,7 @@ class SimpleReleaseTwoCases3:
             receipt,
             run_id,
             "refresh",
-            "static and functional",
+            "static and Dev E2E Canary",
             "required",
             None,
             endpoint,
@@ -189,11 +189,11 @@ class SimpleReleaseTwoCases3:
             result = run_local_release(self.root, run_id="gate-logs")
         self.assertEqual("completed", result["outcome"], result)
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             phases,
         )
         self.assertEqual(
-            {"preflight", "static", "functional", "image", "canary"},
+            set("preflight static dev-canary image canary".split()),
             set(result["test_log_paths"]),
         )
         receipt = (self.root / result["receipt_path"]).read_text()

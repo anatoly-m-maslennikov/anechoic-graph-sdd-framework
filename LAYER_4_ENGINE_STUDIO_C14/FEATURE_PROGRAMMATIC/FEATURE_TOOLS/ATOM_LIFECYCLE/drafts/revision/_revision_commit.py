@@ -208,12 +208,13 @@ def _move_revision(selection, previous, paths, state):
 def _revision_result(
     selection, destination, atom_id, version, status, recorded, removed
 ):
+    ref = f"{atom_id}@{version}" if status == "ready" else atom_id
     data = (
         {}
         if removed.errors
         else {
             "artifact": origin.common.saved(
-                selection, destination, atom_id, atom_id, version, status
+                selection, destination, atom_id, ref, version, status
             )
         }
     )

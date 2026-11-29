@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 4
-  updated_at: '2026-11-26T18:34:31.644797+00:00'
+  version: 5
+  updated_at: '2026-11-28T19:42:40.433917+00:00'
 ---
 
 ## Summary
@@ -24,10 +24,5 @@ Declare Prescribed
 ## Formal Manifest
 
 ```python anechoic-edsl
-# Anechoic Python eDSL
-
-from anechoic.model import SSOT
-
-class Prescribed(SSOT):
-    node.axes = {'Perspective': 'To Be'}
+primary_entity(name=Prescribed, parent=SSOT)
 ```

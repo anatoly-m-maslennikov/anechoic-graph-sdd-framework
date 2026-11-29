@@ -89,6 +89,7 @@ class ModelProjectionTests(
         child = entity("Node//A/Child", "Child")
         axes = {"Persistence": "Artifact"}
         subtype[1]["arguments"]["axes"] = axes
+        child[1]["arguments"]["axes"] = axes
         with _server() as client:
             admit(
                 client,
@@ -105,7 +106,7 @@ class ModelProjectionTests(
         self.assertEqual(
             [
                 "Node",
-                "    A",
+                "    A (P:Artifact)",
                 "        Child",
                 "    B",
                 "        A",
@@ -113,6 +114,7 @@ class ModelProjectionTests(
             [row[1] for row in rendered],
         )
         self.assertEqual(axes, json.loads(rendered[1][2]))
+        self.assertEqual(axes, json.loads(rendered[2][2]))
         self.assertEqual(
             [None, "//", "/", "/", "//"], [r[3] for r in rendered]
         )

@@ -177,6 +177,12 @@ def _check_conflicts(connection):
         UNION ALL
         SELECT relative_path, filename FROM main.mrt_atom_references WHERE
             exact_ref IN (SELECT exact_ref FROM int_admission_atoms)
+        UNION ALL
+        SELECT relative_path, filename FROM main.mrt_atoms
+        WHERE "header.state.status" = 'ready'
+            AND split_part(reference, '@', 1) IN (
+                SELECT split_part(reference, '@', 1) FROM int_admission_atoms
+                WHERE "header.state.status" = 'ready')
         ) n WHERE NOT EXISTS (SELECT 1 FROM int_delta_paths p
             WHERE p.relative_path = n.relative_path AND p.filename =
                 n.filename) LIMIT 1""").fetchone()

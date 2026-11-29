@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1441
+concern:
+  subject: MECE partitioning
+  path: Project Practice/Project structure and scope
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,13 +12,15 @@ context:
   lens: SWD
   template: applicable_principle
 state:
-  status: active
-  version: 3
-  updated_at: '2026-11-22T11:00:54.983176+00:00'
+  status: "active"
+  version: 7
+  updated_at: "2026-11-27T13:13:58.943614+00:00"
 relations:
   APPLIES:
   - AN-S-1432
 ---
+
+**2.1**
 
 ## Summary
 

@@ -33,7 +33,7 @@ Older Projects can supply the port in their Project Manifest.
 If a gate fails, commit corrections in the reported source checkout and
 continue from the target. Delivery freezes the accepted source SHA.
 
-The launcher prepares missing pinned Engine and frontend dependencies,
+The launcher prepares missing pinned Host Test and frontend dependencies,
 Chromium, and DuckPGQ before the first preflight. It reuses configured
 prerequisites. Run in a host context that permits Chromium to launch. Lean
 must still be on `PATH` or set by `LEAN_BIN` for its gate.
@@ -41,11 +41,15 @@ must still be on `PATH` or set by `LEAN_BIN` for its gate.
 The launcher uses the locked Release environment. Call it by absolute path
 from another directory. Run `./release__public --help` for all commands.
 
-### Full and Fast path
+### Release checks
 
-`./release__public local --suite full` is the default.
-`./release__public local --suite fast` runs Static and the Fast Functional suite
-locally. Each child uses its locked virtual environment.
+By default, Local Release runs Static and Dev E2E Canary before building the
+candidate. It runs the image suite and Container Test MCP canary before
+installation. Host Functional is off by default.
+
+`./release__public local --suite full` adds the Full Functional suite.
+`./release__public local --suite fast` adds the Fast Functional suite and
+selects the Fast image checks. Continue retains the chosen suite.
 
 Fast Functional runs all required modules in Test Packages with a failure in
 the previous seven days. It also samples 10% of the remaining Test Packages,
@@ -56,7 +60,7 @@ the next run. Release retains Test Suite reports for seven days.
 Fast image checks use the exact candidate in two disposable containers to
 check the Project mount, packaged Workbench, and process supervision. The
 canary uses the target Manifest, its current inputs, and a real MCP query.
-Full also runs the extended packaged workflows and load checks.
+The default and Full paths run extended packaged workflows and load checks.
 
 Fast path measures elapsed time from start to production readiness, including
 continuations. Ten minutes is ideal and fifteen minutes is the mandatory
@@ -75,13 +79,18 @@ its candidate and production container.
 default and `docker` selects Docker Desktop. On other platforms, Docker
 is the default. The flag selects the context for this command.
 
-Local Release runs Static, then required Functional tests. After both pass,
-it builds the candidate, runs the image tests against its exact image ID,
-and runs the MCP canary. Image tests and the canary have separate
-checkpoints and logs. Installation requires both to pass.
+The Dev E2E Canary runs MCP in Host Test on a disposable
+copy of the target Project, including its Archive. It calls each advertised
+tool and records its outcome and duration. It checks SPEC and Ticket
+lifecycle operations and reads back their effects.
+Release command tools return commands for inspection.
+
+After the host gates pass, Local Release builds the candidate and runs
+image tests and the Pre-prod MCP Canary in Container Test. These phases have
+separate checkpoints and logs. Installation requires each gate to pass.
 When an older source offers only the combined image phase, its passing
 result supplies both checkpoints.
-Local Release gives the installed runtime up to 15 minutes to become ready.
+Local Release gives Container Prod up to 15 minutes to become ready.
 
 After a failure, fix the cause and run `local --resume --run-id <id>`
 with the original run ID, Project root, and engine. Repeat after each failure.
@@ -122,7 +131,7 @@ Preparation ends after commit verification. Local Release handles the
 port binding, image build, and installation.
 
 Run `local --prepare-environment --project-root <checkout> --run-id <id>`
-to provision the locked Engine and frontend dependencies, pinned Chromium,
+to provision the locked Host Test and frontend dependencies, pinned Chromium,
 and DuckPGQ. It finishes by running the checkout's existing preflight.
 Run it in a host context that permits Chromium to launch.
 

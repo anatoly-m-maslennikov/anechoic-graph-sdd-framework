@@ -13,8 +13,7 @@ from unittest.mock import patch
 from MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     DirectGateway,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     runtime_stack,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
@@ -70,7 +69,7 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
         ):
             self.assertIsNone(self.host_http())
             self.assertEqual(
-                (None, "dev-local"),
+                (None, "host-test"),
                 (
                     os.environ.get("ANECHOIC_RUNTIME_STACK"),
                     os.environ["ANECHOIC_RUNTIME_PROFILE"],
@@ -133,13 +132,13 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
 
     def test_stdio_defaults_and_explicit_overrides(self):
         for initial, expected in (
-            ({}, (None, "dev-local")),
+            ({}, (None, "host-test")),
             (
                 {
                     "ANECHOIC_RUNTIME_STACK": "current",
-                    "ANECHOIC_RUNTIME_PROFILE": "prod",
+                    "ANECHOIC_RUNTIME_PROFILE": "host-prod",
                 },
-                ("current", "prod"),
+                ("current", "host-prod"),
             ),
         ):
             with (

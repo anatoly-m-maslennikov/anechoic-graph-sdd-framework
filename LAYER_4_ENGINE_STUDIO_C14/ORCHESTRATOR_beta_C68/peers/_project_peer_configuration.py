@@ -49,7 +49,7 @@ def _profile_values(storage, journal_storage, env, _PROFILES, _PROFILE_KEYS):
         key in env for key in ("ANECHOIC_RUNTIME_PROFILE", *_PROFILE_KEYS)
     ):
         return storage, journal_storage, "load"
-    profile = env.get("ANECHOIC_RUNTIME_PROFILE", "dev-preprod")
+    profile = env.get("ANECHOIC_RUNTIME_PROFILE", "container-test")
     if profile not in _PROFILES:
         raise ValueError("Invalid ANECHOIC_RUNTIME_PROFILE")
     values = tuple(
@@ -63,10 +63,14 @@ def _profile_values(storage, journal_storage, env, _PROFILES, _PROFILE_KEYS):
         if value not in allowed:
             raise ValueError(f"Invalid {key}")
     workbench, journal, archives = values
-    if workbench == "disk" and archives == "skip" and profile != "dev-local":
+    if (
+        workbench == "disk"
+        and archives == "skip"
+        and profile not in ("host-test", "dev-local")
+    ):
         raise ValueError(
             (
-                "Skipping archives with disk storage requires the dev-local "
+                "Skipping archives with disk storage requires the Host Test "
                 "profile"
             )
         )

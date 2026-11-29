@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 10
-  updated_at: "2026-11-26T15:52:34.654578+00:00"
+  version: 11
+  updated_at: '2026-11-28T19:42:40.433917+00:00'
 ---
 
 ## Summary
@@ -39,13 +39,12 @@ Contribution identifies support for a claim. Verification establishes whether th
 ## Formal Manifest
 
 ```python anechoic-edsl
-# Anechoic Python eDSL
+from anechoic.model import SpecAtom
 
-from anechoic.model import Relation, SpecAtom
-
-class Relation3322(Relation):
-    name = 'CONTRIBUTES_TO'
-    relation.inverse_alias = 'HAS_CONTRIBUTION'
-    relation.source_endpoint = {'level': 'instances', 'entity_paths': (SpecAtom,)}
-    relation.target_endpoint = {'level': 'instances', 'entity_paths': (SpecAtom,)}
+relation(
+    name=CONTRIBUTES_TO,
+    inverse_alias="HAS_CONTRIBUTION",
+    source_endpoint={"level": "instances", "entity_paths": (SpecAtom,)},
+    target_endpoint={"level": "instances", "entity_paths": (SpecAtom,)},
+)
 ```

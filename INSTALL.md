@@ -29,8 +29,8 @@ such as `/mnt/c/Users/you/repos/project`. Store host settings in the WSL home di
 [Docker Desktop WSL 2 integration](https://docs.docker.com/desktop/features/wsl/)
 
 Run the command below from the Framework checkout root. It uses managed
-Python 3.14 and the locked Setup environment. Setup provisions the
-locked Release and Engine environments as needed.
+Python 3.14 and the locked Setup environment. Setup starts the selected
+Project in Container Prod and provisions the required dependencies.
 
 ## Install for one Project
 

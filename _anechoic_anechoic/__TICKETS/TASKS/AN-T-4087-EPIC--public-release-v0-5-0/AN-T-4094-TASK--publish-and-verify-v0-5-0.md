@@ -47,5 +47,11 @@ The local replay passed five cases. It emits `v0.5.0` for a new
 version, skips an unchanged version, and refuses an invalid version,
 different merge tree, or wrong branch. GitHub publication is pending.
 
-The version check also accepted the protected merge replay for exact
-head `a99d4b49` and selected tag `v0.5.0`.
+The protected merge replay of final head `d6b8a2da72` against public
+main `cfc8f2bb9e` produced the qualified source tree and selected tag
+`v0.5.0`. See `v050-final-publisher-replay.json` in thread storage.
+
+Candidate `d6b8a2da72` and OrbStack image `6df09983c6f5` passed
+Static, full Functional, packaged tests, the MCP canary, and install
+checks. Public main remains `cfc8f2bb9e`. Private drafts are reviewed.
+The Operator's publication decision is pending.

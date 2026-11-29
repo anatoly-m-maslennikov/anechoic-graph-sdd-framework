@@ -33,7 +33,9 @@ class SimpleReleaseCases1:
             self.assertTrue(source.is_file())
             self.assertFalse((package / source.name).exists())
 
-    def test_native_release_runs_full_gates_and_copies_selected_sources(self):
+    def test_native_release_runs_default_gates_and_copies_selected_sources(
+        self,
+    ):
         runner, calls = self._runner()
         with (
             patch(
@@ -81,7 +83,7 @@ class SimpleReleaseCases1:
             if any(arg.endswith("test_suite__pub.py") for arg in call)
         ]
         self.assertEqual(
-            ["preflight", "static", "functional", "image-tests", "canary"],
+            "preflight static dev-canary image-tests canary".split(),
             [argv[argv.index("--phase") + 1] for argv in gates],
         )
         self.assertNotIn("--candidate-image", gates[0])
@@ -127,6 +129,11 @@ class SimpleReleaseCases1:
 
     def assert_native_package(self, result):
         self.assertEqual("refresh", result["image_mode"])
+        self.assertEqual("off", result["evidence"]["functional_suite"])
+        self.assertNotIn(
+            "functional tests", result["evidence"]["verified_phases"]
+        )
+        self.assertNotIn("functional", result["test_log_paths"])
         self.start_container.assert_called_once()
         product_sources = self.root
         for relative, source in self._native_sources().items():

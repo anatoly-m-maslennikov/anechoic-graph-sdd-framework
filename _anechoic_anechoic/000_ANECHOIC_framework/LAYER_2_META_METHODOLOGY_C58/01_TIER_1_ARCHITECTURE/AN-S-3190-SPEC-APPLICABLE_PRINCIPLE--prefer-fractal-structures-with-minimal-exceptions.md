@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-3190
+concern:
+  subject: Fractal structure consistency
+  path: Project Practice/Project structure and scope
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -11,10 +15,12 @@ relations:
   APPLIES:
   - AN-S-1432
 state:
-  status: active
-  version: 3
-  updated_at: '2026-11-22T11:00:54.983176+00:00'
+  status: "active"
+  version: 7
+  updated_at: "2026-11-27T13:13:59.257356+00:00"
 ---
+
+**2.4**
 
 ## Summary
 

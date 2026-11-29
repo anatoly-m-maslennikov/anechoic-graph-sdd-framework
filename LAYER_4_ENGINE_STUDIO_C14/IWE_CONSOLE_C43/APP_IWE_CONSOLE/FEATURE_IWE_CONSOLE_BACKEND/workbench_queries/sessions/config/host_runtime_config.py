@@ -17,6 +17,9 @@ import sys
 import tomllib
 from typing import Any
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings \
+    .container_settings__pub \
+    import CONTAINER_SETTINGS_FILENAME, parse_container_settings  # fmt: skip
 from ._host_config_read import _canonical_config_path, _read_config
 
 
@@ -98,16 +101,31 @@ def _log_level(value: dict) -> str:
     return level
 
 
-def _document(raw: bytes) -> tuple[Path, int, int, bool, str, str, str]:
+def _mounted_settings(source, document):
+    try:
+        settings = parse_container_settings(document)
+    except ValueError as error:
+        raise _error("Host runtime container settings are invalid") from error
+    return (
+        _canonical_directory(source.parent, reject_filesystem_root=True),
+        settings.http_port,
+        settings.max_loaded_projects,
+        settings.mode == "project",
+        settings.workbench_storage,
+        settings.journal_storage,
+        settings.log_level,
+    )
+
+
+def _document(
+    raw: bytes, source: Path
+) -> tuple[Path, int, int, bool, str, str, str]:
     try:
         value = tomllib.loads(raw.decode("utf-8"))
-    except (
-        UnicodeDecodeError,
-        tomllib.TOMLDecodeError,
-        TypeError,
-        ValueError,
-    ) as error:
+    except (TypeError, ValueError) as error:
         raise _error("Host runtime configuration TOML is invalid") from error
+    if source.name == CONTAINER_SETTINGS_FILENAME:
+        return _mounted_settings(source, value)
     if (
         not isinstance(value, dict)
         or not {"schema_version", "shared_mcp"} <= set(value)
@@ -222,7 +240,7 @@ def load_host_runtime_config(
     source = _canonical_config_path(_default_path() if path is None else path)
     raw = _read_config(source)
     projects_root, http_port, maximum, single, workbench, journal, level = (
-        _document(raw)
+        _document(raw, source)
     )
     return HostRuntimeConfig(
         source,

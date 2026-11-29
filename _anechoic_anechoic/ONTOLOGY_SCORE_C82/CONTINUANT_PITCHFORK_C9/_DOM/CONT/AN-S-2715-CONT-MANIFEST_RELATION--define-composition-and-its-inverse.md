@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 21
-  updated_at: "2026-11-28T11:52:02.110048+00:00"
+  version: 22
+  updated_at: '2026-11-28T20:28:56.116565+00:00'
 ---
 
 ## Summary
@@ -41,7 +41,7 @@ from anechoic.model import (
     Asset, Atom, AtomCompanionContainer, AtomFamily, Cardinality, Carrier,
     Axis, Component, ComponentPackage, Continuant, EDSL, EDSLClasses, EDSLFunctions,
     Database, DatabaseRecord, File, Filesystem, Folder, Format, Graph, Module, Node, Occurrent, Package, Prescribed,
-    PrescribedContent, PrescribedStructure, Prompt, Realization, RealizationContent,
+    PrescribedContentArtifacts, PrescribedStructure, Prompt, Realization, RealizationContentArtifacts,
     RealizationStructure, Relation, Temporality, Unit,
     Lens, Model,
 )
@@ -55,11 +55,11 @@ class Relation2715(Relation):
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Folder, File)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Filesystem,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (DatabaseRecord,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Database,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Continuant, Occurrent)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Temporality,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContent, PrescribedStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Prescribed,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Atom,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContent,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContentArtifacts, PrescribedStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Prescribed,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Atom,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedContentArtifacts,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (AtomFamily, Component, AtomCompanionContainer)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (PrescribedStructure,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (RealizationContent, RealizationStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Realization,)}},
-        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Module, Asset, Prompt)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (RealizationContent,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (RealizationContentArtifacts, RealizationStructure)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Realization,)}},
+        {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Module, Asset, Prompt)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (RealizationContentArtifacts,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Package,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (RealizationStructure,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (Unit,)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (Module,)}},
         {'source_endpoint': {'level': 'model_entities', 'entity_paths': (EDSLClasses, EDSLFunctions)}, 'target_endpoint': {'level': 'model_entities', 'entity_paths': (EDSL,)}},

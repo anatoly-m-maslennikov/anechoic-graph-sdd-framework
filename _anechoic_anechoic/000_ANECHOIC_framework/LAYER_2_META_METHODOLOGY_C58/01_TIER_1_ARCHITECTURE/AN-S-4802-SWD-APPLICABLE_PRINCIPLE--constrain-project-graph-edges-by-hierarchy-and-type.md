@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-4802
+concern:
+  subject: Hierarchy and types of graph edges
+  path: Project Practice/Project structure and scope
+  relation: is_contained_by
 container:
   component: C00
 tier: 1
@@ -8,13 +12,15 @@ context:
   lens: SWD
   template: applicable_principle
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-24T10:18:34+00:00'
+  status: "active"
+  version: 5
+  updated_at: "2026-11-27T13:13:59.269727+00:00"
 relations:
   APPLIES:
   - AN-S-1432
 ---
+
+**2.5**
 
 ## Summary
 

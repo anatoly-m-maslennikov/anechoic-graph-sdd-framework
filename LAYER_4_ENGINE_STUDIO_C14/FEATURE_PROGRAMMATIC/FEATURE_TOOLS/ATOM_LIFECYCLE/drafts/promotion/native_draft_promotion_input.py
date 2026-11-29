@@ -53,7 +53,7 @@ def _validate_status(status, match):
             "canceled",
             "resolved",
         }
-        or ("-S-" in match[1] and status != "ready")
+        or ("-S-" in match[1] and status not in {"ready", "active"})
         or (("-P-" in match[1] or "-C-" in match[1]) and status != "active")
         or ("-T-" in match[1] and status in {"ready", "in_queue"})
     ):

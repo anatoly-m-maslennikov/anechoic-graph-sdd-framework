@@ -142,10 +142,15 @@ def _validate_identities(identities, fields, classes):
     for owner, paths in identities.items():
         for path in paths:
             if not any(
-                _relative_property_path(args) == path
+                _identity_field_path(_relative_property_path(args))
+                == _identity_field_path(path)
                 and (declared == owner or _subclass(owner, declared, classes))
                 for (declared, _), (args, _) in fields.items()
             ):
                 raise ValueError(
                     f"{owner}: identity Property does not exist: {path}"
                 )
+
+
+def _identity_field_path(path):
+    return tuple(_field_name(segment) for segment in path.split("."))

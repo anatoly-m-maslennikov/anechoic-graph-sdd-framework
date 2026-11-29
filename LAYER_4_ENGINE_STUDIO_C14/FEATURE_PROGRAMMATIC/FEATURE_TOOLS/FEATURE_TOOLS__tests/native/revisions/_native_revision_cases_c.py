@@ -231,7 +231,7 @@ class NativeRevisionCasesC:
         self.assertTrue(
             (
                 self.control
-                / "UNIT_C9/09_archived/AN-S-4856@1-SPEC-MANIFEST_PROPERTY--declare-artifact-kind-classification.md"
+                / "UNIT_C9/_SPEC/AN-S-4856-SPEC-MANIFEST_PROPERTY--declare-artifact-kind-classification.md"
             ).exists()
         )
         self.assertTrue((self.root / result["artifact"]["path"]).exists())

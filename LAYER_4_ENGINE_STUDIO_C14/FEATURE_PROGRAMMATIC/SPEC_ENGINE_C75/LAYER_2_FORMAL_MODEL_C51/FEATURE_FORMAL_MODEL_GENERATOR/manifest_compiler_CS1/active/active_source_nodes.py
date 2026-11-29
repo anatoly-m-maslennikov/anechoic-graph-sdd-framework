@@ -11,6 +11,7 @@ from ......FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__pub import (
     is_ontology_model_source,
 )
 from .active_source_claims import _source_error, _valid_subject
+from .active_declaration_calls import branch_axis_call, field_call_as_class
 from ..typed._package__shared import typed_addresses
 from ..typed._package__shared import _model_record, lower_typed_node
 from ..typed_property_relation_lowering import typed_property_subject
@@ -31,7 +32,8 @@ def _typed_kind(cls, kind, source):
         kind is not None
         and kind != inferred
         and not (
-            kind == "manifest_node" and inferred == "manifest_constraints"
+            kind == "manifest_node"
+            and inferred in {"manifest_constraints", "manifest_property"}
         )
     ):
         raise ValueError(f"{source}: typed template and class do not match")
@@ -42,6 +44,7 @@ def _typed_kind(cls, kind, source):
 def _classify_typed_sources(typed):
     pending = []
     field_sources = []
+    branches = []
     for index, (source, scope, text, kind) in enumerate(typed):
         try:
             tree = ast.parse(text)
@@ -49,6 +52,18 @@ def _classify_typed_sources(typed):
             raise ValueError(
                 f"{source}: invalid typed Python: {error.msg}"
             ) from error
+        if assignment := branch_axis_call(tree):
+            if kind != "manifest_node":
+                raise ValueError(
+                    f"{source}: set_axis_branch requires Node Manifest"
+                )
+            branches.append((source, scope, assignment))
+            typed[index] = (source, scope, text, "axis_branch")
+            continue
+        normalized = field_call_as_class(tree)
+        if normalized is not tree:
+            tree = normalized
+            text = ast.unparse(tree) + "\n"
         classes = [
             item for item in tree.body if isinstance(item, ast.ClassDef)
         ]
@@ -57,17 +72,20 @@ def _classify_typed_sources(typed):
             bases = ", ".join(node["bases"])
             imports = f"from anechoic.model import {bases}\n" if bases else ""
             signature = f"({bases})" if bases else ""
-            text = f"{imports}class {node['name']}{signature}:\n    pass\n"
+            identity = node["identity"]
+            body = f"node.identity = {identity}" if identity else "pass"
+            text = f"{imports}class {node['name']}{signature}:\n    {body}\n"
             typed[index] = (source, scope, text, kind)
             pending.append(typed[index])
             continue
         if len(classes) != 1:
             raise ValueError(f"{source}: typed manifest requires one class")
         inferred = _typed_kind(classes[0], kind, source)
+        typed[index] = (source, scope, text, inferred)
         (field_sources if inferred != "manifest_node" else pending).append(
             (source, scope, text, inferred)
         )
-    return pending, field_sources
+    return pending, field_sources, branches
 
 
 def _lower_ready_nodes(pending, records, append_claim, *, require_all):

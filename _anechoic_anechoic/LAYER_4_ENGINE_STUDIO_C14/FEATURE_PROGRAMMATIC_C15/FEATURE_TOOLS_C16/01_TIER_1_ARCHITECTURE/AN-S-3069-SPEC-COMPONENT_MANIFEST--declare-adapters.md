@@ -411,7 +411,7 @@ ComponentManifest(
                       'structure.components.components__shared.NODE_LINK_PREFIX': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/active', 'LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/model']},
                       'carriers.content.content__shared.project_root_container_view': 'public',
                       'structure.scope.scope__shared.parse_scope_unit_declaration': 'public',
-                      'sources.capture.capture__shared.capture_indexed_lifecycle': {'private': ['C16']},
+                      'sources.capture.capture__shared.capture_indexed_lifecycle': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/kernel_runtime/query_services']},
                       'carriers.content.content__shared.ParsedCarrier': 'public',
                       'model.notation.notation__shared.get_profile': 'public',
                       'settings.settings__shared.parse_settings_carrier': 'public',

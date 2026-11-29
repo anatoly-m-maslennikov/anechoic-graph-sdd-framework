@@ -19,12 +19,15 @@ Promote one Atom Draft
 ## Claim scope
 
 This Action advances one selected non-container Atom revision under its
-applicable Model. For SPEC, a Draft becomes Ready and a Ready revision
-becomes Active.
+applicable Model. A SPEC Draft can become Ready or Active. A Ready
+revision can become Active. The Archive Action can archive a Draft.
 
 ## Claim
 
-When finalizing a SPEC Draft as Ready, keep each Active predecessor.
+When finalizing a SPEC Draft as Ready, keep the Active revision. A SPEC
+ID can have one Active and one Ready revision at the same time. Use the
+exact Ready reference to open an edit Draft. Finalizing that Draft as
+Ready archives the previous Ready revision.
 
 At SPEC activation, resolve the Active predecessor of the same Atom ID,
 if present. Resolve different predecessor Atoms by stable ID through
@@ -35,11 +38,11 @@ ambiguous target before applying effects.
 For other Atom families, apply the allowed Current Status and archive
 eligible Current replacement targets at publication.
 
-Preserve the Version of each archived target. Set Updated At when
-changing its Status. Retain the selected revision's Version. If the
-Summary or Content Role changes from its source, use a new identity
-at Version 1. Derive the filename and location from the Model.
-Remove the carrier consumed by the transition.
+Draft saves retain ID and Version. At SPEC activation, a Summary that
+differs from the Active predecessor's Summary requires a new Atom ID
+at Version 1. Otherwise retain the selected revision's ID and Version.
+Preserve archived Versions and set Updated At on Status changes. Derive
+the destination from the Model and remove the consumed carrier.
 
 On an effect failure, stop and report completed and incomplete effects.
 A Journal observation of a completed replacement identifies the

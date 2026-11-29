@@ -75,7 +75,7 @@ declare_cli_contract(
     command='local',
     checks={
         'guarantees': {
-            'host_checks_before_build': 'static_then_functional',
+            'host_checks_before_build': 'static_then_dev_e2e_canary',
             'image_checks_before_install': 'exact_candidate',
             'build_owner': 'C81',
             'install_owner': 'C63',

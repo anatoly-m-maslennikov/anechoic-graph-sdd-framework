@@ -93,11 +93,42 @@ def _run_standard_phase(
     )
 
 
+def _run_dev_canary(root, arguments, report):
+    if (
+        arguments.candidate_image is not None
+        or arguments.canary_package is not None
+        or not arguments.canary_selection
+        or not arguments.run_id
+        or arguments.test_modules is not None
+        or arguments.required
+    ):
+        print(
+            "Dev E2E Canary requires a Project selection and run ID",
+            file=sys.stderr,
+        )
+        return 1
+    from ..release_image.release_image__shared import run_dev_canary
+
+    report.update(step="dev_canary", tools=[])
+    try:
+        project = (arguments.canary_project_root or root).resolve(strict=True)
+        selection = json.loads(arguments.canary_selection)
+        return run_dev_canary(
+            root, project, selection, arguments.run_id, report
+        )
+    except Exception as error:
+        report["error"] = str(error)
+        print(f"Dev E2E Canary failed: {error}", file=sys.stderr)
+        return 1
+
+
 def run_phase(root, arguments, report, run_full_suite):
     phase = arguments.phase
     choices = _suite_choices(arguments, phase)
     if choices is None:
         return 1
+    if phase == "dev-canary":
+        return _run_dev_canary(root, arguments, report)
     functional_suite, image_suite = choices
     image = arguments.candidate_image
     canary_args = (
