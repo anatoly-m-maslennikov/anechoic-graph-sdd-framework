@@ -218,3 +218,11 @@ browser scenarios and 48 focused host tests passed.
 
 The standalone Code Access scan still reports 36 blocking
 findings. The Local Release receipt remains open.
+
+The full browser diagnostic passed 114 cases before stopping
+on a stale Workbench header assertion. Commit `b092c30253`
+checks the current IWE Console name. The complete
+`workbench.e2e.spec.ts` selection passed on the corrected assets.
+
+C63 resumed the full release on sealed source
+`622b1e48b7a95c550e551e08126d967a41a64f59`.
