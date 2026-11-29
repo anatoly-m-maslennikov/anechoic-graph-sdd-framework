@@ -10,7 +10,7 @@ context:
 state:
   status: done
   version: 1
-  updated_at: '2026-11-28T18:31:08.770932+00:00'
+  updated_at: '2026-11-29T15:01:28+00:00'
 ---
 
 ## Summary
@@ -28,8 +28,8 @@ The standalone Rust ingestion path is complete on this worktree at
 file versions, native watcher updates, and regression checks.
 Production Workbench admission remains a separate integration result.
 
-Work Reports AN-T-4102, AN-T-4103, and AN-T-4104 preserve performance,
-verification, and Lean extraction evidence. AN-T-4101 takes forward
+Work Reports AN-T-4144, AN-T-4145, and AN-T-4146 preserve performance,
+verification, and Lean extraction evidence. AN-T-4143 takes forward
 the Realization Graph work. The PyO3 trial and candidate notes below
 remain as historical evidence.
 

@@ -1,0 +1,96 @@
+---
+atom_family: TKT
+atom_id: AN-T-4150
+container:
+  atom: AN-T-4147
+priority: 2
+context:
+  template: task
+  label: Task
+state:
+  status: draft
+  version: 1
+  updated_at: '2026-11-29T15:01:28+00:00'
+---
+
+## Summary
+
+Move all Programmatic Components under C15
+
+## Work
+
+Move the existing Programmatic Components and their owned subtrees
+under C15 according to the Stage 1 tree. Update the affected Component
+Manifests, package paths, imports and launch paths for the move.
+Keep each Component ID and preserve its existing behavior.
+
+## Definition of Done
+
+- Component Structure and package discovery show the agreed tree.
+- The moved Components build and their entry points resolve.
+- C63 Local Release succeeds on the exact Studio candidate. Record
+  the candidate identity and Local Release receipt in this Task.
+
+## Verification
+
+The Programmatic move is committed. Project Structure compilation with
+Lean verification admitted all nine relocated Components under C15.
+The Current MCP process answered Workbench SQL from the relocated
+source closure. Release and launcher image identity checks passed.
+
+C63 run `stage1-4120-registry` used source commit
+`553903d09296f50fec6c834dff70cbac7903b509` in an isolated checkout.
+It stopped at `validate_gate_inputs` with
+`local-release-source-entry-unsafe`. The baseline `be9853a9d8` also
+fails input validation and contains the same three tracked Godot
+symbolic links under `ASSETS_C78/FAVICON/GODOT_PROJECT`.
+
+The independent Static run also reproduced baseline failures,
+including 3 Ruff complexity findings and 471 files requiring Ruff
+formatting. This Task still requires a successful Local Release
+receipt before the next Task starts.
+
+### Release retry
+
+Commit `46e5791a90` replaced the three tracked symbolic links with
+byte-identical Godot resources. C63 run `stage1-4120-source-safe` passed
+source validation and passed locked preflight outside the workspace
+sandbox. C63 sealed `059cd3726133046f087b5b07b68967c70d7b019c` and
+stopped at Static. It produced no release receipt.
+
+Commits `759e41ff16` and `53b2a6e4fc` cleared Ruff complexity, lint,
+and formatting findings. Eight focused tests passed, including the
+native dependency parser test. The independent Static scan on
+`53b2a6e4fc` passed Ruff for all 1,793 files. It still reported
+4,376 overlength lines, 1,134 physical source-size violations, four
+source-language findings, and Manifest boundary violations.
+
+The physical size check found 68 violations before the formatter
+pass. Review its interaction with canonical formatting and the
+already denied imports with the Release Epic before sealing the next
+candidate. The C63 receipt still gates the next Stage 1 Task.
+
+### Static follow-up
+
+The source-language check reports zero blocking findings. Project
+selection and projection checks passed 26 tests. Worker and managed
+generation checks passed 13 tests. Release's locked Python environment
+reads the validated container settings and rejects invalid port values.
+
+C71's version 39 Component Manifest admits only the six analysis
+projection operations exercised by its own test package. Model
+compilation with Lean verified the C71 Manifest. The scoped C14
+import audit now reports the same 47 blocking imports as the starting
+checkout, after normalizing the moved paths.
+
+### Release base comparison
+
+The v0.5.0 qualification source `6d65a7678e` passed its configured
+Static phase with source line length and import analysis disabled.
+The current line-length check found 1,992 findings on a disposable
+checkout of that source. A merge rehearsal with the Stage 1 branch
+reported 678 conflicts. Keep the Stage 1 worktree as the release basis.
+
+The Kernel Atom document module and Component projection tests pass
+the physical size and 79-column checks. Nine focused tests passed.
+The full C63 Static gate and Local Release receipt remain open.

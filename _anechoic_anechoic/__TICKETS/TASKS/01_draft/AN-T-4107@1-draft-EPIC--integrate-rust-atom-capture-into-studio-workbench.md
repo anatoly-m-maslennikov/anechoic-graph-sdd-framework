@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:46:17.730Z'
+  updated_at: '2026-11-29T15:01:28+00:00'
 ---
 
 ## Summary
@@ -98,7 +98,7 @@ checkpoints in `ops_*`.
 
 ## Starting evidence
 
-AN-T-4099 delivered Rust staging. AN-T-4102 compares Rust staging
+AN-T-4099 delivered Rust staging. AN-T-4144 compares Rust staging
 readiness with Python Workbench readiness. The new comparison uses the
 same published Workbench projection in both lanes.
 
