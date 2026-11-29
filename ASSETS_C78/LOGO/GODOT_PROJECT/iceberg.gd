@@ -191,8 +191,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		font.font_weight = 700
 		fonts.append(font)
 	var foam_inks := [
-		Color("#f6d58b"), Color("#a9dff5"), Color("#d4b6ed"),
-		Color("#b0e9ca"), Color("#f3b9be"),
+		Color("#ffe8b8"), Color("#c9efff"), Color("#e8d8f8"),
+		Color("#d3f2e3"), Color("#f9d2d8"),
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 259
@@ -236,10 +236,9 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				continue
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = rotation
-			letter.scale = Vector3.ONE * (2.0 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
-			if spray:
-				letter.outline_size = 1
-				letter.outline_modulate = Color(0.18, 0.34, 0.34, ink.a * 0.70)
+			letter.scale = Vector3.ONE * (1.5 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
+			letter.outline_size = 6 if spray else 4
+			letter.outline_modulate = Color(0.09, 0.24, 0.25, ink.a * 0.90)
 
 func _water_label(font: Font, copy: String, pixel: Vector2, size: int, ink: Color) -> Label3D:
 	var label := Label3D.new()
