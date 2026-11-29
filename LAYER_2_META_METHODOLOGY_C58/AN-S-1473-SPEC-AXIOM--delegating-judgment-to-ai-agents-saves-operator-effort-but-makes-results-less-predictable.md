@@ -1,6 +1,10 @@
 ---
 atom_family: SPEC
 atom_id: AN-S-1473
+concern:
+  subject: Delegated judgment and predictability
+  path: Design Foundations/Delegation and control
+  relation: is_contained_by
 container:
   component: C00
 tier: 0
@@ -8,10 +12,12 @@ context:
   lens: SPEC
   template: axiom
 state:
-  status: active
-  version: 3
-  updated_at: '2026-11-22T11:49:27.339015+00:00'
+  status: "active"
+  version: 6
+  updated_at: "2026-11-27T12:46:31.214777+00:00"
 ---
+
+**2.2**
 
 ## Summary
 
