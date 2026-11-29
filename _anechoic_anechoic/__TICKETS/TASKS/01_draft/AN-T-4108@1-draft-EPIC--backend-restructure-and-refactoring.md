@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:26:51Z"
+  updated_at: "2026-11-29T00:28:49Z"
 ---
 
 ## Summary
@@ -29,9 +29,9 @@ implementations. Keep the DB Server as the owner of the live DuckDB.
    component.** Record what each one owns and which calls it provides
    and uses. Capture the design in AN-T-4109.
 2. **Run each runtime independently.** Give the DB Server, Input
-   Stage, Canon builders, Orchestrator, tools and API Gateway their
-   own entry points and process lifecycles. Start with the existing
-   implementations.
+   Stage, Canon builders, tools and API Gateway their own entry
+   points and process lifecycles. Host the Orchestrator in the API
+   Gateway Runtime. Start with the existing implementations.
 3. **Remove all imports between runtimes.** Replace them with versioned
    calls and structured job results. Build each runtime independently
    in CI. Check import and package dependencies, including between
@@ -41,10 +41,11 @@ implementations. Keep the DB Server as the owner of the live DuckDB.
    Profile the resulting Studio path before selecting any further
    Rust work.
 
-Keep the Orchestrator focused on scheduling and job state. Keep the
-API Gateway focused on protocol handling and dispatch. Keep both
-implementations simple. Consider a Rust port only if profiling shows
-that the component itself limits the measured workload.
+Keep the Orchestrator focused on scheduling and job state within the
+API Gateway Runtime. Keep protocol handling and dispatch in the API
+Gateway. Split the Orchestrator into its own Runtime if needed.
+Consider a Rust port only if profiling shows that the component
+itself limits the measured workload.
 
 ## Acceptance
 

@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-28T22:26:51Z"
+  updated_at: "2026-11-29T00:28:49Z"
 ---
 
 ## Summary
@@ -19,9 +19,8 @@ Separate Studio runtimes by responsibility
 ## Proposal
 
 Give Studio separate runtimes for database execution, source capture,
-Canon building, orchestration, tools and the API Gateway. Put the DB
-Server in the Kernel. Treat the other Backend responsibilities as
-operations with defined inputs and outputs.
+Canon building, tools and the API Gateway. Host the Orchestrator in
+the API Gateway Runtime initially. Put the DB Server in the Kernel.
 
 Use the technical name with its recording-studio name on first use.
 For example, use Atom Loader (Vocal Channel).
@@ -61,14 +60,15 @@ For example, use Atom Loader (Vocal Channel).
     allowed values and Relation rules.
   - **Structure builder and loader (C93).** Compiles expected Component
     folders and placement rules.
-- **Orchestrator (Transport) · Python initially.** Starts and sequences jobs
-  from API calls, startup and file events. Owns retries, cancellation,
-  foreground Ready and Archive completion.
 - **Adapters and tools (Rack) · Python.** Run as separate job processes
   as needed. Provide Atom, Component and Formal Spec lifecycle tools,
   write and atomic-read adapters, Code Analysis and Formal Verification.
-- **API Gateway (Interface) · Python initially.** Handles HTTP and MCP
-  client calls, dispatches requests and exposes job status.
+- **API Gateway Runtime (Interface) · Python initially.** Handles HTTP
+  and MCP client calls, dispatches requests and exposes job status.
+  - **Orchestrator (Transport).** Runs in the same process as the
+    Gateway. Starts and sequences jobs from API calls, startup and
+    file events. Owns retries, cancellation, foreground Ready and
+    Archive completion. Jobs can continue after an API request ends.
 
 **Frontend (Control Surfaces)**
 
@@ -100,10 +100,10 @@ published Realization Graph from the Spectrograph.
 
 ### Tools and calls
 
-For managed work, the Gateway calls the tool entry point. The tool
-submits work to the Orchestrator. The Orchestrator invokes the
-operation. The operation uses the DB Server for database access.
-Query handlers can read the published projection directly.
+For managed work, the Gateway dispatches the request to the
+Orchestrator through an in-process call. The Orchestrator invokes the
+selected operation. The operation uses the DB Server for database
+access. Query handlers can read the published projection directly.
 
 The Filewatcher submits refresh triggers to the Orchestrator. A
 lifecycle tool also reports the paths it changes. A source-write
@@ -134,10 +134,13 @@ each operation as a job.
   dependencies. Exercise calls, transaction behavior, and failure
   recovery across actual process boundaries.
 
-### Further Rust ports
+### Later separation and Rust ports
 
-Keep the Orchestrator and API Gateway thin. The Orchestrator handles job
-scheduling and state. The Gateway handles protocol and dispatch. Consider
-Rust for either component only if profiling identifies a bottleneck in
-its own work. Verify any further port against the existing contract and
-the same end-to-end workload.
+Keep the Orchestrator interface focused on job scheduling and state.
+Keep protocol and dispatch in the API Gateway. If the Orchestrator
+needs an independent lifecycle, move it into its own Runtime and
+expose its job interface across the process boundary.
+
+Consider Rust for either component only if profiling identifies a
+bottleneck in its own work. Verify any further port against the
+existing contract and the same end-to-end workload.
