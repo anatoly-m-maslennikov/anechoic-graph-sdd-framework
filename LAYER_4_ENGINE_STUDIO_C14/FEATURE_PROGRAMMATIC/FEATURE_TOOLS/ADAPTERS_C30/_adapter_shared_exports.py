@@ -32,6 +32,7 @@ SHARED_EXPORTS = [
     "journal_storage",
     "json_value",
     "manifest_inputs",
+    "manifest_inputs_from_parts",
     "manifest_purpose",
     "manifest_sources",
     "manifest_state_fields",

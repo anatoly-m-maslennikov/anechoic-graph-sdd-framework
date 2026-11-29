@@ -1,11 +1,14 @@
 """Read and validate mounted-folder container startup settings."""
 
-from dataclasses import dataclass, fields
+from dataclasses import fields
 import os
 from pathlib import Path
 import re
 import stat
 from typing import Any
+
+from pydantic import ConfigDict
+from pydantic.dataclasses import dataclass
 
 from .ADAPTERS_C30__pub import CEILINGS, ReadContext, open_regular
 from .settings_carrier__pub import read_settings_carrier
@@ -13,7 +16,10 @@ from .settings_carrier__pub import read_settings_carrier
 CONTAINER_SETTINGS_FILENAME = ".anechoic_runtime_config.toml"
 
 
-@dataclass(frozen=True)
+@dataclass(
+    frozen=True,
+    config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
+)
 class ContainerStartupSettings:
     http_port: int
     mode: str = "project"

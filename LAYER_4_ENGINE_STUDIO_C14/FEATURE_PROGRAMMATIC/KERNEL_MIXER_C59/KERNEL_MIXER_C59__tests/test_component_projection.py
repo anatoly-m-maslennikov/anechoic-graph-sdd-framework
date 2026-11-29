@@ -95,7 +95,9 @@ class ComponentProjectionTests(TestCase):
 
     def test_selected_root_manifest_and_purpose(self):
         from pathlib import Path
-        from types import SimpleNamespace
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+            NativeProjectSelection,
+        )
 
         connection = duckdb.connect(":memory:")
         self.addCleanup(connection.close)
@@ -124,9 +126,15 @@ ComponentManifest(name='Project', prefix='AN', lens_whitelist=['SPEC'])
             "source_path": "AN-S-1-PROJECT_MANIFEST--declare.md",
             "_source_sha256": "digest",
         }
-        selection = SimpleNamespace(
-            root=Path("/project"),
-            manifest_path=Path("/project") / row["source_path"],
+        root = Path("/project")
+        control = Path("_anechoic_project")
+        selection = NativeProjectSelection(
+            root=root,
+            control_root=root / control,
+            control_relative=control,
+            instance_id="a" * 64,
+            project_prefix="AN",
+            manifest_path=root / row["source_path"],
             manifest_ref=row["_exact_ref"],
             manifest_sha256="digest",
             project_name="Project",

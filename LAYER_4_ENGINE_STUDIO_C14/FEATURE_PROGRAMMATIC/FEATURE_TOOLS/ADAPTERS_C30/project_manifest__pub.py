@@ -98,7 +98,14 @@ control-root compatibility path."""
 def manifest_inputs(
     path: Path, carrier: ParsedCarrier
 ) -> tuple[dict[str, object], str]:
-    header = native_header_view(carrier.metadata)
+    return manifest_inputs_from_parts(path, carrier.metadata, carrier.body)
+
+
+def manifest_inputs_from_parts(
+    path: Path, metadata: dict, body: str
+) -> tuple[dict[str, object], str]:
+    """Read Project Manifest fields from an already captured carrier."""
+    header = native_header_view(metadata)
     context, state = header["context"], header["state"]
     container, identity = context.get("container"), header.get("identity")
     atom_id = identity.get("atom_id") if isinstance(identity, dict) else None
@@ -115,14 +122,14 @@ def manifest_inputs(
         or not isinstance(atom_id, str)
         or re.fullmatch(r"[A-Z]+-S-[0-9]+", atom_id) is None
         or (
-            "atom_family" not in carrier.metadata
+            "atom_family" not in metadata
             and not path.name.startswith(f"{atom_id}-")
         )
     ):
         raise ProjectSelectionError(
             "Invalid Active Project Manifest header or filename"
         )
-    fields = _manifest_fields(carrier)
+    fields = _manifest_fields(body)
     return {
         "atom_id": atom_id,
         "ref_id": derive_atom_ref(atom_id, version, state["status"]),
@@ -132,17 +139,17 @@ def manifest_inputs(
     }, container["component"]
 
 
-def _manifest_fields(carrier):
-    source = formal_manifest(carrier.body)
+def _manifest_fields(body):
+    source = formal_manifest(body)
     if source is None:
         fields = parse_manifest_declaration(
-            formal_claim(carrier.body),
+            formal_claim(body),
             entity_name="Project Manifest",
             class_name="ProjectManifest",
             wrapped=True,
         )
     else:
-        if formal_claim(carrier.body, required=False) is not None:
+        if formal_claim(body, required=False) is not None:
             raise ProjectSelectionError(
                 "Ambiguous Project Manifest declarations"
             )

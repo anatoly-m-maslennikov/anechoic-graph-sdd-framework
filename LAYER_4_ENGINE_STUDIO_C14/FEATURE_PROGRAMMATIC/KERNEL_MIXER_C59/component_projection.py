@@ -2,12 +2,11 @@
 
 import json
 import re
-from types import SimpleNamespace
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     component_contract_fences,
     native_header_view,
-    manifest_inputs,
+    manifest_inputs_from_parts,
     manifest_purpose,
     parse_component_manifest,
     source_markdown,
@@ -95,8 +94,9 @@ def _root_manifest(rows, selection):
         raise ValueError(
             "Selected Project Manifest differs from its startup pin"
         )
-    carrier = SimpleNamespace(metadata=row["header_json"], body=body)
-    fields, owner = manifest_inputs(selection.manifest_path, carrier)
+    fields, owner = manifest_inputs_from_parts(
+        selection.manifest_path, row["header_json"], body
+    )
     ref = row["_exact_ref"]
     return (
         owner,
