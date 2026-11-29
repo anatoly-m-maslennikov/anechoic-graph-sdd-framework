@@ -191,8 +191,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		font.font_weight = 700
 		fonts.append(font)
 	var foam_inks := [
-		Color("#ffe8b8"), Color("#c9efff"), Color("#e8d8f8"),
-		Color("#d3f2e3"), Color("#f9d2d8"),
+		Color("#fffaf1"), Color("#edf8fb"), Color("#f6f4f9"),
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 259
@@ -201,8 +200,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		var surface := waterline.sample_baked(x / 500.0) * 500.0
 		var crest := 1.0 - smoothstep(203.0, 249.0, surface)
 		var count := floori(lerpf(0.36, 3.20, crest) + rng.randf())
-		var spread := 0.60 + 0.22 * sin(x * 0.049)
-		spread += 0.14 * sin(x * 0.118 + 0.8)
+		var spread := 0.40 + 0.14 * sin(x * 0.049)
+		spread += 0.09 * sin(x * 0.118 + 0.8)
 		for index in range(count * FOAM_DENSITY):
 			var spray := rng.randf() < crest * 0.19
 			var depth := rng.randf_range(0.5, 11.0) + float(index) * (6.0 / FOAM_DENSITY)
