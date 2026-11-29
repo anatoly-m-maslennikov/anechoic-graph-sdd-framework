@@ -106,7 +106,7 @@ class BackendToolApiTests(unittest.IsolatedAsyncioTestCase):
         )
         catalog = response.json()["result"]
         registry = fixture.ROOT / (
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEA"
+            "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEA"
             "TURE_IWE_CONSOLE_BACKEND/tool_registry.json"
         )
         baseline = json.loads(registry.read_text(encoding="utf-8"))

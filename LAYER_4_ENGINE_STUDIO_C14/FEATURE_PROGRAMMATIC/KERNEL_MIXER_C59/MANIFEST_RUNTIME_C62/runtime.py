@@ -10,8 +10,7 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Event, Thread
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.watch.source_watcher__pub import SourceWatcher  # fmt: skip
+from ..kernel_runtime.watch.watch__shared import SourceWatcher
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
     ARCHIVE_DIRECTORY,
 )

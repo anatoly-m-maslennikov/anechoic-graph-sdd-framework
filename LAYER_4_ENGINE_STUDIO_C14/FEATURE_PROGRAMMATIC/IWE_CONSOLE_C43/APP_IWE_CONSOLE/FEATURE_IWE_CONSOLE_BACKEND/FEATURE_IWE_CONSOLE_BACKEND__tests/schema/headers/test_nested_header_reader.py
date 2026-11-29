@@ -16,7 +16,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import mater
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
     SourceReader,
 )  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.watch.watch__shared import (
     SourceWatcher,
 )  # noqa: E402
 

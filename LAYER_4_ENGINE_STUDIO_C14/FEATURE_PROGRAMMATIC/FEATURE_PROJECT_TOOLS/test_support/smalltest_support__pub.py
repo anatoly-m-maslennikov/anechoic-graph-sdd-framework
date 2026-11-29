@@ -15,7 +15,7 @@ def polling_source_watcher():
     "Use filesystem snapshots for transport fixtures that run in a sandbox."
     return patch(
         (
-            "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch."
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.watch."
             "source_watcher__pub.NativeObserver"
         ),
         PollingObserver,

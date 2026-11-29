@@ -5,6 +5,11 @@ from __future__ import annotations
 from contextlib import nullcontext as nullcontext
 from functools import partial as partial
 from hashlib import sha256 as sha256
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    carriers.header.ticket_transitions__pub import (
+        ticket_status_domain,
+        ticket_status_options as ticket_status_options,
+    )  # fmt: skip
 
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
@@ -152,12 +157,6 @@ def _move_ticket(
     )
 
 
-def _check_ticket_transition(selected, template, status, project_statuses):
-    return _ticket_policy._check_ticket_transition(
-        selected, template, status, project_statuses
-    )
-
-
 def _apply_status_actions(
     selection,
     actions,
@@ -180,12 +179,7 @@ def _ticket_template(selected, status, project_statuses):
 
 
 def _ticket_status_domain(domains):
-    return _ticket_policy._ticket_status_domain(domains)
-
-
-def ticket_status_options(metadata, domains=None):
-    """List candidate Current Status moves under the same policy as a write."""
-    return _ticket_policy.ticket_status_options(metadata, domains)
+    return ticket_status_domain(domains)
 
 
 def _requested_status(value, allowed):

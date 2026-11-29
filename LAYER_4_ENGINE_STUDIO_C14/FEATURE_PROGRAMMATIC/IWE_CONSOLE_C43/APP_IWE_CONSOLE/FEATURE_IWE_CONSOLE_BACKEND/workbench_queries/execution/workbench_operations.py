@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )

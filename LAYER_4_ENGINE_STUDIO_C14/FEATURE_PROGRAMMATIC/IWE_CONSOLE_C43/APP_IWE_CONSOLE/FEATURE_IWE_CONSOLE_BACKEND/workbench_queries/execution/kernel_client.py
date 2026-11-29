@@ -17,29 +17,19 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     ExplicitBlockingRuntimeFailure,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
+    DATABASE_OPERATIONS,
+    DATABASE_PATH,
+    HEALTH_PATH,
+    KERNEL_PROCESS_MODULE,
+    WORKER_RUNS_PATH,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
-_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
-_OPERATIONS = frozenset(
-    {
-        "interface_call",
-        "run",
-        "check",
-        "page",
-        "schema",
-        "save_view",
-        "load",
-        "saved_list",
-        "rebuild",
-        "lifecycle",
-        "atom_document",
-    }
-)
+_OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status"}
 
 
 class KernelClient:
@@ -66,7 +56,7 @@ class KernelClient:
         }
         while self.available:
             try:
-                response = self._http.get("/health", timeout=runtime_timeout("probe"))
+                response = self._http.get(HEALTH_PATH, timeout=runtime_timeout("probe"))
             except httpx2.TransportError:
                 sleep(0.05)
                 continue
@@ -87,7 +77,7 @@ class KernelClient:
     def _request(self, operation, *args, **kwargs):
         return self._call(
             "POST",
-            "/database",
+            DATABASE_PATH,
             json={
                 "operation": operation,
                 "args": args,
@@ -105,7 +95,7 @@ class KernelClient:
     def worker_runs(self):
         return self._call(
             "GET",
-            "/jobs/worker-runs",
+            WORKER_RUNS_PATH,
             params={"instance_id": self.selection.instance_id},
         )
 
@@ -174,7 +164,7 @@ def _start(selection, socket):
         "-B",
         "-P",
         "-m",
-        _MODULE,
+        KERNEL_PROCESS_MODULE,
         "--socket",
         str(socket),
     ]

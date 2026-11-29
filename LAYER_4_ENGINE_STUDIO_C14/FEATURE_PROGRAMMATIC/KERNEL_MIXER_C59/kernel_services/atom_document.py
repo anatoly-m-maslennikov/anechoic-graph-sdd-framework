@@ -22,8 +22,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.content.content__shared import (
     summary_title,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.\
-    updates.native_update__shared import ticket_status_options  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    carriers.header.ticket_transitions__pub import ticket_status_options  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.RUNTIME_SUPPORT.\
     RUNTIME_SUPPORT__shared import (

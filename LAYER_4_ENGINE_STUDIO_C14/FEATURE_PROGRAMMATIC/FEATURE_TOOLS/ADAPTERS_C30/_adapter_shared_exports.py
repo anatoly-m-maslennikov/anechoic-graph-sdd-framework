@@ -8,7 +8,6 @@ SHARED_EXPORTS = [
     "NativeManifestChanged",
     "PythonModelClaimError",
     "ScopeDeclarationError",
-    "SourceWatcher",
     "UniqueSafeLoader",
     "active_manifest_carriers",
     "append_record",

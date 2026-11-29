@@ -16,7 +16,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     FailureRecord,
     report_failure,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )

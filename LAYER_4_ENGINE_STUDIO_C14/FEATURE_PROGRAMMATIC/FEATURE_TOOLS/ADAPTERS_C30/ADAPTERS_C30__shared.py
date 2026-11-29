@@ -282,7 +282,6 @@ from .structure.scope.scope_declaration_tree import (
 from .structure.scope.units.scope_unit_declarations__pub import (
     read_scope_unit_declarations as read_scope_unit_declarations,
 )
-from .sources.watch.source_watcher__pub import SourceWatcher as SourceWatcher
 from .settings.journal.work_journal__pub import (
     MAX_DATABASE_EVENT_BYTES as MAX_DATABASE_EVENT_BYTES,
     append_record as append_record,

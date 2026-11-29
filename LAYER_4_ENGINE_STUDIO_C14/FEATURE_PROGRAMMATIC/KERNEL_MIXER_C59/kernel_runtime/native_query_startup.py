@@ -7,10 +7,7 @@ import sys
 import threading
 from pathlib import PurePosixPath
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.watch.watch__shared import (
-        SourceWatcher,
-    )  # fmt: skip
+from .watch.watch__shared import SourceWatcher
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.project.project__shared import (
         migrate_project_database,

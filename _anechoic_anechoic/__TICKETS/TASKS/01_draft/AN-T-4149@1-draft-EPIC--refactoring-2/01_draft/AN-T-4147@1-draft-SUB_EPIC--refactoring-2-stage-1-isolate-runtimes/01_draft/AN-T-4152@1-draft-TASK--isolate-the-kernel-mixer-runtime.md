@@ -25,6 +25,40 @@ point, state owner, named call contracts, layer and peer policy.
 Keep native query, Atom refresh and publication behavior. Replace
 direct imports of Tools and Adapters across the Runtime boundary.
 
+## Runtime contract
+
+C59 Kernel Mixer is a peer-closed Runtime at layer 1 under C15.
+C62 Manifest Runtime and C66 Orchestrator run inside C59. Each is a
+peer-open Component at layer 0. Runtime calls and Component imports
+have separate rules. AN-T-4141 checks the direction of realized calls.
+
+C59 owns the live Project DuckDB database, the source capture used for
+queries, and the active publication generation and its checkpoint. It
+publishes a generation with its checkpoint in one transaction. A failed
+publication leaves the previous generation queryable.
+
+The entry point is `FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process`
+in the Studio Python environment. C45 starts it for one Project with a
+private Unix socket, the Project instance ID, and the Manifest digest.
+Closure of the caller's input pipe stops the Runtime.
+
+- **Health** (`GET /health`) reports Ready, the process ID, and the
+  admitted Project and Manifest binding.
+- **Workbench** (`POST /database`) admits a Project-bound request with
+  a named operation, positional arguments, and keyword arguments. It
+  serves query, schema, saved View, rebuild, and Atom Document requests.
+- **Worker Runs** (`GET /jobs/worker-runs`) returns the C66 job records
+  for the bound Project.
+- **Atom Lifecycle** (`lifecycle` on Workbench) preserves the tool result
+  and refreshes the projection from the reported file effects. Lifecycle
+  tool Runtimes own file writes and the scoped reads that support them.
+- **Manifest Compiler** is a child process call. C75 produces the Model
+  and Structure artifacts. C62 admits them before use in C59.
+
+C59 owns the read adapters used for its source inventory, capture, and
+watcher. The Kernel publishes source errors and applies the admitted
+Model. The Realization Graph stays on the Python path for this Task.
+
 ## Definition of Done
 
 - This Runtime builds and starts independently with zero

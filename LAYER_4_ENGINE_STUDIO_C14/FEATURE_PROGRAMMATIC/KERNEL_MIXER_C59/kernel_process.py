@@ -42,7 +42,14 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.ORCHESTRATOR_C66.ORCHESTRATOR_C66__sh
     Orchestrator,
 )
 
-from .errors import QueryExecutionError, WorkbenchUnavailableError
+from .kernel_contract__pub import (
+    DATABASE_OPERATIONS,
+    DATABASE_PATH,
+    HEALTH_PATH,
+    WORKER_RUNS_PATH,
+    QueryExecutionError,
+    WorkbenchUnavailableError,
+)
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
@@ -187,21 +194,7 @@ def _error(code, message):
 
 
 def _operations(owner):
-    names = (
-        "status",
-        "interface_call",
-        "run",
-        "check",
-        "page",
-        "schema",
-        "save_view",
-        "load",
-        "saved_list",
-        "rebuild",
-        "lifecycle",
-        "atom_document",
-    )
-    return {name: getattr(owner, name) for name in names}
+    return {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
 
 
 def _admit(value, instance_id, methods):
@@ -239,7 +232,7 @@ def _worker_runs_route(orchestrator, instance_id):
             return _error("value_error", "Invalid Worker Run request binding")
         return JSONResponse({"result": orchestrator.worker_runs()})
 
-    return Route("/jobs/worker-runs", worker_runs)
+    return Route(WORKER_RUNS_PATH, worker_runs)
 
 
 def _health_route(owner, instance_id):
@@ -253,7 +246,7 @@ def _health_route(owner, instance_id):
             }
         )
 
-    return Route("/health", health)
+    return Route(HEALTH_PATH, health)
 
 
 def create_app(owner, orchestrator):
@@ -293,7 +286,7 @@ def create_app(owner, orchestrator):
     return Starlette(
         routes=[
             _health_route(owner, instance_id),
-            Route("/database", database, methods=["POST"]),
+            Route(DATABASE_PATH, database, methods=["POST"]),
             _worker_runs_route(orchestrator, instance_id),
         ]
     )

@@ -8,7 +8,7 @@ import os
 import time
 from typing import Any, Callable
 
-from ...sources.watch.source_watch_paths import additional_watch, watched_roots
+from .source_watch_paths import additional_watch, watched_roots
 
 NativeObserver: Callable[[], Any] | None
 

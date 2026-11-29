@@ -5,7 +5,6 @@
 
 from pathlib import Path
 from unittest.mock import NonCallableMock
-import sys
 import tempfile
 import threading
 import time
@@ -13,12 +12,8 @@ import unittest
 from unittest import mock
 
 
+from ...kernel_runtime.watch.watch__shared import SourceWatcher
 from ._watcher_callback_cases import WatcherCallbackCases
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.source_watcher__pub import (  # noqa: E402
-    SourceWatcher,
-)
 
 
 class _Observer:

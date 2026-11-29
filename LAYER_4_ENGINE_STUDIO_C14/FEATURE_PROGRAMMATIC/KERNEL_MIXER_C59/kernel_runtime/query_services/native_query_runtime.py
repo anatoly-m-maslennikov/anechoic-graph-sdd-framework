@@ -24,10 +24,7 @@ from ...query_store import QueryStore
 from ...result_delivery import deliver, validate_delivery
 from ...saved_queries import SavedQueryStore
 from ...service_interface import ServiceInterface
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.watch.watch__shared import (
-        SourceWatcher,
-    )  # fmt: skip
+from ..watch.watch__shared import SourceWatcher
 from ...statements import select_statement
 from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
