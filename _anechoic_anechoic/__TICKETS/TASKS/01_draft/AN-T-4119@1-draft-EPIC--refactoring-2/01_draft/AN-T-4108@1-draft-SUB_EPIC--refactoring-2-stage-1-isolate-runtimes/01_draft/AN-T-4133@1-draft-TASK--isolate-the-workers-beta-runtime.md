@@ -23,7 +23,7 @@ Isolate C69 from every other Runtime in Stage 1. Declare its entry
 point, state owner, named call contracts, layer and peer policy.
 
 Preserve jobs and lifecycle results through their process interfaces.
-Keep the Realization Graph flow in Python.
+Keep the existing Realization Graph implementation for this Checkpoint.
 
 ## Definition of Done
 

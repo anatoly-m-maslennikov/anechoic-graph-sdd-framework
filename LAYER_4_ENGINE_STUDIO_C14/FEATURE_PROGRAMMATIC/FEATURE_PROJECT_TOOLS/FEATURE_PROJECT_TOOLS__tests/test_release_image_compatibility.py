@@ -45,6 +45,8 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ): "project",
             "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock": "lock",
             "version.toml": '[framework]\nversion = "1.2.3"\n',
+            PROGRAMMATIC + "/API_MIXER_beta_C91/__init__.py": "",
+            PROGRAMMATIC + "/API_MIXER_beta_C91/openapi.py": "pass\n",
             PROGRAMMATIC
             + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile": "Dockerfile",
             PROGRAMMATIC
