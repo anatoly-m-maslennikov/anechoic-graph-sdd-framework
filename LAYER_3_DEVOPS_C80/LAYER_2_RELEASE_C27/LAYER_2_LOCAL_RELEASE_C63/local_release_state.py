@@ -426,6 +426,13 @@ def source_identity(root, runner_root, *, external=True):
 def test_environment():
     image_fanout = os.environ.get("ANECHOIC_TEST_IMAGE_FANOUT")
     advisory = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
+    translations = (
+        "AUTOFORM_CHECKOUT",
+        "JOERN_HOME",
+        "LEAN_PATH",
+        "LEAN_BIN",
+        "ANECHOIC_TEST_LEAN",
+    )
     return (
         sys.platform,
         os.uname().machine,
@@ -439,6 +446,11 @@ def test_environment():
         os.environ.get("PLAYWRIGHT_BROWSERS_PATH"),
         *((image_fanout,) if image_fanout is not None else ()),
         *((f"advisory-source-checks={advisory}",) if advisory else ()),
+        *(
+            f"{name}={value}"
+            for name in translations
+            if (value := os.environ.get(name))
+        ),
     )
 
 

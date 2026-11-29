@@ -19,7 +19,7 @@ _WEB = frozenset({"javascript", "typescript", "svelte"})
 _FRONTEND = (
     Path(__file__).resolve().parent.parent / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
-_FRONTEND_PROJECT_PATH = _FRONTEND.relative_to(_FRONTEND.parents[3])
+_FRONTEND_PROJECT_PATH = _FRONTEND.relative_to(_FRONTEND.parents[4])
 _SCANNER = _FRONTEND / "scripts" / "import-graph-scanner.ts"
 _EXTENSIONS = (
     "",

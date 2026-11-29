@@ -46,12 +46,12 @@ def machine(branch):
     }
 
 
-def _spec_pin(root, atom, owner):
+def _spec_pin(root, atom, owner, *, version=6):
     (path,) = (root / "_anechoic_anechoic").rglob(f"{atom}-*.md")
     return {
         "path": path.relative_to(root).as_posix(),
         "atom_id": atom,
-        "version": 6,
+        "version": version,
         "status": "active",
         "container_component": owner,
         "sha256": sha256(path.read_bytes()).hexdigest(),
@@ -184,7 +184,7 @@ class WorkflowTransitionSyntaxTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[5]
         pins = {
             "manifest": _spec_pin(root, "AN-S-3395", "C15"),
-            "solution": _spec_pin(root, "AN-S-5022", "C75"),
+            "solution": _spec_pin(root, "AN-S-5022", "C75", version=8),
         }
         lean = os.environ.get("ANECHOIC_TEST_LEAN", "lean")
         formal = verify_formal_chain(

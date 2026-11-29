@@ -36,7 +36,7 @@ class FullTestSuiteTests(unittest.TestCase):
             (self.root / name).mkdir(parents=True, exist_ok=True)
         self.file(
             "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml",
-            "[tool.ruff]\n",
+            '[tool.ruff.lint]\nselect = ["E4", "E7", "E9", "F", "C901"]\n',
         )
         self.output = io.StringIO()
         self.errors = io.StringIO()
@@ -44,6 +44,24 @@ class FullTestSuiteTests(unittest.TestCase):
     def file(self, relative: str, content: str = PASSING) -> Path:
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
+        if path.suffix == ".py":
+            config = self.root / full.static_checks.ENGINE_CONFIG
+            content = subprocess.run(
+                (
+                    sys.executable,
+                    "-B",
+                    "-m",
+                    "ruff",
+                    "format",
+                    "--config",
+                    str(config),
+                    "-",
+                ),
+                input=content,
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
         path.write_text(content, encoding="utf-8")
         return path
 
@@ -175,7 +193,7 @@ class FullTestSuiteTests(unittest.TestCase):
             ("static", "static_checks", "failed"),
             (failure["phase"], failure["step"], failure["status"]),
         )
-        dirty.write_text(PASSING, encoding="utf-8")
+        self.file(dirty.relative_to(self.root).as_posix())
         result = subprocess.run(
             (*command, "static"), capture_output=True, text=True, timeout=30
         )
@@ -381,7 +399,7 @@ class FullTestSuiteTests(unittest.TestCase):
         self.file(
             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_component_imports.py",
             "import unittest\n"
-            "from MCP_PATCHBAY_C21 import FEATURE_MCP\n"
+            "from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21 import FEATURE_MCP\n"
             "from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE import FEATURE_IWE_CONSOLE_BACKEND as app_backend\n"
             "class Test(unittest.TestCase):\n"
             " def test_imports(self):\n"
@@ -486,7 +504,8 @@ class FullTestSuiteTests(unittest.TestCase):
         self,
     ) -> None:
         (self.root / "LAYER_4_ENGINE_STUDIO_C14").rmdir()
-        self.assertEqual(1, self.run_suite())
+        with patch.object(full, "_run_static_checks", return_value=0):
+            self.assertEqual(1, self.run_suite())
         self.assertIn("Test discovery failed", self.errors.getvalue())
 
     def test_symlink_test_directory_cannot_silently_shrink_the_full_suite(
