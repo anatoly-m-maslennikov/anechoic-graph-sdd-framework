@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T11:59:33+00:00'
+  updated_at: '2026-11-29T12:06:03+00:00'
 ---
 
 ## Summary
@@ -25,26 +25,44 @@ the same language. Start with the current Components and implementations.
 
 ## Work
 
-1. **Define purpose, boundaries and contracts.** For each Runtime,
-   record its entry point, state owner, import boundary, and named
-   call contracts. Use the Programmatic tree below and the boundary
-   Model Drafts.
-2. **Group existing Programmatic Components under C15.** Apply the
-   proposed layers and peer policies. Keep existing Component IDs and
-   their subtrees. Check the actual import and call graph before
-   enforcing the layer order.
-3. **Give each Runtime its own entry point and process lifecycle.**
-   Use the current implementations and preserve their public behavior.
-4. **Remove every cross-Runtime implementation import.** Replace each
-   dependency with a declared call or a structured job input or result.
-   Generate local clients from shared interface schemas where needed.
-5. **Enforce the boundaries in CI.** Build and start each Runtime in
-   isolation. Check source imports, implementation package
-   dependencies, and the layer and peer policies.
-6. **Run Local Release after each Runtime is isolated.** Use the
-   C63 Local Release workflow on the exact Studio candidate. Complete
-   its gates and record the candidate identity and release receipt
-   before isolating the next Runtime.
+Group the existing Programmatic Components under C15 first. Promote
+the Rust Atom Loader to the main Studio load path second. Keep the
+Realization Graph flow in Python during Stage 1.
+
+Isolate each remaining Runtime in its own Task. Define its purpose,
+entry point, owned state, call contracts and peer policy. Check the
+actual import and call graph before enforcing the layer order.
+
+Use the current implementations for this stage. Replace all
+cross-Runtime implementation imports with named calls, versioned
+contracts or structured job inputs and results. Build and start each
+Runtime in isolation in CI.
+
+Complete C63 Local Release for each Task before starting the next Task.
+Record the candidate identity and release receipt in its Definition of
+Done.
+
+## Task order
+
+1. AN-T-4120 · Move all Programmatic Components under C15
+2. AN-T-4121 · Promote the Rust Atom Loader to the main Studio load path
+3. AN-T-4122 · Isolate the Kernel Mixer Runtime
+4. AN-T-4123 · Isolate the Database Server Beta Runtime
+5. AN-T-4124 · Isolate the Connector Tools Runtime
+6. AN-T-4125 · Isolate the Codex Hook Runtime
+7. AN-T-4126 · Isolate the Architecture Analysis Runtime
+8. AN-T-4127 · Isolate the Single Actions Runtime
+9. AN-T-4128 · Isolate the Schedulers Runtime
+10. AN-T-4129 · Isolate the Workflows Runtime
+11. AN-T-4130 · Isolate the Action Engine Runtime
+12. AN-T-4131 · Isolate the Tool Workflows Runtime
+13. AN-T-4132 · Isolate the Spec Engine Runtime
+14. AN-T-4133 · Isolate the Workers Beta Runtime
+15. AN-T-4134 · Isolate the Orchestrator Beta Runtime
+16. AN-T-4135 · Isolate the API Mixer Beta Runtime
+17. AN-T-4136 · Isolate the IWE Console Runtime
+18. AN-T-4137 · Isolate the MCP Runtime
+19. AN-T-4138 · Isolate the Project Tools Runtime
 
 ## Programmatic structure
 
