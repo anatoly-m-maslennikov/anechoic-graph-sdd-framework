@@ -186,7 +186,8 @@ class LifecycleTest(unittest.TestCase):
         ).json()["result"]["tools"]
         schema = json.loads(
             (
-                ENGINE / "API_MIXER_beta_C91" / "query_run.schema.json"
+                ENGINE / "FEATURE_PROGRAMMATIC" / "API_MIXER_beta_C91"
+                / "query_run.schema.json"
             ).read_text(encoding="utf-8")
         )
         self.assertEqual(

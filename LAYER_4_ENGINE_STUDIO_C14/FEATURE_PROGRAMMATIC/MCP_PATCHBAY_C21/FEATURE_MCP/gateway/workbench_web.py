@@ -47,7 +47,7 @@ class WorkbenchRequestError(ValueError):
 
 
 _FRONTEND = (
-    Path(__file__).resolve().parents[4]
+    Path(__file__).resolve().parents[3]
     / "IWE_CONSOLE_C43"
     / "APP_IWE_CONSOLE"
     / "FEATURE_IWE_CONSOLE_FRONTEND"
