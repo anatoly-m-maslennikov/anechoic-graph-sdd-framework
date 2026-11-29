@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T14:13:25+00:00'
+  updated_at: '2026-11-29T14:44:48+00:00'
 ---
 
 ## Summary
@@ -177,3 +177,11 @@ Spec Proposal AN-T-4109 describes the runtime contracts and later
 architecture. AN-T-4107 covers the Studio Atom capture handoff.
 AN-T-4101 covers the Realization Graph hot path. AN-T-4100 covers
 Rust to Lean.
+
+## Current integration
+
+The Refactoring 2 Drafts use this worktree's Ticket allocation.
+Current uses several of those Refs for Formal Model refinement and
+Release workflow refinement, including AN-T-4108 and AN-T-4119.
+Reconcile Ticket Refs and all dependent references against the
+Current allocator before integrating the Drafts.

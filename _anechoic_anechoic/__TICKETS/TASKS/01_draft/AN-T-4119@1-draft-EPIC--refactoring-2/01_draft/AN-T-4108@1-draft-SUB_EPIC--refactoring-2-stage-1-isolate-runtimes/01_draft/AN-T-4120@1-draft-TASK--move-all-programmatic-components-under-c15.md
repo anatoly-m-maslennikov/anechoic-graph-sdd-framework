@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T14:34:30+00:00'
+  updated_at: '2026-11-29T14:44:48+00:00'
 ---
 
 ## Summary
@@ -69,3 +69,16 @@ The physical size check found 68 violations before the formatter
 pass. Review its interaction with canonical formatting and the
 already denied imports with the Release Epic before sealing the next
 candidate. The C63 receipt still gates the next Stage 1 Task.
+
+### Static follow-up
+
+The source-language check reports zero blocking findings. Project
+selection and projection checks passed 26 tests. Worker and managed
+generation checks passed 13 tests. Release's locked Python environment
+reads the validated container settings and rejects invalid port values.
+
+C71's version 39 Component Manifest admits only the six analysis
+projection operations exercised by its own test package. Model
+compilation with Lean verified the C71 Manifest. The scoped C14
+import audit now reports the same 47 blocking imports as the starting
+checkout, after normalizing the moved paths.
