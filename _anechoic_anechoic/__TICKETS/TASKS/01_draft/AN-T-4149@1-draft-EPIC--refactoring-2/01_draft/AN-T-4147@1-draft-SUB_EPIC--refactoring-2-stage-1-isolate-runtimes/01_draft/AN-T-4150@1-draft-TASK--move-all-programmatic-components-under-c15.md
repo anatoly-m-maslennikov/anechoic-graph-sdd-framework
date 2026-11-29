@@ -188,3 +188,10 @@ passed.
 C63 resumed the full Local Release on sealed source
 `35a1335f6fcddde93bebee5c14e2d506a0aee4cc` at port 60111.
 The exact-candidate receipt remains open.
+
+Commit `84860e2aa6` updates the C69 fixture to exercise the
+managed compiler path. All five focused cases passed, including
+fallback when the Model has diagnostics or its Status domains
+change.
+
+C63 resumed on sealed source `64f5b48a53392e3e6969c94ec861e9ede6fa1129`.
