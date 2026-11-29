@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-29T00:58:05Z"
+  updated_at: '2026-11-29T10:54:45+00:00'
 ---
 
 ## Summary
@@ -25,6 +25,13 @@ the API Gateway Runtime initially. Put the DB Server in the Kernel.
 Use the technical name with its recording-studio name on first use.
 For example, use Atom Loader (Vocal Channel).
 
+### Stage 1 scope
+
+AN-T-4108 defines the existing Programmatic Components, their proposed
+layer order, and the isolation gate. Start from that tree. Establish
+independent Runtimes and remove cross-Runtime imports before any Rust
+port. The runtime structure below describes the later target.
+
 ### Migration order
 
 1. Define the purpose, boundaries and contracts of each runtime and
@@ -37,7 +44,7 @@ For example, use Atom Loader (Vocal Channel).
 4. Port the DB Server (Recorder) to Rust behind the same contract.
    Profile the end-to-end path before choosing any further Rust ports.
 
-### Target runtime structure
+### Later runtime structure
 
 **Backend (Control Room)**
 
