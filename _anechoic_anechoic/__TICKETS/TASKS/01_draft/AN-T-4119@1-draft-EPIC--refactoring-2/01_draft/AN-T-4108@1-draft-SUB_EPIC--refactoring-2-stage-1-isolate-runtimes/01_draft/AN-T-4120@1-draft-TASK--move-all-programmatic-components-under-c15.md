@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T14:44:48+00:00'
+  updated_at: '2026-11-29T14:49:46+00:00'
 ---
 
 ## Summary
@@ -82,3 +82,15 @@ projection operations exercised by its own test package. Model
 compilation with Lean verified the C71 Manifest. The scoped C14
 import audit now reports the same 47 blocking imports as the starting
 checkout, after normalizing the moved paths.
+
+### Release base comparison
+
+The v0.5.0 qualification source `6d65a7678e` passed its configured
+Static phase with source line length and import analysis disabled.
+The current line-length check found 1,992 findings on a disposable
+checkout of that source. A merge rehearsal with the Stage 1 branch
+reported 678 conflicts. Keep the Stage 1 worktree as the release basis.
+
+The Kernel Atom document module and Component projection tests pass
+the physical size and 79-column checks. Nine focused tests passed.
+The full C63 Static gate and Local Release receipt remain open.
