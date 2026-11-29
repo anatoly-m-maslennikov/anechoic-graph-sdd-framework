@@ -2,6 +2,10 @@
 
 from pathlib import Path, PurePosixPath
 
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    excluded_source_path,
+)
+
 from ... import boundary_tables
 from ...component_metrics import realization_component_paths
 from ...import_cache import read_import_sources, replace_import_sources
@@ -24,11 +28,6 @@ from .spec_trace import replace_native_traces
 
 
 def exclude_directory(relative: str, control_relative: Path) -> bool:
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-        SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
-            excluded_source_path,
-        )  # fmt: skip
-
     return not PurePosixPath(relative).is_relative_to(
         control_relative
     ) and excluded_source_path(relative, directory=True)

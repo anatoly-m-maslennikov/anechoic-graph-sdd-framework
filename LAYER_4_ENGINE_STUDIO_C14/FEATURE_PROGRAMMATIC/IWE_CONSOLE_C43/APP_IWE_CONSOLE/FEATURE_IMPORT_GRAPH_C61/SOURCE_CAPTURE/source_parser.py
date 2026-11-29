@@ -7,45 +7,12 @@ import io
 import sys
 import tokenize
 
-from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
-from pydantic.dataclasses import dataclass
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    ImportSite as ImportSite,
+    Source as Source,
+)
 
 from .python_forwarding import python_forwarded
-
-
-_STRICT = ConfigDict(strict=True, extra="forbid")
-
-
-@dataclass(frozen=True, slots=True, config=_STRICT)
-class ImportSite:
-    module: str
-    name: str | None
-    level: int
-    line: int
-    column: int
-    type_only: bool = False
-    previous_image: bool = False
-
-
-@dataclass(frozen=True, slots=True, config=_STRICT)
-class Source:
-    language: str
-    status: str
-    signature: str
-    imports: tuple[ImportSite, ...] = ()
-    error_message: str | None = None
-    forwarded: tuple[tuple[str, str, int, int], ...] = ()
-    named_uses: tuple[tuple[str, int, int], ...] = ()
-
-    @field_validator("imports", "forwarded", "named_uses", mode="wrap")
-    @classmethod
-    def _retain_sites(cls, value, validate: ValidatorFunctionWrapHandler):
-        validated = validate(value)
-        return (
-            value
-            if isinstance(value, tuple) and value == validated
-            else validated
-        )
 
 
 class _Imports(ast.NodeVisitor):

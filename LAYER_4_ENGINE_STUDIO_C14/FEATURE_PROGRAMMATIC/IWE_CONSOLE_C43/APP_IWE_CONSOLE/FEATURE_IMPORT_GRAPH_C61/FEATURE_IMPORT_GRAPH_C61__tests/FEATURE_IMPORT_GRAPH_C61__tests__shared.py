@@ -8,7 +8,7 @@ import sys
 
 
 def run_provider(root, config, **extra):
-    engine = Path(__file__).resolve().parents[6]
+    engine = Path(__file__).resolve().parents[5]
     env = os.environ | {"PYTHONPATH": str(engine)}
     return subprocess.run(
         [

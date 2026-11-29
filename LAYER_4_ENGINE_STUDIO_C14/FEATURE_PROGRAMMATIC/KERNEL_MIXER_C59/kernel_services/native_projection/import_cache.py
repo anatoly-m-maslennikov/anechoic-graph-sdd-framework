@@ -2,11 +2,7 @@
 
 from __future__ import annotations
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-    SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
-        ImportSite,
-        Source,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.realization_sources__shared import ImportSite, Source
 
 
 _CACHE_VERSION = 5
