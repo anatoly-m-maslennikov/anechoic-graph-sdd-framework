@@ -2,7 +2,14 @@ import unittest
 
 import duckdb
 
-from .. import analysis_projection as projection
+from ..analysis_projection import (
+    apply_spec_delta,
+    prepare,
+    replace_bindings,
+    replace_code,
+    replace_spec,
+    snapshot_sizes,
+)
 
 
 class AnalysisProjectionTest(unittest.TestCase):
@@ -27,8 +34,8 @@ class AnalysisProjectionTest(unittest.TestCase):
         db.execute(
             "INSERT INTO mrt_real_graph_package_imports VALUES ('p', 'q', 3)"
         )
-        projection.prepare(db)
-        projection.replace_code(
+        prepare(db)
+        replace_code(
             db,
             [
                 ("Package", "p", "src.py", "implementation", 100, 10),
@@ -37,14 +44,14 @@ class AnalysisProjectionTest(unittest.TestCase):
                 ("Package", "q", "q.py", "implementation", 10, None),
             ],
         )
-        projection.replace_spec(
+        replace_spec(
             db,
             [
                 ("AN-1@1", 20, 4, 10, 2),
                 ("AN-2@1", 20, 4, 10, 2),
             ],
         )
-        projection.replace_bindings(
+        replace_bindings(
             db, [("p", "AN-1@1"), ("p", "AN-2@1"), ("q", "AN-2@1")]
         )
 
@@ -89,11 +96,11 @@ class AnalysisProjectionTest(unittest.TestCase):
             ("src.py",),
         )
         with self.assertRaises(ValueError):
-            projection.replace_code(
+            replace_code(
                 db, [("Package", "p", "src.py", "implementation", 1, 1)] * 2
             )
         with self.assertRaises(ValueError):
-            projection.replace_bindings(db, [("p", "AN-1")] * 2)
+            replace_bindings(db, [("p", "AN-1")] * 2)
         self.assertEqual(
             db.execute(
                 "SELECT count(*) FROM biz_architecture_code_metrics"
@@ -130,9 +137,7 @@ class AnalysisProjectionTest(unittest.TestCase):
             "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
         ).fetchall()
         with self.assertRaisesRegex(ValueError, "conflicts"):
-            projection.apply_spec_delta(
-                db, ("AN-1@1",), [("AN-2@1", 1, 1, 1, 1)]
-            )
+            apply_spec_delta(db, ("AN-1@1",), [("AN-2@1", 1, 1, 1, 1)])
         self.assertEqual(
             db.execute(
                 "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
@@ -144,14 +149,14 @@ class AnalysisProjectionTest(unittest.TestCase):
             ([], [("AN-3@1", 1, 1, 1, 1)] * 2),
         ]:
             with self.assertRaises(ValueError):
-                projection.apply_spec_delta(db, refs, rows)
+                apply_spec_delta(db, refs, rows)
         self.assertEqual(
             db.execute(
                 "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
             ).fetchall(),
             before,
         )
-        projection.apply_spec_delta(
+        apply_spec_delta(
             db,
             ("AN-1@1", "missing"),
             [("AN-1@1", 5, 2, 3, 1), ("AN-3@1", 4, 2, 2, 1)],
@@ -162,16 +167,16 @@ class AnalysisProjectionTest(unittest.TestCase):
             ).fetchall(),
             [("AN-1@1", 5, 2, 3, 1), before[1], ("AN-3@1", 4, 2, 2, 1)],
         )
-        projection.apply_spec_delta(db, ("AN-1@1",), ())
+        apply_spec_delta(db, ("AN-1@1",), ())
         self.assertEqual(
             db.execute(
                 "SELECT count(*) FROM biz_architecture_spec_metrics"
             ).fetchone(),
             (2,),
         )
-        projection.replace_code(db, ())
-        projection.replace_spec(db, ())
-        projection.replace_bindings(db, ())
+        replace_code(db, ())
+        replace_spec(db, ())
+        replace_bindings(db, ())
         for table in (
             "biz_architecture_code_metrics",
             "biz_architecture_spec_metrics",
@@ -184,8 +189,8 @@ class AnalysisProjectionTest(unittest.TestCase):
     def test_native_sizes_and_delta_follow_current_containment(self):
         db = self.db
         with self.assertRaisesRegex(ValueError, "no Spec size evidence"):
-            projection.snapshot_sizes({})
-        projection.replace_spec(db, [("AN-1@1", 40, 8, 20, 4)])
+            snapshot_sizes({})
+        replace_spec(db, [("AN-1@1", 40, 8, 20, 4)])
         self.assertEqual(
             db.execute(
                 "SELECT denominator_bytes FROM biz_architecture_ratios WHERE scope_id='p' AND spec_population='full' LIMIT 1"
@@ -198,10 +203,8 @@ class AnalysisProjectionTest(unittest.TestCase):
             ).fetchone(),
             (40,),
         )
-        projection.apply_spec_delta(db, [], [])
-        projection.apply_spec_delta(
-            db, ["AN-1@1"], [("AN-1@2", 60, 12, 30, 6)]
-        )
+        apply_spec_delta(db, [], [])
+        apply_spec_delta(db, ["AN-1@1"], [("AN-1@2", 60, 12, 30, 6)])
         db.execute(
             "UPDATE mrt_atom_references SET exact_ref='AN-1@2' WHERE reference='AN-1'"
         )
@@ -212,7 +215,7 @@ class AnalysisProjectionTest(unittest.TestCase):
             (60,),
         )
         with self.assertRaises(ValueError):
-            projection.apply_spec_delta(db, [], [("AN-1@2", 1, 1, 1, 1)])
+            apply_spec_delta(db, [], [("AN-1@2", 1, 1, 1, 1)])
         db.execute(
             "UPDATE mrt_atom_graph_relations SET target_ref='C2' WHERE source_ref='AN-2'"
         )

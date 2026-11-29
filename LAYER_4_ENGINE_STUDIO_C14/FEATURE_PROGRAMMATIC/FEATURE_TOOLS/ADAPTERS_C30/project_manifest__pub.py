@@ -3,6 +3,7 @@
 from datetime import datetime
 from pathlib import Path
 import re
+from typing import Any, Protocol
 
 from .ADAPTERS_C30__pub import LimitReached, ReadContext
 from .atom_reference__pub import derive_atom_ref
@@ -95,16 +96,18 @@ control-root compatibility path."""
     return active_manifest_carriers(reader, control)
 
 
+class _ManifestCarrier(Protocol):
+    @property
+    def metadata(self) -> dict[str, Any]: ...
+
+    @property
+    def body(self) -> str: ...
+
+
 def manifest_inputs(
-    path: Path, carrier: ParsedCarrier
+    path: Path, carrier: _ManifestCarrier
 ) -> tuple[dict[str, object], str]:
-    return manifest_inputs_from_parts(path, carrier.metadata, carrier.body)
-
-
-def manifest_inputs_from_parts(
-    path: Path, metadata: dict, body: str
-) -> tuple[dict[str, object], str]:
-    """Read Project Manifest fields from an already captured carrier."""
+    metadata = carrier.metadata
     header = native_header_view(metadata)
     context, state = header["context"], header["state"]
     container, identity = context.get("container"), header.get("identity")
@@ -129,7 +132,7 @@ def manifest_inputs_from_parts(
         raise ProjectSelectionError(
             "Invalid Active Project Manifest header or filename"
         )
-    fields = _manifest_fields(body)
+    fields = _manifest_fields(carrier.body)
     return {
         "atom_id": atom_id,
         "ref_id": derive_atom_ref(atom_id, version, state["status"]),

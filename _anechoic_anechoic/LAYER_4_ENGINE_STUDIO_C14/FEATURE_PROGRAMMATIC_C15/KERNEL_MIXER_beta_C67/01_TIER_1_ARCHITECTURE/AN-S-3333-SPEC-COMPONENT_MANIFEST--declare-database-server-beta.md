@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 37
-  updated_at: "2026-11-27T17:39:16+00:00"
+  version: 39
+  updated_at: "2026-11-29T14:42:34+00:00"
 ---
 ## Summary
 
@@ -40,6 +40,12 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': ['accepted_model.initialize',
+                               'analysis_projection.apply_spec_delta',
+                               'analysis_projection.prepare',
+                               'analysis_projection.replace_bindings',
+                               'analysis_projection.replace_code',
+                               'analysis_projection.replace_spec',
+                               'analysis_projection.snapshot_sizes',
                                'accepted_model.managed',
                                'accepted_model.prepare',
                                'accepted_model.publish',
@@ -67,6 +73,12 @@ ComponentManifest(
                                'DATABASE_SERVER_beta_C71__shared.result_ttl',
                                'DATABASE_SERVER_beta_C71__shared.open_database']},
           'exports': {'accepted_model.initialize': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.apply_spec_delta': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.prepare': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.replace_bindings': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.replace_code': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.replace_spec': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
+                      'analysis_projection.snapshot_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.managed': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.prepare': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},
                       'accepted_model.publish': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests']},

@@ -2,15 +2,26 @@
 
 import json
 import re
+from typing import Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    component_contract_fences,
-    native_header_view,
-    manifest_inputs_from_parts,
-    manifest_purpose,
-    parse_component_manifest,
-    source_markdown,
-)
+from pydantic import ConfigDict
+from pydantic.dataclasses import dataclass
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        component_contract_fences,
+        native_header_view,
+        manifest_inputs,
+        manifest_purpose,
+        parse_component_manifest,
+        source_markdown,
+    )  # fmt: skip
+
+
+@dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))
+class _CapturedManifest:
+    metadata: dict[str, Any]
+    body: str
 
 
 def _component_manifest(row):
@@ -94,9 +105,10 @@ def _root_manifest(rows, selection):
         raise ValueError(
             "Selected Project Manifest differs from its startup pin"
         )
-    fields, owner = manifest_inputs_from_parts(
-        selection.manifest_path, row["header_json"], body
-    )
+    if body is None:
+        raise ValueError("Selected Project Manifest has no captured body")
+    carrier = _CapturedManifest(metadata=row["header_json"], body=body)
+    fields, owner = manifest_inputs(selection.manifest_path, carrier)
     ref = row["_exact_ref"]
     return (
         owner,
@@ -122,11 +134,14 @@ def _write_components(connection, rows, selection=None) -> None:
     if root is not None:
         manifests.append(root)
     connection.execute("""CREATE OR REPLACE TABLE main.components (
-        component_id VARCHAR, name VARCHAR, parent_component_id VARCHAR, layer BIGINT,
-        lens_whitelist VARCHAR[], boundaries JSON, manifest_ref VARCHAR, manifest_path VARCHAR, purpose_refs VARCHAR[], has_contract BOOLEAN
+        component_id VARCHAR, name VARCHAR, parent_component_id VARCHAR,
+        layer BIGINT, lens_whitelist VARCHAR[], boundaries JSON,
+        manifest_ref VARCHAR, manifest_path VARCHAR, purpose_refs VARCHAR[],
+        has_contract BOOLEAN
     )""")
     if manifests:
         connection.executemany(
-            "INSERT INTO main.components VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO main.components VALUES "
+            "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             manifests,
         )

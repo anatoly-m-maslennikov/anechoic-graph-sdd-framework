@@ -45,7 +45,8 @@ class ManifestReaderBoundaryTests(unittest.TestCase):
         for node in imports:
             if isinstance(node, ast.ImportFrom):
                 self.assertTrue(
-                    node.level == 1 or node.module in {"datetime", "pathlib"}
+                    node.level == 1
+                    or node.module in {"datetime", "pathlib", "typing"}
                 )
             else:
                 self.assertEqual([alias.name for alias in node.names], ["re"])

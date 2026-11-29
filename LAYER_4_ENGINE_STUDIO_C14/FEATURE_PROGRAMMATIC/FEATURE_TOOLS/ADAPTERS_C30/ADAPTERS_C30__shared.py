@@ -97,7 +97,6 @@ from .project_manifest__pub import (
     ProjectSelectionError as ProjectSelectionError,
     active_manifest_carriers as active_manifest_carriers,
     manifest_inputs as manifest_inputs,
-    manifest_inputs_from_parts as manifest_inputs_from_parts,
     manifest_purpose as manifest_purpose,
     manifest_sources as manifest_sources,
     manifest_state_fields as manifest_state_fields,

@@ -144,7 +144,8 @@ ComponentManifest(name='Project', prefix='AN', lens_whitelist=['SPEC'])
             _write_components(connection, [row], selection)
             result = connection.execute(
                 "SELECT component_id, name, parent_component_id, layer, "
-                "lens_whitelist, boundaries, manifest_ref, purpose_refs FROM components"
+                "lens_whitelist, boundaries, manifest_ref, purpose_refs "
+                "FROM components"
             ).fetchall()
             self.assertEqual(
                 result,
