@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:05:04+00:00'
+  updated_at: '2026-11-29T15:13:00+00:00'
 ---
 
 ## Summary
@@ -102,3 +102,15 @@ and the source-language check. It reported 4,277 overlength lines
 and 1,130 source-size violations, with blocking Code Access
 findings also present. The focused suites passed 43 tests. The first
 C63 receipt remains open.
+
+### Static after literal wrapping and C61 test access
+
+Literal wrapping preserved the Python AST and removed 40 overlength
+lines. C61's version 33 Manifest restricts its graph and source
+test imports to the C61 test package and resolves the four observed
+C61 denials. The focused suite passed 38 tests.
+
+Static reported 4,235 overlength lines, 1,130 source-size
+violations, and 43 blocking Code Access findings. A subsequent
+focused check cleared the native-dependency test's function-size
+finding. The C63 release receipt remains open.
