@@ -3,22 +3,20 @@
 from hashlib import sha256
 from pathlib import PurePosixPath
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS,
-    LimitReached,
-    ReadContext,
-    native_carrier_path,
-    native_header_view,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import (
-    is_native_atom_reference,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.markdown_content__pub import (
-    summary_title,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-    ticket_status_options,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        CEILINGS,
+        LimitReached,
+        ReadContext,
+        native_carrier_path,
+        native_header_view,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub \
+    import is_native_atom_reference  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.markdown_content__pub \
+    import summary_title  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import ticket_status_options  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     ExplicitBlockingRuntimeFailure,
 )
@@ -105,7 +103,7 @@ def _links(store, row):
     ]
 
 
-def atom_document(root, store, capture, ref):
+def _load_revision(root, capture, ref):
     if not is_native_atom_reference(ref):
         raise ExplicitBlockingRuntimeFailure(
             "tool_input_invalid", "Invalid Atom reference"
@@ -132,7 +130,11 @@ def atom_document(root, store, capture, ref):
         raise ExplicitBlockingRuntimeFailure(
             "workbench_unavailable", "Atom document is unavailable or changed"
         ) from error
+    return atom_id, entries, row, body
 
+
+def atom_document(root, store, capture, ref):
+    atom_id, entries, row, body = _load_revision(root, capture, ref)
     metadata = row["header_json"]
     header = native_header_view(metadata)
     updated = row["updated_at"]
