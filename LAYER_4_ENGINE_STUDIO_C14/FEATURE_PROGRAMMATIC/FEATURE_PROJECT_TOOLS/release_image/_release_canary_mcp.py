@@ -44,10 +44,9 @@ def _staged_inventory(project, selection):
 
 
 async def _inventory_matches(session, inventory):
+    """Require exact coverage even when Current reports at most 50 issues."""
     if await _inventory_rows_match(session, inventory):
         return True
-    # shortcut: Current status exposes at most 50 issues. Require exact coverage
-    # from the audit rows and the reported paths before the smoke can pass.
     status = await session.call_tool(
         "iwe_console_status", {"include_health": True}
     )

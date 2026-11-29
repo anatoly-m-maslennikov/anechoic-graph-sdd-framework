@@ -111,7 +111,6 @@ def _container_fields(document):
     names = {field.name for field in fields(ContainerStartupSettings)} - {
         "timeouts",
     }
-    # Older files may still carry the former Project selector.
     if not isinstance(values, dict) or set(values) - names - {"control_root"}:
         raise ValueError("invalid container settings fields")
     if "http_port" not in values:
