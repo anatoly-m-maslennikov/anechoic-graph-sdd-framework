@@ -236,3 +236,27 @@ launcher calls return. This keeps the single-start assertion
 under concurrent use. The 12 launcher tests and 100 extra
 repeats passed. C63 resumed on sealed source
 `43df8f27cda5a896c3b1c06f8efd4de6dd999a0d`.
+
+### Full Project canary
+
+On `43df8f27cda5a896c3b1c06f8efd4de6dd999a0d` the 55
+Static, 1,021 Functional, and 17 Image tests passed with zero
+skips. The 15 canary harness tests passed. The full Project
+canary stopped before its MCP query.
+
+The same frozen Project and admitted Model yielded 55,391 Atoms
+and 16 carrier errors. Fifteen errors came from Archive carriers.
+The other error came from a Task with an invalid Status.
+
+Commit `3bff4317f2` restores Current's projection behavior.
+The Kernel publishes admitted Atoms and records carrier errors.
+It keeps undeclared Relation edges out of the graph and records
+them in `atom_schema_issues`. The authored carriers and Model
+remain intact.
+
+The malformed-carrier startup case and 13 projection tests
+passed. The disposable full Project canary served its MCP query
+with the existing 1.5 GiB limit on the corrected image.
+
+C63 resumed the full release on sealed source
+`d970cb6e2e98e26160e813a9d2d1975b063883ee`.
