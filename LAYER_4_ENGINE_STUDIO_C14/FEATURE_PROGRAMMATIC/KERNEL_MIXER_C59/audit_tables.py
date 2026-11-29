@@ -94,6 +94,51 @@ def _insert(
             )
 
 
+def replace_relation_issues(connection, rows, previous=None):
+    reported = [row for row in rows if "_undeclared_relations" in row]
+    where = "issue_category = 'undeclared_relation'"
+    parameters = []
+    if previous is not None:
+        paths = {
+            Path(row["source_path"])
+            for row in [*previous, *reported]
+            if "_undeclared_relations" in row
+        }
+        if not paths:
+            return
+        where += (
+            " AND (relative_path, filename) IN "
+            "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))"
+        )
+        ordered = sorted(paths)
+        parameters = [
+            [path.parent.as_posix() for path in ordered],
+            [path.name for path in ordered],
+        ]
+    table = SCHEMA_ISSUES
+    connection.execute(f"DELETE FROM main.{table} WHERE {where}", parameters)
+    issues = [
+        _relation_issue(row, name)
+        for row in reported
+        for name in sorted(set(row["_undeclared_relations"]))
+    ]
+    _insert(connection, {table: issues})
+
+
+def _relation_issue(row, name):
+    path = Path(row["source_path"])
+    return (
+        row["_exact_ref"],
+        path.parent.as_posix(),
+        path.name,
+        "undeclared_relation",
+        "relations",
+        name,
+        None,
+        f"Undeclared native relation: {name}",
+    )
+
+
 def publish(
     connection: Any,
     issues: Mapping[str, list[tuple[str | None, ...]]]

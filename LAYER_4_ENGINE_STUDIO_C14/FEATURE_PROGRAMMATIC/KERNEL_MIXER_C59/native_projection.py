@@ -8,6 +8,7 @@ from pathlib import PurePosixPath
 import re
 from typing import Any
 
+from .audit_tables import replace_relation_issues
 from .component_projection import _write_components
 from .content_schema import ContentRule, DeclarationSource, _schema_from_rules
 from .graph_store import GraphState, register_graph
@@ -90,7 +91,7 @@ def _historical_relation_names(relation_types):
     return historical
 
 
-def _projected_rows(capture, relation_types, inverse):
+def _projected_rows(capture, relation_types, inverse, *, native=False):
     rows = [{**row, "relation_edges_json": []} for row in capture.atoms]
     by_ref = {row["ref"]: row for row in rows}
     if len(by_ref) != len(rows) or None in by_ref:
@@ -98,11 +99,14 @@ def _projected_rows(capture, relation_types, inverse):
 
     def add(edge: dict[str, Any]) -> None:
         name = edge["relation_type"]
-        if name not in relation_types:
-            raise ValueError(f"Undeclared native relation: {name}")
         owner = by_ref.get(edge["source_ref"])
         if owner is None or edge["source_kind"] != "Atom":
             raise ValueError("Native relation has no source carrier")
+        if name not in relation_types:
+            if not native:
+                raise ValueError(f"Undeclared native relation: {name}")
+            owner.setdefault("_undeclared_relations", []).append(name)
+            return
         owner["relation_edges_json"].append(edge)
         if name in inverse:
             owner["relation_edges_json"].append(
@@ -217,12 +221,10 @@ def project_native(
     before_commit: Callable[[GraphState], None] | None = None,
 ) -> None:
     """Replace the disposable projection. Relation declarations must be caller-validated."""
-    if capture.errors or not capture.atoms:
-        raise ValueError(
-            "Cannot project a native capture with invalid carriers"
-        )
+    if not capture.atoms:
+        raise ValueError("Native capture has no admitted carriers")
     inverse = _relation_bindings(relation_types, inverses)
-    rows = _native_rows(capture, relation_types, inverse)
+    rows = _native_rows(capture, relation_types, inverse, native=store._native)
     content_schema = _native_content_schema()
     component_refs = [("Component", cid) for cid in sorted(set(component_ids))]
     rows[0]["_graph_references"] = component_refs
@@ -267,6 +269,8 @@ def project_native(
                 )
             if before_commit is not None:
                 before_commit(graph)
+            if store._native:
+                replace_relation_issues(connection, rows)
 
         store.replace(
             rows,
@@ -295,8 +299,8 @@ def _native_frontier(store, rows, relation_types, inverses, component_refs):
     ).hexdigest()
 
 
-def _native_rows(capture, relation_types, inverse):
-    rows = _projected_rows(capture, relation_types, inverse)
+def _native_rows(capture, relation_types, inverse, *, native=False):
+    rows = _projected_rows(capture, relation_types, inverse, native=native)
     for row in rows:
         summaries = [
             record
@@ -339,12 +343,10 @@ def project_native_delta(
     before_commit: Callable[[GraphState], None] | None = None,
 ) -> bool:
     """Publish touched owners together, or request a full projection for a layout change."""
-    if capture.errors or not capture.atoms:
-        raise ValueError(
-            "Cannot project a native capture with invalid carriers"
-        )
+    if not capture.atoms:
+        raise ValueError("Native capture has no admitted carriers")
     touched, rows = _changed_native_rows(
-        capture, paths, relation_types, inverses
+        capture, paths, relation_types, inverses, native=store._native
     )
     with store._lock:
         previous = store._projection
@@ -407,6 +409,10 @@ def project_native_delta(
             )
             if source_changed and before_commit is not None:
                 before_commit(graph)
+            if store._native:
+                replace_relation_issues(
+                    connection, new_changed.values(), old_changed.values()
+                )
 
         store.apply(
             rows,
@@ -419,7 +425,7 @@ def project_native_delta(
         return not store.schema_changed
 
 
-def _changed_native_rows(capture, paths, relation_types, inverses):
+def _changed_native_rows(capture, paths, relation_types, inverses, *, native):
     inverse = _relation_bindings(relation_types, inverses)
     touched = {path.as_posix() for path in paths}
     changed_atoms = [
@@ -435,7 +441,9 @@ def _changed_native_rows(capture, paths, relation_types, inverses):
         ],
         {},
     )
-    rows = _native_rows(changed_capture, relation_types, inverse)
+    rows = _native_rows(
+        changed_capture, relation_types, inverse, native=native
+    )
     return touched, rows
 
 
