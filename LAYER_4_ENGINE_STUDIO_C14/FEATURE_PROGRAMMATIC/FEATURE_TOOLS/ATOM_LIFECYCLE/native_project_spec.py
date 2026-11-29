@@ -48,7 +48,8 @@ def validate_project_spec(header, validate, body=None):
     ):
         raise common.InputError(
             "newAtom",
-            "Project SPEC requires its declared Tier and Project C00 container.",
+            "Project SPEC requires its declared Tier and Project C00 "
+            "container.",
         )
     try:
         validate(template, header, "C00", body)
@@ -70,7 +71,8 @@ def _project_spec_preflight(values, validate):
     ):
         raise common.InputError(
             "newAtom",
-            "Supply a Project SPEC template, Project C00, Lens, and Markdown body.",
+            "Supply a Project SPEC template, Project C00, Lens, and Markdown "
+            "body.",
         )
     try:
         declaration = project_spec_template(values["template"], validate)
@@ -79,7 +81,8 @@ def _project_spec_preflight(values, validate):
     if declaration is None or not declaration[2]:
         raise common.InputError(
             "newAtom",
-            "The compiled Model does not enable this Project SPEC Template for creation.",
+            "The compiled Model does not enable this Project SPEC Template "
+            "for creation.",
         )
     tiers = PROJECT_SPEC_TIERS.get(values["template"], (declaration[1],))
     tier = values.get("tier", declaration[1])

@@ -10,13 +10,16 @@ from mcp import types
 
 _TOOLS = {
     "atom_lifecycle_create_draft": (
-        "Create a Draft from a Current Atom or create a Task, Component Contract, Project Contract, Axiom, or Applicable Principle Draft. "
+        "Create a Draft from a Current Atom or create a Task, Component "
+        "Contract, Project Contract, Axiom, or Applicable Principle Draft. "
         "Use newAtom.label for Task navigation, such as Epic or Version.",
         {"sourceCurrent": {}, "changes": {}, "newAtom": {}},
     ),
     "atom_lifecycle_archive": (
-        "Archive a replaced Ticket, retire an Active SPEC Atom, or archive a SPEC Draft. "
-        "For multiple SPEC Drafts, pass query_run rows of [exact_ref, version] as targets.",
+        "Archive a replaced Ticket, retire an Active SPEC Atom, or archive a "
+        "SPEC Draft. "
+        "For multiple SPEC Drafts, pass query_run rows of [exact_ref, "
+        "version] as targets.",
         {
             "target": {},
             "targets": {
@@ -26,11 +29,13 @@ _TOOLS = {
         },
     ),
     "atom_lifecycle_create_asset": (
-        "Create a Ticket Asset. Supply newAtom.template, newAtom.body and an optional Task or Epic container.",
+        "Create a Ticket Asset. Supply newAtom.template, newAtom.body and an "
+        "optional Task or Epic container.",
         {"newAtom": {}},
     ),
     "atom_lifecycle_change_status": (
-        "Change a Current Ticket Status or start implementation of a Ready SPEC Atom.",
+        "Change a Current Ticket Status or start implementation of a Ready "
+        "SPEC Atom.",
         {"target": {}, "targetStatus": {}},
     ),
     "atom_lifecycle_direct_update": (
@@ -38,7 +43,8 @@ _TOOLS = {
         {"target": {}, "changes": {}},
     ),
     "atom_lifecycle_promote_draft": (
-        "Publish an exact Draft revision. Finalize a SPEC Draft with targetStatus ready.",
+        "Publish an exact Draft revision. Finalize a SPEC Draft with "
+        "targetStatus ready.",
         {"target": {}, "targetStatus": {}},
     ),
     "atom_lifecycle_update": (

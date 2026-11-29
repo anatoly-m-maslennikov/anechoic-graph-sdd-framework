@@ -11,7 +11,8 @@ from .watcher_diagnostics import emit_record
 
 _UNIT = {
     "path": (
-        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68"
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+        "ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68"
         "__shared.py"
     ),
     "name": "GenerationJobs._generate",

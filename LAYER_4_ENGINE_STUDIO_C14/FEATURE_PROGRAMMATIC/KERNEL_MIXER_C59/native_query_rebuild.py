@@ -82,7 +82,8 @@ class NativeQueryRebuild:
             connection.execute("DELETE FROM main.runtime_diagnostics")
             if store._diagnostic_rows:
                 connection.executemany(
-                    "INSERT INTO main.runtime_diagnostics VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO main.runtime_diagnostics VALUES (?, ?, ?, "
+                    "?, ?, ?, ?)",
                     store._diagnostic_rows,
                 )
         if target == "all" or target in AUDIT_TABLES:

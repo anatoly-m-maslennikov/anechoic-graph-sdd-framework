@@ -219,7 +219,8 @@ def _component(template, arguments):
         where = (
             "a.status_group = 'Current' AND split_part(a.reference, '-', 2) = 'S' "
             f"AND {_STATUS} = 'active' AND {tier} = '0' AND lower({_TEMPLATE}) = 'solution' "
-            "AND EXISTS (SELECT 1 FROM relations AS edge WHERE edge.source_ref = a.reference "
+            "AND EXISTS (SELECT 1 FROM relations AS edge WHERE "
+            "edge.source_ref = a.reference "
             "AND edge.source_kind = 'Atom' AND edge.target_kind = 'Component' "
             f"AND edge.relation_type IN ('IS_CONTAINED_BY', 'CONTAINED_BY') AND NOT edge.derived AND edge.target_ref = {cid})"
         )

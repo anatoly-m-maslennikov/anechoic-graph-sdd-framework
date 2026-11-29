@@ -259,7 +259,8 @@ def main(argv=None, *, gateway_factory=None):
         or args.host_project_root is not None
     ):
         parser.error(
-            "Native selection requires --control-root and derives its own instance identity"
+            "Native selection requires --control-root and derives its own "
+            "instance identity"
         )
     return run_startup(
         lambda: _serve(args, gateway_factory=gateway_factory),

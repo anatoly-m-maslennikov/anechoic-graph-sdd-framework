@@ -16,7 +16,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_runtime import repository_root
 
 BOOTSTRAP_RELATIVE = Path(
     (
-        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_m"
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/"
+        "FEATURE_MCP/docker/start_m"
         "cp.py"
     )
 )

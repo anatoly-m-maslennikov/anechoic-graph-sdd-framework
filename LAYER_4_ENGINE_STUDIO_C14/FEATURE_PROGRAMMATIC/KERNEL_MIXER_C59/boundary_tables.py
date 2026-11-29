@@ -116,19 +116,24 @@ def replace_boundaries(connection, data):
     """Replace both tables in the caller's transaction."""
     connection.execute(
         "CREATE TABLE IF NOT EXISTS main.boundary_declarations "
-        "(owner_kind VARCHAR NOT NULL, owner_id VARCHAR NOT NULL, node_key VARCHAR, "
-        "parent_id VARCHAR, relative_path VARCHAR, spec_ref VARCHAR NOT NULL, layer BIGINT, "
+        "(owner_kind VARCHAR NOT NULL, owner_id VARCHAR NOT NULL, node_key "
+        "VARCHAR, "
+        "parent_id VARCHAR, relative_path VARCHAR, spec_ref VARCHAR NOT "
+        "NULL, layer BIGINT, "
         "code JSON, state JSON, io JSON)"
     )
     connection.execute(
         "CREATE TABLE IF NOT EXISTS main.code_access_findings "
-        "(source_key VARCHAR NOT NULL, relative_path VARCHAR NOT NULL, line BIGINT, "
+        "(source_key VARCHAR NOT NULL, relative_path VARCHAR NOT NULL, line "
+        "BIGINT, "
         '"column" BIGINT, written_specifier VARCHAR NOT NULL, status VARCHAR NOT NULL, reason VARCHAR NOT NULL)'
     )
     connection.execute(
         "CREATE TABLE IF NOT EXISTS main.state_effect_findings "
-        "(source_key VARCHAR, relative_path VARCHAR, language VARCHAR, action VARCHAR, "
-        "line BIGINT, input JSON, status VARCHAR, dead_end BOOLEAN, events JSON, "
+        "(source_key VARCHAR, relative_path VARCHAR, language VARCHAR, "
+        "action VARCHAR, "
+        "line BIGINT, input JSON, status VARCHAR, dead_end BOOLEAN, events "
+        "JSON, "
         "violations JSON, detail VARCHAR)"
     )
     for table, rows in zip(BOUNDARY_TABLES, data, strict=True):

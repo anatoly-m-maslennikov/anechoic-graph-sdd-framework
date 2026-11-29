@@ -121,7 +121,8 @@ def open_warm_worker(*, stop=None):
             if not ready:
                 if stop is None or not stop():
                     print(
-                        "Beta warm worker unavailable; using cold worker startup",
+                        "Beta warm worker unavailable; using cold worker "
+                        "startup",
                         file=sys.stderr,
                     )
                 if worker is not None:

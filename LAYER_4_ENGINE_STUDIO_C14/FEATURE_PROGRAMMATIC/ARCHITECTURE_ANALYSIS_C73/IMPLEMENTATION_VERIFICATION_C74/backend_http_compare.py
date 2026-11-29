@@ -17,12 +17,14 @@ from .backend_http_source import extract_http_observations
 from ._backend_http_compare_formal import _compare_formal
 
 _CONTRACT = (
-    "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/"
+    "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+    "IWE_CONSOLE_C43/"
     "01_TIER_1_ARCHITECTURE/AN-S-3059-SPEC-COMPONENT_MANIFEST--"
     "declare-iwe-console-backend.md"
 )
 _SOURCE = (
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/"
+    "APP_IWE_CONSOLE/"
     "FEATURE_IWE_CONSOLE_BACKEND/backend_tool_api.py"
 )
 

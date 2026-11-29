@@ -113,7 +113,8 @@ def _prepare_import_tables(connection):
     if not _exists(connection, "import_read_issues"):
         connection.execute(
             "CREATE TABLE main.import_read_issues "
-            "(relative_path VARCHAR PRIMARY KEY, error_message VARCHAR NOT NULL)"
+            "(relative_path VARCHAR PRIMARY KEY, error_message VARCHAR NOT "
+            "NULL)"
         )
     if not connection.execute(
         "SELECT 1 FROM information_schema.columns WHERE table_catalog = current_database() AND table_schema = 'main' "
@@ -132,10 +133,12 @@ def _prepare_import_tables(connection):
                 f"CREATE TABLE realization_internal.{table} (source_key VARCHAR, target_key VARCHAR)"
             )
         connection.execute(
-            "CREATE TABLE realization_internal.component_tests (source_key VARCHAR, target_kind VARCHAR, target_key VARCHAR)"
+            "CREATE TABLE realization_internal.component_tests (source_key "
+            "VARCHAR, target_kind VARCHAR, target_key VARCHAR)"
         )
         connection.execute(
-            "CREATE TABLE realization_internal.component_tested_by (source_kind VARCHAR, source_key VARCHAR, target_key VARCHAR)"
+            "CREATE TABLE realization_internal.component_tested_by "
+            "(source_kind VARCHAR, source_key VARCHAR, target_key VARCHAR)"
         )
         needs_registration = True
     return needs_registration
@@ -144,22 +147,28 @@ def _prepare_import_tables(connection):
 def _ensure_import_nodes(connection):
     if not _exists(connection, "import_nodes"):
         connection.execute(
-            "CREATE TABLE main.import_nodes (node_key VARCHAR PRIMARY KEY, kind VARCHAR NOT NULL, "
-            "language VARCHAR, relative_path VARCHAR, scan_status VARCHAR, package_key VARCHAR)"
+            "CREATE TABLE main.import_nodes (node_key VARCHAR PRIMARY KEY, "
+            "kind VARCHAR NOT NULL, "
+            "language VARCHAR, relative_path VARCHAR, scan_status VARCHAR, "
+            "package_key VARCHAR)"
         )
         connection.execute(
-            "CREATE TABLE main.module_imports (occurrence_key VARCHAR PRIMARY KEY, source_key VARCHAR NOT NULL, "
+            "CREATE TABLE main.module_imports (occurrence_key VARCHAR "
+            "PRIMARY KEY, source_key VARCHAR NOT NULL, "
             'target_key VARCHAR, written_specifier VARCHAR NOT NULL, line BIGINT, "column" BIGINT, '
             "resolution_status VARCHAR NOT NULL, type_only BOOLEAN NOT NULL)"
         )
         connection.execute(
-            "CREATE TABLE main.import_edges (source_key VARCHAR NOT NULL, target_key VARCHAR NOT NULL, "
+            "CREATE TABLE main.import_edges (source_key VARCHAR NOT NULL, "
+            "target_key VARCHAR NOT NULL, "
             "occurrence_key VARCHAR NOT NULL, derived BOOLEAN NOT NULL, "
             "PRIMARY KEY (source_key, target_key, occurrence_key))"
         )
         connection.execute(
-            "CREATE VIEW main.package_imports AS SELECT e.source_key, e.target_key, "
-            "count(DISTINCT e.occurrence_key) AS occurrence_count FROM main.import_edges e "
+            "CREATE VIEW main.package_imports AS SELECT e.source_key, "
+            "e.target_key, "
+            "count(DISTINCT e.occurrence_key) AS occurrence_count FROM "
+            "main.import_edges e "
             "JOIN main.import_nodes s ON e.source_key = s.node_key "
             "JOIN main.import_nodes t ON e.target_key = t.node_key "
             "WHERE s.kind = 'package' AND t.kind = 'package' "
