@@ -44,6 +44,7 @@ IMPORT_CACHE_TABLES = frozenset(
     f"_anechoic_import_cache.{name}"
     for name in ("sources", "sites", "version")
 )
+REALIZATION_TARGET = "realization_graph"
 OBSERVATION_TABLES = frozenset(
     {"change_log", "query_log", "live_runs", "runtime_diagnostics"}
 )
@@ -123,7 +124,11 @@ class NativeQueryRebuild:
                 | set(AUDIT_TABLES)
                 | {"anechoic", "component_metrics", "package_audit"},
             )
-        if table in REALIZATION_TABLES or table in IMPORT_CACHE_TABLES:
+        if (
+            table == REALIZATION_TARGET
+            or table in REALIZATION_TABLES
+            or table in IMPORT_CACHE_TABLES
+        ):
             if self._realization_options is None:
                 raise ValueError("Realization Graph is disabled")
             return (
@@ -153,7 +158,7 @@ class NativeQueryRebuild:
                 prepared = (
                     self._prepare_realization(
                         store,
-                        force_parse=scope == "all"
+                        force_parse=table in {"all", REALIZATION_TARGET}
                         or table in IMPORT_CACHE_TABLES,
                     )
                     if scope in ("all", "realization")

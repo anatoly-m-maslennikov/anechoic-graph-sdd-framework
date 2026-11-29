@@ -48,11 +48,11 @@ class ServiceInterface:
             )
             if save:
                 try:
-                    result |= self._saved_queries.save_query(selected, name)
+                    result |= self._saved_queries.save_query(sql, name)
                 except (ValueError, OSError) as error:
                     print(f"saved query failed: {error}", file=sys.stderr)
                     result |= {"outcome": "partial", "save_error": str(error)}
-            self._log_attempt(selected, result_metadata(result))
+            self._log_attempt(sql, result_metadata(result))
             assert self._store is not None
             return deliver(
                 self._store,
@@ -62,11 +62,12 @@ class ServiceInterface:
                 result_format,
                 full=True,
             )
-        except ValueError as error:
-            self._log_attempt(selected, failed_metadata(error))
-            raise
-        except (QueryExecutionError, WorkbenchUnavailableError) as error:
-            self._log_attempt(selected, failed_metadata(error))
+        except (
+            ValueError,
+            QueryExecutionError,
+            WorkbenchUnavailableError,
+        ) as error:
+            self._log_attempt(sql, failed_metadata(error))
             raise
 
     def _run_store(
@@ -336,7 +337,7 @@ class ServiceInterface:
             if save:
                 try:
                     saved = self._saved_queries.save_query(
-                        selected, args.get("name")
+                        current["sql"], args.get("name")
                     )
                 except ValueError as error:
                     print(f"saved query failed: {error}", file=sys.stderr)
@@ -347,7 +348,7 @@ class ServiceInterface:
             metadata, saved = failed_metadata(error), {}
         except ValueError as error:
             metadata, saved = failed_metadata(error), {}
-        self._log_attempt(selected, metadata)
+        self._log_attempt(current["sql"], metadata)
         self._workspaces.set_result(
             args["workspace_id"], args["view_id"], metadata
         )
