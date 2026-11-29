@@ -195,16 +195,26 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
         results = []
 
         def call():
-            results.append(self.launch())
+            result = self.launcher.launch(
+                self.project_root, source_root=APP.parents[2]
+            )
+            results.append(result)
 
         first = threading.Thread(target=call)
         second = threading.Thread(target=call)
-        first.start()
-        self.assertTrue(self.backend.start_entered.wait(timeout=2))
-        second.start()
-        self.backend.release_start.set()
-        first.join(timeout=3)
-        second.join(timeout=3)
+        with patch(
+            (
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker"
+                ".project_mcp_launcher.resolve_project"
+            ),
+            return_value=self.selection,
+        ):
+            first.start()
+            self.assertTrue(self.backend.start_entered.wait(timeout=2))
+            second.start()
+            self.backend.release_start.set()
+            first.join(timeout=3)
+            second.join(timeout=3)
         self.assertFalse(first.is_alive())
         self.assertFalse(second.is_alive())
         self.assertEqual(1, self.backend.start_calls)
