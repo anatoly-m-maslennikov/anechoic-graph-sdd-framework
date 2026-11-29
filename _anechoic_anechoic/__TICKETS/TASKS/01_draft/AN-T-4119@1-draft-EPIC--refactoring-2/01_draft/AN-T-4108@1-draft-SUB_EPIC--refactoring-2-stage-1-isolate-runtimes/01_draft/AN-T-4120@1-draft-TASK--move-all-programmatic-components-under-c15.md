@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T14:24:53+00:00'
+  updated_at: '2026-11-29T14:34:30+00:00'
 ---
 
 ## Summary
@@ -49,3 +49,23 @@ The independent Static run also reproduced baseline failures,
 including 3 Ruff complexity findings and 471 files requiring Ruff
 formatting. This Task still requires a successful Local Release
 receipt before the next Task starts.
+
+### Release retry
+
+Commit `46e5791a90` replaced the three tracked symbolic links with
+byte-identical Godot resources. C63 run `stage1-4120-source-safe` passed
+source validation and passed locked preflight outside the workspace
+sandbox. C63 sealed `059cd3726133046f087b5b07b68967c70d7b019c` and
+stopped at Static. It produced no release receipt.
+
+Commits `759e41ff16` and `53b2a6e4fc` cleared Ruff complexity, lint,
+and formatting findings. Eight focused tests passed, including the
+native dependency parser test. The independent Static scan on
+`53b2a6e4fc` passed Ruff for all 1,793 files. It still reported
+4,376 overlength lines, 1,134 physical source-size violations, four
+source-language findings, and Manifest boundary violations.
+
+The physical size check found 68 violations before the formatter
+pass. Review its interaction with canonical formatting and the
+already denied imports with the Release Epic before sealing the next
+candidate. The C63 receipt still gates the next Stage 1 Task.
