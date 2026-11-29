@@ -30,6 +30,48 @@ class NativeWorkbenchHttpTests(
     setUp = fixture.NativeQueryStdioTests.setUp
     _write = fixture.NativeQueryStdioTests._write
 
+    async def test_startup_reports_malformed_carrier_and_serves_valid_atoms(
+        self,
+    ):
+        relative = "001_TICKETS/TASKS/AN-T-099-TASK--malformed.md"
+        path = self.root / fixture.CONTROL / relative
+        path.write_text(
+            "Missing carrier header delimiters.\n", encoding="utf-8"
+        )
+        gateway = create_native_gateway(
+            self.root, fixture.CONTROL, fixture._native_inputs()
+        )
+        await gateway.initialize()
+        self.addAsyncCleanup(gateway.close)
+        status = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="iwe_console_status", arguments={"include_health": True}
+            ),
+        )
+        self.assertFalse(status.is_error, status.structured_content)
+        self.assertEqual("ready", status.structured_content["health"]["state"])
+        self.assertIn(
+            path.relative_to(self.root).as_posix(),
+            {
+                issue["relative_path"]
+                for issue in status.structured_content["ingestion_issues"]
+            },
+        )
+        query = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT reference FROM atoms "
+                    "WHERE reference IN ('AN-T-009', 'AN-T-099')",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
+        self.assertFalse(query.is_error, query.structured_content)
+        self.assertEqual([["AN-T-009"]], query.structured_content["rows"])
+
     async def test_startup_rebinds_native_identity(self):
         manifest = self.root / fixture.CONTROL / fixture.MANIFEST
         manifest.write_text(

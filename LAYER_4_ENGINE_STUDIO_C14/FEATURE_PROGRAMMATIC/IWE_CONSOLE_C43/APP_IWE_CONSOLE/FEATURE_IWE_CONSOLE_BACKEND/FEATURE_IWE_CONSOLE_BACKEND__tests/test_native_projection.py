@@ -440,7 +440,7 @@ class NativeProjectionTests(unittest.TestCase):
     def test_rejects_incomplete_capture_without_changing_store(self):
         store = QueryStore(extension_directory=EXTENSIONS)
         self.addCleanup(store.close)
-        with self.assertRaisesRegex(ValueError, "invalid carriers"):
+        with self.assertRaisesRegex(ValueError, "no admitted carriers"):
             project_native(
                 store,
                 NativeCapture([], [], {"bad.md": "invalid"}),
@@ -448,6 +448,46 @@ class NativeProjectionTests(unittest.TestCase):
                 inverses={"CONTAINED_BY": "CONTAINS"},
             )
         self.assertEqual([], store.run("SELECT * FROM atoms")["rows"])
+
+    def test_current_reports_undeclared_relation_until_its_source_changes(
+        self,
+    ):
+        source = self.write(
+            "AN-T-010-TASK--cites-manifest.md", "AN-T-010", "active", 1
+        )
+        original = source.read_text()
+        source.write_text(
+            original.replace(
+                "---\n", "---\nrelations: {REFERENCES: [AN-S-001]}\n", 1
+            )
+        )
+        store = QueryStore(extension_directory=EXTENSIONS, native=True)
+        self.addCleanup(store.close)
+        bindings = {
+            "relation_types": {"CONTAINED_BY", "CONTAINS"},
+            "inverses": {"CONTAINED_BY": "CONTAINS"},
+        }
+        project_native(store, capture_native(self.selection), **bindings)
+        issues = (
+            "SELECT reference, observed FROM atom_schema_issues "
+            "WHERE issue_category = 'undeclared_relation'"
+        )
+        self.assertEqual(
+            [["AN-T-010@1", "REFERENCES"]], store.run(issues)["rows"]
+        )
+        forbidden = (
+            "SELECT relation_type FROM relations "
+            "WHERE relation_type = 'REFERENCES'"
+        )
+        self.assertEqual([], store.run(forbidden)["rows"])
+        source.write_text(original)
+        project_native_delta(
+            store,
+            capture_native(self.selection),
+            paths={PurePosixPath(source.relative_to(self.root))},
+            **bindings,
+        )
+        self.assertEqual([], store.run(issues)["rows"])
 
     def test_canonical_authored_relations_use_admitted_types(self):
         source = self.control / "task.md"
