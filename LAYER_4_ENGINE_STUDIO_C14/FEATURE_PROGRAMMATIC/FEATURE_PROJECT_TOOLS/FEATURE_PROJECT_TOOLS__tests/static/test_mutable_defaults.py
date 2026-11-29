@@ -57,6 +57,9 @@ class MutableDefaultTests(unittest.TestCase):
             patch.object(
                 static_checks.python_bytecode, "check", return_value=0
             ),
+            patch.object(
+                static_checks.python_launch_policy, "check", return_value=0
+            ),
             patch.object(static_checks.source_sizes, "check", return_value=0),
             patch.object(
                 static_checks, "check_source_timeouts", return_value=0

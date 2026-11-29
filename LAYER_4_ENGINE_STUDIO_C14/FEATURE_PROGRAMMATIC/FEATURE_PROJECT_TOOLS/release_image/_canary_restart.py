@@ -1,0 +1,93 @@
+"""Carry a stopped Dev E2E database into the packaged restart check."""
+
+from hashlib import file_digest
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
+    PROJECT_DATABASE,
+)
+
+from ._release_canary_support import CanaryError, image_timeout
+
+_REPORTS = Path(".anechoic_tmp/test_reports")
+_PROJECT = "restart-project"
+
+
+def retain_database(project, artifacts, seed, report):
+    database = _database(project)
+    import duckdb
+
+    with duckdb.connect(str(database)) as connection:
+        connection.execute("CHECKPOINT")
+    report["restart_database_sha256"] = _digest(database)
+    report["restart_seed"] = seed
+    project.rename(artifacts / _PROJECT)
+
+
+def restart_checkpoint(source, path, target, run_id, prefix):
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+        artifacts = Path(report["artifacts"])
+        project = artifacts / _PROJECT
+        seed = report["restart_seed"]
+        if (
+            report["phase"] != "dev-canary"
+            or report["status"] != "passed"
+            or report["run_id"] != run_id
+            or report["case_scope"]["project"] != str(target)
+            or artifacts.parent != source / _REPORTS
+            or not artifacts.name.startswith("dev-e2e-")
+            or project.resolve(strict=True) != project
+            or re.fullmatch(rf"{re.escape(prefix)}-S-[0-9]+", seed) is None
+            or _digest(_database(project)) != report["restart_database_sha256"]
+        ):
+            raise ValueError
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise CanaryError(
+            "local-release-dev-canary-database-unverified"
+        ) from error
+    return project, seed
+
+
+def _database(project):
+    database = project / PROJECT_DATABASE
+    if database.resolve(strict=True) != database or not database.is_file():
+        raise CanaryError("local-release-dev-canary-database-invalid")
+    return database
+
+
+def _digest(database):
+    with database.open("rb") as stream:
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def copy_database(source, project):
+    target = project / PROJECT_DATABASE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists() or target.resolve() != target:
+        raise CanaryError("local-release-canary-database-copy-unsafe")
+    shutil.copyfile(_database(source), target)
+
+
+def require_reuse(root, container):
+    result = subprocess.run(
+        ["docker", "logs", container],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=image_timeout(30),
+    )
+    operations = re.findall(
+        r"(?m)^Workbench INFO database_edit operation=(\w+) table=projection ",
+        result.stdout + "\n" + result.stderr,
+    )
+    if operations != ["reuse"]:
+        raise CanaryError(
+            "local-release-canary-startup-did-not-reuse-database"
+        )
+    print("Packaged smoke startup reused the Dev E2E database", flush=True)

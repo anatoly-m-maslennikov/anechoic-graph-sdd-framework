@@ -166,6 +166,7 @@ ComponentManifest(
                       'structure.structure__shared.parse_structure',
                       'structure.structure__shared.realization_component_paths',
                       'settings.project.project__shared.owned_temporary_root',
+                      'settings.project.project__shared.PROJECT_DATABASE',
                       'carriers.header.header__shared.native_ticket_asset',
                       'carriers.header.header__shared.READY_DIRECTORY',
                       'carriers.header.header__shared.active_spec_directories',

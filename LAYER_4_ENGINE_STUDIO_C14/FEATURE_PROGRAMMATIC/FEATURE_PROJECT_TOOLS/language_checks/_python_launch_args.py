@@ -1,5 +1,6 @@
 """Check Python command arguments and bytecode environment options."""
 
+import ast
 from pathlib import Path
 import re
 
@@ -128,3 +129,27 @@ def unsafe(tokens):
             not contained or target[1] == "compileall" and "-b" in target[2:]
         )
     return "B" not in flags and not contained
+
+
+def literal(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "sys"
+        and node.attr == "executable"
+    ):
+        return "python"
+    if isinstance(node, ast.JoinedStr):
+        return "".join(literal(item) for item in node.values)
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "str"
+        and len(node.args) == 1
+    ):
+        return literal(node.args[0])
+    if isinstance(node, ast.Starred):
+        return "<spread>"
+    return "<dynamic>"

@@ -268,6 +268,7 @@ def run_gate(
     functional_fast=False,
     allow_combined_image=True,
     dev_canary_context=None,
+    dev_canary_report=None,
 ):
     return run_gate_flow(locals(), sys.modules[__name__])
 

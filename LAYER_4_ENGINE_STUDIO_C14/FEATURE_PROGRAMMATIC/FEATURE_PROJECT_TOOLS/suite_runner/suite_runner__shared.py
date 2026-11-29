@@ -57,6 +57,9 @@ def _dispatch_canary(
 
 
 def _suite_choices(arguments, phase):
+    if getattr(arguments, "dev_canary_report", None) and phase != "canary":
+        print("Dev E2E report requires the canary phase", file=sys.stderr)
+        return None
     functional_suite = getattr(arguments, "functional_suite", "full")
     if functional_suite != "full" and phase != "functional":
         print(
@@ -213,27 +216,36 @@ def _run_canary_phase(
     if status:
         return status
     return _verify_canary(
-        canary_root, arguments, report, selection, image_suite
+        canary_root, arguments, report, selection, image_suite, source=root
     )
 
 
-def _verify_canary(canary_root, arguments, report, selection, image_suite):
+def _verify_canary(
+    canary_root, arguments, report, selection, image_suite, *, source
+):
     report["step"] = "canary"
+    skip_archives = arguments.phase == "canary" or image_suite == "fast"
+    report["archive_scope"] = "fixture" if skip_archives else "full"
     try:
         from ..release_image._release_canary import verify_candidate_image
 
+        options = {}
+        if path := getattr(arguments, "dev_canary_report", None):
+            options["dev_report"] = (source, path)
         endpoint = verify_candidate_image(
             canary_root,
             arguments.canary_package,
             arguments.candidate_image,
             run_id=arguments.run_id,
             selection=selection,
-            **({"skip_archives": True} if image_suite == "fast" else {}),
+            skip_archives=skip_archives,
+            **options,
         )
     except Exception as error:
         report["error"] = str(error)
         print(f"Canary failed: {error}", file=sys.stderr)
         return 1
     report["canary_endpoint"] = endpoint
+    report["startup"] = "incremental" if options else "cold"
     print(f"ANECHOIC_CANARY_ENDPOINT {endpoint}")
     return 0

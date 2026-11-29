@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
     DRAFT,
@@ -18,10 +18,10 @@ from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
 )
 
 REPOSITORY = Path(__file__).resolve().parents[3]
-LOCAL_ENTRY = (
-    "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared.run_local_rel"
-    "ease"
-)
+LOCAL = "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared"
+LOCAL_ENTRY = LOCAL + ".run_local_release"
+CANDIDATE = Path("/private/candidate")
+REVISION = "1" * 40
 PUBLIC_MODULE = "LAYER_4_PUBLIC_RELEASE_C64.LAYER_4_PUBLIC_RELEASE_C64__shared"
 PUBLIC_ENTRY = PUBLIC_MODULE + ".run_public_release"
 IMAGE_ENTRY = "LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared"
@@ -84,26 +84,35 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
             readiness_timeout=None,
         )
 
-    def test_local_dispatch_preserves_result_and_defaults(self) -> None:
-        result = {"outcome": "completed", "receipt_path": "receipt.json"}
-        with patch(LOCAL_ENTRY, return_value=result) as run:
-            self.assertEqual(
-                self.invoke(["local", "--run-id", "local-1"]), (0, result)
-            )
-        run.assert_called_once_with(
-            REPOSITORY, run_id="local-1", image_mode="refresh"
+    def _prepared_source(self):
+        return patch(
+            LOCAL + ".prepare_local",
+            return_value={
+                "project_root": str(CANDIDATE),
+                "revision": REVISION,
+            },
         )
 
     def test_local_resume_dispatch_preserves_run_id_and_saved_options(
         self,
     ) -> None:
         result = {"outcome": "completed", "receipt_path": "receipt.json"}
-        with patch(LOCAL_ENTRY, return_value=result) as run:
+        state = {
+            "outcome": "completed",
+            "run_id": "local-1",
+            "source_root": None,
+            "docker_context": None,
+        }
+        with patch(LOCAL_ENTRY, side_effect=[state, result]) as run:
             self.assertEqual(
                 self.invoke(["local", "--resume", "--run-id", "local-1"]),
-                (0, result),
+                (
+                    0,
+                    result
+                    | {"run_id": "local-1", "project_root": str(REPOSITORY)},
+                ),
             )
-        run.assert_called_once()
+        self.assertEqual(2, run.call_count)
         self.assertEqual((REPOSITORY,), run.call_args.args)
         self.assertEqual("local-1", run.call_args.kwargs["run_id"])
         self.assertIs(run.call_args.kwargs["resume"], True)
@@ -113,14 +122,8 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
     def test_local_cli_can_run_without_public_component(self) -> None:
         result = {"outcome": "completed"}
         with (
-            patch(
-                (
-                    "LAYER_3_LOCAL_RELEASE_C63."
-                    "LAYER_3_LOCAL_RELEASE_C63__shared.r"
-                    "un_local_release"
-                ),
-                return_value=result,
-            ),
+            self._prepared_source(),
+            patch(LOCAL + ".run_snapshot_release", return_value=result),
             patch.dict(
                 sys.modules,
                 {PUBLIC_MODULE: None},
@@ -133,10 +136,10 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                     "LAYER_2_RELEASE_C27/release.py"
                 )
             )
-            self.assertEqual(
-                0, command["main"](["local", "--run-id", "local-only"])
-            )
-        self.assertEqual(result, json.loads(output.getvalue()))
+            self.assertEqual(0, command["main"](["local"]))
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["outcome"], "completed")
+        self.assertEqual(payload["target_root"], str(REPOSITORY))
 
     def test_local_dispatch_forwards_repeatable_focused_modules(self) -> None:
         result = {"outcome": "completed", "receipt_path": "receipt.json"}
@@ -147,7 +150,10 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
             ),
             "LAYER_4_ENGINE_STUDIO_C14/component/tests/test_second.py",
         )
-        with patch(LOCAL_ENTRY, return_value=result) as run:
+        with (
+            self._prepared_source(),
+            patch(LOCAL + ".run_snapshot_release", return_value=result) as run,
+        ):
             self.assertEqual(
                 self.invoke(
                     [
@@ -162,13 +168,26 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                         modules[1],
                     ]
                 ),
-                (0, result),
+                (
+                    0,
+                    result
+                    | {
+                        "run_id": "local-focused",
+                        "project_root": str(REPOSITORY),
+                        "target_root": str(REPOSITORY),
+                        "source_root": str(CANDIDATE),
+                        "source_revision": REVISION,
+                    },
+                ),
             )
         run.assert_called_once_with(
-            REPOSITORY,
+            CANDIDATE,
+            target_root=REPOSITORY,
+            source_revision=REVISION,
             run_id="local-focused",
             image_mode="existing",
             test_modules=modules,
+            started_at=ANY,
         )
 
     def test_public_dispatch_without_runtime_settings(self) -> None:

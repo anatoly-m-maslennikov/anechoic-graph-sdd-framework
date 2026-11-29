@@ -343,8 +343,8 @@ Project MCP runs in Docker on localhost without a password; the
 [launcher documentation](LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/README.md)
 describes Project selection and endpoint startup.
 
-See [Operator Documentation](LAYER_6_OPERATOR_DOCUMENTATION_C25/README.md)
-to resume a release, verify an image, or release to a selected Project.
+See [Project Documentation](LAYER_5_PROJECT_DOCUMENTATION_C97/README.md)
+for the release flow and command options.
 
 Local numbering adds or increments the fourth component (`0.4.2.1` →
 `0.4.2.2`). Public numbering increments the third and removes the fourth

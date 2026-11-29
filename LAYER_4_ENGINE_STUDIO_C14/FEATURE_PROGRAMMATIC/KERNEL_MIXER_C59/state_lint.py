@@ -36,7 +36,9 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C
         code_access_occurrences,
     )  # fmt: skip
 
-from .boundary_tables import _findings
+from FEATURE_PROGRAMMATIC.code_access_client__shared import (
+    check_realization_access,
+)
 from .MANIFEST_RUNTIME_C62.model_host_CS2.model_host_CS2__shared import (
     reviewed_native_model,
 )
@@ -137,7 +139,7 @@ def _report_imports(ownership, sources, occurrences, component):
                 file=sys.stderr,
             )
             failed = True
-    for _, path, line, column, written, status, reason in _findings(
+    for _, path, line, column, written, status, reason in check_realization_access(
         ownership, sources, occurrences
     ):
         if (

@@ -44,6 +44,12 @@ def _gate_arguments(values, gate, cwd, phase, engine, source_bound):
             "--dev-canary-context",
             json.dumps(values["dev_canary_context"]),
         )
+    report = values["dev_canary_report"]
+    if phase == "canary" and report and values["runner"] is None:
+        if values["source_root"] is None or "--dev-canary-report" in (
+            gate._source_suite_help(cwd, engine)
+        ):
+            argv += ("--dev-canary-report", str(report))
     return argv
 
 

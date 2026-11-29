@@ -122,7 +122,6 @@ def _mcp_ready(
     query_enabled=True,
     manifest_ref=None,
     seed_ref=None,
-    skip_archives=False,
     inventory=None,
 ):
     if not query_enabled or not manifest_ref or not seed_ref:
@@ -135,7 +134,6 @@ def _mcp_ready(
                     timeout,
                     manifest_ref,
                     seed_ref,
-                    skip_archives,
                     inventory,
                 ),
                 timeout,
@@ -145,9 +143,7 @@ def _mcp_ready(
         return "failed"
 
 
-async def _query(
-    port, timeout, manifest_ref, seed_ref, skip_archives, inventory
-):
+async def _query(port, timeout, manifest_ref, seed_ref, inventory):
     from httpx2 import AsyncClient
     from mcp.client.session import ClientSession
     from mcp.client.streamable_http import streamable_http_client
@@ -170,9 +166,7 @@ async def _query(
                 state = _archive_status(manifest, manifest_ref)
                 if state != "ready":
                     return state
-                state = await _revisions(
-                    session, manifest_ref, seed_ref, skip_archives
-                )
+                state = await _revisions(session, manifest_ref, seed_ref)
                 if state == "ready" and inventory is not None:
                     if not await _inventory_matches(session, inventory):
                         return "inventory-mismatch"
@@ -190,17 +184,15 @@ def _archive_status(result, manifest_ref):
     return "ready" if data.get("archive_pending") is False else "failed"
 
 
-async def _revisions(session, manifest_ref, seed_ref, skip_archives):
+async def _revisions(session, manifest_ref, seed_ref):
     atom_id, version = manifest_ref.split("@")
-    references = [atom_id, seed_ref, seed_ref + "@3-draft"]
+    references = [atom_id, seed_ref, seed_ref + "@3-draft", seed_ref + "@1"]
     expected = [
         [atom_id, int(version), "active"],
         [seed_ref, 2, "active"],
         [seed_ref + "@3-draft", 3, "draft"],
+        [seed_ref + "@1", 1, "archived"],
     ]
-    if not skip_archives:
-        references.append(seed_ref + "@1")
-        expected.append([seed_ref + "@1", 1, "archived"])
     quoted = ", ".join(f"'{ref}'" for ref in references)
     result = await session.call_tool(
         "query_run",
@@ -223,11 +215,9 @@ async def _revisions(session, manifest_ref, seed_ref, skip_archives):
     return "ready" if sorted(rows["rows"]) == sorted(expected) else "failed"
 
 
-def _seed_canary(control: Path, prefix: str, skip_archives: bool) -> str:
+def _seed_canary(control: Path, prefix: str) -> str:
     identity = f"{prefix}-S-{uuid4().int % 10**16 + 10**16}"
-    rows = [("active", 2), ("draft", 3)]
-    if not skip_archives:
-        rows.append(("archived", 1))
+    rows = (("active", 2), ("draft", 3), ("archived", 1))
     for status, version in rows:
         header = {
             "atom_family": "SPEC",

@@ -1,5 +1,6 @@
 """Exercise Dev E2E continuation and independent failure collection."""
 
+from hashlib import sha256
 import json
 from pathlib import Path
 import sys
@@ -15,6 +16,65 @@ canary = sys.modules[run_dev_canary.__module__]
 
 
 class DevCanaryResumeTests(IsolatedAsyncioTestCase):
+    def _restart_module(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+            _release_canary,
+        )
+
+        return sys.modules[_release_canary.copy_database.__module__]
+
+    def test_restart_requires_the_passed_runs_exact_database(self):
+        restart = self._restart_module()
+        source = Path(self.enterContext(TemporaryDirectory())).resolve()
+        artifacts = source / ".anechoic_tmp/test_reports/dev-e2e-case"
+        project = artifacts / "restart-project"
+        database = project / restart.PROJECT_DATABASE
+        database.parent.mkdir(parents=True)
+        database.write_bytes(b"retained")
+        report = artifacts / "report.json"
+        report.write_text(
+            json.dumps(
+                {
+                    "phase": "dev-canary",
+                    "status": "passed",
+                    "run_id": "run",
+                    "case_scope": {"project": str(source)},
+                    "artifacts": str(artifacts),
+                    "restart_seed": "AN-S-42",
+                    "restart_database_sha256": sha256(b"retained").hexdigest(),
+                }
+            )
+        )
+        self.assertEqual(
+            (project, "AN-S-42"),
+            restart.restart_checkpoint(source, report, source, "run", "AN"),
+        )
+        target = source / "copy"
+        restart.copy_database(project, target)
+        (target / restart.PROJECT_DATABASE).write_bytes(b"container changes")
+        self.assertEqual(b"retained", database.read_bytes())
+        database.write_bytes(b"changed")
+        with self.assertRaisesRegex(restart.CanaryError, "unverified"):
+            restart.restart_checkpoint(source, report, source, "run", "AN")
+
+    def test_restart_evidence_refuses_cold_start(self):
+        restart = self._restart_module()
+        for operation in ("reuse", "replace"):
+            line = f"Workbench INFO database_edit operation={operation} table=projection row_count=4"
+            with (
+                self.subTest(operation=operation),
+                patch.object(restart.subprocess, "run") as logs,
+            ):
+                logs.return_value.stdout = ""
+                logs.return_value.stderr = line
+                if operation == "reuse":
+                    restart.require_reuse(Path("."), "container")
+                else:
+                    with self.assertRaisesRegex(
+                        restart.CanaryError, "did-not-reuse"
+                    ):
+                        restart.require_reuse(Path("."), "container")
+
     async def test_scenarios_collect_failures_and_continue_only_unresolved(
         self,
     ):

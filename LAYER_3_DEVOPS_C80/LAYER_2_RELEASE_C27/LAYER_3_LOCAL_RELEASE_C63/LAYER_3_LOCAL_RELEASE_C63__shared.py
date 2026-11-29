@@ -1,12 +1,11 @@
 """Project Local Release interface."""
 
 from . import local_release
-from .local_release import run_local_release
+from .local_release import prepare_local, run_local_release
 from .local_release_package_phases import build_package, project_port
 from .local_release_reports import write_receipt
 from .local_release_runner import LocalReleaseRun
 from .local_release_state import test_environment
-from .prepare_local import prepare_local
 from .prepare_local_port import _rewrite_port
 from .release_phase_inputs import phase_inputs
 from .release_support import _GENERATED_ASSETS

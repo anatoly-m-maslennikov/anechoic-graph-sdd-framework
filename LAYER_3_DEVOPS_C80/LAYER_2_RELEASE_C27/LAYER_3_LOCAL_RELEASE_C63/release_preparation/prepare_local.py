@@ -248,7 +248,7 @@ def _prepare(root, stage, base, changed_paths, port):
     if port is not None and (type(port) is not int or not 1 <= port <= 65535):
         raise LocalReleaseError("prepare-local-port-invalid")
     paths = tuple(_parts(path, overlay=True) for path in changed_paths)
-    if not paths or len(set(paths)) != len(paths):
+    if (port is not None and not paths) or len(set(paths)) != len(paths):
         raise LocalReleaseError("prepare-local-paths-invalid")
     if Path(_git(root, "rev-parse", "--show-toplevel")).resolve() != root:
         raise LocalReleaseError("prepare-local-source-not-git-root")

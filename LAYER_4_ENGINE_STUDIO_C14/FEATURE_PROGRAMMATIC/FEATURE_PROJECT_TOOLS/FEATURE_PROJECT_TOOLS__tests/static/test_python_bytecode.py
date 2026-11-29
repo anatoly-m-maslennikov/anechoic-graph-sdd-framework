@@ -15,9 +15,47 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.language_checks.python_bytecode 
     unsafe,
     yaml_findings,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+    static_checks,
+)
 
 
 class PythonBytecodeTests(unittest.TestCase):
+    def test_python_launch_policy_requires_an_explicit_locked_environment(
+        self,
+    ):
+        root, relative, launcher = self.make_launcher()
+        launcher.write_text(
+            "#!/usr/bin/env -S uv run --project env --locked python -B\n"
+            'command = ["python", "-B", "app.py"]\n',
+            encoding="utf-8",
+        )
+        shell = root / "launch_app"
+        shell.write_text(
+            "#!/bin/sh\nuv run --project env python -B app.py\n"
+            "uv run --project env --locked app.py\n",
+            encoding="utf-8",
+        )
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as out:
+            self.assertEqual(1, static_checks.python_launch_policy.check(root))
+        errors = out.getvalue()
+        self.assertIn(f"{relative}:1: uv shebang", errors)
+        self.assertIn(f"{relative}:2: Python launch", errors)
+        self.assertIn("launch_app:2: Python launch", errors)
+        self.assertIn("launch_app:3: Python launch", errors)
+
+        launcher.write_text("pass\n", encoding="utf-8")
+        shell.write_text(
+            "#!/bin/sh\nexec uv run --project env --locked python -B app.py\n",
+            encoding="utf-8",
+        )
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as out:
+            self.assertEqual(
+                0,
+                static_checks.python_launch_policy.check(root),
+                out.getvalue(),
+            )
+
     def test_bytecode_check_excludes_generated_state(self):
         root, _, launcher = self.make_launcher()
         launcher.touch()

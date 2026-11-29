@@ -28,6 +28,8 @@ from ..watch.watch__shared import SourceWatcher
 from ...statements import select_statement
 from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
+from ...realization_projection import REALIZATION_PROJECTION_MODULE
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.PROJECT_SELECTION.\
     PROJECT_SELECTION__shared import (
@@ -104,6 +106,11 @@ class NativeQueryRuntime(
         self._watcher: SourceWatcher | None = None
         self._watch_thread: threading.Thread | None = None
         self._watch_stop = threading.Event()
+        self._realization_client = JsonLineClient(
+            REALIZATION_PROJECTION_MODULE,
+            str(self._root),
+            name="Realization Graph",
+        )
         self._realization_options: (
             tuple[
                 tuple[str, ...] | None,
@@ -285,6 +292,7 @@ class NativeQueryRuntime(
 
     def close(self) -> None:
         self._watch_stop.set()
+        self._realization_client.close()
         if self._watch_thread is not None:
             self._watch_thread.join()
             self._watch_thread = None

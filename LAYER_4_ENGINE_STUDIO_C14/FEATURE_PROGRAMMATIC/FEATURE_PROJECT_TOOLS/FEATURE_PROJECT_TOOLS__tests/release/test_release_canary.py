@@ -95,6 +95,9 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "_anechoic_test").mkdir()
+            archive = root / "_anechoic_test/09_archived"
+            archive.mkdir()
+            (archive / "old.md").write_text("historical fixture")
             manifest = root / "AN-S-1-SPEC--manifest.md"
             manifest.write_text("valid")
             goal = root / "AN-S-2-SPEC-PROJECT_GOAL--goal.md"
@@ -119,6 +122,7 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                     root / "project",
                     root / "cid",
                     "image",
+                    skip_archives=True,
                 )
             self.assertIn(
                 "ANECHOIC_RUNTIME_PROFILE=container-prod",
@@ -129,6 +133,11 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
             )
             self.assertEqual(
                 (root / "project" / goal.name).read_text(), "project goal"
+            )
+            seed_archive = root / "project/_anechoic_test/09_archived"
+            (seed,) = seed_archive.glob("*.md")
+            self.assertTrue(
+                seed.name.startswith(selection["seed_ref"] + "@1-")
             )
             (root / "project" / manifest.name).write_text("changed")
             with self.assertRaisesRegex(
@@ -301,7 +310,6 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                 query_enabled=True,
                 manifest_ref=None,
                 seed_ref=None,
-                skip_archives=False,
             )
 
 

@@ -28,6 +28,23 @@ _git = fixture._git
 
 
 class PrepareLocalTests(PrepareLocalFixture, unittest.TestCase):
+    def test_default_preparation_freezes_edits_and_keeps_production_port(self):
+        (self.root / ".gitignore").write_text("/.anechoic_tmp/\n")
+        (self.root / "edit.txt").write_text("release content")
+        with patch.object(Path, "home", return_value=self.scratch):
+            result = prepare_local(self.root, run_id="default")
+        candidate = Path(result["project_root"])
+        _assert_source_clean(candidate, result["revision"])
+        self.assertFalse(candidate.is_relative_to(self.root))
+        self.assertEqual(result["port"], 35001)
+        self.assertEqual(_CLAIM, (candidate / _MANIFEST).read_text())
+        self.assertEqual(
+            "release content", (candidate / "edit.txt").read_text()
+        )
+        self.assertIn('"1.2.3.1"', (candidate / "version.toml").read_text())
+        self.assertIn('"1.2.3"', (self.root / "version.toml").read_text())
+        self.assertEqual(b"", _git(self.root, "status", "--porcelain"))
+
     def test_release_port_prefers_mounted_settings_and_refuses_invalid_config(
         self,
     ):

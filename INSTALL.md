@@ -83,9 +83,14 @@ pin to `.anechoic_global_runtime_settings.toml` in the mounted folder.
 
 If the mounted settings file already exists, use the steps below.
 
-From the new Framework checkout, build the image with
-`./release__public build-image --run-id upgrade-v0-5-0`. Pass
-`--engine orbstack` or `--engine docker` to match the installed Project.
+From the new Framework checkout, run the image build script.
+
+```sh
+./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RUNTIME_IMAGES_C81/build_image \
+  --run-id upgrade-v0-5-0
+```
+
+Pass `--engine orbstack` or `--engine docker` to match the installed Project.
 
 Set `[container].image` in the mounted settings file to the new image
 ID. Run Setup again from the new checkout with the existing Project or

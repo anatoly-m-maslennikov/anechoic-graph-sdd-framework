@@ -205,6 +205,27 @@ def _remove_late_finder_metadata(function, path, error) -> None:
     os.rmdir(path)
 
 
+def _copy_runtime_settings(root: Path, project: Path, selection: dict) -> None:
+    data = _runtime_settings(root)
+    observed = sha256(data).hexdigest() if data is not None else None
+    if (
+        "runtime_settings_sha256" in selection
+        and observed != selection["runtime_settings_sha256"]
+    ):
+        raise CanaryError("local-release-canary-runtime-settings-changed")
+    destination = project / _RUNTIME_SETTINGS
+    if (
+        destination.parent.is_symlink()
+        or destination.exists()
+        or destination.is_symlink()
+    ):
+        raise CanaryError("local-release-canary-runtime-settings-unsafe")
+    if data is not None:
+        destination.parent.mkdir(exist_ok=True)
+        with destination.open("xb") as stream:
+            stream.write(data)
+
+
 def _report_canary_logs(root: Path, container: str) -> None:
     with suppress(OSError, subprocess.SubprocessError, ValueError):
         logs = subprocess.run(
@@ -225,3 +246,30 @@ def _report_canary_logs(root: Path, container: str) -> None:
                 file=sys.stderr,
                 flush=True,
             )
+
+
+def _remove_canary_container(
+    root: Path, cidfile: Path, *, failure: BaseException | None
+) -> None:
+    if cidfile.is_file():
+        container = cidfile.read_text().strip()
+        if re.fullmatch(r"[0-9a-f]{64}", container):
+            if isinstance(failure, CanaryError):
+                _report_canary_logs(root, container)
+            try:
+                subprocess.run(
+                    ["docker", "rm", "-f", "-v", container],
+                    cwd=root,
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=image_timeout(30),
+                )
+            except (OSError, subprocess.SubprocessError) as error:
+                if failure is None:
+                    raise CanaryError(
+                        "local-release-canary-cleanup-failed"
+                    ) from error
+                failure.add_note(
+                    f"Canary container {container} cleanup failed."
+                )

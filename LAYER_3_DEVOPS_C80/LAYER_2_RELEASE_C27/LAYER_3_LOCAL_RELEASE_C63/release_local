@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+component=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+exec "$component/../../../release__public" local "$@"

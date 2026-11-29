@@ -3,14 +3,25 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from functools import partial
+import os
 from pathlib import Path
+import subprocess
 from typing import Any, Literal
 
 from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
     _RUN_ID,
+    _git_checkpoint,
+    _installation_lock,
     _project_path,
     _root,
+)
+from LAYER_2_RUNTIME_IMAGES_C81.input_selection.input_selection__shared import (
+    read_release_selection,
+)
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
 )
 
 from .local_release_delivery import abort_lock
@@ -26,6 +37,67 @@ from .local_release_state import (
     atomic_write,
     release_phases,
 )
+from .prepare_local import prepare_local as _prepare_scoped
+
+
+def prepare_local(
+    project_root, *, run_id, base=None, changed_paths=None, port=None
+):
+    if base is not None:
+        return _prepare_scoped(
+            project_root,
+            run_id=run_id,
+            base=base,
+            changed_paths=changed_paths,
+            port=port,
+        )
+    if (
+        not isinstance(run_id, str)
+        or len(run_id) > 96
+        or not _RUN_ID.fullmatch(run_id)
+    ):
+        raise LocalReleaseError("prepare-local-run-id-invalid")
+    root = _root(project_root)
+    try:
+        selection = read_release_selection(root)
+    except ValueError as error:
+        raise LocalReleaseError(
+            "local-release-project-selection-invalid"
+        ) from error
+    with _installation_lock(root, selection):
+        path = _project_path(
+            root, _RUNS / run_id / "state.json", label="release-journal"
+        )
+        if path.exists():
+            raise LocalReleaseError("local-release-run-id-exists")
+        head = _checkpoint_source(root)
+        return _prepare_scoped(root, run_id=run_id, base=head, changed_paths=())
+
+
+def _checkpoint_source(root):
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("GIT_")
+    }
+    git = partial(
+        subprocess.run,
+        env=env,
+        text=True,
+        capture_output=True,
+        check=False,
+        timeout=runtime_timeout("work"),
+    )
+    top = git(("git", "rev-parse", "--show-toplevel"), cwd=root)
+    if top.returncode or Path(top.stdout.strip()).resolve() != root:
+        raise LocalReleaseError("local-release-source-not-git-root")
+    return _git_checkpoint(
+        root,
+        lambda argv, cwd: git(argv, cwd=cwd),
+        "validate inputs",
+        (".",),
+        None,
+    )
 
 
 def run_local_release(

@@ -222,6 +222,7 @@ def _copy_release_entrypoint(root, project):
 
 
 def run_dev_canary(source, root, selection, run_id, report, *, context=None):
+    from ._canary_restart import retain_database
     from ._release_canary import _stage_canary_project
     from ._release_canary_support import _selection, _verify_manifest
 
@@ -233,9 +234,10 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
     artifacts = Path(mkdtemp(dir=reports, prefix="dev-e2e-"))
     report["artifacts"] = str(artifacts)
     started = monotonic()
-    with TemporaryDirectory(prefix="anechoic-dev-canary-") as temporary:
+    with TemporaryDirectory(dir=artifacts, prefix="project-") as temporary:
         project = Path(temporary).resolve()
-        _stage_canary_project(root, project, selection)
+        report.update(archive_scope="fixture", startup="cold")
+        _stage_canary_project(root, project, selection, skip_archives=True)
         _copy_release_entrypoint(source, project)
         drafts = seed_editable_drafts(project, selection)
         report["staging_seconds"] = round(monotonic() - started, 3)
@@ -258,4 +260,6 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
             browser_failed = _check_browser(
                 source, project, endpoint, selection, artifacts, report, prior
             )
+        if context is not None and not (mcp_failed or browser_failed):
+            retain_database(project, artifacts, selection["seed_ref"], report)
     return int(mcp_failed or browser_failed)

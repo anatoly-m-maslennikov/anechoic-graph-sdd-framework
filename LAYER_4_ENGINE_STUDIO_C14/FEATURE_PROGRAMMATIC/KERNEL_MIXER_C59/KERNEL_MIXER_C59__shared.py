@@ -31,7 +31,6 @@ from .audit_tables import (
     publish,
 )
 from .boundary_tables import (
-    prepare_boundaries,
     remove_boundaries,
     replace_boundaries,
 )
@@ -144,7 +143,6 @@ __all__ = [
     "declaration_statements",
     "materialize",
     "materialize_with_registry",
-    "prepare_boundaries",
     "public_schema",
     "relation_registry",
     "remove_boundaries",

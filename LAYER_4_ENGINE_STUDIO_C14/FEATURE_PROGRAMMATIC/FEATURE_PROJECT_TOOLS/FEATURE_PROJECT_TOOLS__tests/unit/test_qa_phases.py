@@ -221,7 +221,12 @@ class PhaseTests(unittest.TestCase):
                 self.assertNotIn("ANECHOIC_CANARY_ENDPOINT", text)
             else:
                 canary.assert_called_once_with(
-                    target, package, image, run_id="run", selection=selection
+                    target,
+                    package,
+                    image,
+                    run_id="run",
+                    selection=selection,
+                    skip_archives=True,
                 )
                 self.assertIn("ANECHOIC_CANARY_ENDPOINT endpoint\n", text)
 
@@ -281,11 +286,17 @@ class PhaseTests(unittest.TestCase):
             self.assertEqual(0, runner.main())
         self.assertEqual((source,), suite.call_args.args)
         canary.assert_called_once_with(
-            target, package, image, run_id="run", selection={}
+            target,
+            package,
+            image,
+            run_id="run",
+            selection={},
+            skip_archives=False,
         )
         (report_path,) = (source / ".anechoic_tmp/test_reports").glob("*.json")
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(str(target), report["canary_project_root"])
+        self.assertEqual("full", report["archive_scope"])
 
     def test_nonimage_phases_reject_separate_canary_root(self):
         root = self.enterContext(TemporaryDirectory())

@@ -9,11 +9,11 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3290@23
+  - AN-S-3290@25
 state:
   status: active
-  version: 11
-  updated_at: '2026-11-29T19:03:46.494082+00:00'
+  version: 13
+  updated_at: '2026-11-29T23:24:23.888085+00:00'
 ---
 
 ## Summary
@@ -24,7 +24,10 @@ Gate and install a local framework release.
 
 ### Prose Claim
 
-The journal freezes gate inputs and case evidence. The delivery claim binds the exact image verified by the packaged smoke.
+Prepare the default candidate with the scoped checkout builder after the
+source Git checkpoint. Pass its exact revision and the original target to
+the snapshot release runner. The journal freezes gate inputs and case
+evidence. The delivery claim binds the image verified by the packaged smoke.
 
 ### Formal Claim
 

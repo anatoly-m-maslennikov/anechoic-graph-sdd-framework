@@ -37,7 +37,7 @@ class RunnerPhases:
             self.failed_step = "bump_candidate_version"
             r._read_version(self.root)
 
-    def _gate_options(self, dev_target):
+    def _gate_options(self, phase, dev_target):
         options = self._test_gate_options()
         if dev_target is not None and self.default_runner:
             options["dev_canary_context"] = {
@@ -50,6 +50,10 @@ class RunnerPhases:
             "verify candidate image",
             "verify candidate canary",
         }.issubset(self.journal.test_gates)
+        if phase == "verify candidate canary" and self.default_runner:
+            proof = self.journal.data["proofs"].get("dev e2e canary", {})
+            if report := proof.get("report_path"):
+                options["dev_canary_report"] = self.root / report
         return options
 
     def _run_tests(self, phase, *, dev_target=None):
@@ -85,7 +89,7 @@ class RunnerPhases:
                 ),
                 failed_output=r._failed_test_output,
                 record_logs=self.journal.record_logs,
-                **self._gate_options(dev_target),
+                **self._gate_options(phase, dev_target),
             )
         finally:
             self.test_log_path = self.test_log_paths.get(log_phase)

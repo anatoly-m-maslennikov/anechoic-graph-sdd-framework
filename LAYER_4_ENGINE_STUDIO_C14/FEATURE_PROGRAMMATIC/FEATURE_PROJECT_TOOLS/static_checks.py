@@ -10,6 +10,7 @@ import tomllib
 from .language_checks import (
     python_boundaries,
     python_bytecode,
+    python_launch_policy,
     language_checks__shared as source_languages,
 )
 from .source_inventory import source_line_length, source_sizes
@@ -240,6 +241,7 @@ def check(root):
         source_line_length.check(root),
         check_source_timeouts(root),
         python_boundaries.check(root),
+        python_launch_policy.check(root),
         (
             source_languages.test_package_access__shared.check(
                 root, python_boundaries

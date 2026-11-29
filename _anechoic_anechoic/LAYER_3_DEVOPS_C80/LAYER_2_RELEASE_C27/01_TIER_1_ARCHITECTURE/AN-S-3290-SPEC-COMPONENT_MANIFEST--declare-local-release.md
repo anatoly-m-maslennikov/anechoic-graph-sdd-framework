@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 23
-  updated_at: '2026-11-29T19:03:46.494082+00:00'
+  version: 25
+  updated_at: '2026-11-29T23:24:23.888085+00:00'
 ---
 
 ## Summary
@@ -358,8 +358,10 @@ ComponentManifest(
 
 #### Guarantee
 
-Use the host command in AN-S-3038. Checkpoint Git only for a direct release.
-A fresh direct release bumps the candidate version. Package Active source Atoms.
+Start `./release__public local` from the target Project. Commit pending
+changes, freeze a private checkout at the candidate version, and use it for
+the gates and build. Deliver to the original Project and its configured port.
+Package Active source Atoms.
 
 Use the C19 Test Suite CLI in AN-S-3055. Read the C96 gate plan at
 Start and record the enabled suites and Functional mode. Continue
@@ -369,6 +371,11 @@ The default plan runs Preflight, Static, and Dev E2E Canary on the host.
 Then build the production image and run its packaged MCP smoke on a
 temporary port. The full image suite is optional. Run all enabled
 image gates on the exact candidate before installation.
+
+Dev E2E starts from an empty database with Current and Draft Project
+files and a seeded Archived revision. Packaged smoke verifies startup
+reuse of that database against the same staged files. Full image
+verification uses the Project Archive.
 
 The packaged smoke checks readiness, MCP, the selected Manifest, and exact
 seeded Current, Draft, and Archived revisions. It reconciles the staged

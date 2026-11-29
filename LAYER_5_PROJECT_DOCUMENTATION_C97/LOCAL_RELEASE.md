@@ -1,0 +1,51 @@
+# Local Release
+
+Run from the Project that owns the production port.
+
+```sh
+./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_local
+```
+
+Pass `--status`, `--continue`, or `--abort` to control a run.
+
+## Default flow
+
+1. Commit pending changes and freeze a private checkout at the candidate
+   version. Keep the Project you started from as the delivery target.
+2. Prepare prerequisites, run Preflight, and validate inputs.
+3. Run Static, then start Dev E2E with a fresh database. Run MCP and
+   Playwright checks.
+4. Build the production image. Run packaged smoke on a temporary port
+   with the retained Dev E2E database and verify startup reuse.
+5. Replace the target runtime on its production port. Wait for Ready and
+   write the receipt.
+
+Edit [test_gates.toml](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_gates.toml)
+to change gates for new runs. Functional, Unit, Console, and the full image
+suite are off by default. Use a host that can launch Chromium.
+
+Both default canaries use the Project's Current and Draft files with a seeded
+Archived revision. Use `verify-image` to check the full Project Archive.
+
+## Options
+
+| Option | Use |
+| --- | --- |
+| `-h`, `--help` | Show CLI help. |
+| `--project-root <path>` | Select the Project checkout. For status, continue, or abort, select the target that owns the run. Defaults to the launcher checkout. |
+| `--run-id <id>` | Set a run ID at start or select a recorded run. Start generates one when omitted. |
+| `--engine orbstack\|docker` | Select the container engine. Defaults to OrbStack on macOS and Docker elsewhere. |
+| `--status` | Show recorded progress, logs, and outcome. |
+| `--continue` | Continue with recorded options. Matching passing checks are reused. |
+| `--resume` | Resume with an explicit run ID. Use `--continue` for normal operation. |
+| `--abort` | Request a stop before delivery starts. |
+| `--prepare-environment` | Provision test prerequisites and run Preflight. |
+| `--target-project-root <path>` and `--source-revision <full-sha>` | Release a pinned commit from a clean source checkout to another Project. Pass both. |
+| `--base <full-sha>` and `--changed-path <file>` | Release selected files against a base commit. Pass both and repeat `--changed-path` for each repository-relative file. |
+| `--suite off\|full\|fast` | Override Host Functional. Fast selects Test Packages with failures in the last seven days and a reproducible 10% sample of the rest. |
+| `--image-mode refresh\|existing` | Select the candidate image mode. Default `refresh`. Both use checked-in build assets. |
+| `--test-module <path>` | Select a repository-relative test module for focused validation. Repeat as needed. |
+
+Choose at most one action flag. After a gate failure, fix the cause in the
+reported source checkout, commit the fix there, and continue from the target.
+Delivery pins the accepted revision.

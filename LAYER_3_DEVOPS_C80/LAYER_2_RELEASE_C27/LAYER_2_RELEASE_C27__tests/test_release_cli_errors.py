@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 import LAYER_2_RELEASE_C27__shared as release
 from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
@@ -18,10 +18,9 @@ from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
 )
 
 REPOSITORY = Path(__file__).resolve().parents[3]
-LOCAL_ENTRY = (
-    "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared.run_local_rel"
-    "ease"
-)
+LOCAL = "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared"
+CANDIDATE = Path("/private/candidate")
+REVISION = "1" * 40
 PUBLIC_MODULE = "LAYER_4_PUBLIC_RELEASE_C64.LAYER_4_PUBLIC_RELEASE_C64__shared"
 PUBLIC_ENTRY = PUBLIC_MODULE + ".run_public_release"
 IMAGE_ENTRY = "LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared"
@@ -55,10 +54,23 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                     self.assertEqual(result["failed_step"], "invocation")
                     run.assert_not_called()
 
+    def _prepared_source(self):
+        return patch(
+            LOCAL + ".prepare_local",
+            return_value={
+                "project_root": str(CANDIDATE),
+                "revision": REVISION,
+            },
+        )
+
     def test_native_exception_is_bounded_and_not_retried(self) -> None:
-        with patch(
-            LOCAL_ENTRY, side_effect=ValueError("private payload")
-        ) as run:
+        with (
+            self._prepared_source(),
+            patch(
+                LOCAL + ".run_snapshot_release",
+                side_effect=ValueError("private payload"),
+            ) as run,
+        ):
             status, result = self.invoke(["local", "--run-id", "bad"])
         self.assertEqual(status, 1)
         self.assertEqual(result["error_type"], "ValueError")
@@ -95,11 +107,14 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                 side_effect = (
                     returned if isinstance(returned, BaseException) else None
                 )
-                with patch(
-                    LOCAL_ENTRY,
-                    return_value=None if side_effect else returned,
-                    side_effect=side_effect,
-                ) as run:
+                with (
+                    self._prepared_source(),
+                    patch(
+                        LOCAL + ".run_snapshot_release",
+                        return_value=None if side_effect else returned,
+                        side_effect=side_effect,
+                    ) as run,
+                ):
                     output = io.StringIO()
                     with redirect_stdout(output):
                         status = release.main(
@@ -111,7 +126,12 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                 self.assertEqual(result["error_type"], "KeyboardInterrupt")
                 self.assertEqual(result["outcome"], "failed")
                 run.assert_called_once_with(
-                    REPOSITORY, run_id="interrupted", image_mode="refresh"
+                    CANDIDATE,
+                    target_root=REPOSITORY,
+                    source_revision=REVISION,
+                    run_id="interrupted",
+                    image_mode="refresh",
+                    started_at=ANY,
                 )
 
     def test_main_interruption_fallback_returns_one_json_result_and_exit_130(
@@ -173,13 +193,16 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
             print("native progress")
             return {"outcome": "completed"}
 
-        with patch(LOCAL_ENTRY, side_effect=noisy_release):
+        with (
+            self._prepared_source(),
+            patch(LOCAL + ".run_snapshot_release", side_effect=noisy_release),
+        ):
             status, result = self.invoke(["local", "--run-id", "stdout"])
         self.assertEqual(status, 0)
         self.assertEqual(result["outcome"], "completed")
 
     def test_invalid_root_does_not_dispatch(self) -> None:
-        with patch(LOCAL_ENTRY) as run:
+        with patch(LOCAL + ".prepare_local") as run:
             status, result = self.invoke(
                 ["local", "--run-id", "safe", "--project-root", "/"]
             )

@@ -2,7 +2,12 @@
 
 from pathlib import PurePosixPath
 
-from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
+from pydantic import (
+    ConfigDict,
+    TypeAdapter,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+)
 from pydantic.dataclasses import dataclass
 
 
@@ -39,6 +44,9 @@ class Source:
             if isinstance(value, tuple) and value == validated
             else validated
         )
+
+
+SOURCE_RECORDS = TypeAdapter(dict[str, Source])
 
 
 _EXCLUDED_PARTS = frozenset(

@@ -41,6 +41,7 @@ def _suite_parser(description):
     parser.add_argument("--canary-package", type=Path)
     parser.add_argument("--canary-project-root", type=Path)
     parser.add_argument("--canary-selection")
+    parser.add_argument("--dev-canary-report", type=Path)
     parser.add_argument(
         "--dev-canary-context",
         help="Resume Dev E2E cases with a pinned release context.",

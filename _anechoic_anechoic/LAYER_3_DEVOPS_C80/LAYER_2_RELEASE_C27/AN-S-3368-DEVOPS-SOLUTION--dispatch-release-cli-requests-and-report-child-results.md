@@ -12,8 +12,8 @@ relations:
   - AN-S-3038@14
 state:
   status: active
-  version: 11
-  updated_at: '2026-11-29T19:03:46.494082+00:00'
+  version: 13
+  updated_at: '2026-11-29T23:24:23.888085+00:00'
 ---
 
 ## Summary
@@ -57,14 +57,14 @@ component_workflow(
             'dispatching_local': {'on': {
                 'local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@23', 'action': 'run_local_release',
+                        'manifest': 'AN-S-3290@25', 'action': 'run_local_release',
                         'entry': 'run_local_release',
                     }}}},
             }},
             'dispatching_prepare_local': {'on': {
                 'prepare_local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@23', 'action': 'prepare_local',
+                        'manifest': 'AN-S-3290@25', 'action': 'prepare_local',
                         'entry': 'prepare_local',
                     }}}},
             }},
@@ -85,7 +85,7 @@ component_workflow(
             'dispatching_verify_image': {'on': {
                 'verify_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@23', 'action': 'verify_image',
+                        'manifest': 'AN-S-3290@25', 'action': 'verify_image',
                         'entry': 'verify_image',
                     }}}},
             }},

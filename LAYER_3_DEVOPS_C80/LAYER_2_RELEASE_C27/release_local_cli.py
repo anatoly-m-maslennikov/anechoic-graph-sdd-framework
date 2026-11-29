@@ -93,20 +93,23 @@ def _start_selected_local(
     root, arguments, options, run_local_release, run_snapshot_release
 ):
     if arguments.target_project_root is None:
-        if not arguments.resume:
-            options.setdefault("image_mode", "refresh")
-            print(
-                f"Local Release run ID: {arguments.run_id}",
-                file=sys.stderr,
-                flush=True,
+        if arguments.resume:
+            return _continue_local(
+                root,
+                arguments.run_id,
+                run_local_release,
+                run_snapshot_release,
+                options=options,
             )
-        if arguments.changed_paths:
-            return _start_scoped_local(
-                root, arguments, options, run_snapshot_release
-            )
-        result = run_local_release(root, run_id=arguments.run_id, **options)
-        result.update(run_id=arguments.run_id, project_root=str(root))
-        return result
+        options.setdefault("image_mode", "refresh")
+        print(
+            f"Local Release run ID: {arguments.run_id} (target: {root})",
+            file=sys.stderr,
+            flush=True,
+        )
+        return _start_scoped_local(
+            root, arguments, options, run_snapshot_release
+        )
     try:
         target = _project_root(arguments.target_project_root)
     except OSError, ValueError:
@@ -132,6 +135,7 @@ def _start_scoped_local(target, arguments, options, run_snapshot_release):
         prepare_local,
     )
 
+    options.setdefault("started_at", time())
     try:
         prepared = prepare_local(
             target,
@@ -139,7 +143,14 @@ def _start_scoped_local(target, arguments, options, run_snapshot_release):
             base=arguments.base,
             changed_paths=arguments.changed_paths,
         )
-    except (OSError, ValueError, RuntimeError) as error:
+    except (
+        OSError,
+        ValueError,
+        RuntimeError,
+        subprocess.SubprocessError,
+    ) as error:
+        if str(error) == "local-release-project-selection-invalid":
+            return _invalid_selection(arguments.run_id)
         return {
             "outcome": "failed",
             "run_id": arguments.run_id,
@@ -164,15 +175,19 @@ def _start_scoped_local(target, arguments, options, run_snapshot_release):
     return result | {
         "run_id": arguments.run_id,
         "project_root": str(target),
+        "target_root": str(target),
         "source_root": str(source),
         "source_revision": revision,
     }
 
 
-def _continue_local(target, run_id, run_local_release, run_snapshot_release):
+def _continue_local(
+    target, run_id, run_local_release, run_snapshot_release, *, options=None
+):
     state = run_local_release(target, run_id=run_id, mode="status")
     if state["outcome"] != "completed":
         return state
+    options = {"resume": True} | (options or {})
     run_id = state["run_id"]
     context = state["docker_context"]
     engine = (
@@ -182,7 +197,7 @@ def _continue_local(target, run_id, run_local_release, run_snapshot_release):
     )
     with _engine_environment(engine):
         if state["source_root"] is None:
-            result = run_local_release(target, run_id=run_id, resume=True)
+            result = run_local_release(target, run_id=run_id, **options)
         else:
             source = _project_root(Path(state["source_root"]))
             revision = state["source_revision"]
@@ -204,6 +219,6 @@ def _continue_local(target, run_id, run_local_release, run_snapshot_release):
                 target_root=target,
                 source_revision=revision,
                 run_id=run_id,
-                resume=True,
+                **options,
             )
     return result | {"run_id": run_id, "project_root": str(target)}

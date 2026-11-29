@@ -5,7 +5,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
     ReleaseCliFixture,
@@ -136,16 +136,40 @@ class ExtendedReleaseCliTests(
     def test_generated_run_id_and_scoped_start(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            with patch(
-                _ENTRY + ".run_local_release",
-                return_value={"outcome": "completed"},
-            ) as run:
+            candidate = root.parent / "private"
+            with (
+                patch(
+                    _ENTRY + ".prepare_local",
+                    return_value={
+                        "project_root": str(candidate),
+                        "revision": _REVISION,
+                    },
+                ) as prepare,
+                patch(
+                    _ENTRY + ".run_snapshot_release",
+                    return_value={"outcome": "completed"},
+                ) as run,
+            ):
                 code, result = self.invoke(
                     ["local", "--project-root", str(root)]
                 )
             self.assertEqual(code, 0)
             self.assertTrue(result["run_id"])
-            self.assertEqual(result["run_id"], run.call_args.kwargs["run_id"])
+            self.assertEqual(result["target_root"], str(root))
+            prepare.assert_called_once_with(
+                root,
+                run_id=result["run_id"],
+                base=None,
+                changed_paths=None,
+            )
+            run.assert_called_once_with(
+                candidate,
+                target_root=root,
+                source_revision=_REVISION,
+                run_id=result["run_id"],
+                image_mode="refresh",
+                started_at=ANY,
+            )
             self._assert_scoped_start(root)
 
     def _assert_scoped_start(self, root):
@@ -186,6 +210,7 @@ class ExtendedReleaseCliTests(
             source_revision=_REVISION,
             run_id="scoped",
             image_mode="refresh",
+            started_at=ANY,
         )
         self.assertEqual(result["source_revision"], _REVISION)
 
