@@ -45,7 +45,7 @@ def _outcome(spec):
     }
 
 
-def _playwright(source, base_url, output, unresolved):
+def _playwright(source, base_url, output, unresolved, graph_enabled):
     last_run = output / "last-run.json"
     report_path = output / "report.json"
     report_path.unlink(missing_ok=True)
@@ -70,6 +70,7 @@ def _playwright(source, base_url, output, unresolved):
         **os.environ,
         "WORKBENCH_E2E_URL": base_url,
         "WORKBENCH_LIFECYCLE_E2E": "1",
+        "WORKBENCH_REALIZATION_GRAPH": "1" if graph_enabled else "0",
         "PLAYWRIGHT_BROWSERS_PATH": str(
             source / ".anechoic_tmp/workbench/playwright-browsers"
         ),
@@ -88,7 +89,12 @@ def _playwright(source, base_url, output, unresolved):
 
 
 def run_browser(
-    source: Path, base_url: str, output: Path, prior: dict
+    source: Path,
+    base_url: str,
+    output: Path,
+    prior: dict,
+    *,
+    graph_enabled=True,
 ) -> dict:
     """Run all cases, or only unresolved cases from a prior explicit run."""
     output = output.resolve()
@@ -98,7 +104,9 @@ def run_browser(
     ]
     if prior and not unresolved:
         return dict(prior)
-    returncode, report = _playwright(source, base_url, output, unresolved)
+    returncode, report = _playwright(
+        source, base_url, output, unresolved, graph_enabled
+    )
     observed = {
         spec["id"]: _outcome(spec) for spec in _cases(report["suites"])
     }

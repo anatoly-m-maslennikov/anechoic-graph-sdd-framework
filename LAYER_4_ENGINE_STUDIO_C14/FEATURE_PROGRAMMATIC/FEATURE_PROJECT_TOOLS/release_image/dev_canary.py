@@ -175,19 +175,29 @@ def _all_passed(cases):
     )
 
 
-def _check_browser(source, endpoint, selection, artifacts, report, prior):
+def _check_browser(
+    source, project, endpoint, selection, artifacts, report, prior
+):
     previous = prior.get("browser_cases", {})
     if _all_passed(previous):
         report["browser_cases"] = previous
         return False
     try:
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+            select_runtime_project,
+        )
+
         prepare_browser(source)
+        binding = select_runtime_project(project, selection["control_root"])
+        runtime = binding.parameters.get("runtime", {})
+        workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
         project_name = quote(selection["project_name"], safe="")
         results = run_browser(
             source,
             f"{endpoint}/anechoic/workbench/{project_name}",
             artifacts / "browser",
             previous,
+            graph_enabled=workbench.get("import_graph") is not False,
         )
     except Exception as error:
         report["browser_error"] = str(error)
@@ -246,6 +256,6 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
                 report["mcp_error"] = str(error)
                 mcp_failed = True
             browser_failed = _check_browser(
-                source, endpoint, selection, artifacts, report, prior
+                source, project, endpoint, selection, artifacts, report, prior
             )
     return int(mcp_failed or browser_failed)

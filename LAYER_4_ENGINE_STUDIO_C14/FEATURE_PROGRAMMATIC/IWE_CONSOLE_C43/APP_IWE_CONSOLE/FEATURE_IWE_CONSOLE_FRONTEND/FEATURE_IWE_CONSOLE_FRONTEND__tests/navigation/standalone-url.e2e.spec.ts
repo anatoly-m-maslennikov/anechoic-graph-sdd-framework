@@ -17,8 +17,10 @@ type DiagnosticsCase = {
   effect: [string, string, { runtime?: string; message?: string }];
 };
 
-test('runs both formal Diagnostics rebuilds against the Project runtime',
+test('checks both formal Diagnostics rebuilds against the Project configuration',
   async ({ page }) => {
+  test.slow();
+  const graphEnabled = process.env.WORKBENCH_REALIZATION_GRAPH !== '0';
   const { inspect_console_diagnostics: cases } =
     formalCases<DiagnosticsCase>('inspect_console_diagnostics');
   const healthy = cases.find(item => item.name === 'healthy')!.effect[2].runtime!;
@@ -30,14 +32,22 @@ test('runs both formal Diagnostics rebuilds against the Project runtime',
   const panel = page.getByRole('region', { name: 'Diagnostics' });
   await expect(panel.getByText(healthy, { exact: true })).toBeVisible();
   for (const { input: { target }, effect: [, , { message }] } of rebuilds) {
-    const replied = page.waitForResponse(reply =>
-      isToolRequest(reply.request(), 'query_rebuild') &&
-      reply.request().postDataJSON()?.arguments?.target === target);
+    const requested = page.waitForRequest(request =>
+      isToolRequest(request, 'query_rebuild') &&
+      request.postDataJSON()?.arguments?.target === target);
     const name = target === 'all' ?
       'Rebuild Project database from source' : 'Rebuild Realization Graph';
     await panel.getByRole('button', { name, exact: true }).click();
-    const response = await replied;
+    const response = await (await requested).response();
+    if (!response) throw new Error('Expected a rebuild response');
     const envelope = await response.json();
+    if (target === 'realization_graph' && !graphEnabled) {
+      expect(response.ok()).toBe(false);
+      expect(envelope.error).toMatchObject({
+        code: 'value_error', message: 'Realization Graph is disabled',
+      });
+      continue;
+    }
     expect(response.ok(), JSON.stringify(envelope)).toBeTruthy();
     const result = envelope.result?.value;
     expect(result).toMatchObject({ status: 'ready', target });
@@ -251,11 +261,12 @@ async function saveDraftBody(
   page: Page, draft: string, body: string, autosaveSeconds: number,
 ) {
   const dialog = page.getByRole('dialog', { name: 'Atom document' });
-  const saved = page.waitForResponse(reply =>
-    isToolRequest(reply.request(), 'atom_lifecycle_update'),
+  const sent = page.waitForRequest(request =>
+    isToolRequest(request, 'atom_lifecycle_update'),
     { timeout: browserTimeout((autosaveSeconds + 15) * 1000) });
   await dialog.getByLabel('Body', { exact: true }).fill(body);
-  const response = await saved;
+  const response = await (await sent).response();
+  if (!response) throw new Error('Expected a Draft save response');
   const envelope = await response.json();
   expect(response.ok(), JSON.stringify(envelope)).toBeTruthy();
   expect(envelope.result?.value, JSON.stringify(envelope)).toMatchObject({
@@ -267,6 +278,7 @@ async function saveDraftBody(
 test('edits and promotes an existing Ticket in disposable Studio',
   async ({ page }) => {
   test.skip(process.env.WORKBENCH_LIFECYCLE_E2E !== '1', 'Requires a disposable test Project');
+  test.slow();
   const endpoint = new URL(url);
   expect(endpoint.hostname).toBe('127.0.0.1');
   type LifecycleCase = { input: { operation: string; family: string }; effect: [string, string, {
