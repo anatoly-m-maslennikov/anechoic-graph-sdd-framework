@@ -13,7 +13,7 @@ from .tool_registry_assets import ProviderInventory, ToolRegistryAssetError
 
 @contextmanager
 def package_import_path(asset_root: Path) -> Iterator[None]:
-    engine = asset_root.parents[2]
+    engine = asset_root.parents[3]
     paths = [engine]
     original = list(sys.path)
     sys.path[:0] = [str(path) for path in paths]
