@@ -169,10 +169,10 @@ async def _assert_lifecycle_projection(test, client, root):
         "atom_lifecycle_create_draft",
         {
             "newAtom": {
-                "template": "component_contract",
-                "container": {"component": "C14"},
+                "template": "axiom",
+                "container": {"component": "C00"},
                 "lens": "SPEC",
-                "body": "## Summary\n\nVerify Backend lifecycle\n\n## Guarantee\n\nReturn the result.\n",
+                "body": "## Summary\n\nVerify Backend lifecycle.\n",
             }
         },
     )
