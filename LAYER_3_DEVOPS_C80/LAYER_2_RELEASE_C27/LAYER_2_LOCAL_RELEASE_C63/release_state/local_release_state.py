@@ -341,7 +341,7 @@ def test_environment():
         os.environ.get("ANECHOIC_TEST_FANOUT"),
         os.environ.get("PLAYWRIGHT_BROWSERS_PATH"),
         *((image_fanout,) if image_fanout is not None else ()),
-        *(("advisory-source-checks",) if advisory == "1" else ()),
+        *((f"advisory-source-checks={advisory}",) if advisory else ()),
     )
 
 

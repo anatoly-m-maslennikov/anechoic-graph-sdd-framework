@@ -221,7 +221,8 @@ def _boundary_checks(root):
 
 
 def check(root):
-    advisory = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS") == "1"
+    advisory_root = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
+    advisory = advisory_root == str(root.resolve())
     if advisory:
         print(
             "Static advisory checks: Python bytecode, Ruff format, "
