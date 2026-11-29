@@ -188,6 +188,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 	for names: Array in families:
 		var font := SystemFont.new()
 		font.font_names = PackedStringArray(names)
+		font.font_weight = 700
 		fonts.append(font)
 	var foam_inks := [
 		Color("#f6d58b"), Color("#a9dff5"), Color("#d4b6ed"),
@@ -222,23 +223,23 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				size = size + 3 if accent else maxi(5, size - 2)
 			var ink: Color = foam_inks[rng.randi_range(0, foam_inks.size() - 1)]
 			var fade := 1.0 - smoothstep(4.0, 25.0, absf(depth))
-			ink.a = rng.randf_range(0.48, 0.9) * lerpf(0.48, 1.0, fade)
+			ink.a = rng.randf_range(0.63, 0.98) * lerpf(0.56, 1.0, fade)
 			if textured:
-				ink.a = lerpf(0.51 if accent else 0.18, 1.0, ink.a)
+				ink.a = lerpf(0.55 if accent else 0.30, 1.0, ink.a)
 			var script_index := rng.randi_range(0, glyph_sets.size() - 1)
 			var glyphs: String = glyph_sets[script_index]
 			var glyph := glyphs[rng.randi_range(0, glyphs.length() - 1)]
 			var twist := 1.4 if spray else 0.52
 			var rotation := -atan(slope) + rng.randf_range(-twist, twist)
 			# Keep the random sequence stable while thinning each cluster.
-			if (sample + index) % 4 != 0:
+			if (sample + index) % 2 != 0:
 				continue
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = rotation
-			letter.scale = Vector3.ONE / remap(jitter, -4.0, 4.0, 3.0, 5.0)
+			letter.scale = Vector3.ONE * (2.0 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
 			if spray:
 				letter.outline_size = 1
-				letter.outline_modulate = Color(0.31, 0.50, 0.48, ink.a * 0.54)
+				letter.outline_modulate = Color(0.18, 0.34, 0.34, ink.a * 0.70)
 
 func _water_label(font: Font, copy: String, pixel: Vector2, size: int, ink: Color) -> Label3D:
 	var label := Label3D.new()
