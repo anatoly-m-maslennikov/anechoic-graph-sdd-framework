@@ -129,7 +129,7 @@ test(
     width: node.getBoundingClientRect().width, viewport: innerWidth }));
   expect(layout.width).toBeGreaterThan(layout.viewport * 0.9);
   const header = page.locator('header');
-  await expect(header.getByText('Workbench', { exact: true })).toBeVisible();
+  await expect(header.getByText('IWE Console', { exact: true })).toBeVisible();
   await expect(header.getByText(`Project: ${projectName}`,
     { exact: true })).toBeVisible();
   await expect(header.getByRole('tab', { name:
