@@ -157,13 +157,17 @@ def run_workbench_browser(case, selection=()):
         IMAGE_DEADLINES: image_deadline_mode(os.environ),
         "C46_FORMAL_PYTHON": sys.executable,
         "PYTHONDONTWRITEBYTECODE": "1",
-        "WORKBENCH_LIFECYCLE_E2E": "1",
+        "WORKBENCH_LIFECYCLE_E2E": (
+            "0" if os.environ.get("WORKBENCH_LIFECYCLE_E2E") == "0" else "1"
+        ),
         "WORKBENCH_E2E_URL": f"{case.url}{WORKBENCH_PATH}/Anechoic",
         "PLAYWRIGHT_BROWSERS_PATH": str(
             repository / ".anechoic_tmp/workbench/playwright-browsers"
         ),
     }
     _check_browser(case, frontend, environment)
+    if environment["WORKBENCH_LIFECYCLE_E2E"] == "0":
+        print("Image test deferral: Console Ticket lifecycle case", flush=True)
     reports = repository / ".anechoic_tmp/test_reports"
     reports.mkdir(parents=True, exist_ok=True)
     output = tempfile.mkdtemp(prefix="workbench-browser-", dir=reports)

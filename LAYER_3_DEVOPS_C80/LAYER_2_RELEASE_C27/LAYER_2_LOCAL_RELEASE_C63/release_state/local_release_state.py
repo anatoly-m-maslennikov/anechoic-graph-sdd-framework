@@ -329,6 +329,7 @@ def source_identity(root, runner_root, *, external=True):
 def test_environment():
     image_fanout = os.environ.get("ANECHOIC_TEST_IMAGE_FANOUT")
     advisory = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
+    deferred = os.environ.get("WORKBENCH_LIFECYCLE_E2E") == "0"
     return (
         sys.platform,
         os.uname().machine,
@@ -342,6 +343,7 @@ def test_environment():
         os.environ.get("PLAYWRIGHT_BROWSERS_PATH"),
         *((image_fanout,) if image_fanout is not None else ()),
         *((f"advisory-source-checks={advisory}",) if advisory else ()),
+        *(("console-lifecycle-deferred",) if deferred else ()),
     )
 
 
