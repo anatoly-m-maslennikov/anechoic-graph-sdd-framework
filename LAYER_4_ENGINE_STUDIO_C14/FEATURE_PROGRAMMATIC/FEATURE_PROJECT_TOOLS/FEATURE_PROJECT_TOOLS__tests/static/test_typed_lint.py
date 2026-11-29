@@ -3,7 +3,9 @@
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -119,6 +121,38 @@ class TypedLintTests(unittest.TestCase):
             )
             self.assertEqual(gate.check(root), 1)
             self.assertIn("must be a boolean", errors.getvalue())
+
+    def test_release_advisory_policy_only_applies_to_its_checkout(self):
+        root, *_ = self.make_package()
+        subprocess.run(("git", "init", "--quiet", str(root)), check=True)
+        (root / static_checks.CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC").mkdir()
+        key = "ANECHOIC_ADVISORY_SOURCE_CHECKS"
+        with (
+            patch.object(static_checks.source_sizes, "check", return_value=1),
+            patch.object(
+                static_checks.source_line_length, "check", return_value=1
+            ),
+            patch.object(static_checks, "_run", return_value=0) as run,
+            patch.dict(os.environ, {key: str(root.resolve().parent)}),
+        ):
+            self.assertEqual(static_checks.check(root), 1)
+            self.assertIn("--import-component", run.call_args.args[1])
+
+            run.reset_mock()
+            os.environ[key] = str(root.resolve())
+            self.assertEqual(static_checks.check(root), 0)
+            self.assertNotIn(
+                "import ownership", [c.args[0] for c in run.call_args_list]
+            )
+            label, command, *_ = run.call_args.args
+            self.assertEqual(label, "Manifest boundaries")
+            self.assertIn("--require-state", command)
+            self.assertNotIn("--import-component", command)
+
+            run.side_effect = lambda label, *_: int(
+                label == "Manifest boundaries"
+            )
+            self.assertEqual(static_checks.check(root), 1)
 
 
 if __name__ == "__main__":

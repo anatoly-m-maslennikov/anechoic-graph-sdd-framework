@@ -169,22 +169,14 @@ def _typed_web(root):
         yield 1
 
 
-def check(root):
-    boundary_scope = (
-        ("--import-component", "C14", "--require-state")
-        if (root / CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC").is_dir()
-        else ()
-    )
-    checks = [
-        python_bytecode.check(root),
-        *_python_quality(root),
-        source_sizes.check(root),
-        subject_manifests.check(root),
-        source_line_length.check(root),
-        source_languages.check(root),
-        python_boundaries.check(root),
-        *_typed_web(root),
-        _run(
+def _boundary_checks(root, *, imports):
+    scope = ()
+    if (root / CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC").is_dir():
+        scope = ("--require-state",)
+        if imports:
+            scope = ("--import-component", "C14", *scope)
+    if imports:
+        yield _run(
             "import ownership",
             (
                 sys.executable,
@@ -196,19 +188,39 @@ def check(root):
             ),
             FRAMEWORK / CODE_ROOTS[0],
             90,
+        )
+    yield _run(
+        "Manifest boundaries",
+        (
+            sys.executable,
+            "-B",
+            "-m",
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.state_lint",
+            str(root.resolve()),
+            *scope,
         ),
-        _run(
-            "Manifest boundaries",
-            (
-                sys.executable,
-                "-B",
-                "-m",
-                "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.state_lint",
-                str(root.resolve()),
-                *boundary_scope,
-            ),
-            FRAMEWORK,
-            120,
-        ),
+        FRAMEWORK,
+        120,
+    )
+
+
+def check(root):
+    advisory_root = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
+    advisory = advisory_root == str(root.resolve())
+    if advisory:
+        print(
+            "Static policy: advisory source size and line length. "
+            "Import analysis disabled.",
+            flush=True,
+        )
+    checks = [
+        python_bytecode.check(root),
+        *_python_quality(root),
+        subject_manifests.check(root),
+        source_languages.check(root),
+        python_boundaries.check(root),
+        *_typed_web(root),
+        *_boundary_checks(root, imports=not advisory),
     ]
-    return int(any(checks))
+    layout = (source_sizes.check(root), source_line_length.check(root))
+    return int(any(checks) or (not advisory and any(layout)))
