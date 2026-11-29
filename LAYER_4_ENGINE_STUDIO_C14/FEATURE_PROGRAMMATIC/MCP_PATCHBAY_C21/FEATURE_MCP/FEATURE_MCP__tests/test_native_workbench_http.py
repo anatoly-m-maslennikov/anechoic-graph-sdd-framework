@@ -272,7 +272,7 @@ class NativeWorkbenchHttpTests(
         registry = json.loads(
             await asyncio.to_thread(
                 compile_tool_registry,
-                mcp.parents[2],
+                mcp.parents[3],
                 timeout=60,
                 max_output=2_000_000,
             )
