@@ -6,7 +6,8 @@ type Tab = {
     savedSql?: string; cursor: number; dirty: boolean;
   syncDirty?: boolean; revision?: number; saved?:
     SavedIdentity; result?: QueryResult; run?: ViewResult;
-  busy?: boolean; error?: string; saveError?: string; check?: { sql:
+  busy?: boolean; error?: string; saveError?: string; formatError?: string;
+  check?: { sql:
     string; result: CheckResult } | { sql: string; error: string };
   conflict?: boolean; serverSql?: string; serverRevision?: number;
 };
@@ -115,6 +116,7 @@ export function workspaceTabs(state: WorkspaceState, previous: Tab[] = []) {
     if (!local?.syncDirty) return {
       ...remote, busy: local?.busy, error:
         local?.error, saveError: local?.saveError,
+        formatError: localAcknowledged ? local?.formatError : undefined,
         check: localAcknowledged ? local?.check :
           undefined, saved: local?.saved,
       ...(localAcknowledged && local ? { sql: local.sql, cursor:
