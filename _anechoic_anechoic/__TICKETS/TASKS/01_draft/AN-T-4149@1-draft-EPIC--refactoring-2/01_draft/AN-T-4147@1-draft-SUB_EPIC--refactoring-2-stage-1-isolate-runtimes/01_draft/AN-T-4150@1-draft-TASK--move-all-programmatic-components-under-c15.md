@@ -260,3 +260,12 @@ with the existing 1.5 GiB limit on the corrected image.
 
 C63 resumed the full release on sealed source
 `d970cb6e2e98e26160e813a9d2d1975b063883ee`.
+
+The sealed candidate passed all 55 Static and 1,023 Functional
+cases with zero skips. The operator requested the shorter Local
+Release flow. The old run stopped at the Image gate through the
+C63 abort command and did not issue a release receipt.
+
+The current standalone Code Access scan confirms 36 blocking
+findings. Those findings remain tracked outside the Local Release
+policy for this checkout.
