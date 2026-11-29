@@ -190,8 +190,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		font.font_names = PackedStringArray(names)
 		fonts.append(font)
 	var foam_inks := [
-		Color("#fff0cb"), Color("#ccecff"), Color("#e4dcfa"),
-		Color("#d2f4e1"), Color("#f9dfdd"),
+		Color("#f6d58b"), Color("#a9dff5"), Color("#d4b6ed"),
+		Color("#b0e9ca"), Color("#f3b9be"),
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 259
@@ -213,7 +213,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				depth += float(index) * 0.62
 			depth *= spread
 			# Wind carries spray away from the leading edge.
-			var drift := rng.randf_range(-4.0, 4.0) - absf(depth) * 0.58
+			var jitter := rng.randf_range(-4.0, 4.0)
+			var drift := jitter - absf(depth) * 0.58
 			var pixel := Vector2(x + drift, surface + depth)
 			var size := rng.randi_range(4, 7) if spray else rng.randi_range(6, 11)
 			var accent := index % FOAM_DENSITY == 0
@@ -234,6 +235,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				continue
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = rotation
+			letter.scale = Vector3.ONE / remap(jitter, -4.0, 4.0, 3.0, 5.0)
 			if spray:
 				letter.outline_size = 1
 				letter.outline_modulate = Color(0.31, 0.50, 0.48, ink.a * 0.54)
