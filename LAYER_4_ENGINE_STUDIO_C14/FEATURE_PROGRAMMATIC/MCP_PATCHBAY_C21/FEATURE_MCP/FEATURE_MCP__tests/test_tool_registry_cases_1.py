@@ -29,6 +29,10 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     ToolRegistryAssetError,
 )
 
+_LOAD_ACTIVE_REGISTRY = (
+    f"{__package__}.native_query_test_support.load_active_registry"
+)
+
 
 class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
     def test_generator_writes_models_and_filters_global_blacklist(
@@ -79,7 +83,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             return self._registry(selected, gateway)
 
         with patch(
-            "native_query_test_support.load_active_registry",
+            _LOAD_ACTIVE_REGISTRY,
             side_effect=registry_loader,
         ):
             gateway = _native_gateway(root)
@@ -201,7 +205,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             return self._registry(selected, gateway)
 
         with patch(
-            "native_query_test_support.load_active_registry",
+            _LOAD_ACTIVE_REGISTRY,
             side_effect=registry_loader,
         ):
             gateway = _native_gateway(root)
@@ -264,7 +268,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             return self._registry(selected, gateway)
 
         with patch(
-            "native_query_test_support.load_active_registry",
+            _LOAD_ACTIVE_REGISTRY,
             side_effect=registry_loader,
         ):
             gateway = _native_gateway(
