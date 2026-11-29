@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T11:40:49+00:00'
+  updated_at: '2026-11-29T11:59:33+00:00'
 ---
 
 ## Summary
@@ -41,6 +41,10 @@ the same language. Start with the current Components and implementations.
 5. **Enforce the boundaries in CI.** Build and start each Runtime in
    isolation. Check source imports, implementation package
    dependencies, and the layer and peer policies.
+6. **Run Local Release after each Runtime is isolated.** Use the
+   C63 Local Release workflow on the exact Studio candidate. Complete
+   its gates and record the candidate identity and release receipt
+   before isolating the next Runtime.
 
 ## Programmatic structure
 
@@ -128,6 +132,8 @@ dependency before enforcing the order.
   watcher-triggered refresh, a lifecycle write, and queries through
   IWE Web and MCP on the same Project. Record foreground Ready and
   Archive completion separately.
+- **Local Release verified for each Runtime.** Each isolation step
+  has a successful Local Release receipt for its exact candidate.
 
 A successful publication makes the generation and its checkpoint
 visible together. A failed publication leaves the previous generation
