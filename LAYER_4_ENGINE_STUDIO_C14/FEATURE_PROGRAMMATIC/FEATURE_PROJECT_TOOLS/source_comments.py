@@ -65,6 +65,7 @@ def python_comments(source: str) -> list[tuple[int, int]]:
             or row <= 2
             and ENCODING_COOKIE.match(token.string)
             or PYTHON_DIRECTIVE.match(token.string)
+            or token.string == "# import-graph: previous-image"
         ):
             continue
         start = offsets[row - 1] + column

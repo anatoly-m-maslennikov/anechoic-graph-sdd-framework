@@ -165,7 +165,7 @@ class NativeQueryRuntime(
             raise
 
     def _start_watcher(self) -> None:
-        # FSEvents cannot register the same watch as the Manifest Runtime.
+        """Use polling where FSEvents cannot share the Manifest watch."""
         poll_bind_mount = (
             sys.platform == "darwin"
             or os.environ.get("ANECHOIC_RUNTIME_NAMESPACE") == "docker"

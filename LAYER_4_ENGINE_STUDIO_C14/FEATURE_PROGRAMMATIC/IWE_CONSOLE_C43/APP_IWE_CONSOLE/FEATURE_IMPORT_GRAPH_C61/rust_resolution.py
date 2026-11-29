@@ -61,7 +61,7 @@ def _module_dir(file, folder, targets):
 
 
 def _module_prefix(base, parts, sources):
-    # The last segments can be symbols rather than file modules.
+    """Resolve the module prefix when the path ends in a symbol."""
     for count in range(len(parts), 0, -1):
         found = _module_matches(
             base.joinpath(*parts[: count - 1]), parts[count - 1], sources
