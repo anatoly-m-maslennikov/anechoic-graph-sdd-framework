@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T10:54:45+00:00'
+  updated_at: '2026-11-29T11:40:49+00:00'
 ---
 
 ## Summary
@@ -25,9 +25,10 @@ the same language. Start with the current Components and implementations.
 
 ## Work
 
-1. **Define purpose, boundaries and contracts.** Record Runtime ownership,
-   import boundaries, served and used interfaces, and owned state. Use
-   the Programmatic tree below and the boundary Model Drafts.
+1. **Define purpose, boundaries and contracts.** For each Runtime,
+   record its entry point, state owner, import boundary, and named
+   call contracts. Use the Programmatic tree below and the boundary
+   Model Drafts.
 2. **Group existing Programmatic Components under C15.** Apply the
    proposed layers and peer policies. Keep existing Component IDs and
    their subtrees. Check the actual import and call graph before
@@ -37,9 +38,9 @@ the same language. Start with the current Components and implementations.
 4. **Remove every cross-Runtime implementation import.** Replace each
    dependency with a declared call or a structured job input or result.
    Generate local clients from shared interface schemas where needed.
-5. **Enforce the boundary in CI.** Build each Runtime independently.
-   Check imports and implementation package dependencies. Exercise
-   the declared calls across actual process boundaries.
+5. **Enforce the boundaries in CI.** Build and start each Runtime in
+   isolation. Check source imports, implementation package
+   dependencies, and the layer and peer policies.
 
 ## Programmatic structure
 
@@ -115,14 +116,18 @@ dependency before enforcing the order.
 
 ## Acceptance
 
-The import and package dependency checks report zero cross-Runtime
-implementation imports. Each Runtime builds independently. Contract
-tests exercise calls through the real process interfaces.
-
-Preserve IWE Web and MCP queries and lifecycle behavior. Verify cold
-startup, watcher-triggered refresh, a lifecycle write and both client
-interfaces on the same Project. Record foreground Ready and Archive
-completion separately.
+- **Zero cross-Runtime imports.** Source and package dependency
+  checks pass. Each Runtime builds and starts with its own
+  implementation, declared external dependencies, and local
+  contract clients.
+- **Peer policies enforced.** A peer-closed caller at rank N reaches
+  sibling ranks `< N` on the applicable import or call boundary. A
+  same-layer call requires a peer-open caller and a declared contract.
+  Component imports also satisfy their Code Access declarations.
+- **Behavior verified across processes.** Test cold startup,
+  watcher-triggered refresh, a lifecycle write, and queries through
+  IWE Web and MCP on the same Project. Record foreground Ready and
+  Archive completion separately.
 
 A successful publication makes the generation and its checkpoint
 visible together. A failed publication leaves the previous generation
