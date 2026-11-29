@@ -16,6 +16,24 @@ from .DATABASE_SERVER_beta_C71__tests__shared import (
 from .test_native_atoms import _digest, _native_generation
 
 
+DEFAULT_STATUS_DOMAINS = {
+    "S": ["active", "archived", "draft", "ready"],
+    "T": [
+        "active",
+        "archived",
+        "backlog",
+        "canceled",
+        "complete",
+        "done",
+        "draft",
+        "in_queue",
+        "resolved",
+    ],
+    "P": ["active", "archived", "draft"],
+    "C": ["active", "archived", "draft"],
+}
+
+
 def request(base, snapshot):
     return BINDING | {
         "base_generation": base,
@@ -271,6 +289,7 @@ class NativeRefreshTest(unittest.TestCase):
                 "graph_config": {},
                 "endpoints": endpoints,
             }
+            expected = witness | {"status_domains": DEFAULT_STATUS_DOMAINS}
             with _server(database) as client:
                 self.assertIsNone(
                     client.get("/generation/reuse", params=BINDING).json()[
@@ -293,7 +312,7 @@ class NativeRefreshTest(unittest.TestCase):
                 refused = client.put("/generation", json=data | {"reuse": bad})
                 self.assertEqual(400, refused.status_code, refused.text)
                 self.assertEqual(
-                    {"base_generation": base, **witness},
+                    {"base_generation": base, **expected},
                     client.get("/generation/reuse", params=BINDING).json()[
                         "result"
                     ],
@@ -304,14 +323,14 @@ class NativeRefreshTest(unittest.TestCase):
                 self.assertEqual(200, ordinary.status_code, ordinary.text)
                 base = ordinary.json()["result"]["generation"]
                 self.assertEqual(
-                    {"base_generation": base, **witness},
+                    {"base_generation": base, **expected},
                     client.get("/generation/reuse", params=BINDING).json()[
                         "result"
                     ],
                 )
             with _server(database) as client:
                 self.assertEqual(
-                    {"base_generation": base, **witness},
+                    {"base_generation": base, **expected},
                     client.get("/generation/reuse", params=BINDING).json()[
                         "result"
                     ],
@@ -327,7 +346,7 @@ class NativeRefreshTest(unittest.TestCase):
                 self.assertEqual(200, updated.status_code, updated.text)
                 base = updated.json()["result"]["generation"]
                 self.assertEqual(
-                    {"base_generation": base, **witness},
+                    {"base_generation": base, **expected},
                     client.get("/generation/reuse", params=BINDING).json()[
                         "result"
                     ],
@@ -462,6 +481,7 @@ class NativeRefreshTest(unittest.TestCase):
                     {
                         "base_generation": base,
                         **witness,
+                        "status_domains": DEFAULT_STATUS_DOMAINS,
                         "carrier_hashes": hashes,
                         "archive_pending": True,
                     },
@@ -478,6 +498,7 @@ class NativeRefreshTest(unittest.TestCase):
                             "generation"
                         ],
                         **witness,
+                        "status_domains": DEFAULT_STATUS_DOMAINS,
                         "carrier_hashes": hashes,
                     },
                     proof,
