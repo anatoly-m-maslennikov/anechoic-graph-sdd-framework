@@ -57,8 +57,7 @@ class WorkbenchOperations:
 
     def call(self, name: str, arguments: Any) -> dict[str, Any]:  # noqa: C901
         if name in (SYNC_STATUS, "workbench_status"):
-            self._empty(arguments)
-            return self._query_owner.status()
+            return self._status(arguments)
         with self._lock:
             if name == ATOM_DOCUMENT:
                 if not isinstance(arguments, dict) or set(arguments) != {
@@ -305,6 +304,15 @@ class WorkbenchOperations:
             delivery,
             result_format,
         )
+
+    def _status(self, arguments: Any) -> dict[str, Any]:
+        if not isinstance(arguments, dict) or set(arguments) - {
+            "include_health"
+        }:
+            raise ValueError("Invalid IWE Console status arguments")
+        if type(arguments.get("include_health", False)) is not bool:
+            raise ValueError("include_health must be a boolean")
+        return self._query_owner.status(**arguments)
 
     @staticmethod
     def _empty(arguments: Any) -> None:
