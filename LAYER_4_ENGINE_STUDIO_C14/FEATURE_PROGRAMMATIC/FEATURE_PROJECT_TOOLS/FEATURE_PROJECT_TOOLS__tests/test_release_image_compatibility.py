@@ -13,7 +13,8 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.\
 
 ROOT = Path(__file__).resolve().parents[4]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
-TOOL_REGISTRY = ENGINE + (
+PROGRAMMATIC = ENGINE + "/FEATURE_PROGRAMMATIC"
+TOOL_REGISTRY = PROGRAMMATIC + (
     "/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/tool_reg"
     "istry.json"
 )
@@ -25,7 +26,7 @@ RELEASE_FIXTURE = (
 LICENSES = (
     "LICENSE",
     "LICENSE.TLDR.md",
-    ENGINE + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/DuckPGQ.LICENSE",
+    PROGRAMMATIC + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/DuckPGQ.LICENSE",
 )
 
 
@@ -44,9 +45,9 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ): "project",
             "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock": "lock",
             "version.toml": '[framework]\nversion = "1.2.3"\n',
-            ENGINE
+            PROGRAMMATIC
             + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile": "Dockerfile",
-            ENGINE
+            PROGRAMMATIC
             + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
             ENGINE + "/mod/code.py": "pass\n",
@@ -58,7 +59,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE + "/mod/mod__tests/test.py": "excluded",
             ENGINE + "/mod/.git/config": "excluded",
             ENGINE + "/mod/secrets/value": "excluded",
-            ENGINE
+            PROGRAMMATIC
             + (
                 "/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/"
                 "workbench_schema.json"
