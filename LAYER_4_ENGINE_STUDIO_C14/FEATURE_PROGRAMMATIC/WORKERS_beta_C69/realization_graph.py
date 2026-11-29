@@ -7,9 +7,11 @@ import os
 from pathlib import Path, PurePosixPath
 import subprocess
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared \
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.\
+    CODE_AND_SPEC_METRICS_C76.metrics__shared \
     import code_rows  # fmt: skip
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.\
+    APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
     import_graph__shared \
     import run_graph_build  # fmt: skip
 

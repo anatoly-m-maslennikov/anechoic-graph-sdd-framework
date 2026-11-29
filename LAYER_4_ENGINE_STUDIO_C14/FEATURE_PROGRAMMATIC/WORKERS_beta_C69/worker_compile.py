@@ -92,7 +92,10 @@ def _compile_ingested(
     model_inputs, previous = _prepare_model_inputs(
         inputs, source, stage, fallback, diagnostics
     )
-    module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared"
+    module = (
+        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+        "manifest_build_CS4.manifest_build_CS4__shared"
+    )
     try:
         response = _run_job(
             module,

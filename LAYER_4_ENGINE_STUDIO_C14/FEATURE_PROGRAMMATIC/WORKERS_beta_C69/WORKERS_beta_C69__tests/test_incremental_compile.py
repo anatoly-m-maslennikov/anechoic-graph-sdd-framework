@@ -29,7 +29,8 @@ class IncrementalCompileTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch(
-                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.native_refresh.artifact_inputs",
+                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+                "native_refresh.artifact_inputs",
                 return_value={"manifest": "new", "carrier_schema": "s"},
             ),
             patch.object(
@@ -68,10 +69,12 @@ class IncrementalCompileTests(unittest.TestCase):
             return receipt, {}, {"new": 1}
 
         with (tempfile.TemporaryDirectory() as directory,
-              patch("FEATURE_PROGRAMMATIC.WORKERS_beta_C69.native_refresh.artifact_inputs",
+              patch("FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+                    "native_refresh.artifact_inputs",
                     return_value=new),
               patch.object(worker, "_compile", side_effect=compile_model),
-              patch("FEATURE_PROGRAMMATIC.WORKERS_beta_C69.native_refresh.startup_incremental",
+              patch("FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+                    "native_refresh.startup_incremental",
                     return_value=delta) as incremental,
               patch.object(worker, "build_generation",
                            side_effect=AssertionError("full capture"))):
@@ -108,7 +111,8 @@ class IncrementalCompileTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as directory,
             patch(
-                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.native_refresh.artifact_inputs",
+                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+                "native_refresh.artifact_inputs",
                 return_value={"manifest": "new", "carrier_schema": "s"},
             ),
             patch.object(

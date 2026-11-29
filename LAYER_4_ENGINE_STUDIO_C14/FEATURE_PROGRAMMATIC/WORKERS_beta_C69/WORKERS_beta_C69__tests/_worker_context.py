@@ -46,9 +46,8 @@ class _WorkerFixture:
             if "-m" in command:
                 module = command[command.index("-m") + 1]
                 invocations.append(module)
-                if (
-                    module
-                    == "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph"
+                if module == (
+                    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph"
                 ):
                     graph_calls.append((command, json.loads(options["input"])))
                     return next(replies)

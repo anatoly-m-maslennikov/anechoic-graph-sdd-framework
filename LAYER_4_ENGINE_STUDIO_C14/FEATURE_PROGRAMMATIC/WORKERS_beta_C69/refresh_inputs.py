@@ -82,7 +82,10 @@ def carrier_schema():
     folders = (
         engine / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30",
         engine
-        / "FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/CODE_AND_SPEC_METRICS_C76",
+        / (
+            "FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/"
+            "CODE_AND_SPEC_METRICS_C76"
+        ),
     )
     files = sorted(path for folder in folders for path in folder.glob("*.py"))
     if any(not folder.is_dir() for folder in folders) or not files:
@@ -119,7 +122,8 @@ def artifact_inputs(
     elif defer_graph:
         graph = "pending"
     else:
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
+        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.\
+            APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
             import_graph__shared import (
             graph_input_signature,
         )  # fmt: skip

@@ -23,7 +23,8 @@ WORKER_SOURCE = (
     Path(__file__).resolve().parents[1] / "WORKERS_beta_C69__shared.py"
 )
 PROFILED_CHILDREN = {
-    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared",
+    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+    "manifest_build_CS4.manifest_build_CS4__shared",
     "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph",
 }
 CAPTURE_STAGES = {

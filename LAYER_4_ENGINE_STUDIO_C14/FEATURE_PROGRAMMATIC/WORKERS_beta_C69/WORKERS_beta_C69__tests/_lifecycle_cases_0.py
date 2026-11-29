@@ -103,7 +103,8 @@ class LifecycleCases0:
                     f"{adapter}.{capture}", side_effect=self.warning_delta
                 ) as fixture:
                     response = _origin.command_with_fixture(
-                        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker",
+                        "FEATURE_PROGRAMMATIC."
+                        "WORKERS_beta_C69.lifecycle_worker",
                         payload,
                     )
                 self.assertEqual(0, response.returncode, response.stderr)

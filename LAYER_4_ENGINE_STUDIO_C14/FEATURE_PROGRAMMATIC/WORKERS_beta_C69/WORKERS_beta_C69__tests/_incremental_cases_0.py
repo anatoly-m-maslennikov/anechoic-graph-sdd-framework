@@ -97,7 +97,8 @@ class IncrementalCases0:
             "defer_graph": True,
         }
         signature = (
-            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61."
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43."
+            "APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61."
             "import_graph__shared.graph_input_signature"
         )
         with (

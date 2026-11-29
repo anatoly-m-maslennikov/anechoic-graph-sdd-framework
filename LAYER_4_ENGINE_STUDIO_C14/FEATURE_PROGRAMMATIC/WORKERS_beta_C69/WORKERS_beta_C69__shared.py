@@ -89,7 +89,10 @@ def build(binding):
 
 
 def _compile(binding, stage):
-    module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared"
+    module = (
+        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+        "manifest_build_CS4.manifest_build_CS4__shared"
+    )
     receipt = _run_job(module, binding, "--output-dir", str(stage))
     return _read_compile_receipt(binding, stage, receipt)
 

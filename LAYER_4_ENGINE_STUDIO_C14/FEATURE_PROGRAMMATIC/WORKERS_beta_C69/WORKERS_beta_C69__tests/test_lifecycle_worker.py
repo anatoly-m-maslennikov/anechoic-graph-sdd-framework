@@ -23,7 +23,10 @@ ENGINE = Path(__file__).resolve().parents[3]
 
 
 def structure_digest(binding):
-    module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared"
+    module = (
+        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69."
+        "manifest_build_CS4.manifest_build_CS4__shared"
+    )
     with tempfile.TemporaryDirectory(
         prefix="ane-lifecycle-structure-"
     ) as directory:
