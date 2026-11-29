@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 31
-  updated_at: "2026-11-27T13:05:35.834603+00:00"
+  version: 33
+  updated_at: "2026-11-29T15:10:01+00:00"
 ---
 ## Summary
 
@@ -49,8 +49,12 @@ ComponentManifest(
                                'import_graph__shared.relevant_change',
                                'import_graph__shared.resolve_realization',
                                'import_graph__shared.run_graph_build',
-                               'import_graph__shared.web_state_cases']},
+                               'import_graph__shared.web_state_cases',
+                               'realization_graph_cli',
+                               'source']},
           'exports': {'import_graph__shared': None,
+                      'realization_graph_cli': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
+                      'source': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.compile_workflow': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.web_state_cases': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.PACKAGE_SUFFIX': {'shared': ['C59']},
@@ -99,7 +103,7 @@ ComponentManifest(
                                                      'code_access_findings']},
                    'import_ownership': {'transport': 'cli',
                                         'runner': 'managed_python',
-                                        'module': 'LAYER_4_ENGINE_STUDIO_C14.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_ownership',
+                                        'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_ownership',
                                         'arguments': ['<project-root>']},
                    'workflow_spec': {'transport': 'cli',
                                      'runner': 'managed_python',

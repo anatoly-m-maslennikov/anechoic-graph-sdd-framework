@@ -4,10 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 import (
-    realization_graph_cli,
-    source,
-)
+from .. import realization_graph_cli, source
 
 _FIXTURES = {
     "Cargo.toml": '[package]\nname = "fixture"\n[dependencies]\nserde = "1"\n',
@@ -58,6 +55,24 @@ _BROKEN = {
 }
 
 
+_INTERNAL_TARGETS = {
+    ("shell/main.sh", "./helpers.sh"): "module:shell/helpers.sh",
+    ("rust/lib.rs", "helper"): "module:rust/helper.rs",
+    ("rust/lib.rs", "crate::helper::work"): "module:rust/helper.rs",
+    ("rust/lib.rs", "helper::work"): "module:rust/helper.rs",
+    ("rust/lib.rs", "crate::helper::task"): "module:rust/helper.rs",
+    ("app.go", "example.net/fixture/pkg"): "package:local:pkg",
+    ("app/Main.java", "library.Helper"): "module:library/Helper.java",
+    ("app/Main.java", "library.Helper.action"): ("module:library/Helper.java"),
+    ("app/Main.cs", "Library.Tools"): "package:local:library",
+    ("php/main.php", "Library\\Helper"): "module:php/helper.php",
+    ("php/main.php", "./helper.php"): "module:php/helper.php",
+    ("infra/main.tf", "./db"): "package:local:infra/db",
+    ("cpp/main.cpp", "helper.hpp"): "module:cpp/helper.hpp",
+    ("cpp/main.cpp", "helpers"): "module:cpp/module.cpp",
+}
+
+
 class NativeDependencyTests(unittest.TestCase):
     def setUp(self):
         if source._rust_binary() is None:
@@ -75,25 +90,7 @@ class NativeDependencyTests(unittest.TestCase):
         findings = {
             (row[1], row[3]): (row[2], row[6]) for row in graph["occurrences"]
         }
-        fixtures = {
-            ("shell/main.sh", "./helpers.sh"): "module:shell/helpers.sh",
-            ("rust/lib.rs", "helper"): "module:rust/helper.rs",
-            ("rust/lib.rs", "crate::helper::work"): "module:rust/helper.rs",
-            ("rust/lib.rs", "helper::work"): "module:rust/helper.rs",
-            ("rust/lib.rs", "crate::helper::task"): "module:rust/helper.rs",
-            ("app.go", "example.net/fixture/pkg"): "package:local:pkg",
-            ("app/Main.java", "library.Helper"): "module:library/Helper.java",
-            ("app/Main.java", "library.Helper.action"): (
-                "module:library/Helper.java"
-            ),
-            ("app/Main.cs", "Library.Tools"): "package:local:library",
-            ("php/main.php", "Library\\Helper"): "module:php/helper.php",
-            ("php/main.php", "./helper.php"): "module:php/helper.php",
-            ("infra/main.tf", "./db"): "package:local:infra/db",
-            ("cpp/main.cpp", "helper.hpp"): "module:cpp/helper.hpp",
-            ("cpp/main.cpp", "helpers"): "module:cpp/module.cpp",
-        }
-        for (path, written), target in fixtures.items():
+        for (path, written), target in _INTERNAL_TARGETS.items():
             with self.subTest(path=path, written=written):
                 self.assertEqual(
                     (target, "internal"),

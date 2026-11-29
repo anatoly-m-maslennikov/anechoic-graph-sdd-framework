@@ -8,10 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 import (
-    realization_graph_cli,
-    source,
-)
+from .. import realization_graph_cli, source
 
 
 class RustCaptureTests(unittest.TestCase):
