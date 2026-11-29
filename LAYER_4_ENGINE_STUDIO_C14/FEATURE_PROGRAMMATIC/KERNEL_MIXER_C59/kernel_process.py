@@ -32,9 +32,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\
     model_host_CS2__shared \
     import reviewed_native_model  # fmt: skip
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
-    Orchestrator,
-)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.ORCHESTRATOR_C66.\
+    ORCHESTRATOR_C66__shared \
+    import Orchestrator  # fmt: skip
 
 from .errors import QueryExecutionError, WorkbenchUnavailableError
 from .native_query_runtime import NativeQueryInputs

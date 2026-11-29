@@ -7,44 +7,41 @@ from pathlib import Path
 import sys
 
 if __package__:
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        _source,
-        content_schema_from_statements,
-        declaration_statements,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import (
+            _source,
+            content_schema_from_statements,
+            declaration_statements,
+        )  # fmt: skip
     from .declared_axes import compile_status_groups
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        header_rules_from_statements,
-    )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        declared_header_schema,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import header_rules_from_statements  # fmt: skip
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import declared_header_schema  # fmt: skip
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
         import (
             formal_claim_fences,
             source_markdown,
         )  # fmt: skip
     from .source_reader import SourceReader
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        first_reference_rows,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import first_reference_rows  # fmt: skip
     from .workbench_schema_asset import compile_schema, schema_asset
 else:  # pragma: no cover - direct image-build invocation
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        _source,
-        content_schema_from_statements,
-        declaration_statements,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import (
+            _source,
+            content_schema_from_statements,
+            declaration_statements,
+        )  # fmt: skip
     from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
         declared_axes \
         import compile_status_groups  # fmt: skip
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        header_rules_from_statements,
-    )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        declared_header_schema,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import header_rules_from_statements  # fmt: skip
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import declared_header_schema  # fmt: skip
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
         import (
             formal_claim_fences,
@@ -53,9 +50,8 @@ else:  # pragma: no cover - direct image-build invocation
     from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
         source_reader \
         import SourceReader  # fmt: skip
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        first_reference_rows,
-    )
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+        import first_reference_rows  # fmt: skip
     from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
         workbench_schema_asset \
         import (

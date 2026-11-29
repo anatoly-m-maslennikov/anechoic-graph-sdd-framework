@@ -24,18 +24,18 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
     shared_mcp_launcher as _shared_mcp_launcher,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend import (
-    ProjectMcpBackend as ProjectMcpBackend,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher import (
-    Launcher as Launcher,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    project_mcp_backend \
+    import ProjectMcpBackend as ProjectMcpBackend  # fmt: skip
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    project_mcp_launcher \
+    import Launcher as Launcher  # fmt: skip
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime import (
     Runtime as Runtime,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_mcp_launcher import (
-    SharedMcpLauncher as SharedMcpLauncher,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    shared_mcp_launcher \
+    import SharedMcpLauncher as SharedMcpLauncher  # fmt: skip
 
 try:
     from .project_mcp_docker_command import BackendError as BackendError
@@ -65,18 +65,18 @@ try:
         docker_client_environment as _docker_client_environment,
     )
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_docker_command import (
-        BackendError as BackendError,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-        LaunchError as LaunchError,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
-        IMMUTABLE_IMAGE,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
-        IMAGE as IMAGE,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        project_mcp_docker_command \
+        import BackendError as BackendError  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        project_mcp_launcher_common \
+        import LaunchError as LaunchError  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_reference \
+        import IMMUTABLE_IMAGE  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_reference \
+        import IMAGE as IMAGE  # fmt: skip
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_metadata import (
         OCI_VERSION_LABEL,
         display_image_tag,
@@ -87,26 +87,26 @@ except ImportError:
         ensure_display_tag,
         set_display_role,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_provenance import (
-        ImageBuildProvenance,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_tool_registry import (
-        TOOL_REGISTRY,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_provenance \
+        import ImageBuildProvenance  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_tool_registry \
+        import TOOL_REGISTRY  # fmt: skip
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_tool_registry import (
         TOOL_REGISTRY_COMPILER as TOOL_REGISTRY_COMPILER,
         TOOL_PROVIDERS as TOOL_PROVIDERS,
         compile_tool_registry as compile_tool_registry,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_tool_registry import (
-        compile_tool_registry as _compile_tool_registry,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client import (
-        MAX_OUTPUT as _MAX_OUTPUT,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client import (
-        bounded_run as _bounded_run,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_tool_registry \
+        import compile_tool_registry as _compile_tool_registry  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_docker_client \
+        import MAX_OUTPUT as _MAX_OUTPUT  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_docker_client \
+        import bounded_run as _bounded_run  # fmt: skip
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client import (
         docker_client_environment as _docker_client_environment,
     )
@@ -158,9 +158,9 @@ except ImportError:
         ImageSource,
         _RELEASE_SELECTOR,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_build import (
-        ImageBuild,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        runtime_images_build \
+        import ImageBuild  # fmt: skip
 
 candidate_image_main = _candidate_image_cli.main
 runtime_main = _runtime.main

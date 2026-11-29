@@ -8,9 +8,8 @@ from pathlib import Path
 import re
 from typing import Any, Callable, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (
-    HEALTH_PATH,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths \
+    import HEALTH_PATH  # fmt: skip
 
 from .host_runtime_settings import load_host_runtime_settings
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (

@@ -23,17 +23,19 @@ try:
         ready_predecessor,
     )
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-        DOCKER_ROOT,
-        ENGINE_ROOT,
-        RETIRED_ASSETS,
-        _GENERATED_ASSETS,
-        _REQUIRED,
-        ImageError,
-        _excluded_directory,
-        _excluded_file,
-        ready_predecessor,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        runtime_images_common \
+        import (
+            DOCKER_ROOT,
+            ENGINE_ROOT,
+            RETIRED_ASSETS,
+            _GENERATED_ASSETS,
+            _REQUIRED,
+            ImageError,
+            _excluded_directory,
+            _excluded_file,
+            ready_predecessor,
+        )  # fmt: skip
 
 _SOURCE_LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
 
@@ -81,9 +83,9 @@ class ImageSource:
             if state.is_symlink() or not state.is_dir():
                 raise self._input_error()
         try:
-            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-                select_runtime_project,
-            )
+            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.\
+                FEATURE_MCP__shared \
+                import select_runtime_project  # fmt: skip
 
             selection = select_runtime_project(root)
             if (

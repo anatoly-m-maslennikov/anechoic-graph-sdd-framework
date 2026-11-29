@@ -4,10 +4,12 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
-    RuntimeRequestContext,
-    current_request_context,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.\
+    runtime_request_context \
+    import (
+        RuntimeRequestContext,
+        current_request_context,
+    )  # fmt: skip
 
 
 class CallerContextError(ValueError):

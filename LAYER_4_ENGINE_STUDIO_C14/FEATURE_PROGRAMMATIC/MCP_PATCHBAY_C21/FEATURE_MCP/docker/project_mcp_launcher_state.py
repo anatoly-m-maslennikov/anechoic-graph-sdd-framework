@@ -8,11 +8,13 @@ from pathlib import Path
 import time
 from typing import Any, Iterator, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-    LaunchError,
-    _FINGERPRINT,
-    _selection_root,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    project_mcp_launcher_common \
+    import (
+        LaunchError,
+        _FINGERPRINT,
+        _selection_root,
+    )  # fmt: skip
 
 _LOCK_RETRY_SECONDS = 0.01
 _SAFE_RESULT_KEYS = (
@@ -124,9 +126,9 @@ class _LegacyProcessFence:
     def snapshot(self, deadline: float):
         if self._closed or time.monotonic() >= deadline:
             return {"outcome": "unavailable", "records": []}
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend import (
-            collect_legacy_processes,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            project_mcp_backend \
+            import collect_legacy_processes  # fmt: skip
 
         return collect_legacy_processes(self._admission, deadline)
 

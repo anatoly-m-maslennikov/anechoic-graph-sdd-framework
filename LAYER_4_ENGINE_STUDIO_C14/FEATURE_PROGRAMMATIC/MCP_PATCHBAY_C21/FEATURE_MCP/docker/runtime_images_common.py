@@ -14,12 +14,12 @@ try:
     from .image_reference import IMMUTABLE_IMAGE
     from .image_tool_registry import TOOL_REGISTRY
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
-        IMMUTABLE_IMAGE,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_tool_registry import (
-        TOOL_REGISTRY,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_reference \
+        import IMMUTABLE_IMAGE  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_tool_registry \
+        import TOOL_REGISTRY  # fmt: skip
 
 ENGINE_ROOT = "LAYER_4_ENGINE_STUDIO_C14"
 DOCKER_ROOT = (

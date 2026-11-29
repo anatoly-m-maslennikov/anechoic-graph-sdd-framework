@@ -11,9 +11,8 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import (
     native_runtime_gateway,
     startup_selection,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
-    run_startup,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary \
+    import run_startup  # fmt: skip
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import (
     runtime_stack,
 )
@@ -64,9 +63,8 @@ def main(argv=None, *, gateway_factory=None):
             operation="mcp_stdio_startup",
         )
     else:
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_server import (
-            main as serve_http,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_server \
+            import main as serve_http  # fmt: skip
 
         http_argv = ["--project-root", str(args.project_root)]
         for flag, value in (

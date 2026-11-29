@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    ImportSite,
-    Source,
-)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+    FEATURE_IMPORT_GRAPH_C61.import_graph__shared \
+    import (
+        ImportSite,
+        Source,
+    )  # fmt: skip
 
 
 _CACHE_VERSION = 5

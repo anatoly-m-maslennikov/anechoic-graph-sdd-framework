@@ -6,17 +6,19 @@ from . import boundary_tables
 from .component_metrics import realization_component_paths
 from .import_cache import read_import_sources, replace_import_sources
 from .import_tables import replace_imports
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    is_trace_path,
-    native_trace_snapshot,
-)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+    FEATURE_IMPORT_GRAPH_C61.import_graph__shared \
+    import (
+        is_trace_path,
+        native_trace_snapshot,
+    )  # fmt: skip
 from .spec_trace import replace_native_traces
 
 
 def exclude_directory(relative: str, control_relative: Path) -> bool:
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-        excluded_source_path,
-    )
+    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+        FEATURE_IMPORT_GRAPH_C61.import_graph__shared \
+        import excluded_source_path  # fmt: skip
 
     return not PurePosixPath(relative).is_relative_to(
         control_relative

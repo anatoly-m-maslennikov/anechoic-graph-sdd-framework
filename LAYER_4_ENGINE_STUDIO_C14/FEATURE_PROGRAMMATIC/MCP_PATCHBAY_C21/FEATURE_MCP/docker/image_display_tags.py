@@ -8,13 +8,15 @@ try:
     from .image_metadata import OCI_VERSION_LABEL, display_image_tag
     from .image_reference import IMMUTABLE_IMAGE
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_metadata import (
-        OCI_VERSION_LABEL,
-        display_image_tag,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
-        IMMUTABLE_IMAGE,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_metadata \
+        import (
+            OCI_VERSION_LABEL,
+            display_image_tag,
+        )  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_reference \
+        import IMMUTABLE_IMAGE  # fmt: skip
 
 
 def _unique_object(pairs):

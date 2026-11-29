@@ -21,12 +21,13 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import (
     MCP_PATH,
 )
 from mcp.server.transport_security import TransportSecuritySettings
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
-    http_log_config,
-    run_startup,
-    runtime_log_level,
-    warning,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary \
+    import (
+        http_log_config,
+        run_startup,
+        runtime_log_level,
+        warning,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import (
     runtime_stack,
 )

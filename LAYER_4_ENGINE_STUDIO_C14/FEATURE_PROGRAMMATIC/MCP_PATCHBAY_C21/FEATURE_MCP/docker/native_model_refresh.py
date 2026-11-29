@@ -27,9 +27,9 @@ def _remaining(deadline: float | None) -> float | None:
 def verify_project_model(
     project: Path, timeout: float | None, previous: str | None
 ) -> str:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-        select_runtime_project,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.\
+        FEATURE_MCP__shared \
+        import select_runtime_project  # fmt: skip
 
     deadline = None if timeout is None else time.monotonic() + timeout
     control = select_runtime_project(project).control_root

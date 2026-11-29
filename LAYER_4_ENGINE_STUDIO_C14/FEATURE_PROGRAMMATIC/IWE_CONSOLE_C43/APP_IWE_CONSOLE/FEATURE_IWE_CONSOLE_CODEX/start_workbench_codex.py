@@ -16,9 +16,9 @@ from urllib.request import urlopen
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.state import (
-    runtime_directory,
-)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+    FEATURE_IWE_CONSOLE_CODEX.state \
+    import runtime_directory  # fmt: skip
 
 
 _STARTUP_TIMEOUT_SECONDS = 5.0

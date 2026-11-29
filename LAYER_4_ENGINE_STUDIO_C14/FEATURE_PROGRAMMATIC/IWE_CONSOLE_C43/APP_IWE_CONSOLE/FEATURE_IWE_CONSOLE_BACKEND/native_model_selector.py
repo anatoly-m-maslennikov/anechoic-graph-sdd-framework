@@ -31,9 +31,8 @@ def _workbench_types():
         ENGINE_ROOT.name == "LAYER_4_ENGINE_STUDIO_C14"
         or (ENGINE_ROOT / "pyproject.toml").is_file()
     ):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-            compile_content_schema,
-        )
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared \
+            import compile_content_schema  # fmt: skip
         from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.header_columns import (
             HeaderColumn,
             HeaderSchema,

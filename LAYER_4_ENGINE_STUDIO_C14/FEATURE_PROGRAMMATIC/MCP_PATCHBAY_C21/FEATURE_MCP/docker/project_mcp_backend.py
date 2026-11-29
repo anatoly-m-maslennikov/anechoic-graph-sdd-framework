@@ -19,12 +19,12 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_docker
     BackendError,
     _bounded_run,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_log_level import (
-    direct_log_level,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-    ImageError,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    runtime_log_level \
+    import direct_log_level  # fmt: skip
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    runtime_images_common \
+    import ImageError  # fmt: skip
 
 
 _DIRECTORY = Path(__file__).resolve().parent
@@ -90,12 +90,12 @@ class ProjectMcpBackend:
 
     @staticmethod
     def _native_package(source_root, project_root, control_root=None):
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-            select_runtime_project,
-        )
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.start_mcp import (
-            _installed_source_root,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.\
+            FEATURE_MCP__shared \
+            import select_runtime_project  # fmt: skip
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            start_mcp \
+            import _installed_source_root  # fmt: skip
 
         try:
             selection = select_runtime_project(project_root, control_root)
@@ -122,12 +122,12 @@ class ProjectMcpBackend:
         self, source_root, explicit_id, *, project_root, selection=None
     ):
         self._image_evidence = None
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-            ProjectBinding,
-        )
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
-            ImageManager,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.\
+            FEATURE_MCP__shared \
+            import ProjectBinding  # fmt: skip
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            docker__shared \
+            import ImageManager  # fmt: skip
 
         if selection is not None and not isinstance(selection, ProjectBinding):
             raise ImageError("IMAGE_INPUT_UNAVAILABLE")
@@ -140,9 +140,9 @@ class ProjectMcpBackend:
         self._native_source = source_root
         options = {}
         if self.settings is not None and self.settings.docker_context:
-            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_docker_client import (
-                bounded_run,
-            )
+            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+                image_docker_client \
+                import bounded_run  # fmt: skip
 
             def executor(argv, **kwargs):
                 env = kwargs.get("env", {})

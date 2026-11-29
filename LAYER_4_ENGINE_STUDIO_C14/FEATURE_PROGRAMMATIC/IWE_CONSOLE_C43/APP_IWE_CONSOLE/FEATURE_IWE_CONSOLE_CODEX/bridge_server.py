@@ -16,12 +16,12 @@ if not __package__:
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.bridge import (
-    CodexBridge,
-)
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.state import (
-    runtime_directory,
-)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+    FEATURE_IWE_CONSOLE_CODEX.bridge \
+    import CodexBridge  # fmt: skip
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
+    FEATURE_IWE_CONSOLE_CODEX.state \
+    import runtime_directory  # fmt: skip
 
 
 def _origin(url: str) -> str:

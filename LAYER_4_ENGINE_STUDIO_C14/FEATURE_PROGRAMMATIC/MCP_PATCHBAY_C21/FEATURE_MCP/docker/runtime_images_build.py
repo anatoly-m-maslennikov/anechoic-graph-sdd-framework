@@ -20,25 +20,27 @@ try:
         ImageIdentity,
     )
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_reference import (
-        IMMUTABLE_IMAGE,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_metadata import (
-        OCI_VERSION_LABEL,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_provenance import (
-        label_arguments,
-    )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-        DOCKERFILE,
-        FINGERPRINT_LABEL,
-        SCHEMA,
-        SCHEMA_LABEL,
-        TOOL_REGISTRY,
-        _GENERATED_ASSETS,
-        ImageError,
-        ImageIdentity,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_reference \
+        import IMMUTABLE_IMAGE  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_metadata \
+        import OCI_VERSION_LABEL  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        image_provenance \
+        import label_arguments  # fmt: skip
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+        runtime_images_common \
+        import (
+            DOCKERFILE,
+            FINGERPRINT_LABEL,
+            SCHEMA,
+            SCHEMA_LABEL,
+            TOOL_REGISTRY,
+            _GENERATED_ASSETS,
+            ImageError,
+            ImageIdentity,
+        )  # fmt: skip
 
 
 class ImageBuild:

@@ -3,15 +3,16 @@
 from pathlib import Path
 from typing import Any, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (
-    MCP_PATH,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-    LaunchError,
-    _FINGERPRINT,
-    _IMAGE,
-    _selection_root,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths \
+    import MCP_PATH  # fmt: skip
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    project_mcp_launcher_common \
+    import (
+        LaunchError,
+        _FINGERPRINT,
+        _IMAGE,
+        _selection_root,
+    )  # fmt: skip
 
 
 def _labels(row: Mapping[str, Any]) -> Mapping[str, Any] | None:

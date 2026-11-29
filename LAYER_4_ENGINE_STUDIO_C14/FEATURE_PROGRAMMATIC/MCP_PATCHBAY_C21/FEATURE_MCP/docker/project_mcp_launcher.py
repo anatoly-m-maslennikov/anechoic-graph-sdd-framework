@@ -7,13 +7,12 @@ from pathlib import Path
 import time
 from typing import Any, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    select_runtime_project as resolve_project,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared \
+    import select_runtime_project as resolve_project  # fmt: skip
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-    ImageError,
-)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+    runtime_images_common \
+    import ImageError  # fmt: skip
 
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
@@ -170,9 +169,9 @@ class Launcher:
     ):
         if backend is not None:
             return backend
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend import (
-            ProjectMcpBackend,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            project_mcp_backend \
+            import ProjectMcpBackend  # fmt: skip
 
         return ProjectMcpBackend(
             build_if_missing=build_if_missing,
@@ -182,9 +181,9 @@ class Launcher:
 
     @staticmethod
     def _image(backend, source_root, image, selection):
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend import (
-            ProjectMcpBackend,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            project_mcp_backend \
+            import ProjectMcpBackend  # fmt: skip
 
         options = (
             {"selection": selection}

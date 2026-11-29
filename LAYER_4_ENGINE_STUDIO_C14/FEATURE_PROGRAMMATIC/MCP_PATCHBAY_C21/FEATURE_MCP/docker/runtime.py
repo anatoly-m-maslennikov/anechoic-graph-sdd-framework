@@ -19,9 +19,8 @@ except ImportError:
         IMMUTABLE_IMAGE,
         image_reference,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (
-        MCP_PATH,
-    )
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths \
+        import MCP_PATH  # fmt: skip
 
 DIRECTORY = Path(__file__).resolve().parent
 SOURCE_ROOT = DIRECTORY.parents[3]
@@ -118,9 +117,9 @@ class Runtime:
         try:
             from .docker__shared import ImageManager
         except ImportError:
-            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
-                ImageManager,
-            )
+            from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+                docker__shared \
+                import ImageManager  # fmt: skip
         return ImageManager(
             SOURCE_ROOT,
             project_root=self.root,
@@ -348,9 +347,9 @@ def main():
     if args.image_mode is not None and args.operation != "build":
         parser.error("--image-mode applies to build only")
     if args.operation == "project-mcp":
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher import (
-            Launcher,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
+            project_mcp_launcher \
+            import Launcher  # fmt: skip
 
         result = Launcher().launch(
             args.project_root,

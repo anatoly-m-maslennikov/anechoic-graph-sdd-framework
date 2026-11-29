@@ -109,12 +109,10 @@ def export_openapi(version, registry=None):
     else:
         from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
             shared_tool_contract import public_tool  # fmt: skip
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import (
-            TOOL_REST_PATH,
-        )
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest import (
-            Invocation,
-        )
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_paths \
+            import TOOL_REST_PATH  # fmt: skip
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest \
+            import Invocation  # fmt: skip
 
         names = set(registry["public_tools"])
         tools = [
