@@ -362,9 +362,36 @@ class NativeQueryRuntime(
             )
         return self._store
 
-    def status(self) -> dict[str, str]:
-        self._owner()
-        return {"mode": "live_index"}
+    def status(self, *, include_health: bool = False) -> dict[str, Any]:
+        if type(include_health) is not bool:
+            raise ValueError("include_health must be a boolean")
+        if not include_health:
+            self._owner()
+            return {"mode": "live_index"}
+        store, capture = self._store, self._capture
+        if store is not None and not store._available:
+            return {
+                "mode": "unavailable",
+                "health": {
+                    "state": "unavailable",
+                    "error": {
+                        "message": "Index unavailable. Restart required."
+                    },
+                },
+            }
+        if store is None or capture is None:
+            return {
+                "mode": "startup_snapshot",
+                "health": {"state": "pending"},
+            }
+        issues = capture.ingestion_issues
+        return {
+            "mode": "live_index",
+            "health": {"state": "ready"},
+            "indexed_atom_count": len(capture.atoms),
+            "ingestion_issue_count": len(issues),
+            "ingestion_issues": issues[:50],
+        }
 
     def page(
         self,

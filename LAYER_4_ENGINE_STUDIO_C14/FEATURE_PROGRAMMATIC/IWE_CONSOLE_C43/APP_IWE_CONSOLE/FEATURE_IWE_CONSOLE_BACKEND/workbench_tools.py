@@ -168,6 +168,10 @@ _EMPTY_SCHEMA = {
     "properties": {},
     "additionalProperties": False,
 }
+_STATUS_SCHEMA = {
+    **_EMPTY_SCHEMA,
+    "properties": {"include_health": {"type": "boolean"}},
+}
 _WORKSPACE_ID = {"type": "string", "minLength": 1}
 _VIEW_ID = {"type": "string", "minLength": 1}
 _POSITION = {"type": "string", "enum": ["first", "last"], "default": "last"}
@@ -342,8 +346,8 @@ def native_tools() -> tuple[types.Tool, ...]:
         VIEW_REMOVE: _VIEW_GET_SCHEMA,
         QUERY_LOG_LIST: _LIST_SCHEMA,
         QUERY_LOG_GET: _QUERY_LOG_GET_SCHEMA,
-        SYNC_STATUS: _EMPTY_SCHEMA,
-        LEGACY_SYNC_STATUS: _EMPTY_SCHEMA,
+        SYNC_STATUS: _STATUS_SCHEMA,
+        LEGACY_SYNC_STATUS: _STATUS_SCHEMA,
         REBUILD: {
             "type": "object",
             "properties": {"target": {"type": "string", "minLength": 1}},
