@@ -9,7 +9,7 @@ type Check = { sql: string; result:
   CheckResult } | { sql: string; error: string };
 export type Tab = Omit<ReturnType<typeof newView>, 'id'> & { id: string; name?:
   string; busy?: boolean; error?: string;
-    saveError?: string; result?: QueryResult;
+    saveError?: string; formatError?: string; result?: QueryResult;
   check?: Check; saved?: SavedIdentity; revision?
     : number; run?: ViewResult; conflict?:
     boolean; syncDirty?: boolean; serverSql?
@@ -106,6 +106,7 @@ export async function performAction(
   const tab = active;
   if (!workspaceReady || !tab || tab.busy || savedBusy) return;
   updateTab(tab.id, { busy: true, error: '', saveError: undefined,
+    formatError: undefined,
     ...(kind === 'check' ? { check: undefined } : {}) });
   if (!boundApi) {
     fail(tab.id, new Error('Workspace is unavailable.'));

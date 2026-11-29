@@ -57,7 +57,7 @@
   function fail(id: string, error: unknown, conflict = false) { updateTab(id, { busy: false, error: message(error), ...(conflict ? { conflict: true } : {}) }); }
   function edit(sql: string, cursor: number, run = false) {
     if (!active || (active.sql === sql && (run || active.cursor === cursor))) return;
-    updateTab(active.id, { sql, cursor, dirty: sql !== active.savedSql, syncDirty: true, conflict: false, error: '', ...(active.sql !== sql ? { check: undefined, saveError: undefined } : {}) });
+    updateTab(active.id, { sql, cursor, dirty: sql !== active.savedSql, syncDirty: true, conflict: false, error: '', ...(active.sql !== sql ? { check: undefined, saveError: undefined, formatError: undefined } : {}) });
     if (run) void action('run', cursor);
   }
   function formatActive() {
@@ -66,7 +66,7 @@
     try {
       const formatted = formatSql(tab.sql);
       edit(formatted, Math.min(tab.cursor, formatted.length));
-    } catch (error) { updateTab(tab.id, { error: message(error) }); }
+    } catch (error) { updateTab(tab.id, { formatError: message(error) }); }
   }
   function showView(id: string) {
     if (view === 'view' && activeId === id) return;
@@ -88,7 +88,7 @@
     }
     updateTab(server.id, {
       ...(server.name === undefined ? { name: undefined } : { name: server.name }), revision: server.revision, run: server.result,
-      ...(replace ? { sql: server.sql, savedSql: server.sql, cursor: server.cursor_position, dirty: false, syncDirty: false, conflict: false, result: undefined, check: undefined, serverSql: undefined, serverRevision: undefined } : {}),
+      ...(replace ? { sql: server.sql, savedSql: server.sql, cursor: server.cursor_position, dirty: false, syncDirty: false, conflict: false, result: undefined, check: undefined, formatError: undefined, serverSql: undefined, serverRevision: undefined } : {}),
     });
   }
   function fetchRemoteResult(id: string) {
@@ -183,7 +183,7 @@
   function requestSave() { if (workspaceReady && active && !active.busy) nameDialog = { kind: 'save', initialValue: '' }; }
   async function saveView(name = active?.name) {
     const tab = active; if (!workspaceReady || !tab || tab.busy || savedBusy) return;
-    updateTab(tab.id, { busy: true, error: '', saveError: undefined });
+    updateTab(tab.id, { busy: true, error: '', saveError: undefined, formatError: undefined });
     if (!boundApi) { fail(tab.id, new Error('Workspace is unavailable.')); return; }
     if (!await syncBeforeRun(tab.id)) { updateTab(tab.id, { busy: false }); return; }
     try { const saved = await boundApi.save(tab.id); acceptSaved(tab.id, { ...saved, sql: tabById(tab.id)?.sql ?? tab.sql, ...(name ? { name } : {}) }); await refreshSaved(); } catch (error) { updateTab(tab.id, { busy: false, saveError: message(error) }); }
@@ -285,7 +285,7 @@
       {grid} layoutVersion={gridLayoutVersion} {setResultDisplay} {setGrid} {adaptPage} {page}>
       {#snippet editor()}
 <div class="panel-heading"><button class="editor-heading" type="button" aria-expanded={!collapsed} aria-controls={`query-editor-${active.id}`} onclick={() => collapsed = !collapsed}><span>Query editor</span><span class="editor-heading-state">{collapsed ? 'Show editor' : 'Hide editor'}</span></button>{#if active.saved}<span class="saved-reference">Saved: <a href={active.saved.saved_query_url} onclick={(event) => savedLink(event, active.id)}>{active.saved.saved_query_id}</a></span>{/if}</div><div class="editor-content" id={`query-editor-${active.id}`} hidden={collapsed}>{#key active.id}<SqlEditor value={active.sql} cursor={active.cursor} disabled={!workspaceReady || active.busy} {schema} onchange={edit} onaction={(kind, cursor) => action(kind, cursor)} />{/key}</div><div class="query-actions"><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => action('run')}>Run <span class="shortcut">Cmd+Enter</span></Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => action('check')}>Check <span class="shortcut">Shift+Cmd+Enter</span></Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={formatActive}>Format</Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={requestSave}>Run &amp; Save</Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => saveView()}>Save View</Button></div>
-        {#if active.error}<p class="error" role="alert">{active.error}</p>{/if}
+        {#if active.formatError || active.error}<p class="error" role="alert">{active.formatError || active.error}</p>{/if}
         {#if active.saveError}<p class="error" role="alert">{active.saveError}</p>{/if}
       {/snippet}
     </ConsoleQueryPanel>
