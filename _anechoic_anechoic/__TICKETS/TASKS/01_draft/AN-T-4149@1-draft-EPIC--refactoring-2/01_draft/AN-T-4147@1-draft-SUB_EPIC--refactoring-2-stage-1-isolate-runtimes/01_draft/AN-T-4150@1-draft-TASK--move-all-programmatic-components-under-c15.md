@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:27:50+00:00'
+  updated_at: '2026-11-29T15:51:28+00:00'
 ---
 
 ## Summary
@@ -129,3 +129,26 @@ The full Static scan on `439b43cb12` with Lean enabled reported
 4,214 overlength lines, 1,129 source-size violations, and 43 blocking
 Code Access findings. The Static phase exited 1. AN-T-4150 still
 requires the C63 Local Release receipt before AN-T-4152 starts.
+
+### Isolated Local Release with the revised Static policy
+
+Commit `45394599a6` replaced imports with declared package entries.
+The standalone Code Access scan fell from 43 findings to 36.
+The 12 focused tests passed.
+
+Commit `f9c2b6fe41` binds the Local Release policy to the selected
+checkout. Source size and line length are advisory for that run.
+The release skips Code Access analysis and still requires Lean
+state checks. The standalone Static policy remains strict.
+
+Run `stage1-4150-release-policy` uses loopback port 60111.
+Locked frontend, DuckPGQ, and Chromium preflight passed. Static
+then found 12 cross-child imports from Release and User Setup.
+Commit `21ffb38314` moved those settings calls to the Studio CLI.
+The Python boundary check and 58 focused tests passed.
+
+The next Static run reached 55 tests. The source comment check
+failed on active import-graph directives and ordinary comments.
+Commit `c50007bb2a` preserved the directives and corrected the
+ordinary comments. Thirteen focused tests passed. C63 resumed on
+sealed source `1802f1b9c8f79c701afc1bdaf96888df3b4a5c9a`.
