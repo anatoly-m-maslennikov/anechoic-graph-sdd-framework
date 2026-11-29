@@ -115,7 +115,7 @@ def compile_model(command, **kwargs):
 
 
 def test_selector_and_staged_parity_for_continuant_and_typed_properties():
-    from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import (
+    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import (
         native_model_selector as selector,
     )
 

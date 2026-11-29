@@ -6,7 +6,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-677@18",
       "native_ref": "AN-S-1974@18",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@18-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@18-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "destination_sha256": "d969955834bdd51e82cdd6ba07cee624dda333f5faced4faae490dbad93a001d",
       "body_sha256": "78cc6fed01dfe6054085ec3399ce9921c993350f162bee2a0a35d0786c7f53ac",
       "body_prefix_bytes": 181,
@@ -67,7 +67,7 @@
         "later_legacy_ref": "CA-E-677@23",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "anchor_sha256": "15969bc451564d2153f82b482026402cb9dd54c4f7a19026ce96bb0fd917dedc",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-45_FEATURE_WORKBENCH_BACKEND/06_evaluation/CA-E-677-WORKBENCH_BACKEND-EVAL_CASE--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "evidence_sha256": "860920535b566acdbd170a91582a1a2f2a4f218dcfc9da725011eb6415233585"
@@ -78,7 +78,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-677@19",
       "native_ref": "AN-S-1974@19",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@19-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@19-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "destination_sha256": "5c0a353ff5b8adc74ac73aec1ff6e5b51aa33d728d7ce357fd58be5a48759bae",
       "body_sha256": "6033c0e9826d7752f6eb76e7404081e53c1d89511e9678bbaf02caa09db4dde4",
       "body_prefix_bytes": 181,
@@ -139,7 +139,7 @@
         "later_legacy_ref": "CA-E-677@23",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "anchor_sha256": "15969bc451564d2153f82b482026402cb9dd54c4f7a19026ce96bb0fd917dedc",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-45_FEATURE_WORKBENCH_BACKEND/06_evaluation/CA-E-677-WORKBENCH_BACKEND-EVAL_CASE--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "evidence_sha256": "860920535b566acdbd170a91582a1a2f2a4f218dcfc9da725011eb6415233585"
@@ -150,7 +150,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-677@20",
       "native_ref": "AN-S-1974@20",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@20-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@20-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "destination_sha256": "a57111489e0ee4f8eccf79879fa78ac88c726a3f184c79df03f177f0376a6bee",
       "body_sha256": "b7a70752221af3333185353b530034884cfdeb1a346cad7c82eda10ccadd1bcd",
       "body_prefix_bytes": 181,
@@ -211,7 +211,7 @@
         "later_legacy_ref": "CA-E-677@23",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "anchor_sha256": "15969bc451564d2153f82b482026402cb9dd54c4f7a19026ce96bb0fd917dedc",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-45_FEATURE_WORKBENCH_BACKEND/06_evaluation/CA-E-677-WORKBENCH_BACKEND-EVAL_CASE--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "evidence_sha256": "860920535b566acdbd170a91582a1a2f2a4f218dcfc9da725011eb6415233585"
@@ -222,7 +222,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-677@21",
       "native_ref": "AN-S-1974@21",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@21-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-1974@21-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "destination_sha256": "7a94d6cd8f1a4dc1fe09d60aec5ff7315e214b78a0ede6bb5f8ed8843d3cf13f",
       "body_sha256": "699d0079e285094ac013d84a68d6b287c7199debd9109220903c2078cae17e2e",
       "body_prefix_bytes": 181,
@@ -283,7 +283,7 @@
         "later_legacy_ref": "CA-E-677@23",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1974-QA--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "anchor_sha256": "15969bc451564d2153f82b482026402cb9dd54c4f7a19026ce96bb0fd917dedc",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-45_FEATURE_WORKBENCH_BACKEND/06_evaluation/CA-E-677-WORKBENCH_BACKEND-EVAL_CASE--reconcile-source-lifecycle-changes-and-repaired-validity.md",
       "evidence_sha256": "860920535b566acdbd170a91582a1a2f2a4f218dcfc9da725011eb6415233585"
@@ -294,7 +294,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-794@1",
       "native_ref": "AN-S-1360@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1360@1-QA--verify-workbench-on-the-current-project-with-a-temporary-scope-unit.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1360@1-QA--verify-workbench-on-the-current-project-with-a-temporary-scope-unit.md",
       "destination_sha256": "0042f738cc4b3d72e832b63e8cadec461cdf5ad14e9bfa8f83f503cb41efec65",
       "body_sha256": "120c9d34e68155ca4e850a865ee21ff5e739dd87828d6c28e7c123d3e418367f",
       "body_prefix_bytes": 180,
@@ -337,7 +337,7 @@
         "later_legacy_ref": "CA-E-794@3",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1360-QA--verify-workbench-on-the-current-project-with-a-temporary-scope-unit.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/_QA/AN-S-1360-QA--verify-workbench-on-the-current-project-with-a-temporary-scope-unit.md",
       "anchor_sha256": "40d04e5d8f60b3bae5f179cd0269bbe980a0064f82a4f13cd5c09a89fd1f4f78",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-45_FEATURE_WORKBENCH_BACKEND/06_evaluation/CA-E-794-WORKBENCH_BACKEND-EVAL_CASE--verify-workbench-on-the-current-project-with-a-temporary-scope-unit.md",
       "evidence_sha256": "d6be0943f0cc8eae272e4c1f42e2355bc649fac6c6b88127933b0fa16fcaec55"
@@ -348,7 +348,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-799@1",
       "native_ref": "AN-S-1361@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1361@1-QA--verify-profiler-off-workbench-resource-regression-guards.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1361@1-QA--verify-profiler-off-workbench-resource-regression-guards.md",
       "destination_sha256": "8d5b1b4d82fd6cdae468f3064b5e6f9e9ff61c3ab7266bc76c12e9eba60f7938",
       "body_sha256": "342e86aa1384119234a905fbd3060bb04bb2fbdf4f623ef293995f1f18342e84",
       "body_prefix_bytes": 180,
@@ -391,7 +391,7 @@
         "later_legacy_ref": "CA-E-799@3",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/01_draft/AN-S-1361@6-draft-QA--verify-profiler-off-workbench-resource-regression-guards.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_draft/AN-S-1361@6-draft-QA--verify-profiler-off-workbench-resource-regression-guards.md",
       "anchor_sha256": "64bc8f35840f78ffde9f667d5c9fb1720fb1d6931b70cb5c148f365470d3d830",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/06_evaluation/000_draft/CA-E-799@6-draft-WORKBENCH-EVAL_CASE--verify-profiler-off-workbench-resource-regression-guards.md",
       "evidence_sha256": "c6559cd3e9800dde305045f7dd124ac15f3d41c00f8c63ac7f10f2c0c88b2364"
@@ -402,7 +402,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-800@1",
       "native_ref": "AN-S-1469@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1469@1-QA--soak-workbench-lifecycle-for-resource-leaks.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1469@1-QA--soak-workbench-lifecycle-for-resource-leaks.md",
       "destination_sha256": "59e1889ae827507f6dc581142f9f3f8907f3f7b5f9be47d0568622cd67678817",
       "body_sha256": "cedeff96314f9dafb8f318f035af2613df3097e961d1e71afb214fda5cb03023",
       "body_prefix_bytes": 180,
@@ -445,7 +445,7 @@
         "later_legacy_ref": "CA-E-800@3",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/01_draft/AN-S-1469@7-draft-QA--soak-workbench-lifecycle-for-resource-leaks.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_draft/AN-S-1469@7-draft-QA--soak-workbench-lifecycle-for-resource-leaks.md",
       "anchor_sha256": "f96e79a4c3e956df0b4c00dfde7ea651b14aa304e528270649698814ae73f1cc",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/06_evaluation/000_draft/CA-E-800@7-draft-WORKBENCH-EVAL_CASE--soak-workbench-lifecycle-for-resource-leaks.md",
       "evidence_sha256": "6f738015c0f03bdbe33a512d87edbf49743c39ef4359acda81523ab5511056af"
@@ -456,7 +456,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-508@1",
       "native_ref": "AN-S-1355@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1355@1-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1355@1-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "destination_sha256": "f92101596ab19352bd304a5803944f87a4f7965d11307958c7c72eef5b0b7e37",
       "body_sha256": "86b1ef5c560dd6278bd314ab9454f7d451c3c4950ac32681e36386673894a0a2",
       "body_prefix_bytes": 181,
@@ -493,7 +493,7 @@
         "later_legacy_ref": "CA-M-508@5",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "anchor_sha256": "a69b63e984c445ad6852bd2838fc9559f5f7a8ff33535dc35622dff8903d36fa",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/05_method/000_draft/CA-M-508@8-draft-WORKBENCH-DECISION--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "evidence_sha256": "7a754e2aed202c6c15cb01bf7db31dfd443c5904ab2a3aee2739702ecbc852f1"
@@ -504,7 +504,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-508@2",
       "native_ref": "AN-S-1355@2",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1355@2-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1355@2-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "destination_sha256": "465a322cc49ef4c25e6d0c202423374bc32199ba83a0e406b475060d5a323d19",
       "body_sha256": "1e8dbee61c7b3523ed9227799026943ce6df248b8b922f5d5e35e3ddeabb694a",
       "body_prefix_bytes": 181,
@@ -541,7 +541,7 @@
         "later_legacy_ref": "CA-M-508@5",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "anchor_sha256": "a69b63e984c445ad6852bd2838fc9559f5f7a8ff33535dc35622dff8903d36fa",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/05_method/000_draft/CA-M-508@8-draft-WORKBENCH-DECISION--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "evidence_sha256": "7a754e2aed202c6c15cb01bf7db31dfd443c5904ab2a3aee2739702ecbc852f1"
@@ -552,7 +552,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-508@3",
       "native_ref": "AN-S-1355@3",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1355@3-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1355@3-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "destination_sha256": "6c970c4937595ed2127e9df49f9aa0329c0f3339c7457d60fa6874d720cb738f",
       "body_sha256": "c3ec48d200493da22dee9761a04e3cfe5ec6a2e58fe00aaa33732f4626ab82df",
       "body_prefix_bytes": 181,
@@ -589,7 +589,7 @@
         "later_legacy_ref": "CA-M-508@5",
         "reason": "Earlier snapshot in the same retained archive path and authored lineage"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_draft/AN-S-1355@8-draft-SWD--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "anchor_sha256": "a69b63e984c445ad6852bd2838fc9559f5f7a8ff33535dc35622dff8903d36fa",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/05_method/000_draft/CA-M-508@8-draft-WORKBENCH-DECISION--guard-workbench-resources-with-profiler-off-docker-checks.md",
       "evidence_sha256": "7a754e2aed202c6c15cb01bf7db31dfd443c5904ab2a3aee2739702ecbc852f1"

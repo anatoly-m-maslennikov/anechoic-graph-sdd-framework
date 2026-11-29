@@ -1,0 +1,67 @@
+name: Rust engine crates
+
+on:
+  pull_request:
+    paths:
+      - 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/**'
+      - 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust/**'
+      - '.github/workflows/atom-ingest-rust.yml'
+  schedule:
+    - cron: '37 5 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  C61_CRATE: LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust
+
+defaults:
+  run:
+    working-directory: LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest
+
+jobs:
+  check:
+    if: github.event_name != 'schedule'
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      DUCKDB_DOWNLOAD_LIB: '1'
+    steps:
+      - name: Check out the tested commit
+        # v7.0.0
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - name: Run formatting, Clippy, and native tests
+        run: ./check.sh
+      - name: Verify diagnostics at a small batch limit
+        env:
+          ANECHOIC_INGEST_BATCH_BYTES: '256'
+        run: >-
+          cargo test --locked --release
+          records_metadata_only_failure_at_small_batch_limits
+      - name: Verify C61 formatting, Clippy, and native tests
+        working-directory: ${{ env.C61_CRATE }}
+        run: |
+          cargo fmt --check
+          CARGO_BUILD_WARNINGS=deny cargo clippy --locked --release --all-targets
+          cargo test --locked --release --all-targets
+
+  audit:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out the tested commit
+        # v7.0.0
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - name: Audit both Cargo lockfiles
+        run: |
+          sh audit/check.sh < Cargo.lock
+          sh audit/check.sh < "$GITHUB_WORKSPACE/$C61_CRATE/Cargo.lock"

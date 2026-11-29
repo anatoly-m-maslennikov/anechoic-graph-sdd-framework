@@ -81,7 +81,7 @@ def _compilation_case():
 def _translated_handoff(source, root, scratch, authored, lean):
     implementation = scratch / "Implementation.lean"
     digest = sha256(source.read_bytes()).hexdigest()
-    tool = "ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74"
+    tool = "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74"
     subprocess.run(
         [
             sys.executable,

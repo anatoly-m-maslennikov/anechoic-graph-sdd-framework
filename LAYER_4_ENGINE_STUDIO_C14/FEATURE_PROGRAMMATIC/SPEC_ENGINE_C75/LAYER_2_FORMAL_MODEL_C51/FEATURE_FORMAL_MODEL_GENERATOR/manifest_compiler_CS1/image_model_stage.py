@@ -147,7 +147,7 @@ def previous_claims(component: Path, image: str, *, timeout: float | None):
         raise ValueError("Native selector mount path is invalid")
     shutil.copyfile(
         ENGINE_ROOT
-        / "IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+        / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
         / "FEATURE_IWE_CONSOLE_BACKEND/native_model_selector.py",
         selector,
     )

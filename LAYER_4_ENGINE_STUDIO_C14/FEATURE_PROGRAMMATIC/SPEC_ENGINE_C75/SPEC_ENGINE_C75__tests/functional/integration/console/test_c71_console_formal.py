@@ -37,7 +37,7 @@ PINS = (
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
-            "KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-"
+            "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-"
             "SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md"
         ),
         "atom_id": "AN-S-3333",
@@ -48,7 +48,7 @@ PINS = (
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
-            "KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/"
+            "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/"
             "AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md"
         ),
         "atom_id": "AN-S-5041",

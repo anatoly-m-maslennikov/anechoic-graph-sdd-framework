@@ -50,7 +50,7 @@ def host_canary(source, project, artifacts):
         "-B",
         "-P",
         "-m",
-        "MCP_PATCHBAY_C21.FEATURE_MCP.host_http",
+        "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.host_http",
         "--port",
         str(port),
         "--project-root",

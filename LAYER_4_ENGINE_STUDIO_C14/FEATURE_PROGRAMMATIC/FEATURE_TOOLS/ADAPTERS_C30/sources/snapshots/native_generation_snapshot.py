@@ -13,7 +13,7 @@ from ..capture.native_capture_changes import (
 
 
 spec_rows = import_module(
-    "ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared"
+    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared"
 ).spec_rows
 
 _HISTORICAL = {

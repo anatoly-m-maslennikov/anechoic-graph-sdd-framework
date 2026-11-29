@@ -197,7 +197,7 @@ def _boundary_checks(root):
                 sys.executable,
                 "-B",
                 "-m",
-                "IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
                 "FEATURE_IMPORT_GRAPH_C61.import_ownership",
                 str(root.resolve()),
             ),
@@ -212,7 +212,7 @@ def _boundary_checks(root):
             sys.executable,
             "-B",
             "-m",
-            "KERNEL_MIXER_C59.state_lint",
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.state_lint",
             str(root.resolve()),
             *scope,
         ),

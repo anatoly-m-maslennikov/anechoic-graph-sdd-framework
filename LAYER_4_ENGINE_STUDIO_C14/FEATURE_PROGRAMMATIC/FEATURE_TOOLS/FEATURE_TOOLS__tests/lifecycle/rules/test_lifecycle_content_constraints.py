@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[3]
-WORKBENCH = TOOLS.parent.parent / "IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+WORKBENCH = TOOLS.parent.parent / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
 sys.path[:0] = [str(TOOLS), str(WORKBENCH)]
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.carriers.content.content_constraints__shared import (  # noqa: E402
     compile_content_constraints,

@@ -28,7 +28,7 @@ def _base_command(root: Path, engine: Path) -> list[str]:
         "-P",
         str(
             engine
-            / "MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py"
+            / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py"
         ),
     ]
 

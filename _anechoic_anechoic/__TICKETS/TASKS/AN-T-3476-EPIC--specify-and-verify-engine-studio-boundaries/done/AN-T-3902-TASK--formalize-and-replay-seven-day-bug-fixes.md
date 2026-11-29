@@ -30,7 +30,7 @@ A reusable golden corpus records each supported case with exact old and fix prov
 
 ## Result
 
-The reusable corpus is `LAYER_4_ENGINE_STUDIO_C14/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/IMPLEMENTATION_VERIFICATION_C74__tests/functional/golden_bugs`. Its 10 cases preserve exact committed old and fixed provenance and independently stated invariants. They cover CRLF carriers, stale Ref ID, renumbered alias, excluded watcher roots, prior carrier read errors, duplicate currentness, first SPEC ordinary and pinned publication, MCP direct-update response, and release run identifiers.
+The reusable corpus is `LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/IMPLEMENTATION_VERIFICATION_C74__tests/functional/golden_bugs`. Its 10 cases preserve exact committed old and fixed provenance and independently stated invariants. They cover CRLF carriers, stale Ref ID, renumbered alias, excluded watcher roots, prior carrier read errors, duplicate currentness, first SPEC ordinary and pinned publication, MCP direct-update response, and release run identifiers.
 
 `test_golden_bugs.py` is registered in host Functional. The focused run recorded in `$BB_THREAD_STORAGE/golden-bug-corpus.log` passed both tests: 20 source fixture digests and 15 frozen Lean files. The Lean checks demonstrate the old failure and fixed pass within each recorded case scope. The corpus README gives the rerun command.
 

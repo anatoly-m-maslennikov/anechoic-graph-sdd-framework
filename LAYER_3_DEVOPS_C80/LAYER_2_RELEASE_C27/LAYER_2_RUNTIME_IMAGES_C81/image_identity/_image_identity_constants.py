@@ -6,7 +6,7 @@ SOURCE_LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
 
 SELECTOR = "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
-DOCKER_ROOT = ENGINE + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker"
+DOCKER_ROOT = ENGINE + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker"
 DOCKERFILE = DOCKER_ROOT + "/Dockerfile"
 DOCKERIGNORE = DOCKERFILE + ".dockerignore"
 LICENSE_INPUTS = (
@@ -18,7 +18,7 @@ RETIRED_ASSETS = frozenset(
     ENGINE + "/" + directory + "/" + name
     for directory, names in (
         (
-            "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND",
+            "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND",
             ("canonical_relation_registry.json", "workbench_schema.json"),
         ),
         (
@@ -29,7 +29,7 @@ RETIRED_ASSETS = frozenset(
     for name in names
 )
 TOOL_REGISTRY = (
-    ENGINE + "/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+    ENGINE + "/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
     "FEATURE_IWE_CONSOLE_BACKEND/tool_registry.json"
 )
 _EXCLUDED = frozenset(
@@ -72,8 +72,8 @@ _REQUIRED = (
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml",
     "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock",
     "version.toml",
-    ENGINE + "/API_MIXER_beta_C91/__init__.py",
-    ENGINE + "/API_MIXER_beta_C91/openapi.py",
+    ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py",
+    ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py",
     DOCKERFILE,
     DOCKERIGNORE,
     *LICENSE_INPUTS,

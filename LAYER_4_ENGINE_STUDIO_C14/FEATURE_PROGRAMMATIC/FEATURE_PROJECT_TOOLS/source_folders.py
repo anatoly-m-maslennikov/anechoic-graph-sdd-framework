@@ -12,7 +12,7 @@ SUBFOLDER_LIMIT = 5
 
 
 def _folder_inventory(root: Path, roots: tuple[str, ...]):
-    from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
+    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
         SOURCE_CAPTURE.source_language import (
         _file_language as file_language,
     )

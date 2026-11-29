@@ -989,7 +989,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-465@21",
       "native_ref": "AN-S-2536@21",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-2536@21-SWD--reconcile-duckdb-derived-state-from-a-stable-governed-inventory.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-2536@21-SWD--reconcile-duckdb-derived-state-from-a-stable-governed-inventory.md",
       "destination_sha256": "326d9351dbafe82cb19211cf656c2ff668142bf8459b7926645609de1871bc36",
       "body_sha256": "f879fd8cd26321f47585e0ea5b263aac0babf7ccf3a4eac060da7754e03d220e",
       "body_prefix_bytes": 182,
@@ -1032,7 +1032,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-465@22",
       "native_ref": "AN-S-2536@22",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-2536@22-SWD--reconcile-duckdb-derived-state-from-a-stable-governed-inventory.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_BACKEND_C45/09_archived/AN-S-2536@22-SWD--reconcile-duckdb-derived-state-from-a-stable-governed-inventory.md",
       "destination_sha256": "0ebf3bf149fe53ebe964450ed7d53c199d9c4156a0237dff651bce9d56d8b995",
       "body_sha256": "f4a89b5a5ceb0b325798f663a2b8e7a858434495025f6f83ecf8656babaf4f54",
       "body_prefix_bytes": 182,
@@ -2698,7 +2698,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-2763@6",
       "native_ref": "AN-S-2623@6",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-2623@6-DES--declare-workbench-backend.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-2623@6-DES--declare-workbench-backend.md",
       "destination_sha256": "107f146f6ec35e10c18529521fcb52eb3b0ced548982cb322795204f64cb1185",
       "body_sha256": "098379c1b8362436baff44ba0cccf4a6fcc9865072ffa2226f45de511c884aa2",
       "body_prefix_bytes": 181,
@@ -2734,7 +2734,7 @@
         "sha256": "813ed8b6a72ea4bdc1e29d27b7c0dc8fe3b679d08495126fd8c3ab1cbeaf6450",
         "method": "Operator approved admission of retained archive placement with original status recorded"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-2623-DES--declare-workbench-backend.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-2623-DES--declare-workbench-backend.md",
       "anchor_sha256": "67c33317c7cba65a08286f84ae33c3ea98b78f37caf1c21f9c8fef0ee1a7b1e1",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2763-WORKBENCH-SCOPE_DELEGATION-WORKBENCH_BACKEND--declare-workbench-backend.md",
       "evidence_sha256": "fd8da7e601095b7753ac3db08533fef5fdc1edeb51fb1882438d497c4dfc8979"
@@ -2745,7 +2745,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-2764@5",
       "native_ref": "AN-S-2624@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-2624@5-DES--declare-workbench-frontend.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-2624@5-DES--declare-workbench-frontend.md",
       "destination_sha256": "30efdd494fd04fd6d77a28de5a79fa06cfe79e665bdb7c8d22f146ba9711f08d",
       "body_sha256": "632bcce3945792fc7014b2282a8ddb8b2174d298327c7f99ad2cfa637a39f840",
       "body_prefix_bytes": 181,
@@ -2788,7 +2788,7 @@
         "sha256": "b352aac12228606dc8c190d0678fe044953c5ab6df19cbb6d846ebe39ccaf790",
         "method": "Operator approved admission of retained archive placement with original status recorded"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-2624-DES--declare-workbench-frontend.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-2624-DES--declare-workbench-frontend.md",
       "anchor_sha256": "5ef70eacfb5f07eca9bd0e40e2048a17cd83325deef490e14518975b64bf2703",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2764-WORKBENCH-SCOPE_DELEGATION-WORKBENCH_FRONTEND--declare-workbench-frontend.md",
       "evidence_sha256": "c2a48234dee211e6713302fe6ee5d061938dcf833ae8594ccdba9ffa3d76bf6d"
@@ -2799,7 +2799,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-2901@6",
       "native_ref": "AN-S-2625@6",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-2625@6-DES--declare-codex-extension.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-2625@6-DES--declare-codex-extension.md",
       "destination_sha256": "34efb70c7e5c1af0319819da21f8a431077a24393fbfd0b6f56b6b7cf11a74aa",
       "body_sha256": "c8ef026b80a9c55a6f535528551ee29e2ba967b1fe29a0e240959935df0cd80f",
       "body_prefix_bytes": 181,
@@ -2835,7 +2835,7 @@
         "sha256": "4724d78be3831dbe738f99215d5f192d0c46d9b207c416d66e93ab5a0d608e10",
         "method": "Operator approved admission of retained archive placement with original status recorded"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-2625-DES--declare-codex-extension.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-2625-DES--declare-codex-extension.md",
       "anchor_sha256": "ecc260e29bd496a22661d3f60c72eb707e9ce47165bdb80e319c656dc052c268",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2901-WORKBENCH-SCOPE_DELEGATION--declare-codex-extension.md",
       "evidence_sha256": "4587b1b077678dea82ef0bb5f916a6cd85a09f9826cbdb125712af1d7bed6740"

@@ -26,7 +26,7 @@ _CANARY = frozenset(
     }
 )
 _IMAGE_TESTS = (
-    _ENGINE / "MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image"
+    _ENGINE / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image"
 )
 _VERSION = Path("version.toml")
 _DOMAINS = ("runtime", "image", "canary", "environment")

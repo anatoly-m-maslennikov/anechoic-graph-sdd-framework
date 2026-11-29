@@ -75,7 +75,7 @@ class SimpleReleaseEngineFixture:
     def _setup_bootstrap(self):
         self.engine_bootstrap = (
             self.root
-            / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/"
             "docker/start_mcp.py"
         )
         self.engine_bootstrap.parent.mkdir(parents=True)
@@ -87,7 +87,7 @@ class SimpleReleaseEngineFixture:
             "# runtime entrypoint fixture\n", encoding="utf-8"
         )
         backend = self.root / (
-            "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
             "FEATURE_IWE_CONSOLE_BACKEND"
         )
         backend.mkdir(parents=True)

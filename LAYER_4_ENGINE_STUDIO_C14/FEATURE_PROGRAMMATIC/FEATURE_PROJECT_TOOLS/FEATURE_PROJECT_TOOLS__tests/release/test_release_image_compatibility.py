@@ -7,12 +7,12 @@ import subprocess
 import tempfile
 import unittest
 
-from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import ImageManager
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import ImageManager
 
 ROOT = Path(__file__).resolve().parents[5]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
 TOOL_REGISTRY = ENGINE + (
-    "/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/tool_reg"
+    "/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/tool_reg"
     "istry.json"
 )
 RELEASE = ROOT / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
@@ -23,7 +23,7 @@ RELEASE_FIXTURE = (
 LICENSES = (
     "LICENSE",
     "LICENSE.TLDR.md",
-    ENGINE + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE",
+    ENGINE + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE",
 )
 
 
@@ -44,12 +44,12 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock": "lock",
             "version.toml": '[framework]\nversion = "1.2.3"\n',
             ENGINE
-            + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile": "Dockerfile",
+            + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile": "Dockerfile",
             ENGINE
-            + "/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
+            + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
-            ENGINE + "/API_MIXER_beta_C91/__init__.py": "",
-            ENGINE + "/API_MIXER_beta_C91/openapi.py": "pass\n",
+            ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py": "",
+            ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py": "pass\n",
             ENGINE + "/mod/code.py": "pass\n",
             ENGINE + "/mod/имя.txt": "unicode",
             ENGINE + "/mod/.pyc": "C21 includes this filename",
@@ -62,7 +62,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE + "/mod/secrets/value": "excluded",
             ENGINE
             + (
-                "/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/"
+                "/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/"
                 "workbench_schema.json"
             ): "retired",
         }

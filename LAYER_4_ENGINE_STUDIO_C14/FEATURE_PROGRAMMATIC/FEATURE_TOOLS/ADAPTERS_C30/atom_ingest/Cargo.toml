@@ -1,0 +1,38 @@
+[package]
+name = "anechoic-atom-ingest"
+version = "0.1.0"
+edition = "2024"
+publish = false
+build = "src/build.rs"
+
+[[bin]]
+name = "anechoic-atom-ingest"
+path = "src/atom_ingest__shared.rs"
+
+[dependencies]
+base64 = "=0.23.1"
+caseless = "=0.2.2"
+chrono = { version = "=0.4.45", default-features = false }
+duckdb = "=1.20000.2"
+pulldown-cmark = { version = "=0.13.6", default-features = false }
+regex = "=1.13.2"
+rustpython-parser = { version = "=0.4.0", default-features = false, features = ["num-bigint"] }
+rustix = { version = "=1.1.6", features = ["fs"] }
+notify = "=9.0.0"
+num-bigint = "=0.4.8"
+saphyr-parser = "=0.4.0"
+sha2 = "=0.10.9"
+walkdir = "=2.5.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[lints.clippy]
+dbg_macro = "deny"
+expect_used = "deny"
+let_underscore_must_use = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"

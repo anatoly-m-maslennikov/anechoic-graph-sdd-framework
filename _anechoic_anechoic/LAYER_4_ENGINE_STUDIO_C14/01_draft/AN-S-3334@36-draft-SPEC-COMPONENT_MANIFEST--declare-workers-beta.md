@@ -53,9 +53,9 @@ ComponentManifest(
                                'WORKERS_beta_C69__shared.python_context_restoration',
                                'WORKERS_beta_C69__shared.python_import_order',
                                'WORKERS_beta_C69__shared.python_code_units']},
-          'exports': {'WORKERS_beta_C69__shared.python_context_restoration': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
-                      'WORKERS_beta_C69__shared.python_import_order': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
-                      'WORKERS_beta_C69__shared.python_code_units': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+          'exports': {'WORKERS_beta_C69__shared.python_context_restoration': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
+                      'WORKERS_beta_C69__shared.python_import_order': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
+                      'WORKERS_beta_C69__shared.python_code_units': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                                  'C74']}}},
  'io': {'server': {'atom_snapshot': {'transport': 'cli',
                                      'runner': 'managed_python',
@@ -91,12 +91,12 @@ ComponentManifest(
                                      'arguments': ['optional '
                                                    '--generation-dir '
                                                    '<empty-directory>'],
-                                     'module': 'WORKERS_beta_C69.WORKERS_beta_C69__shared'},
+                                     'module': 'FEATURE_PROGRAMMATIC.WORKERS_beta_C69.WORKERS_beta_C69__shared'},
                    'warm_ticket_delta': {'transport': 'newline-delimited '
                                                       'JSON over private '
                                                       'Unix socket',
                                          'runner': 'managed_python',
-                                         'module': 'WORKERS_beta_C69.warm_worker',
+                                         'module': 'FEATURE_PROGRAMMATIC.WORKERS_beta_C69.warm_worker',
                                          'arguments': ['--socket',
                                                        '<private-runtime-socket>'],
                                          'health': {'request': ['kind'],
@@ -118,7 +118,7 @@ ComponentManifest(
                                                            'JSON over '
                                                            'private Unix '
                                                            'socket',
-                                              'module': 'WORKERS_beta_C69.warm_worker',
+                                              'module': 'FEATURE_PROGRAMMATIC.WORKERS_beta_C69.warm_worker',
                                               'kind': 'indexed_lifecycle',
                                               'fields': ['kind',
                                                          'start_by',
@@ -137,7 +137,7 @@ ComponentManifest(
                                                         'close'},
                    'task_lifecycle': {'transport': 'cli',
                                       'runner': 'managed_python',
-                                      'module': 'WORKERS_beta_C69.lifecycle_worker',
+                                      'module': 'FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker',
                                       'managed_parent_env': 'ANECHOIC_BETA_WORKER_PARENT_PID',
                                       'input_fields': ['binding',
                                                        'name',
@@ -163,7 +163,7 @@ ComponentManifest(
                                        'interface': 'native_snapshot'},
                    'realization_graph': {'component': 'C61',
                                          'interface': 'build_graph',
-                                         'module': 'WORKERS_beta_C69.realization_graph'}}},
+                                         'module': 'FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph'}}},
  'state': {'reads': ['pinned Project Manifest and native Atom carriers'],
            'writes': ['staged artifacts for a generation build',
                       'admitted Ticket effects through C16']}}

@@ -38,7 +38,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
         before = manager.identity(use_packaged_assets=True)
         exporter = (
             self.package
-            / "LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/openapi.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py"
         )
         exporter.write_text("changed exporter")
         after = manager.identity(use_packaged_assets=True)
@@ -61,7 +61,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
 
     def test_registry_identity_uses_backend_asset(self):
         expected = (
-            "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
             "FEATURE_IWE_CONSOLE_BACKEND/tool_registry.json"
         )
         self.assertEqual(expected, images.TOOL_REGISTRY)

@@ -100,7 +100,7 @@ def _server(_database, *arguments):
     ) as directory:
         path = str(Path(directory).resolve() / "db.sock")
         module = (
-            "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71."
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71."
             "DATABASE_SERVER_beta_C71__shared"
         )
         env = _server_env()

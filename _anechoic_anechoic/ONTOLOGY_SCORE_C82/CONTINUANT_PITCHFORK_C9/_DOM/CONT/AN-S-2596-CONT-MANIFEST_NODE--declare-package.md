@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 10
-  updated_at: "2026-11-26T14:46:18.716125+00:00"
+  version: 11
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary
@@ -23,7 +23,11 @@ Declare Package
 
 ## Semantics
 
-A local Package kind follows the postfix of its folder name. The reserved postfixes are `__tests`, `__agentic`, and `__assets`.
+Determine the kind of a local Package from its Project-relative folder path
+and contents. Use the reserved suffixes `__tests`, `__agentic`, and
+`__assets`. Apply the recursive executable rule of the applicable subtype.
+Test and Agentic Package rules use markers in the full Project-relative
+path.
 
 The actual Package folder establishes the Package’s identity and membership.
 

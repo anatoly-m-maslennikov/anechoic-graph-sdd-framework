@@ -11,10 +11,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_timeout,
+)
+
 from ._public_release_draft import PublicReleaseError, _draft, _draft_example
 
 
-_GIT_TIMEOUT_SECONDS = 120
 _REVIEW_INSTRUCTIONS = (
     "Delegate a Luna review of the pinned Git diff against completed Task "
     "and Epic evidence. Start with the pinned --stat and --name-status "
@@ -66,7 +69,7 @@ def _git(root: Path, *args: str) -> str:
             text=True,
             encoding="utf-8",
             check=False,
-            timeout=_GIT_TIMEOUT_SECONDS,
+            timeout=runtime_timeout("work"),
         )
     except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
         raise PublicReleaseError(
@@ -157,7 +160,7 @@ def _ticket_batch(root, candidates):
             input="".join(f"{oid}\n" for _, oid, _, _ in candidates).encode(),
             capture_output=True,
             check=False,
-            timeout=_GIT_TIMEOUT_SECONDS,
+            timeout=runtime_timeout("work"),
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise PublicReleaseError(

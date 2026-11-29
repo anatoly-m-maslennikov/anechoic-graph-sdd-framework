@@ -10,7 +10,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.suite_config import (
 
 from .release_image.release_image__shared import APP
 
-WORKBENCH = Path("LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE")
+WORKBENCH = Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE")
 WORKBENCH_TESTS = WORKBENCH / (WORKBENCH.name + "__tests")
 MCP_TESTS = APP / (APP.name + "__tests")
 _FAST_BOUNDARY = MCP_TESTS / "image/test_packaged_boundary_docker_e2e.py"

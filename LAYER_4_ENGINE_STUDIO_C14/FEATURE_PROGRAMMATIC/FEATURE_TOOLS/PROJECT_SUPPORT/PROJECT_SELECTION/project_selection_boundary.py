@@ -200,7 +200,8 @@ def _declaration_boundary_proof(
                     directory.parent, Path(directory.name)
                 ) != _instance_id(root, control.relative_to(root)):
                     raise ProjectSelectionError(
-                        "Scope Unit Declaration path crosses another Project control root"
+                        "Scope Unit Declaration path crosses another Project "
+                        "control root"
                     )
         proof = _DeclarationBoundaryProof(root, pins, reader)
         proof.revalidate(reader=reader)

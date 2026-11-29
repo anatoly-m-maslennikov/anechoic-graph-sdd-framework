@@ -28583,7 +28583,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@10",
       "native_ref": "AN-S-2548@10",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@10-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@10-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "4c0f05da4692017a15134807d135f5387f23e9d5377cb2387705bb4b3bce18f8",
       "body_sha256": "456fce7f9673cb7d18fe84c2de756b72b6431c24f8eb70b53947b50c01a65726",
       "body_prefix_bytes": 185,
@@ -28609,7 +28609,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@11",
       "native_ref": "AN-S-2548@11",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@11-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@11-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "7b8ad82f97865205f2d78cbd4723f263cb892b77e179f86fc105e2a7d626cad1",
       "body_sha256": "df191091bab24d2673977e607cd3a4c885d34786b42301863d89b317da8799d1",
       "body_prefix_bytes": 185,
@@ -28635,7 +28635,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@12",
       "native_ref": "AN-S-2548@12",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@12-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@12-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "4b719aa31aa0000a3e6ff9c499352f1d6a07d74b04eeec019ff4be567519319f",
       "body_sha256": "567dafc085c8449e70c712765dd1e332c004c52da13d16d39921a1fb79a1b005",
       "body_prefix_bytes": 185,
@@ -28661,7 +28661,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@13",
       "native_ref": "AN-S-2548@13",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@13-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@13-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "adb46a6068d7f327effccda993eec1cf5de6de9690f4321d0b81f34d4d73eae5",
       "body_sha256": "9ea6d89d07ae9061ae5f989906df3599a75dcc74a4448ade517a886532ff146f",
       "body_prefix_bytes": 185,
@@ -28687,7 +28687,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@14",
       "native_ref": "AN-S-2548@14",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@14-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@14-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "62d4f4065cb54e2c5adcce737d0f8006547af8e74171ab53a8cd3b8f9fe78035",
       "body_sha256": "99640ff528e92770b087dec5c3ad90817acbf566fb9c07386e81bbab87c1a671",
       "body_prefix_bytes": 185,
@@ -28713,7 +28713,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@15",
       "native_ref": "AN-S-2548@15",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@15-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@15-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "2c9523aa9477aa9e8d2459b910ea71da2e91e2fb358e9fc5100045c6fc1b0903",
       "body_sha256": "8ff581ae43518d7de0ecb3c78481c11725dc8d98eca82bfb1a6a8c8f2c28c386",
       "body_prefix_bytes": 185,
@@ -28739,7 +28739,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@16",
       "native_ref": "AN-S-2548@16",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@16-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@16-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "3ab24ba9c771bb712f848f6ff6e41c3e6d832b87c09e7ea68dabc0e82a3202eb",
       "body_sha256": "bfbf0e010d69a4a0a40f87fc5128c1b7c47cdf1b2e922c0556a1fae46433178a",
       "body_prefix_bytes": 185,
@@ -28765,7 +28765,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@17",
       "native_ref": "AN-S-2548@17",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@17-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@17-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "e486363671b66fc0b4213dab8bb9af8ff8f3239ad97abf741c630fc73f89cb79",
       "body_sha256": "01db1f9073d89246f89932fac3ceea915c335d67b1a25287d9ca7bf4a41b981c",
       "body_prefix_bytes": 185,
@@ -28797,7 +28797,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@5",
       "native_ref": "AN-S-2548@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@5-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@5-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "ba2bcdb32d7a92071d1914dc8a2bebb7dcc3f6149fea6c03e3caf3fb54ba4de9",
       "body_sha256": "da5d34e7e113881ba0ec3c206a28c79c2649213da2de15bcec18f85f3cf21f12",
       "body_prefix_bytes": 184,
@@ -28823,7 +28823,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@6",
       "native_ref": "AN-S-2548@6",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@6-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@6-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "8380406ed26d8b5b0b5570aa0ebba88938f8f4830334b94f20d2e89e9ae1668b",
       "body_sha256": "8abc5cf7fcb4bfb3ffdd9a7b9c6843a0d16e7e9cc2b222521b865d031072e85d",
       "body_prefix_bytes": 184,
@@ -28849,7 +28849,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@7",
       "native_ref": "AN-S-2548@7",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@7-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@7-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "b77c4c538fbfc9882851533f4222e29ae3ee518af150304aaa3488de2c4c67a0",
       "body_sha256": "83f5a0d1fe9305e73d3a0f9fdd145cb5bd1f3ed0169215f284d60549887fc734",
       "body_prefix_bytes": 184,
@@ -28875,7 +28875,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@8",
       "native_ref": "AN-S-2548@8",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@8-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@8-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "33dbdda3131d654c4ef11a22d35dd8ebbcd517f51847193ce6387358d3238288",
       "body_sha256": "6d37434d84e7131e8a0d4aebc68e4367fb357bdcd7277f03f4a144b6aaca8ddb",
       "body_prefix_bytes": 184,
@@ -28901,7 +28901,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-D-674@9",
       "native_ref": "AN-S-2548@9",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@9-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2548@9-DEVOPS--deliver-a-simple-sql-query-page-through-the-shared-connector.md",
       "destination_sha256": "8d3bce2a9826ff8a6b11cce0796e4e0a1b366aa5b7e8818c4193bc61c9004985",
       "body_sha256": "2af9fa5e368841535583596835d9cd0010b49d1c04e3a58bbf61a9306bb2d592",
       "body_prefix_bytes": 184,
@@ -47705,7 +47705,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -47769,7 +47769,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -47833,7 +47833,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -47897,7 +47897,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -47961,7 +47961,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -48025,7 +48025,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -48071,7 +48071,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -48117,7 +48117,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -48161,7 +48161,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -48345,7 +48345,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/_QA/AN-S-1467-QA--verify-project-mcp-image-and-runtime-admission.md",
       "anchor_sha256": "79b48f8e4357cb33eaabe501137fd7a5cd207806ea7fce4a9e4dd1a7b6961b3f",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/06_evaluation/CA-E-600-MCP-EVAL_CASE--verify-project-mcp-image-and-runtime-admission.md",
       "evidence_sha256": "89812838a188918acea2949983acfb1cdda33f3882f489914c2c6bec8aa16fd9"
@@ -59000,7 +59000,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-683@1",
       "native_ref": "AN-S-1963@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1963@1-QA--exercise-workbench-views-and-display-controls.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1963@1-QA--exercise-workbench-views-and-display-controls.md",
       "destination_sha256": "674c9e2cf771da9b5694d2223dd66f28aeb4ea92d1c8196221340dedebd2209a",
       "body_sha256": "5de91c39aa5ab2d06eb1a3e778e48037f28cca37a0917717dcf4cd83a5ced2db",
       "body_prefix_bytes": 180,
@@ -59049,7 +59049,7 @@
       "original_subjects": {
         "active": "ANECHOIC_MODEL <+ Projection"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/_QA/AN-S-1963-QA--exercise-workbench-views-and-display-controls.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/_QA/AN-S-1963-QA--exercise-workbench-views-and-display-controls.md",
       "anchor_sha256": "036f75e4f4577e72cf6151c51cec7fd99178ed75dc5be24e2e9d3e2cab558823",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-46_FEATURE_WORKBENCH_FRONTEND/06_evaluation/CA-E-683-WORKBENCH_FRONTEND-EVAL_CASE--exercise-workbench-views-and-display-controls.md",
       "evidence_sha256": "acdcd0a42020d222a2b7bc566b259420d3fe9bd64090baf7dfc5e7acd4e8a715"
@@ -59060,7 +59060,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-E-684@1",
       "native_ref": "AN-S-1221@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-1221@1-QA--exercise-workbench-workspace-views-and-query-log.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-1221@1-QA--exercise-workbench-workspace-views-and-query-log.md",
       "destination_sha256": "d7d14e5a70cffde89f93025929356d95663e717ae3ae06ac91021c68b510bd42",
       "body_sha256": "0f90bd5baf8619fe4e145cc7b8b093b21346e1d9ff0a1e231eff0878dd2eeac3",
       "body_prefix_bytes": 180,
@@ -59097,7 +59097,7 @@
       "original_subjects": {
         "active": "ANECHOIC_MODEL <+ Workspace"
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-1221@10-QA--exercise-workbench-workspace-views-and-query-log.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-1221@10-QA--exercise-workbench-workspace-views-and-query-log.md",
       "anchor_sha256": "537c4022a2db8e10f3aea9edcd55e44ef8411887960dd111c4c9261ee2ee634e",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-48_FEATURE_CODEX_EXTENSION/06_evaluation/CA-E-684-CODEX_EXTENSION-EVAL_CASE--exercise-workbench-workspace-views-and-query-log.md",
       "evidence_sha256": "a8d4f23a5b81aa8c45ab3363bb925769a71013d137c5b4c3b92c05b3353da535"
@@ -75988,7 +75988,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-466@2",
       "native_ref": "AN-S-2328@2",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@2-SWD--use-svelte-typescript-and-vite-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@2-SWD--use-svelte-typescript-and-vite-for-workbench.md",
       "destination_sha256": "eb21e0d724e36a8f63a4fd3b17fa1fadb8ac9180aaa47b91bc226a90597d8b43",
       "body_sha256": "189c65535ae91e42b72e72f82c42eb1a3157b238aa4ba7a090acefb79644fc47",
       "body_prefix_bytes": 181,
@@ -76014,7 +76014,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-466@3",
       "native_ref": "AN-S-2328@3",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@3-SWD--use-svelte-typescript-and-vite-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@3-SWD--use-svelte-typescript-and-vite-for-workbench.md",
       "destination_sha256": "fa61b502b95c7cf43e8e9196b8edc1311d5318aea9edb00b2f2274882639dfc7",
       "body_sha256": "25dfd5b6914e4fcef717aed9062060b62ca048b4a571172494b3f5eedd9f9eb0",
       "body_prefix_bytes": 181,
@@ -76040,7 +76040,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-466@4",
       "native_ref": "AN-S-2328@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@4-SWD--use-svelte-typescript-and-vite-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2328@4-SWD--use-svelte-typescript-and-vite-for-workbench.md",
       "destination_sha256": "b45dd1fd80bb04f51264ce55d6f59c9705ca667b0384e7eb17c30a68d3ee47ef",
       "body_sha256": "5253c85093a1fb67c3f4723228c04fc8e69bab3f42841be06c74346d0dbf3eb6",
       "body_prefix_bytes": 181,
@@ -76066,7 +76066,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-468@1",
       "native_ref": "AN-S-1942@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1942@1-SWD--use-a-simple-sql-editor-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1942@1-SWD--use-a-simple-sql-editor-for-workbench.md",
       "destination_sha256": "b7019f5ffe370c9472cba08f74045f20a1119c030007558ee0901b0ea7703d29",
       "body_sha256": "700843d72c61af5d0d157d03f0f4b48fc753febd9415bc01af6dce0f9245e92c",
       "body_prefix_bytes": 181,
@@ -76104,7 +76104,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-469@1",
       "native_ref": "AN-S-1452@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@1-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@1-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
       "destination_sha256": "1cf7c969f35d1aa259cbee526d3c30ce69afb91bb73926513361de1f72d05ea0",
       "body_sha256": "fecde569b660283ae2fd754d497079370fe21839840923b7e78b087579eb74bf",
       "body_prefix_bytes": 181,
@@ -76130,7 +76130,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-469@2",
       "native_ref": "AN-S-1452@2",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@2-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@2-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
       "destination_sha256": "6ebf76508b32bb0267a5d388fabb504d5de71325e69bad2fe64407d5172bb20f",
       "body_sha256": "debe92db4ece351b712068e2d877ad6bbd8c5ef5e473e4782711208e977cfc12",
       "body_prefix_bytes": 181,
@@ -76156,7 +76156,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-469@3",
       "native_ref": "AN-S-1452@3",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@3-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@3-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
       "destination_sha256": "89c38fd382800870bff7c56901e9b4715873e597d4747440905f97838c36621c",
       "body_sha256": "e1667a2afcb368e49417ec4ac384d4f7454eaf6406e2cf96138049f2650fe4ee",
       "body_prefix_bytes": 181,
@@ -76182,7 +76182,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-469@4",
       "native_ref": "AN-S-1452@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@4-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@4-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
       "destination_sha256": "6cbeb2b30773a0ce3b7d6e8249e450ec32c915cf170007b5a9379b60fb0aeeb1",
       "body_sha256": "a58fa6eec2c832acc7189b8c5ef216756ae4127613371dc71246e83b7faf4dab",
       "body_prefix_bytes": 181,
@@ -76208,7 +76208,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-M-469@5",
       "native_ref": "AN-S-1452@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@5-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-1452@5-SWD--use-a-minimal-technical-visual-design-for-workbench.md",
       "destination_sha256": "09013929e5dffc007fa7f48d40a36d9b0971ae228e51e32381409f7f98bfb9c0",
       "body_sha256": "da3535811c7b6d3dd866e661a1a50ecc3b825f15ed5a5337410cb3f2d3bf4b1b",
       "body_prefix_bytes": 181,
@@ -133490,7 +133490,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1811@4",
       "native_ref": "AN-S-1549@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1549@4-DES--expose-discovery-and-execution-observation.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1549@4-DES--expose-discovery-and-execution-observation.md",
       "destination_sha256": "01da5333c2edc0908c2c58e813cd1e33b626606c2761636ca0fba40bd433cd49",
       "body_sha256": "377d649ab2b43cf9eae1fb0dc8eacd44e592882672f1ab434b0d218d5af1955b",
       "body_prefix_bytes": 237,
@@ -133526,7 +133526,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1811@5",
       "native_ref": "AN-S-1549@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1549@5-DES--expose-discovery-and-execution-observation.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1549@5-DES--expose-discovery-and-execution-observation.md",
       "destination_sha256": "74ee8ab557c5d1a9e381768490cd727464b5ea8f4f4e81e90070be41a1f67659",
       "body_sha256": "377d649ab2b43cf9eae1fb0dc8eacd44e592882672f1ab434b0d218d5af1955b",
       "body_prefix_bytes": 237,
@@ -133562,7 +133562,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1816@4",
       "native_ref": "AN-S-1550@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1550@4-DES--report-server-and-client-refresh-separately.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1550@4-DES--report-server-and-client-refresh-separately.md",
       "destination_sha256": "62daf586b0f5968a208bab5eb8c536a0094bafc89f03d1ea52b778bebd66d808",
       "body_sha256": "e4abdd6f3b866433dd6ef71971a2d955f3fd2efbf75b7d93630fef3414d5f1e2",
       "body_prefix_bytes": 238,
@@ -133590,7 +133590,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1816@5",
       "native_ref": "AN-S-1550@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1550@5-DES--report-server-and-client-refresh-separately.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1550@5-DES--report-server-and-client-refresh-separately.md",
       "destination_sha256": "b7440f4e54e67e692459a926631f66c4bc0421f77cb0eb7adf3d9b29ffae6109",
       "body_sha256": "e4abdd6f3b866433dd6ef71971a2d955f3fd2efbf75b7d93630fef3414d5f1e2",
       "body_prefix_bytes": 238,
@@ -135515,7 +135515,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1884@3",
       "native_ref": "AN-S-1468@3",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1468@3-DES--provide-localhost-http-mcp-alongside-stdio.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1468@3-DES--provide-localhost-http-mcp-alongside-stdio.md",
       "destination_sha256": "36a6bd491a1e5cdd99e31076f6cf02da50ab139ce72febe2144ddcc2dae87525",
       "body_sha256": "d1d7a2292d83f9887bf06d50eaba79167d67dcb643e39dcc8084d8e083fcc0af",
       "body_prefix_bytes": 237,
@@ -135549,7 +135549,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1884@4",
       "native_ref": "AN-S-1468@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1468@4-DES--provide-localhost-http-mcp-alongside-stdio.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1468@4-DES--provide-localhost-http-mcp-alongside-stdio.md",
       "destination_sha256": "9f8d4dbc0ad0a4d5687b6e6a9287725318d5c1d53e7ba6e4520c27dc29d80ad9",
       "body_sha256": "d1d7a2292d83f9887bf06d50eaba79167d67dcb643e39dcc8084d8e083fcc0af",
       "body_prefix_bytes": 237,
@@ -135582,7 +135582,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1885@4",
       "native_ref": "AN-S-1388@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1388@4-DES--protect-localhost-http-mcp-access.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1388@4-DES--protect-localhost-http-mcp-access.md",
       "destination_sha256": "1e6782d0264252ef29e271e33df14cda4e005aad4cfe4cb5d29925e29ef8da22",
       "body_sha256": "9570c1e99f26a75d0c35fd430b9c20c247aadc3c6ceedb65b53638d564100e88",
       "body_prefix_bytes": 228,
@@ -135616,7 +135616,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1885@5",
       "native_ref": "AN-S-1388@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1388@5-DES--protect-localhost-http-mcp-access.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1388@5-DES--protect-localhost-http-mcp-access.md",
       "destination_sha256": "008707632be2dd65ba39b716ca23c9925495e8ac36e7f2219eab1eafd135e607",
       "body_sha256": "9570c1e99f26a75d0c35fd430b9c20c247aadc3c6ceedb65b53638d564100e88",
       "body_prefix_bytes": 228,
@@ -135650,7 +135650,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1885@6",
       "native_ref": "AN-S-1388@6",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1388@6-DES--protect-localhost-http-mcp-access.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1388@6-DES--protect-localhost-http-mcp-access.md",
       "destination_sha256": "2699b3df6979a7d0ca59e9ba7af7a560ceda3cfa21e312d84880fc2004012c43",
       "body_sha256": "9570c1e99f26a75d0c35fd430b9c20c247aadc3c6ceedb65b53638d564100e88",
       "body_prefix_bytes": 228,
@@ -137000,7 +137000,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1899@4",
       "native_ref": "AN-S-1389@4",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1389@4-DES--admit-exact-acceptance-carrier-relocations.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1389@4-DES--admit-exact-acceptance-carrier-relocations.md",
       "destination_sha256": "0e9a0aed28a7ac2780f120071ece39481632f7781456a0a355eca517325f45d7",
       "body_sha256": "6a20f5ce5d0c444ff3204c57fe2c810edbd664c1649e3113b2da79c53e71067f",
       "body_prefix_bytes": 237,
@@ -137040,7 +137040,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1899@5",
       "native_ref": "AN-S-1389@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1389@5-DES--admit-exact-acceptance-carrier-relocations.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1389@5-DES--admit-exact-acceptance-carrier-relocations.md",
       "destination_sha256": "fa44de7dccb1260ac1eea7aa7c16599924497cff774dfe42df4b1e8dbf665422",
       "body_sha256": "6a20f5ce5d0c444ff3204c57fe2c810edbd664c1649e3113b2da79c53e71067f",
       "body_prefix_bytes": 237,
@@ -137080,7 +137080,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1900@5",
       "native_ref": "AN-S-1390@5",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1390@5-DES--select-one-project-mcp-launch-context.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1390@5-DES--select-one-project-mcp-launch-context.md",
       "destination_sha256": "457b699a0c80a0cdc0867d3421bc49f7e1d46169ac96a3fbc07ad5d551777295",
       "body_sha256": "8f7ccf20e9462e2846aa643be1d0b2eec4d00ae21ca3d9175bf05c39eb405bc2",
       "body_prefix_bytes": 232,
@@ -137129,7 +137129,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-1900@6",
       "native_ref": "AN-S-1390@6",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1390@6-DES--select-one-project-mcp-launch-context.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1390@6-DES--select-one-project-mcp-launch-context.md",
       "destination_sha256": "298b9ff91f6ec3f13dd5d73973b1807cbd7a2ae6b3bf22226d7bd59bbaf66add",
       "body_sha256": "8f7ccf20e9462e2846aa643be1d0b2eec4d00ae21ca3d9175bf05c39eb405bc2",
       "body_prefix_bytes": 232,
@@ -137224,7 +137224,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137282,7 +137282,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137340,7 +137340,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137398,7 +137398,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137431,7 +137431,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137463,7 +137463,7 @@
           "Subject/Graph Node/Domain/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -137629,7 +137629,7 @@
           "Subject/Domain/Node/Continuant/Project.Settings"
         ]
       },
-      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
+      "anchor": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1993@21-DES--admit-one-compatible-project-mcp-runtime.md",
       "anchor_sha256": "95f23e1d266f876e6e614ef473a48335be73df07b11dffc14e4ebc8d904d3424",
       "evidence_source": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1901-MCP-RULE--admit-one-compatible-project-mcp-runtime.md",
       "evidence_sha256": "07c855e4dd40a67f25e9fbc9354eceff7847b2291c1f892f57b12417f5efa944"
@@ -143545,7 +143545,7 @@
       "source_aliases": [],
       "legacy_ref": "CA-R-2902@1",
       "native_ref": "AN-S-2253@1",
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-2253@1-DES--operate-workbench-workspace-views.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_CODEX_EXTENSION_C48/09_archived/AN-S-2253@1-DES--operate-workbench-workspace-views.md",
       "destination_sha256": "1662af14dc2b97f4979916f503967f25a77f379e5e4a31c0f7f6d04cedb20423",
       "body_sha256": "873bf4e43ce4c81ecae405e4950ae7fe24efc69b5705194b6a336e1bb1a73095",
       "body_prefix_bytes": 181,

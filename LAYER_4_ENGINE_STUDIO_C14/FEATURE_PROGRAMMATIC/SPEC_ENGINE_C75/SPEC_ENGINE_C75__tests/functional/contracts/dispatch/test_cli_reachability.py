@@ -24,7 +24,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
 LEAN = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
 ENGINE = Path(__file__).resolve().parents[6]
 REPLAY = ENGINE / (
-    "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/Work"
+    "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/Work"
     "flowTrace.lean"
 )
 CONTRACT = (

@@ -16,7 +16,7 @@ _TOOLS = Path(
 _REGISTRY = _TOOLS / "suite_runner/suite_packages.toml"
 _SUITE = _TOOLS / "test_suite__shared.py"
 _FRONTEND = (
-    Path("LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE")
+    Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE")
     / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
 _WEB = tuple(".ts .tsx .mts .cts .js .jsx .mjs .cjs .svelte".split())

@@ -35,7 +35,7 @@ from .release_package_copy import prepare_package
 
 _GENERATED_ASSETS = frozenset({TOOL_REGISTRY})
 _BOOTSTRAP = Path(
-    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/"
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/"
     "FEATURE_MCP/docker/start_mcp.py"
 )
 

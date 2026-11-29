@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
 
 
 def pinned_console_claims(root):
-    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/"
+    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/"
     manifest = {
         "path": (
             f"{base}01_TIER_1_ARCHITECTURE/"
@@ -58,7 +58,7 @@ def pinned_patchbay_claims(root):
     }
     solution = {
         "path": base
-        + "MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--"
+        + "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--"
         "forward-a-console-document.md",
         "atom_id": "AN-S-5044",
         "version": 1,
@@ -79,7 +79,7 @@ def pinned_patchbay_rest_claims(root):
         "container_component": "C14",
     }
     solution = {
-        "path": base + "MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
+        "path": base + "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
         "bridge-the-canonical-backend-tool-rest-operations.md",
         "atom_id": "AN-S-5186",
         "version": 5,
@@ -110,7 +110,7 @@ def pinned_rebuild_claims(root):
         "container_component": "C14",
     }
     solution = {
-        "path": base + "KERNEL_MIXER_C59/"
+        "path": base + "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
         "AN-S-5194-SPEC-SOLUTION--rebuild-only-the-realization-graph.md",
         "atom_id": "AN-S-5194",
         "version": 2,

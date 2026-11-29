@@ -63,7 +63,7 @@ class SimpleReleaseTwoCases1:
 
     def test_workbench_node_dependencies_are_not_packaged(self):
         frontend = self.root / (
-            "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
             "FEATURE_IWE_CONSOLE_FRONTEND"
         )
         dependencies = frontend / "node_modules/.bin"

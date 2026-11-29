@@ -174,7 +174,7 @@ class TraceValuesTests(unittest.TestCase):
 
 def _workbench_observations(root):
     (script,) = (
-        root / "LAYER_4_ENGINE_STUDIO_C14/ARCHITECTURE_ANALYSIS_C73"
+        root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73"
     ).rglob("workbench-reply-identity/replay.mts")
     observed = json.loads(
         subprocess.check_output(
