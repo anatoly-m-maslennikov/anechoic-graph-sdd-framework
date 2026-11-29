@@ -166,3 +166,25 @@ The required Autoform admission and workflow tests passed with
 Joern and Lean 4.31. C63 now binds those toolchain settings into
 the gate evidence. The full Functional rerun and Local Release
 receipt remain open.
+
+Functional ran all 157 selected modules and reported 21 failures
+on the earlier sealed source. The focused rerun covered all 21
+modules. The toolchain settings cleared the three required skips.
+
+Commits `572e046fd2` and `9108ebebfd` corrected Studio, Console,
+and Patchbay fixture paths after the Programmatic move. The default
+MCP process and native graph checks passed.
+
+Commit `4db024a66b` ports the managed compiler refresh from Current.
+The C91 process tests passed. They verify an offline manifest edit
+retains the Atom projection and an incompatible table schema
+triggers a full rebuild.
+
+Commit `99e50a0930` corrected the remaining two MCP probes. The
+shared Backend publishes an admitted Draft, and the image registry
+compiler reads the relocated provider tree. Both focused tests
+passed.
+
+C63 resumed the full Local Release on sealed source
+`35a1335f6fcddde93bebee5c14e2d506a0aee4cc` at port 60111.
+The exact-candidate receipt remains open.
