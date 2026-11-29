@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-29T00:33:00Z"
+  updated_at: "2026-11-29T00:58:05Z"
 ---
 
 ## Summary
@@ -50,7 +50,7 @@ For example, use Atom Loader (Vocal Channel).
   - **Filewatcher (Input Monitor).** Triggers the relevant staging
     loader with changed paths inside the Input Stage.
   - **Atom Loader (Vocal Channel).** Reads, hashes and parses Atom
-    carriers. Stages typed data and capture failures.
+    carriers. Stages the parsed header, body and capture failures.
   - **Realization Graph source capture.** Reads the implementation tree
     and projects folder, file and dependency facts into the staged
     Realization Graph (Spectrograph).
@@ -66,8 +66,8 @@ For example, use Atom Loader (Vocal Channel).
 - **API Gateway Runtime (Interface) · Python initially.** Handles HTTP
   and MCP client calls, dispatches requests and exposes job status.
   - **Orchestrator (Transport).** Runs in the same process as the
-    Gateway. Starts and sequences jobs from API calls, startup and
-    staging notifications. Owns retries, cancellation, foreground
+    Gateway initially. Starts and sequences jobs from API calls,
+    startup and the DB Watcher. Owns retries, cancellation, foreground
     Ready and Archive completion. Jobs can continue after an API
     request ends.
 
@@ -83,12 +83,13 @@ For example, use Atom Loader (Vocal Channel).
 1. The Atom Loader loads Atom source facts into `src` and parsed
    carriers into `stg`. The Spectrograph is the Realization Graph
    projection in `stg`, derived from the implementation tree.
-2. The Canon builders read staged declarations. They compile the Model
-   and expected Project Structure and load their governing rules into
-   `int`.
-3. The Orchestrator schedules the Tuner (Mixdown). The Tuner applies the
-   governing rules to the observed state. The DB Server executes its
-   DuckDB SQL to publish `mrt`, derive `biz` and record `ops`.
+2. The DB Watcher reads the committed input state directly from the DB
+   Server. The Orchestrator rebuilds affected parts of the Canon and
+   loads their governing rules into `int`.
+3. The Orchestrator runs the Tuner (Mixdown) for affected projections.
+   The Tuner applies the governing rules to the observed state. The
+   DB Server executes its DuckDB SQL to publish `mrt`, derive `biz`
+   and record `ops`.
 
 Use a transaction to publish the generation and its checkpoint
 together. A failed publication leaves the last complete generation
@@ -99,18 +100,43 @@ operation or a benchmark shows that SQL misses the performance target.
 Load the processor's results into private `int` tables. Build the
 published Realization Graph from the Spectrograph.
 
+### DB Watcher
+
+The Filewatcher triggers the staging loaders. The loaders send bounded
+batches to the DB Server. The DB Watcher is a polling loop in the
+Orchestrator. About every 100 ms, it reads the current and applied
+inputs for the Project in one query.
+
+Use separate Model and Structure input views. Each builder defines
+which formal Manifest fields its view exposes. Hash those values
+with their Manifest identities, so additions and deletions count.
+Keep the current hashes with the committed staging revision.
+
+Use the Atom staging revision for Atom projection refreshes and the
+Spectrograph revision for Realization Graph refreshes. A prose-only
+edit can advance the Atom revision while the formal input hashes
+stay the same.
+
+Record the exact applied revision or hash in `ops` in the same
+transaction as the corresponding published output. The Orchestrator
+can find pending work after a restart by comparing current and
+applied inputs. A newer edit that arrives during a build stays pending.
+
+When the expected Structure changes, compare the expected and
+observed folder paths. Apply required folder renames through the
+Component lifecycle tool after checking the source and destination.
+On retry, check whether a rename already took effect.
+
+Stage the affected paths before regenerating projections that use
+those paths. Regenerate any other affected projections from the same
+committed inputs.
+
 ### Tools and calls
 
 For managed work, the Gateway dispatches the request to the
 Orchestrator through an in-process call. The Orchestrator invokes the
 selected operation. The operation uses the DB Server for database
 access. Query handlers can read the published projection directly.
-
-The Filewatcher triggers the staging loaders. Each loader sends its
-results to the DB Server. After the results commit, the loader
-notifies the Orchestrator and identifies the committed staging
-revision. The Orchestrator schedules any required Canon rebuild
-and the Tuner for that revision.
 
 A lifecycle tool reports the paths it changes. A source-write result
 confirms the file change. A publication result confirms that the new
@@ -131,9 +157,9 @@ each operation as a job.
 
 - Enforce zero imports between runtime implementations, including
   runtimes written in the same language.
-- Use versioned process interfaces for queries, job requests and
-  results, staging notifications and typed data batches. Each runtime
-  may use its own client generated from the interface schemas.
+- Use versioned process interfaces for queries, job requests, job
+  results and typed data batches. Each runtime may use its own client
+  generated from the interface schemas.
 - Route database access through the DB Server. Keep bulk operations
   batched across the process boundary.
 - Build each runtime independently in CI. Check imports and package
