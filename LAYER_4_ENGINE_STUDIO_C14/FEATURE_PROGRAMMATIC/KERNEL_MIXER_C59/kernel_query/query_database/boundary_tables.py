@@ -1,15 +1,14 @@
 """Publish boundaries and Python access findings with the snapshot."""
 
+from contextlib import closing
+from dataclasses import asdict
 import json
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
         build_code_access_ownership,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.access.\
-    _package__shared import (
-        check_code_access,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
     RESOLUTION.code_access_occurrences import (
         code_access_occurrences,
@@ -25,27 +24,53 @@ BOUNDARY_TABLES = (
     "code_access_findings",
     "state_effect_findings",
 )
+_CODE_ACCESS_RUNTIME = (
+    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51."
+    "FEATURE_MODEL_VALIDATION.access.code_access_runtime__pub"
+)
 
 
 def _json(value):
     return None if value is None else json.dumps(value, default=dict)
 
 
+def _access_ownership(ownership):
+    if ownership is None:
+        return None
+    entries = {
+        identity: entry
+        | {
+            "fields": {
+                key: entry["fields"].get(key)
+                for key in ("boundaries", "layer")
+            }
+        }
+        for identity, entry in ownership.entries.items()
+    }
+    return {"entries": entries, "by_path": ownership.by_path}
+
+
 def _findings(ownership, sources, occurrences=()):
-    return [
-        (
-            f"module:{problem.path}",
-            problem.path,
-            problem.line,
-            problem.column,
-            problem.written,
-            problem.status,
-            problem.reason,
+    with closing(
+        JsonLineClient(_CODE_ACCESS_RUNTIME, name="Code Access")
+    ) as client:
+        response = client.request(
+            {
+                "ownership": _access_ownership(ownership),
+                "paths": list(sources),
+                "occurrences": [
+                    asdict(occurrence) for occurrence in occurrences
+                ],
+            }
         )
-        for problem in check_code_access(
-            ownership, sources, occurrences, include_entry_bypasses=True
-        )
-    ]
+    if isinstance(response, dict):
+        if set(response) == {"result"} and isinstance(
+            response["result"], list
+        ):
+            return [tuple(row) for row in response["result"]]
+        if set(response) == {"error"} and isinstance(response["error"], str):
+            raise ValueError(response["error"])
+    raise RuntimeError("Invalid Code Access response")
 
 
 def prepare_boundaries(

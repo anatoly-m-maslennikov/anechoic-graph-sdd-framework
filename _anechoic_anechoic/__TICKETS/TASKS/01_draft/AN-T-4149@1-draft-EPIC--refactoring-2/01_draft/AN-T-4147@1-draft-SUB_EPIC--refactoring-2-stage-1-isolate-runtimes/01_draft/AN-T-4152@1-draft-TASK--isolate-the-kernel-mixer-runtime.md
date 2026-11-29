@@ -53,7 +53,11 @@ Closure of the caller's input pipe stops the Runtime.
   and refreshes the projection from the reported file effects. Lifecycle
   tool Runtimes own file writes and the scoped reads that support them.
 - **Manifest Compiler** is a child process call. C75 produces the Model
-  and Structure artifacts. C62 admits them before use in C59.
+  and Structure artifacts. C62 publishes the Structure. C75 binds the
+  attested Model in a child process and returns declared facts and
+  validation results to C59.
+- **Code Access** checks the supplied paths, ownership and resolved
+  imports in a C75 child. C59 publishes the returned findings.
 
 C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted

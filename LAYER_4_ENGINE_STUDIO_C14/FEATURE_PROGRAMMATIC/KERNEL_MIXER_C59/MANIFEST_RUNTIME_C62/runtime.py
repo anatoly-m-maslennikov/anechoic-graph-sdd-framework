@@ -23,10 +23,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     owned_temporary_root,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-    FEATURE_MODEL_VALIDATION.\
-    FEATURE_MODEL_VALIDATION__shared import open_admitted_model  # fmt: skip
 from ..ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import Orchestrator
+from .model_host_CS2.model_host_CS2__shared import open_model_binding
 from .process import _CODE_ROOT, _command, _environment
 from .structure_host_CS3.structure_host_CS3__shared import publish_structure
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
@@ -171,7 +169,7 @@ def run_manifest_runtime(selection, *, orchestrator=None):
             digest, snapshot, fingerprint = _build(
                 selection, generation, orchestrator
             )
-            with open_admitted_model(generation, fingerprint, digest) as model:
+            with open_model_binding(generation, fingerprint, digest) as model:
                 publish_structure(active, model.fingerprint, snapshot)
                 stop = Event()
                 reload_thread = Thread(

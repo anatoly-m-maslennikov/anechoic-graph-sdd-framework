@@ -12,6 +12,9 @@ import threading
 
 from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
 from pydantic.dataclasses import dataclass
+from FEATURE_PROGRAMMATIC.project_admission_client__shared import (
+    PROJECT_ADMISSION_MODULE,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -58,10 +61,6 @@ class ProjectBinding:
         return "anechoic-mcp-" + self.instance_id[:24]
 
 
-_MODULE = (
-    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admis"
-    "sion"
-)
 _PATH_FIELDS = ("root", "control_root", "control_relative", "manifest_path")
 _TEXT_FIELDS = (
     "instance_id",
@@ -171,7 +170,7 @@ def _start(connection):
         "PYTHONPATH": str(engine),
     }
     return subprocess.Popen(
-        [sys.executable, "-B", "-P", "-m", _MODULE],
+        [sys.executable, "-B", "-P", "-m", PROJECT_ADMISSION_MODULE],
         cwd=root,
         env=environment,
         stdin=connection,

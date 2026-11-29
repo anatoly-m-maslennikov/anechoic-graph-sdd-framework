@@ -34,7 +34,7 @@ ComponentManifest(
 ```python
 {'code': {'imports': ['MANIFEST_RUNTIME_C62__shared.run_manifest_runtime',
                       'structure_host_CS3__shared.publish_structure',
-                      'FEATURE_MODEL_VALIDATION__shared.open_admitted_model',
+                      'model_host_CS2__shared.open_model_binding',
                       'ORCHESTRATOR_C66__shared.Orchestrator',
                       'ADAPTERS_C30__shared.ARCHIVE_DIRECTORY',
                       'ADAPTERS_C30__shared.DRAFT_DIRECTORY',

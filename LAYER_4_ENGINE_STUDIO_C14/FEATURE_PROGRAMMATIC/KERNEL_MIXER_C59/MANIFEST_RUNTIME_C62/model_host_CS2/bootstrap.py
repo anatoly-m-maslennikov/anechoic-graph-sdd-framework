@@ -7,10 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from ..MANIFEST_RUNTIME_C62__shared import compile_reviewed_model
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-    FEATURE_MODEL_VALIDATION.FEATURE_MODEL_VALIDATION__shared \
-    import open_admitted_model  # fmt: skip
+from ..process import compile_reviewed_model
+from .model_binding import open_model_binding
 
 _lock = Lock()
 _stack = ExitStack()
@@ -29,7 +27,7 @@ def reviewed_native_model():
                 generation = Path(directory).resolve()
                 attestation = json.loads(compile_reviewed_model(generation))
                 _model = _stack.enter_context(
-                    open_admitted_model(
+                    open_model_binding(
                         generation,
                         attestation["model_sha256"],
                         attestation["descriptor_sha256"],
