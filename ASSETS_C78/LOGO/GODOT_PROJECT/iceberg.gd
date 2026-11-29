@@ -201,10 +201,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		var surface := waterline.sample_baked(x / 500.0) * 500.0
 		var crest := 1.0 - smoothstep(203.0, 249.0, surface)
 		var count := floori(lerpf(0.36, 3.20, crest) + rng.randf())
-		var slope := 250.0 * (waterline.sample_baked((x + 1.0) / 500.0)
-			- waterline.sample_baked((x - 1.0) / 500.0))
-		var spread := 0.95 + 0.38 * sin(x * 0.049)
-		spread += 0.26 * sin(x * 0.118 + 0.8)
+		var spread := 0.60 + 0.22 * sin(x * 0.049)
+		spread += 0.14 * sin(x * 0.118 + 0.8)
 		for index in range(count * FOAM_DENSITY):
 			var spray := rng.randf() < crest * 0.19
 			var depth := rng.randf_range(0.5, 11.0) + float(index) * (6.0 / FOAM_DENSITY)
@@ -216,7 +214,6 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			# Wind carries spray away from the leading edge.
 			var jitter := rng.randf_range(-4.0, 4.0)
 			var drift := jitter - absf(depth) * 0.58
-			var pixel := Vector2(x + drift, surface + depth)
 			var size := rng.randi_range(4, 7) if spray else rng.randi_range(6, 11)
 			var accent := index % FOAM_DENSITY == 0
 			if textured:
@@ -229,13 +226,19 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var script_index := rng.randi_range(0, glyph_sets.size() - 1)
 			var glyphs: String = glyph_sets[script_index]
 			var glyph := glyphs[rng.randi_range(0, glyphs.length() - 1)]
-			var twist := 1.4 if spray else 0.52
-			var rotation := -atan(slope) + rng.randf_range(-twist, twist)
+			var twist := 0.62 if spray else 0.24
+			var tilt := rng.randf_range(-twist, twist)
 			# Keep the random sequence stable while thinning each cluster.
 			if (sample + index) % 2 != 0:
 				continue
+			var letter_x := x + drift
+			var letter_surface := waterline.sample_baked(letter_x / 500.0)
+			var slope := 250.0 * (
+				waterline.sample_baked((letter_x + 1.0) / 500.0)
+				- waterline.sample_baked((letter_x - 1.0) / 500.0))
+			var pixel := Vector2(letter_x, letter_surface * 500.0 + depth)
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
-			letter.rotation.z = rotation
+			letter.rotation.z = -atan(slope) + tilt
 			letter.scale = Vector3.ONE * (1.5 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
 			letter.outline_size = 6 if spray else 4
 			letter.outline_modulate = Color(0.09, 0.24, 0.25, ink.a * 0.90)
