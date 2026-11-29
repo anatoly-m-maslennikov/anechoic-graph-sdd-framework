@@ -226,3 +226,13 @@ checks the current IWE Console name. The complete
 
 C63 resumed the full release on sealed source
 `622b1e48b7a95c550e551e08126d967a41a64f59`.
+
+On `622b1e48b7a95c550e551e08126d967a41a64f59`, all 55 Static
+tests passed. Functional completed all 157 modules with one
+fixture failure and zero skips.
+
+Commit `de6251d85e` holds one Project selection mock until both
+launcher calls return. This keeps the single-start assertion
+under concurrent use. The 12 launcher tests and 100 extra
+repeats passed. C63 resumed on sealed source
+`43df8f27cda5a896c3b1c06f8efd4de6dd999a0d`.
