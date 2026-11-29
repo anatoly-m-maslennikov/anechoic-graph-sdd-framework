@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T10:54:45+00:00'
+  updated_at: '2026-11-29T14:13:25+00:00'
 ---
 
 ## Summary
@@ -29,8 +29,10 @@ For example, use Atom Loader (Vocal Channel).
 
 AN-T-4108 defines the existing Programmatic Components, their proposed
 layer order, and the isolation gate. Start from that tree. Establish
-independent Runtimes and remove cross-Runtime imports before any Rust
-port. The runtime structure below describes the later target.
+independent Runtimes and remove cross-Runtime imports first. Migrate
+the Model and Component Manifests, activate Rust Atom loading, and
+move Realization Graph analysis to Rust. Use the Call Graph to fix
+Runtime call violations. The structure below describes the later target.
 
 ### Migration order
 

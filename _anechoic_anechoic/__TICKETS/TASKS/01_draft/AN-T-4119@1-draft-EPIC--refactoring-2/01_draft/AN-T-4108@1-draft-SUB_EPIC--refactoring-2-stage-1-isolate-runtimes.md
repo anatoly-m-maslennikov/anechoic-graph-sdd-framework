@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T12:06:03+00:00'
+  updated_at: '2026-11-29T14:13:25+00:00'
 ---
 
 ## Summary
@@ -19,68 +19,75 @@ Refactoring 2 stage 1 - isolate runtimes
 
 ## Objective
 
-Isolate every Programmatic Runtime in Studio. Reach zero imports from
-one Runtime implementation into another, including Runtimes written in
-the same language. Start with the current Components and implementations.
-
-## Work
-
-Group the existing Programmatic Components under C15 first. Promote
-the Rust Atom Loader to the main Studio load path second. Keep the
-Realization Graph flow in Python during Stage 1.
-
-Isolate each remaining Runtime in its own Task. Define its purpose,
-entry point, owned state, call contracts and peer policy. Check the
-actual import and call graph before enforcing the layer order.
-
-Use the current implementations for this stage. Replace all
-cross-Runtime implementation imports with named calls, versioned
-contracts or structured job inputs and results. Build and start each
-Runtime in isolation in CI.
-
-Complete C63 Local Release for each Task before starting the next Task.
-Record the candidate identity and release receipt in its Definition of
-Done.
+Move Studio's Programmatic Components under C15 and isolate their
+Runtime implementations. Then migrate the Model and Component
+Manifests, activate the Rust load paths, and fix Runtime call
+violations with evidence from the Realization Graph.
 
 ## Task order
 
-1. AN-T-4120 · Move all Programmatic Components under C15
-2. AN-T-4121 · Promote the Rust Atom Loader to the main Studio load path
-3. AN-T-4122 · Isolate the Kernel Mixer Runtime
-4. AN-T-4123 · Isolate the Database Server Beta Runtime
-5. AN-T-4124 · Isolate the Connector Tools Runtime
-6. AN-T-4125 · Isolate the Codex Hook Runtime
-7. AN-T-4126 · Isolate the Architecture Analysis Runtime
-8. AN-T-4127 · Isolate the Single Actions Runtime
-9. AN-T-4128 · Isolate the Schedulers Runtime
-10. AN-T-4129 · Isolate the Workflows Runtime
-11. AN-T-4130 · Isolate the Action Engine Runtime
-12. AN-T-4131 · Isolate the Tool Workflows Runtime
-13. AN-T-4132 · Isolate the Spec Engine Runtime
-14. AN-T-4133 · Isolate the Workers Beta Runtime
-15. AN-T-4134 · Isolate the Orchestrator Beta Runtime
-16. AN-T-4135 · Isolate the API Mixer Beta Runtime
-17. AN-T-4136 · Isolate the IWE Console Runtime
-18. AN-T-4137 · Isolate the MCP Runtime
-19. AN-T-4138 · Isolate the Project Tools Runtime
+1. Move the existing Programmatic Components and remove
+   cross-Runtime implementation imports.
+   - AN-T-4120 · Move all Programmatic Components under C15
+   - AN-T-4122 · Isolate the Kernel Mixer Runtime
+   - AN-T-4123 · Isolate the Kernel Mixer Beta Runtime
+   - AN-T-4124 · Isolate the Connector Tools Runtime
+   - AN-T-4125 · Isolate the Codex Hook Runtime
+   - AN-T-4126 · Isolate the Architecture Analysis Runtime
+   - AN-T-4127 · Isolate the Single Actions Runtime
+   - AN-T-4128 · Isolate the Schedulers Runtime
+   - AN-T-4129 · Isolate the Workflows Runtime
+   - AN-T-4130 · Isolate the Action Engine Runtime
+   - AN-T-4131 · Isolate the Tool Workflows Runtime
+   - AN-T-4132 · Isolate the Spec Engine Runtime
+   - AN-T-4133 · Isolate the Workers Beta Runtime
+   - AN-T-4134 · Isolate the Orchestrator Beta Runtime
+   - AN-T-4135 · Isolate the API Mixer Beta Runtime
+   - AN-T-4136 · Isolate the IWE Console Runtime
+   - AN-T-4137 · Isolate the MCP Runtime
+   - AN-T-4138 · Isolate the Project Tools Runtime
+2. AN-T-4139 · Support Runtime and peer boundaries in the Model and Spec Engine.
+   Migrate the Component Manifests and validate the declared structure.
+3. AN-T-4121 · Promote the Rust Atom Loader to the main Studio load path.
+4. AN-T-4140 · Move the Realization Graph to Rust and add the Call Graph.
+5. AN-T-4141 · Fix Runtime calls against the admitted Component Model.
+
+Define the purpose, entry point, state ownership, and named call
+contracts of each Runtime before isolating its implementation.
+Use working process calls during the import cleanup. Use the Call
+Graph in the last step to correct call direction and peer access.
+
+Complete C63 Local Release for each Task before starting the next
+Task. Record the exact candidate identity and Local Release receipt
+in each Task.
 
 ## Programmatic structure
 
-This order uses the existing Components. `PC` means peer-closed and
-`PO` means peer-open. Rank is local to each parent. The Runtime call and
-Component import policies are declared separately.
+Each executable Component directly under C15 owns one Runtime. C16
+Tools groups Runtimes. Each direct non-adapter Tool runs as a separate
+worker. Its child Components belong to that worker. C30 Adapters has
+no separate Runtime. Declare the owner of each adapter implementation.
+C20 and C60 reserve Component positions until they have implementations.
+
+Keep the initial Runtime split small. Consolidate Components into an
+existing Runtime where state, entry points, and release lifecycle fit.
+Record the host before moving an implementation. Keep the Tool workers
+separate.
+
+`PC` means peer-closed and `PO` means peer-open. Rank is local to each
+parent. Declare Runtime call and Component import policies separately.
 
 ```md
 - C15 PROGRAMMATIC [RUNTIMES_L1]
   - C59 Kernel Mixer [RUNTIME_PC_L1]
     - C62 Manifest Runtime [PO_L0]
     - C66 Orchestrator [PO_L0]
-  - C67 Kernel Mixer Beta [RUNTIMES_PC_L1]
-    - C71 Database Server Beta [RUNTIME_PC_L0]
+  - C67 Kernel Mixer Beta [RUNTIME_PC_L1]
+    - C71 Database Server Beta [PC_L0]
   - C17 CONNECTOR_TOOLS [RUNTIME_PO_L2]
-  - C20 APPS [PO_L2]
+  - C20 APPS [PO_L2, reserved]
   - C49 CODEX_HOOK [RUNTIME_PC_L2]
-  - C60 Backend Deck [PO_L2]
+  - C60 Backend Deck [PO_L2, reserved]
   - C73 Architecture Analysis [RUNTIME_PO_L2]
     - C74 Implementation Verification [PO_L0]
     - C76 Code and Spec Metrics [PO_L0]
@@ -133,8 +140,8 @@ C91 calls C68 at L5. C21 uses the IWE Console Backend under C43 at L6.
 C19 uses test interfaces from both. Those calls require peer-open
 policy on the callers and their declared interfaces.
 
-C59 currently imports C30 inside Tools. Resolve that cross-Runtime
-dependency before enforcing the order.
+Resolve the existing C59 imports of C30 as part of the Kernel Task.
+Use the declared adapter ownership to place each implementation.
 
 ## Acceptance
 
@@ -146,11 +153,18 @@ dependency before enforcing the order.
   sibling ranks `< N` on the applicable import or call boundary. A
   same-layer call requires a peer-open caller and a declared contract.
   Component imports also satisfy their Code Access declarations.
+- **Manifests migrated.** The admitted Model identifies Component and
+  Runtime ownership, local ranks, and separate import and call rules.
+- **Rust paths active.** Studio uses Rust for Atom loading and for
+  Realization Graph analysis. Verify both through Workbench SQL.
+- **Call violations resolved.** The Call Graph provides caller, target,
+  contract, and source evidence. Dynamic or ambiguous calls keep their
+  unresolved status.
 - **Behavior verified across processes.** Test cold startup,
   watcher-triggered refresh, a lifecycle write, and queries through
   IWE Web and MCP on the same Project. Record foreground Ready and
   Archive completion separately.
-- **Local Release verified for each Runtime.** Each isolation step
+- **Local Release verified for each Runtime.** Each Task
   has a successful Local Release receipt for its exact candidate.
 
 A successful publication makes the generation and its checkpoint

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T12:06:03+00:00'
+  updated_at: '2026-11-29T14:13:25+00:00'
 ---
 
 ## Summary
@@ -29,7 +29,7 @@ the Backend call contract and exercise a real MCP request.
 
 - This Runtime builds and starts independently with zero
   cross-Runtime implementation imports or package dependencies.
-- Its declared calls and peer policy pass cross-process checks,
-  and its existing public behavior passes the relevant checks.
+- Its declared calls work across processes and preserve public
+  behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.

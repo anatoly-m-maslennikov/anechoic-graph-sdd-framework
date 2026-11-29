@@ -10,26 +10,27 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T12:06:03+00:00'
+  updated_at: '2026-11-29T14:13:25+00:00'
 ---
 
 ## Summary
 
-Isolate the Database Server Beta Runtime
+Isolate the Kernel Mixer Beta Runtime
 
 ## Work
 
-Isolate C71 from every other Runtime in Stage 1. Declare its entry
+Isolate C67 from every other Runtime in Stage 1. Declare its entry
 point, state owner, named call contracts, layer and peer policy.
 
-Keep database queries, batch writes and publication transactions
-behind its declared interface. Use the current implementation.
+Host C71 Database Server Beta inside C67. Keep database queries,
+batch writes and publication transactions behind the declared C67
+interface. Use the current implementation.
 
 ## Definition of Done
 
 - This Runtime builds and starts independently with zero
   cross-Runtime implementation imports or package dependencies.
-- Its declared calls and peer policy pass cross-process checks,
-  and its existing public behavior passes the relevant checks.
+- Its declared calls work across processes and preserve public
+  behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.

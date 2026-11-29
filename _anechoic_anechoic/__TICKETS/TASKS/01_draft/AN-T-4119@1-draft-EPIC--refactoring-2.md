@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T10:54:45+00:00'
+  updated_at: '2026-11-29T14:13:25+00:00'
 ---
 
 ## Summary
@@ -26,7 +26,9 @@ a clear purpose, a call contract and an independent implementation.
 
 1. **AN-T-4108 · Refactoring 2 stage 1 - isolate runtimes.** Group
    the existing Programmatic Components under C15, declare their
-   boundaries, and remove all imports between Runtime implementations.
+   boundaries, and remove imports between Runtime implementations.
+   Migrate the Model and Component Manifests, activate Rust Atom
+   loading and Realization Graph analysis, and fix Runtime calls.
 
 After Stage 1, port the DB Server to Rust behind its established call
 contract. Profile the end-to-end path before selecting further ports.
