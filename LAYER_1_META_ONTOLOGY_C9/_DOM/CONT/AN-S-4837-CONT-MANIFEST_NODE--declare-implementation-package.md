@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4837
 concern:
   subject: Implementation Package
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package
+  path: "Model/Graph/Node//Artifact//SSOT//Realization/Structure/Package//Executable Package"
   relation: is_narrower_than
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 5
-  updated_at: '2026-11-26T17:13:35.217118+00:00'
+  version: 6
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary
@@ -23,7 +23,8 @@ Declare Implementation Package
 
 ## Semantics
 
-A folder with no reserved postfix is an Implementation Package when it contains at least one executable file, directly or in a descendant. Exclude the entire subtree of each descendant folder whose name ends in `__tests`.
+An Implementation Package is an Executable Package with no folder whose
+name ends in `__tests` in its Project-relative folder path.
 
 Each Implementation Package has exactly one direct executable entry file. Its stem ends in `__shared` or `__public`.
 
@@ -36,5 +37,5 @@ A `__public` entry is available to any importer.
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(ImplementationPackage, Package)
+node(ImplementationPackage, ExecutablePackage)
 ```

@@ -9,7 +9,7 @@ context:
 state:
   status: "active"
   version: 14
-  updated_at: "2026-11-25T23:08:31.720408+00:00"
+  updated_at: '2026-11-29T09:38:35.703641+00:00'
 ---
 ## Summary
 
@@ -25,7 +25,7 @@ In authored content, use each entity's exact admitted canonical name and use eac
 
 Apply the Atom's declared Template to its own contribution. A Spec can declare a requirement, design, check, or Carrier representation. Check its primary contribution and supporting sections under that Template even when it governs a Ticket, procedure, or Realization. Describe a Concern by the question, conflict, or problem to which it applies. Report each mismatch with the affected content, Template, and governing authority. Report missing or conflicting evidence explicitly. For a prose or reference finding, record the exact occurrence, observed and expected forms, and the authority revision. Cover exact names and references in sentence and list starts and in relevant Python, SQL, and Relation tokens. Record a Concern for unresolved evidence and preserve the source.
 
-For a declarative Spec, name the governed entity or required result and state its observable boundaries. Put formal constraints in its Formal Manifest when expressible in the eDSL. Use prose for the remaining constraints. Use Semantics to explain the entity’s meaning. Put operative steps in the applicable procedure. A Decision records a local choice and its reason under the governing Specs. A Solution describes how the Contract is met. State the applicability of each Policy or Standard in its Claim.
+For a declarative Spec, name the governed entity or required result and state its observable boundaries. Put formal constraints in its Formal Manifest when expressible in the eDSL. Use prose for the remaining constraints. Use Semantics to explain the entity’s meaning. Put operative steps in the applicable procedure. A Decision records a local choice and its reason under the governing Specs. A Solution describes how the Contract is met. State the applicability of each Policy in its Claim.
 
 State applicability conditions and exclusions in the Content section defined by the Template. Keep one authoritative expression of a condition. Identify the governing source, the conditions that make it applicable, and its effective revision in that context. A source pin identifies evidence. Assess that evidence against the governing Claim before deciding conformance. For legacy RMED, keep formal conditions in the Formal Claim and textual conditions with the Prose Claim.
 
