@@ -202,6 +202,8 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 		var count := floori(lerpf(0.36, 3.20, crest) + rng.randf())
 		var slope := 250.0 * (waterline.sample_baked((x + 1.0) / 500.0)
 			- waterline.sample_baked((x - 1.0) / 500.0))
+		var spread := 0.95 + 0.38 * sin(x * 0.049)
+		spread += 0.26 * sin(x * 0.118 + 0.8)
 		for index in range(count * FOAM_DENSITY):
 			var spray := rng.randf() < crest * 0.19
 			var depth := rng.randf_range(0.5, 11.0) + float(index) * (6.0 / FOAM_DENSITY)
@@ -209,6 +211,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				depth = -rng.randf_range(2.0, 15.0 + 8.0 * crest)
 			elif textured:
 				depth += float(index) * 0.62
+			depth *= spread
 			# Wind carries spray away from the leading edge.
 			var drift := rng.randf_range(-4.0, 4.0) - absf(depth) * 0.58
 			var pixel := Vector2(x + drift, surface + depth)
@@ -224,9 +227,13 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var script_index := rng.randi_range(0, glyph_sets.size() - 1)
 			var glyphs: String = glyph_sets[script_index]
 			var glyph := glyphs[rng.randi_range(0, glyphs.length() - 1)]
-			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			var twist := 1.4 if spray else 0.52
-			letter.rotation.z = -atan(slope) + rng.randf_range(-twist, twist)
+			var rotation := -atan(slope) + rng.randf_range(-twist, twist)
+			# Keep the random sequence stable while thinning each cluster.
+			if (sample + index) % 4 != 0:
+				continue
+			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
+			letter.rotation.z = rotation
 			if spray:
 				letter.outline_size = 1
 				letter.outline_modulate = Color(0.31, 0.50, 0.48, ink.a * 0.54)
