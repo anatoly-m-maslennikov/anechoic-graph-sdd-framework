@@ -9,7 +9,7 @@ import unittest
 import yaml
 
 MCP = Path(__file__).resolve().parents[1]
-STUDIO = MCP.parents[1]
+STUDIO = MCP.parents[2]
 PROGRAMMATIC = STUDIO / "FEATURE_PROGRAMMATIC"
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (  # noqa: E402

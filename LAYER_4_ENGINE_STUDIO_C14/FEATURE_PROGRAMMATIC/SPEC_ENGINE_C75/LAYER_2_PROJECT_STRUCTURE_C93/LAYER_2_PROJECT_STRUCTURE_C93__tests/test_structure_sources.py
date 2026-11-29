@@ -44,7 +44,8 @@ class StructureTests(StructureFixture, unittest.TestCase):
         )
         self.assertEqual(
             runtime["source_path"],
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+            "KERNEL_MIXER_C59/"
             "01_TIER_1_ARCHITECTURE/"
             "AN-S-3088-SPEC-COMPONENT_MANIFEST--declare-manifest-runtime.md",
         )

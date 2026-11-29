@@ -105,8 +105,11 @@ class OpenAPIPilotTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_manifest(Path(__file__).parent, "C45", {**PIN, "version": 2})
         language, source = self.manifest["contract"]["claims"][0]
-        source = source.replace("(400, 'typed_error')", "(401, 'typed_error')")
-        self.manifest["contract"]["claims"][0] = (language, source)
+        modified = source.replace(
+            '(400, "typed_error")', '(401, "typed_error")'
+        )
+        self.assertNotEqual(source, modified)
+        self.manifest["contract"]["claims"][0] = (language, modified)
         with self.assertRaises(ValueError):
             export_openapi(self.manifest)
 
@@ -221,14 +224,15 @@ class OpenAPIPilotTests(unittest.TestCase):
         self.assertEqual([("success", 200, "result")], claim["outcomes"])
         language, source = self.manifest["contract"]["claims"][0]
         for modified in (
-            source.replace("'type': 'object'", "'type': 'nonsense'", 1),
+            source.replace('"type": "object"', '"type": "nonsense"', 1),
             source.replace(
-                "'internal_error': (500, 'typed_error')",
-                "'other': (500, 'typed_error')",
+                '"internal_error": (500, "typed_error")',
+                '"other": (500, "typed_error")',
             ),
-            source.replace("action='query_run'", "action='other'"),
+            source.replace('action="query_run"', 'action="other"'),
         ):
             with self.subTest(source=modified[:100]):
+                self.assertNotEqual(source, modified)
                 self.manifest["contract"]["claims"][0] = (language, modified)
                 with self.assertRaises(ValueError):
                     export_openapi(self.manifest)

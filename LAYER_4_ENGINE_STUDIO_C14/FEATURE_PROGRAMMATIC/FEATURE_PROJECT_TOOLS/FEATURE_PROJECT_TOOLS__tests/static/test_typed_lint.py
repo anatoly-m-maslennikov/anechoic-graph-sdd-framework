@@ -124,8 +124,12 @@ class TypedLintTests(unittest.TestCase):
 
     def test_release_advisory_policy_only_applies_to_its_checkout(self):
         root, *_ = self.make_package()
+        root = root.resolve()
         subprocess.run(("git", "init", "--quiet", str(root)), check=True)
-        (root / static_checks.CODE_ROOTS[0] / "FEATURE_PROGRAMMATIC").mkdir()
+        studio = root / static_checks.CODE_ROOTS[0]
+        suite = studio / "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
+        suite.mkdir(parents=True)
+        (suite / "test_suite__pub.py").touch()
         key = "ANECHOIC_ADVISORY_SOURCE_CHECKS"
         with (
             patch.object(static_checks.source_sizes, "check", return_value=1),

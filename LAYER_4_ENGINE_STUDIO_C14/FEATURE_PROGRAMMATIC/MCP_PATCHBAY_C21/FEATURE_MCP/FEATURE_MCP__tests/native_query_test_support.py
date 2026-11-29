@@ -27,7 +27,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     import tool_failure_result  # fmt: skip
 
 MCP = Path(__file__).resolve().parents[1]
-STUDIO = MCP.parents[1]
+STUDIO = MCP.parents[2]
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_operations import (  # noqa: E402
     WorkbenchOperations,

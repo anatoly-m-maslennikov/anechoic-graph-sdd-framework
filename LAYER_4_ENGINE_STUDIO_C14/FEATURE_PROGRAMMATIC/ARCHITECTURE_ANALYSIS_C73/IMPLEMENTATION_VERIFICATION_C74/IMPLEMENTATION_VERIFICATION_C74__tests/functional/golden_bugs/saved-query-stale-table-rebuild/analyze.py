@@ -87,7 +87,8 @@ def check(events, order, edges):
         if (p / "_anechoic_anechoic").is_dir()
     )
     solution = root / (
-        "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_C"
+        "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+        "IWE_C"
         "ONSOLE_C43/FEATURE_IWE_CONSOLE_BACKEND_C45/_SWD/AN"
         "-S-1363-SWD--keep-duckdb-projection-ownership-in-t"
         "he-existing-server.md"
@@ -156,6 +157,11 @@ try:
         paths = [p for root in roots for p in root.rglob("query_store.py")]
         paths += list(
             checkout.glob("LAYER_*/KERNEL_MIXER_C59/query_results.py")
+        )
+        paths += list(
+            checkout.glob(
+                "LAYER_*/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/query_results.py"
+            )
         )
         if len(paths) != 1:
             raise ValueError("expected one rebuild source")

@@ -20,12 +20,9 @@ SOURCE = (
     STUDIO / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/native_query_rebuild.py"
 )
 CLAIM = ROOT / (
-    "_anechoic_anechoic/LAYER_4_ENGIN"
-    "E_STUDIO_C14/IWE_CONSOLE_C43/FEA"
-    "TURE_IWE_CONSOLE_BACKEND_C45/01_"
-    "TIER_1_ARCHITECTURE/AN-S-3116-DE"
-    "S-DECISION--store-native-workben"
-    "ch-duckdb-data-on-disk.md"
+    "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15"
+    "/IWE_CONSOLE_C43/FEATURE_IWE_CONSOLE_BACKEND_C45/01_TIER_1_ARCHITECTURE"
+    "/AN-S-3116-DES-DECISION--store-native-workbench-duckdb-data-on-disk.md"
 )
 OBSERVER = (
     "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEA"
@@ -121,12 +118,17 @@ class RebuildFailureStandardTests(unittest.TestCase):
             1,
             "Expected exactly one WorkbenchRebuildFailure Lean block",
         )
+        diagnostic = (
+            "                print(\n"
+            '                    f"Workbench rebuild failed for '
+            '{target!r}: {error}",\n'
+            "                    file=sys.stderr,\n"
+            "                )\n"
+        )
         old = (
-            "            except Exception as "
-            'error:\n                print(f"W'
-            "orkbench rebuild failed for {tar"
-            'get!r}: {error}", file=sys.stder'
-            "r)\n                raise\n"
+            "            except Exception as error:\n"
+            + diagnostic
+            + "                raise\n"
         )
         ready = old.replace(
             "                raise\n",
@@ -136,14 +138,7 @@ class RebuildFailureStandardTests(unittest.TestCase):
                 'sult_ids": {}}\n'
             ),
         )
-        silent = old.replace(
-            (
-                '                print(f"Workbenc'
-                "h rebuild failed for {target!r}:"
-                ' {error}", file=sys.stderr)\n'
-            ),
-            "",
-        )
+        silent = old.replace(diagnostic, "")
         source = SOURCE.read_text()
         self.assertEqual(source.count(old), 1, "Mutation anchor changed")
         return lean, blocks[0], source, old, ready, silent
