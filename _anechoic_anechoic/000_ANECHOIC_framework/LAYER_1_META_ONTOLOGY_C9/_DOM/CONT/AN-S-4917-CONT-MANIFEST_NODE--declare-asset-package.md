@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-26T17:13:37.947482+00:00'
+  version: 4
+  updated_at: '2026-11-28T18:59:22.996535+00:00'
 ---
 
 ## Summary
@@ -23,7 +23,14 @@ Declare Asset Package
 
 ## Semantics
 
-An Asset Package folder name ends in `__assets`. Its members are Assets carried by non-executable files.
+An Asset Package contains zero executable files in its folder and
+descendants. An ordinary Asset Package may use an unmarked folder name
+or a name that ends in `__assets`. Apply the Agentic Package rule to paths
+with an `__agentic` folder. The members are Assets carried by
+non-executable files.
+
+A folder whose name ends in `__assets` must contain zero executable files
+in the folder and all descendants.
 
 ## Formal Manifest
 
