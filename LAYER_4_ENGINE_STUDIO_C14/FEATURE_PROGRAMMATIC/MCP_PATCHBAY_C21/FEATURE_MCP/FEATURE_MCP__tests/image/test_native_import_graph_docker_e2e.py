@@ -207,7 +207,7 @@ class NativeImportGraphDockerE2E(
     ):
         status, page = request(f"{self.url}{WORKBENCH_PATH}/Anechoic")
         self.assertEqual(200, status)
-        self.assertIn("Workbench", page)
+        self.assertIn("<title>IWE Console</title>", page)
         tables = self._post("/schema", {})["tables"]
         self.assertTrue(
             {
