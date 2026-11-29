@@ -92,7 +92,7 @@ def _run(label, command, root, timeout):
         return 1
 
 
-def _python_quality(root):
+def _python_quality(root, *, advisory):
     ruff = (sys.executable, "-B", "-m", "ruff")
     yield _run(
         "Ruff lint",
@@ -122,12 +122,12 @@ def _python_quality(root):
         )
         yield 1
         return
-    yield from _configured_python_quality(root, config, ruff)
+    yield from _configured_python_quality(root, config, ruff, advisory)
 
 
-def _configured_python_quality(root, config, ruff):
+def _configured_python_quality(root, config, ruff, advisory):
     if "ruff" in config:
-        yield _run(
+        format_result = _run(
             "Ruff format",
             (
                 *ruff,
@@ -140,6 +140,8 @@ def _configured_python_quality(root, config, ruff):
             root,
             60,
         )
+        if not advisory:
+            yield format_result
     if "mypy" in config:
         yield _run(
             "Mypy",
@@ -219,14 +221,23 @@ def _boundary_checks(root):
 
 
 def check(root):
+    advisory = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS") == "1"
+    if advisory:
+        print(
+            "Static advisory checks: Python bytecode, Ruff format, "
+            "source size and 67 Rule, source languages",
+            flush=True,
+        )
     checks = [
-        python_bytecode.check(root),
-        *_python_quality(root),
-        source_sizes.check(root),
+        *_python_quality(root, advisory=advisory),
         source_line_length.check(root),
-        source_languages.check(root),
         python_boundaries.check(root),
         *_typed_web(root),
         *_boundary_checks(root),
     ]
-    return int(any(checks))
+    source_checks = (
+        python_bytecode.check(root),
+        source_sizes.check(root),
+        source_languages.check(root),
+    )
+    return int(any(checks) or (not advisory and any(source_checks)))
