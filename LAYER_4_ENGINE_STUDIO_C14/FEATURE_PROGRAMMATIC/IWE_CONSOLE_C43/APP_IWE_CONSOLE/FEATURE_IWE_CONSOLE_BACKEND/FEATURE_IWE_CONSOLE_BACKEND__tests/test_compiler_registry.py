@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 WORKBENCH = Path(__file__).resolve().parents[2]
-PROGRAMMATIC = WORKBENCH.parents[1] / "FEATURE_PROGRAMMATIC"
+PROGRAMMATIC = WORKBENCH.parents[1]
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     compile_relation_registry,

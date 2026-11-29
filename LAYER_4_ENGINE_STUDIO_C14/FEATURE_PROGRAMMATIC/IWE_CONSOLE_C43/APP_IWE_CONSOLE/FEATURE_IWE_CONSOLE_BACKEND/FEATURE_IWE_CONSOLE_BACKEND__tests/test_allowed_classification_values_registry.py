@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 
 
 WORKBENCH = Path(__file__).resolve().parents[2]
-PROGRAMMATIC = WORKBENCH.parents[1] / "FEATURE_PROGRAMMATIC"
+PROGRAMMATIC = WORKBENCH.parents[1]
 
 
 class AllowedClassificationValuesRegistryTests(unittest.TestCase):

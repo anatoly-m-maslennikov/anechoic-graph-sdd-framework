@@ -18,7 +18,7 @@ from mcp import types
 from mcp.server.lowlevel import Server
 
 MCP = Path(__file__).resolve().parents[1]
-TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = MCP.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     create_http_app,

@@ -21,7 +21,8 @@ from .native_query_behavior_cases import NativeQueryBehaviorCases
 from .native_query_test_support import create_native_gateway
 
 MCP = Path(__file__).resolve().parents[1]
-PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
+STUDIO = MCP.parents[2]
+PROGRAMMATIC = MCP.parents[1]
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
     validate_manifest,
@@ -48,7 +49,7 @@ def _native_inputs():
         validate_manifest=validate_manifest,
         relation_types=frozenset({"CONTAINED_BY", "CONTAINS"}),
         inverses={"CONTAINED_BY": "CONTAINS"},
-        extension_directory=extension_directory(MCP.parents[2]),
+        extension_directory=extension_directory(STUDIO.parent),
         ticket_labels=("Task", "Subtask", "Sub-epic", "Epic", "Version"),
     )
 
@@ -271,7 +272,7 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
                 StdioServerParameters(
                     command=sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(MCP.parents[1])},
+                    env={"PYTHONPATH": str(STUDIO)},
                 )
             ) as streams,
             ClientSession(*streams) as client,
@@ -332,7 +333,7 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
                 StdioServerParameters(
                     command=sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(MCP.parents[1])},
+                    env={"PYTHONPATH": str(STUDIO)},
                 )
             ) as streams,
             ClientSession(*streams) as client,
@@ -430,7 +431,7 @@ declare_entity(entity_name="Project Manifest", instance=ProjectManifest(name="An
                 StdioServerParameters(
                     command=sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(MCP.parents[1])},
+                    env={"PYTHONPATH": str(STUDIO)},
                 )
             ) as streams,
             ClientSession(*streams) as client,

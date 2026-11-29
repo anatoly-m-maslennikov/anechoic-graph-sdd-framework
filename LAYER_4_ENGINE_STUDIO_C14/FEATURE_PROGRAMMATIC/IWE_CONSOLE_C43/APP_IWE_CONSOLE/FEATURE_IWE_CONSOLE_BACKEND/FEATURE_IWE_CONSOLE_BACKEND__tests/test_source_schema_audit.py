@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 
 
 WORKBENCH = Path(__file__).resolve().parents[2]
-TOOLS = WORKBENCH.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = WORKBENCH.parents[1] / "FEATURE_TOOLS"
 
 
 def declaration(number, name, base_path, extra="", *, values=1):

@@ -9,10 +9,7 @@ from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-SOURCE = (
-    ROOT
-    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carrier_body__pub.py"
-)
+SOURCE = ROOT / "FEATURE_TOOLS/ADAPTERS_C30/carrier_body__pub.py"
 
 
 class CarrierEffectsTest(unittest.TestCase):

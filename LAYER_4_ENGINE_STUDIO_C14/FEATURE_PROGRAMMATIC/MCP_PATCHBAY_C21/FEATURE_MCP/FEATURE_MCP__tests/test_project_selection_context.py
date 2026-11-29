@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 
 MCP = Path(__file__).resolve().parents[1]
-TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = MCP.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
     http_main,

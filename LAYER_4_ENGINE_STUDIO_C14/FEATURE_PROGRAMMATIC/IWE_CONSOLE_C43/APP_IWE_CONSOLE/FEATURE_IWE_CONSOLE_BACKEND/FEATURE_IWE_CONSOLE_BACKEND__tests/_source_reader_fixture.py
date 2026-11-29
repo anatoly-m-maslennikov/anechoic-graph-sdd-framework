@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 
 APP_ROOT = Path(__file__).resolve().parents[3]
-TOOLS_ROOT = APP_ROOT.parent / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS_ROOT = APP_ROOT.parent / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
     write_scope_unit_declarations,

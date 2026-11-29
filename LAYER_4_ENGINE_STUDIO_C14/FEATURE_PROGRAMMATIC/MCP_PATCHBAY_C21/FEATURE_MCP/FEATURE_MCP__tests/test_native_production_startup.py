@@ -14,7 +14,7 @@ from mcp.client.streamable_http import streamable_http_client
 import yaml
 
 MCP = Path(__file__).resolve().parents[1]
-PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
+PROGRAMMATIC = MCP.parents[1]
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     select_runtime_project as startup_selection,
