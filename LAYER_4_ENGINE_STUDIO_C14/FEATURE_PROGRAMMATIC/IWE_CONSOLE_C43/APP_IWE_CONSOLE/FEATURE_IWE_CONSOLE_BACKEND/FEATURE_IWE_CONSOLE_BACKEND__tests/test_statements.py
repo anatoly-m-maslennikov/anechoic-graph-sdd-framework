@@ -28,6 +28,18 @@ class StatementTests(unittest.TestCase):
         sql = "select 'unterminated"
         self.assertEqual(sql, select_statement(sql, 0))
 
+    def test_only_a_top_level_trailing_view_is_omitted_for_execution(self):
+        query = "SELECT '😀 VIEW TABLE' FROM atoms"
+        decorated = query + " VIEW /* display */ DOCUMENT -- keep"
+        self.assertEqual(query, select_statement(decorated))
+        for intact in (
+            query,
+            "SELECT (1 VIEW DOCUMENT)",
+            "SELECT 1 VIEW OTHER",
+        ):
+            with self.subTest(sql=intact):
+                self.assertEqual(intact, select_statement(intact))
+
     def test_cursor_rejects_a_surrogate_interior_and_outside_text(self):
         sql = "select '😀'"
         with self.assertRaisesRegex(ValueError, "boundary"):

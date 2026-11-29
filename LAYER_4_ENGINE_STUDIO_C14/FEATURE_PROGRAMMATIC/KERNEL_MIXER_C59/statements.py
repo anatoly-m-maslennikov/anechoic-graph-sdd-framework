@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
+
+_VIEW = re.compile(
+    r"VIEW (?:TABLE|DOC(?:UMENT)?|STRUCTURE|"
+    r"(?:GRAPH|IMPORTS)(?: (?:VERTICAL|HORIZONTAL))?)(?: ;)?",
+    re.IGNORECASE | re.ASCII,
+)
 
 
 def _utf8(sql: str) -> bytes:
@@ -55,9 +62,39 @@ def token_spans(sql: str) -> list[tuple[bytes, Any]]:
     ]
 
 
+def _execution_sql(sql: str, source: bytes) -> str:
+    if "VIEW" not in sql.upper():
+        return sql
+
+    import duckdb
+
+    tokens = duckdb.tokenize(sql)
+    words, depth = [], 0
+    for index, (start, kind) in enumerate(tokens):
+        end = tokens[index + 1][0] if index + 1 < len(tokens) else len(source)
+        value = source[start:end].decode("utf-8").strip()
+        if kind == duckdb.token_type.comment:
+            if value.startswith("/*"):
+                markers = re.findall(r"/\*|\*/", value)
+                if markers.count("/*") != markers.count("*/"):
+                    return sql
+            continue
+        words.append((value, depth, start))
+        depth += (value in ("(", "[", "{")) - (value in (")", "]", "}"))
+
+    for index, (value, level, start) in enumerate(words):
+        if value.upper() == "VIEW" and level == 0:
+            suffix = words[index:]
+            if all(item[1] == 0 for item in suffix) and _VIEW.fullmatch(
+                " ".join(item[0] for item in suffix)
+            ):
+                return source[:start].decode("utf-8").rstrip()
+    return sql
+
+
 def select_statement(sql: str, cursor_position: int | None = None) -> str:
-    """Return the complete SQL; an optional caret is editor metadata only."""
-    _utf8(sql)
+    """Validate the caret and omit the trailing View directive."""
+    source = _utf8(sql)
     if cursor_position is not None:
         _utf8_offset(sql, cursor_position)
-    return sql
+    return _execution_sql(sql, source)
