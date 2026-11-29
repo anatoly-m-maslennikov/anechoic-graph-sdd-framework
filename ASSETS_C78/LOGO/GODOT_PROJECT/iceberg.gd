@@ -224,7 +224,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var script_index := rng.randi_range(0, glyph_sets.size() - 1)
 			var glyphs: String = glyph_sets[script_index]
 			var glyph := glyphs[rng.randi_range(0, glyphs.length() - 1)]
-			var letter := _water_label(fonts[script_index], glyph, pixel, size, ink)
+			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			var twist := 1.4 if spray else 0.52
 			letter.rotation.z = -atan(slope) + rng.randf_range(-twist, twist)
 			if spray:
