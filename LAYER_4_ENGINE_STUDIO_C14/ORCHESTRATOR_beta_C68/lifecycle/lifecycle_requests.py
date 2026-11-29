@@ -1,4 +1,5 @@
 """Lifecycle request handling."""
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class LifecycleRequests:
@@ -92,7 +93,7 @@ class LifecycleRequests:
                         "message": "Another lifecycle operation is active",
                     }
                 }
-            timeout = lc.operation_timeout(lc.LIFECYCLE_WAIT_SECONDS)
+            timeout = runtime_timeout("lifecycle_wait")
             job = self.lifecycle_job = lc._LifecycleJob(
                 deadline=None if timeout is None else lc.monotonic() + timeout,
                 name=request["name"],

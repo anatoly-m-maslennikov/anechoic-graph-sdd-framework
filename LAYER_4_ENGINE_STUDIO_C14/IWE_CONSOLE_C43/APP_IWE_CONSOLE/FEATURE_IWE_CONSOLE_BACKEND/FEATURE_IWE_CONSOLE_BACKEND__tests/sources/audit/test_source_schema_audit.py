@@ -5,10 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (
     compile_candidate_schema,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle._candidate_schema_read import (
     load_candidate_schema,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (

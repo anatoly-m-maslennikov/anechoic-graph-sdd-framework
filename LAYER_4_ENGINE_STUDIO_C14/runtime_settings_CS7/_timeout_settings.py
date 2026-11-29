@@ -1,0 +1,125 @@
+"""Validate the shared runtime timeout configuration."""
+
+from dataclasses import fields
+import re
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.dataclasses import dataclass
+
+
+_Seconds = Annotated[float, Field(gt=0, allow_inf_nan=False)]
+
+
+class TimeoutSettings(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+
+    enabled: bool = True
+    build_seconds: _Seconds = 600
+    work_seconds: _Seconds = 120
+    io_seconds: _Seconds = 300
+    lifecycle_seconds: _Seconds = 300
+    lifecycle_wait_seconds: _Seconds = 610
+    analysis_seconds: _Seconds = 60
+    request_seconds: _Seconds = 30
+    drain_seconds: _Seconds = 15
+    shutdown_seconds: _Seconds = 5
+    probe_seconds: _Seconds = 0.5
+
+    def duration(self, name: str) -> float | None:
+        field = f"{name}_seconds"
+        if field not in type(self).model_fields:
+            raise ValueError(f"Unknown runtime timeout: {name}")
+        return getattr(self, field) if self.enabled else None
+
+
+DEFAULT_TIMEOUTS = TimeoutSettings()
+
+
+@dataclass(
+    frozen=True,
+    config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
+)
+class ContainerStartupSettings:
+    http_port: int
+    mode: str = "project"
+    image: str | None = None
+    docker_context: str | None = None
+    control_root: str | None = None
+    build_if_missing: bool = True
+    build_timeout_seconds: int = 600
+    startup_timeout_seconds: int = 420
+    readiness_timeout_seconds: int = 420
+    max_loaded_projects: int = 2
+    workbench_storage: str = "disk"
+    journal_storage: str = "files"
+    log_level: str = "INFO"
+    timeouts: TimeoutSettings = DEFAULT_TIMEOUTS
+
+
+def parse_container_settings(
+    document: dict[str, Any],
+) -> ContainerStartupSettings:
+    fields = _container_fields(document)
+    timeouts = document.get("timeouts", {})
+    if isinstance(timeouts, dict) and "build_timeout_seconds" in fields:
+        timeouts = {
+            "build_seconds": fields["build_timeout_seconds"],
+            **timeouts,
+        }
+    timeouts = TimeoutSettings.model_validate(timeouts)
+    settings = ContainerStartupSettings(**fields, timeouts=timeouts)
+    for name, maximum in (
+        ("http_port", 65535),
+        ("build_timeout_seconds", 600),
+        ("startup_timeout_seconds", 420),
+        ("readiness_timeout_seconds", 900),
+        ("max_loaded_projects", 64),
+    ):
+        value = getattr(settings, name)
+        if type(value) is not int or not 1 <= value <= maximum:
+            raise ValueError(f"invalid container.{name}")
+    for name, options in (
+        ("mode", ("project", "projects")),
+        ("workbench_storage", ("disk", "memory")),
+        ("journal_storage", ("files", "duckdb")),
+        ("log_level", ("INFO", "DEBUG", "WARNING", "ERROR")),
+    ):
+        if getattr(settings, name) not in options:
+            raise ValueError(f"invalid container.{name}")
+    if settings.image is not None and not re.fullmatch(
+        r"sha256:[0-9a-f]{64}", settings.image
+    ):
+        raise ValueError("invalid container.image")
+    if settings.docker_context is not None and not re.fullmatch(
+        r"[A-Za-z0-9][A-Za-z0-9_.-]*", settings.docker_context
+    ):
+        raise ValueError("invalid container.docker_context")
+    if settings.control_root is not None and (
+        settings.control_root in ("", ".", "..")
+        or "/" in settings.control_root
+        or "\\" in settings.control_root
+    ):
+        raise ValueError("invalid container.control_root")
+    return settings
+
+
+def _container_fields(document):
+    if not isinstance(document, dict) or set(document) - {
+        "schema_version",
+        "container",
+        "timeouts",
+    }:
+        raise ValueError("invalid container settings document")
+    version = document.get("schema_version", 1)
+    if type(version) is not int or version != 1:
+        raise ValueError("invalid container settings schema_version")
+    values = document.get("container")
+    names = {field.name for field in fields(ContainerStartupSettings)} - {
+        "timeouts",
+    }
+    if not isinstance(values, dict) or set(values) - names:
+        raise ValueError("invalid container settings fields")
+    if "http_port" not in values:
+        raise ValueError("container.http_port is required")
+    return values

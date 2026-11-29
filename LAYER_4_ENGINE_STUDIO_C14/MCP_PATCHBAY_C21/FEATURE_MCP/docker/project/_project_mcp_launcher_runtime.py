@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 from importlib import import_module
+import time
 
 
 def _launcher():
@@ -17,8 +18,6 @@ class LauncherRuntime:
         self,
         backend,
         candidate,
-        deadline,
-        readiness_timeout,
         complete,
         selection,
         image_id,
@@ -26,11 +25,7 @@ class LauncherRuntime:
         disposition,
         condition,
     ):
-        if readiness_timeout is not None:
-            deadline = min(
-                deadline, _launcher().time.monotonic() + readiness_timeout
-            )
-        if not self._ready(backend, candidate, deadline):
+        if not self._ready(backend, candidate):
             return complete(
                 self._failure(
                     "READINESS_FAILED", selection, image_id, fingerprint
@@ -58,8 +53,8 @@ class LauncherRuntime:
         complete,
     ):
         try:
-            remaining = deadline - _launcher().time.monotonic()
-            if remaining <= 0:
+            remaining = None if deadline is None else deadline - time.monotonic()
+            if remaining is not None and remaining <= 0:
                 return False, complete(
                     self._failure(
                         "DOCKER_START_FAILED", selection, image_id, fingerprint
@@ -91,6 +86,8 @@ class LauncherRuntime:
         fingerprint,
         requested_port,
         complete,
+        *,
+        allow_pending=False,
     ):
         try:
             candidate = _launcher()._admit_runtime(
@@ -99,6 +96,7 @@ class LauncherRuntime:
                 image_id,
                 fingerprint,
                 requested_port,
+                allow_pending=allow_pending,
             )
         except Exception as error:
             return False, complete(
@@ -136,7 +134,6 @@ class LauncherRuntime:
         requested_port,
         deadline,
         complete,
-        readiness_timeout=None,
     ):
         started, result = self._start_backend(
             selection,
@@ -149,20 +146,23 @@ class LauncherRuntime:
         )
         if not started:
             return result
-        admitted, candidate = self._inspect_runtime(
-            backend, selection, image_id, fingerprint, requested_port, complete
-        )
-        if not admitted:
-            return candidate
-        if isinstance(candidate, str):
-            return self._started_candidate(
-                candidate, selection, image_id, fingerprint, complete
+        while True:
+            admitted, candidate = self._inspect_runtime(
+                backend, selection, image_id, fingerprint, requested_port,
+                complete, allow_pending=True,
             )
+            if not admitted:
+                return candidate
+            if isinstance(candidate, str):
+                return self._started_candidate(
+                    candidate, selection, image_id, fingerprint, complete
+                )
+            if candidate["row"]["State"]["Health"]["Status"] == "healthy":
+                break
+            time.sleep(0.25)
         return self._complete_ready(
             backend,
             candidate,
-            deadline,
-            readiness_timeout,
             complete,
             selection,
             image_id,
@@ -179,7 +179,6 @@ class LauncherRuntime:
         fingerprint,
         startup_timeout,
         requested_port,
-        readiness_timeout,
         complete,
     ):
         admitted, candidate = self._inspect_runtime(
@@ -187,7 +186,7 @@ class LauncherRuntime:
         )
         if not admitted:
             return candidate
-        deadline = _launcher().time.monotonic() + startup_timeout
+        deadline = None if startup_timeout is None else time.monotonic() + startup_timeout
         if candidate == "absent":
             return self._start_runtime(
                 selection,
@@ -197,7 +196,6 @@ class LauncherRuntime:
                 requested_port,
                 deadline,
                 complete,
-                readiness_timeout,
             )
         if isinstance(candidate, str):
             return complete(
@@ -206,8 +204,6 @@ class LauncherRuntime:
         return self._complete_ready(
             backend,
             candidate,
-            deadline,
-            readiness_timeout,
             complete,
             selection,
             image_id,
@@ -222,11 +218,10 @@ class LauncherRuntime:
         backend: object,
         image_id: str,
         fingerprint: str,
-        startup_timeout: float,
+        startup_timeout: float | None,
         requested_port: int,
         *,
         lock_held: bool = False,
-        readiness_timeout=None,
     ) -> dict[str, Any]:
         "Inspect, start once, and health-check one already identified runtime."
 
@@ -248,7 +243,6 @@ class LauncherRuntime:
                 fingerprint,
                 startup_timeout,
                 requested_port,
-                readiness_timeout,
                 complete,
             )
 
@@ -260,7 +254,6 @@ class LauncherRuntime:
         image,
         startup_timeout,
         configured_port,
-        settings,
     ):
         with _launcher()._project_lock(selection, startup_timeout):
             try:
@@ -279,9 +272,4 @@ class LauncherRuntime:
                 startup_timeout,
                 configured_port,
                 lock_held=True,
-                readiness_timeout=(
-                    settings.readiness_timeout_seconds
-                    if settings is not None
-                    else None
-                ),
             )

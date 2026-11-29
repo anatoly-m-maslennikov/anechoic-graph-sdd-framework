@@ -10,7 +10,7 @@ context:
 state:
   status: active
   version: 5
-  updated_at: "2026-11-27T17:36:33.183448+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 # Manifest Build
 
@@ -25,7 +25,7 @@ declare_entity(
     instance=ComponentSeedManifest(
         component_seed_id='CS4',
         boundaries={
-            'code': {'imports': {'only': []}, 'exports': {
+            'code': {'imports': {'only': ['CS7']}, 'exports': {
                 'manifest_build_CS4__shared._COMPILER_SOURCE_DIRECTORIES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
                 'manifest_build_CS4__shared._REVIEWED_CLAIMS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
                 'manifest_build_CS4__shared._compiler_sha256': {'private': ['LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},

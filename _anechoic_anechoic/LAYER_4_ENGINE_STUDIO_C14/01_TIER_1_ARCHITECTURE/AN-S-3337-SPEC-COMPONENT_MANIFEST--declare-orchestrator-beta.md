@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 35
-  updated_at: "2026-11-28T15:16:37.698017+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 ## Summary
 
@@ -31,7 +31,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['generation.generation__shared.DeltaRequiresReconciliation', 'generation.generation__shared.WorkerIngestionFailure', 'archive_operations.archive_operations__shared.ArchiveCoverageLost', 'archive_operations.archive_operations__shared.ArchiveInputsChanged', 'watching.poll_coverage.poll_coverage__shared.ArchiveCoverage', 'watching.poll_coverage.poll_coverage__shared.PollingProof', 'archive_operations.archive_jobs', 'archive_operations.archive_jobs.ARCHIVE_RECONCILIATION', 'archive_operations.archive_jobs.ArchiveCoverageLost', 'archive_operations.archive_jobs.ArchiveInputsChanged', 'archive_operations.archive_jobs.ArchiveJobs', 'archive_operations.archive_jobs._ARCHIVE_FENCE_MESSAGE', 'generation.worker.checkpoint.startup_checkpoint.archive_checkpoint', 'watching.poll_coverage.watcher_diagnostics.FOREGROUND_FENCE_MESSAGE', 'watching.poll_coverage.watcher_diagnostics.FenceDiagnostics', 'watching.poll_coverage.watcher_diagnostics.emit_record', 'watching.poll_coverage.watcher_diagnostics.report_fence_failure', 'watching.poll_coverage.watcher_diagnostics.report_graph_consistency', 'watching.poll_coverage.watcher_diagnostics.report_graph_restart', 'watching.poll_coverage.watcher_poll_coverage.ArchiveCoverage', 'watching.poll_coverage.watcher_poll_coverage.PollingProof', 'watching.watcher_poll',
+{'code': {'imports': {'only': ['CS7', 'generation.generation__shared.DeltaRequiresReconciliation', 'generation.generation__shared.WorkerIngestionFailure', 'archive_operations.archive_operations__shared.ArchiveCoverageLost', 'archive_operations.archive_operations__shared.ArchiveInputsChanged', 'watching.poll_coverage.poll_coverage__shared.ArchiveCoverage', 'watching.poll_coverage.poll_coverage__shared.PollingProof', 'archive_operations.archive_jobs', 'archive_operations.archive_jobs.ARCHIVE_RECONCILIATION', 'archive_operations.archive_jobs.ArchiveCoverageLost', 'archive_operations.archive_jobs.ArchiveInputsChanged', 'archive_operations.archive_jobs.ArchiveJobs', 'archive_operations.archive_jobs._ARCHIVE_FENCE_MESSAGE', 'generation.worker.checkpoint.startup_checkpoint.archive_checkpoint', 'watching.poll_coverage.watcher_diagnostics.FOREGROUND_FENCE_MESSAGE', 'watching.poll_coverage.watcher_diagnostics.FenceDiagnostics', 'watching.poll_coverage.watcher_diagnostics.emit_record', 'watching.poll_coverage.watcher_diagnostics.report_fence_failure', 'watching.poll_coverage.watcher_diagnostics.report_graph_consistency', 'watching.poll_coverage.watcher_diagnostics.report_graph_restart', 'watching.poll_coverage.watcher_poll_coverage.ArchiveCoverage', 'watching.poll_coverage.watcher_poll_coverage.PollingProof', 'watching.watcher_poll',
                                'settings.container_settings__pub.CONTAINER_SETTINGS_FILENAME',
                                'settings.container_settings__pub.parse_container_settings',
                                'settings.settings_carrier__pub.parse_settings_carrier','model__shared.is_ontology_model_source', 'model__shared.ontology_component_path', 'project__shared.console_state_path', 'sources__shared.mark_startup_timing',

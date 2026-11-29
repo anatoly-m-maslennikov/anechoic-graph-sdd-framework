@@ -5,7 +5,7 @@ the retained native Workbench Tool surface.
 
 ## Host settings
 
-Save the settings at `<mounted_folder>/.anechoic_runtime_config.toml`. The
+Save the settings at `<mounted_folder>/.anechoic_global_runtime_settings.toml`. The
 file's parent is the mounted folder. Supply that folder with
 `--mounted-folder` or pass the file with `--host-settings`.
 

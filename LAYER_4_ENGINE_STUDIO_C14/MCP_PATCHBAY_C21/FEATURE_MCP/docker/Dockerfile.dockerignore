@@ -43,6 +43,7 @@
 **/node_modules
 **/tests
 **/*__tests
+**/test_support
 **/fixtures
 **/*.md
 !**/SKILL.md

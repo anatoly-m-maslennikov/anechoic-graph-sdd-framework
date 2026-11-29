@@ -3,7 +3,7 @@
 import unittest
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared \
+    test_support.test_support__shared \
     import (
         CONTENT_PROPERTY,
         RECURSIVE_CONTENT,

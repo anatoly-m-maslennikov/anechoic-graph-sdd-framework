@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared \
+    test_support.test_support__shared \
     import CLASSIFICATION_PYTHON_BODY  # fmt: skip
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_relation_registry
 

@@ -29,13 +29,13 @@ from .native_query_protocol_cases import NativeQueryProtocolCases
 from ....native_query_test_support import create_native_gateway
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared import (
+    test_support.\
+    test_support__shared import (
     validate_manifest,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared import (
+    test_support.\
+    test_support__shared import (
     extension_directory,
     polling_source_watcher,
 )
@@ -202,10 +202,7 @@ class NativeQueryStdioTests(
             "-B",
             "-P",
             "-m",
-            (
-                "MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests."
-                "test_native_query_stdio"
-            ),
+            __name__,
             "--project-root",
             str(self.root),
             "--control-root",

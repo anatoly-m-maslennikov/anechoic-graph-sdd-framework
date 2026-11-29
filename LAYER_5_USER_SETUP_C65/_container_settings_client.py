@@ -5,7 +5,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-CONTAINER_SETTINGS_FILENAME = ".anechoic_runtime_config.toml"
 _CONTAINER_CLI = (
     Path(__file__).resolve().parents[1]
     / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
@@ -13,9 +12,23 @@ _CONTAINER_CLI = (
 )
 
 
-def _container_cli(action: str, root: Path, values: dict | None = None):
+sys.path.insert(0, str(_CONTAINER_CLI.parents[3]))
+from runtime_settings_CS7.runtime_settings_CS7__public import (  # noqa: E402
+    CONTAINER_SETTINGS_FILENAME as CONTAINER_SETTINGS_FILENAME,
+    MOUNTED_SETTINGS_NAMES as MOUNTED_SETTINGS_NAMES,
+    mounted_settings_path as mounted_settings_path,
+    runtime_timeout as runtime_timeout,
+)
+
+
+def _container_cli(
+    action: str, root: Path, values: dict | None = None, *, filename=None
+):
+    command = [sys.executable, "-I", "-B", str(_CONTAINER_CLI), action, str(root)]
+    if filename is not None:
+        command += ["--filename", filename]
     result = subprocess.run(
-        [sys.executable, "-I", "-B", str(_CONTAINER_CLI), action, str(root)],
+        command,
         input=json.dumps(values) if values is not None else None,
         text=True,
         capture_output=True,

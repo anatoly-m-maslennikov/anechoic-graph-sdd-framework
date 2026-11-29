@@ -22,6 +22,7 @@ from ORCHESTRATOR_beta_C68.generation.generation import (
 )
 from ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import archive_checkpoint, compatible_checkpoint
 from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import emit_record as emit_record
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _ARCHIVE_ERRORS = (
     OSError,
@@ -152,7 +153,7 @@ class ArchiveJobs(ArchiveCapturePlan, ArchivePublication):
         with self.lock:
             self._stop_archive()
         if self.archive_thread is not None:
-            self.archive_thread.join(1)
+            self.archive_thread.join(runtime_timeout("shutdown"))
             if not self.archive_thread.is_alive() and isinstance(
                 self.archive_result, tuple
             ):

@@ -66,7 +66,7 @@ def _project_prefix(settings: Mapping[str, object]) -> str:
 
 
 def _runtime_version() -> str | None:
-    source = Path(__file__).resolve().parents[3] / "version.toml"
+    source = Path(__file__).resolve().parents[5] / "version.toml"
     try:
         document = tomllib.loads(source.read_text(encoding="utf-8"))
         version = document.get("framework", {}).get("version")

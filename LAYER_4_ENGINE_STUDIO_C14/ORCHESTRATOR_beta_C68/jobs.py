@@ -15,6 +15,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, InstanceOf
 
 from ORCHESTRATOR_beta_C68.watching.retry import COVERAGE_RECOVERED, CurrentnessRetry
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 ENGINE = Path(__file__).resolve().parents[1]
 FIELDS = {
@@ -25,13 +26,6 @@ FIELDS = {
     "manifest_sha256",
     "project_prefix",
 }
-DEADLINE_SECONDS = 120
-
-
-def operation_timeout(seconds):
-    return (
-        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else seconds
-    )
 
 
 class _Run(BaseModel):
@@ -108,7 +102,7 @@ def _build_worker(request):
         input=json.dumps(binding),
         text=True,
         capture_output=True,
-        timeout=operation_timeout(DEADLINE_SECONDS),
+        timeout=runtime_timeout("work"),
         cwd=ENGINE,
         env=env,
         check=False,
@@ -317,7 +311,7 @@ class QueuedJobs:
 
 class UnixConnection(http.client.HTTPConnection):
     def __init__(self, path):
-        super().__init__("localhost", timeout=operation_timeout(30))
+        super().__init__("localhost", timeout=runtime_timeout("request"))
         self.path = path
 
     def connect(self):

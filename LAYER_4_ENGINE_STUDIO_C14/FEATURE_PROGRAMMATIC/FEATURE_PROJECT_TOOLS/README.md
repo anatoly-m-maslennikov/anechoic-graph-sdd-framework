@@ -55,8 +55,8 @@ Legacy unlabelled or otherwise unproven images remain retained and reported,
 even if a Project container formerly referenced them. Image cleanup is skipped
 unless the replacement launcher has verified the exact candidate image.
 
-The Release Project owns `LAYER_2_LOCAL_RELEASE_C63/local_release.py` and
-`LAYER_3_PUBLIC_RELEASE_C64/public_release.py`. Run them through `release.py` on the host
+The Release Project owns `LAYER_3_LOCAL_RELEASE_C63/local_release.py` and
+`LAYER_4_PUBLIC_RELEASE_C64/public_release.py`. Run them through `release.py` on the host
 with an Operator-selected `--run-id`. Local Release writes its own receipts.
 
 The host commands below are the release entry point for this Project. Release

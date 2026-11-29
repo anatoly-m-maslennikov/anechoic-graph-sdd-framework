@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 from time import time
+from release_runtime_settings__shared import runtime_timeout
 
 
 @contextmanager
@@ -50,7 +51,7 @@ def _invalid_selection(run_id):
 
 
 def _run_local(root, arguments):
-    from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
+    from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared import (
         run_local_release,
         run_snapshot_release,
     )
@@ -125,7 +126,7 @@ def _start_selected_local(
 
 
 def _start_scoped_local(target, arguments, options, run_snapshot_release):
-    from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
+    from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared import (
         prepare_local,
     )
 
@@ -194,7 +195,7 @@ def _continue_local(target, run_id, run_local_release, run_snapshot_release):
                     cwd=source,
                     env=env,
                     text=True,
-                    timeout=30,
+                    timeout=runtime_timeout("request"),
                 ).strip()
             result = run_snapshot_release(
                 source,

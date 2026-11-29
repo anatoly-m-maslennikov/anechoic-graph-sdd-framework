@@ -5,10 +5,10 @@ import unittest
 from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.scope_declaration_render__pub \
+    test_support.test_support__shared \
     import render_scope_declaration  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.scope_declaration_test_support__pub \
+    test_support.test_support__shared \
     import write_scope_unit_declarations  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.scope.units.units__shared \
     import read_scope_unit_declarations  # fmt: skip

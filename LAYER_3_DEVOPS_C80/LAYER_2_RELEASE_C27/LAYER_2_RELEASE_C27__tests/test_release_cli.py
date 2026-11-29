@@ -19,12 +19,12 @@ from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
 
 REPOSITORY = Path(__file__).resolve().parents[3]
 LOCAL_ENTRY = (
-    "LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared.run_local_rel"
+    "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared.run_local_rel"
     "ease"
 )
-PUBLIC_MODULE = "LAYER_3_PUBLIC_RELEASE_C64.LAYER_3_PUBLIC_RELEASE_C64__shared"
+PUBLIC_MODULE = "LAYER_4_PUBLIC_RELEASE_C64.LAYER_4_PUBLIC_RELEASE_C64__shared"
 PUBLIC_ENTRY = PUBLIC_MODULE + ".run_public_release"
-IMAGE_ENTRY = "LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared"
+IMAGE_ENTRY = "LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared"
 
 
 class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
@@ -115,8 +115,8 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
         with (
             patch(
                 (
-                    "LAYER_2_LOCAL_RELEASE_C63."
-                    "LAYER_2_LOCAL_RELEASE_C63__shared.r"
+                    "LAYER_3_LOCAL_RELEASE_C63."
+                    "LAYER_3_LOCAL_RELEASE_C63__shared.r"
                     "un_local_release"
                 ),
                 return_value=result,

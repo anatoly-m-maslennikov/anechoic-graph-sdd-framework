@@ -5,6 +5,10 @@ import selectors
 import subprocess
 import time
 from typing import Mapping
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    remaining_timeout,
+    runtime_timeout,
+)
 
 _MAX_STDOUT = 64 * 1024
 
@@ -24,15 +28,15 @@ def _cleanup(process, selector):
     if process.poll() is None:
         try:
             process.kill()
-            process.wait(timeout=1)
+            process.wait(timeout=runtime_timeout("shutdown"))
         except OSError, subprocess.TimeoutExpired:
             pass
 
 
 def _read_output(selector, output, deadline):
     while selector.get_map():
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
+        remaining = remaining_timeout(deadline)
+        if remaining == 0:
             raise BackendError()
         for key, _ in selector.select(remaining):
             chunk = os.read(
@@ -48,7 +52,7 @@ def _read_output(selector, output, deadline):
 
 
 def _bounded_run(
-    argv: list[str], *, timeout: float, env: Mapping[str, str] | None = None
+    argv: list[str], *, timeout: float | None, env: Mapping[str, str] | None = None
 ) -> str:
     """Run a finite Docker command with bounded stdout and no stderr."""
     process = subprocess.Popen(
@@ -61,14 +65,14 @@ def _bounded_run(
     )
     selector = selectors.DefaultSelector()
     output = bytearray()
-    deadline = time.monotonic() + timeout
+    deadline = None if timeout is None else time.monotonic() + timeout
     try:
         if process.stdout is None:
             raise BackendError()
         selector.register(process.stdout, selectors.EVENT_READ)
         _read_output(selector, output, deadline)
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or process.wait(timeout=remaining) != 0:
+        remaining = remaining_timeout(deadline)
+        if remaining == 0 or process.wait(timeout=remaining) != 0:
             raise BackendError()
         return output.decode("utf-8")
     except (

@@ -26,6 +26,7 @@ from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
 )
 from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import ArchiveCoverage as ArchiveCoverage
 from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import PollingProof as PollingProof
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 @dataclasses.dataclass(
@@ -151,7 +152,8 @@ class _ProofEmitter(PollingEmitter):
     def on_thread_start(self):
         proof = self._coverage.proof
         while not proof.closed:
-            if proof.sampling_lock.acquire(timeout=0.1):
+            timeout = runtime_timeout("probe")
+            if proof.sampling_lock.acquire(timeout=-1 if timeout is None else timeout):
                 try:
                     if not proof.closed:
                         super().on_thread_start()

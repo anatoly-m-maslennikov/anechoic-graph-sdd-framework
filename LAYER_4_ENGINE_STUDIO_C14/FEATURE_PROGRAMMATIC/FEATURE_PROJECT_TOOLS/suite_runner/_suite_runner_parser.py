@@ -3,6 +3,17 @@
 import argparse
 from pathlib import Path
 
+SUITE_PHASES = (
+    "preflight",
+    "static",
+    "dev-canary",
+    "functional",
+    "unit",
+    "console",
+    "image-tests",
+    "canary",
+)
+
 
 def _suite_parser(description):
     parser = argparse.ArgumentParser(description=description)
@@ -13,16 +24,7 @@ def _suite_parser(description):
     parser.add_argument(
         "--phase",
         default="unit",
-        choices=(
-            "preflight",
-            "static",
-            "dev-canary",
-            "functional",
-            "unit",
-            "image",
-            "image-tests",
-            "canary",
-        ),
+        choices=(*SUITE_PHASES, "image"),
     )
     parser.add_argument(
         "--functional-suite", choices=("full", "fast"), default="full"

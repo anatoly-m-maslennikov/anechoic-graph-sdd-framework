@@ -8,7 +8,7 @@ import time
 from ORCHESTRATOR_beta_C68.generation.worker.worker_reply import (
     parse_worker_result,
 )
-from ORCHESTRATOR_beta_C68.jobs import operation_timeout
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 MAX_REPLY_BYTES = 16 * 1024 * 1024
 
@@ -69,7 +69,7 @@ def _accepted_capture(sock, ack):
 def request(socket_path, load_seconds, binding, reuse, paths, register):
     """Return the worker payload, or None when the broker cannot serve it."""
     try:
-        load_seconds = operation_timeout(load_seconds)
+        load_seconds = runtime_timeout("request")
         start_by = (
             None if load_seconds is None else time.monotonic() + load_seconds
         )
@@ -98,7 +98,7 @@ def request(socket_path, load_seconds, binding, reuse, paths, register):
 
 
 def run_lifecycle(socket_path, load_seconds, request, register, timeout):
-    load_seconds = operation_timeout(load_seconds)
+    load_seconds = runtime_timeout("request")
     start_by = (
         None if load_seconds is None else time.monotonic() + load_seconds
     )

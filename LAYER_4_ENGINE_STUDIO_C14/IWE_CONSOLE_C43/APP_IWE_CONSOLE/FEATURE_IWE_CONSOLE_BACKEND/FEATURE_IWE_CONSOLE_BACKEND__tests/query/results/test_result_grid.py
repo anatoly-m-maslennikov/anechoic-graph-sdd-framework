@@ -6,7 +6,7 @@ import unittest
 
 
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
     extension_directory,
 )  # noqa: E402
 

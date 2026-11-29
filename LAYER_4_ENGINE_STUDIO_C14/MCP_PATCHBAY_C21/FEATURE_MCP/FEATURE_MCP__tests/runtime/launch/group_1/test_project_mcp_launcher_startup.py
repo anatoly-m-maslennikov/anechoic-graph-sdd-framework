@@ -165,10 +165,9 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
         self.assertEqual("http://127.0.0.1:56317/anechoic/mcp", result["url"])
         self.assertEqual([self.project_root], self.backend.image_project_roots)
         self.assertEqual(1, len(self.backend.health_calls))
-        url, remaining_timeout = self.backend.health_calls[0]
+        url, timeout = self.backend.health_calls[0]
         self.assertEqual("http://127.0.0.1:56317/anechoic/mcp", url)
-        self.assertGreater(remaining_timeout, 0)
-        self.assertLessEqual(remaining_timeout, 7)
+        self.assertIsNone(timeout)
 
     def test_project_settings_port_is_forwarded_to_the_backend(self):
         result = self.launch()
@@ -176,13 +175,17 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
         self.assertEqual([56317], self.backend.start_ports)
         self.assertEqual(56317, result["port"])
 
-    def test_ninety_second_generation_budget_fits_outer_startup_bound(self):
-        result = self.launch(timeout=90)
+    def test_docker_command_limit_does_not_bound_readiness(self):
+        pending = healthy_row()
+        pending["State"]["Health"]["Status"] = "unhealthy"
+        with patch.object(
+            self.backend, "inspect", side_effect=[[], [pending], [healthy_row()]]
+        ):
+            result = self.launch(timeout=1)
         self.assertEqual("READY_STARTED", result["condition"])
-        self.assertGreater(self.backend.health_calls[0][1], 0)
-        self.assertLessEqual(self.backend.health_calls[0][1], 90)
+        self.assertIsNone(self.backend.health_calls[0][1])
 
-    def test_startup_timeout_ceiling_is_420_seconds(self):
+    def test_launcher_control_timeout_ceiling_is_420_seconds(self):
         result = self.launch(timeout=420)
         self.assertEqual("READY_STARTED", result["condition"])
         too_high = self.launch(timeout=421)
@@ -196,8 +199,8 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
                 self.subTest(port=port),
                 patch(
                     (
-                        "MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launc"
-                        "her.resolve_project"
+                        "MCP_PATCHBAY_C21.FEATURE_MCP.docker.project."
+                        "project_mcp_launcher.resolve_project"
                     )
                 ) as resolve,
             ):

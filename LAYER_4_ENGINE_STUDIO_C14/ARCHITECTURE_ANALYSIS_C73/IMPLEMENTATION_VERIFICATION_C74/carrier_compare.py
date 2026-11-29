@@ -23,6 +23,7 @@ from .carrier._carrier_compare_helpers import (
     _valid_formal_values,
 )
 from .carrier.carrier_runtime_effects import analyze_carrier
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def compare(
@@ -84,7 +85,7 @@ def _compare_observed(lean, model, evidence, blocks, rows):
                 [executable, str(path)],
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=runtime_timeout("work"),
                 check=False,
             )
         except subprocess.TimeoutExpired:
@@ -140,7 +141,7 @@ def _formal_compare(root, lean):
                 [executable, str(path)],
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=runtime_timeout("work"),
                 check=False,
             )
         except subprocess.TimeoutExpired:

@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class StrictModel(BaseModel):
@@ -96,7 +97,7 @@ class Owner:
                 await writer.wait_closed()
 
     async def request(self, request):
-        async with asyncio.timeout(45), self.connection() as (reader, writer):
+        async with asyncio.timeout(runtime_timeout("request")), self.connection() as (reader, writer):
             return await exchange(reader, writer, encode(request))
 
     async def select(self, root):
@@ -121,5 +122,5 @@ class Owner:
                 yield None if result is None else Lease.model_validate(result)
             finally:
                 with suppress(OSError, RuntimeError, ValueError, TimeoutError):
-                    async with asyncio.timeout(2):
+                    async with asyncio.timeout(runtime_timeout("request")):
                         await exchange(reader, writer, b"R")

@@ -20,6 +20,7 @@ from .....FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
 from .....FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__pub import (
     find_ontology_component,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 ROOT = Path(__file__).resolve().parents[6]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
@@ -255,7 +256,7 @@ def _close_process(selector, process):
     if process.poll() is None:
         try:
             process.kill()
-            process.wait(timeout=1)
+            process.wait(timeout=runtime_timeout("shutdown"))
         except OSError, subprocess.TimeoutExpired:
             pass
 
@@ -302,7 +303,7 @@ def _codec_mounts(component, details):
 if __name__ == "__main__":
     unbounded = (
         sys.argv[3] == "none"
-        and os.environ.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
+        and runtime_timeout("build") is None
     )
     timeout = None if unbounded else float(sys.argv[3])
     print(

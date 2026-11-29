@@ -24,6 +24,7 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
     BackendError,
     _bounded_run,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import remaining_timeout, runtime_timeout
 
 
 _DIRECTORY = Path(__file__).resolve().parents[2]
@@ -54,27 +55,33 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
         self,
         *,
         build_if_missing: bool = True,
-        build_timeout: float = 600.0,
+        build_timeout: float | None = None,
         settings=None,
     ) -> None:
         self.build_if_missing = build_if_missing
-        self.build_timeout = build_timeout
+        self.build_timeout = (
+            runtime_timeout("build", settings=settings)
+            if build_timeout is None else build_timeout
+        )
         self.settings = settings
 
-    def inspect(self, selection, *, timeout: float = 30.0):
+    def inspect(self, selection, *, timeout: float | None = None):
         """Read the selected Project's Docker namespace within one deadline."""
         self._check_native_selection(selection)
-        if (
+        configured = runtime_timeout("request", settings=self.settings)
+        if timeout is None or configured is None:
+            timeout = configured
+        if timeout is not None and (
             isinstance(timeout, bool)
             or not isinstance(timeout, (int, float))
-            or not 0 < timeout <= 30.0
+            or not 0 < timeout
         ):
             raise BackendError("DOCKER_PUBLICATION_FAILED")
-        deadline = time.monotonic() + float(timeout)
+        deadline = None if timeout is None else time.monotonic() + timeout
 
-        def remaining() -> float:
-            value = deadline - time.monotonic()
-            if value <= 0:
+        def remaining() -> float | None:
+            value = remaining_timeout(deadline)
+            if value == 0:
                 raise BackendError("DOCKER_PUBLICATION_FAILED")
             return value
 
@@ -158,7 +165,10 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return {"outcome": "unavailable", "records": []}
-        rows = self.inspect(selection, timeout=min(30.0, remaining))
+        configured = runtime_timeout("request", settings=self.settings)
+        rows = self.inspect(
+            selection, timeout=None if configured is None else min(configured, remaining)
+        )
         records: list[dict[str, object]] = []
         for row in rows:
             if not isinstance(row, Mapping):
@@ -203,7 +213,7 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
         timeout,
         port,
     ):
-        if (
+        if timeout is not None and (
             not isinstance(timeout, (int, float))
             or isinstance(timeout, bool)
             or timeout <= 0
@@ -221,16 +231,13 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
             str(compose),
             "up",
             "-d",
-            "--wait",
-            "--wait-timeout",
-            str(max(1, int(timeout))),
             "--no-recreate",
             "--no-deps",
             "mcp-http",
         ]
         environment = self._environment(selection, image_id, fingerprint, port)
         self._apply_settings(environment)
-        _bounded_run(command, timeout=float(timeout), env=environment)
+        _bounded_run(command, timeout=timeout, env=environment)
 
     def _apply_settings(self, environment):
         if self.settings is not None:
@@ -258,7 +265,7 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
         self._start(selection, image_id, fingerprint, _COMPOSE, timeout, port)
 
     @staticmethod
-    async def _initialize(url: str, timeout: float) -> None:
+    async def _initialize(url: str, timeout: float | None) -> None:
         import httpx2
         from mcp.client.session import ClientSession
         from mcp.client.streamable_http import streamable_http_client
@@ -297,18 +304,20 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
             )
         except TypeError, ValueError:
             valid = False
-        if (
-            not valid
-            or isinstance(timeout, bool)
-            or not isinstance(timeout, (int, float))
-            or timeout <= 0
+        if not valid or (
+            timeout is not None
+            and (
+                isinstance(timeout, bool)
+                or not isinstance(timeout, (int, float))
+                or timeout <= 0
+            )
         ):
             return False
         try:
             asyncio.run(
                 asyncio.wait_for(
-                    self._initialize(full_mcp_url, float(timeout)),
-                    timeout=float(timeout),
+                    self._initialize(full_mcp_url, timeout),
+                    timeout=timeout,
                 )
             )
         except Exception:

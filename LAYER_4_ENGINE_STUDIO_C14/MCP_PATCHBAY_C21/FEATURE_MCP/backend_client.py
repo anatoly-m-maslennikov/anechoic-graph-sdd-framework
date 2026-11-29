@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic, sleep
+from time import sleep
 
 import httpx2
 
@@ -17,14 +17,13 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 _MODULE = (
     "IWE_CONSOLE_C43.APP_IWE_CONSOLE."
     "FEATURE_IWE_CONSOLE_BACKEND.backend_process"
 )
-_STARTUP_SECONDS = 180
-_HOST_TEST_STARTUP_SECONDS = 420
 
 
 def _validate_kernel_readiness(observed):
@@ -107,7 +106,7 @@ class BackendClient:
         return None
 
     def _probe_state(self):
-        response = self._http.get("/health", timeout=0.5)
+        response = self._http.get("/health", timeout=runtime_timeout("probe"))
         observed = response.json()
         if (
             not isinstance(observed, dict)
@@ -139,13 +138,7 @@ class BackendClient:
 
     def start(self):
         """Attach to the admitted Project transport."""
-        host_test = self._process is not None and os.getenv(
-            "ANECHOIC_RUNTIME_PROFILE"
-        ) in ("host-test", "dev-local")
-        budget = _HOST_TEST_STARTUP_SECONDS if host_test else _STARTUP_SECONDS
-        deadline = monotonic() + budget
-        bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
-        while not self._closed and (not bounded or monotonic() < deadline):
+        while not self._closed:
             if self._process is not None and self._process.poll() is not None:
                 break
             try:
@@ -236,11 +229,11 @@ class BackendClient:
             if self._process is not None:
                 self._process.stdin.close()
                 try:
-                    self._process.wait(timeout=15)
+                    self._process.wait(timeout=runtime_timeout("drain"))
                 except subprocess.TimeoutExpired:
                     self._process.terminate()
                     try:
-                        self._process.wait(timeout=5)
+                        self._process.wait(timeout=runtime_timeout("shutdown"))
                     except subprocess.TimeoutExpired:
                         self._process.kill()
                         self._process.wait()

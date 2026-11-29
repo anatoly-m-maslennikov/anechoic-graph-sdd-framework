@@ -30,16 +30,14 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
 from ..ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import Orchestrator
 from .process import _CODE_ROOT, _command, _environment
 from .structure_host_CS3.structure_host_CS3__shared import publish_structure
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
-_TIMEOUT = 15
 _COMPONENT_PATH = re.compile(r"(?!__).+_C[0-9]+$")
 
 
 def _compile(selection, generation, *options, orchestrator):
     kind = "model_build" if "--build-model" in options else "structure_refresh"
-    timeout = (
-        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else _TIMEOUT
-    )
+    timeout = runtime_timeout("request") if kind == "structure_refresh" else None
     result = orchestrator.run_worker(
         kind,
         (

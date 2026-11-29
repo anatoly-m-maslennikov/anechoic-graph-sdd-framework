@@ -85,7 +85,7 @@ FAILURE_PIN = {
     "path": (
         "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
         "FEATURE_PROGRAMMATIC_C15/01_draft/"
-        "AN-S-5072@2-draft-SWCS-STANDARD--report-"
+        "AN-S-5072@2-draft-SWCS-POLICY--report-"
         "programmatic-operation-failures-explicitly.md"
     ),
     "atom_id": "AN-S-5072",
@@ -93,7 +93,7 @@ FAILURE_PIN = {
     "status": "draft",
     "container_component": "C15",
     "sha256": (
-        "90858185dfdf80f16af951c5dfc6e699bb896deb46fc50a9ae49973bdf6f489b"
+        "46af5049c35e37d2ae4af23a4e6e86ef112550c6b04b33f2a00322e4338776c8"
     ),
 }
 

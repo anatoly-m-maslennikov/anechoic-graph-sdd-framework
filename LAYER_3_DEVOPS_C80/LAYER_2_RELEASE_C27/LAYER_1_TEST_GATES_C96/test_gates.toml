@@ -1,0 +1,11 @@
+functional_mode = "full"
+
+[suites]
+preflight = true
+static = true
+dev-canary = true
+functional = false
+unit = false
+console = false
+image-tests = true
+canary = true

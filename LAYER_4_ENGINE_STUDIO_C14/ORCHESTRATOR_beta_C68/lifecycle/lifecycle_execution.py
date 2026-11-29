@@ -1,4 +1,5 @@
 """Lifecycle request handling."""
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class LifecycleExecution:
@@ -20,7 +21,7 @@ class LifecycleExecution:
                     self.worker_load_seconds,
                     request,
                     self._register_warm_capture,
-                    lc.operation_timeout(lc.LIFECYCLE_DEADLINE_SECONDS),
+                    runtime_timeout("lifecycle"),
                 )
             finally:
                 with self.lock:
@@ -47,7 +48,7 @@ class LifecycleExecution:
         try:
             stdout, stderr = process.communicate(
                 lc.json.dumps(request),
-                timeout=lc.operation_timeout(lc.LIFECYCLE_DEADLINE_SECONDS),
+                timeout=runtime_timeout("lifecycle"),
             )
         except lc.subprocess.TimeoutExpired:
             try:

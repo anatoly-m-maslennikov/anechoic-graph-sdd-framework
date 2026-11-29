@@ -17,9 +17,8 @@ import sys
 import tomllib
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings \
-    .container_settings__pub \
-    import CONTAINER_SETTINGS_FILENAME, parse_container_settings  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public \
+    import MOUNTED_SETTINGS_NAMES, parse_container_settings  # fmt: skip
 from ._host_config_read import _canonical_config_path, _read_config
 
 
@@ -29,7 +28,6 @@ _READ_LIMITS = {
     "max_candidates": 1,
     "max_file_bytes": _MAX_CONFIG_BYTES,
     "max_total_read_bytes": 2 * _MAX_CONFIG_BYTES,
-    "timeout_seconds": 5,
     "max_findings": 1,
 }
 
@@ -124,7 +122,7 @@ def _document(
         value = tomllib.loads(raw.decode("utf-8"))
     except (TypeError, ValueError) as error:
         raise _error("Host runtime configuration TOML is invalid") from error
-    if source.name == CONTAINER_SETTINGS_FILENAME:
+    if source.name in MOUNTED_SETTINGS_NAMES:
         return _mounted_settings(source, value)
     if (
         not isinstance(value, dict)

@@ -8,6 +8,7 @@ import uuid
 
 from ORCHESTRATOR_beta_C68.jobs import UnixConnection
 from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import emit_record
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _UNIT = {
     "path": (
@@ -140,7 +141,7 @@ class Flow:
             if len(body) > 1024 * 1024:
                 raise ValueError("Flow payload exceeds limit")
             connection = UnixConnection(self.socket_path)
-            connection.timeout = 0.5
+            connection.timeout = runtime_timeout("probe")
             try:
                 connection.request(
                     "POST",

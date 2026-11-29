@@ -23,6 +23,20 @@ class MutableDefaultTests(unittest.TestCase):
         config.parent.mkdir(parents=True)
         config.write_text("[tool.ruff]\n", encoding="utf-8")
         source = root / static_checks.CODE_ROOTS[0] / "fixture.py"
+        self.enterContext(
+            patch(
+                "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.suite_runner."
+                "suite_runner__shared.check_suite_coverage",
+                return_value=0,
+            )
+        )
+        self.enterContext(
+            patch.object(
+                static_checks.source_languages.test_package_access__shared,
+                "check",
+                return_value=0,
+            )
+        )
         return root, source
 
     def test_static_phase_rejects_mutable_default_and_accepts_fresh_value(
@@ -44,6 +58,9 @@ class MutableDefaultTests(unittest.TestCase):
                 static_checks.python_bytecode, "check", return_value=0
             ),
             patch.object(static_checks.source_sizes, "check", return_value=0),
+            patch.object(
+                static_checks, "check_source_timeouts", return_value=0
+            ),
             patch.object(
                 static_checks.source_languages, "check", return_value=0
             ),

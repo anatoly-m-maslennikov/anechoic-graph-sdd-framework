@@ -6,9 +6,8 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import stat
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME,
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    MOUNTED_SETTINGS_NAMES,
     parse_container_settings,
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
@@ -120,7 +119,7 @@ def _parse_container(source, raw, doc):
 
 def _parse(source, raw):
     doc = parse_settings_carrier(raw)
-    if source.name == CONTAINER_SETTINGS_FILENAME:
+    if source.name in MOUNTED_SETTINGS_NAMES:
         return _parse_container(source, raw, doc)
     allowed = {"schema_version", "shared_mcp", "project_defaults", "logging"}
     if (

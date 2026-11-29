@@ -7,7 +7,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import time
 from hashlib import sha256
 from pathlib import Path
 
@@ -21,6 +20,7 @@ from .manifest_input import (
     validate,
 )
 from .compiler_output import compile_pinned_generation
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_deadline, remaining_timeout
 
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -226,13 +226,13 @@ def _sample_manifest(binding, root, control, checkpoint):
 
 def manifest_input_signature(binding, *, watcher_guarded=False) -> str | None:
     """Witness unchanged inputs before reusing a compiled Manifest."""
-    deadline = time.monotonic() + 5
+    deadline = runtime_deadline("request")
 
     def checkpoint():
         if (
             not watcher_guarded
-            and time.monotonic() >= deadline
-            and os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
+            and deadline is not None
+            and remaining_timeout(deadline) == 0
         ):
             raise TimeoutError("Manifest input witness timed out")
 

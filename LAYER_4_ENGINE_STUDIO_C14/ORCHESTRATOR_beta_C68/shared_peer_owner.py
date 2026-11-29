@@ -21,6 +21,7 @@ from ORCHESTRATOR_beta_C68.peers.shared_host_config import load
 from ORCHESTRATOR_beta_C68.peers.shared_project_pool import SharedProjectPool
 from ORCHESTRATOR_beta_C68.peers.warm_worker_process import open_warm_worker
 from ORCHESTRATOR_beta_C68.peers.project_peers import socket_path
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LIMIT = 1024 * 1024
 _RELEASE = b"R"
@@ -208,7 +209,7 @@ async def _lease(pool, selection, start, reader, writer):
 
 
 async def _dispatch(config, pool, admission, reader, writer):
-    async with asyncio.timeout(2):
+    async with asyncio.timeout(runtime_timeout("request")):
         request = await _read(reader)
     if request == {"operation": "status"}:
         await _send(writer, _encode({"result": pool.status()}))

@@ -12,6 +12,7 @@ import sys
 from typing import Literal
 
 from ORCHESTRATOR_beta_C68.jobs import ENGINE as _ENGINE
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _MODULE = (
     "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MOD"
@@ -110,8 +111,7 @@ class AdmissionClient:
     def _start(self):
         parent, child = socket.socketpair()
         try:
-            if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0":
-                parent.settimeout(90)
+            parent.settimeout(runtime_timeout("work"))
             env = {
                 **{k: v for k, v in os.environ.items() if k != "PYTHONHOME"},
                 "PYTHONPATH": str(_ENGINE),
@@ -177,11 +177,11 @@ class AdmissionClient:
             self._responses = self._connection = None
         if self._process is not None:
             try:
-                self._process.wait(timeout=5)
+                self._process.wait(timeout=runtime_timeout("shutdown"))
             except subprocess.TimeoutExpired:
                 self._process.terminate()
                 try:
-                    self._process.wait(timeout=5)
+                    self._process.wait(timeout=runtime_timeout("shutdown"))
                 except subprocess.TimeoutExpired:
                     self._process.kill()
                     self._process.wait()

@@ -66,12 +66,12 @@ def _state_root(selection: object) -> Path:
 
 
 @contextmanager
-def _project_lock(selection: object, timeout: float) -> Iterator[None]:
+def _project_lock(selection: object, timeout: float | None) -> Iterator[None]:
     """Hold one non-blocking flock for the selected Project identity."""
     state = _state_root(selection)
     lock_path = state / "launch.lock"
     descriptor = None
-    deadline = time.monotonic() + timeout
+    deadline = None if timeout is None else time.monotonic() + timeout
     try:
         flags = os.O_RDWR | os.O_CREAT
         if hasattr(os, "O_NOFOLLOW"):
@@ -82,6 +82,9 @@ def _project_lock(selection: object, timeout: float) -> Iterator[None]:
                 fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
+                if deadline is None:
+                    time.sleep(_LOCK_RETRY_SECONDS)
+                    continue
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise LaunchError("PROJECT_LOCK_BUSY")

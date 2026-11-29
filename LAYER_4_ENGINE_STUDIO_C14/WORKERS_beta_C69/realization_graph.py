@@ -18,6 +18,7 @@ from WORKERS_beta_C69.analysis.analysis__shared import python_context_restoratio
 from WORKERS_beta_C69.analysis.analysis__shared import python_import_order
 from WORKERS_beta_C69.web_analysis.web_analysis__shared import web_export_aliases
 from WORKERS_beta_C69.web_analysis.web_analysis__shared import web_import_review
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def _imports(sources, occurrences):
@@ -58,7 +59,7 @@ def _web_code_units(sources, imports):
         for key, value in os.environ.items()
         if key not in {"NODE_OPTIONS", "NODE_PATH"}
     }
-    timeout = None if env.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+    timeout = runtime_timeout("analysis")
     try:
         result = subprocess.run(
             ["node", str(script)],
@@ -70,7 +71,7 @@ def _web_code_units(sources, imports):
         )
     except subprocess.TimeoutExpired as error:
         raise ValueError(
-            "Code Unit scanner exceeded its 60-second timeout"
+            "Code Unit scanner exceeded its timeout"
         ) from error
     if result.returncode:
         raise ValueError(f"Code Unit scanner failed: {result.stderr.strip()}")

@@ -4,6 +4,7 @@ import tempfile
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _capture = ContextVar("lean_evidence", default=None)
 
@@ -31,7 +32,7 @@ def run_lean_json(program, lean, *, parse_float=float):
                 [str(lean), str(path)],
                 capture_output=True,
                 text=True,
-                timeout=120,
+                timeout=runtime_timeout("work"),
                 check=False,
             )
     except (OSError, subprocess.TimeoutExpired) as error:

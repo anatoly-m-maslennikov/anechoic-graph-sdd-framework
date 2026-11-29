@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 11
-  updated_at: "2026-11-28T15:00:42+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 
 ## Summary
@@ -38,7 +38,7 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': [
-                                 'API_MIXER_beta_C91__tests.archive_cases.archive_cases__shared.API',
+                                 'CS7', 'API_MIXER_beta_C91__tests.archive_cases.archive_cases__shared.API',
                                  'API_MIXER_beta_C91__tests.archive_cases.archive_cases__shared.ENGINE',
                                  'API_MIXER_beta_C91__tests.archive_cases.archive_cases__shared.OWNER',
                                  'API_MIXER_beta_C91__tests.archive_cases.archive_cases__shared.write_manifest',

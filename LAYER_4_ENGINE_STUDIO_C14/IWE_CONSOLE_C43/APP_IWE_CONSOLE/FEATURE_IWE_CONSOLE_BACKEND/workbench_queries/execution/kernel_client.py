@@ -8,7 +8,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import threading
-from time import monotonic, sleep
+from time import sleep
 
 import httpx2
 
@@ -21,10 +21,10 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 _MODULE = "KERNEL_MIXER_C59.kernel_process"
-_STARTUP_SECONDS = 150
 _OPERATIONS = frozenset(
     {
         "interface_call",
@@ -64,11 +64,9 @@ class KernelClient:
             "manifest_sha256": self.selection.manifest_sha256,
             "pid": self._process.pid,
         }
-        deadline = monotonic() + _STARTUP_SECONDS
-        bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
-        while self.available and (not bounded or monotonic() < deadline):
+        while self.available:
             try:
-                response = self._http.get("/health", timeout=0.5)
+                response = self._http.get("/health", timeout=runtime_timeout("probe"))
             except httpx2.TransportError:
                 sleep(0.05)
                 continue
@@ -153,11 +151,11 @@ class KernelClient:
         finally:
             self._process.stdin.close()
             try:
-                self._process.wait(timeout=15)
+                self._process.wait(timeout=runtime_timeout("drain"))
             except subprocess.TimeoutExpired:
                 self._process.terminate()
                 try:
-                    self._process.wait(timeout=5)
+                    self._process.wait(timeout=runtime_timeout("shutdown"))
                 except subprocess.TimeoutExpired:
                     self._process.kill()
                     self._process.wait()

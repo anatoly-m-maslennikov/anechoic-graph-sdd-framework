@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import stat
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def web_import_review(root, texts, occurrences):
@@ -21,7 +22,7 @@ def web_import_review(root, texts, occurrences):
         for key, value in os.environ.items()
         if key not in {"NODE_OPTIONS", "NODE_PATH"}
     }
-    timeout = None if env.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+    timeout = runtime_timeout("analysis")
     script = Path(__file__).with_name("web_import_review.ts")
     result = subprocess.run(
         ["node", str(script)],

@@ -34,6 +34,7 @@ from ORCHESTRATOR_beta_C68.peers.warm_worker_process import (
     process_environment,
     stop_process,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 ORCHESTRATOR = "ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
@@ -121,7 +122,7 @@ def database_path(
 def _wait_for_peer(client, process, instance_id, stop):
     while not stop.is_set() and process.poll() is None:
         try:
-            response = client.get("/health", timeout=0.5)
+            response = client.get("/health", timeout=runtime_timeout("probe"))
         except httpx2.TransportError:
             sleep(0.05)
             continue
@@ -162,7 +163,7 @@ def _peer(module, path, instance_id, stop, *args):
         with httpx2.Client(
             transport=httpx2.HTTPTransport(uds=str(path)),
             base_url="http://private",
-            timeout=125,
+            timeout=runtime_timeout("work"),
             trust_env=False,
         ) as client:
             _wait_for_peer(client, process, instance_id, stop)
@@ -176,7 +177,7 @@ async def _read_peer(socket, route, **kwargs):
     async with httpx2.AsyncClient(
         transport=httpx2.AsyncHTTPTransport(uds=socket),
         base_url="http://private",
-        timeout=2,
+        timeout=runtime_timeout("request"),
         trust_env=False,
     ) as client:
         response = await client.get(route, **kwargs)

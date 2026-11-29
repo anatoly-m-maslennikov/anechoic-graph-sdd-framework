@@ -11,7 +11,6 @@ from unittest.mock import patch
 import httpx2
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from watchdog.observers.polling import PollingObserver
 
 
 from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
@@ -23,9 +22,10 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     create_http_app as create_app,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared import (
+    test_support.\
+    test_support__shared import (
     extension_directory,
+    polling_source_watcher,
 )
 
 
@@ -56,15 +56,7 @@ class WorkspaceEndToEndTests(
     unittest.IsolatedAsyncioTestCase,
 ):
     def setUp(self) -> None:
-        observer = patch(
-            (
-                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30."
-                "source_watcher__pub.NativeObserver"
-            ),
-            PollingObserver,
-        )
-        observer.start()
-        self.addCleanup(observer.stop)
+        self.enterContext(polling_source_watcher())
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = (Path(self.temporary.name) / "project").resolve()

@@ -10,7 +10,6 @@ ROOT = Path(__file__).resolve().parents[7]
 TOOLS = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
 
 from ..group_3.shared_host_launcher_fixtures import IMAGE  # noqa: E402
-from ..group_3.shared_host_launcher_fixtures import FakeClock  # noqa: E402
 from ..group_3.shared_host_launcher_fixtures import FakeResponse  # noqa: E402
 from ..group_3.shared_host_launcher_fixtures import FakeRunner  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (  # noqa: E402
@@ -84,7 +83,6 @@ class SharedHostLauncherTests(_SharedHostLauncherCases, unittest.TestCase):
             admitted.call_tool.assert_awaited_once_with(
                 "query_schema",
                 {"project_root": str(root)},
-                read_timeout_seconds=400,
             )
         else:
             admitted.call_tool.assert_not_awaited()
@@ -124,58 +122,17 @@ class SharedHostLauncherTests(_SharedHostLauncherCases, unittest.TestCase):
         self.assertGreaterEqual(len(runner.commands), 3)
         self.assertEqual([f"http://127.0.0.1:54321{HEALTH_PATH}"], health_urls)
 
-    def test_readiness_budget_starts_after_successful_docker_start(self):
-        config = self._config()
-        clock = FakeClock()
-        runner = FakeRunner(config)
-
-        def run(command, **kwargs):
-            result = runner(command, **kwargs)
-            if "up" in command:
-                clock.advance(31)
-            return result
-
+    def test_running_container_can_wait_past_legacy_readiness_limit(self):
+        pending = b'{"state": "pending"}'
+        replies = iter([pending] * 6 + [b'{"state": "ready"}'])
+        sleeps = []
         result = SharedMcpLauncher(
-            runner=run,
-            opener=lambda *_args, **_kwargs: FakeResponse(
-                b'{"state": "ready"}'
-            ),
-            sleeper=lambda _seconds: None,
-            clock=clock,
-        ).apply(self.settings, IMAGE, readiness_timeout=30)
-        self.assertTrue(result["ready"])
-
-    def test_readiness_calls_receive_only_remaining_budget(self):
-        config = self._config()
-        clock = FakeClock()
-        runner = FakeRunner(config)
-        docker_timeouts = []
-
-        def run(command, **kwargs):
-            result = runner(command, **kwargs)
-            if "up" not in command:
-                docker_timeouts.append(kwargs["timeout"])
-                if command[-4:] == ["ps", "--all", "-q", "shared-mcp"]:
-                    clock.advance(0.99)
-            return result
-
-        health_timeouts = []
-
-        def open_health(_url, *, timeout):
-            health_timeouts.append(timeout)
-            return FakeResponse(b'{"state": "ready"}')
-
-        result = SharedMcpLauncher(
-            runner=run,
-            opener=open_health,
-            sleeper=lambda _seconds: None,
-            clock=clock,
+            runner=FakeRunner(self._config()),
+            opener=lambda *_args, **_kwargs: FakeResponse(next(replies)),
+            sleeper=sleeps.append,
         ).apply(self.settings, IMAGE, readiness_timeout=1)
         self.assertTrue(result["ready"])
-        self.assertTrue(docker_timeouts)
-        self.assertLessEqual(max(docker_timeouts), 1)
-        self.assertEqual(1, len(health_timeouts))
-        self.assertLessEqual(health_timeouts[0], 0.02)
+        self.assertEqual([0.25] * 6, sleeps)
 
     def test_unsafe_and_untyped_host_settings_fail_closed(self):
         original = self.settings.read_text()

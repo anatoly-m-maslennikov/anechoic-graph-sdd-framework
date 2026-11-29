@@ -14,6 +14,7 @@ from .python_state_cases import python_state_cases
 from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import _stat_signature
 from .state_results import _finding, _lean_case, _unresolved
 from ..STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared import web_state_cases
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 _CHECKER = Path(__file__).with_name("ActionEffects.lean")
@@ -191,7 +192,7 @@ def _check(lean, cases):
         for key, value in os.environ.items()
         if key not in {"LEAN_PATH", "LEAN_SRC_PATH"}
     }
-    timeout = None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+    timeout = runtime_timeout("analysis")
     result = subprocess.run(
         [lean, "--run", str(_CHECKER)],
         input=json.dumps(cases, allow_nan=False),

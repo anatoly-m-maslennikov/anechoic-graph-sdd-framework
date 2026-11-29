@@ -11,9 +11,9 @@ from typing import Any, Callable, Mapping
 from .mcp_paths import HEALTH_PATH
 
 from .host_runtime_settings import load_host_runtime_settings
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
-    .settings.container_settings__pub \
-    import CONTAINER_SETTINGS_FILENAME  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public \
+    import MOUNTED_SETTINGS_NAMES  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -47,7 +47,7 @@ def _path(value):
 
 
 def _environment(config, image):
-    native = config.source_path.name == CONTAINER_SETTINGS_FILENAME
+    native = config.source_path.name in MOUNTED_SETTINGS_NAMES
     docker = {
         name: os.environ[name] for name in DOCKER_ENV if name in os.environ
     }
@@ -74,14 +74,6 @@ def _environment(config, image):
             "ANECHOIC_JOURNAL_STORAGE", config.journal_storage
         ),
     }
-
-
-def bounded(value, name, default=120):
-    if value is None:
-        return default
-    if type(value) is not int or not 1 <= value <= 900:
-        raise SharedLaunchError(f"invalid_{name}")
-    return value
 
 
 def _prefix(compose, project):
@@ -113,11 +105,6 @@ def prepare_config(
     config = _load_config(settings_path, mounted_folder)
     image = _image(image if image is not None else config.image)
     compose = _path(compose_file or COMPOSE)
-    timeout = bounded(
-        timeout if timeout is not None else config.startup_timeout_seconds,
-        "startup_timeout",
-        420,
-    )
     project = "anechoic-shared-" + config.shared_runtime_id[:16]
     environment = _environment(config, image)
     prefix = _prefix(compose, project)
@@ -129,18 +116,10 @@ def prepare_config(
         "projects_root": str(config.projects_root),
         "http_port": config.http_port,
         "max_loaded_projects": config.max_loaded_projects,
-        "startup_timeout": timeout,
-        "readiness_timeout": bounded(
-            readiness_timeout
-            if readiness_timeout is not None
-            else config.readiness_timeout_seconds,
-            "readiness_timeout",
-            420,
-        ),
         "shared_runtime_id": config.shared_runtime_id,
         "compose_file": str(compose),
         "command": prefix
-        + ["up", "-d", "--wait", "--wait-timeout", str(timeout), "shared-mcp"],
+        + ["up", "-d", "shared-mcp"],
         "environment": environment,
         "compose_prefix": prefix,
         "config": config,
@@ -217,17 +196,12 @@ def _runtime_match(row, prepared):
     )
 
 
-def inspect_runtime(
-    docker: Callable[..., Any], prepared, deadline, clock: Callable[[], float]
-):
+def inspect_runtime(docker: Callable[..., Any], prepared):
     prefix = prepared["compose_prefix"]
-    remaining = deadline - clock()
-    if remaining <= 0:
-        return None
     listed = docker(
         prefix + ["ps", "--all", "-q", "shared-mcp"],
         prepared["environment"],
-        min(30, remaining),
+        30,
     )
     identifiers = str(getattr(listed, "stdout", "") or "").split()
     if (
@@ -235,10 +209,7 @@ def inspect_runtime(
         or getattr(listed, "returncode", 1) != 0
         or len(identifiers) != 1
     ):
-        return None
-    remaining = deadline - clock()
-    if remaining <= 0:
-        return None
+        return False
     inspected = docker(
         [
             "docker",
@@ -249,7 +220,7 @@ def inspect_runtime(
             identifiers[0],
         ],
         prepared["environment"],
-        min(30, remaining),
+        30,
     )
     if inspected is None or getattr(inspected, "returncode", 1) != 0:
         return False
@@ -264,19 +235,16 @@ def inspect_runtime(
     return bool(row and _runtime_match(row, prepared))
 
 
-def health_ready(opener, port, deadline, clock: Callable[[], float]):
-    remaining = deadline - clock()
-    if remaining <= 0:
-        return False
+def health_ready(opener, port):
     try:
         response = opener(
-            f"http://127.0.0.1:{port}{HEALTH_PATH}", timeout=min(2, remaining)
+            f"http://127.0.0.1:{port}{HEALTH_PATH}", timeout=runtime_timeout("probe")
         )
         try:
-            return json.load(response).get("state") == "ready"
+            return json.load(response).get("state")
         finally:
             close = getattr(response, "close", None)
             if close:
                 close()
     except Exception:
-        return False
+        return None

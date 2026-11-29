@@ -108,6 +108,7 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
     image_runtime__shared import (
     ImageSource as ImageSource,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _MAX_OUTPUT = _docker_client.MAX_OUTPUT
 _bounded_run = _docker_client.bounded_run
@@ -124,7 +125,7 @@ class ImageManager(ImageIdentitySource, ImageBuild, ImageAdmission):
         executor: Callable[
             ..., subprocess.CompletedProcess[str]
         ] = _DEFAULT_EXECUTOR,
-        timeout: float = 600,
+        timeout: float | None = None,
         *,
         uid: int | None = None,
         gid: int | None = None,
@@ -143,8 +144,11 @@ class ImageManager(ImageIdentitySource, ImageBuild, ImageAdmission):
             build_provenance,
         )
         self.executor = executor
+        configured = runtime_timeout("build", mounted_folder=self.project_root)
+        if timeout is None:
+            timeout = configured
         self._set_runtime_options(
-            timeout, enforce_deadlines, uid, gid, platform
+            timeout, enforce_deadlines and configured is not None, uid, gid, platform
         )
 
     def _configure_source(
@@ -187,7 +191,7 @@ class ImageManager(ImageIdentitySource, ImageBuild, ImageAdmission):
     def _set_runtime_options(
         self, timeout, enforce_deadlines, uid, gid, platform
     ):
-        if (
+        if timeout is not None and (
             isinstance(timeout, bool)
             or not isinstance(timeout, (int, float))
             or not 0 < timeout <= 900

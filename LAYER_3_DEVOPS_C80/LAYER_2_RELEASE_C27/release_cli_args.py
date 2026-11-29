@@ -109,7 +109,7 @@ def _local_arguments(command):
     command.add_argument(
         "--suite",
         choices=("off", "full", "fast"),
-        help="Optional Host Functional suite (default: off)",
+        help="Override the Host Functional mode in test_gates.toml",
     )
     command.add_argument(
         "--base", help="exact base commit for a scoped release"

@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 13
-  updated_at: "2026-11-28T14:01:00+00:00"
+  updated_at: '2026-11-29T10:01:59.928111+00:00'
 ---
 
 ## Summary
@@ -33,7 +33,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['C27',
+{'code': {'imports': {'only': ['release_runtime_settings__shared.runtime_timeout', 'C27',
+                               'C96',
                                'C81',
                                'C63',
                                'C64',
@@ -90,22 +91,23 @@ ComponentManifest(
                                'release_execution._package__shared.local_release_runner_delivery',
                                'release_execution._package__shared.local_release_runner',
                                'release_execution._package__shared.local_release_recovery_artifacts',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.cleanup.test_release_cleanup',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.test_simple_local_release',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.LAYER_2_LOCAL_RELEASE_C63__tests__shared.SimpleReleaseFixture',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.LAYER_2_LOCAL_RELEASE_C63__tests__shared',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests._prepare_local_fixture',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_1',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_2',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_3',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_1',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_2',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_3',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.third._simple_release_three_cases_1',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.third._simple_release_three_cases_2',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.fourth._simple_release_four_cases_1',
-                               'LAYER_2_LOCAL_RELEASE_C63__tests.simple.fourth._simple_release_four_cases_2']},
-          'exports': {'LAYER_2_RELEASE_C27__shared': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RELEASE_C27__tests']}}},
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.cleanup.test_release_cleanup',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.test_simple_local_release',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.LAYER_3_LOCAL_RELEASE_C63__tests__shared.SimpleReleaseFixture',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.LAYER_3_LOCAL_RELEASE_C63__tests__shared',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests._prepare_local_fixture',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_1',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_2',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.first._simple_release_cases_3',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_1',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_2',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.second._simple_release_two_cases_3',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.third._simple_release_three_cases_1',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.third._simple_release_three_cases_2',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.fourth._simple_release_four_cases_1',
+                               'LAYER_3_LOCAL_RELEASE_C63__tests.simple.fourth._simple_release_four_cases_2']},
+          'exports': {
+                      'release_runtime_settings__shared.runtime_timeout': 'public','LAYER_2_RELEASE_C27__shared': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RELEASE_C27__tests']}}},
  'io': {'server': {'release': {'transport': 'cli',
                                'runner': 'uv',
                                'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py',

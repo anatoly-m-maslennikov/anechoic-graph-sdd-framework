@@ -35,7 +35,7 @@ from ORCHESTRATOR_beta_C68.generation.generation import (
 from ORCHESTRATOR_beta_C68.generation.worker.worker_reply import (
     parse_worker_result as parse_worker_result,
 )
-from ORCHESTRATOR_beta_C68.jobs import ENGINE, operation_timeout as operation_timeout
+from ORCHESTRATOR_beta_C68.jobs import ENGINE
 from ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import compatible_checkpoint as compatible_checkpoint
 from ORCHESTRATOR_beta_C68.generation.worker.warm_worker import validated_result as warm_result
 from ORCHESTRATOR_beta_C68.generation.worker.worker_reply import parse_archive_result as parse_archive_result

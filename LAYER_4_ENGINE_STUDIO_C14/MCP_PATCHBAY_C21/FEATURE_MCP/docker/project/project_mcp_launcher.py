@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from contextlib import nullcontext as nullcontext
 from pathlib import Path
-import time
 from typing import Any, Mapping
 
 from ._project_mcp_launcher_options import _launch_options
@@ -38,9 +37,10 @@ from .project_mcp_launcher_admission import (
     _admit_runtime as _admit_runtime,
     _attribution,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import DEFAULT_TIMEOUTS
 
-_DEFAULT_STARTUP_TIMEOUT = 420.0
-_DEFAULT_BUILD_TIMEOUT = 600.0
+_DEFAULT_STARTUP_TIMEOUT = DEFAULT_TIMEOUTS.work_seconds
+_DEFAULT_BUILD_TIMEOUT = DEFAULT_TIMEOUTS.build_seconds
 
 
 def _positive_timeout(
@@ -165,12 +165,9 @@ class Launcher(LauncherRuntime):
         return image_id, fingerprint
 
     @staticmethod
-    def _ready(backend, candidate: Mapping[str, Any], deadline: float) -> bool:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            return False
+    def _ready(backend, candidate: Mapping[str, Any]) -> bool:
         try:
-            return backend.health(candidate["url"], remaining) is True
+            return backend.health(candidate["url"], None) is True
         except Exception:
             return False
 
@@ -266,7 +263,6 @@ class Launcher(LauncherRuntime):
                 image,
                 startup_timeout,
                 port,
-                settings,
             )
         except LaunchError as error:
             return self._failure(error.code, selection)
@@ -278,11 +274,11 @@ class Launcher(LauncherRuntime):
         control_root=None,
         image=None,
         source_root=None,
-        timeout=420,
+        timeout=None,
         *,
         port=None,
         build_if_missing=True,
-        build_timeout=600,
+        build_timeout=None,
     ):
         "Return one safe result; never stop, replace, or retry a live runtime."
         try:

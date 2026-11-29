@@ -11,6 +11,7 @@ from .carrier_formal import framing_exports
 from .carrier_model import _SOURCE, generate
 from .carrier_observations import lean_bytes, observe, python_checks
 from .carrier_runtime_effects import analyze_carrier
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _REQUIRED_PROOFS = "".join(
     f"""
@@ -59,7 +60,7 @@ def _compare_linked(program, lean, count):
             [executable, str(path)],
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=runtime_timeout("work"),
             check=False,
         )
     try:
@@ -88,7 +89,7 @@ def _prove_linked(program, lean):
             input=program + "\n" + proof.decode("utf-8") + _REQUIRED_PROOFS,
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=runtime_timeout("work"),
             check=False,
         )
         if result.returncode:

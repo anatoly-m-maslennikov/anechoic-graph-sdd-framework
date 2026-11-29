@@ -9,8 +9,8 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared import extension_directory
+    test_support.\
+    test_support__shared import extension_directory
 # fmt: on
 MCP = Path(__file__).resolve().parents[4]
 

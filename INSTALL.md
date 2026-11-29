@@ -55,7 +55,7 @@ To set up multiple Project repositories under one containing folder, use `--proj
   and WSL 2, Docker is the default. Setup selects the matching Docker context
   for its commands without changing the host's current context.
 - Add `--agent codex` (or `--codex`) to install the user-wide hook and register the loopback MCP endpoint. Ask the user to review and trust the hook in Codex with `/hooks`. See the [Codex hooks documentation](https://learn.chatgpt.com/docs/hooks).
-- Setup saves startup settings in `.anechoic_runtime_config.toml` at the root of the selected mount. Edit its `[container]` table to set the port, image, Docker context, timeouts, storage defaults, or log level. See the [settings example](LAYER_5_USER_SETUP_C65/runtime.example.toml).
+- Setup saves runtime settings in `.anechoic_global_runtime_settings.toml` at the root of the selected mount. Edit its `[container]` table to set the port, image, Docker context, build budget, storage defaults, or log level. Setup waits for a live container to report Ready. See the [settings example](LAYER_5_USER_SETUP_C65/runtime.example.toml).
 - Add `--host-settings PATH` to select an existing settings file. Setup can also read the earlier `anechoic/runtime.toml` under `XDG_CONFIG_HOME` or `~/.config`.
 - For new Projects, select storage with `--workbench-storage disk|memory` and `--journal-storage files|duckdb`. The defaults are `disk` and `files`.
 
@@ -79,7 +79,7 @@ the container. Keep the settings file and Project data.
 Rerun Setup from the new checkout with the same Project or Projects
 root, configuration directory, and engine. Omit `--port` and the storage
 flags to keep their saved values. Setup builds the image and writes its
-pin to `.anechoic_runtime_config.toml` in the mounted folder.
+pin to `.anechoic_global_runtime_settings.toml` in the mounted folder.
 
 If the mounted settings file already exists, use the steps below.
 

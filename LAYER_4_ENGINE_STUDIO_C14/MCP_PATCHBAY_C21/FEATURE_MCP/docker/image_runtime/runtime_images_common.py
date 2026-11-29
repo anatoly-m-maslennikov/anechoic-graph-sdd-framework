@@ -173,6 +173,7 @@ def _excluded_directory(name: str) -> bool:
         or name in _CREDENTIAL_DIRECTORIES
         or name.startswith((".anechoic_", "_anechoic_"))
         or name.endswith("__tests")
+        or name == "test_support"
     )
 
 

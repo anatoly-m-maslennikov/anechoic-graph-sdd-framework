@@ -13,6 +13,7 @@ from .language_checks import (
     language_checks__shared as source_languages,
 )
 from .source_inventory import source_line_length, source_sizes
+from .source_inventory.source_timeouts import check as check_source_timeouts
 from .suite_config import load_suite_config
 
 
@@ -221,6 +222,10 @@ def _boundary_checks(root):
 
 
 def check(root):
+    from .functional_suite import select_phase_modules
+    from .suite_runner.suite_runner__shared import check_suite_coverage
+    from .test_suite__pub import CHECK_MODULE_SIZE, CHECK_TEST_PACKAGE_IMPORTS
+
     advisory_root = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
     advisory = advisory_root == str(root.resolve())
     if advisory:
@@ -230,15 +235,24 @@ def check(root):
             flush=True,
         )
     checks = [
+        check_suite_coverage(root, select_phase_modules),
         *_python_quality(root, advisory=advisory),
         source_line_length.check(root),
+        check_source_timeouts(root),
         python_boundaries.check(root),
+        (
+            source_languages.test_package_access__shared.check(
+                root, python_boundaries
+            )
+            if CHECK_TEST_PACKAGE_IMPORTS
+            else 0
+        ),
         *_typed_web(root),
         *_boundary_checks(root),
     ]
     source_checks = (
         python_bytecode.check(root),
-        source_sizes.check(root),
+        source_sizes.check(root, module_size=CHECK_MODULE_SIZE),
         source_languages.check(root),
     )
     return int(any(checks) or (not advisory and any(source_checks)))

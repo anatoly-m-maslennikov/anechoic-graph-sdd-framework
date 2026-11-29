@@ -28,7 +28,7 @@ Use the full base SHA and include the ancestry required by the tests. Each
 changed path is a literal repository-relative file. Release creates the
 private checkout under your home directory so OrbStack can watch it.
 The candidate version advances past the base and the installed version.
-Delivery uses the port in the target mount’s `.anechoic_runtime_config.toml`.
+Delivery uses the port in the target mount’s `.anechoic_global_runtime_settings.toml`.
 Older Projects can supply the port in their Project Manifest.
 If a gate fails, commit corrections in the reported source checkout and
 continue from the target. Delivery freezes the accepted source SHA.
@@ -43,13 +43,22 @@ from another directory. Run `./release__public --help` for all commands.
 
 ### Release checks
 
-By default, Local Release runs Static and Dev E2E Canary before building the
-candidate. It runs the image suite and Container Test MCP canary before
-installation. Host Functional is off by default.
+Edit [test_gates.toml](LAYER_1_TEST_GATES_C96/test_gates.toml) in the
+checkout that runs Release. Each suite has one boolean switch. The default
+enables Preflight, Static, Dev E2E Canary, image tests, and the packaged
+MCP canary. Release validates the switches before it checkpoints or builds.
+The receipt records the effective suite order.
+
+The Test Gates layer defines the plan. Runtime Images builds the candidate,
+Local Release verifies and installs it, and Public Release prepares the
+publication. Studio owns test execution and checks that every test belongs
+to a suite, including suites switched off for releases.
 
 `./release__public local --suite full` adds the Full Functional suite.
 `./release__public local --suite fast` adds the Fast Functional suite and
-selects the Fast image checks. Continue retains the chosen suite.
+selects the Fast image checks. `--suite off` skips Host Functional.
+When the Functional switch is on, `functional_mode` selects Full or Fast.
+Continue retains the gate plan and mode saved at Start.
 
 Fast Functional runs all required modules in Test Packages with a failure in
 the previous seven days. It also samples 10% of the remaining Test Packages,
@@ -85,12 +94,12 @@ tool and records its outcome and duration. It checks SPEC and Ticket
 lifecycle operations and reads back their effects.
 Release command tools return commands for inspection.
 
-After the host gates pass, Local Release builds the candidate and runs
-image tests and the Pre-prod MCP Canary in Container Test. These phases have
-separate checkpoints and logs. Installation requires each gate to pass.
-When an older source offers only the combined image phase, its passing
-result supplies both checkpoints.
-Local Release gives Container Prod up to 15 minutes to become ready.
+After the enabled Host gates pass, Local Release builds the candidate and
+runs the enabled Container Test suites. Each gate has its own checkpoint
+and log. For an older source with a combined image phase, enable both
+image switches to run that phase. Its passing result proves both gates.
+Local Release waits for Container Prod to become Ready while it is running.
+Container exit fails the release.
 
 After a failure, fix the cause and run `local --resume --run-id <id>`
 with the original run ID, Project root, and engine. Repeat after each failure.
@@ -105,8 +114,8 @@ journal. It can remain set after interruption. `release_outcome` records
 the release result. The command's exit code reflects the status read.
 
 Use `verify-image --run-id <id>` for a candidate build, image tests, and
-canary without installation. Local Release and image verification check
-the pinned browser, DuckPGQ, and frontend dependencies before the gates.
+canary without installation. The Preflight suite checks the pinned
+browser, DuckPGQ, and frontend dependencies.
 
 Use `local --source-revision <full-sha> --target-project-root <target>
 --run-id <id>` from the clean source checkout to release its exact revision

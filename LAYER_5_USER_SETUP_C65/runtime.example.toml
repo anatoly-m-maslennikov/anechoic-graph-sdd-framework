@@ -7,10 +7,20 @@ http_port = 7777
 # docker_context = "orbstack"
 # control_root = "_anechoic_anechoic"
 build_if_missing = true
-build_timeout_seconds = 600
-startup_timeout_seconds = 420
-readiness_timeout_seconds = 420
 max_loaded_projects = 2
 workbench_storage = "disk"
 journal_storage = "duckdb"
 log_level = "INFO"
+
+[timeouts]
+enabled = true
+build_seconds = 600
+work_seconds = 120
+io_seconds = 300
+lifecycle_seconds = 300
+lifecycle_wait_seconds = 610
+analysis_seconds = 60
+request_seconds = 30
+drain_seconds = 15
+shutdown_seconds = 5
+probe_seconds = 0.5

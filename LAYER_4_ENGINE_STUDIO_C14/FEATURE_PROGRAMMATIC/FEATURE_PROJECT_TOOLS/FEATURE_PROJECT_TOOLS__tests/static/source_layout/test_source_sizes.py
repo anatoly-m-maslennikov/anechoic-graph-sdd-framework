@@ -8,8 +8,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    source_inventory.source_sizes import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory.source_sizes import (
     check_functions,
     check_module,
     python_functions,
@@ -28,8 +27,20 @@ class SourceSizeTests(unittest.TestCase):
         "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.static_checks._run",
         return_value=0,
     )
+    @patch(
+        "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__pub.CHECK_MODULE_SIZE",
+        True,
+    )
+    @patch(
+        "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__pub.CHECK_TEST_PACKAGE_IMPORTS",
+        False,
+    )
+    @patch(
+        "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.suite_runner.suite_runner__shared.check_suite_coverage",
+        return_value=0,
+    )
     def test_static_phase_checks_programmatic_and_honors_optional_scope(
-        self, _run
+        self, _coverage, _run
     ):
         root = self._project()
         studio = "LAYER_4_ENGINE_STUDIO_C14"
@@ -89,6 +100,19 @@ class SourceSizeTests(unittest.TestCase):
             list(check_module("example.py", len(source + b"\n"))),
         )
 
+    def test_module_switch_preserves_function_limit(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory import (
+            source_sizes,
+        )
+
+        root = self._project()
+        module = root / "LAYER_5_USER_SETUP_C65/large__shared.py"
+        module.parent.mkdir()
+        module.write_text("def run():\n" + "    pass\n" * 45 + "\n" * 6145)
+        findings = source_sizes.source_size_findings(root, module_size=False)
+        self.assertEqual(1, len(findings))
+        self.assertIn("run has 46 lines", findings[0])
+
     def test_python_function_limit_includes_decorators(self):
         path = "example.py"
         body = "    pass\n\n    \n" * 43
@@ -113,8 +137,9 @@ class SourceSizeTests(unittest.TestCase):
         self.assertEqual([], check_functions("example.py", functions))
 
     def test_added_web_suffixes_are_measured(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-            source_inventory import source_sizes
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory import (
+            source_sizes,
+        )
 
         root = self._project()
         folder = root / "LAYER_5_USER_SETUP_C65"

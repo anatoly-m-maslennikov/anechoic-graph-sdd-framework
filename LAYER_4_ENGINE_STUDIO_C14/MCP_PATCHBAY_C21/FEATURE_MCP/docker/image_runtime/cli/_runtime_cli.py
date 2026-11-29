@@ -69,7 +69,7 @@ def run_cli(runtime_type, source_root, description):
         return _launch_project_mcp(args)
     runtime = runtime_type(args.project_root, image=args.image)
     if args.operation == "build":
-        if not 0 < args.build_timeout <= 600:
+        if args.build_timeout is not None and not 0 < args.build_timeout <= 600:
             parser.error("--build-timeout must be within (0, 600]")
         print(
             runtime.build(
@@ -144,13 +144,11 @@ def _add_launch_options(parser):
     parser.add_argument(
         "--startup-timeout",
         type=float,
-        default=420,
-        help="Bound startup/readiness seconds (maximum 420)",
+        help="Bound launcher lock and Docker command seconds (maximum 420)",
     )
     parser.add_argument(
         "--build-timeout",
         type=float,
-        default=600,
         help="Bound image build seconds (maximum 600)",
     )
     parser.add_argument(

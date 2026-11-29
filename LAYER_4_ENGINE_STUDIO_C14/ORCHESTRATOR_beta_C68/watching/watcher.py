@@ -20,6 +20,11 @@ from ORCHESTRATOR_beta_C68.watching.poll_coverage.poll_coverage__shared import (
 )
 from ORCHESTRATOR_beta_C68.watching.watcher_poll import polling_observer
 from ORCHESTRATOR_beta_C68.watching.watcher_receipts import WriteReceipts
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+
+
+def _fence_timeout(timeout):
+    return runtime_timeout("request") if timeout is None else timeout
 
 
 MAX_TRACKED_TICKETS = 16384
@@ -165,20 +170,20 @@ class SourceWatcher(WatcherEventRouting, WatcherCode, FileSystemEventHandler):
             observer, archive=archive, trace=trace, dispatched=dispatched
         )
 
-    def capture_fence(self, epoch, *, archive=False, timeout=45, run_id=None):
+    def capture_fence(self, epoch, *, archive=False, timeout=None, run_id=None):
         "Wait for a normal poll that began after capture and dispatched its changes."
         observer = self.archive_observer if archive else self.observer
         return self._proof.fence(
-            observer, epoch, archive=archive, timeout=timeout, run_id=run_id
+            observer, epoch, archive=archive, timeout=_fence_timeout(timeout), run_id=run_id
         )
 
-    def replay_fence(self, epoch, *, timeout=45, run_id=None):
+    def replay_fence(self, epoch, *, timeout=None, run_id=None):
         "Wait for post-capture polling to dispatch changes to the foreground queue."
         return self._proof.fence(
             self.observer,
             epoch,
             archive=False,
-            timeout=timeout,
+            timeout=_fence_timeout(timeout),
             run_id=run_id,
             replay=True,
         )

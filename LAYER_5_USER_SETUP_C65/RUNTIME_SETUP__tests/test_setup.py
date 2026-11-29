@@ -171,7 +171,7 @@ class RuntimeSetupTests(unittest.TestCase):
         self.assertEqual("run-image", launch_args[0])
         self.assertIn(self.image, launch_args)
         self.assertIn("--verify-mcp", launch_args)
-        self.assertEqual(1320, command.call_args_list[1].kwargs["timeout"])
+        self.assertIsNone(command.call_args_list[1].kwargs["timeout"])
         endpoint = "http://127.0.0.1:18092/anechoic/mcp"
         codex.assert_called_once_with(self.base, endpoint)
 

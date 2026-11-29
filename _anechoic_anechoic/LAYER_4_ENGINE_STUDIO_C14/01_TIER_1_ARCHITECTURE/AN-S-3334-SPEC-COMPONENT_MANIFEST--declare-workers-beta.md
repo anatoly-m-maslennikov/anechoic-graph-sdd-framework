@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 37
-  updated_at: "2026-11-28T15:09:13+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 ## Summary
 
@@ -37,7 +37,7 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': [
-                               'refresh.refresh__shared.digest','header__shared.status_domains', 'project__shared.owned_temporary_root', 'snapshots__shared.NativeSnapshotChanged', 'snapshots__shared.UnrepresentableCarrierDelta', 'sources__shared.mark_startup_timing',
+                               'CS7', 'refresh.refresh__shared.digest','header__shared.status_domains', 'project__shared.owned_temporary_root', 'snapshots__shared.NativeSnapshotChanged', 'snapshots__shared.UnrepresentableCarrierDelta', 'sources__shared.mark_startup_timing',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.command_with_fixture',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.generation_fixture',
                                'analysis.analysis__shared.python_code_units',

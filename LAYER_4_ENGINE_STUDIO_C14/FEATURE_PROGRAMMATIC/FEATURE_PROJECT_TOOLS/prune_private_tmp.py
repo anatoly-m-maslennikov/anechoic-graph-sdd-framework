@@ -8,6 +8,7 @@ import stat
 import subprocess
 import sys
 import time
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 PRIVATE_TMP = Path("/private/tmp")
 MARKER = ".anechoic-disposable"
@@ -65,7 +66,7 @@ def expired_directories(root, project, now):
 
 
 def capture(command, project):
-    return subprocess.check_output(command, cwd=project, text=True, timeout=20)
+    return subprocess.check_output(command, cwd=project, text=True, timeout=runtime_timeout("request"))
 
 
 def protected_paths(project):

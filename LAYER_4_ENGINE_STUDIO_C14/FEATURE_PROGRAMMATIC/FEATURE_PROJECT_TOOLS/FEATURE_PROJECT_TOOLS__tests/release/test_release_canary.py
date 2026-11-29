@@ -193,18 +193,14 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         container = "b" * 64
         (root / "canary-container-id").write_text(container)
-        for reason, clock, deadline_mode, log_timeout in (
-            ("container-exited", [0, 0, 0, 0], "0", False),
-            ("health-timeout", [0, 421], "1", False),
-            ("container-exited", [0, 0, 0, 0], "1", True),
-        ):
-            with self.subTest(reason=reason, log_timeout=log_timeout):
+        for deadline_mode, log_timeout in (("0", False), ("1", True)):
+            with self.subTest(log_timeout=log_timeout):
                 self._assert_startup_failure(
-                    root, container, reason, clock, deadline_mode, log_timeout
+                    root, container, deadline_mode, log_timeout
                 )
 
     def _assert_startup_failure(
-        self, root, container, reason, clock, deadline_mode, log_timeout
+        self, root, container, deadline_mode, log_timeout
     ):
         calls = []
 
@@ -227,11 +223,10 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                 ),
             ),
             patch.object(release_canary._HTTP, "open", side_effect=OSError),
-            patch.object(release_canary.time, "monotonic", side_effect=clock),
             patch("sys.stderr", error_output),
             self.assertRaisesRegex(
                 release_canary.CanaryError,
-                "local-release-canary-" + reason,
+                "local-release-canary-container-exited",
             ),
         ):
             release_canary._verify_candidate_image(
@@ -259,7 +254,10 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
 
     def test_canary_waits_for_ready_state_past_default_deadline(self):
         with (
-            patch.dict(release_canary.os.environ, clear=True),
+            patch.dict(
+                release_canary.os.environ,
+                {"ANECHOIC_TEST_IMAGE_DEADLINES": "1"},
+            ),
             patch.object(
                 release_canary.time, "monotonic", side_effect=[0] + [500] * 10
             ),
@@ -291,7 +289,7 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
                 "http://127.0.0.1:5050/anechoic/mcp",
             )
             self.assertEqual(2, inspect.call_count)
-            self.assertIsNone(inspect.call_args.kwargs["timeout"])
+            self.assertEqual(30, inspect.call_args.kwargs["timeout"])
             probe.assert_called_once_with(5050, None, query_enabled=True)
 
 

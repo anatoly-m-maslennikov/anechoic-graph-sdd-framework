@@ -10,7 +10,7 @@ context:
 state:
   status: active
   version: 19
-  updated_at: "2026-11-28T15:09:14+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 ## Summary
 
@@ -36,7 +36,7 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': [
-                               'analysis.analysis__shared.python_code_units','components__shared.component_contract_fences', 'components__shared.parse_component_manifest', 'content__shared.formal_claim_fences', 'content__shared.frontmatter_bounds', 'content__shared.parse_carrier', 'content__shared.source_body', 'WORKERS_beta_C69__shared.python_code_units',
+                               'CS7', 'analysis.analysis__shared.python_code_units','components__shared.component_contract_fences', 'components__shared.parse_component_manifest', 'content__shared.formal_claim_fences', 'content__shared.frontmatter_bounds', 'content__shared.parse_carrier', 'content__shared.source_body', 'WORKERS_beta_C69__shared.python_code_units',
                                'ADAPTERS_C30__shared.frontmatter_bounds',
                                'ADAPTERS_C30__shared.source_body',
                                'ADAPTERS_C30__shared.parse_carrier',

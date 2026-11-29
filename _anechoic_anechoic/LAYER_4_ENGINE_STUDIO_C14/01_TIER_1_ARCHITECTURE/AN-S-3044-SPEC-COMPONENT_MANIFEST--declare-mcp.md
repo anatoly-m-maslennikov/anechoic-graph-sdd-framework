@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 76
-  updated_at: "2026-11-28T12:58:27+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
@@ -40,7 +40,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['API_MIXER_beta_C91__shared.descriptors',
+{'code': {'imports': {'only': ['PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_project',
+                               'CS7', 'API_MIXER_beta_C91__shared.descriptors',
                                'API_MIXER_beta_C91__shared.export_openapi',
                                'FEATURE_MCP.FEATURE_MCP__shared._raise_fault',
                                'FEATURE_MCP.FEATURE_MCP__shared.public_tool',
@@ -342,10 +343,10 @@ ComponentManifest(
                                'FEATURE_MCP.runtime_request_context.RuntimeRequestContext',
                                'FEATURE_MCP.runtime_request_context.bind_request_context',
                                'FEATURE_MCP.runtime_request_context.current_request_context',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared.extension_directory',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared.polling_source_watcher',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared.validate_manifest',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared.write_scope_unit_declarations',
+                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.extension_directory',
+                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.polling_source_watcher',
+                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.validate_manifest',
+                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.write_scope_unit_declarations',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_header__pub.canonical_native_header',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.CONTAINER_SETTINGS_FILENAME',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.parse_container_settings',
@@ -355,7 +356,6 @@ ComponentManifest(
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_database__pub.PROJECT_DATABASE',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings_carrier__pub.read_settings_carrier',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub.capture_native',
-                               'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared.select_legacy_project',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.NativeProjectSelection',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.ExplicitBlockingRuntimeFailure',
@@ -495,7 +495,6 @@ ComponentManifest(
                                'work_journal__pub.PROJECT_DATABASE',
                                'work_journal__pub.append_sealed_events',
                                'work_journal__pub.journal_inbox',
-                               'FEATURE_TOOLS__tests__shared.select_legacy_project',
                                'model_host_CS2__shared.reviewed_native_model']},
           'exports': {'FEATURE_MCP.runtime_request_context.current_request_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/gateway']},
                       'FEATURE_MCP.runtime_request_context.bind_request_context': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
@@ -568,7 +567,8 @@ ComponentManifest(
                       'FEATURE_MCP.docker.docker__shared.runtime_main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_1', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_2']},
                       'FEATURE_MCP.docker.docker__shared.SharedMcpLauncher': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_2', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_3']},
                       'FEATURE_MCP.docker.docker__shared.Runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/http/group_1', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_1', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_2']},
-                      'FEATURE_MCP.docker.docker__shared.ImageManager': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_1', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_2', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_3', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_4', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/image_runtime/cli', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/project/backend']},
+                      'FEATURE_MCP.docker.docker__shared.ImageManager': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_1', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_2', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_3', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_4', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/image_runtime/cli', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/project/backend',
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release']},
                       'FEATURE_MCP.docker.docker__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_3', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/image_runtime', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_1']},
                       'FEATURE_MCP.FEATURE_MCP__tests.runtime.project.group_2.backend_lifecycle_probe._assert_lifecycle_projection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_1']},
                       'FEATURE_MCP.FEATURE_MCP__tests.runtime.project.group_2._lifecycle_latency_sequences': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_3']},
@@ -795,8 +795,6 @@ ComponentManifest(
                       'FEATURE_MCP.FEATURE_MCP__tests.image.image__shared.startup_events': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5']},
                       'FEATURE_MCP.FEATURE_MCP__tests.image.image__shared.startup_outcome': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_2']},
                       'FEATURE_MCP.FEATURE_MCP__tests.image.image__shared.timing_summary': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_5']},
-                      'FEATURE_MCP.FEATURE_MCP__tests.FEATURE_MCP__tests__shared.packaged_identity_reader': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests',
-                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release']},
                       'FEATURE_MCP.FEATURE_MCP__shared.ExplicitStartupFailure': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker',
                                                                                              'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_3']},
                       'FEATURE_MCP.FEATURE_MCP__shared.select_runtime_project': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker',

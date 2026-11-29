@@ -121,6 +121,7 @@ def source_size_findings(
     root: Path,
     *,
     roots: tuple[str, ...] = sources.CODE_ROOTS,
+    module_size: bool = True,
 ) -> list[str]:
     "Measure the tracked and nonignored source files under the suite roots."
     findings, web = [], []
@@ -141,7 +142,8 @@ def source_size_findings(
         else:
             source = path.read_text(encoding="utf-8")
             web.append({"path": relative.as_posix(), "source": source})
-        findings.extend(check_module(relative, path.stat().st_size))
+        if module_size:
+            findings.extend(check_module(relative, path.stat().st_size))
     if web:
         for file, functions in zip(web, web_functions(root, web), strict=True):
             findings.extend(check_functions(file["path"], functions))
@@ -160,7 +162,7 @@ def _enabled(root: Path) -> bool:
     return enabled
 
 
-def check(root: Path) -> int:
+def check(root: Path, *, module_size: bool = True) -> int:
     try:
         if _enabled(root):
             roots = sources.CODE_ROOTS
@@ -169,7 +171,9 @@ def check(root: Path) -> int:
         else:
             return 0
         print("Static check: source size and 67 Rule", flush=True)
-        findings = source_size_findings(root, roots=roots)
+        findings = source_size_findings(
+            root, roots=roots, module_size=module_size
+        )
         findings.extend(folder_findings(root, roots))
     except (
         OSError,

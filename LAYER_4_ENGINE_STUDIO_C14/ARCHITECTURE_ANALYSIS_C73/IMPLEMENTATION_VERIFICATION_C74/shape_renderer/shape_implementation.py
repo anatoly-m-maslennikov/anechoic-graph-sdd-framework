@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from ._shape_compare_program import CHECK as _CHECK
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _ROLES = ("contract", "solution")
 
@@ -176,7 +177,7 @@ def _run(program, lean):
             [lean, str(file)],
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=runtime_timeout("work"),
             check=False,
         )
     if result.returncode:

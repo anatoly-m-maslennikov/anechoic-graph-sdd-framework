@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import LAYER_2_RELEASE_C27__shared as release
 
-_ENTRY = "LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared"
+_ENTRY = "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared"
 _REVISION = "a" * 40
 
 

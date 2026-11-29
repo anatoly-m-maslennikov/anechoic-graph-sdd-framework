@@ -45,6 +45,7 @@ from KERNEL_MIXER_C59.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
 from .errors import QueryExecutionError, WorkbenchUnavailableError
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
 _LOG = logging.getLogger(__name__)
@@ -155,7 +156,7 @@ def _close_owner(owner):
 
     worker = threading.Thread(target=close, daemon=True)
     worker.start()
-    worker.join(timeout=10)
+    worker.join(timeout=runtime_timeout("drain"))
     if worker.is_alive():
         raise RuntimeError("Workbench shutdown timed out")
     if errors:
@@ -337,7 +338,7 @@ def main(argv=None):
                 create_app(owner, orchestrator),
                 uds=str(socket),
                 log_level="warning",
-                timeout_graceful_shutdown=10,
+                timeout_graceful_shutdown=runtime_timeout("drain"),
             )
         )
         state["server"] = server

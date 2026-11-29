@@ -6,6 +6,7 @@ import os
 import selectors
 import subprocess
 import time
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 MAX_OUTPUT = 4 * 1024 * 1024
@@ -67,7 +68,7 @@ def _cleanup(process, selector):
     if process.poll() is None:
         try:
             process.kill()
-            process.wait(timeout=1)
+            process.wait(timeout=runtime_timeout("shutdown"))
         except OSError, subprocess.TimeoutExpired:
             pass
 

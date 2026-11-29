@@ -34,6 +34,7 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 from ....kernel_client import kernel_client
 from ....backend_tool_api import BackendToolAPI
 from ....workbench_operations import WorkbenchOperations
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LOG = logging.getLogger(__name__)
 
@@ -301,7 +302,7 @@ def main(argv=None):
                 create_app(owner),
                 uds=str(socket),
                 log_level="warning",
-                timeout_graceful_shutdown=10,
+                timeout_graceful_shutdown=runtime_timeout("drain"),
             )
         )
         state["server"] = server

@@ -36,6 +36,7 @@ from ....shared_project_catalog import (
 )
 from ....shared_project_pool import ProjectCapacityError, SharedProjectPool
 from ...._shared_project_memory import remember_project
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 _LOG = logging.getLogger(__name__)
@@ -325,7 +326,7 @@ def main():
             create_app(config),
             uds=str(socket),
             log_level="warning",
-            timeout_graceful_shutdown=20,
+            timeout_graceful_shutdown=runtime_timeout("drain"),
         )
     )
     threading.Thread(

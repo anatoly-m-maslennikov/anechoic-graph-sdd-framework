@@ -16,7 +16,9 @@ from pydantic.dataclasses import dataclass
 
 from _container_settings_client import (
     CONTAINER_SETTINGS_FILENAME,
+    MOUNTED_SETTINGS_NAMES,
     _container_cli,
+    mounted_settings_path,
 )
 
 
@@ -170,8 +172,8 @@ def _mounted_values(path: Path, config: dict) -> Settings:
 
 
 def _existing_settings(path: Path) -> Settings | None:
-    if path.name == CONTAINER_SETTINGS_FILENAME:
-        config = _container_cli("read", path.parent)
+    if path.name in MOUNTED_SETTINGS_NAMES:
+        config = _container_cli("read", path.parent, filename=path.name)
         return _mounted_values(path, config) if config is not None else None
     document = _read(path)
     if document is None:
@@ -180,7 +182,7 @@ def _existing_settings(path: Path) -> Settings | None:
     mounted = _container_cli("read", legacy.folder)
     if mounted is not None:
         return _mounted_values(
-            legacy.folder / CONTAINER_SETTINGS_FILENAME, mounted
+            mounted_settings_path(legacy.folder), mounted
         )
     return legacy
 
@@ -233,7 +235,7 @@ def select_settings(arguments: argparse.Namespace) -> tuple[Settings, bool]:
     directory = arguments.project or arguments.projects_root
     selected = _folder(directory) if directory is not None else None
     path = (
-        selected / CONTAINER_SETTINGS_FILENAME
+        mounted_settings_path(selected)
         if arguments.settings is None and selected is not None
         else _path(arguments.settings)
     )

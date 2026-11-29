@@ -21,6 +21,10 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass
 
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from runtime_settings_CS7._timeout_settings import DEFAULT_TIMEOUTS  # noqa: E402
+
 
 __all__ = [
     "CEILINGS",
@@ -38,7 +42,7 @@ CEILINGS = dict(
     max_candidates=1_000_000,
     max_file_bytes=64 * 1024 * 1024,
     max_total_read_bytes=1024 * 1024 * 1024,
-    timeout_seconds=300,
+    timeout_seconds=int(DEFAULT_TIMEOUTS.io_seconds),
     max_findings=100_000,
 )
 
@@ -101,7 +105,6 @@ def _remember_fingerprint(reader, path, raw):
 if __package__:
     from .sources.inventory.reader_filesystem import _ReaderFilesystem
 else:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.reader_filesystem import _ReaderFilesystem
 
 
@@ -147,12 +150,15 @@ class ReadContext(_ReaderFilesystem):
         return value
 
     def checkpoint(self) -> None:
-        if (
-            "timeout_seconds" in self.limits
-            and time.monotonic() - self.started
-            >= self.limits["timeout_seconds"]
-            and os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
-        ):
+        if "timeout_seconds" not in self.limits:
+            return
+        from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+
+        budget = runtime_timeout("io")
+        local_limit = self.limits["timeout_seconds"]
+        if local_limit != CEILINGS["timeout_seconds"] and budget is not None:
+            budget = min(budget, local_limit)
+        if budget is not None and time.monotonic() - self.started >= budget:
             raise LimitReached("timeout_seconds")
 
     def _allowed_lexical(self, path: Path) -> Path:
@@ -262,7 +268,7 @@ def _main(argv: list[str]) -> int:
         or not Path(argv[1]).is_absolute()
     ):
         return 2
-    limits = {**CEILINGS, "max_file_bytes": 65536, "timeout_seconds": 5}
+    limits = {**CEILINGS, "max_file_bytes": 65536}
     try:
         raw = ReadContext(roots=["/"], limits=limits).read(Path(argv[1]))
         sys.stdout.buffer.write(raw)

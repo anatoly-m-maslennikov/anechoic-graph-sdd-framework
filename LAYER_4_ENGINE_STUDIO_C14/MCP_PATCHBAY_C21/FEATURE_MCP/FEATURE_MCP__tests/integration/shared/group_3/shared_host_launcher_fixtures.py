@@ -68,14 +68,3 @@ class FakeResponse(io.BytesIO):
 
     def __exit__(self, *_):
         self.close()
-
-
-class FakeClock:
-    def __init__(self):
-        self.value = 0.0
-
-    def __call__(self):
-        return self.value
-
-    def advance(self, seconds):
-        self.value += seconds

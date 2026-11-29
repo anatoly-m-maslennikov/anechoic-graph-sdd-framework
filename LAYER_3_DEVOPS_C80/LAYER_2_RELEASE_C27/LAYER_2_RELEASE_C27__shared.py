@@ -67,15 +67,15 @@ def _invoke(arguments: argparse.Namespace) -> dict[str, object]:
     if arguments.operation == "prepare-local":
         return _prepare_local(root, arguments)
     if arguments.operation == "build-image":
-        from LAYER_1_RUNTIME_IMAGES_C81.\
-            LAYER_1_RUNTIME_IMAGES_C81__shared import (
+        from LAYER_2_RUNTIME_IMAGES_C81.\
+            LAYER_2_RUNTIME_IMAGES_C81__shared import (
             build_image,
         )  # fmt: skip
 
         return build_image(root, run_id=arguments.run_id)
     if arguments.operation == "verify-image":
-        from LAYER_2_LOCAL_RELEASE_C63.\
-            LAYER_2_LOCAL_RELEASE_C63__shared import (
+        from LAYER_3_LOCAL_RELEASE_C63.\
+            LAYER_3_LOCAL_RELEASE_C63__shared import (
             verify_image,
         )  # fmt: skip
 
@@ -86,8 +86,8 @@ def _invoke(arguments: argparse.Namespace) -> dict[str, object]:
 
 
 def _prepare_local(root, arguments):
-    from LAYER_2_LOCAL_RELEASE_C63.\
-        LAYER_2_LOCAL_RELEASE_C63__shared import (
+    from LAYER_3_LOCAL_RELEASE_C63.\
+        LAYER_3_LOCAL_RELEASE_C63__shared import (
         prepare_local,
     )  # fmt: skip
 
@@ -110,7 +110,7 @@ def _prepare_local(root, arguments):
 
 
 def _run_image(arguments: argparse.Namespace) -> dict[str, object]:
-    from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
+    from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
         launch_shared_image,
     )
 
@@ -135,7 +135,7 @@ def _run_image(arguments: argparse.Namespace) -> dict[str, object]:
 def _invoke_public(
     root: Path, arguments: argparse.Namespace
 ) -> dict[str, object]:
-    from LAYER_3_PUBLIC_RELEASE_C64.LAYER_3_PUBLIC_RELEASE_C64__shared import (
+    from LAYER_4_PUBLIC_RELEASE_C64.LAYER_4_PUBLIC_RELEASE_C64__shared import (
         run_public_release,
     )
 

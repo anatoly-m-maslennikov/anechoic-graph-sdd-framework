@@ -1,4 +1,5 @@
 """Capture and validate generation requests for managed Workers."""
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class GenerationWorkerCapture:
@@ -14,7 +15,6 @@ class GenerationWorkerCapture:
         recover_coverage,
         force_model=False,
     ):
-        from ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
 
         replay = self.thread is not None and not (explicit or strict)
         options, epoch = self._generation_options(
@@ -32,7 +32,7 @@ class GenerationWorkerCapture:
             and not reconciliation
         ):
             reuse = None
-        timeout = gw.operation_timeout(45)
+        timeout = runtime_timeout("request")
         run_id = self.active.run_id if self.active else None
         queued = None
         if replay and epoch is not None:

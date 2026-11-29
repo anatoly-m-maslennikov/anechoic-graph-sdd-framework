@@ -46,6 +46,7 @@ from ..SOURCE_CAPTURE.web_imports import (
 from ..STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared import (
     _SCANNER as _STATE_SCANNER,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def _python_inputs(root, requested, probe):
@@ -154,9 +155,7 @@ def _lean_options():
         for key, value in environment.items()
     ):
         raise ValueError("Unwitnessed loader override for Lean")
-    timeout = (
-        None if environment.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 5
-    )
+    timeout = runtime_timeout("analysis")
     return dict(
         cwd=_CHECKER.parent,
         env=environment,

@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-18T22:05:01.702443+00:00'
+  updated_at: '2026-11-29T09:30:54.304040+00:00'
 ---
 ## Summary
 
@@ -19,7 +19,7 @@ Define Solution contributions
 
 ### Prose Claim
 
-A Solution affects Specification and may begin with no supporting Atoms. A Solution, Decision, Standard, or Policy may declare `CONTRIBUTES_TO` a supported Solution; one Atom may support multiple Solutions and support may cross Component boundaries. Each explicit Atom-to-Atom relation has a derived reverse endpoint for the same direct pair. Validate the authored Solution-to-Solution support graph as acyclic using the directed dependency acyclicity check. A View may show transitive support.
+A Solution affects Specification and may begin with no supporting Atoms. A Solution, Decision, or Policy may declare `CONTRIBUTES_TO` a supported Solution; one Atom may support multiple Solutions and support may cross Component boundaries. Each explicit Atom-to-Atom relation has a derived reverse endpoint for the same direct pair. Validate the authored Solution-to-Solution support graph as acyclic using the directed dependency acyclicity check. A View may show transitive support.
 
 ## Details
 

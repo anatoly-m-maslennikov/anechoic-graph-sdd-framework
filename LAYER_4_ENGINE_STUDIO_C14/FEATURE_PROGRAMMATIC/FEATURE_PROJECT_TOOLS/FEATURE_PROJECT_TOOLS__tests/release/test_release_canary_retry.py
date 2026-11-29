@@ -149,9 +149,7 @@ class CanaryRetryTests(unittest.TestCase):
         ):
             self._assert_retry_result(root, package, image, selection, ready)
             self.assertEqual(54321, probe.call_args.args[0])
-            self.assertEqual(
-                deadline_mode == "0", probe.call_args.args[1] is None
-            )
+            self.assertIsNone(probe.call_args.args[1])
             self.assertFalse(probe.call_args.kwargs["query_enabled"])
         self.assertEqual(not ready, any(argv[1] == "logs" for argv in calls))
         tag, attempt = self._assert_candidate_cleanup(

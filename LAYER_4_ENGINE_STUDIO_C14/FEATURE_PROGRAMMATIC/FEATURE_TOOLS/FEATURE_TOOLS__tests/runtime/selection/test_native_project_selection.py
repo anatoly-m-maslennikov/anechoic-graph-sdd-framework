@@ -14,8 +14,8 @@ sys.path.insert(0, str((TOOLS := Path(__file__).resolve().parents[3]).parent))
 sys.path.insert(0, str(TOOLS))
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
-    .FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
+    .test_support__shared import (  # noqa: E402
         validate_manifest,
         write_scope_unit_declarations,
     )

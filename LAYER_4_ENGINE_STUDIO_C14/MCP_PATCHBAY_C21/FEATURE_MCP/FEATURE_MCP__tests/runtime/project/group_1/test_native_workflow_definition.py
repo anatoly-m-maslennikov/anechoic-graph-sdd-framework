@@ -146,7 +146,7 @@ from anechoic.model import ProjectManifest
 
         polling_source_watcher = import_module(
             "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-            "FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared"
+            "test_support.test_support__shared"
         ).polling_source_watcher
 
         self._install_status_fixture()
@@ -185,7 +185,7 @@ from anechoic.model import ProjectManifest
 
         polling_source_watcher = import_module(
             "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-            "FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared"
+            "test_support.test_support__shared"
         ).polling_source_watcher
 
         rows = self._install_status_fixture()

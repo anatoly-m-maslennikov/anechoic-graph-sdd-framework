@@ -90,7 +90,7 @@ class _SharedHostLauncherCases:
             SharedMcpLauncher(runner=runner).apply(self.settings, IMAGE)
         runner.assert_not_called()
 
-    def test_single_project_mount_and_cold_start_budget(self):
+    def test_single_project_mount_starts_without_compose_wait(self):
         root = self.projects / "alpha"
         self.settings.write_text(
             (
@@ -103,7 +103,7 @@ class _SharedHostLauncherCases:
         self.assertEqual(
             str(root), result["environment"]["ANECHOIC_PROJECTS_ROOT"]
         )
-        self.assertEqual("420", result["command"][-2])
+        self.assertEqual(["up", "-d", "shared-mcp"], result["command"][-3:])
 
     def test_cli_dry_run_exits_success_without_docker(self):
         output = io.StringIO()

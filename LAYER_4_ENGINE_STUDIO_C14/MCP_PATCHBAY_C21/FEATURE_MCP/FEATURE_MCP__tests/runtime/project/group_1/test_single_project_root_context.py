@@ -17,7 +17,7 @@ from importlib import import_module
 
 _qa = import_module(
     "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-    "FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared"
+    "test_support.test_support__shared"
 )
 extension_directory = _qa.extension_directory
 polling_source_watcher = _qa.polling_source_watcher

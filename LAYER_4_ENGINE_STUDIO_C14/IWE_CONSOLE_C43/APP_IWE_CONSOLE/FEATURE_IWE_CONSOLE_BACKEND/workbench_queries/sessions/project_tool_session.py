@@ -7,9 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
-from time import monotonic
 
 import httpx2
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _MODULE = (
     "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_proce"
@@ -111,13 +111,9 @@ class ProjectToolSession:
             "manifest_sha256": self.selection.manifest_sha256,
             "pid": self._process.pid,
         }
-        bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
-        deadline = monotonic() + 90
-        while self._process.poll() is None and (
-            not bounded or monotonic() < deadline
-        ):
+        while self._process.poll() is None:
             try:
-                response = await self._http.get("/health", timeout=0.5)
+                response = await self._http.get("/health", timeout=runtime_timeout("probe"))
             except httpx2.TransportError:
                 await asyncio.sleep(0.05)
                 continue
@@ -139,8 +135,7 @@ class ProjectToolSession:
                 raise RuntimeError(
                     ("Workbench Backend reported a different Project binding")
                 )
-            timeout = max(0, deadline - monotonic()) if bounded else None
-            async with asyncio.timeout(timeout):
+            async with asyncio.timeout(runtime_timeout("request")):
                 catalog, digest = await self._catalog()
             self.tools = tuple(catalog["tools"])
             self.tool_blacklist = frozenset(catalog["blacklist"])
@@ -305,11 +300,11 @@ class ProjectToolSession:
 
                 def reap():
                     try:
-                        process.wait(timeout=15)
+                        process.wait(timeout=runtime_timeout("drain"))
                     except subprocess.TimeoutExpired:
                         process.terminate()
                         try:
-                            process.wait(timeout=5)
+                            process.wait(timeout=runtime_timeout("shutdown"))
                         except subprocess.TimeoutExpired:
                             process.kill()
                             process.wait()

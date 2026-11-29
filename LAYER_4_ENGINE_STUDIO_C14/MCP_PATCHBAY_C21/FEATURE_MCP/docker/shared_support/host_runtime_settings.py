@@ -14,9 +14,9 @@ from pydantic import (
     model_validator,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.\
-    container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME,
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    MOUNTED_SETTINGS_NAMES,
+    mounted_settings_path,
     parse_container_settings,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.\
@@ -83,8 +83,6 @@ class HostRuntimeSettings(_Settings):
     log_level: str
     image: str | None = None
     docker_context: str | None = None
-    startup_timeout_seconds: int = 420
-    readiness_timeout_seconds: int = 420
 
     @property
     def shared_runtime_id(self) -> str:
@@ -156,7 +154,7 @@ def load_host_runtime_settings(
         raise ValueError("Only one settings locator is allowed")
     if mounted_folder is not None:
         root = _canonical_path(mounted_folder)
-        path = root / CONTAINER_SETTINGS_FILENAME
+        path = mounted_settings_path(root)
     if path is None:
         config_home = Path(
             os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
@@ -164,7 +162,7 @@ def load_host_runtime_settings(
         path = config_home / "anechoic/runtime.toml"
     source = _canonical_path(path, base)
     document_data = read_settings_carrier(source, read_bytes=_read)
-    if source.name == CONTAINER_SETTINGS_FILENAME:
+    if source.name in MOUNTED_SETTINGS_NAMES:
         return _native_settings(source, document_data)
     document = _Document.model_validate(document_data)
     shared = document.shared_mcp
@@ -174,7 +172,7 @@ def load_host_runtime_settings(
     )
     if root.parent == root or not root.is_dir():
         raise ValueError("Shared host root must be a canonical directory")
-    native_source = root / CONTAINER_SETTINGS_FILENAME
+    native_source = mounted_settings_path(root)
     try:
         native_data = read_settings_carrier(native_source, read_bytes=_read)
     except FileNotFoundError:
@@ -209,6 +207,4 @@ def _native_settings(source: Path, document: dict) -> HostRuntimeSettings:
         log_level=settings.log_level,
         image=settings.image,
         docker_context=settings.docker_context,
-        startup_timeout_seconds=settings.startup_timeout_seconds,
-        readiness_timeout_seconds=settings.readiness_timeout_seconds,
     )

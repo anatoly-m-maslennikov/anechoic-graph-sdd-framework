@@ -40,6 +40,7 @@ from .boundary_tables import _findings
 from .MANIFEST_RUNTIME_C62.model_host_CS2.model_host_CS2__shared import (
     reviewed_native_model,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 _ENGINE = Path(__file__).resolve().parents[1]
@@ -63,7 +64,7 @@ def _structure(selection):
             cwd=_ENGINE,
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
-            timeout=45,
+            timeout=runtime_timeout("work"),
             check=True,
         )
         return parse_structure(result.stdout)

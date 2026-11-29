@@ -33,3 +33,8 @@ is checkout-wide, not changed-Package selection.
 Run each source analyzer once and run the Static analyzer tests. Include the
 declared source-quality, ownership, and boundary checks. Record analyzer
 diagnostics and test results without mutating source.
+
+Check Test Suite membership across the checkout. Each Test Package
+`__shared.py` entry must have one owning suite. Every runnable test
+must belong to a suite. Every suite must have one switch in Release's
+`test_gates.toml`, including suites switched off.

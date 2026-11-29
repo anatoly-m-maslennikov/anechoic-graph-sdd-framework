@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import httpx2
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def _stage_spec_rows(binding, inputs, database):
@@ -52,7 +53,7 @@ def _snapshot_rows(binding, inputs, database):
         with httpx2.Client(
             transport=httpx2.HTTPTransport(uds=database["socket"]),
             base_url="http://private",
-            timeout=125,
+            timeout=runtime_timeout("work"),
             trust_env=False,
         ) as client:
             response = client.put(

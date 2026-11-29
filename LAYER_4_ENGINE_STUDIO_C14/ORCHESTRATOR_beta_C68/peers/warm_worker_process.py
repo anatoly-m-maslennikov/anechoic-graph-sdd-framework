@@ -12,7 +12,12 @@ from time import monotonic, sleep
 
 from pydantic import BaseModel, ConfigDict
 
-from ORCHESTRATOR_beta_C68.jobs import ENGINE, operation_timeout
+from ORCHESTRATOR_beta_C68.jobs import ENGINE
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    remaining_timeout,
+    runtime_deadline,
+    runtime_timeout,
+)
 
 
 class _Health(BaseModel):
@@ -37,7 +42,7 @@ def stop_process(process):
         except ProcessLookupError:
             pass
         try:
-            process.wait(timeout=5)
+            process.wait(timeout=runtime_timeout("shutdown"))
         except subprocess.TimeoutExpired:
             continue
         return
@@ -48,15 +53,18 @@ def _healthy(path, pid, deadline):
     """Return None when the probe cannot complete and False for a bad reply."""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
-            client.settimeout(min(0.5, max(0.001, deadline - monotonic())))
+            remaining = remaining_timeout(deadline)
+            if remaining == 0:
+                return None
+            client.settimeout(remaining)
             client.connect(str(path))
             client.sendall(b'{"kind":"health"}\n')
             response = b""
             while b"\n" not in response and len(response) <= 65536:
-                remaining = deadline - monotonic()
-                if remaining <= 0:
+                remaining = remaining_timeout(deadline)
+                if remaining == 0:
                     return None
-                client.settimeout(min(0.5, remaining))
+                client.settimeout(remaining)
                 chunk = client.recv(4096)
                 if not chunk:
                     break
@@ -69,20 +77,11 @@ def _healthy(path, pid, deadline):
         return False
 
 
-def _ready(worker, path, started, stop):
-    startup_limit = operation_timeout(15)
+def _ready(worker, path, stop):
     while worker.poll() is None and (stop is None or not stop()):
-        now = monotonic()
-        deadline = (
-            now + 0.5 if startup_limit is None else started + startup_limit
-        )
-        if now >= deadline:
-            break
-        health = _healthy(path, worker.pid, deadline)
-        if health is True:
-            return True
-        if startup_limit is None and health is False:
-            break
+        health = _healthy(path, worker.pid, runtime_deadline("probe"))
+        if health is not None:
+            return health
         sleep(0.05)
     return False
 
@@ -115,7 +114,7 @@ def open_warm_worker(*, stop=None):
                     stdout=sys.stderr,
                     start_new_session=True,
                 )
-                ready = _ready(worker, path, started, stop)
+                ready = _ready(worker, path, stop)
             except OSError:
                 pass
             if not ready:

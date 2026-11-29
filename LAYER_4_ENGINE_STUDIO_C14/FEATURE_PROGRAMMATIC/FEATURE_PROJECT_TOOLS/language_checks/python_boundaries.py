@@ -39,7 +39,7 @@ _EXCLUDED = frozenset(
 )
 
 
-def _sources(root: Path):
+def _sources(root: Path, suffixes=(".py",)):
     for directory, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = sorted(
             d
@@ -50,7 +50,7 @@ def _sources(root: Path):
         )
         for name in sorted(files):
             path = Path(directory) / name
-            if name.endswith(".py") and not path.is_symlink():
+            if name.endswith(suffixes) and not path.is_symlink():
                 yield path
 
 
@@ -66,6 +66,13 @@ def _modules(root: Path, paths: list[Path]) -> set[str]:
 
 
 def _imports(tree: ast.AST):
+    import_module_names = {
+        alias.asname or alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module == "importlib"
+        for alias in node.names
+        if alias.name == "import_module"
+    }
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
@@ -87,7 +94,7 @@ def _imports(tree: ast.AST):
             and (
                 (
                     isinstance(node.func, ast.Name)
-                    and node.func.id == "__import__"
+                    and node.func.id in {"__import__", *import_module_names}
                 )
                 or (
                     isinstance(node.func, ast.Attribute)

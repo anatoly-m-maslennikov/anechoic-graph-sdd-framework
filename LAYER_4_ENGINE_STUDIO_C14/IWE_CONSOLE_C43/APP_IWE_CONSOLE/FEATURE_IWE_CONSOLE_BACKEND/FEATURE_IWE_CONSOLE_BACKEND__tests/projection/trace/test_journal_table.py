@@ -19,8 +19,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory
 )
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
     .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import Source
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
-    .FEATURE_PROJECT_TOOLS__tests__shared import extension_directory
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
+    .test_support__shared import extension_directory
 # fmt: on
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402

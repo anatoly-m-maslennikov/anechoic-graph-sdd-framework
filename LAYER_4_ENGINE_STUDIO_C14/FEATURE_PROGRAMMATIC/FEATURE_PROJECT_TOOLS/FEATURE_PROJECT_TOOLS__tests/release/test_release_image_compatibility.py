@@ -7,9 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.\
-    FEATURE_MCP__tests__shared \
-    import packaged_identity_reader  # fmt: skip
+from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import ImageManager
 
 ROOT = Path(__file__).resolve().parents[5]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
@@ -19,7 +17,7 @@ TOOL_REGISTRY = ENGINE + (
 )
 RELEASE = ROOT / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
 RELEASE_FIXTURE = (
-    "LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.packaged_image"
+    "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.packaged_image"
     "_fixture"
 )
 LICENSES = (
@@ -59,6 +57,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE + "/mod/.env.local": "excluded",
             ENGINE + "/mod/auth.json": "excluded",
             ENGINE + "/mod/mod__tests/test.py": "excluded",
+            ENGINE + "/mod/test_support/fixture.py": "excluded",
             ENGINE + "/mod/.git/config": "excluded",
             ENGINE + "/mod/secrets/value": "excluded",
             ENGINE
@@ -73,7 +72,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
         (self.root / TOOL_REGISTRY).chmod(0o600)
         (self.root / ENGINE / "mod/code.py").chmod(0o755)
-        self.launcher_identity = packaged_identity_reader(self.root)
+        self.launcher = ImageManager(self.root, project_root=self.root)
 
     def read_release_identity(self):
         environment = {
@@ -112,7 +111,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         result = self.read_release_identity()
         self.assertEqual(result.returncode, 0, result.stderr)
         release = json.loads(result.stdout)
-        launcher = self.launcher_identity()
+        launcher = self.launcher.identity(use_packaged_assets=True)
         self.assertEqual(release["fingerprint"], launcher.fingerprint)
         self.assertEqual(
             release["manifest"],
@@ -131,6 +130,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         self.assertEqual(rows[TOOL_REGISTRY], 0o644)
         self.assertIn(ENGINE + "/mod/.pyc", rows)
         (self.root / ENGINE / "mod/mod__tests/test.py").write_text("changed")
+        (self.root / ENGINE / "mod/test_support/fixture.py").write_text("changed")
         self.assertEqual(
             before["fingerprint"], self.assert_compatible()["fingerprint"]
         )
@@ -174,7 +174,7 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             path = self.root / ENGINE / "mod" / name
             path.write_text("private")
             try:
-                self.launcher_identity()
+                self.launcher.identity(use_packaged_assets=True)
                 result = self.read_release_identity()
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("unsafe image input", result.stderr)

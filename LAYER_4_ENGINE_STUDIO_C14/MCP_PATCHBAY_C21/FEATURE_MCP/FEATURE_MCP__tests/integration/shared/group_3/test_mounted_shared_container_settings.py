@@ -38,9 +38,7 @@ class MountedSharedContainerSettingsTests(unittest.TestCase):
             plan["environment"]["DOCKER_CONTEXT"], "configured-context"
         )
         self.assertNotIn("DOCKER_HOST", plan["environment"])
-        self.assertEqual(plan["readiness_timeout"], 240)
-        position = plan["command"].index("--wait-timeout")
-        self.assertEqual(plan["command"][position + 1], "120")
+        self.assertEqual(["up", "-d", "shared-mcp"], plan["command"][-3:])
 
     def test_invalid_mounted_settings_do_not_fall_back_to_legacy_parameters(
         self,

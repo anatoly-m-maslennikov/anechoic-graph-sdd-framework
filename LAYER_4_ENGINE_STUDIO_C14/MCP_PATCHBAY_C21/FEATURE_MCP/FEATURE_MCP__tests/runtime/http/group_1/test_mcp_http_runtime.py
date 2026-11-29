@@ -2,7 +2,6 @@
 
 import os
 from pathlib import Path
-import re
 import tempfile
 import unittest
 
@@ -42,51 +41,18 @@ class BackendStartupBudgetTests(unittest.TestCase):
                 self.assertEqual(code, caught.exception.code)
                 self.assertEqual(failure, caught.exception.tool_result)
 
-    def test_dev_local_budget_only_applies_to_managed_backend(self):
-        cases = (
-            ("host-test", True, 419, True),
-            ("host-test", True, 420, False),
-            ("host-test", False, 180, False),
-            ("container-test", True, 180, False),
-            ("dev-local", True, 419, True),
-            ("prod", True, 180, False),
-        )
-        for profile, managed, elapsed, ready in cases:
-            with self.subTest(
-                profile=profile, managed=managed, elapsed=elapsed
-            ):
-                process = (
-                    Mock(spec_set=["pid", "poll"], pid=42, poll=lambda: None)
-                    if managed
-                    else None
-                )
-                client = BackendClient(None, process, None)
-                with (
-                    patch.dict(
-                        os.environ,
-                        {"ANECHOIC_RUNTIME_PROFILE": profile},
-                        clear=True,
-                    ),
-                    patch(
-                        (
-                            "MCP_PATCHBAY_C21.FEATURE_MCP.backend_client.monot"
-                            "onic"
-                        ),
-                        side_effect=[0, elapsed],
-                    ),
-                    patch.object(
-                        client, "_probe_state", return_value="ready"
-                    ) as probe,
-                ):
-                    if ready:
-                        client.start()
-                        probe.assert_called_once_with()
-                    else:
-                        with self.assertRaisesRegex(
-                            RuntimeError, "Backend did not start"
-                        ):
-                            client.start()
-                        probe.assert_not_called()
+    def test_start_waits_for_managed_backend_and_fails_on_exit(self):
+        process = Mock(pid=42)
+        process.poll.return_value = None
+        client = BackendClient(None, process, None)
+        with patch.object(
+            client, "_probe_state", side_effect=["pending", "ready"]
+        ) as probe:
+            client.start()
+        self.assertEqual(2, probe.call_count)
+        process.poll.return_value = 1
+        with self.assertRaisesRegex(RuntimeError, "Backend did not start"):
+            client.start()
 
 
 class MCPHTTPRuntimeTests(unittest.TestCase):
@@ -151,8 +117,11 @@ class MCPHTTPRuntimeTests(unittest.TestCase):
         self.assertIn("mcp-http", call.call_args.args)
         self.assertTrue(call.call_args.kwargs["http"])
 
-    def test_startup_deadlines_cover_generation_readiness_budget(self):
+    def test_start_waits_for_docker_readiness_without_compose_deadline(self):
         runtime = Runtime(self.root(), image=IMAGE)
+        ready = self._published_status()
+        pending = self._published_status()
+        pending["services"][0]["Health"] = "unhealthy"
         with (
             patch.dict(
                 os.environ, {"ANECHOIC_MCP_HTTP_PORT": "8099"}, clear=True
@@ -161,23 +130,13 @@ class MCPHTTPRuntimeTests(unittest.TestCase):
             patch.object(
                 runtime,
                 "mcp_http_status",
-                return_value=self._published_status(),
-            ),
+                side_effect=[pending, ready],
+            ) as status,
         ):
             runtime.mcp_http_start()
 
-        args = call.call_args.args
-        compose_wait = int(args[args.index("--wait-timeout") + 1])
-        outer_timeout = call.call_args.kwargs["timeout"]
-        health_start_period = int(
-            re.search(
-                r"start_period:\s*(\d+)s",
-                (APP / "docker/mcp-http.compose.yaml").read_text(),
-            ).group(1)
-        )
-        self.assertEqual(compose_wait, 420)
-        self.assertGreater(outer_timeout, compose_wait)
-        self.assertEqual(health_start_period, 420)
+        self.assertNotIn("--wait-timeout", call.call_args.args)
+        self.assertEqual(2, status.call_count)
 
     def _publisher_cases(self):
         cases = {
@@ -193,7 +152,11 @@ class MCPHTTPRuntimeTests(unittest.TestCase):
                     }
                 ]
             ),
-            "nonhealthy": self._published_status(health="starting"),
+            "exited": {
+                "services": [
+                    self._published_status()["services"][0] | {"State": "exited"}
+                ]
+            },
             "multiple-publishers": self._published_status(
                 publishers=[
                     {

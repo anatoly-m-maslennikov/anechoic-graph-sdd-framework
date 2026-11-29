@@ -12,6 +12,7 @@ from .models import (
     ReadinessState,
     WorkerRuns,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def failure(code, message):
@@ -94,11 +95,7 @@ def _check_manifest(manifest, gate, expected):
 
 async def peer(socket_path, method, path, *, timeout=None, **kwargs):
     if timeout is None:
-        timeout = (
-            httpx2.Timeout(None, connect=10)
-            if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-            else 10
-        )
+        timeout = runtime_timeout("request")
     async with httpx2.AsyncClient(
         transport=httpx2.AsyncHTTPTransport(uds=str(socket_path)),
         base_url="http://private",

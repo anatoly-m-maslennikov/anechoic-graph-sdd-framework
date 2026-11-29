@@ -9,6 +9,7 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _JOERN_LANGUAGES = {
     ".py": "PYTHONSRC",
@@ -35,7 +36,7 @@ def _run(stage, command, directory, env=None):
             cwd=directory,
             env=env,
             check=True,
-            timeout=600,
+            timeout=runtime_timeout("build"),
             capture_output=True,
             text=True,
             encoding="utf-8",

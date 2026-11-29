@@ -9,7 +9,7 @@ sys.path.insert(0, str(TOOL.parent))
 sys.path.insert(0, str(TOOL.parents[1]))
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    test_support.test_support__shared import (
     CLASSIFICATION_PYTHON_BODY,
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.GENERATE_ENTITY_GRAPH.claims.\

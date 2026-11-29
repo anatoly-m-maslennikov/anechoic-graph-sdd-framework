@@ -2,8 +2,8 @@ import unittest
 from unittest.mock import patch
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
-    .FEATURE_PROJECT_TOOLS__tests__shared import write_atom
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
+    .test_support__shared import write_atom
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
     .FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader
 # fmt: on

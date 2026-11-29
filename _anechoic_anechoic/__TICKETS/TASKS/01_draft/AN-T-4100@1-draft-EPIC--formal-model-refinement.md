@@ -10,8 +10,9 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T19:48:31+00:00'
+  updated_at: '2026-11-29T08:31:48.375245+00:00'
 ---
+
 ## Summary
 
 Formal Model Refinement
@@ -33,6 +34,18 @@ Separate type inheritance from inherited Axis assignments. Declare Components as
 ## Acceptance
 
 The compiler admits the refined syntax, the Active sources migrate with traceable revisions, and the Model projections keep type inheritance distinct from Axis grouping. Verify the generated Model, runtime admission, and existing Lean checks against the same candidate.
+
+## Scoped Model Invariants
+
+Declare project revision uniqueness, Current Atom ID uniqueness, and Component
+Manifest Lens whitelist rules in the Model eDSL. Use the same admitted Model and
+candidate Project inventory to evaluate them. Report the conflicting carriers or
+Lens selections with the rule that failed.
+
+Prepare the Spec Proposal and Draft Manifests for review. After approval, compile
+the declarations and verify the three rules through the existing validation path.
+
+Drafts for review are AN-S-5209@1-draft, AN-S-3147@10-draft, and AN-S-3008@1-draft. The Spec Proposal is AN-T-4110.
 
 ## Implementation
 

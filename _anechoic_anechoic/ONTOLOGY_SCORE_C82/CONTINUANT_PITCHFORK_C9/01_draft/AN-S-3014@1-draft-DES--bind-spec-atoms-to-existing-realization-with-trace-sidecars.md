@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-20T14:45:28.417339+00:00'
+  updated_at: '2026-11-29T09:31:05.572078+00:00'
 ---
 ## Summary
 
@@ -19,7 +19,7 @@ Bind Spec Atoms to existing Realization with trace sidecars
 
 ### Prose Claim
 
-A sidecar records trace bindings between Spec Atoms and existing Realization, such as a Component Package, ordinary Package, boundary module, or Unit. It can record `implemented` and `applied` bindings; a version pin identifies an exact Atom revision. Resolve Realization paths from the selected Project root. Start with the link between a Component Spec Section and its Component Package; list Standards as applied at the Component Package, with their scope covering that Component’s Realization and descendant Components. Mapped passing QA checks provide evidence for the behavior they exercise. Sidecars are trace records; SPEC defines the Contracts.
+A sidecar records trace bindings between Spec Atoms and existing Realization, such as a Component Package, ordinary Package, boundary module, or Unit. It can record `implemented` and `applied` bindings; a version pin identifies an exact Atom revision. Resolve Realization paths from the selected Project root. Start with the link between a Component Spec Section and its Component Package; list Policies that govern Realization as applied at the Component Package, with their scope covering that Component’s Realization and descendant Components. Mapped passing QA checks provide evidence for the behavior they exercise. Sidecars are trace records; SPEC defines the Contracts.
 
 The Package sidecar is the Spec Binding file. Store it at the Package root as
 `<package folder name>__spec_bind.yaml`, using the full directory name. Use the

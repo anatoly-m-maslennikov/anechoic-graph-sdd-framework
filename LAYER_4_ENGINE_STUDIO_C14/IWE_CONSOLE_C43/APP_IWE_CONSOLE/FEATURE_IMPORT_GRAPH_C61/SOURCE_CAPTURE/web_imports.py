@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 
 from .web_imports_capture import apply_web_rows, read_web_items
 from .web_imports_local import local_result, local_value
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 if TYPE_CHECKING:
     from .SOURCE_CAPTURE__shared import Source
@@ -61,7 +62,7 @@ def scan_web(items):
             if key not in {"NODE_OPTIONS", "NODE_PATH"}
         }
         timeout = (
-            None if env.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+            runtime_timeout("analysis")
         )
         result = subprocess.run(
             ["node", str(_SCANNER)],

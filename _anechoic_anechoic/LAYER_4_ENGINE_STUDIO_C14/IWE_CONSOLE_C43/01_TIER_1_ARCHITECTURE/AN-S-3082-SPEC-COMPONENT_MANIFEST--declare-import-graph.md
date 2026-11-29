@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 32
-  updated_at: "2026-11-28T12:43:17+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 ## Summary
 
@@ -31,7 +31,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['metrics__shared.is_measurement_input',
+{'code': {'imports': {'only': ['CS7', 'metrics__shared.is_measurement_input',
                                'ADAPTERS_C30__shared.UniqueSafeLoader',
                                'ADAPTERS_C30__shared.check_yaml_resources',
                                'ADAPTERS_C30__shared.parse_structure',

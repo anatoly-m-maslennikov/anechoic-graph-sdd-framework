@@ -1,0 +1,27 @@
+---
+atom_family: TKT
+atom_id: AN-T-4117
+container:
+  component: C63
+priority: 2
+context:
+  template: task
+  label: Epic
+state:
+  status: "archived"
+  version: 1
+  updated_at: "2026-11-29T09:47:52.180553+00:00"
+---
+## Summary
+
+Centralize Local Release test gates
+
+## Objective
+
+Select the active release checks in one `test_gates.toml` file owned by Local Release (C63). Studio owns the Test Suite and QA Policy.
+
+## Acceptance
+
+- Keep Static, Dev E2E Canary, candidate image tests, and packaged MCP canary active by default. Keep Functional off by default and retain the Full and Fast options.
+- Validate the configuration before release effects. Pin the effective plan for Continue and record it in the release evidence.
+- Update the Local Release Spec and operator guide. Verify selection, invalid configuration, and Continue with focused tests.

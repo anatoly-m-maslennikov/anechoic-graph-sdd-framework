@@ -7,10 +7,8 @@ import unittest
 
 TOOLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOOLS))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (  # noqa: E402
     compile_candidate_schema,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle._candidate_schema_read import (  # noqa: E402
     load_candidate_schema,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.carriers.role_form_schema import (  # noqa: E402
@@ -151,8 +149,8 @@ declare_entity(entity_name="Requirement", entity_class=Requirement,
                     sys.executable,
                     "-B",
                     str(
-                        Path(__file__).resolve().parents[1]
-                        / "FEATURE_TOOLS__tests__shared.py"
+                        Path(__file__).resolve().parents[2]
+                        / "test_support/test_support__shared.py"
                     ),
                     "--model-root",
                     str(root),

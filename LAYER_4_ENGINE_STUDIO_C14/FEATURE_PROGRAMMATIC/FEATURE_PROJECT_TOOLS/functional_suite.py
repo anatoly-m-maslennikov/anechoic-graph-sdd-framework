@@ -16,7 +16,9 @@ MCP_TESTS = APP / (APP.name + "__tests")
 _FAST_BOUNDARY = MCP_TESTS / "image/test_packaged_boundary_docker_e2e.py"
 _FAST_IMAGE_MODULES = (
     _FAST_BOUNDARY.as_posix(),
-    (MCP_TESTS / "test_project_http_docker_e2e.py").as_posix(),
+    (
+        MCP_TESTS / "runtime/images/group_4/test_project_http_docker_e2e.py"
+    ).as_posix(),
 )
 _CANARY_TEST_DIRECTORY = (
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEAT"
@@ -38,7 +40,10 @@ def _test_phase(root: Path, module: Path) -> str:
         ):
             if parts[index + 1] in ("static", "unit", "functional", "image"):
                 return parts[index + 1]
-    if module.parent in (root / MCP_TESTS, root / WORKBENCH_TESTS) and (
+    if (
+        module.is_relative_to(root / MCP_TESTS)
+        or module.is_relative_to(root / WORKBENCH_TESTS)
+    ) and (
         module.stem.endswith("_docker_e2e")
         or module.stem == "test_selected_query_mcp_e2e"
     ):

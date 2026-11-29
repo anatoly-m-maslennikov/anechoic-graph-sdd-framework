@@ -1,6 +1,7 @@
 """Timeout and build options for Project MCP launch."""
 
 from importlib import import_module
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def _launcher():
@@ -14,7 +15,7 @@ def _launch_options(
 ):
     startup_timeout = _launcher()._positive_timeout(
         timeout,
-        ceiling=_launcher()._DEFAULT_STARTUP_TIMEOUT,
+        ceiling=420,
         default=_launcher()._DEFAULT_STARTUP_TIMEOUT,
     )
     bounded_build_timeout = _launcher()._positive_timeout(
@@ -26,12 +27,18 @@ def _launch_options(
         raise _launcher().LaunchError("IMAGE_REFUSED")
     if settings is not None:
         return (
-            min(startup_timeout, settings.startup_timeout_seconds),
-            min(bounded_build_timeout, settings.build_timeout_seconds),
+            runtime_timeout("work", settings=settings),
+            runtime_timeout("build", settings=settings),
             build_if_missing and settings.build_if_missing,
         )
-    return _runtime_options(
+    legacy = _runtime_options(
         selection, startup_timeout, bounded_build_timeout, build_if_missing
+    )
+    startup, build = runtime_timeout("work"), runtime_timeout("build")
+    return (
+        None if startup is None else min(startup, legacy[0]),
+        None if build is None else min(build, legacy[1]),
+        legacy[2],
     )
 
 
@@ -55,7 +62,7 @@ def _runtime_options(
             mcp_options.get(
                 "startup_timeout_seconds", _launcher()._DEFAULT_STARTUP_TIMEOUT
             ),
-            ceiling=_launcher()._DEFAULT_STARTUP_TIMEOUT,
+            ceiling=420,
             default=_launcher()._DEFAULT_STARTUP_TIMEOUT,
         ),
     )

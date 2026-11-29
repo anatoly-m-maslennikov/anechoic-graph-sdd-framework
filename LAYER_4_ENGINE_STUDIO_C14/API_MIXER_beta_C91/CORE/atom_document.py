@@ -4,6 +4,7 @@ import httpx2
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .admission import failure, peer
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 NAME = "iwe_console_atom_document"
 
@@ -51,7 +52,7 @@ async def invoke(args, orchestrator, binding, instance_id):
             orchestrator,
             "POST",
             "/jobs/atom-document",
-            timeout=45,
+            timeout=runtime_timeout("request"),
             json={
                 **binding,
                 "instance_id": instance_id,

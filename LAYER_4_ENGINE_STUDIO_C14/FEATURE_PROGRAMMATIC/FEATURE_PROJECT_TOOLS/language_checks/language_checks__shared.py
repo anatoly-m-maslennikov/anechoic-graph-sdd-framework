@@ -7,6 +7,9 @@ import tokenize
 
 from ..source_inventory import source_inventory__shared as source_comments
 from . import source_python_models, source_web_languages
+from .test_package_access import (
+    test_package_access__shared as test_package_access__shared,
+)
 from ..suite_config import load_suite_config
 
 SUFFIXES = {".py", ".js", ".jsx", ".mjs", ".cjs", ".html", ".htm", ".svelte"}

@@ -27,7 +27,6 @@ from ORCHESTRATOR_beta_C68.jobs import (
     FIELDS as FIELDS,
     LifecycleCoveragePending,
     _LifecycleJob as _LifecycleJob,
-    operation_timeout as operation_timeout,
 )
 from ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries import (
     archive_versions_available,
@@ -39,8 +38,6 @@ from ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries import (
 from ORCHESTRATOR_beta_C68.generation.worker.warm_worker import WarmLifecycleUnavailable as WarmLifecycleUnavailable
 from ORCHESTRATOR_beta_C68.generation.worker.warm_worker import run_lifecycle as run_lifecycle
 
-LIFECYCLE_DEADLINE_SECONDS = 300
-LIFECYCLE_WAIT_SECONDS = 610
 LIFECYCLE_TOOLS = frozenset(
     {
         "atom_lifecycle_create_draft",

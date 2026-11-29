@@ -36,11 +36,22 @@ CHILD = (
 
 def discover_test_modules(root: Path) -> list[Path]:
     """Select source test modules and exclude caches and fixture copies."""
+    return sorted(_discover_test_files(root, _python_test))
 
+
+def _python_test(path):
+    return (
+        path.name.startswith("test_")
+        and path.suffix == ".py"
+        and path.stem.isidentifier()
+        and not path.stem.endswith(("__pub", "__shared"))
+    )
+
+
+def _discover_test_files(root, matches):
     def failed(error: OSError) -> None:
         raise error
 
-    modules = []
     for name in CODE_ROOTS:
         source = root / name
         if source.is_symlink() or not source.is_dir():
@@ -55,7 +66,7 @@ def discover_test_modules(root: Path) -> list[Path]:
                 entry
                 for entry in directories
                 if not entry.startswith(".")
-                and entry != "__pycache__"
+                and entry not in {"__pycache__", "node_modules"}
                 and not (test_package and entry == "assets")
                 and not (entry == "tests" and "tests" in parts)
             ]
@@ -67,17 +78,11 @@ def discover_test_modules(root: Path) -> list[Path]:
                     )
             for filename in filenames:
                 path = Path(folder) / filename
-                if not (
-                    filename.startswith("test_")
-                    and path.suffix == ".py"
-                    and path.stem.isidentifier()
-                    and not path.stem.endswith(("__pub", "__shared"))
-                ):
+                if not matches(path):
                     continue
                 if path.is_symlink():
                     raise OSError(f"test module is a symbolic link: {path}")
-                modules.append(path)
-    return sorted(modules)
+                yield path
 
 
 def _module_environment(child, environment, *, image_module):

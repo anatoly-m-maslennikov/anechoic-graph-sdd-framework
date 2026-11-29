@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import tomllib
 from urllib.parse import urlsplit
+from _container_settings_client import runtime_timeout
 
 
 HOOK_SOURCE = Path(
@@ -253,7 +254,7 @@ def _register_server(
         check=True,
         capture_output=True,
         text=True,
-        timeout=30,
+        timeout=runtime_timeout("request"),
     )
     registered_server = _configured_server(config_path, hook_path)
     if registered_server is None or registered_server.get("url") != endpoint:

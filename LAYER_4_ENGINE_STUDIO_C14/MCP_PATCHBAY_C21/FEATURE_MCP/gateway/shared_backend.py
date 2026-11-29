@@ -50,12 +50,7 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
     valid_project_receipt,
     valid_tool_response,
 )
-
-
-def _operation_timeout(seconds):
-    return (
-        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else seconds
-    )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 def _validated_reply(envelope, project_instance_id):
@@ -74,9 +69,8 @@ def _validated_reply(envelope, project_instance_id):
 
 
 class SharedBackendGateway:
-    def __init__(self, config: Any, *, startup_timeout: float = 420) -> None:
+    def __init__(self, config: Any) -> None:
         self.config = config
-        self.startup_timeout = startup_timeout
         self.tools: list[types.Tool] = []
         self.ready = False
         self.health_observations = HealthObservations()
@@ -98,36 +92,30 @@ class SharedBackendGateway:
                     trust_env=False,
                     timeout=None,
                 )
-                deadline = _operation_timeout(self.startup_timeout)
-                async with asyncio.timeout(deadline):
-                    await self._wait_for_backend(deadline)
-                    await self._load_catalog()
+                await self._wait_for_backend()
+                await self._load_catalog()
             except BaseException:
                 await self.close()
                 raise
 
-    async def _wait_for_backend(self, deadline):
+    async def _wait_for_backend(self):
         while True:
             process = self._process
             if process is not None and process.returncode is not None:
                 raise RuntimeError("Shared Backend exited during startup")
             try:
-                health = await self._request("GET", "/health", timeout=0.5)
+                health = await self._request("GET", "/health", timeout=runtime_timeout("probe"))
                 pid = health.get("pid")
                 valid_pid = type(pid) is int and (
                     process is None or pid == process.pid
                 )
                 initialized = health.get("initialized")
-                if deadline is None and (
-                    not valid_pid or type(initialized) is not bool
-                ):
+                if not valid_pid or type(initialized) is not bool:
                     raise RuntimeError("Invalid Shared Backend readiness")
                 if initialized is True and valid_pid:
                     return
             except ToolProtocolError as error:
-                if deadline is None and not isinstance(
-                    error.__cause__, httpx2.TransportError
-                ):
+                if not isinstance(error.__cause__, httpx2.TransportError):
                     raise
             await asyncio.sleep(0.05)
 
@@ -168,7 +156,7 @@ class SharedBackendGateway:
 
     async def _load_catalog(self):
         catalog = await self._request(
-            "GET", TOOL_REST_PATH, timeout=_operation_timeout(45)
+            "GET", TOOL_REST_PATH, timeout=None
         )
         self.tools = parse_tool_catalog(catalog)
         self.ready = True
@@ -185,11 +173,11 @@ class SharedBackendGateway:
                 if process.stdin is not None:
                     process.stdin.close()
                 try:
-                    await asyncio.wait_for(process.wait(), 15)
+                    await asyncio.wait_for(process.wait(), runtime_timeout("drain"))
                 except TimeoutError:
                     process.terminate()
                     try:
-                        await asyncio.wait_for(process.wait(), 5)
+                        await asyncio.wait_for(process.wait(), runtime_timeout("shutdown"))
                     except TimeoutError:
                         process.kill()
                         await process.wait()
@@ -233,7 +221,7 @@ class SharedBackendGateway:
 
     async def status(self) -> dict[str, Any]:
         status = await self._request(
-            "GET", "/health", timeout=_operation_timeout(45)
+            "GET", "/health", timeout=runtime_timeout("request")
         )
         return {**status, **self.health_observations.snapshot()}
 
@@ -242,7 +230,7 @@ class SharedBackendGateway:
             "POST",
             "/selection",
             json={"project_root": value},
-            timeout=_operation_timeout(45),
+            timeout=runtime_timeout("request"),
         )
         instance = selection.get("instance_id")
         if not valid_project_instance(instance):

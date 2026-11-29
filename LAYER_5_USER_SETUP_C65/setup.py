@@ -17,6 +17,7 @@ from settings import Settings, docker_context, select_settings, write_settings
 from setup_arguments import parse_arguments as _parse_arguments
 from project_init import initialize_project
 from codex_install import install_codex
+from _container_settings_client import runtime_timeout
 
 
 SOURCE = Path(__file__).resolve().parents[1]
@@ -50,7 +51,7 @@ def _preflight(use_codex: bool, env: dict[str, str]) -> None:
         ),
     ):
         result = subprocess.run(
-            command, capture_output=True, check=False, timeout=20, env=env
+            command, capture_output=True, check=False, timeout=runtime_timeout("request"), env=env
         )
         if result.returncode:
             raise ValueError(message)
@@ -82,7 +83,7 @@ def _run_json(
     arguments: tuple[str, ...],
     *,
     action: str,
-    timeout: int,
+    timeout: int | None,
 ) -> dict:
     command = (*_uv(source, script), *arguments)
     print(f"User Setup: {action}", file=sys.stderr, flush=True)
@@ -132,7 +133,7 @@ def _initialize(
         ("git", "-C", str(project), "rev-parse", "--show-toplevel"),
         check=False,
         capture_output=True,
-        timeout=20,
+        timeout=runtime_timeout("request"),
         text=True,
     )
     if root.returncode or Path(root.stdout.rstrip("\n")) != project:
@@ -160,7 +161,9 @@ def _initialize(
     return True
 
 
-def _build_image(source: Path, engine: str, *, timeout: int = 900) -> str:
+def _build_image(
+    source: Path, engine: str, *, timeout: float | None = None
+) -> str:
     build = _run_json(
         source,
         RELEASE,
@@ -191,9 +194,6 @@ def _build_image(source: Path, engine: str, *, timeout: int = 900) -> str:
 def _start_image(
     source: Path, engine: str, values: Settings, image: str
 ) -> None:
-    config = values.container
-    startup = config.get("startup_timeout_seconds", 420) if config else 420
-    readiness = config.get("readiness_timeout_seconds", 420) if config else 420
     launch = _run_json(
         source,
         RELEASE,
@@ -207,13 +207,9 @@ def _start_image(
             image,
             "--apply",
             "--verify-mcp",
-            "--startup-timeout",
-            str(startup),
-            "--readiness-timeout",
-            str(readiness),
         ),
         action="start Docker",
-        timeout=startup + readiness + 480,
+        timeout=None,
     )
     if (
         launch.get("ready") is not True
@@ -256,9 +252,7 @@ def install(arguments: argparse.Namespace, *, source: Path = SOURCE) -> dict:
     _preflight(arguments.agent == "codex", env)
     initialized = _initialize(source, values, arguments)
     if image is None:
-        timeout = (
-            config.get("build_timeout_seconds", 600) + 300 if config else 900
-        )
+        timeout = runtime_timeout("build", mounted_folder=values.folder)
         image = _build_image(source, engine, timeout=timeout)
     if create_settings:
         if config:

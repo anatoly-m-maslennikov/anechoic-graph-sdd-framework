@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-18T22:05:04.589666+00:00'
+  updated_at: '2026-11-29T09:30:54.304040+00:00'
 ---
 ## Summary
 
@@ -19,7 +19,7 @@ Define Spec Policy selection and scope
 
 ### Prose Claim
 
-A Spec Policy directly affects Specification: it applies to matching Spec Atoms selected by its explicit `affects` property in its own Component and the full descendant Component tree. A filter may use criteria including Lens, Tier, Template, a Concern Path subtree, or logical Component name. `component.name` identifies the Component containing the selected Atom. For a child's Purpose and Manifest that is the parent Component. A parent Policy may constrain `io_allowance` on child Component Manifests it contains. An Atom may be affected by several Policies and Solutions; actors resolve conflicting claims as other Specification conflicts.
+A Policy that governs Specification applies to matching Spec Atoms selected by its explicit `affects` property in its own Component and the full descendant Component tree. A filter may use criteria including Lens, Tier, Template, a Concern Path subtree, or logical Component name. `component.name` identifies the Component containing the selected Atom. For a child's Purpose and Manifest that is the parent Component. A parent Policy may constrain `io_allowance` on child Component Manifests it contains. An Atom may be affected by several Policies and Solutions; actors resolve conflicting claims as other Specification conflicts.
 
 ## Details
 

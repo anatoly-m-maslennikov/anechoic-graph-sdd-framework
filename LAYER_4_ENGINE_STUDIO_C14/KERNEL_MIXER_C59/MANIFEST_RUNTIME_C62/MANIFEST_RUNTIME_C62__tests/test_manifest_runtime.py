@@ -35,7 +35,7 @@ PROGRAMMATIC = ENGINE / "FEATURE_PROGRAMMATIC"
 
 
 class ManifestRuntimeTests(ManifestRuntimeAssertions, unittest.TestCase):
-    def test_test_image_mode_controls_current_startup_compiler_wait(self):
+    def test_startup_compiler_waits_for_worker_in_every_environment(self):
         switch = "ANECHOIC_TEST_IMAGE_DEADLINES"
         with (
             tempfile.TemporaryDirectory() as temporary,
@@ -63,7 +63,7 @@ class ManifestRuntimeTests(ManifestRuntimeAssertions, unittest.TestCase):
                 spec_set=["run_worker"], run_worker=Mock(return_value=result)
             )
             os.environ.pop(switch, None)
-            for setting, expected in ((None, 15), ("1", 15), ("0", None)):
+            for setting in (None, "1", "0"):
                 if setting is not None:
                     os.environ[switch] = setting
                 with (
@@ -74,9 +74,8 @@ class ManifestRuntimeTests(ManifestRuntimeAssertions, unittest.TestCase):
                         selection, orchestrator=orchestrator
                     ):
                         self.fail("A failed compiler must not yield")
-                self.assertEqual(
-                    orchestrator.run_worker.call_args.kwargs["timeout"],
-                    expected,
+                self.assertIsNone(
+                    orchestrator.run_worker.call_args.kwargs["timeout"]
                 )
 
     def test_startup_rejects_tampered_generation_before_yield(self):

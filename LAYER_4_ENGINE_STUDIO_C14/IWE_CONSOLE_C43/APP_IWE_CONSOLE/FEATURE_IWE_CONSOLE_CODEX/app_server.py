@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import threading
 from typing import Any
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class AppServer:
@@ -112,4 +113,4 @@ class AppServer:
     def close(self) -> None:
         if self.process.poll() is None:
             self.process.terminate()
-            self.process.wait(timeout=3)
+            self.process.wait(timeout=runtime_timeout("shutdown"))

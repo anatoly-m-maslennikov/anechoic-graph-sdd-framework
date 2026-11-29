@@ -7,10 +7,10 @@ import threading
 
 from ORCHESTRATOR_beta_C68.generation.generation import admit_generation, worker_request
 from ORCHESTRATOR_beta_C68.generation.worker.generation_worker import GENERATION_ERRORS, ForegroundCoverageLost
-from ORCHESTRATOR_beta_C68.jobs import operation_timeout
 from ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import ReuseRecord
 from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import FOREGROUND_FENCE_MESSAGE, emit_record
 from ORCHESTRATOR_beta_C68.generation.worker.worker_reply import parse_graph_result
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class StartupGraphJobs:
@@ -60,7 +60,7 @@ class StartupGraphJobs:
         if (
             self.watcher.capture_fence(
                 epoch,
-                timeout=operation_timeout(45),
+                timeout=runtime_timeout("request"),
                 run_id=self.active.run_id if self.active else None,
             )
             is not True
@@ -132,7 +132,7 @@ class StartupGraphJobs:
                     base,
                 )
             if (
-                self.watcher.replay_fence(epoch, timeout=operation_timeout(45))
+                self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
                 is not True
             ):
                 raise ValueError("The startup graph lost watcher coverage")
@@ -186,4 +186,4 @@ class StartupGraphJobs:
                 except ProcessLookupError:
                     pass
         if self.graph_thread is not None:
-            self.graph_thread.join(1)
+            self.graph_thread.join(runtime_timeout("shutdown"))

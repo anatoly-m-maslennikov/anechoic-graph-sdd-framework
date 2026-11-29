@@ -16,8 +16,8 @@ from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared import (
+    test_support.\
+    test_support__shared import (
     extension_directory,
 )  # noqa: E402
 from MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\

@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _SCANNER = Path(__file__).with_name("web_state_cases.ts")
 
@@ -21,7 +22,7 @@ def web_state_cases(
         for k, v in os.environ.items()
         if k not in {"NODE_OPTIONS", "NODE_PATH"}
     }
-    timeout = None if env.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+    timeout = runtime_timeout("analysis")
     args = ["node", str(_SCANNER)] + (
         ["--graph"] if call_sites is not None else []
     )

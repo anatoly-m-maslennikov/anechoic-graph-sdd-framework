@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import subprocess
 import time
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
@@ -70,7 +71,7 @@ def verify_project_model(
 if __name__ == "__main__":
     unbounded = (
         sys.argv[2] == "none"
-        and os.environ.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
+        and runtime_timeout("build") is None
     )
     timeout = None if unbounded else float(sys.argv[2])
     print(

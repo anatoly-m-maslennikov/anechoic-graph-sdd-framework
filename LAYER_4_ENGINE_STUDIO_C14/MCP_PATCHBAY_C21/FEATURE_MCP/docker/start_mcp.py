@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import re
 import tomllib
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 LAUNCHER_PATH = Path(
     "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/runtime.py"
@@ -132,7 +133,7 @@ def _run(command, project):
     environment["PYTHONNOUSERSITE"] = "1"
     try:
         return subprocess.run(
-            command, check=False, env=environment, timeout=1800
+            command, check=False, env=environment, timeout=runtime_timeout("build")
         ).returncode
     except subprocess.TimeoutExpired:
         print(

@@ -7,6 +7,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from time import sleep
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
@@ -84,7 +86,9 @@ class Runtime:
             command += ["-f", str(DIRECTORY / "mcp-http.compose.yaml")]
         return command + list(arguments)
 
-    def call(self, *arguments, http=False, capture=True, timeout=60):
+    def call(self, *arguments, http=False, capture=True, timeout=None):
+        if timeout is None:
+            timeout = runtime_timeout("analysis")
         result = subprocess.run(
             self.command(*arguments, http=http),
             env=self.environment(),
@@ -115,7 +119,7 @@ class Runtime:
             )
         return path
 
-    def _image_manager(self, *, create_temp=False, timeout=600):
+    def _image_manager(self, *, create_temp=False, timeout=None):
         try:
             from .docker__shared import ImageManager
         except ImportError:
@@ -138,7 +142,7 @@ class Runtime:
         self.image = self._image_manager().resolve(build_if_missing=False)
         return self.image
 
-    def build(self, *, use_packaged_assets=False, timeout=600):
+    def build(self, *, use_packaged_assets=False, timeout=None):
         self.image = self._image_manager(
             create_temp=True, timeout=timeout
         ).resolve(use_packaged_assets=use_packaged_assets)
@@ -190,7 +194,7 @@ class Runtime:
         return port
 
     @staticmethod
-    def _http_publisher_admitted(status, port):
+    def _http_publisher_admitted(status, port, *, pending=False):
         "Require the exact host binding before advertising an HTTP endpoint."
         services = status.get("services") if isinstance(status, dict) else None
         if not isinstance(services, list):
@@ -203,7 +207,11 @@ class Runtime:
         if len(rows) != 1:
             return False
         row = rows[0]
-        if row.get("State") != "running" or row.get("Health") != "healthy":
+        health = row.get("Health")
+        if row.get("State") != "running" or (
+            health != "healthy"
+            and not (pending and health in {"starting", "unhealthy"})
+        ):
             return False
         publishers = row.get("Publishers")
         if not isinstance(publishers, list) or len(publishers) != 1:
@@ -224,16 +232,20 @@ class Runtime:
         self.call(
             "up",
             "-d",
-            "--wait",
-            "--wait-timeout",
-            "420",
             "--force-recreate",
             "mcp-http",
             http=True,
-            timeout=450,
+            timeout=runtime_timeout("work"),
         )
-        if not self._http_publisher_admitted(self.mcp_http_status(), port):
-            raise RuntimeError("HTTP MCP published listener admission failed")
+        while True:
+            status = self.mcp_http_status()
+            if self._http_publisher_admitted(status, port):
+                break
+            if not self._http_publisher_admitted(status, port, pending=True):
+                raise RuntimeError(
+                    "HTTP MCP published listener admission failed"
+                )
+            sleep(0.25)
         return {
             "runtime": "docker",
             "service": "mcp-http",
@@ -242,7 +254,7 @@ class Runtime:
         }
 
     def mcp_http_stop(self):
-        self.call("stop", "mcp-http", http=True, timeout=60)
+        self.call("stop", "mcp-http", http=True, timeout=runtime_timeout("work"))
         return {
             "runtime": "docker",
             "service": "mcp-http",

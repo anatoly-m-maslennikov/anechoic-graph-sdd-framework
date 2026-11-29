@@ -1,6 +1,5 @@
 """Expose Atom lifecycle calls through the selected Project Orchestrator."""
 
-import os
 from typing import Annotated, Any, Literal
 
 import httpx2
@@ -13,6 +12,7 @@ from pydantic import (
 )
 
 from ..CORE.CORE__shared import failure, peer
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _FIELDS = {"type": "object"}
 _TEXT = {"type": "string"}
@@ -214,11 +214,9 @@ async def invoke(name, args, orchestrator, binding, instance_id):
             "workbench_unavailable",
             "Managed Orchestrator binding is unavailable",
         )
-    timeout = (
-        httpx2.Timeout(None, connect=10)
-        if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-        else 625
-    )
+    timeout = runtime_timeout("lifecycle_wait")
+    if timeout is not None:
+        timeout += runtime_timeout("drain") or 0
     try:
         reply = await peer(
             orchestrator,

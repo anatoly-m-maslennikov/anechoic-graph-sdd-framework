@@ -64,6 +64,7 @@ from ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
     emit_record as emit_record,
 )
 from ORCHESTRATOR_beta_C68.watching.watcher_poll import PollComplete
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 __all__ = [
     "ArchiveCoverageLost",
@@ -154,7 +155,7 @@ class GenerationJobs(
             except OSError:
                 pass
         if self.thread is not None and self.thread.is_alive():
-            self.thread.join(1)
+            self.thread.join(runtime_timeout("shutdown"))
 
     def _watch(self):
         self.generation_reuse = read_reuse(

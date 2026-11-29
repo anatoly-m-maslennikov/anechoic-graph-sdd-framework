@@ -31,7 +31,7 @@ async def _probe(port, project_root):
 
     endpoint = f"http://127.0.0.1:{port}{MCP_PATH}"
     async with AsyncClient(
-        trust_env=False, follow_redirects=False, timeout=420
+        trust_env=False, follow_redirects=False, timeout=None
     ) as client:
         async with streamable_http_client(
             endpoint, http_client=client
@@ -42,7 +42,6 @@ async def _probe(port, project_root):
                     result = await session.call_tool(
                         "query_schema",
                         {"project_root": str(project_root)},
-                        read_timeout_seconds=400,
                     )
                     if getattr(result, "is_error", True):
                         raise ValueError(
@@ -58,12 +57,10 @@ class SharedMcpLauncher:
         runner: Callable[..., Any] | None = None,
         opener: Callable[..., Any] | None = None,
         sleeper=time.sleep,
-        clock=time.monotonic,
     ):
         self.runner = runner or subprocess.run
         self.opener = opener or urlopen
         self.sleeper = sleeper
-        self.clock = clock
 
     def prepare(
         self,
@@ -116,11 +113,10 @@ class SharedMcpLauncher:
             mounted_folder=mounted_folder,
             readiness_timeout=readiness_timeout,
         )
-        readiness_budget = prepared["readiness_timeout"]
         started = self._docker(
             prepared["command"],
             prepared["environment"],
-            prepared["startup_timeout"] + 10,
+            60,
         )
         if started is None or getattr(started, "returncode", 1) != 0:
             return {
@@ -138,7 +134,7 @@ class SharedMcpLauncher:
                 "condition": "docker_start_failed",
                 "docker_returncode": getattr(started, "returncode", None),
             }
-        result = self._await_readiness(prepared, readiness_budget)
+        result = self._await_readiness(prepared)
         if verify_mcp and result["ready"]:
             return self._verify_mcp(prepared, result)
         return result
@@ -148,11 +144,7 @@ class SharedMcpLauncher:
         config = prepared["config"]
         project_root = config.projects_root if config.single_project else None
         try:
-            asyncio.run(
-                asyncio.wait_for(
-                    _probe(config.http_port, project_root), timeout=420
-                )
-            )
+            asyncio.run(_probe(config.http_port, project_root))
         except Exception:
             return result | {
                 "outcome": "failed",
@@ -161,12 +153,9 @@ class SharedMcpLauncher:
             }
         return result
 
-    def _await_readiness(self, prepared, readiness_budget):
-        deadline = self.clock() + readiness_budget
-        while self.clock() < deadline:
-            observed = inspect_runtime(
-                self._docker, prepared, deadline, self.clock
-            )
+    def _await_readiness(self, prepared):
+        while True:
+            observed = inspect_runtime(self._docker, prepared)
             if observed is False:
                 return {
                     "outcome": "failed",
@@ -174,13 +163,8 @@ class SharedMcpLauncher:
                     "condition": "runtime_mismatch",
                     "service": "shared-mcp",
                 }
-            if (
-                observed
-                and health_ready(
-                    self.opener, prepared["http_port"], deadline, self.clock
-                )
-                and self.clock() <= deadline
-            ):
+            state = health_ready(self.opener, prepared["http_port"])
+            if state == "ready":
                 return {
                     "outcome": "started",
                     "ready": True,
@@ -190,10 +174,9 @@ class SharedMcpLauncher:
                     "http_port": prepared["http_port"],
                     "shared_runtime_id": prepared["shared_runtime_id"],
                 }
-            remaining = deadline - self.clock()
-            if remaining <= 0:
+            if state == "degraded":
                 break
-            self.sleeper(min(0.25, remaining))
+            self.sleeper(0.25)
         return {
             "outcome": "started",
             "ready": False,

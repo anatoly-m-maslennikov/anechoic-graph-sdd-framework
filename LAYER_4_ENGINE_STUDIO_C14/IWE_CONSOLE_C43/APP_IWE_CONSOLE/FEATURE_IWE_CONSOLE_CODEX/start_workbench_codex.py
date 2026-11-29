@@ -19,9 +19,8 @@ if not __package__:
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.state import (
     runtime_directory,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import remaining_timeout, runtime_deadline, runtime_timeout
 
-
-_STARTUP_TIMEOUT_SECONDS = 5.0
 
 
 def _state_path(root: Path) -> Path:
@@ -85,8 +84,8 @@ def _stop_owned_bridge(pid: int) -> bool:
             os.kill(pid, signal.SIGTERM)
     except ProcessLookupError:
         return True
-    deadline = time.monotonic() + _STARTUP_TIMEOUT_SECONDS
-    while _group_exists(pid) and time.monotonic() < deadline:
+    deadline = runtime_deadline("shutdown")
+    while _group_exists(pid) and remaining_timeout(deadline) != 0:
         time.sleep(0.05)
     return not _group_exists(pid)
 
@@ -106,15 +105,15 @@ def _valid_bridge_url(value: object) -> str | None:
 
 def _healthy(url: str) -> bool:
     try:
-        with urlopen(f"{url}/health", timeout=0.2) as response:  # noqa: S310 - loopback URL is validated above.
+        with urlopen(f"{url}/health", timeout=runtime_timeout("probe")) as response:  # noqa: S310 - loopback URL is validated above.
             return response.status == 200
     except OSError:
         return False
 
 
 def _wait_until_ready(path: Path, root: Path, pid: int) -> str:
-    deadline = time.monotonic() + _STARTUP_TIMEOUT_SECONDS
-    while time.monotonic() < deadline:
+    deadline = runtime_deadline("request")
+    while _group_exists(pid) and remaining_timeout(deadline) != 0:
         state = _read_state(path)
         if (
             state.get("project_root") == str(root)

@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-import signal
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 async def check():
@@ -11,7 +11,7 @@ async def check():
     from mcp.client.streamable_http import streamable_http_client
 
     async with httpx2.AsyncClient(
-        trust_env=False, follow_redirects=False, timeout=3
+        trust_env=False, follow_redirects=False, timeout=runtime_timeout("probe")
     ) as client:
         response = await client.get("http://127.0.0.1:8092/anechoic/health")
         status = response.json() if response.status_code == 200 else {}
@@ -25,9 +25,13 @@ async def check():
                 await session.send_ping()
 
 
+async def _run_check():
+    async with asyncio.timeout(runtime_timeout("request")):
+        await check()
+
+
 if (
     __name__ == "__main__"
     and os.getenv("ANECHOIC_MCP_HTTP_HEALTHCHECK") == "1"
 ):
-    signal.alarm(4)
-    asyncio.run(check())
+    asyncio.run(_run_check())

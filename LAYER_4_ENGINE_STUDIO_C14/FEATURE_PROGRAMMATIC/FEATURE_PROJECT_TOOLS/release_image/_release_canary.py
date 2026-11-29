@@ -199,17 +199,11 @@ def _await_canary(
     root: Path, container: str, port: int, *, query_enabled: bool
 ) -> str:
     base = f"http://127.0.0.1:{port}"
-    startup_timeout = image_timeout(420)
-    deadline = (
-        float("inf")
-        if startup_timeout is None
-        else time.monotonic() + startup_timeout
-    )
-    while time.monotonic() < deadline:
+    while True:
         try:
             with _HTTP.open(
                 base + "/anechoic/health",
-                timeout=min(3, deadline - time.monotonic()),
+                timeout=3,
             ) as response:
                 if (state := json.load(response).get("state")) == "ready":
                     break
@@ -217,21 +211,11 @@ def _await_canary(
                     raise CanaryError("local-release-canary-health-degraded")
         except OSError, ValueError:
             pass
-        inspect_timeout = (
-            None
-            if startup_timeout is None
-            else max(0.01, min(30, deadline - time.monotonic()))
-        )
-        running = _inspect_canary(root, container, inspect_timeout)
+        running = _inspect_canary(root, container, image_timeout(30))
         if running != "true":
             raise CanaryError("local-release-canary-container-exited")
-        time.sleep(min(2, max(0, deadline - time.monotonic())))
-    else:
-        raise CanaryError("local-release-canary-health-timeout")
-    query_timeout = (
-        None if startup_timeout is None else deadline - time.monotonic()
-    )
-    if not _mcp_ready(port, query_timeout, query_enabled=query_enabled):
+        time.sleep(2)
+    if not _mcp_ready(port, None, query_enabled=query_enabled):
         raise CanaryError("local-release-canary-mcp-failed")
     return base + "/anechoic/mcp"
 

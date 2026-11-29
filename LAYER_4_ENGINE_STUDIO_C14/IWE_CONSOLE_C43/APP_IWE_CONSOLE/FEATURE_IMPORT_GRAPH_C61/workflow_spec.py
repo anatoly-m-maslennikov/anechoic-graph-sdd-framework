@@ -2,7 +2,6 @@
 
 import argparse
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -15,6 +14,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
     LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import parse_workflow  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _HERE = Path(__file__).resolve().parent
 _OBSERVABLE = {"trigger", "effect", "output"}
@@ -44,7 +44,7 @@ def load_workflow(path, action=None):
 
 
 def _tool(command, payload):
-    timeout = None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else 60
+    timeout = runtime_timeout("analysis")
     result = subprocess.run(
         command,
         input=json.dumps(payload, allow_nan=False),

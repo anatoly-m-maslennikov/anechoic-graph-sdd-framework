@@ -4,6 +4,10 @@ import json
 import sys
 
 from ..functional_suite import valid_test_request
+from .console_suite import run_console
+from .suite_coverage import check as check_suite_coverage
+
+__all__ = ["check_suite_coverage", "run_phase"]
 
 
 def _run_image_tests(
@@ -77,6 +81,14 @@ def _suite_choices(arguments, phase):
 def _run_standard_phase(
     root, arguments, report, run_full_suite, phase, functional_suite
 ):
+    if phase == "console":
+        if arguments.test_modules is not None or arguments.required:
+            print(
+                "Console suite uses the package test commands", file=sys.stderr
+            )
+            return 1
+        report["step"] = "console"
+        return run_console(root)
     return run_full_suite(
         root,
         test_modules=tuple(arguments.test_modules)

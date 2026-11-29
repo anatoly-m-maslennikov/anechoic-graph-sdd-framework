@@ -7,7 +7,7 @@ _adapter = import_module(
 )
 _fixtures = import_module(
     "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-    "FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared"
+    "test_support.test_support__shared"
 )
 _graph = import_module(
     "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.GENERATE_ENTITY_GRAPH."

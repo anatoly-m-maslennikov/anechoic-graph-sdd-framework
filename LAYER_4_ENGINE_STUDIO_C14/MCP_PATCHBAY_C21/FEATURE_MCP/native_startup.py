@@ -12,6 +12,7 @@ import threading
 
 from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
 from pydantic.dataclasses import dataclass
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class ProjectAdmissionError(ValueError):
@@ -180,11 +181,11 @@ def _start(connection):
 
 def _close(process):
     try:
-        process.wait(timeout=5)
+        process.wait(timeout=runtime_timeout("shutdown"))
     except subprocess.TimeoutExpired:
         process.terminate()
         try:
-            process.wait(timeout=5)
+            process.wait(timeout=runtime_timeout("shutdown"))
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait()
@@ -194,8 +195,6 @@ def _close(process):
 def project_admission():
     parent, child = socket.socketpair()
     try:
-        if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0":
-            parent.settimeout(90)
         process = _start(child)
         child.close()
         try:

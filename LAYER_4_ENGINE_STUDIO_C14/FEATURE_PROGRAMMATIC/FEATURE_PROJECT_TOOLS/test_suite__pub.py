@@ -1,5 +1,8 @@
 """Test Suite public interface."""
 
+CHECK_MODULE_SIZE = False
+CHECK_TEST_PACKAGE_IMPORTS = True
+
 if __package__:
     from .test_suite__shared import main as _main
 else:

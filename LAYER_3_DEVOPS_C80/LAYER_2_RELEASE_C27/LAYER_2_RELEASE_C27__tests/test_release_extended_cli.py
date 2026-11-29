@@ -17,6 +17,8 @@ from LAYER_2_RELEASE_C27__tests._release_extended_cli_cases import (
     _REVISION,
 )
 
+_RELEASE_STATE = Path(".anechoic_runtime/simple_local_release")
+
 
 class ExtendedReleaseCliTests(
     ExtendedCliCases, ReleaseCliFixture, unittest.TestCase
@@ -59,10 +61,7 @@ class ExtendedReleaseCliTests(
             self.assertEqual(journal.read_text(), original)
 
     def _status_journal(self, root):
-        journal = (
-            root
-            / ".anechoic_runtime/simple_local_release/runs/gate/state.json"
-        )
+        journal = root / _RELEASE_STATE / "runs/gate/state.json"
         journal.parent.mkdir(parents=True)
         logs = {
             "functional": (
@@ -72,10 +71,12 @@ class ExtendedReleaseCliTests(
         }
         original = json.dumps(
             {
-                "schema": 2,
+                "schema": 3,
                 "run_id": "gate",
                 "binding": [str(root)],
                 "options": [None, None],
+                "functional_suite": "full",
+                "test_gates": ["static tests", "functional tests"],
                 "done": [
                     "validate inputs",
                     "bump candidate version",
@@ -97,9 +98,7 @@ class ExtendedReleaseCliTests(
             }
         )
         journal.write_text(original)
-        report = Path(
-            ".anechoic_runtime/simple_local_release/reports/failures/gate.md"
-        )
+        report = _RELEASE_STATE / "reports/failures/gate.md"
         (root / report.parent).mkdir(parents=True)
         (root / report).touch()
         return journal, logs, original, report

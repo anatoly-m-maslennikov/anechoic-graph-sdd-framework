@@ -20,6 +20,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
 from WORKERS_beta_C69.refresh.native_refresh import _ReuseHint, _ticket_delta
 from .lifecycle_worker import _validate_indexed, run as lifecycle_run
 from .lifecycle_request import _Binding
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class _Envelope(BaseModel):
@@ -48,7 +49,7 @@ _REQUEST = TypeAdapter(
 
 def _within_start_window(start_by):
     if start_by is None:
-        return os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
+        return runtime_timeout("work") is None
     return (
         type(start_by) in (int, float)
         and math.isfinite(start_by)
@@ -144,7 +145,7 @@ def _send(connection, value):
 
 
 def _serve(connection, stop, indexed_draft):
-    connection.settimeout(5)
+    connection.settimeout(runtime_timeout("shutdown"))
     try:
         with connection.makefile("rb") as source:
             line = source.readline(1024 * 1024 + 1)

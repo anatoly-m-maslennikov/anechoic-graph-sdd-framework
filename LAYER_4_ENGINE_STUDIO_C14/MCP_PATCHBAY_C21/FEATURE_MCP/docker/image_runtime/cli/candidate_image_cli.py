@@ -4,20 +4,17 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 
 from ...image.image__shared import bounded_run as _bounded_run
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 ATTEMPT_LABEL = "org.anechoic.full-test-suite.attempt"
-_IMAGE_DEADLINES = "ANECHOIC_TEST_IMAGE_DEADLINES"
-
-
 def _deadlines_enabled() -> bool:
-    return os.environ.get(_IMAGE_DEADLINES) != "0"
+    return runtime_timeout("build") is not None
 
 
 def _executor(attempt: str):
@@ -59,7 +56,7 @@ def _build_image(
 
 def _remove_owned_image(root: Path, image: str, attempt: str) -> None:
     """An in-use image is retained; no container is removed by this owner."""
-    timeout = 30 if _deadlines_enabled() else None
+    timeout = runtime_timeout("request")
     try:
         observed = _bounded_run(
             ["docker", "image", "inspect", image], cwd=root, timeout=timeout

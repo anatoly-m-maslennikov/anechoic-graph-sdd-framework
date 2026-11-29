@@ -17,8 +17,8 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
     backend__shared import (
     ProjectMcpBackend,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
-    .FEATURE_TOOLS__tests__shared import select_legacy_project  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.\
+    PROJECT_SELECTION__shared import resolve_project  # fmt: skip
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
     TOOL_REGISTRY,
 )
@@ -188,7 +188,7 @@ class NativeImageBackendTests(unittest.TestCase):
         startup_fixture.RuntimeSelectionTests.legacy(
             self, name=".anechoic_legacy"
         )
-        legacy = select_legacy_project(self.root, ".anechoic_legacy")
+        legacy = resolve_project(self.root, ".anechoic_legacy")
         with patch(
             "MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared.ImageManager"
         ) as factory:

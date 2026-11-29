@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 import httpx2
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -289,7 +290,7 @@ async def rebuild(database, orchestrator, binding, instance, arguments):
             orchestrator,
             "POST",
             "/jobs/build",
-            timeout=httpx2.Timeout(None, connect=10),
+            timeout=httpx2.Timeout(None, connect=runtime_timeout("request")),
             json={**binding, "instance_id": instance, "refresh_target": scope},
         )
     else:

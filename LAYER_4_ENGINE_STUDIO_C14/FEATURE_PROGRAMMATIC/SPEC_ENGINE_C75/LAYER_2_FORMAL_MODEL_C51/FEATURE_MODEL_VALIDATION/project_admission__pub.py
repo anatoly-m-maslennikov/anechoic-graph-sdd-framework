@@ -26,6 +26,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     ProjectSelectionError,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _ENGINE = Path(__file__).resolve().parents[4]
 _ROOT = _ENGINE.parent
@@ -49,11 +50,7 @@ def reviewed_model():
                 prefix="anechoic-beta-reviewed-model-"
             ) as directory:
                 generation = Path(directory).resolve()
-                timeout = (
-                    None
-                    if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-                    else 15
-                )
+                timeout = runtime_timeout("request")
                 result = subprocess.run(
                     [
                         sys.executable,

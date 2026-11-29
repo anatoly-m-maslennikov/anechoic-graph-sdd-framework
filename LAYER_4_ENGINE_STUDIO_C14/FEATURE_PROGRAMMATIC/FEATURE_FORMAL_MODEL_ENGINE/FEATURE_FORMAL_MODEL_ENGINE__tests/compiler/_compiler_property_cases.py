@@ -3,7 +3,7 @@
 from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_claim import (  # noqa: E402
     compiler_model_statements,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
     HEADER_RELATIONS,
     RECURSIVE_CONTENT,
     ROLE_HEADER,

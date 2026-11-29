@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 11
-  updated_at: "2026-11-26T15:52:23.634458+00:00"
+  updated_at: '2026-11-29T09:47:54.605889+00:00'
 ---
 
 ## Summary
@@ -37,7 +37,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['C65']},
+{'code': {'imports': {'only': ['CS7', 'C65']},
           'exports': {'RUNTIME_SETUP__shared.main': {'private': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},
                       'RUNTIME_SETUP__shared.Settings': 'shared',
                       'RUNTIME_SETUP__shared.HOOK_SOURCE': {'shared': ['LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests']},

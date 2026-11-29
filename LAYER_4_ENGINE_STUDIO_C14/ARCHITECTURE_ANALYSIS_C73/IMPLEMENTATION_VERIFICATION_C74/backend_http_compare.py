@@ -15,6 +15,7 @@ from .http.http__shared import extract_backend_checks
 from .http.backend_http_contract import contract_to_lean
 from .http.backend_http_source import extract_http_observations
 from .http._backend_http_compare_formal import _compare_formal
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _CONTRACT = (
     "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/"
@@ -83,7 +84,7 @@ def _run_lean(lean, expected, actual, emit):
             [lean, str(path)],
             capture_output=True,
             text=True,
-            timeout=120,
+            timeout=runtime_timeout("work"),
             check=False,
         )
     if result.returncode:

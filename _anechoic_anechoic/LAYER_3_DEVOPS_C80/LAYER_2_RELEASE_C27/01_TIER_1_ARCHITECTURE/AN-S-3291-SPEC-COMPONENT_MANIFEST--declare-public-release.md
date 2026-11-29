@@ -10,7 +10,7 @@ context:
 state:
   status: "active"
   version: 9
-  updated_at: "2026-11-26T15:52:25.464631+00:00"
+  updated_at: '2026-11-29T09:48:52.608067+00:00'
 ---
 
 ## Summary
@@ -25,7 +25,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     component_id='C64',
     name='Public Release',
-    layer=3,
+    layer=4,
     lens_whitelist=['DevOps'],
 )
 ```
@@ -33,10 +33,10 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['C64']},
-          'exports': {'LAYER_3_PUBLIC_RELEASE_C64__shared.PublicReleaseError': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_PUBLIC_RELEASE_C64/LAYER_3_PUBLIC_RELEASE_C64__tests']},
-                      'LAYER_3_PUBLIC_RELEASE_C64__shared.run_public_release': {'private': ['parent',
-                                                                                            'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_PUBLIC_RELEASE_C64/LAYER_3_PUBLIC_RELEASE_C64__tests']}}},
+{'code': {'imports': {'only': ['release_runtime_settings__shared.runtime_timeout', 'C64']},
+          'exports': {'LAYER_4_PUBLIC_RELEASE_C64__shared.PublicReleaseError': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']},
+                      'LAYER_4_PUBLIC_RELEASE_C64__shared.run_public_release': {'private': ['parent',
+                                                                                            'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']}}},
  'io': {'server': {'public_release': {'transport': 'cli',
                                       'runner': 'uv',
                                       'path': 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py',

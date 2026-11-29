@@ -163,6 +163,8 @@ def _admit_runtime(
     image_id: str,
     fingerprint: str,
     requested_port: int,
+    *,
+    allow_pending: bool = False,
 ):
     """Return absent, a ready candidate, or its terminal safe condition."""
     if not isinstance(rows, list):
@@ -184,7 +186,14 @@ def _admit_runtime(
         or not _project_mount_is_exact(row, selection)
     ):
         return "RUNTIME_MISMATCH"
-    if not _healthy(row):
+    state = row.get("State")
+    if not _healthy(row) and not (
+        allow_pending
+        and isinstance(state, Mapping)
+        and state.get("Status") == "running"
+        and isinstance(state.get("Health"), Mapping)
+        and state["Health"].get("Status") in {"starting", "unhealthy"}
+    ):
         return "RUNTIME_UNHEALTHY"
     publisher = _publisher(row)
     if publisher is None:

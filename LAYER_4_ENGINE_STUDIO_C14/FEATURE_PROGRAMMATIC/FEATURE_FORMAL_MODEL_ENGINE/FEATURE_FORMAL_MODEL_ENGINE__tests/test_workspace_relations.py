@@ -7,8 +7,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.\
     lint_python_model_claim,
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    FEATURE_PROJECT_TOOLS__tests.\
-    FEATURE_PROJECT_TOOLS__tests__shared \
+    test_support.\
+    test_support__shared \
     import (
     WORKSPACE,
 )  # fmt: skip
