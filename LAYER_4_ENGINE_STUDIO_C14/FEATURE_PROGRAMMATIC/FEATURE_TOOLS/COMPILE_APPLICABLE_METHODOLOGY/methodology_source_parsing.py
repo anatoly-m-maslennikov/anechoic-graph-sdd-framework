@@ -238,13 +238,19 @@ def term_definition_subject(
             subject or "", subject_profile="approved"
         ).expression
         expression, namespace = _term_namespace(expression)
-        steps = expression.steps if isinstance(expression, _subject_Path) else ()
+        steps = (
+            expression.steps if isinstance(expression, _subject_Path) else ()
+        )
         legacy_prefix = (
             matches_named_value(role, "Requirement")
             and isinstance(expression, _subject_Path)
-            and isinstance(expression.head, _subject_Name) and expression.head.value == "Entity"
-            and [(step.operator, step.operand.value) for step in steps[:-1]
-                 if isinstance(step.operand, _subject_Name)]
+            and isinstance(expression.head, _subject_Name)
+            and expression.head.value == "Entity"
+            and [
+                (step.operator, step.operand.value)
+                for step in steps[:-1]
+                if isinstance(step.operand, _subject_Name)
+            ]
             == [("/", "Object"), ("/", "Continuant"), ("/", "Term")]
             and len(steps) == 4
         )

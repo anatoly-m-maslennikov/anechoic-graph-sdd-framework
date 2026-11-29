@@ -1,4 +1,3 @@
-
 """Filesystem and package support for the direct local-release runner."""
 
 from __future__ import annotations
@@ -29,7 +28,9 @@ from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
 from .release_cleanup_images import read_ready_images
 
 _GENERATED_ASSETS = frozenset({TOOL_REGISTRY})
-_BOOTSTRAP = Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_mcp.py")
+_BOOTSTRAP = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_mcp.py"
+)
 
 _DEFAULT_PRODUCT = "LAYER_1_FRAMEWORK_METHODOLOGY"
 _PRESERVED_NAMES = frozenset(
@@ -135,18 +136,42 @@ def _package_sources(root, product, package, excluded, manifest_path, tracked):
     return sources, inventories
 
 
-def _prepare_package(root: Path, product: Path, package: Path, *,
-                     control_relative: Path, manifest_path: Path,
-                     tracked: frozenset[Path] | None = None) -> dict[str, tuple[str, int]]:
-    if (len(control_relative.parts) != 1
-            or not control_relative.name.startswith((".anechoic_", "_anechoic_"))):
+def _prepare_package(
+    root: Path,
+    product: Path,
+    package: Path,
+    *,
+    control_relative: Path,
+    manifest_path: Path,
+    tracked: frozenset[Path] | None = None,
+) -> dict[str, tuple[str, int]]:
+    if len(
+        control_relative.parts
+    ) != 1 or not control_relative.name.startswith(
+        (".anechoic_", "_anechoic_")
+    ):
         raise LocalReleaseError("local-release-project-selection-invalid")
     control_root = _project_path(
         root, control_relative, label="control-root", require_exists=True
     )
     if not control_root.is_dir():
         raise LocalReleaseError("local-release-project-selection-invalid")
-    excluded = frozenset({control_relative.name.casefold(), ".anechoic_runtime", ".anechoic_tmp", ".runtime", ".git", ".pytest_cache", "__pycache__", ".mypy_cache", ".ruff_cache", ".venv", ".vite", "node_modules"})
+    excluded = frozenset(
+        {
+            control_relative.name.casefold(),
+            ".anechoic_runtime",
+            ".anechoic_tmp",
+            ".runtime",
+            ".git",
+            ".pytest_cache",
+            "__pycache__",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".venv",
+            ".vite",
+            "node_modules",
+        }
+    )
     sources, inventories = _package_sources(
         root, product, package, excluded, manifest_path, tracked
     )
@@ -165,11 +190,16 @@ def _prepare_package(root: Path, product: Path, package: Path, *,
             raise LocalReleaseError("local-release-package-source-changed")
     child_inputs = tuple(
         f"{child}/{name}"
-        for child in ("LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine", "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release", "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup")
+        for child in (
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine",
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release",
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup",
+        )
         for name in ("pyproject.toml", "uv.lock")
     )
     for relative in (
-        "version.toml", *child_inputs,
+        "version.toml",
+        *child_inputs,
         "SKILLS/ane/SKILL.md",
         "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane/SKILL.md",
         _BOOTSTRAP.as_posix(),

@@ -1,4 +1,3 @@
-
 """Real MCP proof for the optional single-Project root envelope."""
 
 from __future__ import annotations
@@ -18,18 +17,29 @@ REPOSITORY = Path(__file__).resolve().parents[5]
 PROGRAMMATIC = (
     REPOSITORY / "LAYER_4_ENGINE_STUDIO_C14" / "FEATURE_PROGRAMMATIC"
 )
-MCP = REPOSITORY / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+MCP = (
+    REPOSITORY
+    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+)
 TOOLS = PROGRAMMATIC / "FEATURE_TOOLS"
-APP = REPOSITORY / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+APP = (
+    REPOSITORY
+    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+)
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import MCP_PATH  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    MCP_PATH,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     create_http_app as create_app,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     select_runtime_project as startup_selection,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory, polling_source_watcher  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
+    extension_directory,
+    polling_source_watcher,
+)
 
 
 from .test_native_startup import RuntimeSelectionTests, native_fixture_gateway  # noqa: E402
@@ -88,42 +98,76 @@ class SingleProjectRootContextTests(unittest.IsolatedAsyncioTestCase):
                     await session.__aexit__(None, None, None)
                     await transport.__aexit__(None, None, None)
 
-    async def test_single_project_envelope_is_advertised_validated_and_not_forwarded(self) -> None:
+    async def test_single_project_envelope_is_advertised_validated_and_not_forwarded(
+        self,
+    ) -> None:
         async with self.session() as session:
-            listed = {tool.name: tool for tool in (await session.list_tools()).tools}
+            listed = {
+                tool.name: tool for tool in (await session.list_tools()).tools
+            }
             self.assertIn("query_schema", listed)
             for name, tool in listed.items():
                 with self.subTest(name=name):
                     schema = tool.input_schema
-                    self.assertEqual("string", schema["properties"]["project_root"]["type"])
-                    self.assertNotIn("project_root", schema.get("required", []))
+                    self.assertEqual(
+                        "string", schema["properties"]["project_root"]["type"]
+                    )
+                    self.assertNotIn(
+                        "project_root", schema.get("required", [])
+                    )
 
             native = {tool.name: tool for tool in self.app.gateway.tools}
-            self.assertNotIn("project_root", native["query_schema"].input_schema["properties"])
+            self.assertNotIn(
+                "project_root",
+                native["query_schema"].input_schema["properties"],
+            )
 
             for root in (None, str(self.container), str(self.host)):
                 arguments = {} if root is None else {"project_root": root}
                 response = await session.call_tool("query_schema", arguments)
-                self.assertFalse(response.is_error, response.structured_content)
+                self.assertFalse(
+                    response.is_error, response.structured_content
+                )
                 self.assertIn("atoms", response.structured_content["tables"])
 
-            checked = await session.call_tool("query_check", {
-                "sql": "SELECT 1", "project_root": str(self.host),
-            })
+            checked = await session.call_tool(
+                "query_check",
+                {
+                    "sql": "SELECT 1",
+                    "project_root": str(self.host),
+                },
+            )
             self.assertFalse(checked.is_error, checked.structured_content)
             self.assertTrue(checked.structured_content["valid"])
 
-            workspace = await session.call_tool("workspace_open", {
-                "session_id": "root-envelope", "project_root": str(self.host),
-            })
+            workspace = await session.call_tool(
+                "workspace_open",
+                {
+                    "session_id": "root-envelope",
+                    "project_root": str(self.host),
+                },
+            )
             self.assertFalse(workspace.is_error, workspace.structured_content)
-            self.assertEqual("root-envelope", workspace.structured_content["workspace_id"])
+            self.assertEqual(
+                "root-envelope", workspace.structured_content["workspace_id"]
+            )
 
             backend_call = self.app.gateway.workbench.call
-            with patch.object(self.app.gateway.workbench, "call", wraps=backend_call) as backend:
-                for root in (str(self.foreign), ".", "../container", str(self.alias), "\0", 1):
+            with patch.object(
+                self.app.gateway.workbench, "call", wraps=backend_call
+            ) as backend:
+                for root in (
+                    str(self.foreign),
+                    ".",
+                    "../container",
+                    str(self.alias),
+                    "\0",
+                    1,
+                ):
                     with self.subTest(root=repr(root)):
-                        response = await session.call_tool("query_schema", {"project_root": root})
+                        response = await session.call_tool(
+                            "query_schema", {"project_root": root}
+                        )
                         self.assertTrue(response.is_error)
                 backend.assert_not_awaited()
 

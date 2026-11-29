@@ -1,4 +1,5 @@
 """Native query projection rebuild operations."""
+
 from __future__ import annotations
 
 from contextlib import nullcontext
@@ -99,7 +100,9 @@ class NativeQueryRebuild:
             return table, "all", None
         if table == "workbench_results":
             return table, "results", None
-        if re.fullmatch(r"(?:workbench_results\.)?(?:query_)?[a-f0-9]{32}", table):
+        if re.fullmatch(
+            r"(?:workbench_results\.)?(?:query_)?[a-f0-9]{32}", table
+        ):
             return table, "result", None
         atom_tables = ATOM_TABLES | {
             "scope_units",
@@ -128,7 +131,11 @@ class NativeQueryRebuild:
                 set(REALIZATION_TABLES | IMPORT_CACHE_TABLES | {"anechoic"}),
             )
         if table in ("query_log_records", "query_log"):
-            return "query_log", "observation", {"query_log", "query_log_records"}
+            return (
+                "query_log",
+                "observation",
+                {"query_log", "query_log_records"},
+            )
         if table in OBSERVATION_TABLES or table in AUDIT_TABLES:
             return table, "observation", {table}
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
@@ -139,23 +146,45 @@ class NativeQueryRebuild:
             staged = {}
             try:
                 store = self._owner()
-                table, scope, dependent_inputs = self._rebuild_scope(store, target)
-                prepared = (self._prepare_realization(store, force_parse=scope == "all" or table in IMPORT_CACHE_TABLES)
-                            if scope in ("all", "realization") and self._realization_options is not None else None)
+                table, scope, dependent_inputs = self._rebuild_scope(
+                    store, target
+                )
+                prepared = (
+                    self._prepare_realization(
+                        store,
+                        force_parse=scope == "all"
+                        or table in IMPORT_CACHE_TABLES,
+                    )
+                    if scope in ("all", "realization")
+                    and self._realization_options is not None
+                    else None
+                )
 
-                observations = self._query_log.snapshot() if table in ("all", "query_log") else nullcontext([])
+                observations = (
+                    self._query_log.snapshot()
+                    if table in ("all", "query_log")
+                    else nullcontext([])
+                )
                 with observations as query_attempts, store._lock:
+
                     def rebuild_dependents(graph, capture) -> None:
                         nonlocal staged
                         bindings = None
                         if prepared is not None:
-                            bindings = realization_projection.publish(store, graph, prepared)
+                            bindings = realization_projection.publish(
+                                store, graph, prepared
+                            )
                         elif scope == "all":
-                            remove_imports(store._connection, graph,
-                                           mark_graph_changed=store.mark_graph_registration_changed)
+                            remove_imports(
+                                store._connection,
+                                graph,
+                                mark_graph_changed=store.mark_graph_registration_changed,
+                            )
                             clear_import_sources(store._connection)
                             remove_native_traces(store._connection)
-                        self._rebuild_observations(store, table, query_attempts)
+                        self._rebuild_observations(
+                            store, table, query_attempts
+                        )
                         if scope == "atoms":
                             create_tables(store._connection)
                         if scope in ("all", "atoms", "realization"):
@@ -168,15 +197,28 @@ class NativeQueryRebuild:
                         )
 
                     if scope in ("all", "atoms"):
-                        self._capture = self._project(store, before_commit=rebuild_dependents, read_only=True)
+                        self._capture = self._project(
+                            store,
+                            before_commit=rebuild_dependents,
+                            read_only=True,
+                        )
                     else:
                         with self._transaction(store):
-                            rebuild_dependents(store._projection.graph, self._capture)
+                            rebuild_dependents(
+                                store._projection.graph, self._capture
+                            )
                     replaced = store.commit_result_rebuild(staged)
                     self._workspaces.replace_result_ids(replaced)
             except Exception as error:
-                print(f"Workbench rebuild failed for {target!r}: {error}", file=sys.stderr)
+                print(
+                    f"Workbench rebuild failed for {target!r}: {error}",
+                    file=sys.stderr,
+                )
                 raise
-            return {"status": "ready", "target": target,
-                    "result_ids": {old: item["query_id"] for old, item in replaced.items()}}
-
+            return {
+                "status": "ready",
+                "target": target,
+                "result_ids": {
+                    old: item["query_id"] for old, item in replaced.items()
+                },
+            }

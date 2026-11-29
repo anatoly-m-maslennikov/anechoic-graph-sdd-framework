@@ -15,8 +15,9 @@ def _parent_workflow():
         'invoking': {'on': {'dispatch': {'target': 'reporting', 'guard': {'type': 'matchesTrace',
         'params': {'kind': 'effect', 'target': 'C2'}}}}},
         'reporting': {'on': {"""
-    return (_SOLUTION.replace("component='C2'", "component='C1'")
-            .replace("'running': {'on': {", route))
+    return _SOLUTION.replace("component='C2'", "component='C1'").replace(
+        "'running': {'on': {", route
+    )
 
 
 def _pins(root):
@@ -59,13 +60,13 @@ def _pins(root):
 
 class CliChildDispatchTests(unittest.TestCase):
     def test_child_route_and_first_dispatch(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             parent, child = _pins(root)
-            path = root / parent['path']
-            original = path.read_text(encoding='utf-8')
+            path = root / parent["path"]
+            original = path.read_text(encoding="utf-8")
             for old, new, expected in (
                 ("", "", "matched"),
                 (
@@ -76,13 +77,33 @@ class CliChildDispatchTests(unittest.TestCase):
                 ("'command': 'local'", "'command': 'other'", "unresolved"),
             ):
                 with self.subTest(expected=expected):
-                    path.write_text(original.replace(old, new) if old else original, encoding='utf-8')
-                    report = check_cli_child_dispatch(root, parent, 'C2', child, interface='suite', command='local')
-                    directions = report['directions']
-                    self.assertEqual({'caller_manifest', 'caller_contract', 'caller_solution'}, set(directions))
-                    self.assertEqual({expected}, {row['status'] for row in directions.values()})
-                    self.assertEqual(2, len(report['unmodeled']))
-                    if expected == 'matched':
+                    path.write_text(
+                        original.replace(old, new) if old else original,
+                        encoding="utf-8",
+                    )
+                    report = check_cli_child_dispatch(
+                        root,
+                        parent,
+                        "C2",
+                        child,
+                        interface="suite",
+                        command="local",
+                    )
+                    directions = report["directions"]
+                    self.assertEqual(
+                        {
+                            "caller_manifest",
+                            "caller_contract",
+                            "caller_solution",
+                        },
+                        set(directions),
+                    )
+                    self.assertEqual(
+                        {expected},
+                        {row["status"] for row in directions.values()},
+                    )
+                    self.assertEqual(2, len(report["unmodeled"]))
+                    if expected == "matched":
                         for row in directions.values():
                             self.assertEqual(
                                 {
@@ -108,10 +129,10 @@ class CliChildDispatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             parent, child = _pins(root)
-            path = root / parent['path']
-            original = path.read_text(encoding='utf-8')
+            path = root / parent["path"]
+            original = path.read_text(encoding="utf-8")
             for old, new in (
-                ("'runner': 'uv', 'path': 'suite.py'", ''),
+                ("'runner': 'uv', 'path': 'suite.py'", ""),
                 ("'running': {'on': {'select':", competing),
             ):
                 with self.subTest(old=old):
@@ -136,8 +157,8 @@ class CliChildDispatchTests(unittest.TestCase):
                     )
 
     def test_parent_must_be_declared_by_child_manifest(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             parent, child = _pins(root)
@@ -160,8 +181,8 @@ class CliChildDispatchTests(unittest.TestCase):
                 )
 
     def test_selects_caller_and_provider_actions(self):
-        if shutil.which('lean') is None:
-            self.skipTest('Lean executable unavailable')
+        if shutil.which("lean") is None:
+            self.skipTest("Lean executable unavailable")
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             parent, child = _pins(root)

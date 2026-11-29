@@ -21,14 +21,22 @@ from .DATABASE_SERVER_beta_C71__tests__shared import (
 
 class TableNamesTest(unittest.TestCase):
     def test_open_database_upgrades_previous_prefix_names(self):
-        with TemporaryDirectory(prefix="ane-db-names-", dir="/tmp") as directory:
+        with TemporaryDirectory(
+            prefix="ane-db-names-", dir="/tmp"
+        ) as directory:
             path = Path(directory).resolve() / "first-prefix.duckdb"
             with _server(path):
                 pass
             with duckdb.connect(str(path)) as connection:
-                connection.execute("CREATE TABLE mrt_import_read_issues (relative_path VARCHAR, error_message VARCHAR)")
-                connection.execute("INSERT INTO mrt_import_read_issues VALUES ('bad.py', 'failed to read')")
-                connection.execute("CREATE VIEW import_read_issues AS SELECT * FROM mrt_import_read_issues")
+                connection.execute(
+                    "CREATE TABLE mrt_import_read_issues (relative_path VARCHAR, error_message VARCHAR)"
+                )
+                connection.execute(
+                    "INSERT INTO mrt_import_read_issues VALUES ('bad.py', 'failed to read')"
+                )
+                connection.execute(
+                    "CREATE VIEW import_read_issues AS SELECT * FROM mrt_import_read_issues"
+                )
                 connection.execute("DROP VIEW ops_carrier_hashes")
                 connection.execute(
                     "CREATE TABLE ops_carrier_hashes (carrier_sha256_by_path VARCHAR)"
@@ -183,16 +191,43 @@ class TableNamesTest(unittest.TestCase):
             connection.execute(
                 "CREATE TABLE project_binding (manifest_sha256 VARCHAR NOT NULL, instance_id VARCHAR NOT NULL)"
             )
-            connection.execute("INSERT INTO project_binding VALUES (?, ?)", [PIN, "instance"])
-            connection.execute('CREATE TABLE atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)')
-            connection.execute("INSERT INTO atoms VALUES ('legacy-atom', 'retained')")
-            connection.execute("CREATE TABLE generation (id VARCHAR, model VARCHAR, structure VARCHAR)")
-            connection.execute("INSERT INTO generation VALUES ('legacy-generation', '{}', ?)",
-                               [json.dumps({"components": {}, "project": {"ref": "AN-S-1", "sha256": PIN}})])
-            connection.execute("CREATE TABLE generation_carriers (hashes VARCHAR)")
-            connection.execute("INSERT INTO generation_carriers VALUES (?)", [json.dumps({"a.py": "a" * 64})])
-            connection.execute("CREATE TABLE generation_reuse (witness VARCHAR)")
-            connection.execute("INSERT INTO generation_reuse VALUES (?)", [json.dumps({"legacy": True})])
+            connection.execute(
+                "INSERT INTO project_binding VALUES (?, ?)", [PIN, "instance"]
+            )
+            connection.execute(
+                'CREATE TABLE atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)'
+            )
+            connection.execute(
+                "INSERT INTO atoms VALUES ('legacy-atom', 'retained')"
+            )
+            connection.execute(
+                "CREATE TABLE generation (id VARCHAR, model VARCHAR, structure VARCHAR)"
+            )
+            connection.execute(
+                "INSERT INTO generation VALUES ('legacy-generation', '{}', ?)",
+                [
+                    json.dumps(
+                        {
+                            "components": {},
+                            "project": {"ref": "AN-S-1", "sha256": PIN},
+                        }
+                    )
+                ],
+            )
+            connection.execute(
+                "CREATE TABLE generation_carriers (hashes VARCHAR)"
+            )
+            connection.execute(
+                "INSERT INTO generation_carriers VALUES (?)",
+                [json.dumps({"a.py": "a" * 64})],
+            )
+            connection.execute(
+                "CREATE TABLE generation_reuse (witness VARCHAR)"
+            )
+            connection.execute(
+                "INSERT INTO generation_reuse VALUES (?)",
+                [json.dumps({"legacy": True})],
+            )
             connection.execute("""CREATE TABLE flow_events (
                 run_id VARCHAR NOT NULL, component VARCHAR NOT NULL, action VARCHAR NOT NULL,
                 sequence INTEGER NOT NULL, kind VARCHAR NOT NULL, name VARCHAR NOT NULL,
@@ -200,7 +235,19 @@ class TableNamesTest(unittest.TestCase):
                 detail JSON NOT NULL, PRIMARY KEY (run_id, sequence))""")
             connection.execute(
                 "INSERT INTO flow_events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                ["a" * 32, "C00", "legacy", 0, "trigger", "start", 1.0, [], None, None, "{}"],
+                [
+                    "a" * 32,
+                    "C00",
+                    "legacy",
+                    0,
+                    "trigger",
+                    "start",
+                    1.0,
+                    [],
+                    None,
+                    None,
+                    "{}",
+                ],
             )
         finally:
             connection.close()

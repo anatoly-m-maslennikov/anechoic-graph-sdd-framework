@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95._package__
 )
 
 ROOT = Path(__file__).resolve().parents[5]
-BASE = '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/'
+BASE = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/"
 PINS = (
     {
         "path": BASE
@@ -36,13 +36,13 @@ PINS = (
         "container_component": "C94",
     },
 )
-ACTION = 'verify_pinned_specs'
+ACTION = "verify_pinned_specs"
 
 
 def _snapshot_rows(root=ROOT):
     rows = []
     for pin in PINS:
-        path = root / pin['path']
+        path = root / pin["path"]
         raw = path.read_bytes()
         carrier = parse_carrier(raw, path)
         digest = hashlib.sha256(raw).hexdigest()
@@ -60,12 +60,12 @@ def _snapshot_rows(root=ROOT):
 
 class GeneratedSelfVerificationTests(unittest.TestCase):
     def test_receipt_pins_replay_only_the_same_carrier_bytes(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
-        self.assertTrue(lean, 'Lean executable unavailable')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
+        self.assertTrue(lean, "Lean executable unavailable")
         with TemporaryDirectory() as directory:
             root = Path(directory)
             for pin in PINS:
-                path = root / pin['path']
+                path = root / pin["path"]
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes((ROOT / pin["path"]).read_bytes())
             original = verify_formal_chain(
@@ -102,8 +102,8 @@ class GeneratedSelfVerificationTests(unittest.TestCase):
                 self.assertNotIn("evidence", stale)
 
     def test_generated_contrary_effects_and_stale_pin(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
-        self.assertTrue(lean, 'Lean executable unavailable')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
+        self.assertTrue(lean, "Lean executable unavailable")
         rows = _snapshot_rows()
         snapshot = SpecSnapshot(rows)
         nominal = verify_formal_chain(
@@ -128,29 +128,50 @@ class GeneratedSelfVerificationTests(unittest.TestCase):
         for output, (target, outcome) in effects.items():
             with self.subTest(output=output, target=target):
                 original = f"'target': {target!r}, 'outcome': {outcome!r}"
-                changed = f"'target': {target!r}, 'outcome': 'generated_contrary'"
-                self.assertIn(original, rows[1]['body'])
-                body = rows[1]['body'].replace(original, changed)
-                solution = {**rows[1], 'body': body, 'sha256': hashlib.sha256(body.encode()).hexdigest()}
-                result = verify_formal_chain(SpecSnapshot([rows[0], solution]), 'C94', PINS[0],
-                                             solution=PINS[1], action=ACTION, lean=lean)
-                self.assertEqual('compared', result['outcome'], result)
-                comparison = result['directions']['manifest_solution']
-                self.assertEqual('conflicting', comparison['status'], result)
-                self.assertTrue(any(fact['output'] == output and fact['key'] == 'must_effect'
-                                    and fact['left'][:2] == (target, outcome) and fact['status'] == 'conflicting'
-                                    for fact in comparison['facts'] if 'output' in fact))
-                self.assertTrue(result['evidence']['comparison_programs'])
-        stale = {**PINS[1], 'version': PINS[1]['version'] + 1}
-        result = verify_formal_chain(snapshot, 'C94', PINS[0], solution=stale, action=ACTION, lean=lean)
-        self.assertEqual('incomplete', result['outcome'], result)
-        self.assertEqual('exact_ref', result['diagnostics'][0]['field'])
+                changed = (
+                    f"'target': {target!r}, 'outcome': 'generated_contrary'"
+                )
+                self.assertIn(original, rows[1]["body"])
+                body = rows[1]["body"].replace(original, changed)
+                solution = {
+                    **rows[1],
+                    "body": body,
+                    "sha256": hashlib.sha256(body.encode()).hexdigest(),
+                }
+                result = verify_formal_chain(
+                    SpecSnapshot([rows[0], solution]),
+                    "C94",
+                    PINS[0],
+                    solution=PINS[1],
+                    action=ACTION,
+                    lean=lean,
+                )
+                self.assertEqual("compared", result["outcome"], result)
+                comparison = result["directions"]["manifest_solution"]
+                self.assertEqual("conflicting", comparison["status"], result)
+                self.assertTrue(
+                    any(
+                        fact["output"] == output
+                        and fact["key"] == "must_effect"
+                        and fact["left"][:2] == (target, outcome)
+                        and fact["status"] == "conflicting"
+                        for fact in comparison["facts"]
+                        if "output" in fact
+                    )
+                )
+                self.assertTrue(result["evidence"]["comparison_programs"])
+        stale = {**PINS[1], "version": PINS[1]["version"] + 1}
+        result = verify_formal_chain(
+            snapshot, "C94", PINS[0], solution=stale, action=ACTION, lean=lean
+        )
+        self.assertEqual("incomplete", result["outcome"], result)
+        self.assertEqual("exact_ref", result["diagnostics"][0]["field"])
 
     def test_missing_selected_action_reports_its_pinned_source(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
-        self.assertTrue(lean, 'Lean executable unavailable')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
+        self.assertTrue(lean, "Lean executable unavailable")
         rows = _snapshot_rows()
-        path = ROOT / PINS[1]['path']
+        path = ROOT / PINS[1]["path"]
         raw = path.read_bytes()
         changed = raw.replace(
             f"action='{ACTION}'".encode(), b"action='renamed_verify'", 1
@@ -182,8 +203,8 @@ class GeneratedSelfVerificationTests(unittest.TestCase):
                 self.assertNotIn("evidence", result)
 
     def test_blank_renderer_output_stops_before_comparison(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
-        self.assertTrue(lean, 'Lean executable unavailable')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
+        self.assertTrue(lean, "Lean executable unavailable")
         rows = _snapshot_rows()
         pins = [
             {**pin, "sha256": row["sha256"]}
@@ -206,7 +227,7 @@ class GeneratedSelfVerificationTests(unittest.TestCase):
         self.assertNotIn("evidence", result)
 
     def test_malformed_snapshot_headers_report_the_exact_field(self):
-        for index, field in ((0, 'context'), (1, 'context'), (1, 'relations')):
+        for index, field in ((0, "context"), (1, "context"), (1, "relations")):
             with self.subTest(index=index, field=field):
                 rows = _snapshot_rows()
                 rows[index]["metadata"][field] = []

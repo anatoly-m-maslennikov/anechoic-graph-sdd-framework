@@ -1,5 +1,5 @@
-
 """Build and load a bounded, source-bound Atom Status declaration asset."""
+
 from __future__ import annotations
 
 import json
@@ -17,7 +17,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
     carrier_status_folder,
     matches_named_value,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_carrier
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    parse_carrier,
+)
 
 
 def status_memberships(body):
@@ -65,11 +67,16 @@ def _text(value: object) -> bool:
 
 
 def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
-    if not isinstance(data, dict) or set(data) != {'schema', 'sources', 'declarations'} or data['schema'] != 1 or type(data['schema']) is not int:
-        raise StatusModelError('Invalid Status model schema')
-    sources = data['sources']
+    if (
+        not isinstance(data, dict)
+        or set(data) != {"schema", "sources", "declarations"}
+        or data["schema"] != 1
+        or type(data["schema"]) is not int
+    ):
+        raise StatusModelError("Invalid Status model schema")
+    sources = data["sources"]
     if not isinstance(sources, list) or not sources:
-        raise StatusModelError('Status model requires sources')
+        raise StatusModelError("Status model requires sources")
     ids: set[str] = set()
     for source in sources:
         if (
@@ -82,9 +89,9 @@ def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
         ):
             raise StatusModelError("Invalid or duplicate Status source")
         ids.add(source["atom_id"])
-    declarations = data['declarations']
+    declarations = data["declarations"]
     if not isinstance(declarations, list) or not declarations:
-        raise StatusModelError('Status model requires declarations')
+        raise StatusModelError("Status model requires declarations")
     rows = []
     seen = set()
     for row in declarations:
@@ -106,7 +113,7 @@ def _validate(data: object) -> tuple[tuple[str | None, str | None, str], ...]:
         seen.add(key)
         rows.append((row["role"], row["form"], row["value"]))
     if not any(role is None and form is None for role, form, _ in rows):
-        raise StatusModelError('Status model requires base declarations')
+        raise StatusModelError("Status model requires base declarations")
     return tuple(rows)
 
 
@@ -245,5 +252,5 @@ def _main() -> None:
         parser.exit(1, f"Status model build failed: {error}\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     _main()

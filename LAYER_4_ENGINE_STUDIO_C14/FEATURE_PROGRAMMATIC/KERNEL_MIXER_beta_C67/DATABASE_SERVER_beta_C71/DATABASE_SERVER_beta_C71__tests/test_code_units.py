@@ -17,8 +17,8 @@ from .DATABASE_SERVER_beta_C71__tests__shared import (
 
 class CodeUnitsTest(unittest.TestCase):
     def test_admission_replacement_and_reopen(self):
-        with TemporaryDirectory(dir='/tmp') as directory:
-            path = Path(directory).resolve() / 'projection.duckdb'
+        with TemporaryDirectory(dir="/tmp") as directory:
+            path = Path(directory).resolve() / "projection.duckdb"
             payload = _generation()
             graph = {
                 "nodes": [
@@ -38,17 +38,26 @@ class CodeUnitsTest(unittest.TestCase):
             }
 
             def admit(client, value):
-                payload['graph'] = value
-                payload['receipt']['graph_sha256'] = sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
-                return client.put('/generation', json=payload)
+                payload["graph"] = value
+                payload["receipt"]["graph_sha256"] = sha256(
+                    json.dumps(
+                        value,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode()
+                ).hexdigest()
+                return client.put("/generation", json=payload)
 
             with _server(path) as client:
                 response = admit(client, graph)
                 self.assertEqual(200, response.status_code, response.text)
-                schema = client.get('/schema', params=BINDING)
+                schema = client.get("/schema", params=BINDING)
                 self.assertEqual(200, schema.status_code, schema.text)
-                self.assertIn('code_units', schema.json()['result']['tables'])
-                self.assertIn('code_unit_calls', schema.json()['result']['tables'])
+                self.assertIn("code_units", schema.json()["result"]["tables"])
+                self.assertIn(
+                    "code_unit_calls", schema.json()["result"]["tables"]
+                )
                 self.assert_graph(client)
                 for bad in self.invalid_graphs(graph):
                     self.assertEqual(400, admit(client, bad).status_code)
@@ -56,12 +65,19 @@ class CodeUnitsTest(unittest.TestCase):
             with _server(path) as client:
                 self.assert_graph(client)
                 replacement = deepcopy(graph)
-                replacement['code_units'] = []
-                replacement['code_unit_calls'] = []
+                replacement["code_units"] = []
+                replacement["code_unit_calls"] = []
                 self.assertEqual(200, admit(client, replacement).status_code)
-                self.assertEqual([[0]], _query(client, 'SELECT count(*) FROM code_units').json()['result']['rows'])
+                self.assertEqual(
+                    [[0]],
+                    _query(client, "SELECT count(*) FROM code_units").json()[
+                        "result"
+                    ]["rows"],
+                )
                 self.assertEqual(200, admit(client, None).status_code)
-                self.assertEqual(400, _query(client, 'SELECT * FROM code_units').status_code)
+                self.assertEqual(
+                    400, _query(client, "SELECT * FROM code_units").status_code
+                )
 
     def invalid_graphs(self, graph):
         for key in ("code_units", "code_unit_calls"):
@@ -98,11 +114,11 @@ class CodeUnitsTest(unittest.TestCase):
             response = _query(
                 client,
                 (
-                    'FROM GRAPH_TABLE (anechoic MATCH '
-                    f'{pattern}'
-                    ' COLUMNS ('
-                    f'{columns}'
-                    ')) ORDER BY 1, 2'
+                    "FROM GRAPH_TABLE (anechoic MATCH "
+                    f"{pattern}"
+                    " COLUMNS ("
+                    f"{columns}"
+                    ")) ORDER BY 1, 2"
                 ),
             )
             self.assertEqual(200, response.status_code, response.text)

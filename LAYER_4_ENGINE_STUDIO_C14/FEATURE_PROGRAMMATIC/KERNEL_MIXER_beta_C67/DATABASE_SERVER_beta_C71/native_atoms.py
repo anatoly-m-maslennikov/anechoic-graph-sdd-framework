@@ -1,4 +1,5 @@
 """Validate and publish the native Atom snapshot at the database boundary."""
+
 from __future__ import annotations
 
 from pathlib import PurePosixPath
@@ -98,8 +99,12 @@ def _string(value):
 
 
 def _endpoint(kind, ref):
-    return (kind == "Atom" and bool(_ATOM_REF.fullmatch(ref)) or
-            kind == "Component" and bool(re.fullmatch(r"C[0-9]+", ref)))
+    return (
+        kind == "Atom"
+        and bool(_ATOM_REF.fullmatch(ref))
+        or kind == "Component"
+        and bool(re.fullmatch(r"C[0-9]+", ref))
+    )
 
 
 def _validate_atom_identity(row, domains):
@@ -135,8 +140,20 @@ def _atom_references(atoms, domains):
             row = NativeAtom.model_validate(value)
         except ValidationError as error:
             raise ValueError("Invalid native Atom fields") from error
-        if (any(not _string(getattr(row, key)) for key in ("reference", "exact_ref", "status_group",
-                "relative_path", "filename", "status")) or row.version < 1):
+        if (
+            any(
+                not _string(getattr(row, key))
+                for key in (
+                    "reference",
+                    "exact_ref",
+                    "status_group",
+                    "relative_path",
+                    "filename",
+                    "status",
+                )
+            )
+            or row.version < 1
+        ):
             raise ValueError("Invalid native Atom fields")
         if (
             any(
@@ -165,7 +182,9 @@ def _atom_references(atoms, domains):
             raise ValueError("Invalid native Atom path")
         location = (path, filename)
         if exact in exacts or row.reference in references or location in paths:
-            raise DuplicateNativeAtom("Duplicate native Atom revision, reference or path")
+            raise DuplicateNativeAtom(
+                "Duplicate native Atom revision, reference or path"
+            )
         exacts.add(exact)
         references.add(row.reference)
         paths.add(location)
@@ -201,19 +220,23 @@ def _snapshot_record(snapshot, manifest_sha256):
         record = _NativeSnapshot.model_validate(snapshot)
     except ValidationError as error:
         raise ValueError(message) from error
-    if (record.schema_version != 2 or record.manifest_sha256 != manifest_sha256
-            or not re.fullmatch(r"[0-9a-f]{64}", record.manifest_sha256)):
+    if (
+        record.schema_version != 2
+        or record.manifest_sha256 != manifest_sha256
+        or not re.fullmatch(r"[0-9a-f]{64}", record.manifest_sha256)
+    ):
         raise ValueError(message)
     return record
 
 
 def validate_native_snapshot(snapshot, manifest_sha256, bindings=None):
-    (
-        'Reject malformed or inconsistent snapshots before any database '
-        'mutation.'
-    )
+    "Reject malformed or inconsistent snapshots before any database mutation."
     record = _snapshot_record(snapshot, manifest_sha256)
-    atoms, relations, types = record.atoms, record.relations, record.relation_types
+    atoms, relations, types = (
+        record.atoms,
+        record.relations,
+        record.relation_types,
+    )
     if not all(isinstance(value, list) for value in (atoms, relations, types)):
         raise ValueError("Native snapshot collections must be lists")
     if any(not _string(name) for name in types) or len(set(types)) != len(
@@ -223,16 +246,39 @@ def validate_native_snapshot(snapshot, manifest_sha256, bindings=None):
     references, atoms = _atom_references(
         atoms, _status_domains(bindings or {})
     )
-    validate_carrier_issues(record.ingestion_issues, {
-        str(PurePosixPath(row.relative_path) / row.filename): row.exact_ref for row in atoms})
-    measured = {atom.exact_ref for atom in atoms if atom.status_group == "Current"
-                and re.fullmatch(r"[A-Z][A-Z0-9]*-S-[0-9]+@[1-9][0-9]*", atom.exact_ref)}
+    validate_carrier_issues(
+        record.ingestion_issues,
+        {
+            str(PurePosixPath(row.relative_path) / row.filename): row.exact_ref
+            for row in atoms
+        },
+    )
+    measured = {
+        atom.exact_ref
+        for atom in atoms
+        if atom.status_group == "Current"
+        and re.fullmatch(
+            r"[A-Z][A-Z0-9]*-S-[0-9]+@[1-9][0-9]*", atom.exact_ref
+        )
+    }
     sizes = record.spec_sizes
-    if (not isinstance(sizes, list) or any(
-        not isinstance(row, list) or len(row) != 5 or not _string(row[0]) or row[0] not in measured
-        or any(type(value) is not int or value < 0 for value in row[1:])
-        or row[3] > row[1] or row[4] > row[2] for row in sizes
-    ) or ("spec_sizes" in record.model_fields_set and {row[0] for row in sizes} != measured)):
+    if (
+        not isinstance(sizes, list)
+        or any(
+            not isinstance(row, list)
+            or len(row) != 5
+            or not _string(row[0])
+            or row[0] not in measured
+            or any(type(value) is not int or value < 0 for value in row[1:])
+            or row[3] > row[1]
+            or row[4] > row[2]
+            for row in sizes
+        )
+        or (
+            "spec_sizes" in record.model_fields_set
+            and {row[0] for row in sizes} != measured
+        )
+    ):
         raise ValueError("Invalid native Spec size rows")
     _validate_lenses(atoms, record.lifecycle_lenses)
     records = []
@@ -243,12 +289,25 @@ def validate_native_snapshot(snapshot, manifest_sha256, bindings=None):
             edge = NativeRelation.model_validate(value)
         except ValidationError as error:
             raise ValueError("Invalid native relation") from error
-        if (any(not _string(getattr(edge, key)) for key in ("source_kind", "source_ref", "target_kind",
-                "target_ref", "relation_type")) or edge.relation_type not in types
-                or not _endpoint(edge.source_kind, edge.source_ref)
-                or not _endpoint(edge.target_kind, edge.target_ref)):
+        if (
+            any(
+                not _string(getattr(edge, key))
+                for key in (
+                    "source_kind",
+                    "source_ref",
+                    "target_kind",
+                    "target_ref",
+                    "relation_type",
+                )
+            )
+            or edge.relation_type not in types
+            or not _endpoint(edge.source_kind, edge.source_ref)
+            or not _endpoint(edge.target_kind, edge.target_ref)
+        ):
             raise ValueError("Invalid native relation")
-        if not edge.derived and (edge.source_kind != "Atom" or edge.source_ref not in references):
+        if not edge.derived and (
+            edge.source_kind != "Atom" or edge.source_ref not in references
+        ):
             raise ValueError("Native relation has no source carrier")
         records.append(edge)
     return atoms, records
@@ -256,7 +315,8 @@ def validate_native_snapshot(snapshot, manifest_sha256, bindings=None):
 
 def stage_atom_rows(connection, rows):
     """Stage validated Atom rows once for both public tables."""
-    connection.execute('''CREATE OR REPLACE TEMP TABLE int_admission_atoms AS
+    connection.execute(
+        """CREATE OR REPLACE TEMP TABLE int_admission_atoms AS
         SELECT atom.reference AS reference, atom.summary AS "content.summary",
             atom.relative_path AS relative_path, atom.filename AS filename,
             atom.status_group AS status_group, atom.version AS "header.state.version",
@@ -265,19 +325,21 @@ def stage_atom_rows(connection, rows):
             atom.template AS "header.context.template"
         FROM UNNEST(?::STRUCT(reference VARCHAR, summary VARCHAR, relative_path VARCHAR,
             filename VARCHAR, status_group VARCHAR, version BIGINT, status VARCHAR, exact_ref VARCHAR,
-            container_component VARCHAR, tier BIGINT, template VARCHAR)[]) AS t(atom)''', [rows])
+            container_component VARCHAR, tier BIGINT, template VARCHAR)[]) AS t(atom)""",
+        [rows],
+    )
 
 
 def write_staged_atoms(connection):
     """Insert the staged rows into both public Atom tables."""
-    connection.execute('''INSERT INTO main.mrt_atoms
+    connection.execute("""INSERT INTO main.mrt_atoms
         SELECT reference, "content.summary", relative_path, filename, status_group,
             "header.state.version", "header.state.status", "header.container.component",
-            "header.tier", "header.context.template" FROM int_admission_atoms''')
-    connection.execute('''INSERT INTO main.mrt_atom_references
+            "header.tier", "header.context.template" FROM int_admission_atoms""")
+    connection.execute("""INSERT INTO main.mrt_atom_references
         SELECT relative_path, filename, status_group, reference,
             CASE WHEN status_group = 'Current' THEN reference ELSE NULL END, exact_ref
-        FROM int_admission_atoms''')
+        FROM int_admission_atoms""")
 
 
 def replace_native_atoms(connection, snapshot):
@@ -309,8 +371,8 @@ def replace_native_atoms(connection, snapshot):
     if "lifecycle_lenses" in snapshot:
         connection.execute(
             (
-                'CREATE TABLE main.int_lifecycle_lenses (reference VARCHAR '
-                'PRIMARY KEY, lens VARCHAR NOT NULL)'
+                "CREATE TABLE main.int_lifecycle_lenses (reference VARCHAR "
+                "PRIMARY KEY, lens VARCHAR NOT NULL)"
             )
         )
         if snapshot["lifecycle_lenses"]:

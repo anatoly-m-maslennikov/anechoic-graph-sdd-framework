@@ -47,7 +47,18 @@ def _create_external_imports_view(connection):
     )
 
 
-def replace_imports(connection, graph, nodes, occurrences, edges, test_edges, sources=None, *, test_keys=None, mark_graph_changed=None) -> None:
+def replace_imports(
+    connection,
+    graph,
+    nodes,
+    occurrences,
+    edges,
+    test_edges,
+    sources=None,
+    *,
+    test_keys=None,
+    mark_graph_changed=None,
+) -> None:
     """Replace a realization snapshot within the caller's transaction."""
     needs_registration = _prepare_import_tables(connection)
     if test_keys is None:

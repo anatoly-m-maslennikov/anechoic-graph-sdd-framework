@@ -26,8 +26,21 @@ class PersistenceTest(unittest.TestCase):
             path = Path(directory).resolve() / "projection.duckdb"
             data = _generation()
             data["graph"] = {
-                "nodes": [["test", "package", "python", "pkg__tests", "ok", None, "Test Package"]],
-                "occurrences": [], "edges": [], "test_edges": [["test", "C00"]], "read_issues": [],
+                "nodes": [
+                    [
+                        "test",
+                        "package",
+                        "python",
+                        "pkg__tests",
+                        "ok",
+                        None,
+                        "Test Package",
+                    ]
+                ],
+                "occurrences": [],
+                "edges": [],
+                "test_edges": [["test", "C00"]],
+                "read_issues": [],
             }
             encoded = json.dumps(
                 data["graph"], sort_keys=True, separators=(",", ":")
@@ -55,13 +68,34 @@ class PersistenceTest(unittest.TestCase):
                 path, "different Project manifest", instance="foreign"
             )
             with _server(path) as client:
-                self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
-                self.assertEqual(data["model"], client.get("/model", params=BINDING).text)
-                self.assertEqual(data["structure"], client.get("/structure", params=BINDING).text)
-                self.assertEqual([["one", "first"]], _query(client, "SELECT * FROM atoms").json()["result"]["rows"])
-                self.assertEqual([], _query(client, "SELECT * FROM state_effect_findings").json()["result"]["rows"])
-                graph = _query(client, "FROM GRAPH_TABLE (anechoic MATCH (n:Reference)-[e:COMPONENT_IS_TESTED_BY]->"
-                                       "(t:ImportNode) COLUMNS (n.ref AS ref, t.node_key AS test))")
+                self.assertEqual(
+                    generation,
+                    client.get("/health").json()["result"]["generation"],
+                )
+                self.assertEqual(
+                    data["model"], client.get("/model", params=BINDING).text
+                )
+                self.assertEqual(
+                    data["structure"],
+                    client.get("/structure", params=BINDING).text,
+                )
+                self.assertEqual(
+                    [["one", "first"]],
+                    _query(client, "SELECT * FROM atoms").json()["result"][
+                        "rows"
+                    ],
+                )
+                self.assertEqual(
+                    [],
+                    _query(
+                        client, "SELECT * FROM state_effect_findings"
+                    ).json()["result"]["rows"],
+                )
+                graph = _query(
+                    client,
+                    "FROM GRAPH_TABLE (anechoic MATCH (n:Reference)-[e:COMPONENT_IS_TESTED_BY]->"
+                    "(t:ImportNode) COLUMNS (n.ref AS ref, t.node_key AS test))",
+                )
                 self.assertEqual(200, graph.status_code, graph.text)
                 self.assertEqual(
                     [["C00", "test"]], graph.json()["result"]["rows"]

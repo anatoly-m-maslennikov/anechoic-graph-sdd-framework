@@ -13,23 +13,38 @@ from pydantic import ValidationError
 from watchdog.events import FileModifiedEvent
 
 from ..ORCHESTRATOR_beta_C68__shared import PollComplete
-from .ORCHESTRATOR_beta_C68__tests__shared import Kernel, kernel_server, lifecycle_job, project_jobs, restore_reuse
+from .ORCHESTRATOR_beta_C68__tests__shared import (
+    Kernel,
+    kernel_server,
+    lifecycle_job,
+    project_jobs,
+    restore_reuse,
+)
 
 
 class LifecycleKernel(Kernel):
     def do_GET(self):
         if self.path == "/structure?instance_id=test":
-            self.reply(200, self.server.structure, [("x-anechoic-generation", self.server.generation)])
+            self.reply(
+                200,
+                self.server.structure,
+                [("x-anechoic-generation", self.server.generation)],
+            )
         else:
             self.reply(404, {})
 
     def do_POST(self):
-        request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        request = json.loads(
+            self.rfile.read(int(self.headers["Content-Length"]))
+        )
         if self.path != "/database" or request["instance_id"] != "test":
             self.reply(404, {})
             return
-        row = ([self.server.archive_versions] if 'duckdb_tables()' in request['sql']
-               else [self.server.generation, *self.server.query_values])
+        row = (
+            [self.server.archive_versions]
+            if "duckdb_tables()" in request["sql"]
+            else [self.server.generation, *self.server.query_values]
+        )
         self.reply(200, {"result": {"rows": [row]}})
 
 
@@ -38,45 +53,101 @@ class LifecycleQueueTests(unittest.TestCase):
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         (root / "control").mkdir()
         self.kernel = self.enterContext(kernel_server(root, LifecycleKernel))
-        self.jobs = project_jobs(root, database_socket=str(root / "kernel.sock"))
-        self.request = self.jobs.binding | {"instance_id": "test", "name": "atom_lifecycle_create_draft",
-            "arguments": {"newAtom": {"template": "task", "container": {"component": "C00"}}}}
+        self.jobs = project_jobs(
+            root, database_socket=str(root / "kernel.sock")
+        )
+        self.request = self.jobs.binding | {
+            "instance_id": "test",
+            "name": "atom_lifecycle_create_draft",
+            "arguments": {
+                "newAtom": {
+                    "template": "task",
+                    "container": {"component": "C00"},
+                }
+            },
+        }
         restore_reuse(self.jobs, "original")
-        self.jobs.generation_reuse.status_domains = {"S": ["active"], "T": ["active"], "P": ["active"], "C": ["active"]}
+        self.jobs.generation_reuse.status_domains = {
+            "S": ["active"],
+            "T": ["active"],
+            "P": ["active"],
+            "C": ["active"],
+        }
         self.structure = {"project": {"ref": "AN-S-1@1"}, "components": {}}
         self.kernel.structure = self.structure
         self.kernel.generation = "original"
         self.kernel.query_values = ["1", "[]"]
         self.kernel.archive_versions = False
-        self.worker = self.enterContext(patch.object(self.jobs, "_run_cold_lifecycle", return_value={
-            "lifecycle": {"outcome": "completed"}, "delta": None, "projection_error": None}))
+        self.worker = self.enterContext(
+            patch.object(
+                self.jobs,
+                "_run_cold_lifecycle",
+                return_value={
+                    "lifecycle": {"outcome": "completed"},
+                    "delta": None,
+                    "projection_error": None,
+                },
+            )
+        )
         self.addCleanup(self.jobs.close)
 
-    def test_worker_reply_admission_preserves_payload_and_refuses_invalid_shape(self):
+    def test_worker_reply_admission_preserves_payload_and_refuses_invalid_shape(
+        self,
+    ):
         effects = [{"path": "control/a.md", "sha256": "a" * 64}]
         delta = {"paths": ["control/a.md"], "base_generation": "base"}
-        payload = {"lifecycle": {"outcome": "completed", "effects": effects, "artifact": None},
-                   "delta": delta, "projection_error": None}
+        payload = {
+            "lifecycle": {
+                "outcome": "completed",
+                "effects": effects,
+                "artifact": None,
+            },
+            "delta": delta,
+            "projection_error": None,
+        }
         run = self.jobs._run_lifecycle
         job = lifecycle_job(self.jobs, "atom_lifecycle_archive", {})
-        with patch.object(self.jobs, "_run_cold_lifecycle", return_value=payload) as worker:
+        with patch.object(
+            self.jobs, "_run_cold_lifecycle", return_value=payload
+        ) as worker:
             admitted = run(job, "base", "hash", {})
-            self.assertEqual(admitted.lifecycle.model_dump(exclude_unset=True), payload["lifecycle"])
+            self.assertEqual(
+                admitted.lifecycle.model_dump(exclude_unset=True),
+                payload["lifecycle"],
+            )
             self.assertEqual(admitted.delta, delta)
             self.assertIsNone(admitted.projection_error)
             failure = "Kernel refused delta"
-            worker.return_value = {"lifecycle": {"outcome": "failed", "effects": []},
-                                   "delta": None, "projection_error": failure}
+            worker.return_value = {
+                "lifecycle": {"outcome": "failed", "effects": []},
+                "delta": None,
+                "projection_error": failure,
+            }
             admitted = run(job, "base", "hash", {})
             self.assertIsNone(admitted.delta)
             self.assertEqual(admitted.projection_error, failure)
-            self.assertEqual({"outcome": "failed", "effects": []}, admitted.lifecycle.model_dump(exclude_unset=True))
-            for bad in (None, {}, payload | {"extra": True}, payload | {"lifecycle": {}},
-                        payload | {"lifecycle": {"outcome": 1}}, payload | {"delta": []},
-                        payload | {"projection_error": {}}, payload | {"lifecycle": {"outcome": "ok", "effects": None}}):
+            self.assertEqual(
+                {"outcome": "failed", "effects": []},
+                admitted.lifecycle.model_dump(exclude_unset=True),
+            )
+            for bad in (
+                None,
+                {},
+                payload | {"extra": True},
+                payload | {"lifecycle": {}},
+                payload | {"lifecycle": {"outcome": 1}},
+                payload | {"delta": []},
+                payload | {"projection_error": {}},
+                payload | {"lifecycle": {"outcome": "ok", "effects": None}},
+            ):
                 worker.return_value = bad
-                with self.subTest(bad=bad), self.assertRaisesRegex(
-                        ValueError, "^Lifecycle worker returned an invalid outcome$"):
+                with (
+                    self.subTest(bad=bad),
+                    self.assertRaisesRegex(
+                        ValueError,
+                        "^Lifecycle worker returned an invalid outcome$",
+                    ),
+                ):
                     run(job, "base", "hash", {})
 
     def poll(self, clean):
@@ -119,11 +190,20 @@ class LifecycleQueueTests(unittest.TestCase):
         self.enterContext(
             patch.object(self.jobs, "_run_archive", side_effect=watching.set)
         )
-        self.enterContext(patch.object(self.jobs.watcher, "capture_epoch", side_effect=observe_coverage))
+        self.enterContext(
+            patch.object(
+                self.jobs.watcher,
+                "capture_epoch",
+                side_effect=observe_coverage,
+            )
+        )
         self.jobs.thread = Thread(target=self.jobs._watch_queue, daemon=True)
         self.jobs.thread.start()
         self.assertTrue(watching.wait(3))
-        request = Thread(target=lambda: replies.append(self.jobs.lifecycle(self.request)), daemon=True)
+        request = Thread(
+            target=lambda: replies.append(self.jobs.lifecycle(self.request)),
+            daemon=True,
+        )
         request.start()
         self.assertTrue(waiting.wait(3))
         self.worker.assert_not_called()
@@ -145,7 +225,10 @@ class LifecycleQueueTests(unittest.TestCase):
         self.jobs._run_queued_lifecycle(job)
         self.assertIs(job, self.jobs.lifecycle_job)
         self.assertFalse(job.event.is_set())
-        self.assertEqual(["coverage_recovered"], [c["event_type"] for c in self.jobs.watcher.changes(0)])
+        self.assertEqual(
+            ["coverage_recovered"],
+            [c["event_type"] for c in self.jobs.watcher.changes(0)],
+        )
         self.worker.assert_not_called()
 
     def test_filtered_write_receipt_does_not_lose_lifecycle_wake(self):
@@ -153,10 +236,16 @@ class LifecycleQueueTests(unittest.TestCase):
         watching, injected = Event(), Event()
         carrier = self.jobs.watcher.control_root / "owned.md"
         carrier.write_text("Already admitted")
-        self.jobs.watcher.acknowledge([{
-            "target": "control/owned.md", "operation": "modify", "state": "known",
-            "evidence": sha256(carrier.read_bytes()).hexdigest(),
-        }])
+        self.jobs.watcher.acknowledge(
+            [
+                {
+                    "target": "control/owned.md",
+                    "operation": "modify",
+                    "state": "known",
+                    "evidence": sha256(carrier.read_bytes()).hexdigest(),
+                }
+            ]
+        )
         coverage = self.jobs._require_lifecycle_coverage
 
         def inject_receipt(**options):
@@ -165,16 +254,29 @@ class LifecycleQueueTests(unittest.TestCase):
                 injected.set()
             coverage(**options)
 
-        generate = self.enterContext(patch.object(self.jobs, "_generate", return_value={"state": "succeeded"}))
+        generate = self.enterContext(
+            patch.object(
+                self.jobs, "_generate", return_value={"state": "succeeded"}
+            )
+        )
         self.enterContext(
             patch.object(self.jobs, "_run_archive", side_effect=watching.set)
         )
-        self.enterContext(patch.object(self.jobs, "_require_lifecycle_coverage", side_effect=inject_receipt))
+        self.enterContext(
+            patch.object(
+                self.jobs,
+                "_require_lifecycle_coverage",
+                side_effect=inject_receipt,
+            )
+        )
         self.jobs.thread = Thread(target=self.jobs._watch_queue, daemon=True)
         self.jobs.thread.start()
         self.assertTrue(watching.wait(3))
         replies = []
-        request = Thread(target=lambda: replies.append(self.jobs.lifecycle(self.request)), daemon=True)
+        request = Thread(
+            target=lambda: replies.append(self.jobs.lifecycle(self.request)),
+            daemon=True,
+        )
         request.start()
         request.join(3)
         self.assertFalse(request.is_alive())
@@ -184,15 +286,27 @@ class LifecycleQueueTests(unittest.TestCase):
         generate.assert_called_once_with(startup=True)
         self.worker.assert_called_once()
 
-    def test_admitted_context_keeps_coordinated_writes_on_the_project_path(self):
+    def test_admitted_context_keeps_coordinated_writes_on_the_project_path(
+        self,
+    ):
         for name, ref, descendants, carriers, coordinated in (
             ("change_status", "AN-T-1", True, [], True),
             ("change_status", "AN-T-1", False, [], False),
-            ("archive", "AN-S-2", True, [self.carrier("LAYER_1_META_ONTOLOGY_C9/_SPEC")], True),
+            (
+                "archive",
+                "AN-S-2",
+                True,
+                [self.carrier("LAYER_1_META_ONTOLOGY_C9/_SPEC")],
+                True,
+            ),
             ("archive", "AN-S-2", True, [self.carrier("_SPEC")], False),
         ):
-            with self.subTest(name=name, descendants=descendants, carriers=carriers):
-                self.assert_lifecycle_context(name, ref, descendants, carriers, coordinated)
+            with self.subTest(
+                name=name, descendants=descendants, carriers=carriers
+            ):
+                self.assert_lifecycle_context(
+                    name, ref, descendants, carriers, coordinated
+                )
 
     def test_model_lifecycle_uses_capture_for_relocated_claims(self):
         owner = "control/ONTOLOGY_SCORE_C91/CONTINUANT_PITCHFORK_C9"
@@ -200,11 +314,27 @@ class LifecycleQueueTests(unittest.TestCase):
             ("active", f"{owner}/_DES/a.md", None, True),
             ("draft", f"{owner}/_SPEC/01_draft/a.md", None, False),
             ("draft", f"{owner}/_SPEC/01_draft/a.md", "active", True),
-            ("draft", "elsewhere/CONTINUANT_PITCHFORK_C9/a.md", "active", False),
+            (
+                "draft",
+                "elsewhere/CONTINUANT_PITCHFORK_C9/a.md",
+                "active",
+                False,
+            ),
         ):
             with self.subTest(status=status, source=path, target=target):
-                carrier = {"id": "AN-S-2", "status": status, "source_path": path}
-                self.assert_lifecycle_context("change_status", "AN-S-2", False, [carrier], coordinated, target)
+                carrier = {
+                    "id": "AN-S-2",
+                    "status": status,
+                    "source_path": path,
+                }
+                self.assert_lifecycle_context(
+                    "change_status",
+                    "AN-S-2",
+                    False,
+                    [carrier],
+                    coordinated,
+                    target,
+                )
 
     def test_only_model_claims_require_capture_on_archive(self):
         owner = "control/ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9"
@@ -213,14 +343,33 @@ class LifecycleQueueTests(unittest.TestCase):
             ("_DES/AN-S-2-DES-MANIFEST_PROPERTY--property.md", True),
             ("_SPEC/AN-S-2-SPEC-MANIFEST_NODE--node.md", True),
         ):
-            carrier = {"id": "AN-S-2", "status": "active", "source_path": f"{owner}/{filename}"}
-            for name, target in (("archive", None), ("change_status", "archived")):
+            carrier = {
+                "id": "AN-S-2",
+                "status": "active",
+                "source_path": f"{owner}/{filename}",
+            }
+            for name, target in (
+                ("archive", None),
+                ("change_status", "archived"),
+            ):
                 with self.subTest(source=filename, operation=name):
-                    self.assert_lifecycle_context(name, "AN-S-2", False, [carrier], coordinated, target)
+                    self.assert_lifecycle_context(
+                        name, "AN-S-2", False, [carrier], coordinated, target
+                    )
 
-    def assert_lifecycle_context(self, name, ref, descendants, carriers, coordinated, target=None):
+    def assert_lifecycle_context(
+        self, name, ref, descendants, carriers, coordinated, target=None
+    ):
         self.kernel.query_values = [
-            json.dumps(self.structure), None, "[]", "1", "2", json.dumps(carriers), descendants, "[]", "0",
+            json.dumps(self.structure),
+            None,
+            "[]",
+            "1",
+            "2",
+            json.dumps(carriers),
+            descendants,
+            "[]",
+            "0",
         ]
         arguments = {"target": {"ref_id": ref}}
         if target is not None:
@@ -233,7 +382,9 @@ class LifecycleQueueTests(unittest.TestCase):
             self.assertEqual({}, facts)
         else:
             self.assertEqual(carriers, facts["lifecycle_context"]["carriers"])
-            self.assertEqual(descendants, facts["lifecycle_context"]["has_descendants"])
+            self.assertEqual(
+                descendants, facts["lifecycle_context"]["has_descendants"]
+            )
 
     def test_pending_archive_accepts_allocation_after_first_checkpoint(self):
         self.jobs.deferred_archive = {}
@@ -253,11 +404,16 @@ class LifecycleQueueTests(unittest.TestCase):
 
     @staticmethod
     def carrier(parent):
-        return {"id": "AN-S-2", "status": "active",
-                "source_path": f"control/{parent}/AN-S-2-SPEC--claim.md"}
+        return {
+            "id": "AN-S-2",
+            "status": "active",
+            "source_path": f"control/{parent}/AN-S-2-SPEC--claim.md",
+        }
 
     def queued_job(self):
-        return lifecycle_job(self.jobs, self.request["name"], self.request["arguments"])
+        return lifecycle_job(
+            self.jobs, self.request["name"], self.request["arguments"]
+        )
 
     def test_job_defaults_preserve_identity_and_validate_assignments(self):
         arguments = self.request["arguments"]
@@ -309,15 +465,24 @@ class LifecycleQueueTests(unittest.TestCase):
             return "original", self.structure, {}
 
         job = self.queued_job()
-        self.enterContext(patch.object(self.jobs, "_lifecycle_inputs", side_effect=inputs))
-        dispatch = Thread(target=self.jobs._run_queued_lifecycle, args=(job,), daemon=True)
+        self.enterContext(
+            patch.object(self.jobs, "_lifecycle_inputs", side_effect=inputs)
+        )
+        dispatch = Thread(
+            target=self.jobs._run_queued_lifecycle, args=(job,), daemon=True
+        )
         self.addCleanup(release.set)
         dispatch.start()
         self.assertTrue(entered.wait(3))
         job.deadline = monotonic()
         status, result = self.jobs._await_lifecycle(job)
-        self.assertEqual((504, "lifecycle_deadline_exceeded"), (status, result["error"]["code"]))
-        self.assertIn("no lifecycle write was attempted", result["error"]["message"])
+        self.assertEqual(
+            (504, "lifecycle_deadline_exceeded"),
+            (status, result["error"]["code"]),
+        )
+        self.assertIn(
+            "no lifecycle write was attempted", result["error"]["message"]
+        )
         self.assertIsNone(self.jobs.lifecycle_job)
         next_job = self.queued_job()
         release.set()
@@ -330,5 +495,7 @@ class LifecycleQueueTests(unittest.TestCase):
         job = self.queued_job()
         job.started, job.deadline = True, monotonic()
         status, result = self.jobs._await_lifecycle(job)
-        self.assertEqual((504, "write_outcome_unknown"), (status, result["error"]["code"]))
+        self.assertEqual(
+            (504, "write_outcome_unknown"), (status, result["error"]["code"])
+        )
         self.assertIs(job, self.jobs.lifecycle_job)

@@ -3,8 +3,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-    FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
     capture,
     code_access_occurrences,
     resolve_realization,
@@ -62,9 +61,7 @@ class WebImportTests(TestCase):
             (row[2], row[4], row[5], row[6], row[7]),
             ("module:pkg/lib/shared.ts", 1, 0, "internal", True),
         )
-        self.assertEqual(
-            rows["module:pkg/entry.ts", "./view.css"][6], "asset"
-        )
+        self.assertEqual(rows["module:pkg/entry.ts", "./view.css"][6], "asset")
         self.assertEqual(
             rows["module:pkg/entry.ts", "missing-alias"][6], "unresolved"
         )

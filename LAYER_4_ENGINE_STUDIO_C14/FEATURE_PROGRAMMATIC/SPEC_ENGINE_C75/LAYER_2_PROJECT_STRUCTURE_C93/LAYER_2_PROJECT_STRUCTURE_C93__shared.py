@@ -4,22 +4,52 @@ import os
 from pathlib import Path
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_manifest__pub import parse_component_manifest
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.code_access_rules__pub import parse_code_access
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.lens_scopes__pub import compile_lens_groups, validate_lens_whitelist
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import COMPONENT_MANIFEST_FILENAME, derive_atom_ref
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import native_header_view, spec_folder_layout
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import select_manifest_carriers, manifest_inputs, manifest_purpose, manifest_state_fields
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carrier_read__pub import parse_carrier
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.project_manifest__pub import manifest_summary_fields
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.source_row__pub import json_value
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_manifest__pub import (
+    parse_component_manifest,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.code_access_rules__pub import (
+    parse_code_access,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.lens_scopes__pub import (
+    compile_lens_groups,
+    validate_lens_whitelist,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.atom_reference__pub import (
+    COMPONENT_MANIFEST_FILENAME,
+    derive_atom_ref,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS, CarrierError, LimitReached, ReadContext, open_regular,
+    native_header_view,
+    spec_folder_layout,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    select_manifest_carriers,
+    manifest_inputs,
+    manifest_purpose,
+    manifest_state_fields,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carrier_read__pub import (
+    parse_carrier,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.project_manifest__pub import (
+    manifest_summary_fields,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.source_row__pub import (
+    json_value,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    CEILINGS,
+    CarrierError,
+    LimitReached,
+    ReadContext,
+    open_regular,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_seed_manifest__pub import read_component_seed_manifest
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_seed_manifest__pub import (
+    read_component_seed_manifest,
+)
 
-_COMPONENT_DIR = re.compile(r'(?!__).+_(C[0-9]+)$')
+_COMPONENT_DIR = re.compile(r"(?!__).+_(C[0-9]+)$")
 
 
 def _directories(reader, root):
@@ -79,7 +109,13 @@ def _component_inputs(path, carrier, parent, prefix):
     }:
         raise ValueError(f"Invalid Component Manifest fields: {path}")
     parse_code_access(fields.get("boundaries"))
-    return {"atom_id": atom, "ref_id": derive_atom_ref(atom, version, state["status"]), "version": version, "tier": context["tier"], **fields}, purpose
+    return {
+        "atom_id": atom,
+        "ref_id": derive_atom_ref(atom, version, state["status"]),
+        "version": version,
+        "tier": context["tier"],
+        **fields,
+    }, purpose
 
 
 def _validation_fields(fields, carrier, model, name):
@@ -113,7 +149,9 @@ def _structure_carrier(path, reader, directory_fd, templates, supplied=None):
     carrier = supplied
     if carrier is None:
         try:
-            carrier = parse_carrier(reader.read(path, directory_fd=directory_fd), path)
+            carrier = parse_carrier(
+                reader.read(path, directory_fd=directory_fd), path
+            )
         except (CarrierError, LimitReached, OSError) as error:
             if (
                 match
@@ -127,7 +165,9 @@ def _structure_carrier(path, reader, directory_fd, templates, supplied=None):
     context = carrier.metadata.get("context")
     template = context.get("template") if isinstance(context, dict) else None
     if match or isinstance(template, str) and template in templates.values():
-        return carrier, native_header_view(carrier.metadata)["context"].get("template")
+        return carrier, native_header_view(carrier.metadata)["context"].get(
+            "template"
+        )
     return None, None
 
 
@@ -146,24 +186,51 @@ def _record_seed(
     )
     atoms.add(atom)
     packages[package_id] = {
-        "component": parent, "ref": fields["ref_id"], "fields": fields,
-        "sha256": digest, "source_path": path.relative_to(control).as_posix(),
+        "component": parent,
+        "ref": fields["ref_id"],
+        "fields": fields,
+        "sha256": digest,
+        "source_path": path.relative_to(control).as_posix(),
     }
 
 
-def _record_carrier(path, reader, directory_fd, parent, project_fields, model, control, atoms, packages, components, pending, child_dirs, templates, supplied=None):
-    if not re.match(r'[A-Z]+-S-', path.name):
+def _record_carrier(
+    path,
+    reader,
+    directory_fd,
+    parent,
+    project_fields,
+    model,
+    control,
+    atoms,
+    packages,
+    components,
+    pending,
+    child_dirs,
+    templates,
+    supplied=None,
+):
+    if not re.match(r"[A-Z]+-S-", path.name):
         return
     carrier, template = _structure_carrier(
         path, reader, directory_fd, templates, supplied
     )
     if template not in templates.values():
         return
-    if template == 'component_seed_manifest':
-        _record_seed(path, carrier, parent, project_fields["prefix"], model, control, atoms,
-                     packages, reader.fingerprints[str(path)])
+    if template == "component_seed_manifest":
+        _record_seed(
+            path,
+            carrier,
+            parent,
+            project_fields["prefix"],
+            model,
+            control,
+            atoms,
+            packages,
+            reader.fingerprints[str(path)],
+        )
         return
-    if template != templates.get('component_manifest'):
+    if template != templates.get("component_manifest"):
         return
     inputs = _component_inputs(path, carrier, parent, project_fields["prefix"])
     if inputs is None:
@@ -190,15 +257,29 @@ def _record_carrier(path, reader, directory_fd, parent, project_fields, model, c
         "source_path": path.relative_to(control).as_posix(),
     }
     if purpose is not None:
-        components[cid]['purpose'] = purpose
+        components[cid]["purpose"] = purpose
     atoms.add(atom)
     if cid in child_dirs:
         pending.append((child_dirs.pop(cid), cid))
 
 
-def _walk_structure(reader, pending, inventories, absent, directory_ids, project_fields, model, control, atoms, packages, components):
-    tier_one = spec_folder_layout(project_fields.get('parameters'))['1']
-    component_template = getattr(model, 'fixed_property_value', lambda *_: None)('Component Manifest', 'template')
+def _walk_structure(
+    reader,
+    pending,
+    inventories,
+    absent,
+    directory_ids,
+    project_fields,
+    model,
+    control,
+    atoms,
+    packages,
+    components,
+):
+    tier_one = spec_folder_layout(project_fields.get("parameters"))["1"]
+    component_template = getattr(
+        model, "fixed_property_value", lambda *_: None
+    )("Component Manifest", "template")
     if component_template is None:
         component_template = "component_manifest"
     if (
@@ -219,7 +300,7 @@ def _walk_structure(reader, pending, inventories, absent, directory_ids, project
         for name in directories:
             cid = _COMPONENT_DIR.fullmatch(name).group(1)
             if cid in directory_ids:
-                raise ValueError(f'Duplicate Component directory {cid}')
+                raise ValueError(f"Duplicate Component directory {cid}")
             directory_ids.add(cid)
             child_dirs[cid] = root / name
         for directory, allowed in (
@@ -229,11 +310,26 @@ def _walk_structure(reader, pending, inventories, absent, directory_ids, project
         ):
             if directory.exists() or directory.is_symlink():
                 paths = reader.inventory_shallow(directory)
-                descriptor = open_regular(reader.allowed(directory), directory=True)
+                descriptor = open_regular(
+                    reader.allowed(directory), directory=True
+                )
                 try:
                     for path in paths:
-                        _record_carrier(path, reader, descriptor, parent, project_fields, model, control,
-                                        atoms, packages, components, pending, child_dirs, allowed)
+                        _record_carrier(
+                            path,
+                            reader,
+                            descriptor,
+                            parent,
+                            project_fields,
+                            model,
+                            control,
+                            atoms,
+                            packages,
+                            components,
+                            pending,
+                            child_dirs,
+                            allowed,
+                        )
                 finally:
                     os.close(descriptor)
             else:
@@ -249,7 +345,7 @@ def compile_structure(selection, model) -> dict:  # noqa: C901
     sources = select_manifest_carriers(reader, root, control)
     selected = next(sources, None)
     if selected is None or next(sources, None) is not None:
-        raise ValueError('Expected exactly one active Project Manifest')
+        raise ValueError("Expected exactly one active Project Manifest")
     manifest_path, carrier = selected
     project_fields, project_parent = manifest_inputs(manifest_path, carrier)
     manifest_sha256 = reader.fingerprints[str(manifest_path)]
@@ -267,15 +363,33 @@ def compile_structure(selection, model) -> dict:  # noqa: C901
     )
     components = {}
     packages = {}
-    atoms = {project_fields['atom_id']}
+    atoms = {project_fields["atom_id"]}
     inventories = {}
     absent = set()
     directory_ids = set()
-    pending = [(control, 'C00')]
-    _walk_structure(reader, pending, inventories, absent, directory_ids, project_fields, model, control, atoms, packages, components)
+    pending = [(control, "C00")]
+    _walk_structure(
+        reader,
+        pending,
+        inventories,
+        absent,
+        directory_ids,
+        project_fields,
+        model,
+        control,
+        atoms,
+        packages,
+        components,
+    )
     return _finish_structure(
-        model, project_fields, manifest_sha256, components, packages,
-        reader, inventories, absent,
+        model,
+        project_fields,
+        manifest_sha256,
+        components,
+        packages,
+        reader,
+        inventories,
+        absent,
         project_purpose=manifest_purpose(carrier.body),
     )
 
@@ -295,7 +409,9 @@ def _finish_structure(
     groups = compile_lens_groups(project_fields.get("parameters"))
     for component in components.values():
         try:
-            validate_lens_whitelist(component['fields'].get('lens_whitelist'), groups)
+            validate_lens_whitelist(
+                component["fields"].get("lens_whitelist"), groups
+            )
         except ValueError as error:
             raise ValueError(f"{component['source_path']}: {error}") from error
     if reader is not None and (

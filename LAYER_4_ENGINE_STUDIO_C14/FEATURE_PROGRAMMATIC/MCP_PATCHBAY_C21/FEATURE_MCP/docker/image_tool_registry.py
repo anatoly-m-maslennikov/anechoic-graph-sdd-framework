@@ -11,20 +11,16 @@ import tempfile
 
 
 TOOL_REGISTRY_COMPILER = (
-    (
-        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE'
-        '_CONSOLE_BACKEND/generate_tool_registry.py'
-    )
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE"
+    "_CONSOLE_BACKEND/generate_tool_registry.py"
 )
 TOOL_PROVIDERS = (
-    (
-        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE'
-        '_CONSOLE_BACKEND/tool_providers.json'
-    )
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE"
+    "_CONSOLE_BACKEND/tool_providers.json"
 )
 TOOL_REGISTRY = (
-    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CON'
-    'SOLE_BACKEND/tool_registry.json'
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CON"
+    "SOLE_BACKEND/tool_registry.json"
 )
 
 
@@ -52,7 +48,13 @@ def compile_tool_registry(
         staged_compiler = package / TOOL_REGISTRY_COMPILER
         output = package / TOOL_REGISTRY
         result = subprocess.run(
-            [sys.executable, "-B", str(staged_compiler), "--package-root", str(package)],
+            [
+                sys.executable,
+                "-B",
+                str(staged_compiler),
+                "--package-root",
+                str(package),
+            ],
             cwd=package,
             env={"PYTHONPATH": str(package / "LAYER_4_ENGINE_STUDIO_C14")},
             stdin=subprocess.DEVNULL,
@@ -60,7 +62,11 @@ def compile_tool_registry(
             timeout=timeout,
             check=False,
         )
-        if result.returncode != 0 or output.is_symlink() or not output.is_file():
+        if (
+            result.returncode != 0
+            or output.is_symlink()
+            or not output.is_file()
+        ):
             raise ValueError("tool registry compilation failed")
         if output.stat().st_size > max_output:
             raise ValueError("tool registry output exceeded its bounded read")

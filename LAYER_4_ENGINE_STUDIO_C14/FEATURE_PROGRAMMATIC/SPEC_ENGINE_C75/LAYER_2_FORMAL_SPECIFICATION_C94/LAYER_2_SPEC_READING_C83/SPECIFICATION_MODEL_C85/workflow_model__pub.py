@@ -28,13 +28,21 @@ def parse_workflow(source):
         )
     for node in ast.walk(call):
         if isinstance(node, ast.Dict):
-            keys = [key.value for key in node.keys if isinstance(key, ast.Constant) and isinstance(key.value, str)]
+            keys = [
+                key.value
+                for key in node.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
+            ]
             if len(keys) != len(node.keys) or len(set(keys)) != len(keys):
                 raise ValueError("Workflow objects require unique string keys")
     values = {item.arg: ast.literal_eval(item.value) for item in call.keywords}
-    if (not isinstance(values["component"], str) or not re.fullmatch(r"CS?[0-9]+", values["component"])
-            or not isinstance(values["action"], str) or not values["action"].strip()
-            or not isinstance(values["machine"], dict)):
+    if (
+        not isinstance(values["component"], str)
+        or not re.fullmatch(r"CS?[0-9]+", values["component"])
+        or not isinstance(values["action"], str)
+        or not values["action"].strip()
+        or not isinstance(values["machine"], dict)
+    ):
         raise ValueError("Invalid Component, action, or statechart")
     if "startup" in values:
         startup = values["startup"]
@@ -43,11 +51,18 @@ def parse_workflow(source):
         }:
             raise ValueError("startup must contain only required_arguments")
         arguments = startup["required_arguments"]
-        if (not isinstance(arguments, list)
-                or any(not isinstance(arg, str) or not re.fullmatch(r"--[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", arg)
-                       for arg in arguments)
-                or len(set(arguments)) != len(arguments)):
-            raise ValueError("required_arguments must contain unique CLI option names")
+        if (
+            not isinstance(arguments, list)
+            or any(
+                not isinstance(arg, str)
+                or not re.fullmatch(r"--[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*", arg)
+                for arg in arguments
+            )
+            or len(set(arguments)) != len(arguments)
+        ):
+            raise ValueError(
+                "required_arguments must contain unique CLI option names"
+            )
     return values
 
 
@@ -82,9 +97,13 @@ def json_equal(a, b):
 
 def _overlap(a, b):
     def bound(value):
-        if (isinstance(value, dict) and set(value) == {'at_most'}
-                and type(value['at_most']) is int and value['at_most'] >= 0):
-            return value['at_most']
+        if (
+            isinstance(value, dict)
+            and set(value) == {"at_most"}
+            and type(value["at_most"]) is int
+            and value["at_most"] >= 0
+        ):
+            return value["at_most"]
 
     def compatible(left, right):
         left_bound, right_bound = bound(left), bound(right)
@@ -93,8 +112,11 @@ def _overlap(a, b):
         if right_bound is not None:
             left, right, left_bound = right, left, right_bound
         if left_bound is not None:
-            return (type(right) in (int, float) and 0 <= right <= left_bound
-                    and (type(right) is int or right.is_integer()))
+            return (
+                type(right) in (int, float)
+                and 0 <= right <= left_bound
+                and (type(right) is int or right.is_integer())
+            )
         return json_equal(left, right)
 
     details = b.get("detail", {})

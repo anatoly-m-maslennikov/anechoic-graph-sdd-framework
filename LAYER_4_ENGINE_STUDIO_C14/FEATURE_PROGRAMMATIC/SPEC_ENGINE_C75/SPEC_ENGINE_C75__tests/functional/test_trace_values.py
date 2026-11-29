@@ -23,15 +23,15 @@ RULE = """declare_trace_contract(action='run_view', cases={
 
 class TraceValuesTests(unittest.TestCase):
     def test_distinct_values_and_missing_observations(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
-        self.assertTrue(lean, 'Lean executable unavailable')
-        case, = parse_trace_contract(RULE)['cases']
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
+        self.assertTrue(lean, "Lean executable unavailable")
+        (case,) = parse_trace_contract(RULE)["cases"]
         for received, displayed, expected in (
-            ({'query_id': 'A'}, {'query_id': 'A'}, 'matched'),
-            ({'query_id': 'A'}, {'query_id': 'B'}, 'conflicting'),
-            ({'query_id': True}, {'query_id': 1}, 'conflicting'),
-            ({'query_id': None}, {'query_id': None}, 'matched'),
-            ({'query_id': None}, {}, 'unresolved'),
+            ({"query_id": "A"}, {"query_id": "A"}, "matched"),
+            ({"query_id": "A"}, {"query_id": "B"}, "conflicting"),
+            ({"query_id": True}, {"query_id": 1}, "conflicting"),
+            ({"query_id": None}, {"query_id": None}, "matched"),
+            ({"query_id": None}, {}, "unresolved"),
         ):
             with self.subTest(
                 expected=expected, received=received, displayed=displayed
@@ -53,17 +53,17 @@ class TraceValuesTests(unittest.TestCase):
             'value_types': {('read', 'pin'): 'nonempty_string',
                             ('result', 'witnesses'): 'nonempty_array'},
         }})"""
-        case, = parse_trace_contract(rule)['cases']
+        (case,) = parse_trace_contract(rule)["cases"]
         for pin, witnesses, expected in (
-            (None, [], 'conflicting'),
-            ('', [], 'conflicting'),
-            ('  ', [1], 'conflicting'),
-            ('\u00a0\u2003\u202f', [1], 'conflicting'),
-            ('\x0b\x1f', [1], 'conflicting'),
-            ('\u00a0snapshot', [1], 'matched'),
-            ('\u200b', [1], 'matched'),
-            ('snapshot', [], 'conflicting'),
-            ('snapshot', [1], 'matched'),
+            (None, [], "conflicting"),
+            ("", [], "conflicting"),
+            ("  ", [1], "conflicting"),
+            ("\u00a0\u2003\u202f", [1], "conflicting"),
+            ("\x0b\x1f", [1], "conflicting"),
+            ("\u00a0snapshot", [1], "matched"),
+            ("\u200b", [1], "matched"),
+            ("snapshot", [], "conflicting"),
+            ("snapshot", [1], "matched"),
         ):
             with self.subTest(pin=pin, witnesses=witnesses):
                 report = compare_trace_values(
@@ -87,13 +87,16 @@ class TraceValuesTests(unittest.TestCase):
             )
 
     def test_malformed_event_does_not_complete_an_observation(self):
-        case, = parse_trace_contract(RULE)['cases']
-        report = compare_trace_values(case, [
-            {'event': 'reply', 'detail': {'query_id': 'A'}},
-            None,
-            {'event': 'display', 'detail': {'query_id': 'A'}},
-        ])
-        self.assertEqual('unresolved', report['status'], report)
+        (case,) = parse_trace_contract(RULE)["cases"]
+        report = compare_trace_values(
+            case,
+            [
+                {"event": "reply", "detail": {"query_id": "A"}},
+                None,
+                {"event": "display", "detail": {"query_id": "A"}},
+            ],
+        )
+        self.assertEqual("unresolved", report["status"], report)
 
     def test_equal_fields_still_need_the_required_type(self):
         rule = RULE.replace(
@@ -107,18 +110,30 @@ class TraceValuesTests(unittest.TestCase):
             ("A", "matched"),
         ):
             with self.subTest(value=value):
-                report = compare_trace_values(case, [
-                    {'event': 'reply', 'detail': {'query_id': value}},
-                    {'event': 'display', 'detail': {'query_id': value}},
-                ])
-                self.assertEqual(expected, report['status'], report)
+                report = compare_trace_values(
+                    case,
+                    [
+                        {"event": "reply", "detail": {"query_id": value}},
+                        {"event": "display", "detail": {"query_id": value}},
+                    ],
+                )
+                self.assertEqual(expected, report["status"], report)
 
     def test_workbench_historical_observations(self):
         root = Path(__file__).resolve().parents[5]
-        contract, = (root / '_anechoic_anechoic').rglob('AN-S-3306@3-draft-*.md')
-        pin = {'path': str(contract.relative_to(root)), 'atom_id': 'AN-S-3306', 'version': 3,
-               'status': 'draft', 'container_component': 'C46'}
-        _, declaration, issues = load_formal_claim(root, 'C46', 'contract', pin)
+        (contract,) = (root / "_anechoic_anechoic").rglob(
+            "AN-S-3306@3-draft-*.md"
+        )
+        pin = {
+            "path": str(contract.relative_to(root)),
+            "atom_id": "AN-S-3306",
+            "version": 3,
+            "status": "draft",
+            "container_component": "C46",
+        }
+        _, declaration, issues = load_formal_claim(
+            root, "C46", "contract", pin
+        )
         self.assertFalse(issues, issues)
         case = next(
             parsed
@@ -129,7 +144,8 @@ class TraceValuesTests(unittest.TestCase):
             and parsed["action"] == "workbench_frontend_run_view"
         )
         (script,) = (
-            root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73"
+            root
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73"
         ).rglob("workbench-reply-identity/replay.mts")
         observed = json.loads(
             subprocess.check_output(
@@ -142,12 +158,22 @@ class TraceValuesTests(unittest.TestCase):
             if row["kind"] == "run" and "queryId" in row
         }
         for version, query_id, expected in (
-            ('before', 'run-1', 'conflicting'), ('fixed', 'run-2', 'matched'),
+            ("before", "run-1", "conflicting"),
+            ("fixed", "run-2", "matched"),
         ):
             row = by_probe[version, query_id]
-            result = compare_trace_values(case, [
-                {'event': 'run_reply_with_query_id', 'detail': {'query_id': row['queryId']}},
-                {'event': 'first_page_received', 'detail': {'query_id': row['accepted']}},
-            ])
-            self.assertEqual(expected, result['status'], result)
-        self.assertNotIn('accepted', by_probe['fixed', 'run-1'])
+            result = compare_trace_values(
+                case,
+                [
+                    {
+                        "event": "run_reply_with_query_id",
+                        "detail": {"query_id": row["queryId"]},
+                    },
+                    {
+                        "event": "first_page_received",
+                        "detail": {"query_id": row["accepted"]},
+                    },
+                ],
+            )
+            self.assertEqual(expected, result["status"], result)
+        self.assertNotIn("accepted", by_probe["fixed", "run-1"])

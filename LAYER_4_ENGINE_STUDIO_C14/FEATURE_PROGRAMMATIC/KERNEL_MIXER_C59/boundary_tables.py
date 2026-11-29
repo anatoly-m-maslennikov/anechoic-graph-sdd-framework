@@ -43,22 +43,46 @@ def _findings(ownership, sources, occurrences=()):
     ]
 
 
-def prepare_boundaries(selection, snapshot, sources, nodes, python_roots, component_paths, python_image_imports=None):
+def prepare_boundaries(
+    selection,
+    snapshot,
+    sources,
+    nodes,
+    python_roots,
+    component_paths,
+    python_image_imports=None,
+):
     """Build rows from the same captured sources used for the import graph."""
     if snapshot is None:
-        return [], _findings(None, sources), analyze_state(selection.root, sources, ownership=None)
-    package_nodes = {node[3]: node[0] for node in nodes if node[1] == 'package' and node[3]}
+        return (
+            [],
+            _findings(None, sources),
+            analyze_state(selection.root, sources, ownership=None),
+        )
+    package_nodes = {
+        node[3]: node[0] for node in nodes if node[1] == "package" and node[3]
+    }
     package_paths, occurrences = code_access_occurrences(
-        selection.root, sources, python_roots, python_image_imports=python_image_imports,
+        selection.root,
+        sources,
+        python_roots,
+        python_image_imports=python_image_imports,
     )
-    ownership = build_code_access_ownership(selection.root, selection.control_root, snapshot,
-                                            package_paths | set(package_nodes) | set(component_paths),
-                                            allow_unrealized=True)
+    ownership = build_code_access_ownership(
+        selection.root,
+        selection.control_root,
+        snapshot,
+        package_paths | set(package_nodes) | set(component_paths),
+        allow_unrealized=True,
+    )
     declarations = []
-    for kind, records in (('Component', snapshot.components), ('Component Seed', snapshot.packages)):
+    for kind, records in (
+        ("Component", snapshot.components),
+        ("Component Seed", snapshot.packages),
+    ):
         for identity, record in records.items():
-            boundaries = record.fields.get('boundaries') or {}
-            if not any(key in boundaries for key in ('code', 'state', 'io')):
+            boundaries = record.fields.get("boundaries") or {}
+            if not any(key in boundaries for key in ("code", "state", "io")):
                 continue
             owner = ownership.entries.get(identity)
             path = owner["path"] if owner else None
@@ -108,7 +132,7 @@ def replace_boundaries(connection, data):
         "violations JSON, detail VARCHAR)"
     )
     for table, rows in zip(BOUNDARY_TABLES, data, strict=True):
-        connection.execute(f'DELETE FROM main.{table}')
+        connection.execute(f"DELETE FROM main.{table}")
         if rows:
             columns = [list(column) for column in zip(*rows, strict=True)]
             connection.execute(
@@ -120,4 +144,4 @@ def replace_boundaries(connection, data):
 def remove_boundaries(connection):
     """Remove the optional realization projection in the caller's transaction."""
     for table in BOUNDARY_TABLES:
-        connection.execute(f'DROP TABLE IF EXISTS main.{table}')
+        connection.execute(f"DROP TABLE IF EXISTS main.{table}")

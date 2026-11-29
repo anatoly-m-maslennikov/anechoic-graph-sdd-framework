@@ -107,12 +107,28 @@ def descriptor():
                 "family": {"type": "string", "enum": list(_FAMILIES)},
                 "group_by": {"type": "string", "enum": list(_GROUPS)},
                 "parent": {"type": "string", "pattern": r"^[A-Z]+-T-[0-9]+$"},
-                "statuses": {"type": "array", "minItems": 1, "uniqueItems": True,
-                             "items": {"type": "string", "enum": _STATUSES}},
-                "direction": {"type": "string", "enum": ["outgoing", "incoming"]},
-                "component": _TEXT | {"description": "Component name or ID, such as Kernel Mixer or C59."},
-                **{key: _RUN_SCHEMA["properties"][key] for key in _RESULT_OPTIONS},
-                "result_format": {**_RUN_SCHEMA["properties"]["result_format"], "default": "csv"},
+                "statuses": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": True,
+                    "items": {"type": "string", "enum": _STATUSES},
+                },
+                "direction": {
+                    "type": "string",
+                    "enum": ["outgoing", "incoming"],
+                },
+                "component": _TEXT
+                | {
+                    "description": "Component name or ID, such as Kernel Mixer or C59."
+                },
+                **{
+                    key: _RUN_SCHEMA["properties"][key]
+                    for key in _RESULT_OPTIONS
+                },
+                "result_format": {
+                    **_RUN_SCHEMA["properties"]["result_format"],
+                    "default": "csv",
+                },
             },
             "required": ["template"],
             "additionalProperties": False,
@@ -129,8 +145,10 @@ def _literal(value: str) -> str:
 
 def _kind_filter(template, kind):
     if template == "list_tickets" and kind == "epic":
-        return (f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
-                f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))")
+        return (
+            f"({_TEMPLATE} = 'epic' OR ({_TEMPLATE} = 'task' AND "
+            f"{_NORMALIZED_LABEL} IN ('epic', 'subepic')))"
+        )
     return f"{_TEMPLATE} = {_literal(kind)}"
 
 
@@ -226,8 +244,10 @@ def _query_parts(template, arguments):
         order = f"{_NUMBER} DESC, r.exact_ref"
     elif template == "find_atoms":
         text = _literal(arguments["text"])
-        where = (f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
-                 f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))")
+        where = (
+            f"a.status_group = 'Current' AND (contains(lower(summary), lower({text})) "
+            f"OR contains(lower(ref), lower({text})) OR contains(lower(path), lower({text})))"
+        )
         order = "ref"
     elif template in _INVENTORIES:
         columns, where, group, order = _inventory(template, arguments, columns)

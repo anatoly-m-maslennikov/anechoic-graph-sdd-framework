@@ -207,25 +207,43 @@ def checkpoint_changes_pending(connection):
 
 def _scope_filter(scope, folder="folder"):
     condition = f"list_contains(list_slice(string_split({folder}, '/'), 2, -1), '09_archived')"
-    return "TRUE" if scope is None else condition if scope == "archive" else f"NOT {condition}"
+    return (
+        "TRUE"
+        if scope is None
+        else condition
+        if scope == "archive"
+        else f"NOT {condition}"
+    )
 
 
 def read_checkpoint(connection, scope=None):
     if checkpoint_exists(connection):
-        return dict(connection.execute(f"SELECT path, digest FROM ({_EFFECTIVE_DIGESTS}) WHERE {_scope_filter(scope)}").fetchall())
+        return dict(
+            connection.execute(
+                f"SELECT path, digest FROM ({_EFFECTIVE_DIGESTS}) WHERE {_scope_filter(scope)}"
+            ).fetchall()
+        )
     return None
 
 
 def archive_checkpoint_paths(connection):
-    return {path for path, in connection.execute(f"""SELECT path FROM ({_EFFECTIVE_DIGESTS})
-        WHERE list_contains(string_split(folder, '/'), '09_archived')""").fetchall()}
+    return {
+        path
+        for (
+            path,
+        ) in connection.execute(f"""SELECT path FROM ({_EFFECTIVE_DIGESTS})
+        WHERE list_contains(string_split(folder, '/'), '09_archived')""").fetchall()
+    }
 
 
 def _touched_folders(connection, scope=None):
-    return [folder for folder, in connection.execute(
-        f"SELECT DISTINCT {_PENDING_FOLDER} AS folder FROM main.ops_generation_carrier_changes "
-        f"WHERE {_scope_filter(scope, _PENDING_FOLDER)}"
-    ).fetchall()]
+    return [
+        folder
+        for (folder,) in connection.execute(
+            f"SELECT DISTINCT {_PENDING_FOLDER} AS folder FROM main.ops_generation_carrier_changes "
+            f"WHERE {_scope_filter(scope, _PENDING_FOLDER)}"
+        ).fetchall()
+    ]
 
 
 def fold_checkpoint(connection):
@@ -235,11 +253,22 @@ def fold_checkpoint(connection):
         return
     connection.execute("""DELETE FROM main.ops_generation_carrier_digests
         WHERE path IN (SELECT path FROM main.ops_generation_carrier_changes)""")
-    connection.execute(f"INSERT INTO main.ops_generation_carrier_digests {_PENDING_DIGESTS}")
-    connection.execute("""DELETE FROM main.ops_generation_folder_hashes
-        WHERE folder IN (SELECT unnest(?::VARCHAR[]))""", [touched])
-    _write_folder_hashes(connection, connection.execute("""SELECT path, folder, digest
-        FROM main.ops_generation_carrier_digests WHERE folder IN (SELECT unnest(?::VARCHAR[]))""", [touched]).fetchall())
+    connection.execute(
+        f"INSERT INTO main.ops_generation_carrier_digests {_PENDING_DIGESTS}"
+    )
+    connection.execute(
+        """DELETE FROM main.ops_generation_folder_hashes
+        WHERE folder IN (SELECT unnest(?::VARCHAR[]))""",
+        [touched],
+    )
+    _write_folder_hashes(
+        connection,
+        connection.execute(
+            """SELECT path, folder, digest
+        FROM main.ops_generation_carrier_digests WHERE folder IN (SELECT unnest(?::VARCHAR[]))""",
+            [touched],
+        ).fetchall(),
+    )
     connection.execute("DELETE FROM main.ops_generation_carrier_changes")
 
 
@@ -280,11 +309,15 @@ def _read_folders(connection, witness, hashes, scope=None):
 def _reuse_result(connection, scope=None):
     from .archive_generation import archive_pending
     from .accepted_model import generation_rows
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import status_domains as _status_domains
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+        status_domains as _status_domains,
+    )
 
     if not has_table(connection, "main", "ops_generation_reuse"):
         return None
-    row = connection.execute("SELECT g.id, r.witness FROM ops_generation g CROSS JOIN ops_generation_reuse r").fetchone()
+    row = connection.execute(
+        "SELECT g.id, r.witness FROM ops_generation g CROSS JOIN ops_generation_reuse r"
+    ).fetchone()
     if row is None:
         return None
     witness = json.loads(row[1])
@@ -292,14 +325,25 @@ def _reuse_result(connection, scope=None):
     if len(generation) != 1 or generation[0][0] != row[0]:
         raise ValueError("Reuse generation has no matching admitted Model")
     domains = _status_domains(json.loads(generation[0][1])["bindings"])
-    result = {"base_generation": row[0], **witness,
-              "status_domains": {key: sorted(values) for key, values in domains.items()}}
+    result = {
+        "base_generation": row[0],
+        **witness,
+        "status_domains": {
+            key: sorted(values) for key, values in domains.items()
+        },
+    }
     hashes = read_checkpoint(connection, scope)
     if hashes is not None:
-        warning_paths = connection.execute("""SELECT DISTINCT relative_path FROM main.ops_ingestion_issues
+        warning_paths = connection.execute(
+            """SELECT DISTINCT relative_path FROM main.ops_ingestion_issues
             WHERE source IN ('atom', 'archive') AND relative_path IS NOT NULL
-            AND """ + _scope_filter(scope, "coalesce(nullif(parse_dirpath(relative_path, 'forward_slash'), ''), '.')")).fetchall()
-        if any(path not in hashes for path, in warning_paths):
+            AND """
+            + _scope_filter(
+                scope,
+                "coalesce(nullif(parse_dirpath(relative_path, 'forward_slash'), ''), '.')",
+            )
+        ).fetchall()
+        if any(path not in hashes for (path,) in warning_paths):
             hashes = None
     if hashes is not None:
         result["carrier_hashes"] = hashes
@@ -326,21 +370,38 @@ def reuse_route(connection, instance_id, lock, read_object, error_response):
                     {"instance_id", "base_generation", "archive_pending"},
                 )
                 if data["instance_id"] != instance_id:
-                    return error_response("foreign_instance", "Instance does not match", 403)
+                    return error_response(
+                        "foreign_instance", "Instance does not match", 403
+                    )
                 if data["archive_pending"] is not True:
                     raise ValueError("Invalid startup archive transition")
                 with lock:
-                    generation = change_archive_pending(connection, data["base_generation"], True)
+                    generation = change_archive_pending(
+                        connection, data["base_generation"], True
+                    )
                 return JSONResponse({"result": {"generation": generation}})
             except GenerationBaseChanged as error:
-                return error_response("generation_base_changed", str(error), 409)
+                return error_response(
+                    "generation_base_changed", str(error), 409
+                )
             except (ValueError, TypeError) as error:
                 return error_response("invalid_generation", str(error), 400)
         query = list(request.query_params.multi_items())
-        if query not in ([("instance_id", instance_id)], [("instance_id", instance_id), ("scope", "foreground")],
-                          [("instance_id", instance_id), ("scope", "archive")]):
-            return error_response("foreign_instance", "Instance does not match", 403)
+        if query not in (
+            [("instance_id", instance_id)],
+            [("instance_id", instance_id), ("scope", "foreground")],
+            [("instance_id", instance_id), ("scope", "archive")],
+        ):
+            return error_response(
+                "foreign_instance", "Instance does not match", 403
+            )
         with lock:
-            return JSONResponse({"result": _reuse_result(connection, query[1][1] if len(query) == 2 else None)})
+            return JSONResponse(
+                {
+                    "result": _reuse_result(
+                        connection, query[1][1] if len(query) == 2 else None
+                    )
+                }
+            )
 
     return reuse

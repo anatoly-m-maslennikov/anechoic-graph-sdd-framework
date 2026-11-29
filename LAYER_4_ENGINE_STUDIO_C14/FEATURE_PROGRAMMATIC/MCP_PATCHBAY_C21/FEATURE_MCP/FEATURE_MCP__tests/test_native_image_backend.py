@@ -9,7 +9,9 @@ from . import test_native_startup as startup_fixture
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
     select_runtime_project,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import BackendError
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
+    BackendError,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     ProjectMcpBackend,
 )
@@ -21,9 +23,11 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared imp
     ImageManager,
     TOOL_REGISTRY,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import LICENSE_INPUTS
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
+    LICENSE_INPUTS,
+)
 
-IMAGE = 'sha256:' + 'a' * 64
+IMAGE = "sha256:" + "a" * 64
 
 
 class NativeImageBackendTests(unittest.TestCase):
@@ -43,8 +47,8 @@ class NativeImageBackendTests(unittest.TestCase):
         for name, contents in (
             (
                 (
-                    'LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproj'
-                    'ect.toml'
+                    "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproj"
+                    "ect.toml"
                 ),
                 '[project]\nname="fixture"\n',
             ),
@@ -108,7 +112,13 @@ class NativeImageBackendTests(unittest.TestCase):
                 backend.start(selection, image, fingerprint, 1, 56318)
                 start.assert_called_once()
             with self.assertRaises(BackendError):
-                backend.start(replace(selection, manifest_sha256='0' * 64), image, fingerprint, 1, 56318)
+                backend.start(
+                    replace(selection, manifest_sha256="0" * 64),
+                    image,
+                    fingerprint,
+                    1,
+                    56318,
+                )
             (self.package / TOOL_REGISTRY).write_text('{"changed":true}')
             with self.assertRaises(ImageError):
                 backend.start(selection, image, fingerprint, 1, 56318)
@@ -125,8 +135,8 @@ class NativeImageBackendTests(unittest.TestCase):
             (
                 self.package
                 / (
-                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/do'
-                    'cker/runtime.py'
+                    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/do"
+                    "cker/runtime.py"
                 )
             ).unlink()
             with self.assertRaises(ImageError):
@@ -140,11 +150,13 @@ class NativeImageBackendTests(unittest.TestCase):
         backend = ProjectMcpBackend()
         backend._native_selection = selection
         backend._native_source = self.package
-        selection.manifest_path.write_text('invalid')
-        with patch((
-            'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend._bounded_'
-            'run'
-        )) as docker:
+        selection.manifest_path.write_text("invalid")
+        with patch(
+            (
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_backend._bounded_"
+                "run"
+            )
+        ) as docker:
             with self.assertRaises((ImageError, BackendError)):
                 backend.inspect(selection)
             docker.assert_not_called()
@@ -169,5 +181,5 @@ class NativeImageBackendTests(unittest.TestCase):
             factory.assert_not_called()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

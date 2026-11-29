@@ -18,8 +18,9 @@ def exclude_directory(relative: str, control_relative: Path) -> bool:
         excluded_source_path,
     )
 
-    return (not PurePosixPath(relative).is_relative_to(control_relative)
-            and excluded_source_path(relative, directory=True))
+    return not PurePosixPath(relative).is_relative_to(
+        control_relative
+    ) and excluded_source_path(relative, directory=True)
 
 
 def test_asset_change(root: Path, relative: str) -> bool:
@@ -32,10 +33,21 @@ def test_asset_change(root: Path, relative: str) -> bool:
     )
 
 
-def prepare(store, root, selection, options, read_structure, *,
-            changes=None, force_parse=False, structure_changed=False):
+def prepare(
+    store,
+    root,
+    selection,
+    options,
+    read_structure,
+    *,
+    changes=None,
+    force_parse=False,
+    structure_changed=False,
+):
     from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-        capture, relevant_change, resolve_realization,
+        capture,
+        relevant_change,
+        resolve_realization,
     )
 
     roots, include, python_image_imports = options
@@ -48,7 +60,9 @@ def prepare(store, root, selection, options, read_structure, *,
             for key in ("old_path", "new_path")
             if (path := change.get(key)) is not None
         )
-        if not measurements_changed and not relevant_change(root, changes, previous):
+        if not measurements_changed and not relevant_change(
+            root, changes, previous
+        ):
             return None
     sources = capture(
         root, None if force_parse else previous, include, changes=changes
@@ -77,7 +91,13 @@ def prepare(store, root, selection, options, read_structure, *,
         component_paths,
         python_image_imports,
     )
-    return previous, sources, facts, native_trace_snapshot(root, facts[0]), boundaries
+    return (
+        previous,
+        sources,
+        facts,
+        native_trace_snapshot(root, facts[0]),
+        boundaries,
+    )
 
 
 def publish(store, graph, prepared) -> dict[str, str]:

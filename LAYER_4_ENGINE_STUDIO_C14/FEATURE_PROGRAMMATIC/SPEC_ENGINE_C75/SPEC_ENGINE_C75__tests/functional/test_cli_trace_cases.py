@@ -11,7 +11,10 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER
     check_cli_spec,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_cli_spec import (
-    _CONTRACT, _MANIFEST, _SOLUTION, _carrier,
+    _CONTRACT,
+    _MANIFEST,
+    _SOLUTION,
+    _carrier,
 )
 
 LEAN = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
@@ -21,15 +24,19 @@ BASE = (
 )
 FIRST = BASE + "output='succeeded', must_effect=(('audit', 'ok'),))"
 SECOND = BASE + "output='failed', must_effect=(('audit', 'ok'),))"
-SOLUTION = _SOLUTION.replace("'running': {'on': {", """'running': {'on': {
+SOLUTION = _SOLUTION.replace(
+    "'running': {'on': {",
+    """'running': {'on': {
             'audit': {'target': 'reporting', 'guard': {'type': 'matchesTrace', 'params':
                 {'kind': 'effect', 'target': 'audit', 'outcome': 'ok'}}}}},
-        'reporting': {'on': {""")
+        'reporting': {'on': {""",
+)
 
 
 def fences(*claims):
-    return '## Claim\n\n### Formal Claim\n\n' + '\n'.join(
-        f'```python cli\n{claim}\n```\n' for claim in claims)
+    return "## Claim\n\n### Formal Claim\n\n" + "\n".join(
+        f"```python cli\n{claim}\n```\n" for claim in claims
+    )
 
 
 class CliTraceCasesTests(unittest.TestCase):
@@ -58,24 +65,49 @@ class CliTraceCasesTests(unittest.TestCase):
                 self.assertIsNone(profile)
                 self.assertTrue(error)
 
-    @unittest.skipUnless(LEAN, 'Lean unavailable')
+    @unittest.skipUnless(LEAN, "Lean unavailable")
     def test_each_case_is_compared_and_failures_are_reported(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pins = (
-                _carrier(root, 'AN-S-1', 'component_manifest', 'C1', '{}', _MANIFEST),
-                _carrier(root, 'AN-S-2', 'component_contract', 'C2', '{ANSWERS: [AN-S-1]}',
-                         fences(FIRST, SECOND)),
-                _carrier(root, 'AN-S-3', 'decision', 'C2', '{IS_SOLUTION_FOR: [AN-S-2@1]}', SOLUTION),
+                _carrier(
+                    root, "AN-S-1", "component_manifest", "C1", "{}", _MANIFEST
+                ),
+                _carrier(
+                    root,
+                    "AN-S-2",
+                    "component_contract",
+                    "C2",
+                    "{ANSWERS: [AN-S-1]}",
+                    fences(FIRST, SECOND),
+                ),
+                _carrier(
+                    root,
+                    "AN-S-3",
+                    "decision",
+                    "C2",
+                    "{IS_SOLUTION_FOR: [AN-S-2@1]}",
+                    SOLUTION,
+                ),
             )
+
             def check():
-                return check_cli_spec(root, 'C2', *pins, interface='suite', lean=LEAN)
+                return check_cli_spec(
+                    root, "C2", *pins, interface="suite", lean=LEAN
+                )
+
             report = check()
-            facts = report['directions']['contract_solution']['facts']
-            self.assertEqual({'succeeded': 'matched', 'failed': 'matched'},
-                             {fact['output']: fact['status'] for fact in facts if fact['key'] == 'must_effect'})
-            self.assertEqual([], report['uncovered_outcomes'])
-            path = root / pins[1]['path']
+            facts = report["directions"]["contract_solution"]["facts"]
+            self.assertEqual(
+                {"succeeded": "matched", "failed": "matched"},
+                {
+                    fact["output"]: fact["status"]
+                    for fact in facts
+                    if fact["key"] == "must_effect"
+                },
+            )
+            self.assertEqual([], report["uncovered_outcomes"])
+            path = root / pins[1]["path"]
             original = path.read_text()
             path.write_text(
                 original.replace(
@@ -93,17 +125,32 @@ class CliTraceCasesTests(unittest.TestCase):
                 },
             )
             path.write_text(original)
-            solution = root / pins[2]['path']
-            solution.write_text(solution.read_text().replace("'outcome': 'failed'", "'outcome': 'other'"))
+            solution = root / pins[2]["path"]
+            solution.write_text(
+                solution.read_text().replace(
+                    "'outcome': 'failed'", "'outcome': 'other'"
+                )
+            )
             report = check()
-            self.assertEqual([{'action': 'run', 'output': 'other'}], report['uncovered_outcomes'])
-            self.assertEqual('unresolved', next(fact['status'] for fact in
-                             report['directions']['contract_solution']['facts']
-                             if fact.get('output') == 'failed' and fact['key'] == 'must_effect'))
+            self.assertEqual(
+                [{"action": "run", "output": "other"}],
+                report["uncovered_outcomes"],
+            )
+            self.assertEqual(
+                "unresolved",
+                next(
+                    fact["status"]
+                    for fact in report["directions"]["contract_solution"][
+                        "facts"
+                    ]
+                    if fact.get("output") == "failed"
+                    and fact["key"] == "must_effect"
+                ),
+            )
             path.write_text(original.replace(SECOND, FIRST))
-            self.assertTrue(check()['unresolved'])
+            self.assertTrue(check()["unresolved"])
 
-    @unittest.skipUnless(LEAN, 'Lean unavailable')
+    @unittest.skipUnless(LEAN, "Lean unavailable")
     def test_exact_codes_satisfy_classes_and_keep_exact_conflicts(self):
         solution = _SOLUTION.replace(
             "'exit_status_class': 'zero'", "'exit_code': 0"
@@ -131,6 +178,7 @@ class CliTraceCasesTests(unittest.TestCase):
                     solution,
                 ),
             )
+
             def status():
                 return check_cli_spec(
                     root, "C2", *pins, interface="suite", lean=LEAN

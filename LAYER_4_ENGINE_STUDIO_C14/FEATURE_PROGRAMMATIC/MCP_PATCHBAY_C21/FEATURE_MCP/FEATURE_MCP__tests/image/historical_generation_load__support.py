@@ -53,20 +53,31 @@ def summarize_queries(times, errors):
 
 
 def public_query(probe, sql):
-    return request(probe.url + "/anechoic/Anechoic/api/run", method="POST",
-                   payload={"sql": sql, "result_delivery": "inline"})
+    return request(
+        probe.url + "/anechoic/Anechoic/api/run",
+        method="POST",
+        payload={"sql": sql, "result_delivery": "inline"},
+    )
 
 
 def rows(probe, sql):
     status, payload = public_query(probe, sql)
-    if status != 200 or not isinstance(payload, dict) or not isinstance(payload.get("rows"), list):
+    if (
+        status != 200
+        or not isinstance(payload, dict)
+        or not isinstance(payload.get("rows"), list)
+    ):
         raise AssertionError(f"Public query failed: {status} {payload!r}")
     return payload["rows"]
 
 
 def public_ready(probe):
     status, payload = request(probe.url + "/anechoic/health")
-    return status == 200 and isinstance(payload, dict) and payload.get("state") == "ready"
+    return (
+        status == 200
+        and isinstance(payload, dict)
+        and payload.get("state") == "ready"
+    )
 
 
 def sample_queries(probe):
@@ -148,24 +159,42 @@ class GenerationLoadDockerTests(unittest.TestCase):
         image = os.environ.get("ANECHOIC_IMAGE", "")
         self.assertRegex(image, r"\Asha256:[0-9a-f]{64}\Z")
         environment = subprocess.check_output(
-            ["docker", "image", "inspect", "--format", "{{json .Config.Env}}", image],
-            text=True, timeout=image_timeout(10),
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Env}}",
+                image,
+            ],
+            text=True,
+            timeout=image_timeout(10),
         )
-        modes = [value.split("=", 1)[1] for value in json.loads(environment)
-                 if value.startswith("ANECHOIC_RUNTIME_STACK=")]
+        modes = [
+            value.split("=", 1)[1]
+            for value in json.loads(environment)
+            if value.startswith("ANECHOIC_RUNTIME_STACK=")
+        ]
         if not modes or modes[-1] not in ("beta", "beta_next"):
             self.skipTest("Generation load applies to the Beta runtime")
         temporary = self.enterContext(
             TemporaryDirectory(prefix="anechoic-load-image-")
         )
         root = Path(temporary).resolve()
-        subprocess.run(["git", "init", "--quiet", str(root)], check=True, timeout=image_timeout(10))
+        subprocess.run(
+            ["git", "init", "--quiet", str(root)],
+            check=True,
+            timeout=image_timeout(10),
+        )
         directory, archive_count = prepare_load(root)
         probe = PackagedProbe(self, root, image)
         try:
             report = self.exercise(probe, directory, archive_count)
         except BaseException:
-            print(probe.docker("logs", probe.container, timeout=30)[-12000:], flush=True)
+            print(
+                probe.docker("logs", probe.container, timeout=30)[-12000:],
+                flush=True,
+            )
             raise
         report.update(
             image=image,
@@ -175,10 +204,19 @@ class GenerationLoadDockerTests(unittest.TestCase):
             duration_seconds=monotonic() - probe.started,
             resource_limits={"cpus": 1, "pids": 128, "tmpfs_mib": 256},
         )
-        print("ANECHOIC_TEST_METRICS " + json.dumps({"generation_load": report}), flush=True)
+        print(
+            "ANECHOIC_TEST_METRICS " + json.dumps({"generation_load": report}),
+            flush=True,
+        )
         for phase in ("idle", "archive_active", "batch"):
-            self.assertEqual(0, report[phase]["queries"]["error_count"], report[phase])
-            self.assertEqual(QUERY_TRIALS, report[phase]["queries"]["success_count"], report[phase])
+            self.assertEqual(
+                0, report[phase]["queries"]["error_count"], report[phase]
+            )
+            self.assertEqual(
+                QUERY_TRIALS,
+                report[phase]["queries"]["success_count"],
+                report[phase],
+            )
 
     def exercise(self, probe, directory, archive_count):
         pid = probe.until(probe.stopped, "Archive Worker barrier")
@@ -191,23 +229,46 @@ class GenerationLoadDockerTests(unittest.TestCase):
         archive = self.archive_queries(probe, pid, archive_count)
         probe.until(probe.complete, "Archive publication")
         resources["archive_publication"] = probe.resources()
-        self.assertEqual([[archive_count]], rows(probe, "SELECT count(*) FROM mrt_ticket_atoms WHERE status_group='Archived'"))
+        self.assertEqual(
+            [[archive_count]],
+            rows(
+                probe,
+                "SELECT count(*) FROM mrt_ticket_atoms WHERE status_group='Archived'",
+            ),
+        )
         single = self.single_update(probe, directory)
         batch = self.ingest_batch(probe, directory)
         resources["batch_publication"] = probe.resources()
-        return {"idle": {"queries": idle, "archive_intentionally_paused": True},
-                "archive_active": archive, "single_update": single, "batch": batch, "resources": resources}
+        return {
+            "idle": {"queries": idle, "archive_intentionally_paused": True},
+            "archive_active": archive,
+            "single_update": single,
+            "batch": batch,
+            "resources": resources,
+        }
 
     def archive_queries(self, probe, pid, archive_count):
         self.assertIn(probe.exec(ARCHIVE_STATE, pid), {"T", "t"})
         probe.release()
         state_before = probe.exec(ARCHIVE_STATE, pid)
-        self.assertTrue(archive_running(state_before), f"Archive Worker was not active: {state_before}")
+        self.assertTrue(
+            archive_running(state_before),
+            f"Archive Worker was not active: {state_before}",
+        )
         queries, _, _ = sample_queries(probe)
         state_after = probe.exec(ARCHIVE_STATE, pid)
-        self.assertTrue(archive_running(state_after), f"Archive Worker did not span the query workload: {state_after}")
-        return {"queries": queries, "archive_tickets": archive_count, "worker_pid": int(pid),
-                "state_before": state_before, "state_after": state_after, "paused_during_queries": False}
+        self.assertTrue(
+            archive_running(state_after),
+            f"Archive Worker did not span the query workload: {state_after}",
+        )
+        return {
+            "queries": queries,
+            "archive_tickets": archive_count,
+            "worker_pid": int(pid),
+            "state_before": state_before,
+            "state_after": state_after,
+            "paused_during_queries": False,
+        }
 
     def single_update(self, probe, directory):
         before = probe.jobs()["latest"]["run_id"]
@@ -220,14 +281,31 @@ class GenerationLoadDockerTests(unittest.TestCase):
         )
         write_end = time_ns()
         written = monotonic()
-        visible = probe.until(lambda: monotonic() if rows(probe, SINGLE_SQL) == [["active", "Measured live edit"]]
-                              else None, "single Ticket edit publication")
-        job = probe.until(lambda: self.changed_run(probe, before), "single edit Worker result")
+        visible = probe.until(
+            lambda: (
+                monotonic()
+                if rows(probe, SINGLE_SQL)
+                == [["active", "Measured live edit"]]
+                else None
+            ),
+            "single Ticket edit publication",
+        )
+        job = probe.until(
+            lambda: self.changed_run(probe, before),
+            "single edit Worker result",
+        )
         run_id = job["run_id"]
         self.assertRegex(run_id, r"\A[0-9a-f]{32}\Z")
-        flow = probe.until(lambda: self.generation_flow(probe, job), "single edit Flow publication")
-        bounds = watcher_detection_bounds(flow["watcher_observed_at"], (clock_before, clock_offset(probe)),
-                                          write_start, write_end)
+        flow = probe.until(
+            lambda: self.generation_flow(probe, job),
+            "single edit Flow publication",
+        )
+        bounds = watcher_detection_bounds(
+            flow["watcher_observed_at"],
+            (clock_before, clock_offset(probe)),
+            write_start,
+            write_end,
+        )
         return {
             "write_seconds": written - started,
             "write_start_to_correct_sql_seconds": visible - started,
@@ -256,20 +334,41 @@ class GenerationLoadDockerTests(unittest.TestCase):
         sql = f"""SELECT sequence, kind, name, "at", CAST(detail AS VARCHAR), outcome, causes FROM src_flow_events
             WHERE component='C68' AND run_id='{run_id}' ORDER BY sequence"""
         events = rows(probe, sql)
-        observed = {seq: at for seq, kind, name, at, detail, _, _ in events
-                    if kind == "input" and name == "file_change" and json.loads(detail).get("timestamp_source") == "watcher"}
-        triggers = [(at, causes) for _, kind, name, at, _, _, causes in events
-                    if kind == "trigger" and name == "file_change"]
-        outputs = [at for _, kind, name, at, detail, outcome, _ in events
-                   if kind == "output" and name == "generation_result" and outcome == "succeeded"
-                   and json.loads(detail).get("generation") == job["generation"]]
+        observed = {
+            seq: at
+            for seq, kind, name, at, detail, _, _ in events
+            if kind == "input"
+            and name == "file_change"
+            and json.loads(detail).get("timestamp_source") == "watcher"
+        }
+        triggers = [
+            (at, causes)
+            for _, kind, name, at, _, _, causes in events
+            if kind == "trigger" and name == "file_change"
+        ]
+        outputs = [
+            at
+            for _, kind, name, at, detail, outcome, _ in events
+            if kind == "output"
+            and name == "generation_result"
+            and outcome == "succeeded"
+            and json.loads(detail).get("generation") == job["generation"]
+        ]
         if not (triggers and outputs):
             return None
         dispatched, causes = triggers[0]
-        watcher = min((observed[seq] for seq in causes if seq in observed), default=None)
-        return {"watcher_observed_at": watcher, "flow_dispatch_at": dispatched, "flow_result_at": outputs[-1],
-                "watcher_queue_to_dispatch_seconds": dispatched - watcher if watcher is not None and dispatched >= watcher else None,
-                "flow_dispatch_to_result_seconds": outputs[-1] - dispatched}
+        watcher = min(
+            (observed[seq] for seq in causes if seq in observed), default=None
+        )
+        return {
+            "watcher_observed_at": watcher,
+            "flow_dispatch_at": dispatched,
+            "flow_result_at": outputs[-1],
+            "watcher_queue_to_dispatch_seconds": dispatched - watcher
+            if watcher is not None and dispatched >= watcher
+            else None,
+            "flow_dispatch_to_result_seconds": outputs[-1] - dispatched,
+        }
 
     def ingest_batch(self, probe, directory):
         self.assertEqual([[0]], rows(probe, BATCH_SQL))
@@ -307,18 +406,32 @@ class GenerationLoadDockerTests(unittest.TestCase):
 
     def batch_queries(self, probe):
         before = rows(probe, BATCH_SQL)[0][0]
-        self.assertLess(before, BATCH_SIZE, "All Tickets were visible before the query workload")
+        self.assertLess(
+            before,
+            BATCH_SIZE,
+            "All Tickets were visible before the query workload",
+        )
         report, started, finished = sample_queries(probe)
-        return report | {"verified_visible_before_queries": before}, started, finished
+        return (
+            report | {"verified_visible_before_queries": before},
+            started,
+            finished,
+        )
 
     def observe_batch(self, probe, started, writes):
-        first, last, worker_peak, queue_peak, observations = None, None, 0, None, 0
+        first, last, worker_peak, queue_peak, observations = (
+            None,
+            None,
+            0,
+            None,
+            0,
+        )
 
         def observe():
             nonlocal first, last, worker_peak, queue_peak, observations
             if writes.done():
                 writes.result()
-            count, = rows(probe, BATCH_SQL)
+            (count,) = rows(probe, BATCH_SQL)
             visible = monotonic()
             self.assertEqual(1, len(count))
             self.assertIn(count[0], range(BATCH_SIZE + 1))
@@ -327,7 +440,10 @@ class GenerationLoadDockerTests(unittest.TestCase):
             jobs = probe.jobs()
             observations += 1
             worker_peak = max(worker_peak, capture_workers(jobs))
-            if type(depth := jobs.get("watcher_queue_depth")) is int and depth >= 0:
+            if (
+                type(depth := jobs.get("watcher_queue_depth")) is int
+                and depth >= 0
+            ):
                 queue_peak = max(queue_peak or 0, depth)
             if count[0] == BATCH_SIZE:
                 last = visible

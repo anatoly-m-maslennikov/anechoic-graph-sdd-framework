@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import (
+    MaterializationDelta,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     ATOM,
     SCOPE,
@@ -29,6 +31,7 @@ from .incremental_relation_state import (
     _requires_full,
     _rows,
 )
+
 
 def _remove_changed_facts(
     changes,
@@ -104,7 +107,17 @@ def _add_changed_facts(
             _warn_colliding_uses([new], registry.collisions)
 
 
-def _updated_atom_rows(previous_state, changed_paths, raw, refs, affected, aliases, registry, outgoing, support):
+def _updated_atom_rows(
+    previous_state,
+    changed_paths,
+    raw,
+    refs,
+    affected,
+    aliases,
+    registry,
+    outgoing,
+    support,
+):
     atom_rows = dict(previous_state.atom_rows)
     old_atoms = {
         path: previous_state.atom_rows[path]
@@ -173,7 +186,9 @@ def _updated_scope_rows(previous_state, scopes, affected, outgoing, support):
     return scope_rows, old_scopes, new_scopes
 
 
-def _apply_incremental(previous_state, scopes, changes, contributions, registry):
+def _apply_incremental(
+    previous_state, scopes, changes, contributions, registry
+):
     aliases = _scope_references(scopes)
     raw = dict(previous_state.raw_by_path)
     direct = dict(previous_state.direct_facts)
@@ -185,12 +200,39 @@ def _apply_incremental(previous_state, scopes, changes, contributions, registry)
     changed_paths = set(changes)
     changed_facts: set[tuple] = set()
     touched_refs: set[str] = set()
-    _remove_changed_facts(changes, raw, refs, direct, contributors, facts_by_endpoint, outgoing,
-                          previous_state.inverse, touched_refs, changed_facts, affected)
-    _add_changed_facts(changes, raw, refs, direct, contributors, facts_by_endpoint, outgoing,
-                       aliases, registry, touched_refs, changed_facts, affected)
+    _remove_changed_facts(
+        changes,
+        raw,
+        refs,
+        direct,
+        contributors,
+        facts_by_endpoint,
+        outgoing,
+        previous_state.inverse,
+        touched_refs,
+        changed_facts,
+        affected,
+    )
+    _add_changed_facts(
+        changes,
+        raw,
+        refs,
+        direct,
+        contributors,
+        facts_by_endpoint,
+        outgoing,
+        aliases,
+        registry,
+        touched_refs,
+        changed_facts,
+        affected,
+    )
 
-    changed_endpoints = {(ATOM, ref) for ref in touched_refs if (ref in previous_state.refs) != (ref in refs)}
+    changed_endpoints = {
+        (ATOM, ref)
+        for ref in touched_refs
+        if (ref in previous_state.refs) != (ref in refs)
+    }
     for endpoint in changed_endpoints:
         changed_facts.update(
             previous_state.facts_by_endpoint.get(endpoint, ())
@@ -198,30 +240,74 @@ def _apply_incremental(previous_state, scopes, changes, contributions, registry)
         changed_facts.update(facts_by_endpoint.get(endpoint, ()))
     scope_names = {row["name"] for row in scopes}
     present = {
-        endpoint for fact in changed_facts for endpoint in (fact[:2], fact[3:])
+        endpoint
+        for fact in changed_facts
+        for endpoint in (fact[:2], fact[3:])
         if (endpoint[0] == ATOM and endpoint[1] in refs)
         or (endpoint[0] == SCOPE and endpoint[1] in scope_names)
     }
     support = dict(previous_state.support)
     for fact in changed_facts:
-        affected.update(_refresh_support(support, fact, registry, present, active=fact in contributors))
+        affected.update(
+            _refresh_support(
+                support, fact, registry, present, active=fact in contributors
+            )
+        )
 
     atom_rows, old_atoms, new_atoms = _updated_atom_rows(
-        previous_state, changed_paths, raw, refs, affected, aliases, registry, outgoing, support,
+        previous_state,
+        changed_paths,
+        raw,
+        refs,
+        affected,
+        aliases,
+        registry,
+        outgoing,
+        support,
     )
 
-    scope_rows, old_scopes, new_scopes = _updated_scope_rows(previous_state, scopes, affected, outgoing, support)
+    scope_rows, old_scopes, new_scopes = _updated_scope_rows(
+        previous_state, scopes, affected, outgoing, support
+    )
 
-    order = tuple(path for path in previous_state.atom_order if path in raw) + tuple(path for path in changes if path in raw and path not in previous_state.raw_by_path)
+    order = tuple(
+        path for path in previous_state.atom_order if path in raw
+    ) + tuple(
+        path
+        for path in changes
+        if path in raw and path not in previous_state.raw_by_path
+    )
     state = RelationState(
-        raw, refs, direct, outgoing, atom_rows, order, scope_rows, previous_state.scope_order,
-        previous_state.scope_signature, registry.names, dict(registry.inverse), dict(registry.aliases),
-        previous_state.excluded_paths, previous_state.duplicate_refs, contributions, registry.collisions,
-        contributors, facts_by_endpoint,
-        support, previous_state.static_registry,
+        raw,
+        refs,
+        direct,
+        outgoing,
+        atom_rows,
+        order,
+        scope_rows,
+        previous_state.scope_order,
+        previous_state.scope_signature,
+        registry.names,
+        dict(registry.inverse),
+        dict(registry.aliases),
+        previous_state.excluded_paths,
+        previous_state.duplicate_refs,
+        contributions,
+        registry.collisions,
+        contributors,
+        facts_by_endpoint,
+        support,
+        previous_state.static_registry,
     )
     rows, scope_output = _rows(state)
-    return rows, scope_output, set(state.registered), dict(state.inverse), state, MaterializationDelta(old_atoms, new_atoms, old_scopes, new_scopes)
+    return (
+        rows,
+        scope_output,
+        set(state.registered),
+        dict(state.inverse),
+        state,
+        MaterializationDelta(old_atoms, new_atoms, old_scopes, new_scopes),
+    )
 
 
 def materialize_delta(  # noqa: C901
@@ -231,11 +317,15 @@ def materialize_delta(  # noqa: C901
     changes: Mapping[str, dict | None] | None = None,
     initial_compilation: RegistryCompilation | None = None,
     registry: RelationRegistry | None = None,
-) -> tuple[list[dict], list[dict], set[str], dict[str, str], RelationState, MaterializationDelta | None]:
-    (
-        'Return a full build or a changed-source relation delta without '
-        'source mutation.'
-    )
+) -> tuple[
+    list[dict],
+    list[dict],
+    set[str],
+    dict[str, str],
+    RelationState,
+    MaterializationDelta | None,
+]:
+    "Return a full build or a changed-source relation delta without source mutation."
     if previous_state is not None and previous_state.static_registry:
         registry = RelationRegistry(
             previous_state.registered,
@@ -243,10 +333,26 @@ def materialize_delta(  # noqa: C901
             previous_state.aliases,
             previous_state.collisions,
         )
-    if previous_state is None or changes is None or _requires_full(previous_state, scopes, changes):
-        state = _full_state(atoms, scopes, initial_compilation if previous_state is None else None, registry)
+    if (
+        previous_state is None
+        or changes is None
+        or _requires_full(previous_state, scopes, changes)
+    ):
+        state = _full_state(
+            atoms,
+            scopes,
+            initial_compilation if previous_state is None else None,
+            registry,
+        )
         rows, scope_rows = _rows(state)
-        return rows, scope_rows, set(state.registered), dict(state.inverse), state, None
+        return (
+            rows,
+            scope_rows,
+            set(state.registered),
+            dict(state.inverse),
+            state,
+            None,
+        )
 
     if previous_state.static_registry:
         contributions = previous_state.registry_contributions
@@ -258,12 +364,27 @@ def materialize_delta(  # noqa: C901
         )
     else:
         contributions, registry = _next_registry(previous_state, changes)
-    if (registry.names, registry.inverse, registry.aliases, registry.collisions) != (
-        previous_state.registered, previous_state.inverse, previous_state.aliases, previous_state.collisions,
+    if (
+        registry.names,
+        registry.inverse,
+        registry.aliases,
+        registry.collisions,
+    ) != (
+        previous_state.registered,
+        previous_state.inverse,
+        previous_state.aliases,
+        previous_state.collisions,
     ):
         state = _full_state(atoms, scopes)
         rows, scope_rows = _rows(state)
-        return rows, scope_rows, set(state.registered), dict(state.inverse), state, None
+        return (
+            rows,
+            scope_rows,
+            set(state.registered),
+            dict(state.inverse),
+            state,
+            None,
+        )
 
     return _apply_incremental(
         previous_state, scopes, changes, contributions, registry

@@ -11,7 +11,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from .check_support import Check
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS, CarrierError, SubjectNotationError, UniqueSafeLoader, check_yaml_resources, parse_subject_expression,
+    CEILINGS,
+    CarrierError,
+    SubjectNotationError,
+    UniqueSafeLoader,
+    check_yaml_resources,
+    parse_subject_expression,
     unfenced_atx_headings,
 )
 
@@ -88,7 +93,11 @@ def _support_sections_valid(body: str, closing: int, check: Check) -> bool:
         if index <= closing:
             continue
         if level <= 2:
-            active = level == 2 and title in {"Semantics", "Details"} and title not in seen
+            active = (
+                level == 2
+                and title in {"Semantics", "Details"}
+                and title not in seen
+            )
             if active:
                 seen.add(title)
                 sections.append((title, index))
@@ -101,7 +110,9 @@ def _support_sections_valid(body: str, closing: int, check: Check) -> bool:
                 return False
         elif not active:
             check.fail(
-                "GRAPH_RULE_BODY", "body", "Unsectioned content may not follow the operative block."
+                "GRAPH_RULE_BODY",
+                "body",
+                "Unsectioned content may not follow the operative block.",
             )
             return False
     if not sections:
@@ -146,7 +157,11 @@ def _operative_fence(
     assert opener is not None
     marker, info = opener[1], opener[2].strip()
     if info != "yaml":
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule operative block must be fenced as yaml.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule operative block must be fenced as yaml.",
+        )
         return None
     closing = next(
         (
@@ -160,7 +175,11 @@ def _operative_fence(
         None,
     )
     if closing is None:
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule yaml block must use one matching fence.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule yaml block must use one matching fence.",
+        )
         return None
     return opening, closing
 
@@ -229,15 +248,27 @@ def _valid_subjects(subjects: list[str]) -> bool:
 
 def _within_body_limit(body: str, check: Check) -> bool:
     if len(body) > CEILINGS["max_file_bytes"]:
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule body exceeds the host parser byte ceiling.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule body exceeds the host parser byte ceiling.",
+        )
         return False
     try:
         body_size = len(body.encode("utf-8"))
     except UnicodeEncodeError:
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule body is not valid UTF-8 text.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule body is not valid UTF-8 text.",
+        )
         return False
     if body_size > CEILINGS["max_file_bytes"]:
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule body exceeds the host parser byte ceiling.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule body exceeds the host parser byte ceiling.",
+        )
         return False
     return True
 
@@ -266,36 +297,78 @@ def _validate_whitelist(rule: _GraphRulePayload, check: Check) -> None:
         applies_to = _WhitelistAppliesTo.model_validate(rule.applies_to)
         condition = _WhitelistCondition.model_validate(rule.condition)
     except ValidationError:
-        check.fail("GRAPH_RULE_BODY", "body", "Whitelist fields do not match the declared schema.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Whitelist fields do not match the declared schema.",
+        )
         return
     if not applies_to.relation_type.strip():
-        check.fail("GRAPH_RULE_BODY", "applies_to", "Whitelist relation_type must be a string.")
-    if not _valid_subjects(condition.source) or not _valid_subjects(condition.target):
         check.fail(
-            "GRAPH_RULE_BODY", "condition", "Whitelist source and target must use Subject notation."
+            "GRAPH_RULE_BODY",
+            "applies_to",
+            "Whitelist relation_type must be a string.",
+        )
+    if not _valid_subjects(condition.source) or not _valid_subjects(
+        condition.target
+    ):
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "condition",
+            "Whitelist source and target must use Subject notation.",
         )
 
 
-def _validate_cardinality(rule: _GraphRulePayload, payload: dict[str, Any], check: Check) -> None:
+def _validate_cardinality(
+    rule: _GraphRulePayload, payload: dict[str, Any], check: Check
+) -> None:
     if "default_value" in payload:
-        check.fail("GRAPH_RULE_BODY", "default_value", "Cardinality does not allow default_value.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "default_value",
+            "Cardinality does not allow default_value.",
+        )
         return
     try:
         applies_to = _CardinalityAppliesTo.model_validate(rule.applies_to)
         condition = _CardinalityCondition.model_validate(rule.condition)
     except ValidationError:
-        check.fail("GRAPH_RULE_BODY", "body", "Cardinality fields do not match the declared schema.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Cardinality fields do not match the declared schema.",
+        )
         return
     if not applies_to.node.strip() or not _valid_subjects([applies_to.node]):
-        check.fail("GRAPH_RULE_BODY", "applies_to.node", "Cardinality node must use Subject notation.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "applies_to.node",
+            "Cardinality node must use Subject notation.",
+        )
     if not applies_to.relation_type.strip():
-        check.fail("GRAPH_RULE_BODY", "applies_to.relation_type", "Cardinality relation_type must be nonempty.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "applies_to.relation_type",
+            "Cardinality relation_type must be nonempty.",
+        )
     if applies_to.direction not in {"outgoing", "incoming"}:
-        check.fail("GRAPH_RULE_BODY", "applies_to.direction", "Cardinality direction must be outgoing or incoming.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "applies_to.direction",
+            "Cardinality direction must be outgoing or incoming.",
+        )
     if not _valid_subjects(condition.other_endpoint):
-        check.fail("GRAPH_RULE_BODY", "condition.other_endpoint", "Cardinality endpoints must use Subject notation.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "condition.other_endpoint",
+            "Cardinality endpoints must use Subject notation.",
+        )
     if condition.maximum is not None and condition.maximum < condition.minimum:
-        check.fail("GRAPH_RULE_BODY", "condition.maximum", "Cardinality maximum must be at least minimum.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "condition.maximum",
+            "Cardinality maximum must be at least minimum.",
+        )
 
 
 def validated_graph_rule_payload(
@@ -314,10 +387,18 @@ def validated_graph_rule_payload(
     try:
         payload_model = _GraphRulePayload.model_validate(rule)
     except ValidationError:
-        check.fail("GRAPH_RULE_BODY", "body", "Graph Rule yaml has an invalid top-level shape.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "body",
+            "Graph Rule yaml has an invalid top-level shape.",
+        )
         return None
     if payload_model.graph_rule_type not in _RULE_TYPES:
-        check.fail("GRAPH_RULE_BODY", "graph_rule_type", "Graph Rule type must be one declared string.")
+        check.fail(
+            "GRAPH_RULE_BODY",
+            "graph_rule_type",
+            "Graph Rule type must be one declared string.",
+        )
         return None
     if payload_model.graph_rule_type == "cardinality":
         findings_before = len(check.findings)

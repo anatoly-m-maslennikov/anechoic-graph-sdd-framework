@@ -62,8 +62,12 @@ def _nodes(root: Path, sources: dict[str, Source]) -> dict[str, tuple]:
                 nodes.setdefault(
                     parent_key,
                     (
-                        parent_key, "package", source.language, parent_path,
-                        None, None,
+                        parent_key,
+                        "package",
+                        source.language,
+                        parent_path,
+                        None,
+                        None,
                     ),
                 )
         key = f"module:{path}"

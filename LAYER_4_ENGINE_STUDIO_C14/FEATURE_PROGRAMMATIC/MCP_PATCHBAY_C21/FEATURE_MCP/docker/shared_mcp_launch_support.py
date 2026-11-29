@@ -8,7 +8,9 @@ from pathlib import Path
 import re
 from typing import Any, Callable, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import HEALTH_PATH
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (
+    HEALTH_PATH,
+)
 
 from .host_runtime_settings import load_host_runtime_settings
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
@@ -63,10 +65,14 @@ def _environment(config, image):
         "ANECHOIC_MAX_LOADED_PROJECTS": str(config.max_loaded_projects),
         "ANECHOIC_SHARED_RUNTIME_ID": config.shared_runtime_id,
         "ANECHOIC_LOG_LEVEL": config.log_level,
-        "ANECHOIC_WORKBENCH_STORAGE": config.workbench_storage if native else os.environ.get(
+        "ANECHOIC_WORKBENCH_STORAGE": config.workbench_storage
+        if native
+        else os.environ.get(
             "ANECHOIC_WORKBENCH_STORAGE", config.workbench_storage
         ),
-        "ANECHOIC_JOURNAL_STORAGE": config.journal_storage if native else os.environ.get(
+        "ANECHOIC_JOURNAL_STORAGE": config.journal_storage
+        if native
+        else os.environ.get(
             "ANECHOIC_JOURNAL_STORAGE", config.journal_storage
         ),
     }
@@ -89,8 +95,13 @@ def _prefix(compose, project):
 
 
 def prepare_config(
-    settings_path=None, image=None, *, compose_file=None, timeout=None,
-    mounted_folder=None, readiness_timeout=None,
+    settings_path=None,
+    image=None,
+    *,
+    compose_file=None,
+    timeout=None,
+    mounted_folder=None,
+    readiness_timeout=None,
 ):
     try:
         config = load_host_runtime_settings(
@@ -102,7 +113,8 @@ def prepare_config(
     compose = _path(compose_file or COMPOSE)
     timeout = bounded(
         timeout if timeout is not None else config.startup_timeout_seconds,
-        "startup_timeout", 420,
+        "startup_timeout",
+        420,
     )
     project = "anechoic-shared-" + config.shared_runtime_id[:16]
     environment = _environment(config, image)
@@ -117,8 +129,11 @@ def prepare_config(
         "max_loaded_projects": config.max_loaded_projects,
         "startup_timeout": timeout,
         "readiness_timeout": bounded(
-            readiness_timeout if readiness_timeout is not None
-            else config.readiness_timeout_seconds, "readiness_timeout", 420
+            readiness_timeout
+            if readiness_timeout is not None
+            else config.readiness_timeout_seconds,
+            "readiness_timeout",
+            420,
         ),
         "shared_runtime_id": config.shared_runtime_id,
         "compose_file": str(compose),

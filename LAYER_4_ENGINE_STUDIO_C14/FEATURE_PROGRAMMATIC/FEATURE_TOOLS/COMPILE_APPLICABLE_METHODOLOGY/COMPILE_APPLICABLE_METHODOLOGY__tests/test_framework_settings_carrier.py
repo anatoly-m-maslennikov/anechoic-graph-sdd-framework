@@ -12,7 +12,10 @@ from pathlib import Path
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     SETTINGS_PATH,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared import DEFAULT_SETTINGS_NAME, INSTANCE_SETTINGS_RELATIVE
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared import (
+    DEFAULT_SETTINGS_NAME,
+    INSTANCE_SETTINGS_RELATIVE,
+)
 
 TOOL = (
     Path(__file__).resolve().parents[1] / "compile_applicable_methodology.py"
@@ -26,11 +29,11 @@ sys.modules[SPEC.name] = compiler
 SPEC.loader.exec_module(compiler)
 
 
-
-
 class FrameworkSettingsCarrierTest(unittest.TestCase):
     def setUp(self) -> None:
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_scope_unit_declarations
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+            write_scope_unit_declarations,
+        )
 
         temporary = (
             Path.cwd() / ".anechoic_tmp/framework-settings-carrier-tests"
@@ -44,15 +47,32 @@ class FrameworkSettingsCarrierTest(unittest.TestCase):
             (
                 '[project]\nname = "anechoic"\n[paths]\ncontrol_root = '
                 '".anechoic_anechoic"\n'
-            ), encoding="utf-8"
+            ),
+            encoding="utf-8",
         )
         self.declarations = write_scope_unit_declarations(
             self.root,
             (
-                {"scope_unit_name": "METHODOLOGY_SOURCES", "parent": "PROJECT", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "CORE_META_MODEL", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "INSTALLED_EXTENSIONS", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
-                {"scope_unit_name": "PROJECT_CONFIGURATION", "parent": "METHODOLOGY_SOURCES", "scope_unit_type": "Unordered"},
+                {
+                    "scope_unit_name": "METHODOLOGY_SOURCES",
+                    "parent": "PROJECT",
+                    "scope_unit_type": "Unordered",
+                },
+                {
+                    "scope_unit_name": "CORE_META_MODEL",
+                    "parent": "METHODOLOGY_SOURCES",
+                    "scope_unit_type": "Unordered",
+                },
+                {
+                    "scope_unit_name": "INSTALLED_EXTENSIONS",
+                    "parent": "METHODOLOGY_SOURCES",
+                    "scope_unit_type": "Unordered",
+                },
+                {
+                    "scope_unit_name": "PROJECT_CONFIGURATION",
+                    "parent": "METHODOLOGY_SOURCES",
+                    "scope_unit_type": "Unordered",
+                },
             ),
         )
         self.source = Path(

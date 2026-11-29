@@ -1,6 +1,5 @@
 """One current-source test image, never a running Project MCP installation."""
 
-
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -12,7 +11,9 @@ import sys
 import tempfile
 import uuid
 
-APP = Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP")
+APP = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+)
 CODE_ROOT = Path(__file__).resolve().parents[2]
 IMAGE_CLI = ".".join((*APP.parts[1:], "docker", "candidate_image_cli"))
 IMAGE_DEADLINES = "ANECHOIC_TEST_IMAGE_DEADLINES"
@@ -33,11 +34,33 @@ def image_timeout(seconds: float, environment=None) -> float | None:
     )
 
 
-def _image_command(root: Path, operation: str, attempt: str, *arguments: str) -> str:
+def _image_command(
+    root: Path, operation: str, attempt: str, *arguments: str
+) -> str:
     argv = (
-        "uv", "run", "--project", str(CODE_ROOT.parent / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"), "--locked", "--python", "3.14",
-        "--managed-python", "--no-env-file", "python", "-B", "-P", "-m", IMAGE_CLI,
-        operation, "--project-root", str(root), "--attempt", attempt, *arguments,
+        "uv",
+        "run",
+        "--project",
+        str(
+            CODE_ROOT.parent
+            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+        ),
+        "--locked",
+        "--python",
+        "3.14",
+        "--managed-python",
+        "--no-env-file",
+        "python",
+        "-B",
+        "-P",
+        "-m",
+        IMAGE_CLI,
+        operation,
+        "--project-root",
+        str(root),
+        "--attempt",
+        attempt,
+        *arguments,
     )
     environment = {
         **os.environ,

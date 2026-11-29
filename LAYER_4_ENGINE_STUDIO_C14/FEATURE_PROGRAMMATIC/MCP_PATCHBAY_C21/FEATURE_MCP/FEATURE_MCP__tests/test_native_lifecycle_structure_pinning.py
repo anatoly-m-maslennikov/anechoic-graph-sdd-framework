@@ -1,4 +1,5 @@
 """Pin the Structure snapshot before lifecycle selects captured rows."""
+
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,12 +27,27 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
             "001_TICKETS/TASKS/AN-T-1-TASK--example.md", "AN-T-1"
         )
         self.selection = NonCallableMock(
-            spec_set=['root', 'control_root', 'manifest_path', 'manifest_sha256',
-                'project_prefix', 'structure_snapshot', 'parameters',
-                'control_relative'],
-            root=self.root, control_root=self.control, manifest_path=manifest,
-                                         manifest_sha256=sha256(manifest.read_bytes()).hexdigest(), project_prefix='AN')
-        del self.selection.structure_snapshot, self.selection.parameters, self.selection.control_relative
+            spec_set=[
+                "root",
+                "control_root",
+                "manifest_path",
+                "manifest_sha256",
+                "project_prefix",
+                "structure_snapshot",
+                "parameters",
+                "control_relative",
+            ],
+            root=self.root,
+            control_root=self.control,
+            manifest_path=manifest,
+            manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
+            project_prefix="AN",
+        )
+        del (
+            self.selection.structure_snapshot,
+            self.selection.parameters,
+            self.selection.control_relative,
+        )
         self.rows = capture_native(self.selection).atoms
         self.params = {
             "sourceCurrent": {"ref_id": "AN-T-1", "version": 1},
@@ -87,24 +103,25 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
         )
         return path
 
-
-    def spec(self, name, atom_id, lens='DES', component='C9'):
+    def spec(self, name, atom_id, lens="DES", component="C9"):
         path = self.write(name, atom_id)
-        header, body = path.read_text().split('---\n', 2)[1:]
+        header, body = path.read_text().split("---\n", 2)[1:]
         data = yaml.safe_load(header)
-        data['context'] = {'container': {'component': component}, 'lens': lens}
-        path.write_text('---\n' + yaml.safe_dump(data) + '---\n' + body)
+        data["context"] = {"container": {"component": component}, "lens": lens}
+        path.write_text("---\n" + yaml.safe_dump(data) + "---\n" + body)
         return path
-
 
     def test_lifecycle_pins_structure_before_selecting_rows(self):
         from contextlib import nullcontext
         from unittest.mock import Mock, patch
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryInputs, NativeQueryOwner
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+            NativeQueryInputs,
+            NativeQueryOwner,
+        )
 
-        self.spec('UNIT_C9/__DES/AN-S-4-DES--example.md', 'AN-S-4')
+        self.spec("UNIT_C9/__DES/AN-S-4-DES--example.md", "AN-S-4")
         capture = capture_native(self.selection)
-        self.selection.structure_snapshot = self.root / 'structure.json'
+        self.selection.structure_snapshot = self.root / "structure.json"
         self.selection.parameters = {}
         self.selection.control_relative = self.control.relative_to(self.root)
         first = Mock()
@@ -112,7 +129,9 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
             "AN-S-7-SPEC-COMPONENT_MANIFEST--unit.md"
         )
         later = Mock()
-        later.component.return_value.source_path = 'OTHER_C8/AN-S-7-SPEC--unit.md'
+        later.component.return_value.source_path = (
+            "OTHER_C8/AN-S-7-SPEC--unit.md"
+        )
         published = [first]
 
         class Capture:
@@ -135,16 +154,27 @@ declare_entity(entity_name='Project Manifest', instance=ProjectManifest(name='Te
         )
         owner._store = SimpleNamespace(_available=True)
         owner._capture = Capture()
-        owner_module = 'FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_service_owner'
-        with patch(f'{owner_module}.read_structure', side_effect=lambda path: published[0]) as read, \
-                patch(f'{owner_module}.bind_native_runtime', return_value=nullcontext()), \
-                patch.object(owner, '_refresh_after_write'):
-            output = owner.lifecycle('atom_lifecycle_create_draft', {
-                'sourceCurrent': {'ref_id': 'AN-S-4', 'version': 1},
-            })
-        self.assertEqual('completed', output['outcome'], output)
+        owner_module = (
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_service_owner"
+        )
+        with (
+            patch(
+                f"{owner_module}.read_structure",
+                side_effect=lambda path: published[0],
+            ) as read,
+            patch(
+                f"{owner_module}.bind_native_runtime",
+                return_value=nullcontext(),
+            ),
+            patch.object(owner, "_refresh_after_write"),
+        ):
+            output = owner.lifecycle(
+                "atom_lifecycle_create_draft",
+                {
+                    "sourceCurrent": {"ref_id": "AN-S-4", "version": 1},
+                },
+            )
+        self.assertEqual("completed", output["outcome"], output)
         read.assert_called_once_with(self.selection.structure_snapshot)
-        first.component.assert_called_once_with('C9')
+        first.component.assert_called_once_with("C9")
         later.component.assert_not_called()
-
-

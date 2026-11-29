@@ -3,7 +3,9 @@
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.cardinality__pub import (
     cardinality_bounds,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import header_value
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    header_value,
+)
 
 
 def _claim_rows(rows):
@@ -34,9 +36,15 @@ def _claim_rows(rows):
 
 
 def compile_header_relation_rules(rows):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.relation_declaration_catalog__pub import build_relation_declaration_catalog
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import canonical_model_address
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import model_class_target
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.relation_declaration_catalog__pub import (
+        build_relation_declaration_catalog,
+    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+        canonical_model_address,
+    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+        model_class_target,
+    )
 
     records, contracts, kinds, entity_rules, subjects = [], [], {}, {}, {}
     for source, subject, claim in _claim_rows(rows):
@@ -60,23 +68,51 @@ def compile_header_relation_rules(rows):
             if address == "Atom.Header.Relations":
                 contracts.append(arguments)
     if "WorkReport" in kinds.values():
-        kinds["Atom/(.Header.Context.Role:=Plan)/(.Header.Context.Form:=Work Report)"] = "WorkReport"
+        kinds[
+            "Atom/(.Header.Context.Role:=Plan)/(.Header.Context.Form:=Work Report)"
+        ] = "WorkReport"
     if not contracts:
         return None
     if len(contracts) != 1:
         raise ValueError("Expected one Atom Header Relations Declaration")
     registry = build_relation_declaration_catalog(records)
-    names = sorted(name for name, (args, inverse) in registry.items()
-                   if not inverse and "derived_from" not in args)
+    names = sorted(
+        name
+        for name, (args, inverse) in registry.items()
+        if not inverse and "derived_from" not in args
+    )
     group = contracts[0]
-    shape = tuple(group.get(key) for key in ("base_path", "entity_name", "relation_name",
-                  "value_cardinality", "dependent_property_name_format", "dependent_property_value_format"))
-    if shape != ("Atom.Header", "Relations", "IS_PROPERTY_OF", 0, "str", "str"):
-        raise ValueError("Header Relations must declare a group of string names and targets")
-    contract = {"names": names, "entries": group.get("dependent_property_cardinality"),
-                "targets": group.get("dependent_property_value_cardinality"),
-                "endpoints": {name: registry[name][0] for name in names}, "kinds": kinds,
-                "entity_rules": entity_rules, "subjects": subjects}
+    shape = tuple(
+        group.get(key)
+        for key in (
+            "base_path",
+            "entity_name",
+            "relation_name",
+            "value_cardinality",
+            "dependent_property_name_format",
+            "dependent_property_value_format",
+        )
+    )
+    if shape != (
+        "Atom.Header",
+        "Relations",
+        "IS_PROPERTY_OF",
+        0,
+        "str",
+        "str",
+    ):
+        raise ValueError(
+            "Header Relations must declare a group of string names and targets"
+        )
+    contract = {
+        "names": names,
+        "entries": group.get("dependent_property_cardinality"),
+        "targets": group.get("dependent_property_value_cardinality"),
+        "endpoints": {name: registry[name][0] for name in names},
+        "kinds": kinds,
+        "entity_rules": entity_rules,
+        "subjects": subjects,
+    }
     load_header_relation_rules(contract)
     return contract
 

@@ -175,8 +175,10 @@ class StructureTests(StructureFixture, unittest.TestCase):
             f"01_CUSTOM_ARCHITECTURE/{COMPONENT.name}",
         )
         root_purpose = (
-            project.read_text().split("## Purpose\n", 1)[1]
-            .split("\n## ", 1)[0].strip()
+            project.read_text()
+            .split("## Purpose\n", 1)[1]
+            .split("\n## ", 1)[0]
+            .strip()
         )
         self.assertEqual(root_purpose, result["project"]["purpose"])
         self.assertEqual(
@@ -191,8 +193,11 @@ class StructureTests(StructureFixture, unittest.TestCase):
         self.assertEqual(
             result,
             compile_structure_rows(
-                control.parent, control.name, selected.manifest_sha256,
-                Model(), rows,
+                control.parent,
+                control.name,
+                selected.manifest_sha256,
+                Model(),
+                rows,
             ),
         )
 

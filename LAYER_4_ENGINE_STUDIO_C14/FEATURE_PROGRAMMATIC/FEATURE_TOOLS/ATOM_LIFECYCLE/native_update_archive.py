@@ -1,4 +1,5 @@
 """Ticket body updates and archive operations."""
+
 from __future__ import annotations
 
 from hashlib import sha256
@@ -38,9 +39,9 @@ from .native_update_selection import _select_ticket, _branch
 def direct_update(selection, params, *, current_rows, previous_capture=None):
     from .native_update import _read_ticket
 
-    if not isinstance(params, dict) or set(params) != {'target', 'changes'}:
-        raise InputError('target', 'Supply one target and body change.')
-    target, changes = params['target'], params['changes']
+    if not isinstance(params, dict) or set(params) != {"target", "changes"}:
+        raise InputError("target", "Supply one target and body change.")
+    target, changes = params["target"], params["changes"]
     if (
         not isinstance(changes, dict)
         or set(changes) != {"body"}
@@ -50,7 +51,16 @@ def direct_update(selection, params, *, current_rows, previous_capture=None):
     selected, digest, path = _select_ticket(
         selection, target, current_rows, allow_draft=True
     )
-    branch = path.relative_to(next((selection.control_root / name for name in (TICKET_DIRECTORY, '001_TICKETS', '__TKT') if path.is_relative_to(selection.control_root / name)), selection.control_root / TICKET_DIRECTORY)).parts[0]
+    branch = path.relative_to(
+        next(
+            (
+                selection.control_root / name
+                for name in (TICKET_DIRECTORY, "001_TICKETS", "__TKT")
+                if path.is_relative_to(selection.control_root / name)
+            ),
+            selection.control_root / TICKET_DIRECTORY,
+        )
+    ).parts[0]
     template = (
         native_header_view(selected["header_json"])
         .get("context", {})
@@ -64,20 +74,47 @@ def direct_update(selection, params, *, current_rows, previous_capture=None):
             "target", "Direct body updates are limited to Ticket Assets."
         )
     with _project_write_lock(selection.root):
-        raw, bounds, _, _ = _read_ticket(selection, target, selected, digest, path, previous_capture=previous_capture)
-        old_body = raw[bounds[2]:].decode('utf-8')
-        old_summary = atom_summary(re.sub(r'(?m)^#(?= Summary[ \t]*\r?$)', '##', old_body)).group(1)
-        new_summary = atom_summary(re.sub(r'(?m)^#(?= Summary[ \t]*\r?$)', '##', changes['body'])).group(1)
+        raw, bounds, _, _ = _read_ticket(
+            selection,
+            target,
+            selected,
+            digest,
+            path,
+            previous_capture=previous_capture,
+        )
+        old_body = raw[bounds[2] :].decode("utf-8")
+        old_summary = atom_summary(
+            re.sub(r"(?m)^#(?= Summary[ \t]*\r?$)", "##", old_body)
+        ).group(1)
+        new_summary = atom_summary(
+            re.sub(r"(?m)^#(?= Summary[ \t]*\r?$)", "##", changes["body"])
+        ).group(1)
         if old_summary != new_summary:
             raise InputError(
                 "summary",
                 "Changing a published Summary requires a new Atom ID.",
             )
         with bind_query_reader(None):
-            outcome = effects.replace(selection.root, path, digest,
-                                      raw[:bounds[2]] + changes['body'].encode('utf-8'))
-        data = {} if outcome.errors else {'artifact': saved(selection, path, selected['id'],
-                                                              target['ref_id'], target['version'], selected['status'])}
+            outcome = effects.replace(
+                selection.root,
+                path,
+                digest,
+                raw[: bounds[2]] + changes["body"].encode("utf-8"),
+            )
+        data = (
+            {}
+            if outcome.errors
+            else {
+                "artifact": saved(
+                    selection,
+                    path,
+                    selected["id"],
+                    target["ref_id"],
+                    target["version"],
+                    selected["status"],
+                )
+            }
+        )
         return result(effects=outcome.effects, errors=outcome.errors, **data)
 
 
@@ -107,8 +144,8 @@ def _check_replacement(selection, selected, replacements, previous_capture):
         raise InputError(
             "target",
             (
-                'A different Current Atom must declare IS_REPLACEMENT_FOR '
-                'this Ticket.'
+                "A different Current Atom must declare IS_REPLACEMENT_FOR "
+                "this Ticket."
             ),
         )
     reader = ReadContext(
@@ -129,19 +166,35 @@ def _check_replacement(selection, selected, replacements, previous_capture):
 def archive_ticket(selection, params, *, current_rows, previous_capture=None):
     from .native_update import _move_ticket, _read_ticket
 
-    if not isinstance(params, dict) or set(params) != {'target'}:
-        raise InputError('target', 'Supply one Ticket target.')
-    target = params['target']
+    if not isinstance(params, dict) or set(params) != {"target"}:
+        raise InputError("target", "Supply one Ticket target.")
+    target = params["target"]
     selected, digest, path = _select_ticket(
         selection, target, current_rows, allow_draft=True
     )
-    if 'atom_family' not in selected['header_json']:
-        if selected['status_group'] != 'Current':
-            raise InputError('target', 'Legacy Ticket archive requires a Current carrier.')
-        branch = _branch(selection, path, selected['status'], selected, current_rows)
-        name = f"{selected['id']}@{target['version']}" + path.name[len(selected['id']):]
-        return _move_ticket(selection, target, selected, digest, path, branch / ARCHIVE_DIRECTORY / name,
-                            'archived', lambda: None, previous_capture=previous_capture)
+    if "atom_family" not in selected["header_json"]:
+        if selected["status_group"] != "Current":
+            raise InputError(
+                "target", "Legacy Ticket archive requires a Current carrier."
+            )
+        branch = _branch(
+            selection, path, selected["status"], selected, current_rows
+        )
+        name = (
+            f"{selected['id']}@{target['version']}"
+            + path.name[len(selected["id"]) :]
+        )
+        return _move_ticket(
+            selection,
+            target,
+            selected,
+            digest,
+            path,
+            branch / ARCHIVE_DIRECTORY / name,
+            "archived",
+            lambda: None,
+            previous_capture=previous_capture,
+        )
 
     replacements = []
 
@@ -159,10 +212,36 @@ def archive_ticket(selection, params, *, current_rows, previous_capture=None):
                 "Ticket containers cannot be archived by this operation.",
             )
         check_replacement()
-        raw, bounds, tree, _ = _read_ticket(selection, target, selected, digest, path, placement=True, previous_capture=previous_capture)
-        marker = target['ref_id'] if selected['status_group'] == 'Draft' else selected['id']
-        if not path.name.startswith(marker + '-'):
-            raise InputError('target', 'Ticket filename disagrees with its reference.')
-        name = f"{selected['id']}@{target['version']}" + path.name[len(marker):]
-        return _move_ticket(selection, target, selected, digest, path, branch / ARCHIVE_DIRECTORY / name,
-                            'archived', check_replacement, locked=True, preflight=(raw, bounds, tree))
+        raw, bounds, tree, _ = _read_ticket(
+            selection,
+            target,
+            selected,
+            digest,
+            path,
+            placement=True,
+            previous_capture=previous_capture,
+        )
+        marker = (
+            target["ref_id"]
+            if selected["status_group"] == "Draft"
+            else selected["id"]
+        )
+        if not path.name.startswith(marker + "-"):
+            raise InputError(
+                "target", "Ticket filename disagrees with its reference."
+            )
+        name = (
+            f"{selected['id']}@{target['version']}" + path.name[len(marker) :]
+        )
+        return _move_ticket(
+            selection,
+            target,
+            selected,
+            digest,
+            path,
+            branch / ARCHIVE_DIRECTORY / name,
+            "archived",
+            check_replacement,
+            locked=True,
+            preflight=(raw, bounds, tree),
+        )

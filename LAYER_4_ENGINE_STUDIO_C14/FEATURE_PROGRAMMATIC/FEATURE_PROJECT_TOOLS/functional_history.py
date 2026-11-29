@@ -7,7 +7,9 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import owned_temporary_root
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    owned_temporary_root,
+)
 
 
 def history_roots(root):
@@ -46,7 +48,7 @@ def _reports(root):
                 started = datetime.fromisoformat(record["started_at"])
                 if started.tzinfo is not None:
                     yield started.astimezone(timezone.utc), record
-            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            except OSError, ValueError, KeyError, TypeError, AttributeError:
                 continue
 
 
@@ -61,12 +63,21 @@ def select_fast(root, modules, report):
     if None in packages:
         raise ValueError("Functional module has no test Package")
     records = list(_reports(root))
-    replay = [(started, r["functional_selection"]) for started, r in records
-              if started <= now and isinstance(r.get("functional_selection"), dict)
-              and r["functional_selection"].get("seed") == seed
-              and all(isinstance(r["functional_selection"].get(key), list)
-                      and all(isinstance(item, str) for item in r["functional_selection"][key])
-                      for key in ("hot_packages", "sample_packages"))]
+    replay = [
+        (started, r["functional_selection"])
+        for started, r in records
+        if started <= now
+        and isinstance(r.get("functional_selection"), dict)
+        and r["functional_selection"].get("seed") == seed
+        and all(
+            isinstance(r["functional_selection"].get(key), list)
+            and all(
+                isinstance(item, str)
+                for item in r["functional_selection"][key]
+            )
+            for key in ("hot_packages", "sample_packages")
+        )
+    ]
     if replay:
         selection = max(replay, key=lambda entry: entry[0])[1]
         hot = set(selection["hot_packages"]) & packages
@@ -86,11 +97,17 @@ def select_fast(root, modules, report):
         )
         sample = set(ordered[: (len(remaining) + 9) // 10])
     report["functional_selection"] = {
-        "seed": seed, **window,
-        "selected_packages": sorted(hot | sample), "hot_packages": sorted(hot),
+        "seed": seed,
+        **window,
+        "selected_packages": sorted(hot | sample),
+        "hot_packages": sorted(hot),
         "sample_packages": sorted(sample),
     }
-    selected = [module for module in modules if _package(module.relative_to(root).as_posix()) in hot | sample]
+    selected = [
+        module
+        for module in modules
+        if _package(module.relative_to(root).as_posix()) in hot | sample
+    ]
     report["functional_selection"]["selected_paths"] = [
         module.relative_to(root).as_posix() for module in selected
     ]

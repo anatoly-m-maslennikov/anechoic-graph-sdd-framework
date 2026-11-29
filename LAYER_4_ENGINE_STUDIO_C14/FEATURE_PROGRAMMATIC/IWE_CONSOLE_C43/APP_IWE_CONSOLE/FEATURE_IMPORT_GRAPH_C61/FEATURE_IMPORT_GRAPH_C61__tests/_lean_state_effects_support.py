@@ -37,8 +37,10 @@ def action(kind, state, sink, trace):
         raise ValueError('unsupported fixture input')
 """
 
+
 def _event(kind, target="", name="", line=1):
     return {"kind": kind, "target": target, "name": name, "line": line}
+
 
 def _load(path, name):
     spec = importlib.util.spec_from_file_location(name, path)
@@ -46,6 +48,7 @@ def _load(path, name):
     sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
 
 class FixtureTrace(ast.NodeTransformer):
     """Record operations in the fixed fixture's selected state and output."""
@@ -69,8 +72,10 @@ class FixtureTrace(ast.NodeTransformer):
     def record(node, marker):
         return ast.parse(f"trace.append({10 * node.lineno + marker})").body[0]
 
+
 def _run(args, cwd):
     subprocess.run(args, cwd=cwd, check=True, timeout=480)
+
 
 def _observations(folder, source, differential):
     module = _load(source, "lean_action_effects_fixture")
@@ -113,6 +118,7 @@ def _observations(folder, source, differential):
             tampered = differential.finish_record(encoder, dict(record))
     return records, events, tampered
 
+
 def _prove(folder, checkout, source, observe=_observations):
     differential = _load(
         checkout / "scripts/differential.py", "ane_effect_diff"
@@ -151,6 +157,7 @@ def _prove(folder, checkout, source, observe=_observations):
     _run(["lake", "env", "lean", path], checkout)
     return events
 
+
 NATIVE_CONTEXT = """from contextvars import ContextVar
 request = ContextVar('request', default=0)
 def action(value, trace):
@@ -171,6 +178,7 @@ LOWERED_CONTEXT = """def action(value, cell, trace):
     trace.append(1)
     return observed
 """
+
 
 def _context_observations(folder, source, differential):
     native = {}
@@ -213,6 +221,7 @@ def _context_observations(folder, source, differential):
         model_trace.clear()
         tampered = differential.finish_record(encoder, dict(record))
     return records, [], tampered
+
 
 def _translate(folder, checkout, joern, source):
     _run(

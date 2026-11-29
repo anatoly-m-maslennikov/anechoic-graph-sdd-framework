@@ -82,7 +82,8 @@ def _formal_claim(body: str) -> tuple[str, bool]:
             path = tuple(name for _, name in headings)
             if path == ("formal manifest",):
                 if token.info.strip().casefold() not in {
-                    "python", "python anechoic-edsl"
+                    "python",
+                    "python anechoic-edsl",
                 }:
                     raise ValueError("Unsupported Formal Manifest fence")
                 claims.append((token.content, True))

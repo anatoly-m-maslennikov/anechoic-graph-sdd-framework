@@ -10,7 +10,9 @@ from pathlib import Path
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as orchestrator
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
+    ORCHESTRATOR_beta_C68__shared as orchestrator,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.test_lifecycle_queries import (
     database,
 )
@@ -89,7 +91,9 @@ class AtomDocumentTests(unittest.TestCase):
         (self.root / name).write_text(
             f"---\natom_family: TKT\natom_id: AN-T-1\ncontainer: {{component: C00}}\n"
             f"priority: 2\ncontext: {{template: task}}\nstate: {{status: {status}, version: {version}, "
-            "updated_at: '2026-11-23T00:00:00Z'}\n---\n\n## Summary\n\nHello.\n", encoding='utf-8')
+            "updated_at: '2026-11-23T00:00:00Z'}\n---\n\n## Summary\n\nHello.\n",
+            encoding="utf-8",
+        )
 
     def test_current_and_exact_draft(self):
         self.db.execute(
@@ -162,10 +166,12 @@ class AtomDocumentTests(unittest.TestCase):
         )
 
     def test_incoming_links_follow_selected_revision(self):
-        archive_ref = 'AN-T-1@3'
-        self.write_carrier(archive_ref + '.md', 3, 'archived')
-        self.db.execute("INSERT INTO atoms VALUES (?, '.', ?, 'Archived', 3, 'archived', NULL)",
-                        [archive_ref, archive_ref + '.md'])
+        archive_ref = "AN-T-1@3"
+        self.write_carrier(archive_ref + ".md", 3, "archived")
+        self.db.execute(
+            "INSERT INTO atoms VALUES (?, '.', ?, 'Archived', 3, 'archived', NULL)",
+            [archive_ref, archive_ref + ".md"],
+        )
         self.db.execute(
             "INSERT INTO native_references VALUES (?, ?)",
             [archive_ref, archive_ref],
@@ -180,7 +186,9 @@ class AtomDocumentTests(unittest.TestCase):
                 "INSERT INTO relations VALUES ('Atom', ?, 'Atom', ?, 'RELATES_TO', false)",
                 [source, target],
             )
-        self.db.execute("INSERT INTO relations VALUES ('Atom', 'AN-T-1@1', 'Atom', 'AN-T-3', 'RELATES_TO', true)")
+        self.db.execute(
+            "INSERT INTO relations VALUES ('Atom', 'AN-T-1@1', 'Atom', 'AN-T-3', 'RELATES_TO', true)"
+        )
         for ref, expected in [
             ("AN-T-1", {"AN-T-2", "AN-T-3"}),
             ("AN-T-1@1", {"AN-T-2", "AN-T-3"}),
@@ -248,5 +256,5 @@ class AtomDocumentTests(unittest.TestCase):
         self.assertEqual(self.call()[0], 503)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

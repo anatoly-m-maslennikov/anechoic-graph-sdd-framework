@@ -1,4 +1,5 @@
 """Promotion of a Ticket and its contained Tickets."""
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -51,13 +52,13 @@ def _check_ticket_tree(
             )
             if owner is not None:
                 children[owner].append(row)
-    pending = list(children.get(selected['id'], ()))
+    pending = list(children.get(selected["id"], ()))
     if pending and (not close_tree or not companion.is_dir()):
         raise InputError(
             "target", "Ticket descendants require their companion directory."
         )
-    visited = {selected['id']}
-    terminal = {'done', 'canceled', 'resolved', 'complete'}
+    visited = {selected["id"]}
+    terminal = {"done", "canceled", "resolved", "complete"}
     while pending:
         child = pending.pop()
         if child["id"] in visited:
@@ -113,7 +114,7 @@ def _check_ticket_companion(
                     allow_flat=False,
                 )
         if _read_tree(selection.root, companion) != tree:
-            raise SourceChanged('Ticket companion changed during validation.')
+            raise SourceChanged("Ticket companion changed during validation.")
 
 
 def _check_promotion_companion(selection, companion, rows, owners):
@@ -133,8 +134,8 @@ def _check_promotion_companion(selection, companion, rows, owners):
             raise InputError(
                 "target",
                 (
-                    'Recover the interrupted child publication before '
-                    'promoting its owner.'
+                    "Recover the interrupted child publication before "
+                    "promoting its owner."
                 ),
             )
         owner_id = (
@@ -159,9 +160,9 @@ def promote_ticket_tree(
     check_definition,
 ):
     rows = capture.atoms
-    root_path = selection.root / selected['source_path']
-    before = _descendants(original_rows, selected['id'], include_drafts=True)
-    descendants = _descendants(rows, selected['id'], include_drafts=True)
+    root_path = selection.root / selected["source_path"]
+    before = _descendants(original_rows, selected["id"], include_drafts=True)
+    descendants = _descendants(rows, selected["id"], include_drafts=True)
     if before != descendants:
         raise SourceChanged("Ticket descendants changed after selection.")
     owners = {row["id"]: row for row in [selected, *descendants]}
@@ -189,12 +190,16 @@ def promote_ticket_tree(
 def _promotion_actions(selection, descendants, owners, status):
     actions = []
     for row in descendants:
-        context = native_header_view(row['header_json']).get('context', {})
-        source = selection.root / row['source_path']
-        owner = owners[context['container']['atom']]
-        owner_context = native_header_view(owner['header_json']).get('context', {})
-        branch = (selection.root / owner['source_path']).with_suffix('')
-        folder = {'draft': DRAFT_DIRECTORY, 'active': '', 'in_queue': ''}.get(row['status'], row['status'])
+        context = native_header_view(row["header_json"]).get("context", {})
+        source = selection.root / row["source_path"]
+        owner = owners[context["container"]["atom"]]
+        owner_context = native_header_view(owner["header_json"]).get(
+            "context", {}
+        )
+        branch = (selection.root / owner["source_path"]).with_suffix("")
+        folder = {"draft": DRAFT_DIRECTORY, "active": "", "in_queue": ""}.get(
+            row["status"], row["status"]
+        )
         expected = {branch / folder}
         if row["status"] == "draft":
             expected.add(branch / "000_draft")
@@ -237,15 +242,16 @@ def _apply_promotions(
     selection, actions, status, check_definition, replacements
 ):
     from .native_update import _move_ticket
+
     prepared, failure = _prepare_promotions(selection, actions, status)
     if failure is not None:
         return failure
     recorded = []
     for plan, draft in replacements:
         outcome = _archive_replacements(selection, [plan], draft)
-        recorded.extend(outcome['effects'])
-        if outcome['errors']:
-            return result(effects=recorded, errors=outcome['errors'])
+        recorded.extend(outcome["effects"])
+        if outcome["errors"]:
+            return result(effects=recorded, errors=outcome["errors"])
     for row, source, dest, raw, bounds in prepared:
         try:
             tree = (
@@ -254,15 +260,39 @@ def _apply_promotions(
                 else None
             )
         except (OSError, RuntimeError, ValueError) as error:
-            return result(effects=recorded, errors=[{'code': 'source_changed', 'target': row['id'],
-                                                     'message': str(error)}])
-        outcome = _move_ticket(selection, {'ref_id': row['ref'], 'version': row['version']}, row,
-                               row['_source_sha256'], source, dest, status, check_definition,
-                               close_tree=True, locked=True, preflight=(raw, bounds, tree))
-        recorded.extend(outcome.get('effects', ()))
-        if outcome.get('errors'):
-            return result(effects=recorded, errors=[{**error, 'target': row['id']} for error in outcome['errors']])
-    return result(effects=recorded, artifact=outcome['artifact'])
+            return result(
+                effects=recorded,
+                errors=[
+                    {
+                        "code": "source_changed",
+                        "target": row["id"],
+                        "message": str(error),
+                    }
+                ],
+            )
+        outcome = _move_ticket(
+            selection,
+            {"ref_id": row["ref"], "version": row["version"]},
+            row,
+            row["_source_sha256"],
+            source,
+            dest,
+            status,
+            check_definition,
+            close_tree=True,
+            locked=True,
+            preflight=(raw, bounds, tree),
+        )
+        recorded.extend(outcome.get("effects", ()))
+        if outcome.get("errors"):
+            return result(
+                effects=recorded,
+                errors=[
+                    {**error, "target": row["id"]}
+                    for error in outcome["errors"]
+                ],
+            )
+    return result(effects=recorded, artifact=outcome["artifact"])
 
 
 def _prepare_promotions(selection, actions, status):
@@ -305,7 +335,9 @@ def _prepare_promotions(selection, actions, status):
             ):
                 _read_tree(selection.root, source.with_suffix(""))
         except (OSError, RuntimeError, TypeError, ValueError) as error:
-            raise SourceChanged('Ticket or companion changed after selection.') from error
+            raise SourceChanged(
+                "Ticket or companion changed after selection."
+            ) from error
         _status_bytes(raw, bounds, source, status)
         prepared.append((row, source, dest, raw, bounds))
     return prepared, None

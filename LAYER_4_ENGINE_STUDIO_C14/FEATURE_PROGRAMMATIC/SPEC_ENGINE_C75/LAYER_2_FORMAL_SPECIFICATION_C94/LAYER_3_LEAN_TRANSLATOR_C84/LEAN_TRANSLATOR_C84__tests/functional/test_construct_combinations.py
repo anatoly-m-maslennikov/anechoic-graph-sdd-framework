@@ -20,7 +20,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER
 
 
 def transition(target, kind, observed=None, outcome=None, detail=None):
-    params = {'kind': kind, 'target': observed, 'outcome': outcome}
+    params = {"kind": kind, "target": observed, "outcome": outcome}
     if detail is not None:
         params["detail"] = detail
     return {
@@ -97,13 +97,23 @@ class ConstructCombinationTests(unittest.TestCase):
         )
 
     def test_json_number_equality_and_bounds(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or os.environ.get('LEAN_BIN') or shutil.which('lean')
-        self.assertTrue(lean, 'Set ANECHOIC_TEST_LEAN or LEAN_BIN, or put lean on PATH')
-        contract = parse_trace_contract("declare_trace_contract(action='run', output='ready', "
-                                        "must_effect=(('query', 'done'),))")
-        first = transition('middle', 'effect', 'query', 'done')
-        second = transition('end', 'trigger')
-        program = _program(contract, workflow(first, second)) + r'''
+        lean = (
+            os.environ.get("ANECHOIC_TEST_LEAN")
+            or os.environ.get("LEAN_BIN")
+            or shutil.which("lean")
+        )
+        self.assertTrue(
+            lean, "Set ANECHOIC_TEST_LEAN or LEAN_BIN, or put lean on PATH"
+        )
+        contract = parse_trace_contract(
+            "declare_trace_contract(action='run', output='ready', "
+            "must_effect=(('query', 'done'),))"
+        )
+        first = transition("middle", "effect", "query", "done")
+        second = transition("end", "trigger")
+        program = (
+            _program(contract, workflow(first, second))
+            + r"""
 example : detailImplies "1.0" "1" = true := by native_decide
 example : detailImplies "-1.0" "-1" = true := by native_decide
 example : detailImplies "true" "1" = false := by native_decide
@@ -117,9 +127,10 @@ example : detailImplies "3" "{\"at_most\":2}" = false := by native_decide
 example : detailImplies "-1" "{\"at_most\":2}" = false := by native_decide
 example : detailImplies "true" "{\"at_most\":2}" = false := by native_decide
 example : detailImplies "{\"at_most\":1}" "{\"at_most\":2}" = true := by native_decide
-'''
+"""
+        )
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'Numbers.lean'
+            path = Path(tmp) / "Numbers.lean"
             path.write_text(program)
             result = subprocess.run(
                 [lean, str(path)],
@@ -131,8 +142,14 @@ example : detailImplies "{\"at_most\":1}" "{\"at_most\":2}" = true := by native_
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
     def test_generated_trace_combinations(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or os.environ.get('LEAN_BIN') or shutil.which('lean')
-        self.assertTrue(lean, 'Set ANECHOIC_TEST_LEAN or LEAN_BIN, or put lean on PATH')
+        lean = (
+            os.environ.get("ANECHOIC_TEST_LEAN")
+            or os.environ.get("LEAN_BIN")
+            or shutil.which("lean")
+        )
+        self.assertTrue(
+            lean, "Set ANECHOIC_TEST_LEAN or LEAN_BIN, or put lean on PATH"
+        )
         programs, expected = [], []
         contract = parse_trace_contract(
             "declare_trace_contract(action='run', output='ready', "
@@ -160,20 +177,45 @@ example : detailImplies "{\"at_most\":1}" "{\"at_most\":2}" = true := by native_
             )
             expected.append(["matched", effect, order, "matched"])
 
-        bound = parse_trace_contract("declare_trace_contract(action='run', output='ready', "
-            "must_effect=(('query', 'done', {'rows': {'at_most': 2}}),))")
-        for rows, alternate in itertools.product((2, 3), (None, 'failed', 'ready')):
-            first_edge = transition('middle', 'effect', 'query', 'done', {'rows': rows})
-            second_edge = transition('end', 'trigger')
-            programs.append(_program(bound, workflow(first_edge, second_edge, alternate)))
-            expected.append(['matched', 'matched' if rows <= 2 and alternate != 'ready' else 'conflicting', 'matched'])
+        bound = parse_trace_contract(
+            "declare_trace_contract(action='run', output='ready', "
+            "must_effect=(('query', 'done', {'rows': {'at_most': 2}}),))"
+        )
+        for rows, alternate in itertools.product(
+            (2, 3), (None, "failed", "ready")
+        ):
+            first_edge = transition(
+                "middle", "effect", "query", "done", {"rows": rows}
+            )
+            second_edge = transition("end", "trigger")
+            programs.append(
+                _program(bound, workflow(first_edge, second_edge, alternate))
+            )
+            expected.append(
+                [
+                    "matched",
+                    "matched"
+                    if rows <= 2 and alternate != "ready"
+                    else "conflicting",
+                    "matched",
+                ]
+            )
 
-        source = 'import Lean\n' + '\n'.join(
-            f'namespace Case{i}\n{program[12:]}\nend Case{i}'
-            for i, program in enumerate(programs))
+        source = "import Lean\n" + "\n".join(
+            f"namespace Case{i}\n{program[12:]}\nend Case{i}"
+            for i, program in enumerate(programs)
+        )
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'Combinations.lean'
-            path.write_text(source, encoding='utf-8')
-            result = subprocess.run([lean, str(path)], capture_output=True, text=True, timeout=45, check=False)
+            path = Path(tmp) / "Combinations.lean"
+            path.write_text(source, encoding="utf-8")
+            result = subprocess.run(
+                [lean, str(path)],
+                capture_output=True,
+                text=True,
+                timeout=45,
+                check=False,
+            )
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertEqual(expected, [json.loads(line) for line in result.stdout.splitlines()])
+        self.assertEqual(
+            expected, [json.loads(line) for line in result.stdout.splitlines()]
+        )

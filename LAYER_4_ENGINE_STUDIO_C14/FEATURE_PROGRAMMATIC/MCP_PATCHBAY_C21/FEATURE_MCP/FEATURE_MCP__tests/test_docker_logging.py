@@ -98,12 +98,21 @@ class DockerLoggingTests(unittest.TestCase):
         }
         for mode, module, flags in (
             ("mcp", "server", ["--project-root", "/project"]),
-            ("mcp-http", "server", [
-                "--project-root", "/project", "--transport", "streamable-http"
-            ]),
-            ("shared-mcp", "shared_http_server", [
-                "--host-settings", "/settings.toml"
-            ]),
+            (
+                "mcp-http",
+                "server",
+                [
+                    "--project-root",
+                    "/project",
+                    "--transport",
+                    "streamable-http",
+                ],
+            ),
+            (
+                "shared-mcp",
+                "shared_http_server",
+                ["--host-settings", "/settings.toml"],
+            ),
         ):
             with (
                 self.subTest(mode=mode),
@@ -112,9 +121,14 @@ class DockerLoggingTests(unittest.TestCase):
             ):
                 self.run_entrypoint(mode)
                 _, command, child_env = start.call_args.args
-                self.assertEqual("current", child_env["ANECHOIC_RUNTIME_STACK"])
                 self.assertEqual(
-                    [f"FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.{module}", *flags],
+                    "current", child_env["ANECHOIC_RUNTIME_STACK"]
+                )
+                self.assertEqual(
+                    [
+                        f"FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.{module}",
+                        *flags,
+                    ],
                     command[4:],
                 )
 
@@ -123,7 +137,9 @@ class DockerLoggingTests(unittest.TestCase):
             output = io.StringIO()
             with (
                 self.subTest(stack=stack),
-                patch.dict(os.environ, {"ANECHOIC_RUNTIME_STACK": stack}, clear=True),
+                patch.dict(
+                    os.environ, {"ANECHOIC_RUNTIME_STACK": stack}, clear=True
+                ),
                 patch.object(os, "execve") as start,
                 redirect_stderr(output),
             ):
@@ -164,16 +180,22 @@ class DockerLoggingTests(unittest.TestCase):
         self.assertEqual({"framework-db"}, set(config["volumes"]))
 
     def test_entrypoint_uses_built_python_without_retained_uv_supervisor(self):
-        line = next(line for line in _dockerfile().splitlines()
-                    if line.startswith("ENTRYPOINT "))
-        self.assertEqual([
-            "/opt/venv/bin/python",
-            "-B",
-            (
-                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker'
-                '/entrypoint.py'
-            ),
-        ], json.loads(line.removeprefix("ENTRYPOINT ")))
+        line = next(
+            line
+            for line in _dockerfile().splitlines()
+            if line.startswith("ENTRYPOINT ")
+        )
+        self.assertEqual(
+            [
+                "/opt/venv/bin/python",
+                "-B",
+                (
+                    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker"
+                    "/entrypoint.py"
+                ),
+            ],
+            json.loads(line.removeprefix("ENTRYPOINT ")),
+        )
 
     def test_image_carries_framework_version_into_workspace(self):
         dockerfile = _dockerfile()
@@ -182,17 +204,17 @@ class DockerLoggingTests(unittest.TestCase):
         )
         self.assertIn(
             (
-                'COPY LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pypro'
-                'ject.toml LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/'
-                'uv.lock ./LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/'
+                "COPY LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pypro"
+                "ject.toml LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/"
+                "uv.lock ./LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/"
             ),
             dockerfile,
         )
         self.assertIn(
             (
-                '--mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv '
-                'sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/en'
-                'gine --locked'
+                "--mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv "
+                "sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/en"
+                "gine --locked"
             ),
             dockerfile,
         )
@@ -200,8 +222,8 @@ class DockerLoggingTests(unittest.TestCase):
             dockerfile.index("COPY version.toml "),
             dockerfile.index(
                 (
-                    ' uv sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENT'
-                    'S_C72/engine --locked'
+                    " uv sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENT"
+                    "S_C72/engine --locked"
                 )
             ),
         )

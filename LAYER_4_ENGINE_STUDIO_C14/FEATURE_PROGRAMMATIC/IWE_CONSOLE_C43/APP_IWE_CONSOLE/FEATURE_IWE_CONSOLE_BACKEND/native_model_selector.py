@@ -34,18 +34,27 @@ def _workbench_types():
         from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
             compile_content_schema,
         )
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.header_columns import HeaderColumn, HeaderSchema
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
-    elif (ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/query_store.py").is_file():
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.header_columns import (
+            HeaderColumn,
+            HeaderSchema,
+        )
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import (
+            QueryStore,
+        )
+    elif (
+        ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/query_store.py"
+    ).is_file():
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.content_schema import (
             compile_content_schema,
         )
+
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.header_columns import (
             HeaderColumn,
             HeaderSchema,
         )
+
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.query_store import (
             QueryStore,
@@ -55,11 +64,13 @@ def _workbench_types():
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.content_schema import (
             compile_content_schema,
         )
+
         # import-graph: previous-image
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.header_columns import (
             HeaderColumn,
             HeaderSchema,
         )
+
         # import-graph: previous-image
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.query_store import (
             QueryStore,
@@ -159,7 +170,9 @@ def select_claims(component: Path) -> list[list[str]]:
 
     if (
         not (ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59").is_dir()
-        and (ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67").is_dir()
+        and (
+            ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67"
+        ).is_dir()
     ):
         return _beta_selected(rows, hashes)
     compile_content_schema, HeaderColumn, HeaderSchema, QueryStore = (

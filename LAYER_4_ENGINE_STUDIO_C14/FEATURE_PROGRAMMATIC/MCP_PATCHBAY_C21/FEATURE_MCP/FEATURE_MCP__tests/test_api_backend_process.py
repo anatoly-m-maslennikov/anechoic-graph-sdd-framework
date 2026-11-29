@@ -21,15 +21,22 @@ from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from starlette.applications import Starlette
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.FEATURE_MCP__tests__shared import project as _project
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.FEATURE_MCP__tests__shared import (
+    project as _project,
+)
+
 MCP = Path(__file__).resolve().parents[1]
 ROOT = MCP.parents[2]
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     native_runtime_gateway,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import BackendClient  # noqa: E402
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import ToolProtocolError  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    BackendClient,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    ToolProtocolError,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     select_runtime_project,
 )
@@ -42,11 +49,13 @@ QUERY = "SELECT 42 AS answer"
 
 
 def _test_environment():
-    return {"ANECHOIC_RUNTIME_NAMESPACE": "docker",
-            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
-                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
-                str(ROOT / ".anechoic_tmp/workbench/extensions"),
-            )}
+    return {
+        "ANECHOIC_RUNTIME_NAMESPACE": "docker",
+        "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+            str(ROOT / ".anechoic_tmp/workbench/extensions"),
+        ),
+    }
 
 
 def _release_claim(root):
@@ -54,7 +63,7 @@ def _release_claim(root):
     directory.mkdir(exist_ok=True)
     name = "AN-P-58-WORKFLOW--release-a-selected-framework-version.md"
     claim = directory / name
-    source = ROOT / CONTROL / '__PROJECT_CONFIG' / name
+    source = ROOT / CONTROL / "__PROJECT_CONFIG" / name
     if not source.is_file():
         source = ROOT / CONTROL / "002_PROJECT_CONFIG" / name
     shutil.copyfile(source, claim)
@@ -71,29 +80,58 @@ async def _gateway_process(root):
         try:
             await gateway.initialize()
             app = Starlette(routes=routes(gateway))
-            async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app),
-                                          base_url="http://127.0.0.1") as client:
-                invalid = await client.post("/anechoic/Anechoic/api/run", json={
-                    "sql": QUERY, "name": "without-save",
-                })
-                response = await client.post("/anechoic/Anechoic/api/run", json={
-                    "sql": QUERY, "result_delivery": "inline",
-                })
-            rejected_method = await asyncio.to_thread(_raw_method_reply, gateway._native_query)
-            (root / "gateway-probe.json").write_text(json.dumps({
-                "gateway_pid": os.getpid(), "backend_pid": gateway._native_query.backend_pid,
-                "kernel_pid": _kernel_pid(gateway._native_query),
-                "http_status": response.status_code, "http_body": response.json(),
-                "invalid_status": invalid.status_code, "invalid_body": invalid.json(),
-                "rejected_method": rejected_method,
-            }), encoding="utf-8")
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://127.0.0.1",
+            ) as client:
+                invalid = await client.post(
+                    "/anechoic/Anechoic/api/run",
+                    json={
+                        "sql": QUERY,
+                        "name": "without-save",
+                    },
+                )
+                response = await client.post(
+                    "/anechoic/Anechoic/api/run",
+                    json={
+                        "sql": QUERY,
+                        "result_delivery": "inline",
+                    },
+                )
+            rejected_method = await asyncio.to_thread(
+                _raw_method_reply, gateway._native_query
+            )
+            (root / "gateway-probe.json").write_text(
+                json.dumps(
+                    {
+                        "gateway_pid": os.getpid(),
+                        "backend_pid": gateway._native_query.backend_pid,
+                        "kernel_pid": _kernel_pid(gateway._native_query),
+                        "http_status": response.status_code,
+                        "http_body": response.json(),
+                        "invalid_status": invalid.status_code,
+                        "invalid_body": invalid.json(),
+                        "rejected_method": rejected_method,
+                    }
+                ),
+                encoding="utf-8",
+            )
             await gateway.serve()
         finally:
             await gateway.close()
 
 
 def _raw_method_reply(owner):
-    return owner._http.post("/workbench", json={"operation": "run", "name": "query_run", "arguments": {"sql": QUERY}, "instance_id": owner.selection.instance_id, "session_id": None}).json()
+    return owner._http.post(
+        "/workbench",
+        json={
+            "operation": "run",
+            "name": "query_run",
+            "arguments": {"sql": QUERY},
+            "instance_id": owner.selection.instance_id,
+            "session_id": None,
+        },
+    ).json()
 
 
 def _kernel_pid(owner):
@@ -126,18 +164,30 @@ def _assert_process_stopped(test, pid):
 
 
 async def _assert_lifecycle_projection(test, client, root):
-    created = await client.call_tool("atom_lifecycle_create_draft", {"newAtom": {
-        "template": "component_contract", "container": {"component": "C14"}, "lens": "SPEC",
-        "body": "## Summary\n\nVerify Backend lifecycle\n\n## Guarantee\n\nReturn the result.\n",
-    }})
+    created = await client.call_tool(
+        "atom_lifecycle_create_draft",
+        {
+            "newAtom": {
+                "template": "component_contract",
+                "container": {"component": "C14"},
+                "lens": "SPEC",
+                "body": "## Summary\n\nVerify Backend lifecycle\n\n## Guarantee\n\nReturn the result.\n",
+            }
+        },
+    )
     payload = created.structured_content
     test.assertEqual("completed", payload["status"], payload)
     draft = payload["savedDraft"]
     test.assertTrue((root / draft["path"]).is_file())
-    visible = await client.call_tool("query_run", {
-        "sql": "SELECT exact_ref FROM native_references WHERE exact_ref = '" + draft["ref_id"] + "'",
-        "result_delivery": "inline",
-    })
+    visible = await client.call_tool(
+        "query_run",
+        {
+            "sql": "SELECT exact_ref FROM native_references WHERE exact_ref = '"
+            + draft["ref_id"]
+            + "'",
+            "result_delivery": "inline",
+        },
+    )
     test.assertFalse(visible.is_error, visible.structured_content)
     test.assertEqual([[draft["ref_id"]]], visible.structured_content["rows"])
 
@@ -192,9 +242,11 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
             release.wait(timeout=30)
             start(owner)
 
-        with (patch.dict(os.environ, _test_environment()),
-              patch.object(BackendClient, "start", paused_start),
-              native_runtime_gateway(selection) as gateway):
+        with (
+            patch.dict(os.environ, _test_environment()),
+            patch.object(BackendClient, "start", paused_start),
+            native_runtime_gateway(selection) as gateway,
+        ):
             pending = asyncio.create_task(gateway.initialize())
             try:
                 self.assertTrue(await asyncio.to_thread(entered.wait, 5))
@@ -223,31 +275,49 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(1, gateway._native_query._process.returncode)
 
     async def test_backend_release_command_requires_manifest_enablement(self):
-        with (tempfile.TemporaryDirectory() as temporary,
-              patch.dict(os.environ, _test_environment())):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(os.environ, _test_environment()),
+        ):
             root = Path(temporary).resolve()
             _project(root)
             _release_claim(root)
-            manifest = root / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
+            manifest = (
+                root / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
+            )
             original = manifest.read_text(encoding="utf-8")
             self.assertIn("'release_workflows_enabled': True", original)
-            manifest.write_text(original.replace("'release_workflows_enabled': True",
-                                                 "'release_workflows_enabled': False"), encoding="utf-8")
+            manifest.write_text(
+                original.replace(
+                    "'release_workflows_enabled': True",
+                    "'release_workflows_enabled': False",
+                ),
+                encoding="utf-8",
+            )
             selection = select_runtime_project(root, CONTROL)
             self.assertFalse(selection.release_workflows_enabled)
             with native_runtime_gateway(selection) as gateway:
                 try:
                     await gateway.initialize()
-                    self.assertNotIn("local_release_command", {tool.name for tool in gateway.tools})
+                    self.assertNotIn(
+                        "local_release_command",
+                        {tool.name for tool in gateway.tools},
+                    )
                     with self.assertRaises(ToolProtocolError) as caught:
-                        await gateway.workbench.call_tool("local_release_command", {"run_id": "smoke-1"})
+                        await gateway.workbench.call_tool(
+                            "local_release_command", {"run_id": "smoke-1"}
+                        )
                     self.assertEqual("tool_unavailable", caught.exception.code)
                 finally:
                     await gateway.close()
 
-    async def test_release_command_uses_backend_claim_and_rejects_stale_or_duplicate_inputs(self):
-        with (tempfile.TemporaryDirectory() as temporary,
-              patch.dict(os.environ, _test_environment())):
+    async def test_release_command_uses_backend_claim_and_rejects_stale_or_duplicate_inputs(
+        self,
+    ):
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            patch.dict(os.environ, _test_environment()),
+        ):
             root = Path(temporary).resolve() / "Project with spaces"
             root.mkdir()
             _project(root)
@@ -260,33 +330,88 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
                     owner = gateway._native_query
                     self.assertNotEqual(os.getpid(), owner.backend_pid)
                     arguments = {"run_id": "smoke-1"}
-                    direct = (await gateway.workbench.call_tool("local_release_command", arguments))["value"]
-                    command = await gateway.call(None, types.CallToolRequestParams(
-                        name="local_release_command", arguments={"run_id": "smoke-1"}))
-                    self.assertFalse(command.is_error, command.structured_content)
+                    direct = (
+                        await gateway.workbench.call_tool(
+                            "local_release_command", arguments
+                        )
+                    )["value"]
+                    command = await gateway.call(
+                        None,
+                        types.CallToolRequestParams(
+                            name="local_release_command",
+                            arguments={"run_id": "smoke-1"},
+                        ),
+                    )
+                    self.assertFalse(
+                        command.is_error, command.structured_content
+                    )
                     self.assertEqual(direct, command.structured_content)
                     args = shlex.split(direct["command"])
-                    self.assertEqual("UV_PROJECT_ENVIRONMENT=" + str(root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release"), args[0])
+                    self.assertEqual(
+                        "UV_PROJECT_ENVIRONMENT="
+                        + str(
+                            root
+                            / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release"
+                        ),
+                        args[0],
+                    )
                     self.assertNotIn("--no-sync", args)
                     self.assertIn("-E", args)
-                    self.assertEqual(str(root), command.structured_content["working_directory"])
-                    self.assertEqual(["local", "--project-root", str(root), "--run-id", "smoke-1"],
-                                     args[args.index(str(script)) + 1:])
-                    duplicate = claim.with_name("AN-P-59-WORKFLOW--duplicate.md")
-                    duplicate.write_bytes(claim.read_bytes().replace(b"AN-P-58", b"AN-P-59"))
-                    with self.assertRaisesRegex(ToolProtocolError, "Expected one Active") as caught:
-                        await gateway.workbench.call_tool("local_release_command", arguments)
+                    self.assertEqual(
+                        str(root),
+                        command.structured_content["working_directory"],
+                    )
+                    self.assertEqual(
+                        [
+                            "local",
+                            "--project-root",
+                            str(root),
+                            "--run-id",
+                            "smoke-1",
+                        ],
+                        args[args.index(str(script)) + 1 :],
+                    )
+                    duplicate = claim.with_name(
+                        "AN-P-59-WORKFLOW--duplicate.md"
+                    )
+                    duplicate.write_bytes(
+                        claim.read_bytes().replace(b"AN-P-58", b"AN-P-59")
+                    )
+                    with self.assertRaisesRegex(
+                        ToolProtocolError, "Expected one Active"
+                    ) as caught:
+                        await gateway.workbench.call_tool(
+                            "local_release_command", arguments
+                        )
                     self.assertEqual("value_error", caught.exception.code)
                     duplicate.unlink()
-                    self.assertEqual(direct, (await gateway.workbench.call_tool("local_release_command", arguments))["value"])
+                    self.assertEqual(
+                        direct,
+                        (
+                            await gateway.workbench.call_tool(
+                                "local_release_command", arguments
+                            )
+                        )["value"],
+                    )
                     manifest = selection.manifest_path
                     original = manifest.read_bytes()
                     manifest.write_bytes(original + b"\n")
-                    with self.assertRaisesRegex(ToolProtocolError, "Project binding changed") as caught:
-                        await gateway.workbench.call_tool("local_release_command", arguments)
+                    with self.assertRaisesRegex(
+                        ToolProtocolError, "Project binding changed"
+                    ) as caught:
+                        await gateway.workbench.call_tool(
+                            "local_release_command", arguments
+                        )
                     self.assertEqual("value_error", caught.exception.code)
                     manifest.write_bytes(original)
-                    self.assertEqual(direct, (await gateway.workbench.call_tool("local_release_command", arguments))["value"])
+                    self.assertEqual(
+                        direct,
+                        (
+                            await gateway.workbench.call_tool(
+                                "local_release_command", arguments
+                            )
+                        )["value"],
+                    )
                 finally:
                     await gateway.close()
 
@@ -295,21 +420,39 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
             root = Path(temporary).resolve()
             _project(root)
             parameters = StdioServerParameters(
-                command=sys.executable, args=["-B", "-P", "-m", __name__, str(root)],
+                command=sys.executable,
+                args=["-B", "-P", "-m", __name__, str(root)],
                 env={**_test_environment(), "PYTHONPATH": str(MCP.parents[1])},
             )
-            async with asyncio.timeout(90), stdio_client(parameters) as streams:
+            async with (
+                asyncio.timeout(90),
+                stdio_client(parameters) as streams,
+            ):
                 async with ClientSession(*streams) as client:
                     await client.initialize()
-                    probe = json.loads((root / "gateway-probe.json").read_text(encoding="utf-8"))
+                    probe = json.loads(
+                        (root / "gateway-probe.json").read_text(
+                            encoding="utf-8"
+                        )
+                    )
                     self._assert_web_probe(probe)
-                    refused = await client.call_tool("query_rebuild", {"target": "unknown_table"})
+                    refused = await client.call_tool(
+                        "query_rebuild", {"target": "unknown_table"}
+                    )
                     self.assertTrue(refused.is_error)
-                    self.assertEqual(["query_error: Unknown Workbench rebuild target: 'unknown_table'"],
-                                     refused.structured_content["diagnostics"])
-                    reply = await client.call_tool("query_page", {
-                        "query_id": probe["http_body"]["query_id"], "result_delivery": "inline",
-                    })
+                    self.assertEqual(
+                        [
+                            "query_error: Unknown Workbench rebuild target: 'unknown_table'"
+                        ],
+                        refused.structured_content["diagnostics"],
+                    )
+                    reply = await client.call_tool(
+                        "query_page",
+                        {
+                            "query_id": probe["http_body"]["query_id"],
+                            "result_delivery": "inline",
+                        },
+                    )
                     self.assertFalse(reply.is_error, reply.structured_content)
                     self.assertEqual([[42]], reply.structured_content["rows"])
                     await _assert_lifecycle_projection(self, client, root)
@@ -319,13 +462,27 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
     def _assert_web_probe(self, probe):
         self.assertNotEqual(probe["gateway_pid"], probe["backend_pid"])
         self.assertIsInstance(probe["backend_pid"], int)
-        self.assertNotIn(probe["kernel_pid"], {probe["backend_pid"], probe["gateway_pid"]})
+        self.assertNotIn(
+            probe["kernel_pid"], {probe["backend_pid"], probe["gateway_pid"]}
+        )
         os.kill(probe["backend_pid"], 0)
         self.assertEqual(400, probe["invalid_status"], probe["invalid_body"])
-        self.assertEqual({"error": "name is only valid when save is true", "code": "value_error",
-                          "tool_result": {"outcome": "failed", "diagnostics": [
-                              "query_error: name is only valid when save is true"]}}, probe["invalid_body"])
-        self.assertEqual("value_error", probe["rejected_method"]["error"]["code"])
+        self.assertEqual(
+            {
+                "error": "name is only valid when save is true",
+                "code": "value_error",
+                "tool_result": {
+                    "outcome": "failed",
+                    "diagnostics": [
+                        "query_error: name is only valid when save is true"
+                    ],
+                },
+            },
+            probe["invalid_body"],
+        )
+        self.assertEqual(
+            "value_error", probe["rejected_method"]["error"]["code"]
+        )
         self.assertEqual(200, probe["http_status"], probe["http_body"])
         self.assertEqual([[42]], probe["http_body"]["rows"])
 

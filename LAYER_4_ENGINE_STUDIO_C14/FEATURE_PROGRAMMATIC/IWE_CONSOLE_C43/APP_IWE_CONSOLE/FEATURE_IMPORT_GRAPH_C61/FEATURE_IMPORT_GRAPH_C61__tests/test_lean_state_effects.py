@@ -12,14 +12,17 @@ import unittest
 from unittest.mock import patch
 
 from _lean_state_effects_support import (
-    FixtureTrace, LOWERED_CONTEXT, SOURCE, _context_observations, _event,
-    _prove, _translate,
+    FixtureTrace,
+    LOWERED_CONTEXT,
+    SOURCE,
+    _context_observations,
+    _event,
+    _prove,
+    _translate,
 )
 
 
 KERNEL = Path(__file__).resolve().parents[1] / "ActionEffects.lean"
-
-
 
 
 def _case(events, **changes):
@@ -45,22 +48,6 @@ def _kernel(cases):
         timeout=60,
     )
     return json.loads(result.stdout)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 @unittest.skipUnless(
@@ -168,10 +155,12 @@ class LeanStateEffectsTests(unittest.TestCase):
             "owner": "caller",
             "grants": [{"channel": "REQUEST_CTX", "mode": "r"}],
         }
-        results = _kernel([
-            _case(path, policy=policy, input=index)
-            for index, path in enumerate(events)
-        ])
+        results = _kernel(
+            [
+                _case(path, policy=policy, input=index)
+                for index, path in enumerate(events)
+            ]
+        )
         self.assertEqual(
             [row["status"] for row in results],
             ["hasEffects"] * 3 + ["deadEnd"],

@@ -92,12 +92,24 @@ def _root_manifest(rows, selection):
         raise ValueError("Selected Project Manifest is missing from capture")
     body = source_markdown(row)
     if row.get("_source_sha256") != selection.manifest_sha256:
-        raise ValueError("Selected Project Manifest differs from its startup pin")
+        raise ValueError(
+            "Selected Project Manifest differs from its startup pin"
+        )
     carrier = SimpleNamespace(metadata=row["header_json"], body=body)
     fields, owner = manifest_inputs(selection.manifest_path, carrier)
     ref = row["_exact_ref"]
-    return (owner, selection.project_name, None, None, fields.get("lens_whitelist"),
-            None, ref, path, [ref] if manifest_purpose(body) else [], False)
+    return (
+        owner,
+        selection.project_name,
+        None,
+        None,
+        fields.get("lens_whitelist"),
+        None,
+        ref,
+        path,
+        [ref] if manifest_purpose(body) else [],
+        False,
+    )
 
 
 def _write_components(connection, rows, selection=None) -> None:

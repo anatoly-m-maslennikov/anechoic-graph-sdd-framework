@@ -3,8 +3,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-    FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
     git_ignored,
 )
 
@@ -61,9 +60,7 @@ class GitIgnoreTests(unittest.TestCase):
         (repo / ".gitignore").write_text("*.py\n!keep.py\nblocked/\n")
         (repo / "project" / ".gitignore").write_text("!nested.py\n")
         (repo / "project" / "tracked.py").write_text("")
-        subprocess.run(
-            ["git", "-C", str(repo), "add", "-f", "."], check=True
-        )
+        subprocess.run(["git", "-C", str(repo), "add", "-f", "."], check=True)
         subprocess.run(
             ["git", "-C", str(repo), "commit", "-qm", "initial"],
             check=True,

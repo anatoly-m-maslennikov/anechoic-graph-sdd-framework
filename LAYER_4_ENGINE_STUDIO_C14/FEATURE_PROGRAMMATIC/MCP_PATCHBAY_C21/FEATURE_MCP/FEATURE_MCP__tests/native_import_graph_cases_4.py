@@ -12,8 +12,12 @@ import httpx2
 from mcp import types
 from starlette.applications import Starlette
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import read_import_sources
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    read_import_sources,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    publish_imports,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
     workbench_routes as routes,
 )
@@ -31,6 +35,7 @@ _TESTS_COMPONENT = """
                 COLUMNS (component.kind AS kind, component.ref AS ref))
         """
 
+
 class ImportGraphCases4:
     async def test_component_test_package_and_unmarked_package(self):
         self._source("src/UNIT_C1/UNIT_C1__tests/test_e2e.py", "pass\n")
@@ -39,53 +44,97 @@ class ImportGraphCases4:
         implementation = self._source(
             "src/UNIT_C1/service_pkg1/main.py", "pass\n"
         )
-        self._source("src/UNIT_C1/service_pkg1/service_pkg1__tests/test_main.py", "pass\n")
+        self._source(
+            "src/UNIT_C1/service_pkg1/service_pkg1__tests/test_main.py",
+            "pass\n",
+        )
         self._source("src/group/group__tests/test_e2e.py", "pass\n")
-        structure = self._source(".anechoic_tmp/structure.json", json.dumps({
-            "model_sha256": "fixture", "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-            "components": {"C1": {"parent": "C00", "ref": "AN-S-006@1", "sha256": "fixture",
-                                  "source_path": "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md",
-                                  "fields": {"name": "Unit"}}},
-        }))
+        structure = self._source(
+            ".anechoic_tmp/structure.json",
+            json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md",
+                            "fields": {"name": "Unit"},
+                        }
+                    },
+                }
+            ),
+        )
         gateway = await self._gateway(structure_snapshot=structure)
 
         async def rows(sql):
-            response = await gateway.call(None, types.CallToolRequestParams(name="query_run", arguments={
-                "sql": sql, "result_delivery": "inline",
-            }))
+            response = await gateway.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_run",
+                    arguments={
+                        "sql": sql,
+                        "result_delivery": "inline",
+                    },
+                ),
+            )
             self.assertFalse(response.is_error, response.structured_content)
             return response.structured_content["rows"]
 
-        self.assertEqual([["src/UNIT_C1/UNIT_C1__tests"], [nested_test],
-                          ["src/UNIT_C1/service_pkg1"],
-                          ["src/UNIT_C1/service_pkg1/service_pkg1__tests"]],
-                         await rows("SELECT relative_path FROM import_nodes WHERE kind = 'package' "
-                                    "AND relative_path LIKE 'src/UNIT_C1%' ORDER BY relative_path"))
-        self.assertEqual([["Test Package"]], await rows(
-            "SELECT package_type FROM import_nodes "
-            f"WHERE relative_path = '{nested_test}'"
-        ))
-        self.assertEqual([
-            ["package:local:src/UNIT_C1/UNIT_C1__tests", "C1"],
-            ["package:local:src/UNIT_C1/service_pkg1/service_pkg1__tests",
-             "package:local:src/UNIT_C1/service_pkg1"],
-        ], await rows("SELECT source_key, target_key FROM test_edges ORDER BY source_key"))
+        self.assertEqual(
+            [
+                ["src/UNIT_C1/UNIT_C1__tests"],
+                [nested_test],
+                ["src/UNIT_C1/service_pkg1"],
+                ["src/UNIT_C1/service_pkg1/service_pkg1__tests"],
+            ],
+            await rows(
+                "SELECT relative_path FROM import_nodes WHERE kind = 'package' "
+                "AND relative_path LIKE 'src/UNIT_C1%' ORDER BY relative_path"
+            ),
+        )
+        self.assertEqual(
+            [["Test Package"]],
+            await rows(
+                "SELECT package_type FROM import_nodes "
+                f"WHERE relative_path = '{nested_test}'"
+            ),
+        )
+        self.assertEqual(
+            [
+                ["package:local:src/UNIT_C1/UNIT_C1__tests", "C1"],
+                [
+                    "package:local:src/UNIT_C1/service_pkg1/service_pkg1__tests",
+                    "package:local:src/UNIT_C1/service_pkg1",
+                ],
+            ],
+            await rows(
+                "SELECT source_key, target_key FROM test_edges ORDER BY source_key"
+            ),
+        )
         self.assertEqual([["Component", "C1"]], await rows(_TESTS_COMPONENT))
         inverse = _INVERSE_TEST_COMPONENT
         expected = [["C1", "src/UNIT_C1/UNIT_C1__tests"]]
         self.assertEqual(expected, await rows(inverse))
         issues = "SELECT relative_path, test_issue FROM package_audit WHERE test_issue IS NOT NULL ORDER BY relative_path"
         orphan = ["src/group/group__tests", "missing_test_target"]
-        self.assertEqual([["src/UNIT_C1/service_pkg1", "missing_visibility_marker"], orphan], await rows(issues))
+        self.assertEqual(
+            [
+                ["src/UNIT_C1/service_pkg1", "missing_visibility_marker"],
+                orphan,
+            ],
+            await rows(issues),
+        )
         implementation.rename(implementation.with_name("main__shared.py"))
         async with asyncio.timeout(6):
             while await rows(issues) != [orphan]:
-                await asyncio.sleep(.03)
+                await asyncio.sleep(0.03)
         await gateway.close()
         gateway = await self._gateway(structure_snapshot=structure)
         self.assertEqual(expected, await rows(inverse))
         self.assertEqual([orphan], await rows(issues))
-
 
     async def test_import_publication_failure_reports_stderr_once(self):
         self._source("src/from_source.py", "import to_source\n")
@@ -116,8 +165,18 @@ class ImportGraphCases4:
                 [("src",), ("src/from_source.py",), ("src/to_source.py",)],
             )
 
-
-    async def _check_disk_rebuild(self, gateway, store, post, view_call, view, first, independent, expected, test_directory):
+    async def _check_disk_rebuild(
+        self,
+        gateway,
+        store,
+        post,
+        view_call,
+        view,
+        first,
+        independent,
+        expected,
+        test_directory,
+    ):
         moved = test_directory.parent.parent / test_directory.name
         test_directory.rename(moved)
         rebuilt = await post("rebuild", {"target": "test_edges"})
@@ -145,9 +204,13 @@ class ImportGraphCases4:
         )
         self.assertEqual((second, []), (fetched["query_id"], fetched["rows"]))
         moved.rename(test_directory)
-        mcp = await gateway.call(None, types.CallToolRequestParams(
-            name="query_rebuild", arguments={"target": "all"},
-        ))
+        mcp = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_rebuild",
+                arguments={"target": "all"},
+            ),
+        )
         self.assertFalse(mcp.is_error, mcp.structured_content)
         third = mcp.structured_content["result_ids"][second]
         fetched = await view_call(
@@ -165,17 +228,24 @@ class ImportGraphCases4:
         self, gateway, store, database, test_directory, sql
     ):
         app = Starlette(routes=routes(gateway))
-        async with httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app),
-                                     base_url="http://127.0.0.1:18093") as client:
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app),
+            base_url="http://127.0.0.1:18093",
+        ) as client:
             base = "/anechoic/Anechoic/api"
 
             async def post(operation, arguments, status=200):
-                response = await client.post(f"{base}/{operation}", json=arguments)
+                response = await client.post(
+                    f"{base}/{operation}", json=arguments
+                )
                 self.assertEqual(status, response.status_code, response.text)
                 return response.json()
 
             async def view_call(operation, arguments):
-                return await post("interface", {"operation": operation, "arguments": arguments})
+                return await post(
+                    "interface",
+                    {"operation": operation, "arguments": arguments},
+                )
 
             workspace = await view_call(
                 "workspace_open", {"session_id": "realization"}
@@ -188,9 +258,20 @@ class ImportGraphCases4:
                 "view_update", view | {"sql": sql, "expected_revision": 0}
             )
             first = (await view_call("view_run", view))["query_id"]
-            independent = (await post("run", {"sql": "SELECT 7", "result_delivery": "inline"}))["query_id"]
+            independent = (
+                await post(
+                    "run", {"sql": "SELECT 7", "result_delivery": "inline"}
+                )
+            )["query_id"]
             expected = [["src/app", "src/app/app__tests", "Test Package"]]
-            self.assertEqual(expected, (await view_call("view_fetch", view | {"result_delivery": "inline"}))["rows"])
+            self.assertEqual(
+                expected,
+                (
+                    await view_call(
+                        "view_fetch", view | {"result_delivery": "inline"}
+                    )
+                )["rows"],
+            )
             with store._lock:
                 database_file = store._connection.execute(
                     "SELECT path FROM duckdb_databases() WHERE NOT internal"
@@ -199,17 +280,39 @@ class ImportGraphCases4:
             stderr = StringIO()
             with redirect_stderr(stderr):
                 rejected = await post("rebuild", {"target": "unknown"}, 400)
-            self.assertIn("Unknown Workbench rebuild target", rejected["error"])
-            self.assertIn("Unknown Workbench rebuild target", stderr.getvalue())
+            self.assertIn(
+                "Unknown Workbench rebuild target", rejected["error"]
+            )
+            self.assertIn(
+                "Unknown Workbench rebuild target", stderr.getvalue()
+            )
             with redirect_stderr(StringIO()) as errors:
-                response = await gateway.call(None, types.CallToolRequestParams(
-                    name="query_rebuild", arguments={"target": "missing"},
-                ))
+                response = await gateway.call(
+                    None,
+                    types.CallToolRequestParams(
+                        name="query_rebuild",
+                        arguments={"target": "missing"},
+                    ),
+                )
             self.assertTrue(response.is_error)
-            self.assertIn("Unknown Workbench rebuild target", str(response.structured_content))
-            self.assertIn("Unknown Workbench rebuild target", errors.getvalue())
-            await self._check_disk_rebuild(gateway, store, post, view_call, view, first, independent, expected, test_directory)
-
+            self.assertIn(
+                "Unknown Workbench rebuild target",
+                str(response.structured_content),
+            )
+            self.assertIn(
+                "Unknown Workbench rebuild target", errors.getvalue()
+            )
+            await self._check_disk_rebuild(
+                gateway,
+                store,
+                post,
+                view_call,
+                view,
+                first,
+                independent,
+                expected,
+                test_directory,
+            )
 
     async def test_disk_reopen_rebuild_and_test_relations(self):
         self._source("src/app/main.py", "import dep.helper\n")
@@ -247,10 +350,18 @@ class ImportGraphCases4:
         reopened_store = reopened._native_query._owner()
         self.assertFalse(reopened_store._results)
         with reopened_store._lock:
-            self.assertEqual([(2,)], reopened_store._connection.execute("SELECT count(*) FROM module_imports").fetchall())
-            self.assertEqual([], reopened_store._connection.execute(
-                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'workbench_results'"
-            ).fetchall())
+            self.assertEqual(
+                [(2,)],
+                reopened_store._connection.execute(
+                    "SELECT count(*) FROM module_imports"
+                ).fetchall(),
+            )
+            self.assertEqual(
+                [],
+                reopened_store._connection.execute(
+                    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'workbench_results'"
+                ).fetchall(),
+            )
         await reopened.close()
         disabled = await self._gateway(enabled=False)
         self.assertNotIn(
@@ -259,7 +370,6 @@ class ImportGraphCases4:
         disabled_store = disabled._native_query._owner()
         with disabled_store._lock:
             self.assertFalse(read_import_sources(disabled_store._connection))
-
 
     async def test_read_issue_is_queryable_and_clears_on_the_next_scan(self):
         source = self._source("src/app/main.py", "import os\n")
@@ -285,7 +395,6 @@ class ImportGraphCases4:
         )
         owner.rebuild("import_read_issues")
         self.assertEqual([], owner.run(sql, result_delivery="inline")["rows"])
-
 
     async def test_graph_rebuild_failure_disables_queries_at_the_public_boundary(
         self,
@@ -330,4 +439,3 @@ class ImportGraphCases4:
                 ).fetchone()[0],
                 0,
             )
-

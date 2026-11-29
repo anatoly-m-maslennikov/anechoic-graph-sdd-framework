@@ -168,11 +168,32 @@ Native Spec.
         paths = [
             (c58 / "__DES/AN-S-20-DES--method.md", "AN-S-20", "C58"),
             (self.control / "AN-S-21-SPEC--axiom.md", "AN-S-21", "C00"),
-            (self.control / "_QA/AN-S-22-QA--project-goal-guidance.md", "AN-S-22", "C00"),
-            (self.control / "01_TIER_1_ARCHITECTURE/AN-S-29-SPEC--architecture.md", "AN-S-29", "C00"),
-            (self.control / "_DES/DOM/AN-S-30-DOM--design.md", "AN-S-30", "C00"),
-            (self.control / "_CUSTOM/AN-S-31-CUSTOM--custom.md", "AN-S-31", "C00"),
-            (c72 / "__DEVOPS/AN-S-23-DEVOPS--environment.md", "AN-S-23", "C72"),
+            (
+                self.control / "_QA/AN-S-22-QA--project-goal-guidance.md",
+                "AN-S-22",
+                "C00",
+            ),
+            (
+                self.control
+                / "01_TIER_1_ARCHITECTURE/AN-S-29-SPEC--architecture.md",
+                "AN-S-29",
+                "C00",
+            ),
+            (
+                self.control / "_DES/DOM/AN-S-30-DOM--design.md",
+                "AN-S-30",
+                "C00",
+            ),
+            (
+                self.control / "_CUSTOM/AN-S-31-CUSTOM--custom.md",
+                "AN-S-31",
+                "C00",
+            ),
+            (
+                c72 / "__DEVOPS/AN-S-23-DEVOPS--environment.md",
+                "AN-S-23",
+                "C72",
+            ),
         ]
         for path, atom_id, component in paths:
             self.carrier(path, atom_id=atom_id, component=component)
@@ -182,7 +203,12 @@ Native Spec.
             component="C00",
             template="project_contract",
         )
-        self.carrier(self.control / "__QA/AN-S-28-SPEC--objective.md", atom_id="AN-S-28", component="C00", template="project_goal")
+        self.carrier(
+            self.control / "__QA/AN-S-28-SPEC--objective.md",
+            atom_id="AN-S-28",
+            component="C00",
+            template="project_goal",
+        )
         self.carrier(
             self.control / "__QA/AN-S-25-QA--other-component.md",
             atom_id="AN-S-25",
@@ -203,8 +229,18 @@ Native Spec.
             {self.source, *(path for path, _, _ in paths)},
             set(selected.values()),
         )
-        self.assertIn(Path("LAYER_2_META_METHODOLOGY_C58/_QA/AN-S-22-QA--project-goal-guidance.md"), selected)
-        self.assertIn(Path("LAYER_2_META_METHODOLOGY_C58/__DEVOPS/AN-S-23-DEVOPS--environment.md"), selected)
+        self.assertIn(
+            Path(
+                "LAYER_2_META_METHODOLOGY_C58/_QA/AN-S-22-QA--project-goal-guidance.md"
+            ),
+            selected,
+        )
+        self.assertIn(
+            Path(
+                "LAYER_2_META_METHODOLOGY_C58/__DEVOPS/AN-S-23-DEVOPS--environment.md"
+            ),
+            selected,
+        )
 
     def test_uses_manifest_tier_one_directory_for_project_specs(self):
         self.selection.parameters = {

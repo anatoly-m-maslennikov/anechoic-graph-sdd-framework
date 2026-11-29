@@ -174,8 +174,22 @@ def _injected_gate(runner, argv, cwd):
         raise LocalReleaseError("local-release-command-unavailable") from error
 
 
-def _run_gate_command(root, cwd, run_id, suite_phase, argv, runner, log_paths, *, engine,
-                      target, named_file, logged_process, log_directory, record_logs):
+def _run_gate_command(
+    root,
+    cwd,
+    run_id,
+    suite_phase,
+    argv,
+    runner,
+    log_paths,
+    *,
+    engine,
+    target,
+    named_file,
+    logged_process,
+    log_directory,
+    record_logs,
+):
     if runner is not None and log_directory is None:
         return _injected_gate(runner, argv, cwd)
     with _open_log(
@@ -220,10 +234,30 @@ def _run_gate_command(root, cwd, run_id, suite_phase, argv, runner, log_paths, *
             ) from error
 
 
-def run_gate(root, suite_phase, candidate_image, package, package_identity, selection, run_id, runner, log_paths,
-             *, verify, target, named_file, logged_process, failed_output, source_root=None,
-             source_bound=False, canary_root=None, log_directory=None, canary_settings_sha256=None,
-             record_logs=None, functional_fast=False):
+def run_gate(
+    root,
+    suite_phase,
+    candidate_image,
+    package,
+    package_identity,
+    selection,
+    run_id,
+    runner,
+    log_paths,
+    *,
+    verify,
+    target,
+    named_file,
+    logged_process,
+    failed_output,
+    source_root=None,
+    source_bound=False,
+    canary_root=None,
+    log_directory=None,
+    canary_settings_sha256=None,
+    record_logs=None,
+    functional_fast=False,
+):
     cwd = source_root or root
     source_bound = source_bound or source_root is not None
     engine = (cwd if source_bound else _ROOT) / "LAYER_4_ENGINE_STUDIO_C14"
@@ -245,10 +279,29 @@ def run_gate(root, suite_phase, candidate_image, package, package_identity, sele
         argv += ("--candidate-image", candidate_image)
         verify(package, package_identity)
     if suite_phase in {"image", "canary"}:
-        argv += _canary_arguments(cwd, package, selection, run_id, canary_root, canary_settings_sha256)
-    result = _run_gate_command(root, cwd, run_id, log_phase, argv, runner, log_paths, engine=engine,
-                               target=target, named_file=named_file, logged_process=logged_process,
-                               log_directory=log_directory, record_logs=record_logs)
+        argv += _canary_arguments(
+            cwd,
+            package,
+            selection,
+            run_id,
+            canary_root,
+            canary_settings_sha256,
+        )
+    result = _run_gate_command(
+        root,
+        cwd,
+        run_id,
+        log_phase,
+        argv,
+        runner,
+        log_paths,
+        engine=engine,
+        target=target,
+        named_file=named_file,
+        logged_process=logged_process,
+        log_directory=log_directory,
+        record_logs=record_logs,
+    )
     if getattr(result, "returncode", 1) != 0:
         detail = failed_output(
             root, run_id, result, log_path=log_paths.get(log_phase)
@@ -264,8 +317,8 @@ def run_gate(root, suite_phase, candidate_image, package, package_identity, sele
 def _canary_endpoint(output):
     observed = re.findall(
         (
-            '(?m)^ANECHOIC_CANARY_ENDPOINT (http://127\\.0\\.0\\.1:([1-9][0-9]'
-            '{0,4})/anechoic/mcp)$'
+            "(?m)^ANECHOIC_CANARY_ENDPOINT (http://127\\.0\\.0\\.1:([1-9][0-9]"
+            "{0,4})/anechoic/mcp)$"
         ),
         output,
     )

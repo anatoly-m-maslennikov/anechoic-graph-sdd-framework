@@ -4,13 +4,20 @@ import tempfile
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import compile_candidate_schema, load_candidate_schema
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_content
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.legacy_source_schema_audit import SourceSchemaAudit
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.FEATURE_TOOLS__tests__shared import (
+    compile_candidate_schema,
+    load_candidate_schema,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    parse_content,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.legacy_source_schema_audit import (
+    SourceSchemaAudit,
+)
 
 
 WORKBENCH = Path(__file__).resolve().parents[2]
-TOOLS = WORKBENCH.parents[1] / 'FEATURE_PROGRAMMATIC' / 'FEATURE_TOOLS'
+TOOLS = WORKBENCH.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
 
 def declaration(number, name, base_path, extra="", *, values=1):
@@ -39,44 +46,68 @@ def auditor(*, container_constraint=False):
         declaration(1, "Role", "Atom.Header", "value_format=str"),
         declaration(2, "Status", "Atom.Header", "value_format=str"),
         declaration(3, "Version", "Atom.Header", "value_format=int"),
-        declaration(4, "Priority", "Atom.Header",
-                    'value_format=str, applies_to_entity_classes=(Concern,), allowed_values=("High",)'),
+        declaration(
+            4,
+            "Priority",
+            "Atom.Header",
+            'value_format=str, applies_to_entity_classes=(Concern,), allowed_values=("High",)',
+        ),
         declaration(5, "Summary", "Atom.Content"),
-        declaration(6, "Claim", "Atom.Content",
-                    'dependent_property_cardinality=Cardinality(minimum=1, maximum=2), '
-                    'allowed_dependent_property_names=("Formal Claim", "Prose Claim")', values=0),
+        declaration(
+            6,
+            "Claim",
+            "Atom.Content",
+            "dependent_property_cardinality=Cardinality(minimum=1, maximum=2), "
+            'allowed_dependent_property_names=("Formal Claim", "Prose Claim")',
+            values=0,
+        ),
     ]
     if container_constraint:
-        container = declaration(2779, "Container", "Atom.Header",
-                                'dependent_property_cardinality=1, '
-                                'allowed_dependent_property_names=("atom", "scope_unit")', values=0)
-        container['_content_bytes'] = container['_content_bytes'].replace(b'value_cardinality=0, ', b'')
+        container = declaration(
+            2779,
+            "Container",
+            "Atom.Header",
+            "dependent_property_cardinality=1, "
+            'allowed_dependent_property_names=("atom", "scope_unit")',
+            values=0,
+        )
+        container["_content_bytes"] = container["_content_bytes"].replace(
+            b"value_cardinality=0, ", b""
+        )
         declarations.append(container)
     role_claims = (
-        ('Concern', 'Atom', 'Atom.Header.Context.Role'),
-        ('Requirement', 'Atom', 'Atom.Header.Context.Role'),
-        ('Problem', 'Concern', 'Atom.Header.Context.Form'),
-        ('Declaration', 'Requirement', 'Atom.Header.Context.Form'),
+        ("Concern", "Atom", "Atom.Header.Context.Role"),
+        ("Requirement", "Atom", "Atom.Header.Context.Role"),
+        ("Problem", "Concern", "Atom.Header.Context.Form"),
+        ("Declaration", "Requirement", "Atom.Header.Context.Form"),
     )
     with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory) / 'model'
+        root = Path(directory) / "model"
         root.mkdir()
         for row in declarations:
-            header = (f"---\natom_id: {row['id']}\nrole: Requirement\nform: Declaration\n"
-                      "status: Active\nversion: 1\n---\n")
-            (root / row['source_path']).write_bytes(header.encode() + row['_content_bytes'])
+            header = (
+                f"---\natom_id: {row['id']}\nrole: Requirement\nform: Declaration\n"
+                "status: Active\nversion: 1\n---\n"
+            )
+            (root / row["source_path"]).write_bytes(
+                header.encode() + row["_content_bytes"]
+            )
         for index, (name, base, qualification) in enumerate(role_claims, 20):
-            (root / f'CA-R-{index}.md').write_text(
-                f'---\natom_id: CA-R-{index}\nrole: Requirement\nform: Declaration\n'
-                'status: Active\nversion: 1\n---\n## Claim\n### Formal Claim\n```python\n'
-                f'from anechoic.model import {base}\nclass {name}({base}):\n    pass\n'
-                'from anechoic.formal_claims import declare_entity\n'
+            (root / f"CA-R-{index}.md").write_text(
+                f"---\natom_id: CA-R-{index}\nrole: Requirement\nform: Declaration\n"
+                "status: Active\nversion: 1\n---\n## Claim\n### Formal Claim\n```python\n"
+                f"from anechoic.model import {base}\nclass {name}({base}):\n    pass\n"
+                "from anechoic.formal_claims import declare_entity\n"
                 f'declare_entity(entity_name="{name}", entity_class={name}, '
-                f'qualification_property_path="{qualification}")\n```\n', encoding='utf-8')
-        asset = Path(directory) / 'schema.json'
+                f'qualification_property_path="{qualification}")\n```\n',
+                encoding="utf-8",
+            )
+        asset = Path(directory) / "schema.json"
         asset.write_bytes(compile_candidate_schema(root))
         schema = load_candidate_schema(asset)
-    status = SimpleNamespace(allowed=lambda _role, _form: frozenset({'Active', 'Archived'}))
+    status = SimpleNamespace(
+        allowed=lambda _role, _form: frozenset({"Active", "Archived"})
+    )
     return SourceSchemaAudit(schema, status)
 
 
@@ -92,7 +123,6 @@ def atom(header, body, group="Current"):
             body, tolerate_duplicate_siblings=True, compact=True
         ),
     }
-
 
 
 class Tests(unittest.TestCase):

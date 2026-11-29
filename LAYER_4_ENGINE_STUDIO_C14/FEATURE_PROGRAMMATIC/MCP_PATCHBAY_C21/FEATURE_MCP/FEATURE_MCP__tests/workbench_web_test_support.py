@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -14,8 +13,12 @@ FRONTEND_ROOT = (
     / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import WORKBENCH_PATH  # noqa: E402
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import ToolProtocolError  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    WORKBENCH_PATH,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    ToolProtocolError,
+)
 
 
 PROJECT_NAME = "anechoic"
@@ -127,13 +130,27 @@ class FakeWorkbench:
         if name == "query_schema":
             return {"atoms": []}
         if name == "workbench_status":
-            return {"syncing": False, "last_synced_at": None, "audits_pending": False, "last_audit_ms": None, "audit_error": None}
+            return {
+                "syncing": False,
+                "last_synced_at": None,
+                "audits_pending": False,
+                "last_audit_ms": None,
+                "audit_error": None,
+            }
         if name == "query_saved_list":
             return {"items": []}
         if name == "query_load":
-            return {"saved_query_id": arguments["reference"], "kind": "query", "sql": "SELECT 1"}
+            return {
+                "saved_query_id": arguments["reference"],
+                "kind": "query",
+                "sql": "SELECT 1",
+            }
         if name == "view_save":
-            value = {"saved_query_id": "w_1", "kind": "view", "sql": arguments["sql"]}
+            value = {
+                "saved_query_id": "w_1",
+                "kind": "view",
+                "sql": arguments["sql"],
+            }
             if arguments.get("name", "").strip():
                 value["name"] = arguments["name"]
             return value
@@ -180,7 +197,13 @@ class FakeWorkbench:
             "has_more": False,
         }
         if arguments.get("save"):
-            value.update({"saved_query_id": "q_1", "kind": "query", "sql": arguments["sql"]})
+            value.update(
+                {
+                    "saved_query_id": "q_1",
+                    "kind": "query",
+                    "sql": arguments["sql"],
+                }
+            )
             if arguments.get("name", "").strip():
                 value["name"] = arguments["name"]
         return value
@@ -219,9 +242,14 @@ class FakeGateway:
         project_instance_id=None,
     ):
         if name == "unknown" or name in self.tool_blacklist:
-            raise ToolProtocolError("tool_unavailable", "Unknown Tool", {
-                "outcome": "rejected", "diagnostics": ["Unknown Tool"],
-            })
+            raise ToolProtocolError(
+                "tool_unavailable",
+                "Unknown Tool",
+                {
+                    "outcome": "rejected",
+                    "diagnostics": ["Unknown Tool"],
+                },
+            )
         if "project_root" in arguments:
             asserted_project_root = arguments["project_root"]
             self.roots.append(asserted_project_root)

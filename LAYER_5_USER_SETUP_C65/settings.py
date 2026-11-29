@@ -187,7 +187,9 @@ def _existing_settings(path: Path) -> Settings | None:
     legacy = _existing(path, document)
     mounted = read_container_settings(legacy.folder)
     if mounted is not None:
-        return _mounted_values(legacy.folder / CONTAINER_SETTINGS_FILENAME, mounted)
+        return _mounted_values(
+            legacy.folder / CONTAINER_SETTINGS_FILENAME, mounted
+        )
     return legacy
 
 
@@ -201,18 +203,27 @@ def _new_settings(path, selected, arguments) -> Settings:
     storage = arguments.workbench_storage or "disk"
     journal = arguments.journal_storage or "files"
     if path.name != CONTAINER_SETTINGS_FILENAME:
-        return _validate(_settings(path, selected, single, port, storage, journal))
+        return _validate(
+            _settings(path, selected, single, port, storage, journal)
+        )
     if path.parent != selected:
-        raise ValueError("Container settings must be in the selected mounted folder")
+        raise ValueError(
+            "Container settings must be in the selected mounted folder"
+        )
     log_level = "INFO"
     if arguments.settings is None:
         legacy_path = _path(None)
         document = _read(legacy_path)
         if document is not None:
             previous = _existing(legacy_path, document)
-            if previous.folder == selected and previous.single_project == single:
+            if (
+                previous.folder == selected
+                and previous.single_project == single
+            ):
                 port = previous.port if arguments.port is None else port
-                storage = arguments.workbench_storage or previous.workbench_storage
+                storage = (
+                    arguments.workbench_storage or previous.workbench_storage
+                )
                 journal = arguments.journal_storage or previous.journal_storage
                 log_level = previous.log_level
     return _mounted_values(
@@ -266,7 +277,9 @@ def write_settings(values: Settings) -> None:
             if value is not None
         )
         write_settings_carrier(
-            values.path, content, validate=parse_container_settings,
+            values.path,
+            content,
+            validate=parse_container_settings,
             replace_existing=False,
         )
         return
@@ -285,7 +298,8 @@ def write_settings(values: Settings) -> None:
         raise ValueError("The settings path values exceed the size limit")
     values.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     write_settings_carrier(
-        values.path, content,
+        values.path,
+        content,
         validate=lambda document: _existing(values.path, document),
         replace_existing=False,
     )

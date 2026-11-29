@@ -1,8 +1,6 @@
-
 """Shared metadata reads and atomic artifact writes."""
 
 from __future__ import annotations
-
 
 
 import datetime as dt
@@ -33,13 +31,21 @@ TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S %z"
 def project_identity(root: Path) -> dict[str, dict[str, object]]:
     """Read Project identity only from the selected Project Settings Carrier."""
     selection = bound_selection(root)
-    path = selection.settings_path if selection is not None else root / SETTINGS_PATH
+    path = (
+        selection.settings_path
+        if selection is not None
+        else root / SETTINGS_PATH
+    )
     if not path.is_file() or path.is_symlink():
         raise ValueError(
             f"Project Settings Carrier is missing or invalid: {SETTINGS_PATH}"
         )
     try:
-        settings = selection.settings if selection is not None else read_settings_carrier(path)
+        settings = (
+            selection.settings
+            if selection is not None
+            else read_settings_carrier(path)
+        )
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise ValueError(
             f"invalid Project Settings: {SETTINGS_PATH}"
@@ -58,7 +64,9 @@ def project_identity(root: Path) -> dict[str, dict[str, object]]:
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"Project Settings lacks project.{key}")
     if project["name"] != project["name"].strip().lower():
-        raise ValueError("Project Settings project.name must be lowercase without surrounding whitespace")
+        raise ValueError(
+            "Project Settings project.name must be lowercase without surrounding whitespace"
+        )
     prefix = identity.get("project_prefix")
     if not isinstance(prefix, str) or not prefix.strip():
         raise ValueError(

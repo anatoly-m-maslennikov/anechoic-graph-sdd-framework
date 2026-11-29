@@ -204,7 +204,8 @@ class ModelClassAssemblyMoreTests(unittest.TestCase):
     def test_selected_declarations_share_one_address_catalog_per_run(self):
         rows = _validator_rows()
         with patch.object(
-            native_model_lint__pub, "_catalog",
+            native_model_lint__pub,
+            "_catalog",
             wraps=native_model_lint__pub._catalog,
         ) as catalog:
             self.assertEqual(len(select_model_declarations(rows)), len(rows))

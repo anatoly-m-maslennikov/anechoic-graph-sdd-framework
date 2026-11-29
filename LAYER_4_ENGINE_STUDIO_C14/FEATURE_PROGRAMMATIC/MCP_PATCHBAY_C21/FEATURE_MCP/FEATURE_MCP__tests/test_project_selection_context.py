@@ -67,7 +67,9 @@ class ProjectContextTests(unittest.TestCase):
             patch.dict(os.environ, {"ANECHOIC_RUNTIME_STACK": "beta_next"}),
             patch("uvicorn.run") as serve,
         ):
-            self.assertNotEqual(0, http_main(["--project-root", str(self.root)]))
+            self.assertNotEqual(
+                0, http_main(["--project-root", str(self.root)])
+            )
         serve.assert_not_called()
 
 

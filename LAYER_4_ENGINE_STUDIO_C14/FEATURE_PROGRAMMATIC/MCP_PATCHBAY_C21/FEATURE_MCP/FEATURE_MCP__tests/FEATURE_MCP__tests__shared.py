@@ -28,8 +28,8 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.packag
 )
 
 ROOT = Path(__file__).resolve().parents[5]
-CONTROL = '_anechoic_anechoic'
-ONTOLOGY = Path('ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9')
+CONTROL = "_anechoic_anechoic"
+ONTOLOGY = Path("ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9")
 
 
 def project(root):
@@ -123,19 +123,39 @@ def run_workbench_browser(case, selection=()):
     }
     launch = run_browser(
         case.container,
-        ["node", str(frontend / "FEATURE_IWE_CONSOLE_FRONTEND__tests/pinned_chromium_probe.ts")],
-        cwd=frontend, env=environment, bounded_timeout=None,
+        [
+            "node",
+            str(
+                frontend
+                / "FEATURE_IWE_CONSOLE_FRONTEND__tests/pinned_chromium_probe.ts"
+            ),
+        ],
+        cwd=frontend,
+        env=environment,
+        bounded_timeout=None,
     )
-    case.assertEqual(0, launch.returncode,
-                     f"Pinned Chromium could not launch. Run the image tests in a host context that permits "
-                     f"Chromium processes.\n{launch.stdout}{launch.stderr}")
+    case.assertEqual(
+        0,
+        launch.returncode,
+        f"Pinned Chromium could not launch. Run the image tests in a host context that permits "
+        f"Chromium processes.\n{launch.stdout}{launch.stderr}",
+    )
     print(f"Pinned Chromium {launch.stdout.strip()}", flush=True)
     reports = repository / ".anechoic_tmp/test_reports"
     reports.mkdir(parents=True, exist_ok=True)
     output = tempfile.mkdtemp(prefix="workbench-browser-", dir=reports)
-    command = ["node", "node_modules/@playwright/test/cli.js", "test", "--config",
-               "FEATURE_IWE_CONSOLE_FRONTEND__tests/playwright.config.ts", "--output", output,
-               "--trace", "retain-on-failure", *selection]
+    command = [
+        "node",
+        "node_modules/@playwright/test/cli.js",
+        "test",
+        "--config",
+        "FEATURE_IWE_CONSOLE_FRONTEND__tests/playwright.config.ts",
+        "--output",
+        output,
+        "--trace",
+        "retain-on-failure",
+        *selection,
+    ]
     if environment[IMAGE_DEADLINES] == "1":
         command.extend(("--global-timeout", "115000"))
     try:

@@ -25,22 +25,37 @@ class ImportGraphCases3:
             '{"src/app/client.py": ["old_image.runtime"]}}}}})',
         )
         manifest.write_text(text, encoding="utf-8")
-        gateway = create_native_gateway(self.root, fixture.CONTROL, fixture._native_inputs())
+        gateway = create_native_gateway(
+            self.root, fixture.CONTROL, fixture._native_inputs()
+        )
         await gateway.initialize()
         self.addAsyncCleanup(gateway.close)
 
-        response = await gateway.call(None, types.CallToolRequestParams(name="query_run", arguments={
-            "sql": "SELECT i.source_key, i.resolution_status, i.target_key, n.scan_status "
-                   "FROM module_imports i LEFT JOIN import_nodes n ON n.node_key = i.target_key "
-                   "WHERE i.written_specifier = 'old_image.runtime' ORDER BY i.source_key",
-            "result_delivery": "inline",
-        }))
+        response = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT i.source_key, i.resolution_status, i.target_key, n.scan_status "
+                    "FROM module_imports i LEFT JOIN import_nodes n ON n.node_key = i.target_key "
+                    "WHERE i.written_specifier = 'old_image.runtime' ORDER BY i.source_key",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
         self.assertFalse(response.is_error, response.structured_content)
-        self.assertEqual([
-            ["module:src/app/client.py", "external", "module:external:previous-image:old_image.runtime",
-             "declared_previous_image"],
-            ["module:src/app/other.py", "unresolved", None, None],
-        ], response.structured_content["rows"])
+        self.assertEqual(
+            [
+                [
+                    "module:src/app/client.py",
+                    "external",
+                    "module:external:previous-image:old_image.runtime",
+                    "declared_previous_image",
+                ],
+                ["module:src/app/other.py", "unresolved", None, None],
+            ],
+            response.structured_content["rows"],
+        )
 
     async def _prepare_package_audit(self):
         package = "src/UNIT_C1/service_CS1"
@@ -72,34 +87,60 @@ class ImportGraphCases3:
             f"{package}/service_CS1__spec_bind.yaml",
             "implements: [AN-S-007@1, AN-S-999@1]\napplies: [AN-S-007@2]\n",
         )
-        structure = self._source(".anechoic_tmp/structure.json", json.dumps({
-            "model_sha256": "fixture", "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-            "components": {"C1": {"parent": "C00", "ref": "AN-S-006@1", "sha256": "fixture",
-                                  "source_path": "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md",
-                                  "fields": {"name": "Unit"}}},
-        }))
+        structure = self._source(
+            ".anechoic_tmp/structure.json",
+            json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md",
+                            "fields": {"name": "Unit"},
+                        }
+                    },
+                }
+            ),
+        )
         gateway = await self._gateway(structure_snapshot=structure)
 
         return package, marker, spec_source, spec, sidecar, structure, gateway
 
     async def _package_audit(self, owner, path):
-        response = await owner.call(None, types.CallToolRequestParams(name="query_run", arguments={
-            "sql": "SELECT has_internal, has_public, has_spec_bind, binding_status, "
-                   "all_pins_active, list_sort(json_extract_string(pin_issues, '$[*].reason')), "
-                   "contract_ref, contract_covered FROM package_audit "
-                   f"WHERE relative_path = '{path}'",
-            "result_delivery": "inline",
-        }))
+        response = await owner.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT has_internal, has_public, has_spec_bind, binding_status, "
+                    "all_pins_active, list_sort(json_extract_string(pin_issues, '$[*].reason')), "
+                    "contract_ref, contract_covered FROM package_audit "
+                    f"WHERE relative_path = '{path}'",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
         self.assertFalse(response.is_error, response.structured_content)
         return response.structured_content["rows"][0]
 
     async def _expect_package_audit(self, audit, expected):
         async with asyncio.timeout(6):
             while await audit() != expected:
-                await asyncio.sleep(.03)
+                await asyncio.sleep(0.03)
 
     async def test_package_audit_tracks_exact_pins_and_contracts(self):
-        package, marker, spec_source, spec, sidecar, structure, gateway = await self._prepare_package_audit()
+        (
+            package,
+            marker,
+            spec_source,
+            spec,
+            sidecar,
+            structure,
+            gateway,
+        ) = await self._prepare_package_audit()
 
         async def audit(owner=gateway, path=package):
             return await self._package_audit(owner, path)
@@ -107,10 +148,24 @@ class ImportGraphCases3:
         async def expect_audit(expected):
             await self._expect_package_audit(audit, expected)
 
-        schema = await gateway.call(None, types.CallToolRequestParams(name="query_schema", arguments={}))
+        schema = await gateway.call(
+            None,
+            types.CallToolRequestParams(name="query_schema", arguments={}),
+        )
         self.assertIn("package_audit", schema.structured_content["tables"])
-        self.assertEqual([False, True, True, "valid", False, ["archived", "missing"], "AN-S-007@2", False],
-                         await audit())
+        self.assertEqual(
+            [
+                False,
+                True,
+                True,
+                "valid",
+                False,
+                ["archived", "missing"],
+                "AN-S-007@2",
+                False,
+            ],
+            await audit(),
+        )
         self.assertEqual(
             [False, False, False, "missing", None, [], None, None],
             await audit(path=f"{package}/service_CS1__tests"),
@@ -120,32 +175,55 @@ class ImportGraphCases3:
             [False, True, True, "empty", None, [], "AN-S-007@2", False]
         )
         sidecar.write_text("implements: not-a-list\n", encoding="utf-8")
-        await expect_audit([False, True, True, "invalid", None, [], "AN-S-007@2", False])
-        self._source(f"{package}/service_CS1.p.spec_trace.md", "## Implements\n- AN-S-007@2\n")
+        await expect_audit(
+            [False, True, True, "invalid", None, [], "AN-S-007@2", False]
+        )
+        self._source(
+            f"{package}/service_CS1.p.spec_trace.md",
+            "## Implements\n- AN-S-007@2\n",
+        )
         sidecar.unlink()
-        await expect_audit([False, True, False, "missing", None, [], "AN-S-007@2", False])
+        await expect_audit(
+            [False, True, False, "missing", None, [], "AN-S-007@2", False]
+        )
         sidecar.write_text("implements: [AN-S-007@2]\n", encoding="utf-8")
         marker.rename(marker.with_name("main__shared.py"))
-        await expect_audit([True, False, True, "valid", True, [], "AN-S-007@2", True])
+        await expect_audit(
+            [True, False, True, "valid", True, [], "AN-S-007@2", True]
+        )
         updated_spec = spec_source.replace("version: 2", "version: 3")
         spec.write_text(updated_spec, encoding="utf-8")
-        expected = [True, False, True, "valid", False, ["missing"], "AN-S-007@3", False]
+        expected = [
+            True,
+            False,
+            True,
+            "valid",
+            False,
+            ["missing"],
+            "AN-S-007@3",
+            False,
+        ]
         await expect_audit(expected)
         stderr = StringIO()
         with redirect_stderr(stderr):
-            spec.write_text(updated_spec.replace("Accept a request.", ""), encoding="utf-8")
+            spec.write_text(
+                updated_spec.replace("Accept a request.", ""), encoding="utf-8"
+            )
             await expect_audit(expected[:-2] + [None, None])
         self.assertIn("Invalid Component Seed Manifest", stderr.getvalue())
         spec.write_text(updated_spec, encoding="utf-8")
         await expect_audit(expected)
-        rebuild = await gateway.call(None, types.CallToolRequestParams(
-            name="query_rebuild", arguments={"target": "package_audit"}))
+        rebuild = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_rebuild", arguments={"target": "package_audit"}
+            ),
+        )
         self.assertFalse(rebuild.is_error, rebuild.structured_content)
         self.assertEqual(expected, await audit())
         await gateway.close()
         reopened = await self._gateway(structure_snapshot=structure)
         self.assertEqual(expected, await audit(owner=reopened))
-
 
     async def _prepare_boundaries(self):
         self._source("src/_bypass__shared.py", "")
@@ -176,16 +254,40 @@ class ImportGraphCases3:
                 "io": {"client": [{"component": "C2", "interface": "run"}]},
             },
         }
-        right = {"name": "Right", "layer": 1, "boundaries": {
-            "code": {"exports": {"api.exposed": None}},
-            "io": {"server": {"run": {"transport": "cli", "path": "src/RIGHT_C2/api.py"}}}},
+        right = {
+            "name": "Right",
+            "layer": 1,
+            "boundaries": {
+                "code": {"exports": {"api.exposed": None}},
+                "io": {
+                    "server": {
+                        "run": {
+                            "transport": "cli",
+                            "path": "src/RIGHT_C2/api.py",
+                        }
+                    }
+                },
+            },
         }
         snapshot = {
-            "model_sha256": "fixture", "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-            "components": {"C1": carrier("AN-S-010@1", left, parent="C00"),
-                           "C2": carrier("AN-S-011@1", right, parent="C00")},
-            "packages": {"CS1": carrier("AN-S-012@1", {"boundaries": {"state": "pure"}}, component="C2"),
-                         "CS2": carrier("AN-S-013@1", {"boundaries": {"state": "local"}}, component="C2")},
+            "model_sha256": "fixture",
+            "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+            "components": {
+                "C1": carrier("AN-S-010@1", left, parent="C00"),
+                "C2": carrier("AN-S-011@1", right, parent="C00"),
+            },
+            "packages": {
+                "CS1": carrier(
+                    "AN-S-012@1",
+                    {"boundaries": {"state": "pure"}},
+                    component="C2",
+                ),
+                "CS2": carrier(
+                    "AN-S-013@1",
+                    {"boundaries": {"state": "local"}},
+                    component="C2",
+                ),
+            },
         }
         structure = self._source(
             ".anechoic_tmp/generation/structure.json", json.dumps(snapshot)
@@ -198,50 +300,104 @@ class ImportGraphCases3:
         right, snapshot, structure, gateway = await self._prepare_boundaries()
 
         async def query(sql):
-            result = await gateway.call(None, types.CallToolRequestParams(name="query_run", arguments={
-                "sql": sql, "result_delivery": "inline",
-            }))
+            result = await gateway.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_run",
+                    arguments={
+                        "sql": sql,
+                        "result_delivery": "inline",
+                    },
+                ),
+            )
             self.assertFalse(result.is_error, result.structured_content)
             return result.structured_content["rows"]
 
-        schema = await gateway.call(None, types.CallToolRequestParams(name="query_schema", arguments={}))
-        self.assertTrue({"boundary_declarations", "code_access_findings"} <= schema.structured_content["tables"].keys())
+        schema = await gateway.call(
+            None,
+            types.CallToolRequestParams(name="query_schema", arguments={}),
+        )
+        self.assertTrue(
+            {"boundary_declarations", "code_access_findings"}
+            <= schema.structured_content["tables"].keys()
+        )
         declarations = await query("""
             SELECT owner_id, node_key, layer, json_extract_string(state, '$'),
                    json_extract_string(io, '$.client[0].interface'),
                    json_extract_string(io, '$.server.run.transport')
             FROM boundary_declarations ORDER BY owner_id
         """)
-        self.assertEqual([
-            ["C1", "C1", 2, "local", "run", None], ["C2", "C2", 1, None, None, "cli"],
-            ["CS1", "package:local:src/RIGHT_C2/service_CS1", None, "pure", None, None],
-            ["CS2", None, None, "local", None, None],
-        ], declarations)
+        self.assertEqual(
+            [
+                ["C1", "C1", 2, "local", "run", None],
+                ["C2", "C2", 1, None, None, "cli"],
+                [
+                    "CS1",
+                    "package:local:src/RIGHT_C2/service_CS1",
+                    None,
+                    "pure",
+                    None,
+                    None,
+                ],
+                ["CS2", None, None, "local", None, None],
+            ],
+            declarations,
+        )
         findings_sql = "SELECT written_specifier, status, reason FROM code_access_findings ORDER BY written_specifier"
-        self.assertEqual([
-            ["from RIGHT_C2.api import exposed", "declared_bypass", "exact import and export declarations"],
-            ["from RIGHT_C2.api import hidden", "denied", "code access rule"],
-        ], await query(findings_sql))
+        self.assertEqual(
+            [
+                [
+                    "from RIGHT_C2.api import exposed",
+                    "declared_bypass",
+                    "exact import and export declarations",
+                ],
+                [
+                    "from RIGHT_C2.api import hidden",
+                    "denied",
+                    "code access rule",
+                ],
+            ],
+            await query(findings_sql),
+        )
 
         right["layer"] = 3
         pending = self._source(
             ".anechoic_tmp/generation/structure.pending", json.dumps(snapshot)
         )
         pending.replace(structure)
-        expected = [[f"from RIGHT_C2.api import {name}", "denied", "sibling layer order"]
-                    for name in ("exposed", "hidden")]
+        expected = [
+            [
+                f"from RIGHT_C2.api import {name}",
+                "denied",
+                "sibling layer order",
+            ]
+            for name in ("exposed", "hidden")
+        ]
         async with asyncio.timeout(6):
             while await query(findings_sql) != expected:
-                await asyncio.sleep(.03)
-        rebuild = await gateway.call(None, types.CallToolRequestParams(
-            name="query_rebuild", arguments={"target": "boundary_declarations"}))
+                await asyncio.sleep(0.03)
+        rebuild = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_rebuild",
+                arguments={"target": "boundary_declarations"},
+            ),
+        )
         self.assertFalse(rebuild.is_error, rebuild.structured_content)
         self.assertEqual(expected, await query(findings_sql))
         await gateway.close()
-        disabled = await self._gateway(enabled=False, structure_snapshot=structure)
-        schema = await disabled.call(None, types.CallToolRequestParams(name="query_schema", arguments={}))
-        self.assertTrue({"boundary_declarations", "code_access_findings"}.isdisjoint(schema.structured_content["tables"]))
-
+        disabled = await self._gateway(
+            enabled=False, structure_snapshot=structure
+        )
+        schema = await disabled.call(
+            None,
+            types.CallToolRequestParams(name="query_schema", arguments={}),
+        )
+        self.assertTrue(
+            {"boundary_declarations", "code_access_findings"}.isdisjoint(
+                schema.structured_content["tables"]
+            )
+        )
 
     async def test_direct_packages_follow_unsupported_source_removal(self):
         source = self._source("src/tree/nested/leaf/main.go", "package leaf\n")
@@ -255,9 +411,16 @@ class ImportGraphCases3:
         gateway = await self._gateway()
 
         async def rows(owner, sql):
-            response = await owner.call(None, types.CallToolRequestParams(name="query_run", arguments={
-                "sql": sql, "result_delivery": "inline",
-            }))
+            response = await owner.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_run",
+                    arguments={
+                        "sql": sql,
+                        "result_delivery": "inline",
+                    },
+                ),
+            )
             self.assertFalse(response.is_error, response.structured_content)
             return response.structured_content["rows"]
 
@@ -276,23 +439,31 @@ class ImportGraphCases3:
                 """
             SELECT relative_path, scan_status FROM import_nodes
             WHERE kind = 'module' AND relative_path LIKE 'src/tree%' ORDER BY relative_path
-        """))
+        """,
+            ),
+        )
         source.unlink()
         async with asyncio.timeout(6):
             while await rows(gateway, packages):
-                await asyncio.sleep(.03)
+                await asyncio.sleep(0.03)
         await gateway.close()
         reopened = await self._gateway()
         self.assertEqual([], await rows(reopened, packages))
         source.write_text("package leaf\n", encoding="utf-8")
         async with asyncio.timeout(6):
             while await rows(reopened, packages) != expected:
-                await asyncio.sleep(.03)
+                await asyncio.sleep(0.03)
 
-
-    async def test_native_projection_revision_and_containment_facts_through_mcp(self):
-        self._write('001_TICKETS/ASSETS/AN-T-010-ASSET--child.md', 'AN-T-010', 'active', 1,
-                    container={'atom': 'AN-T-009'})
+    async def test_native_projection_revision_and_containment_facts_through_mcp(
+        self,
+    ):
+        self._write(
+            "001_TICKETS/ASSETS/AN-T-010-ASSET--child.md",
+            "AN-T-010",
+            "active",
+            1,
+            container={"atom": "AN-T-009"},
+        )
         gateway = await self._gateway(enabled=False)
 
         async def rows(sql):
@@ -310,8 +481,14 @@ class ImportGraphCases3:
             "SELECT stable_ref, exact_ref FROM native_references "
             "WHERE exact_ref LIKE 'AN-T-009@%' ORDER BY exact_ref"
         )
-        self.assertEqual([[None, 'AN-T-009@1'], ['AN-T-009', 'AN-T-009@2'],
-                          [None, 'AN-T-009@3-draft']], refs)
+        self.assertEqual(
+            [
+                [None, "AN-T-009@1"],
+                ["AN-T-009", "AN-T-009@2"],
+                [None, "AN-T-009@3-draft"],
+            ],
+            refs,
+        )
         facts = await rows(
             "SELECT source_kind, source_ref, target_kind, target_ref, relation_type, derived "
             "FROM relations WHERE (source_ref = 'AN-T-010' AND target_ref = 'AN-T-009') "
@@ -329,4 +506,4 @@ class ImportGraphCases3:
         self.assertIn(
             ["Component", "C0", "Atom", "AN-T-009", "CONTAINS", True], facts
         )
-        self.assertEqual([], await rows('SELECT * FROM scope_units'))
+        self.assertEqual([], await rows("SELECT * FROM scope_units"))

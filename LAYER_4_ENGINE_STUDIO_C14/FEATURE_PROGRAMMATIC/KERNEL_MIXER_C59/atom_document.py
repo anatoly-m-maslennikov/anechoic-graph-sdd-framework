@@ -54,7 +54,7 @@ def _filename(row, body):
                 project_root="/",
                 owner_directory="/",
             ).name
-        except (ValueError, TypeError, KeyError):
+        except ValueError, TypeError, KeyError:
             pass
     return PurePosixPath(row["source_path"]).name
 

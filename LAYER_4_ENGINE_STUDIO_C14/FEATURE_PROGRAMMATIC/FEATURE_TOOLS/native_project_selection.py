@@ -27,7 +27,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
     manifest_sources,
     manifest_state_fields,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.project_manifest__pub import manifest_summary_fields
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.project_manifest__pub import (
+    manifest_summary_fields,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_selection import (
     _instance_id,
     _project_root,
@@ -41,8 +43,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
 
 
 def is_native_control_name(name: str) -> bool:
-    return any(name.startswith(prefix) and len(name) > len(prefix)
-               for prefix in (".anechoic_", "_anechoic_"))
+    return any(
+        name.startswith(prefix) and len(name) > len(prefix)
+        for prefix in (".anechoic_", "_anechoic_")
+    )
 
 
 class ManifestIdentity(Protocol):
@@ -117,7 +121,6 @@ def rebind_native_selection(
     return replace(selection, instance_id=instance_id, host_root=host)
 
 
-
 def _validate_manifest_paths(fields, parameters, relative, manifest):
     for values in (fields.get("parameters", {}), parameters):
         project = values.get("project") if isinstance(values, dict) else None
@@ -161,7 +164,9 @@ def _manifest_validation_fields(
 
 
 def resolve_native_project(
-    project_root: str | Path, control_root: str | Path, *,
+    project_root: str | Path,
+    control_root: str | Path,
+    *,
     validate_manifest: Callable[[dict[str, object], str], ManifestIdentity],
     require_atom_state: bool = False,
     require_atom_header: bool = False,
@@ -171,9 +176,15 @@ def resolve_native_project(
     root = _project_root(project_root)
     try:
         relative = Path(control_root)
-        if (len(relative.parts) != 1 or str(control_root) != relative.as_posix()
-                or not is_native_control_name(relative.name) or protected(relative)):
-            raise ProjectSelectionError("Native control root must name one explicit direct Project child")
+        if (
+            len(relative.parts) != 1
+            or str(control_root) != relative.as_posix()
+            or not is_native_control_name(relative.name)
+            or protected(relative)
+        ):
+            raise ProjectSelectionError(
+                "Native control root must name one explicit direct Project child"
+            )
         control = root / relative
         descriptor = open_regular(control, directory=True)
         os.close(descriptor)
@@ -181,34 +192,72 @@ def resolve_native_project(
         sources = select_manifest_carriers(reader, root, control)
         selected = next(sources, None)
         if selected is None or next(sources, None) is not None:
-            raise ProjectSelectionError("Expected one Active Tier -1 Project Manifest at Project root")
+            raise ProjectSelectionError(
+                "Expected one Active Tier -1 Project Manifest at Project root"
+            )
         path, carrier = selected
         fields, component_id = _manifest_validation_fields(
-            path, carrier, require_atom_state, require_atom_header, require_manifest_summary)
+            path,
+            carrier,
+            require_atom_state,
+            require_atom_header,
+            require_manifest_summary,
+        )
         manifest = validate_manifest(fields, component_id)
-        parameters = getattr(manifest, "parameters", fields.get("parameters", {}))
+        parameters = getattr(
+            manifest, "parameters", fields.get("parameters", {})
+        )
         if not isinstance(parameters, dict):
-            raise ProjectSelectionError("Validated Project Manifest parameters must be a mapping")
+            raise ProjectSelectionError(
+                "Validated Project Manifest parameters must be a mapping"
+            )
         try:
             spec_folder_layout(parameters)
         except ValueError as error:
             raise ProjectSelectionError(str(error)) from error
-        if relative.name not in {f".anechoic_{manifest.name.casefold()}", f"_anechoic_{manifest.name.casefold()}"}:
-            raise ProjectSelectionError("Project Manifest name contradicts the native control root")
+        if relative.name not in {
+            f".anechoic_{manifest.name.casefold()}",
+            f"_anechoic_{manifest.name.casefold()}",
+        }:
+            raise ProjectSelectionError(
+                "Project Manifest name contradicts the native control root"
+            )
         _validate_manifest_paths(fields, parameters, relative, manifest)
         if not str(fields["atom_id"]).startswith(f"{manifest.prefix}-S-"):
-            raise ProjectSelectionError("Project Manifest prefix contradicts its Atom ID")
+            raise ProjectSelectionError(
+                "Project Manifest prefix contradicts its Atom ID"
+            )
         if reader.currentness()["state"] != "unchanged":
-            raise ProjectSelectionError("Project carriers changed during selection")
-        return NativeProjectSelection(root, control, relative, _instance_id(root, relative), manifest.name, manifest.prefix, path, str(fields["ref_id"]), reader.fingerprints[str(path)], deepcopy(parameters))
+            raise ProjectSelectionError(
+                "Project carriers changed during selection"
+            )
+        return NativeProjectSelection(
+            root,
+            control,
+            relative,
+            _instance_id(root, relative),
+            manifest.name,
+            manifest.prefix,
+            path,
+            str(fields["ref_id"]),
+            reader.fingerprints[str(path)],
+            deepcopy(parameters),
+        )
     except ProjectSelectionError:
         raise
     except (OSError, RuntimeError, TypeError, ValueError) as error:
-        raise ProjectSelectionError("Native Project Manifest is unavailable, invalid, or unsafe") from error
+        raise ProjectSelectionError(
+            "Native Project Manifest is unavailable, invalid, or unsafe"
+        ) from error
 
 
-_RESERVED = {".anechoic_new", ".anechoic_legacy", ".anechoic_legacy_archive",
-             ".anechoic_runtime", ".anechoic_tmp"}
+_RESERVED = {
+    ".anechoic_new",
+    ".anechoic_legacy",
+    ".anechoic_legacy_archive",
+    ".anechoic_runtime",
+    ".anechoic_tmp",
+}
 _RESERVED |= {"_" + name[1:] for name in _RESERVED}
 
 
@@ -283,7 +332,9 @@ def _root_manifest_matches(reader, root, controls):
     ]
 
 
-def discover_native_project(project_root, control_root=None, *, manifest_validator):
+def discover_native_project(
+    project_root, control_root=None, *, manifest_validator
+):
     """Return one native Project with an active Project Manifest."""
     root = _project_root(project_root)
     reader = ReadContext(roots=[str(root)], limits=dict(CEILINGS))
@@ -305,15 +356,23 @@ def discover_native_project(project_root, control_root=None, *, manifest_validat
             return finish(native(control_root))
 
         controls = _control_roots(root, reader)
-        root_candidates = any("-PROJECT_MANIFEST--" in path.name
-                              for path in reader.inventory_shallow(root))
+        root_candidates = any(
+            "-PROJECT_MANIFEST--" in path.name
+            for path in reader.inventory_shallow(root)
+        )
         if root_candidates:
             matches = _root_manifest_matches(reader, root, controls)
             natives = [native(matches[0])] if len(matches) == 1 else []
         else:
-            natives = [native(relative) for relative in controls if _has_manifest(reader, root / relative)]
+            natives = [
+                native(relative)
+                for relative in controls
+                if _has_manifest(reader, root / relative)
+            ]
         if len(natives) != 1:
-            raise ProjectSelectionError("A unique native Project Manifest is required")
+            raise ProjectSelectionError(
+                "A unique native Project Manifest is required"
+            )
         selected = finish(natives[0])
         if _control_roots(root, reader) != controls:
             raise ProjectSelectionError(

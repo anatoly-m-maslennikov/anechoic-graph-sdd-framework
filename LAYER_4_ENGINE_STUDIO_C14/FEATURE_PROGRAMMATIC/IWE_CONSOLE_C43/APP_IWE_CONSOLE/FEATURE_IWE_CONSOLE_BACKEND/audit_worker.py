@@ -1,4 +1,5 @@
 """Compute source diagnostics away from the query and lifecycle response path."""
+
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -14,8 +15,13 @@ from typing import Any
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import TABLES, collect_issues
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import carrier_read_view
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    TABLES,
+    collect_issues,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    carrier_read_view,
+)
 from .source_placement_audit import expected_carrier
 
 
@@ -37,13 +43,19 @@ class AuditSnapshot:
     invalid: InstanceOf[frozenset[Path]]
 
     @classmethod
-    def capture(cls, reader: Any, paths: set[str] | None = None) -> AuditSnapshot:
+    def capture(
+        cls, reader: Any, paths: set[str] | None = None
+    ) -> AuditSnapshot:
         declarations = reader._declarations
         if declarations is None:
             raise ValueError(
                 "Scope Unit declarations are unavailable for Atom audits"
             )
-        selected = reader._source_paths if paths is None else {reader.root / path for path in paths}
+        selected = (
+            reader._source_paths
+            if paths is None
+            else {reader.root / path for path in paths}
+        )
         sources = selected & reader._source_paths
         cached_paths = set(sources)
         references = {}
@@ -52,17 +64,27 @@ class AuditSnapshot:
             requested = set()
             for path in pending:
                 item = reader._cached.get(path)
-                header = item[1].get("header_json") if item is not None else None
+                header = (
+                    item[1].get("header_json") if item is not None else None
+                )
                 if not isinstance(header, dict):
                     continue
                 try:
                     container = carrier_read_view(header).get("container")
-                except (KeyError, TypeError, ValueError):
+                except KeyError, TypeError, ValueError:
                     continue
-                reference = container.get("atom") if isinstance(container, dict) else None
+                reference = (
+                    container.get("atom")
+                    if isinstance(container, dict)
+                    else None
+                )
                 if isinstance(reference, str) and reference not in references:
                     requested.add(reference)
-            peers_by_reference = reader._references.paths_by_reference(requested) if requested else {}
+            peers_by_reference = (
+                reader._references.paths_by_reference(requested)
+                if requested
+                else {}
+            )
             pending = set()
             for reference in requested:
                 peers = tuple(sorted(peers_by_reference.get(reference, ())))
@@ -70,13 +92,39 @@ class AuditSnapshot:
                 pending.update(set(peers) - cached_paths)
             cached_paths.update(pending)
         return cls(
-            reader.root, reader.control_root, frozenset(sources),
-            MappingProxyType(deepcopy({path: reader._cached[path] for path in cached_paths if path in reader._cached})),
-            MappingProxyType({path: reader._diagnostics[path] for path in sources if path in reader._diagnostics}),
-            frozenset(reader._references.accepted_paths(cached_paths)), MappingProxyType(references),
-            tuple(declarations.as_structure()["scope_units"]), declarations.root.name,
-            reader._project_scope_id, reader.content_schema, reader._role_folders, reader._audit_model,
-            frozenset(path for path in sources if path in reader._content_invalid or path in reader._header_invalid),
+            reader.root,
+            reader.control_root,
+            frozenset(sources),
+            MappingProxyType(
+                deepcopy(
+                    {
+                        path: reader._cached[path]
+                        for path in cached_paths
+                        if path in reader._cached
+                    }
+                )
+            ),
+            MappingProxyType(
+                {
+                    path: reader._diagnostics[path]
+                    for path in sources
+                    if path in reader._diagnostics
+                }
+            ),
+            frozenset(reader._references.accepted_paths(cached_paths)),
+            MappingProxyType(references),
+            tuple(declarations.as_structure()["scope_units"]),
+            declarations.root.name,
+            reader._project_scope_id,
+            reader.content_schema,
+            reader._role_folders,
+            reader._audit_model,
+            frozenset(
+                path
+                for path in sources
+                if path in reader._content_invalid
+                or path in reader._header_invalid
+            ),
         )
 
     def current_row(self, reference: str) -> dict[str, Any] | None:
@@ -113,12 +161,25 @@ class AuditSnapshot:
                     units[self.project_scope_id] = root_unit
 
                 def placement_audit(row):
-                    return expected_carrier(row, units, self.current_row, placement)
+                    return expected_carrier(
+                        row, units, self.current_row, placement
+                    )
 
         return collect_issues(
-            self.root, self.control_root, self.source_paths, paths, self.cached, self.diagnostics,
-            self.accepted, self.units, self.project_scope_id, self.schema, public_atoms,
-            self.role_folders, schema_audit=schema_audit, placement_audit=placement_audit,
+            self.root,
+            self.control_root,
+            self.source_paths,
+            paths,
+            self.cached,
+            self.diagnostics,
+            self.accepted,
+            self.units,
+            self.project_scope_id,
+            self.schema,
+            public_atoms,
+            self.role_folders,
+            schema_audit=schema_audit,
+            placement_audit=placement_audit,
             schema_invalid=self.invalid,
         )
 

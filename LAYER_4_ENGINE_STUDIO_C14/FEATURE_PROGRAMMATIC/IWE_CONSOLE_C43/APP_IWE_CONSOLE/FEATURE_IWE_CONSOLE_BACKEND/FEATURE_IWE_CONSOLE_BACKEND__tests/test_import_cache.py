@@ -1,4 +1,5 @@
 """The private import cache survives reopening and rejects old versions."""
+
 from pathlib import Path
 import tempfile
 import unittest
@@ -6,7 +7,9 @@ import unittest
 import duckdb
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    clear_import_sources, read_import_sources, replace_import_sources,
+    clear_import_sources,
+    read_import_sources,
+    replace_import_sources,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     _create_external_imports_view,
@@ -23,10 +26,14 @@ class ImportCacheTests(unittest.TestCase):
     ):
         connection = duckdb.connect()
         self.addCleanup(connection.close)
-        connection.execute("CREATE TABLE import_nodes (node_key VARCHAR, kind VARCHAR, language VARCHAR, "
-                           "relative_path VARCHAR, package_key VARCHAR)")
-        connection.execute("CREATE TABLE module_imports (source_key VARCHAR, target_key VARCHAR, "
-                           "resolution_status VARCHAR, type_only BOOLEAN)")
+        connection.execute(
+            "CREATE TABLE import_nodes (node_key VARCHAR, kind VARCHAR, language VARCHAR, "
+            "relative_path VARCHAR, package_key VARCHAR)"
+        )
+        connection.execute(
+            "CREATE TABLE module_imports (source_key VARCHAR, target_key VARCHAR, "
+            "resolution_status VARCHAR, type_only BOOLEAN)"
+        )
         connection.executemany(
             "INSERT INTO import_nodes VALUES (?, ?, ?, ?, ?)",
             [
@@ -42,11 +49,29 @@ class ImportCacheTests(unittest.TestCase):
                 ("package:external:json", "package", "python", None, None),
             ],
         )
-        connection.executemany("INSERT INTO module_imports VALUES (?, ?, ?, ?)", [
-            ("module:app/a.py", "package:external:requests", "external", False),
-            ("module:app/a.py", "package:external:requests", "external", True),
-            ("module:app/a.py", "package:external:json", "external", False),
-        ])
+        connection.executemany(
+            "INSERT INTO module_imports VALUES (?, ?, ?, ?)",
+            [
+                (
+                    "module:app/a.py",
+                    "package:external:requests",
+                    "external",
+                    False,
+                ),
+                (
+                    "module:app/a.py",
+                    "package:external:requests",
+                    "external",
+                    True,
+                ),
+                (
+                    "module:app/a.py",
+                    "package:external:json",
+                    "external",
+                    False,
+                ),
+            ],
+        )
         _create_external_imports_view(connection)
         self.assertEqual(
             [("app", "python", "requests", 2, 1)],
@@ -67,13 +92,32 @@ class ImportCacheTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "cache.duckdb")
             sources = {
-                "a.py": Source("python", "parsed", "stat:one", (
-                    ImportSite("pkg", "item", 2, 4, 3, previous_image=True),
-                    ImportSite("os", None, 0, 5, 0),
-                )),
-                "a.js": Source("javascript", "parsed", "stat:two", (
-                    ImportSite("@playwright/test", "../package.json", 0, 1, 0, True),
-                )),
+                "a.py": Source(
+                    "python",
+                    "parsed",
+                    "stat:one",
+                    (
+                        ImportSite(
+                            "pkg", "item", 2, 4, 3, previous_image=True
+                        ),
+                        ImportSite("os", None, 0, 5, 0),
+                    ),
+                ),
+                "a.js": Source(
+                    "javascript",
+                    "parsed",
+                    "stat:two",
+                    (
+                        ImportSite(
+                            "@playwright/test",
+                            "../package.json",
+                            0,
+                            1,
+                            0,
+                            True,
+                        ),
+                    ),
+                ),
                 "bad.py": Source("python", "parse_error", "stat:bad"),
                 "denied.py": Source(
                     "python",

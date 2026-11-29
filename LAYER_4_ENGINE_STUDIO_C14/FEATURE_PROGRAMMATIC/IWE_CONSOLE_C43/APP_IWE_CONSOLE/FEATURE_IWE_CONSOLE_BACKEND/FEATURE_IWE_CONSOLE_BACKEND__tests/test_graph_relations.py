@@ -11,13 +11,19 @@ import unittest
 APP_ROOT = Path(__file__).resolve().parents[3]
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_relations  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    QueryStore,
+)
+
+
 def extension_directory(root: Path) -> Path:
     """Use the suite-prepared DuckPGQ cache, overridable for local runs."""
-    return Path(os.environ.get(
-        "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
-        root / ".anechoic_tmp" / "workbench" / "extensions",
-    ))
+    return Path(
+        os.environ.get(
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+            root / ".anechoic_tmp" / "workbench" / "extensions",
+        )
+    )
 
 
 class GraphRelationsTests(unittest.TestCase):
@@ -30,22 +36,38 @@ class GraphRelationsTests(unittest.TestCase):
     @staticmethod
     def atom(ref: str, edges: list[dict], *, version: int = 1) -> dict:
         return {
-            "source_path": f"{ref}.md", "status_group": "Current", "id": ref,
-            "ref": ref, "version": version, "status": "Active",
-            "current_scope_unit": None, "claim_target_scope_unit": None,
-            "role": "Requirement", "form": "Declaration", "tier": 1,
-            "updated_at": None, "header_json": {}, "content_markdown": "",
-            "content_properties_json": [], "relation_edges_json": edges,
+            "source_path": f"{ref}.md",
+            "status_group": "Current",
+            "id": ref,
+            "ref": ref,
+            "version": version,
+            "status": "Active",
+            "current_scope_unit": None,
+            "claim_target_scope_unit": None,
+            "role": "Requirement",
+            "form": "Declaration",
+            "tier": 1,
+            "updated_at": None,
+            "header_json": {},
+            "content_markdown": "",
+            "content_properties_json": [],
+            "relation_edges_json": edges,
             "hash": ref,
         }
 
     @staticmethod
     def scope(name: str, edges: list[dict]) -> dict:
         return {
-            "name": name, "scope_unit_id": None, "parent_name": None,
-            "declared_label": None, "ordered": False, "order_number": None,
-            "declaration_source_path": f"{name}.md", "declaration_version": 1,
-            "relation_edges_json": edges, "hash": name,
+            "name": name,
+            "scope_unit_id": None,
+            "parent_name": None,
+            "declared_label": None,
+            "ordered": False,
+            "order_number": None,
+            "declaration_source_path": f"{name}.md",
+            "declaration_version": 1,
+            "relation_edges_json": edges,
+            "hash": name,
         }
 
     @staticmethod
@@ -91,9 +113,25 @@ class GraphRelationsTests(unittest.TestCase):
 
         self.assertEqual(
             {
-                ("Atom", "A"): {"CONTAINS": [{"kind": "Atom", "reference": "B", "derived": False}]},
-                ("Atom", "B"): {"CONTAINS": [{"kind": "Scope Unit", "reference": "A", "derived": True}]},
-                ("Scope Unit", "A"): {"DEPENDS_ON": [{"kind": "Atom", "reference": "A", "derived": False}]},
+                ("Atom", "A"): {
+                    "CONTAINS": [
+                        {"kind": "Atom", "reference": "B", "derived": False}
+                    ]
+                },
+                ("Atom", "B"): {
+                    "CONTAINS": [
+                        {
+                            "kind": "Scope Unit",
+                            "reference": "A",
+                            "derived": True,
+                        }
+                    ]
+                },
+                ("Scope Unit", "A"): {
+                    "DEPENDS_ON": [
+                        {"kind": "Atom", "reference": "A", "derived": False}
+                    ]
+                },
             },
             graph_relations(self.store._connection, has_edges=True),
         )
@@ -176,7 +214,13 @@ class GraphRelationsTests(unittest.TestCase):
         self.assertEqual(
             [["Atom", "A", "Atom", "C", "LINKS", True]], result["rows"]
         )
-        changed_type = [self.atom("A", [self.edge("Atom", "A", "Atom", "D", "CONTAINS")], version=3)]
+        changed_type = [
+            self.atom(
+                "A",
+                [self.edge("Atom", "A", "Atom", "D", "CONTAINS")],
+                version=3,
+            )
+        ]
         self.assertTrue(
             self.store.apply(changed_type, [], relation_types={"CONTAINS"})
         )
@@ -233,30 +277,38 @@ class GraphRelationsTests(unittest.TestCase):
         self.assertEqual(
             [("A", "C", False)],
             self.store._connection.execute(
-                'FROM GRAPH_TABLE (anechoic MATCH '
+                "FROM GRAPH_TABLE (anechoic MATCH "
                 '(source:Reference)-[edge:"CONTAINS"]->(target:Reference) '
-                'COLUMNS (source.ref, target.ref, edge.derived))'
+                "COLUMNS (source.ref, target.ref, edge.derived))"
             ).fetchall(),
         )
         self.assertEqual(
             [("A", "B", False)],
             self.store._connection.execute(
-                'FROM GRAPH_TABLE (anechoic MATCH '
+                "FROM GRAPH_TABLE (anechoic MATCH "
                 '(source:Reference)-[edge:"LINKS"]->(target:Reference) '
-                'COLUMNS (source.ref, target.ref, edge.derived))'
+                "COLUMNS (source.ref, target.ref, edge.derived))"
             ).fetchall(),
         )
 
     def _assert_retargeted_relations(self, unrelated_before):
-        relations = dict(self.store._connection.execute(
-            (
-                'SELECT reference, "header.relations" FROM atoms WHERE '
-                "reference IN ('A', 'B', 'C')"
-            )
-        ).fetchall())
+        relations = dict(
+            self.store._connection.execute(
+                (
+                    'SELECT reference, "header.relations" FROM atoms WHERE '
+                    "reference IN ('A', 'B', 'C')"
+                )
+            ).fetchall()
+        )
         self.assertEqual(
-            {"CONTAINS": [{"kind": "Atom", "reference": "C", "derived": False}],
-             "LINKS": [{"kind": "Atom", "reference": "B", "derived": False}]},
+            {
+                "CONTAINS": [
+                    {"kind": "Atom", "reference": "C", "derived": False}
+                ],
+                "LINKS": [
+                    {"kind": "Atom", "reference": "B", "derived": False}
+                ],
+            },
             json.loads(relations["A"]),
         )
         self.assertEqual({}, json.loads(relations["B"]))
@@ -293,7 +345,6 @@ class GraphRelationsTests(unittest.TestCase):
             ).fetchone(),
         )
 
-
     def _assert_links_removed(self, relation_types):
         links_removed = [
             self.atom(
@@ -319,7 +370,6 @@ class GraphRelationsTests(unittest.TestCase):
                 "COLUMNS (source.ref, target.ref))"
             ).fetchall(),
         )
-
 
 
 if __name__ == "__main__":

@@ -37,13 +37,15 @@ _CHILD = CONTRACT.replace(
 
 
 def _set_tier(root, pin, tier, previous):
-    path = root / pin['path']
-    path.write_text(path.read_text().replace(f'tier: {previous}', f'tier: {tier}'))
+    path = root / pin["path"]
+    path.write_text(
+        path.read_text().replace(f"tier: {previous}", f"tier: {tier}")
+    )
     return pin
 
 
 def _manifest(root, atom, owner, component, contract, boundaries=None):
-    fence = contract[contract.index('```'):]
+    fence = contract[contract.index("```") :]
     body = f"""## Summary
 
 Declare the Component.
@@ -70,14 +72,21 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(
 ## Component Contract
 
 {fence}"""
-    return _set_tier(root, _carrier(root, atom, 'component_manifest', owner, '{}', body), 1, 4)
+    return _set_tier(
+        root,
+        _carrier(root, atom, "component_manifest", owner, "{}", body),
+        1,
+        4,
+    )
 
 
 class ManifestChildTests(unittest.TestCase):
     def setUp(self):
-        self.lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        self.lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which(
+            "lean"
+        )
         if self.lean is None:
-            self.skipTest('Lean executable unavailable')
+            self.skipTest("Lean executable unavailable")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -115,11 +124,18 @@ class ManifestChildTests(unittest.TestCase):
         )
 
     def check(self):
-        return check_child_outcome(self.root, self.solution, 'C2', self.child,
-                                   parent_manifest=self.parent, event='render', lean=self.lean)
+        return check_child_outcome(
+            self.root,
+            self.solution,
+            "C2",
+            self.child,
+            parent_manifest=self.parent,
+            event="render",
+            lean=self.lean,
+        )
 
     def mutate(self, pin, before, after):
-        path = self.root / pin['path']
+        path = self.root / pin["path"]
         original = path.read_text()
         self.assertIn(before, original)
         path.write_text(original.replace(before, after))
@@ -140,27 +156,34 @@ class ManifestChildTests(unittest.TestCase):
         )
         self.assertIsNone(error)
         diagram = render_solution(model, normalized)
-        for label in ('C2', 'render', 'succeeded', 'AN-S-2@1'):
+        for label in ("C2", "render", "succeeded", "AN-S-2@1"):
             self.assertIn(label, diagram)
-        self.assertEqual(3, len(list(self.root.glob('*.md'))))
+        self.assertEqual(3, len(list(self.root.glob("*.md"))))
 
     def test_exact_pin_action_guarantee_and_public_binding_are_required(self):
         for pin, before, after, expected in (
-            (self.solution, "'AN-S-2@1'", "'AN-S-2@2'", 'conflicting'),
-            (self.solution, ", 'manifest': 'AN-S-2@1'", '', 'unresolved'),
-            (self.child, "action='render'", "action='inspect'", 'unresolved'),
-            (self.child, "'limit': 4", "'limit': 6", 'conflicting'),
-            (self.child, "interface='renderer'", "interface='other'", 'conflicting'),
+            (self.solution, "'AN-S-2@1'", "'AN-S-2@2'", "conflicting"),
+            (self.solution, ", 'manifest': 'AN-S-2@1'", "", "unresolved"),
+            (self.child, "action='render'", "action='inspect'", "unresolved"),
+            (self.child, "'limit': 4", "'limit': 6", "conflicting"),
+            (
+                self.child,
+                "interface='renderer'",
+                "interface='other'",
+                "conflicting",
+            ),
         ):
             with self.subTest(before=before, after=after):
                 restore = self.mutate(pin, before, after)
                 try:
-                    self.assertEqual(expected, self.check()['status'])
+                    self.assertEqual(expected, self.check()["status"])
                 finally:
                     restore()
-        restore = self.mutate(self.solution, 'ANSWERS: [AN-S-1@1]', 'ANSWERS: [AN-S-1@2]')
+        restore = self.mutate(
+            self.solution, "ANSWERS: [AN-S-1@1]", "ANSWERS: [AN-S-1@2]"
+        )
         try:
-            with self.assertRaisesRegex(ValueError, 'missing exact ANSWERS'):
+            with self.assertRaisesRegex(ValueError, "missing exact ANSWERS"):
                 self.check()
         finally:
             restore()
@@ -182,41 +205,53 @@ class ManifestChildTests(unittest.TestCase):
             self.child, "component_id='C2'", "component_id='C4'"
         )
         try:
-            with self.assertRaisesRegex(ValueError, 'component does not match'):
+            with self.assertRaisesRegex(
+                ValueError, "component does not match"
+            ):
                 self.check()
         finally:
             restore()
-        self.mutate(self.child, 'component: C1', 'component: C4')
-        self.child['container_component'] = 'C4'
-        with self.assertRaisesRegex(ValueError, 'not a declared child'):
+        self.mutate(self.child, "component: C1", "component: C4")
+        self.child["container_component"] = "C4"
+        with self.assertRaisesRegex(ValueError, "not a declared child"):
             self.check()
 
     def test_repeated_event_preserves_json_value_types(self):
-        source = _PARENT.split('```python\n', 1)[1].split('```', 1)[0]
-        states = parse_workflow(source)['machine']['states']
-        solution_path = self.root / self.solution['path']
+        source = _PARENT.split("```python\n", 1)[1].split("```", 1)[0]
+        states = parse_workflow(source)["machine"]["states"]
+        solution_path = self.root / self.solution["path"]
         original = solution_path.read_text()
-        child_path = self.root / self.child['path']
+        child_path = self.root / self.child["path"]
         child = child_path.read_text()
         for first, second, expected in (
-            (True, True, 'matched'), (True, 1, 'unresolved'),
-            (1, 1.0, 'matched'),
+            (True, True, "matched"),
+            (True, 1, "unresolved"),
+            (1, 1.0, "matched"),
         ):
             with self.subTest(first=first, second=second):
-                opening = deepcopy(states['start']['on']['render'])
+                opening = deepcopy(states["start"]["on"]["render"])
                 closing = deepcopy(opening)
-                opening['target'] = 'again'
-                opening['guard']['params']['detail']['visible'] = first
-                closing['guard']['params']['detail']['visible'] = second
-                machine = {'id': 'run', 'initial': 'start', 'states': {
-                    'start': {'on': {'render': opening}},
-                    'again': {'on': {'render': closing}}, 'done': states['done'],
-                }}
+                opening["target"] = "again"
+                opening["guard"]["params"]["detail"]["visible"] = first
+                closing["guard"]["params"]["detail"]["visible"] = second
+                machine = {
+                    "id": "run",
+                    "initial": "start",
+                    "states": {
+                        "start": {"on": {"render": opening}},
+                        "again": {"on": {"render": closing}},
+                        "done": states["done"],
+                    },
+                }
                 replacement = f"component_workflow(component='C1', action='run', machine={machine!r})\n"
                 solution_path.write_text(original.replace(source, replacement))
-                child_path.write_text(child.replace(
-                    "'path': 'rendered.svg'", f"'path': 'rendered.svg', 'visible': {first!r}"))
-                self.assertEqual(expected, self.check()['status'])
+                child_path.write_text(
+                    child.replace(
+                        "'path': 'rendered.svg'",
+                        f"'path': 'rendered.svg', 'visible': {first!r}",
+                    )
+                )
+                self.assertEqual(expected, self.check()["status"])
 
     def test_legacy_child_contract_is_reported_as_unresolved(self):
         pin = _carrier(
@@ -231,7 +266,8 @@ class ManifestChildTests(unittest.TestCase):
 from anechoic.model import ComponentManifest
 ComponentManifest(component_id='C2', name='Example')
 ```
-""")
+""",
+        )
         self.child = pin
         result = self.check()
         self.assertEqual("unresolved", result["status"], result)
@@ -279,14 +315,34 @@ ComponentManifest(component_id='C2', name='Example')
         )
         self.assertEqual("matched", self.check()["status"])
         self.mutate(self.solution, "['input', 'format']", "['format']")
-        self.assertEqual('conflicting', self.check()['status'])
+        self.assertEqual("conflicting", self.check()["status"])
 
     def test_cli_first_dispatch_binds_manifest_action_and_inputs(self):
-        child = _manifest(self.root, 'AN-S-2', 'C1', 'C2', _CONTRACT.replace(
-            "runner='uv', path='suite.py'", "command='local', arguments=('--name', '<value>')"), {
-                'io': {'server': {'suite': {'transport': 'cli', 'runner': 'uv', 'path': 'suite.py'}}}})
-        call = "'target': 'C2', 'detail': {'manifest': 'AN-S-2@1', 'action': 'run', " \
-               "'arguments': ['--name', '<value>']}"
+        child = _manifest(
+            self.root,
+            "AN-S-2",
+            "C1",
+            "C2",
+            _CONTRACT.replace(
+                "runner='uv', path='suite.py'",
+                "command='local', arguments=('--name', '<value>')",
+            ),
+            {
+                "io": {
+                    "server": {
+                        "suite": {
+                            "transport": "cli",
+                            "runner": "uv",
+                            "path": "suite.py",
+                        }
+                    }
+                }
+            },
+        )
+        call = (
+            "'target': 'C2', 'detail': {'manifest': 'AN-S-2@1', 'action': 'run', "
+            "'arguments': ['--name', '<value>']}"
+        )
         workflow = _parent_workflow().replace("'target': 'C2'", call)
         unpinned = (
             "'invoking': {'on': {'unbound': {'target': 'reporting', 'guard': {'type': 'matchesTrace', "
@@ -301,11 +357,11 @@ ComponentManifest(component_id='C2', name='Example')
             workflow,
         )
         for before, after, expected in (
-            ('', '', 'matched'),
-            ('AN-S-2@1', 'AN-S-2@2', 'conflicting'),
-            ("'action': 'run'", "'action': 'inspect'", 'unresolved'),
-            ("['--name', '<value>']", "['--other']", 'conflicting'),
-            ("'invoking': {'on': {'dispatch':", unpinned, 'unresolved'),
+            ("", "", "matched"),
+            ("AN-S-2@1", "AN-S-2@2", "conflicting"),
+            ("'action': 'run'", "'action': 'inspect'", "unresolved"),
+            ("['--name', '<value>']", "['--other']", "conflicting"),
+            ("'invoking': {'on': {'dispatch':", unpinned, "unresolved"),
         ):
             with self.subTest(before=before, after=after):
                 restore = self.mutate(solution, before, after)

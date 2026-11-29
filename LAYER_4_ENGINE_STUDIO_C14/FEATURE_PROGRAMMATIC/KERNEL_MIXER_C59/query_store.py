@@ -1,4 +1,3 @@
-
 """The DuckDB and DuckPGQ owner for disk-backed, paged Workbench queries."""
 
 from __future__ import annotations
@@ -9,7 +8,9 @@ import threading
 from pathlib import Path
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import attach_framework
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    attach_framework,
+)
 
 from .errors import WorkbenchUnavailableError
 from .audit_tables import (
@@ -29,13 +30,22 @@ from .query_results import QueryResults, _Result
 from .journal_table import initialize_journal
 
 
-def _connect(extension_directory: Path | None, database_path: Path | None,
-             journal_path: Path | None = None, journal_disk: bool = False) -> Any:
+def _connect(
+    extension_directory: Path | None,
+    database_path: Path | None,
+    journal_path: Path | None = None,
+    journal_disk: bool = False,
+) -> Any:
     try:
         import duckdb
     except ImportError as exc:
-        raise WorkbenchUnavailableError("DuckDB runtime is unavailable") from exc
-    config: dict[str, str | bool | int | float | list[str]] = {"temp_directory": "", "memory_limit": "256MB"}
+        raise WorkbenchUnavailableError(
+            "DuckDB runtime is unavailable"
+        ) from exc
+    config: dict[str, str | bool | int | float | list[str]] = {
+        "temp_directory": "",
+        "memory_limit": "256MB",
+    }
     database = ":memory:"
     if database_path is not None:
         database_path.parent.mkdir(parents=True, exist_ok=True)
@@ -51,9 +61,13 @@ def _connect(extension_directory: Path | None, database_path: Path | None,
         connection.execute("SET active_grammar_extensions = ['duckpgq']")
     except Exception as exc:
         connection.close()
-        raise WorkbenchUnavailableError("DuckPGQ runtime initialization failed") from exc
+        raise WorkbenchUnavailableError(
+            "DuckPGQ runtime initialization failed"
+        ) from exc
     try:
-        initialize_journal(connection, database_path, journal_path, journal_disk)
+        initialize_journal(
+            connection, database_path, journal_path, journal_disk
+        )
     except Exception as exc:
         connection.close()
         raise WorkbenchUnavailableError(
@@ -63,7 +77,9 @@ def _connect(extension_directory: Path | None, database_path: Path | None,
         attach_framework(connection)
     except Exception as exc:
         connection.close()
-        raise WorkbenchUnavailableError(f"Framework database initialization failed: {exc}") from exc
+        raise WorkbenchUnavailableError(
+            f"Framework database initialization failed: {exc}"
+        ) from exc
     try:
         connection.execute("SET enable_external_access = false")
         connection.execute("SET autoinstall_known_extensions = false")
@@ -71,37 +87,69 @@ def _connect(extension_directory: Path | None, database_path: Path | None,
         connection.execute("SET lock_configuration = true")
     except Exception as exc:
         connection.close()
-        raise WorkbenchUnavailableError("DuckPGQ runtime initialization failed") from exc
+        raise WorkbenchUnavailableError(
+            "DuckPGQ runtime initialization failed"
+        ) from exc
     return connection
 
 
 def _legacy_projection_fingerprint(projection: ProjectionSnapshot) -> str:
     graph = projection.graph
-    return sha256(repr((
-        1, projection.header_schema.shape, projection.content_schema.shape,
-        sorted((key, row["hash"]) for key, row in projection.atoms.items()),
-        sorted((key, row["hash"]) for key, row in projection.scopes.items()),
-        sorted(graph.references),
-        sorted((name, sorted(edges)) for name, edges in graph.edges.items()),
-    )).encode()).hexdigest()
+    return sha256(
+        repr(
+            (
+                1,
+                projection.header_schema.shape,
+                projection.content_schema.shape,
+                sorted(
+                    (key, row["hash"]) for key, row in projection.atoms.items()
+                ),
+                sorted(
+                    (key, row["hash"])
+                    for key, row in projection.scopes.items()
+                ),
+                sorted(graph.references),
+                sorted(
+                    (name, sorted(edges))
+                    for name, edges in graph.edges.items()
+                ),
+            )
+        ).encode()
+    ).hexdigest()
 
 
-class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObservability):
+class QueryStore(
+    ProjectionPublication, QueryResults, QueryLifecycle, QueryObservability
+):
     """Serialize trusted refresh and paged public native SQL over one DuckDB connection."""
 
     def __init__(
-        self, *, extension_directory: Path | None = None, database_path: Path | None = None,
-        result_ttl_seconds: int = 3600, schema_mode: int = 2, native: bool = False,
-        inline_result_limit_kib: int = 4, journal_path: Path | None = None, journal_disk: bool = False,
+        self,
+        *,
+        extension_directory: Path | None = None,
+        database_path: Path | None = None,
+        result_ttl_seconds: int = 3600,
+        schema_mode: int = 2,
+        native: bool = False,
+        inline_result_limit_kib: int = 4,
+        journal_path: Path | None = None,
+        journal_disk: bool = False,
         retain_legacy: bool = False,
     ) -> None:
         if type(result_ttl_seconds) is not int or result_ttl_seconds <= 0:
             raise ValueError("result_ttl_seconds must be a positive integer")
         if type(schema_mode) is not int or schema_mode not in {1, 2}:
             raise ValueError("workbench.schema_mode must be 1 or 2")
-        if type(inline_result_limit_kib) is not int or inline_result_limit_kib < 1:
-            raise ValueError("workbench.inline_result_limit_kib must be a positive integer")
-        if type(journal_disk) is not bool or (journal_disk and journal_path is None):
+        if (
+            type(inline_result_limit_kib) is not int
+            or inline_result_limit_kib < 1
+        ):
+            raise ValueError(
+                "workbench.inline_result_limit_kib must be a positive integer"
+            )
+        if type(journal_disk) is not bool or (
+            journal_disk and journal_path is None
+        ):
             raise ValueError("disk journal requires a journal_path")
         self._extension_directory = extension_directory
         self._database_path = database_path
@@ -112,7 +160,9 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
         self._lock = threading.RLock()
         self._journal_path = journal_path
         self._journal_disk = journal_disk
-        self._connection = _connect(extension_directory, database_path, journal_path, journal_disk)
+        self._connection = _connect(
+            extension_directory, database_path, journal_path, journal_disk
+        )
         self._available = True
         self._initialized = False
         self._live_runs: tuple[tuple[str, ...], ...] = ()
@@ -123,14 +173,18 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
         self._header_schema = HeaderSchema(())
         self._content_schema = compile_content_schema([])
         self._schema_changed = False
-        self._retain_legacy = retain_legacy and not native and database_path is not None
+        self._retain_legacy = (
+            retain_legacy and not native and database_path is not None
+        )
         self._legacy_frontier = self._take_legacy_frontier()
         self._clear_startup_projection()
         if native or self._legacy_frontier is not None:
-            self._initialized = bool(self._connection.execute(
-                "SELECT 1 FROM information_schema.tables "
-                "WHERE table_catalog = current_database() AND table_schema = 'main' AND table_name = 'atoms'"
-            ).fetchone())
+            self._initialized = bool(
+                self._connection.execute(
+                    "SELECT 1 FROM information_schema.tables "
+                    "WHERE table_catalog = current_database() AND table_schema = 'main' AND table_name = 'atoms'"
+                ).fetchone()
+            )
         else:
             self.replace([], [])
 
@@ -141,7 +195,9 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
             "OR (table_schema = 'main' AND table_name IN ('atoms', 'scope_units')))"
         ).fetchone() != (4,):
             return None
-        row = self._connection.execute("SELECT fingerprint FROM internal.legacy_frontier").fetchone()
+        row = self._connection.execute(
+            "SELECT fingerprint FROM internal.legacy_frontier"
+        ).fetchone()
         self._connection.execute("DROP TABLE internal.legacy_frontier")
         return row[0] if row is not None else None
 
@@ -149,8 +205,12 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
         """Discard the disposable projection and any prior process's query cache."""
         try:
             if not self._native and self._legacy_frontier is None:
-                self._connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
-                self._connection.execute("DROP SCHEMA IF EXISTS internal CASCADE")
+                self._connection.execute(
+                    "DROP PROPERTY GRAPH IF EXISTS anechoic"
+                )
+                self._connection.execute(
+                    "DROP SCHEMA IF EXISTS internal CASCADE"
+                )
                 self._connection.execute("DROP TABLE IF EXISTS main.atoms")
                 self._connection.execute(
                     "DROP TABLE IF EXISTS main.scope_units"
@@ -163,7 +223,11 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
             )
             self._connection.execute("DROP TABLE IF EXISTS main.change_log")
             self._connection.execute("DROP VIEW IF EXISTS main.query_log")
-            for table in ("live_runs", "query_log_records", "runtime_diagnostics"):
+            for table in (
+                "live_runs",
+                "query_log_records",
+                "runtime_diagnostics",
+            ):
                 self._connection.execute(f"DROP TABLE IF EXISTS main.{table}")
             temporary = "" if self._database_path is not None else "TEMP "
             self._connection.execute("CREATE SCHEMA workbench_results")
@@ -179,7 +243,7 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
                 "outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)"
             )
             self._connection.execute(
-                f'CREATE {temporary}VIEW query_log AS SELECT * FROM query_log_records '
+                f"CREATE {temporary}VIEW query_log AS SELECT * FROM query_log_records "
                 'WHERE "at" > current_timestamp - INTERVAL 48 HOURS'
             )
             self._connection.execute(
@@ -189,7 +253,9 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
             create_audit_tables(self._connection)
         except Exception as exc:
             self._connection.close()
-            raise WorkbenchUnavailableError("query store initialization failed") from exc
+            raise WorkbenchUnavailableError(
+                "query store initialization failed"
+            ) from exc
 
     def _replace_projection(
         self,
@@ -223,12 +289,25 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
             self._connection.execute("DROP SCHEMA internal CASCADE")
             self._connection.execute("DROP TABLE main.atoms")
             self._connection.execute("DROP TABLE main.scope_units")
-        public_rows = None if reuse else insert_rows(
-            self._connection, atom_rows, scope_rows, header_schema=header_schema,
-            content_schema=content_schema, relation_types=relation_types,
+        public_rows = (
+            None
+            if reuse
+            else insert_rows(
+                self._connection,
+                atom_rows,
+                scope_rows,
+                header_schema=header_schema,
+                content_schema=content_schema,
+                relation_types=relation_types,
+            )
         )
         projection = projection or snapshot(
-            atom_rows, scope_rows, relation_types, header_schema, content_schema, public_rows=public_rows,
+            atom_rows,
+            scope_rows,
+            relation_types,
+            header_schema,
+            content_schema,
+            public_rows=public_rows,
         )
         if legacy_reuse:
             self.mark_graph_registration_changed()
@@ -292,7 +371,9 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
     def schema(self) -> dict[str, dict[str, list[dict[str, Any]]]]:
         with self._lock:
             if not self._available:
-                raise WorkbenchUnavailableError("query store unavailable; Workbench restart required")
+                raise WorkbenchUnavailableError(
+                    "query store unavailable; Workbench restart required"
+                )
             result = public_schema(self._connection, self._header_schema)
             rows = self._connection.execute(
                 "SELECT column_name, data_type FROM information_schema.columns "
@@ -319,6 +400,9 @@ class QueryStore(ProjectionPublication, QueryResults, QueryLifecycle, QueryObser
                         [_legacy_projection_fingerprint(self._projection)],
                     )
                 except Exception as error:
-                    print(f"Workbench projection could not be retained: {error}", file=sys.stderr)
+                    print(
+                        f"Workbench projection could not be retained: {error}",
+                        file=sys.stderr,
+                    )
             self._retain_legacy = False
             self._connection.close()

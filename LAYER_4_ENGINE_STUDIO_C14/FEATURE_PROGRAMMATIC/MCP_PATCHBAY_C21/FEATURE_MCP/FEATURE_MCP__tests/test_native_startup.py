@@ -1,7 +1,7 @@
 """Normal startup selects one validated Project across the migration rename."""
+
 from .native_query_test_support import local_gateway
 from .FEATURE_MCP__tests__shared import write_manifest
-
 
 
 from pathlib import Path
@@ -10,13 +10,18 @@ import unittest
 
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    ProjectAdmissionError, ProjectBinding, project_admission, select_runtime_project,
+    ProjectAdmissionError,
+    ProjectBinding,
+    project_admission,
+    select_runtime_project,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_scope_unit_declarations
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    write_scope_unit_declarations,
+)
+
 MCP = Path(__file__).resolve().parents[1]
 PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
 TOOLS = PROGRAMMATIC / "FEATURE_TOOLS"
-
 
 
 def native_fixture_gateway(root, cache, *, selection=None):
@@ -27,7 +32,9 @@ def native_fixture_gateway(root, cache, *, selection=None):
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
         select_runtime_project as startup_selection,
     )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+        NativeQueryOwner,
+    )
     from .native_query_test_support import load_native_inputs
 
     fields = asdict(
@@ -46,7 +53,9 @@ class RuntimeSelectionTests(unittest.TestCase):
         cls.admit = cls.enterClassContext(project_admission())
 
     def setUp(self):
-        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.root = Path(
+            self.enterContext(tempfile.TemporaryDirectory())
+        ).resolve()
 
     def legacy(self, name=".anechoic_anechoic", declared=None):
         control = self.root / name
@@ -77,7 +86,9 @@ class RuntimeSelectionTests(unittest.TestCase):
         self.assertEqual(old, selected.control_root)
         self.assertEqual("AN-S-001@1", selected.manifest_ref)
 
-    def test_legacy_setting_is_ignored_even_when_explicit_native_project_exists(self):
+    def test_legacy_setting_is_ignored_even_when_explicit_native_project_exists(
+        self,
+    ):
         legacy = self.legacy(".anechoic_legacy")
         native = self.root / ".anechoic_anechoic"
         self.manifest(native)
@@ -91,7 +102,10 @@ class RuntimeSelectionTests(unittest.TestCase):
         native = self.root / ".anechoic_anechoic"
         self.manifest(native, component="bad")
         for control in (native.name, None):
-            with self.subTest(control=control), self.assertRaises(ProjectAdmissionError):
+            with (
+                self.subTest(control=control),
+                self.assertRaises(ProjectAdmissionError),
+            ):
                 self.select(control)
 
     def test_refuses_legacy_with_manifest_inside_old_spec_directory(self):
@@ -116,12 +130,28 @@ class RuntimeSelectionTests(unittest.TestCase):
             with self.subTest(explicit=explicit):
                 self.assertEqual(control, self.select(explicit).control_root)
 
-    def test_reusable_admission_selects_current_pins_without_opening_workbench(self):
+    def test_reusable_admission_selects_current_pins_without_opening_workbench(
+        self,
+    ):
         alpha, beta = self.root / "alpha", self.root / "beta"
-        first_manifest = self.manifest(alpha / ".anechoic_alpha", name="Alpha", prefix="AL", component="C00")
-        self.manifest(beta / ".anechoic_beta", name="Beta", prefix="BE", component="C00",
-                      parameters={"project_mcp": {"tool_blacklist": ["query_schema"],
-                                                  "release_workflows_enabled": True}})
+        first_manifest = self.manifest(
+            alpha / ".anechoic_alpha",
+            name="Alpha",
+            prefix="AL",
+            component="C00",
+        )
+        self.manifest(
+            beta / ".anechoic_beta",
+            name="Beta",
+            prefix="BE",
+            component="C00",
+            parameters={
+                "project_mcp": {
+                    "tool_blacklist": ["query_schema"],
+                    "release_workflows_enabled": True,
+                }
+            },
+        )
         with project_admission() as select:
             first = select(alpha)
             other = select(beta)
@@ -131,20 +161,28 @@ class RuntimeSelectionTests(unittest.TestCase):
             self.assertTrue(other.release_workflows_enabled)
             with self.assertRaises(ProjectAdmissionError):
                 select(alpha, instance_id="0" * 64, host_root=alpha)
-            first_manifest.write_text(first_manifest.read_text(encoding="utf-8").replace(
-                "version: 1", "version: 2", 1), encoding="utf-8")
+            first_manifest.write_text(
+                first_manifest.read_text(encoding="utf-8").replace(
+                    "version: 1", "version: 2", 1
+                ),
+                encoding="utf-8",
+            )
             revised = select(alpha)
             self.assertEqual("AL-S-001@2", revised.manifest_ref)
             self.assertNotEqual(first.manifest_sha256, revised.manifest_sha256)
             self.assertEqual(other, select(beta))
         for root in (alpha, beta):
-            self.assertFalse((root / ".anechoic_runtime/db/project.duckdb").exists())
+            self.assertFalse(
+                (root / ".anechoic_runtime/db/project.duckdb").exists()
+            )
 
     def test_family_selection_is_accepted_by_native_gateway(self):
         from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
             select_runtime_project as family_select,
         )
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import native_project_gateway
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+            native_project_gateway,
+        )
 
         self.manifest(self.root / ".anechoic_anechoic")
         selected = family_select(self.root)
@@ -161,7 +199,10 @@ class RuntimeSelectionTests(unittest.TestCase):
         control = self.legacy()
         self.manifest(control).write_text("---\n[invalid", encoding="utf-8")
         for explicit in (control.name, None):
-            with self.subTest(explicit=explicit), self.assertRaises(ProjectAdmissionError):
+            with (
+                self.subTest(explicit=explicit),
+                self.assertRaises(ProjectAdmissionError),
+            ):
                 self.select(explicit)
 
     def test_discovery_rejects_excessive_control_roots(self):
@@ -170,13 +211,17 @@ class RuntimeSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ProjectAdmissionError, "ceiling"):
             self.select()
 
-    def test_visible_control_is_discovered_and_ambiguous_with_hidden_control(self):
+    def test_visible_control_is_discovered_and_ambiguous_with_hidden_control(
+        self,
+    ):
         visible = self.root / "_anechoic_anechoic"
         self.manifest(visible)
         self.assertEqual(visible, self.select().control_root)
         self.assertEqual(visible, self.select(visible.name).control_root)
         self.manifest(self.root / ".anechoic_anechoic")
-        with self.assertRaisesRegex(ProjectAdmissionError, "unique native Project Manifest"):
+        with self.assertRaisesRegex(
+            ProjectAdmissionError, "unique native Project Manifest"
+        ):
             self.select()
 
     def test_visible_symlink_candidate_is_refused(self):
@@ -192,11 +237,19 @@ class RuntimeSelectionTests(unittest.TestCase):
     def test_refuses_two_native_manifests_and_ignores_retained_legacy(self):
         self.manifest(self.root / ".anechoic_anechoic")
         self.manifest(self.root / ".anechoic_other", name="Other", prefix="OT")
-        with self.assertRaisesRegex(ProjectAdmissionError, "unique native Project Manifest"):
+        with self.assertRaisesRegex(
+            ProjectAdmissionError, "unique native Project Manifest"
+        ):
             self.select()
-        (self.root / ".anechoic_other" / "OT-S-001-PROJECT_MANIFEST--declare.md").unlink()
+        (
+            self.root
+            / ".anechoic_other"
+            / "OT-S-001-PROJECT_MANIFEST--declare.md"
+        ).unlink()
         self.legacy(".anechoic_legacy", declared=".anechoic_unknown")
-        self.assertEqual(self.root / ".anechoic_anechoic", self.select().control_root)
+        self.assertEqual(
+            self.root / ".anechoic_anechoic", self.select().control_root
+        )
 
 
 if __name__ == "__main__":

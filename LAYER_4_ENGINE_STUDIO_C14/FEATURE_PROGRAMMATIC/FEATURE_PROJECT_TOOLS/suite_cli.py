@@ -10,14 +10,28 @@ def run_phase(root, arguments, report, run_full_suite):
     phase = arguments.phase
     functional_suite = getattr(arguments, "functional_suite", "full")
     if functional_suite != "full" and phase != "functional":
-        print("Fast Functional suite requires the functional phase", file=sys.stderr)
+        print(
+            "Fast Functional suite requires the functional phase",
+            file=sys.stderr,
+        )
         return 1
     image_suite = getattr(arguments, "image_suite", "full")
-    if image_suite != "full" and phase not in ("image", "image-tests", "canary"):
-        print("Fast image suite requires an image or canary phase", file=sys.stderr)
+    if image_suite != "full" and phase not in (
+        "image",
+        "image-tests",
+        "canary",
+    ):
+        print(
+            "Fast image suite requires an image or canary phase",
+            file=sys.stderr,
+        )
         return 1
     image = arguments.candidate_image
-    canary_args = (arguments.canary_package, arguments.canary_selection, arguments.run_id)
+    canary_args = (
+        arguments.canary_package,
+        arguments.canary_selection,
+        arguments.run_id,
+    )
     canary_options = (*canary_args, arguments.canary_project_root)
     if phase == "image-tests":
         if any(
@@ -38,21 +52,39 @@ def run_phase(root, arguments, report, run_full_suite):
             **({"image_suite": image_suite} if image_suite != "full" else {}),
         )
     if phase in ("image", "canary"):
-        if (not all(canary_args) or not valid_test_request("image", image, arguments.test_modules, arguments.required)):
-            print(f"{phase.capitalize()} phase requires an exact candidate image and all canary arguments", file=sys.stderr)
+        if not all(canary_args) or not valid_test_request(
+            "image", image, arguments.test_modules, arguments.required
+        ):
+            print(
+                f"{phase.capitalize()} phase requires an exact candidate image and all canary arguments",
+                file=sys.stderr,
+            )
             return 1
-        return _run_canary_phase(root, arguments, report, run_full_suite, image_suite)
+        return _run_canary_phase(
+            root, arguments, report, run_full_suite, image_suite
+        )
     if image is not None or any(value is not None for value in canary_options):
         print("Image arguments require the image phase", file=sys.stderr)
         return 1
     return run_full_suite(
-        root, test_modules=tuple(arguments.test_modules) if arguments.test_modules is not None else None,
-        phase=phase, required=arguments.required, report=report,
-        **({"functional_suite": functional_suite} if functional_suite != "full" else {}),
+        root,
+        test_modules=tuple(arguments.test_modules)
+        if arguments.test_modules is not None
+        else None,
+        phase=phase,
+        required=arguments.required,
+        report=report,
+        **(
+            {"functional_suite": functional_suite}
+            if functional_suite != "full"
+            else {}
+        ),
     )
 
 
-def _run_canary_phase(root, arguments, report, run_full_suite, image_suite="full"):
+def _run_canary_phase(
+    root, arguments, report, run_full_suite, image_suite="full"
+):
     try:
         selection = json.loads(arguments.canary_selection)
         canary_root = (arguments.canary_project_root or root).resolve(
@@ -84,8 +116,11 @@ def _run_canary_phase(root, arguments, report, run_full_suite, image_suite="full
         from ._release_canary import verify_candidate_image
 
         endpoint = verify_candidate_image(
-            canary_root, arguments.canary_package, arguments.candidate_image,
-            run_id=arguments.run_id, selection=selection,
+            canary_root,
+            arguments.canary_package,
+            arguments.candidate_image,
+            run_id=arguments.run_id,
+            selection=selection,
             **({"skip_archives": True} if image_suite == "fast" else {}),
         )
     except Exception as error:

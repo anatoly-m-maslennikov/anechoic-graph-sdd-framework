@@ -13,7 +13,9 @@ from pydantic import (
 )
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    NODE_LINK_PREFIX, canonical_model_address, model_class_target,
+    NODE_LINK_PREFIX,
+    canonical_model_address,
+    model_class_target,
 )
 
 from .model_entity_properties import primary_entity_properties
@@ -141,7 +143,9 @@ def _property_rows(properties, normalize):
     return property_rows
 
 
-def _replace_primary_projections(connection, descriptor, entities, properties, normalize):
+def _replace_primary_projections(
+    connection, descriptor, entities, properties, normalize
+):
     bases = {
         cls["name"]: cls["bases"]
         for _, declaration in descriptor["bindings"].get("declarations", ())
@@ -157,11 +161,25 @@ def _replace_primary_projections(connection, descriptor, entities, properties, n
     subjects = {subject: path for subject, path, _ in entities}
     subject_by_path = {path: subject for subject, path, _ in entities}
     display_paths = {path: concern for path, concern, _, _, _ in tree}
-    metadata = {key: descriptor.get(key, {}) for key in ('node_parts', 'node_alternatives', 'node_aliases')}
-    links = [(path + '//' + label, display_paths[path] + '//' + label, label, path, '//', target)
-             for subject, items in metadata['node_parts'].items() if subject in subjects
-             for path in (subjects[subject],)
-             for label, target in items if label.startswith(NODE_LINK_PREFIX)]
+    metadata = {
+        key: descriptor.get(key, {})
+        for key in ("node_parts", "node_alternatives", "node_aliases")
+    }
+    links = [
+        (
+            path + "//" + label,
+            display_paths[path] + "//" + label,
+            label,
+            path,
+            "//",
+            target,
+        )
+        for subject, items in metadata["node_parts"].items()
+        if subject in subjects
+        for path in (subjects[subject],)
+        for label, target in items
+        if label.startswith(NODE_LINK_PREFIX)
+    ]
     axis_values = {}
     for subject, args in properties:
         allowed = args.get(
@@ -171,20 +189,55 @@ def _replace_primary_projections(connection, descriptor, entities, properties, n
         if allowed and " >| " in declared:
             root, axis = declared.split(" >| ", 1)
             axis_values.setdefault(normalize(root), {})[axis] = allowed[axis]
-    entity_fields = {'entity_name', 'entity_class', 'entity_kind', 'axes', 'classifications'}
-    connection.execute('DELETE FROM mrt_model_tree')
-    connection.execute('DELETE FROM mrt_model_primary_entities')
+    entity_fields = {
+        "entity_name",
+        "entity_class",
+        "entity_kind",
+        "axes",
+        "classifications",
+    }
+    connection.execute("DELETE FROM mrt_model_tree")
+    connection.execute("DELETE FROM mrt_model_primary_entities")
     if tree:
-        connection.executemany('INSERT INTO mrt_model_tree VALUES (?, ?, ?, ?, ?, ?)',
-                               [(*row, None) for row in tree] + links)
-        connection.executemany('INSERT INTO mrt_model_primary_entities (entity_path, concern_path, entity_name, properties, axes, node_rules) VALUES (?, ?, ?, ?, ?, ?)',
-            [(path, concern, name, _json(effective[path]),
-              _json(arguments[path].get('axes', arguments[path].get('classifications', {}))),
-              _json({key: value for key, value in arguments[path].items() if key not in entity_fields}
-                    | {key: definitions[subject] for key, definitions in metadata.items() if subject in definitions}
-                    | ({'allowed_axis_values': axis_values[path]} if path in axis_values else {})))
-             for path, concern, name, _, _ in tree
-             for subject in [subject_by_path[path]]])
+        connection.executemany(
+            "INSERT INTO mrt_model_tree VALUES (?, ?, ?, ?, ?, ?)",
+            [(*row, None) for row in tree] + links,
+        )
+        connection.executemany(
+            "INSERT INTO mrt_model_primary_entities (entity_path, concern_path, entity_name, properties, axes, node_rules) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (
+                    path,
+                    concern,
+                    name,
+                    _json(effective[path]),
+                    _json(
+                        arguments[path].get(
+                            "axes", arguments[path].get("classifications", {})
+                        )
+                    ),
+                    _json(
+                        {
+                            key: value
+                            for key, value in arguments[path].items()
+                            if key not in entity_fields
+                        }
+                        | {
+                            key: definitions[subject]
+                            for key, definitions in metadata.items()
+                            if subject in definitions
+                        }
+                        | (
+                            {"allowed_axis_values": axis_values[path]}
+                            if path in axis_values
+                            else {}
+                        )
+                    ),
+                )
+                for path, concern, name, _, _ in tree
+                for subject in [subject_by_path[path]]
+            ],
+        )
 
 
 def _entity_rows(entities, relations, paths, normalize):

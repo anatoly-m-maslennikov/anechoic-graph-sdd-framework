@@ -1,4 +1,3 @@
-
 """Apply the materialized source delta to the public Workbench projection."""
 
 from __future__ import annotations
@@ -102,8 +101,10 @@ def _same_header_layout(left: HeaderSchema, right: HeaderSchema) -> bool:
 
 
 def _delta_snapshot(
-    previous: ProjectionSnapshot, delta: MaterializationDelta,
-    header_schema: HeaderSchema, content_schema: ContentSchema,
+    previous: ProjectionSnapshot,
+    delta: MaterializationDelta,
+    header_schema: HeaderSchema,
+    content_schema: ContentSchema,
 ) -> ProjectionSnapshot:
     """Copy and patch public maps from already-materialized changed source rows."""
     if (
@@ -146,7 +147,8 @@ def _delta_snapshot(
 
 
 def _changed_keys(
-    previous: dict[Any, dict[str, Any]], current: dict[Any, dict[str, Any]],
+    previous: dict[Any, dict[str, Any]],
+    current: dict[Any, dict[str, Any]],
 ) -> set[Any]:
     return {
         key
@@ -196,8 +198,14 @@ def _write_public_delta(
         json_fields=current.header_schema.json_names | {"header.relations"},
     )
     insert_public_rows(
-        connection, "scope_units", SCOPE_FIELDS,
-        [current.scopes[key] for key in changed_scopes if key in current.scopes],
+        connection,
+        "scope_units",
+        SCOPE_FIELDS,
+        [
+            current.scopes[key]
+            for key in changed_scopes
+            if key in current.scopes
+        ],
         json_fields=frozenset({"relations"}),
     )
     return changed_atoms, changed_scopes, deleted_atoms, deleted_scopes
@@ -238,31 +246,73 @@ def _changed_delta_keys(
 
 
 def apply(
-    connection: Any, previous: ProjectionSnapshot, atom_rows: list[dict[str, Any]],
-    scope_rows: list[dict[str, Any]], relation_types: set[str], header_schema: HeaderSchema,
-    content_schema: ContentSchema, *, delta: MaterializationDelta | None = None,
+    connection: Any,
+    previous: ProjectionSnapshot,
+    atom_rows: list[dict[str, Any]],
+    scope_rows: list[dict[str, Any]],
+    relation_types: set[str],
+    header_schema: HeaderSchema,
+    content_schema: ContentSchema,
+    *,
+    delta: MaterializationDelta | None = None,
 ) -> tuple[ProjectionSnapshot, ProjectionChange]:
     """Delete changed public rows before inserting their replacements in one transaction."""
-    current = (_delta_snapshot(previous, delta, header_schema, content_schema)
-               if delta is not None
-               else snapshot(atom_rows, scope_rows, relation_types, header_schema, content_schema, previous))
-    changed_atoms, changed_scopes = (_changed_delta_keys(previous, current, delta) if delta is not None
-                                     else (_changed_keys(previous.atoms, current.atoms),
-                                           _changed_keys(previous.scopes, current.scopes)))
-    if delta is None and not changed_atoms and not changed_scopes and previous.graph == current.graph:
+    current = (
+        _delta_snapshot(previous, delta, header_schema, content_schema)
+        if delta is not None
+        else snapshot(
+            atom_rows,
+            scope_rows,
+            relation_types,
+            header_schema,
+            content_schema,
+            previous,
+        )
+    )
+    changed_atoms, changed_scopes = (
+        _changed_delta_keys(previous, current, delta)
+        if delta is not None
+        else (
+            _changed_keys(previous.atoms, current.atoms),
+            _changed_keys(previous.scopes, current.scopes),
+        )
+    )
+    if (
+        delta is None
+        and not changed_atoms
+        and not changed_scopes
+        and previous.graph == current.graph
+    ):
         return ProjectionSnapshot(
             {key: _snapshot_atom(row) for key, row in current.atoms.items()},
-            current.scopes, current.graph, header_schema, content_schema, current.atom_sources,
+            current.scopes,
+            current.graph,
+            header_schema,
+            content_schema,
+            current.atom_sources,
         ), ProjectionChange(0, 0, 0, 0, 0, None)
-    changed_atoms, changed_scopes, deleted_atoms, deleted_scopes = _write_public_delta(
-        connection, previous, current, changed_atoms, changed_scopes,
+    changed_atoms, changed_scopes, deleted_atoms, deleted_scopes = (
+        _write_public_delta(
+            connection,
+            previous,
+            current,
+            changed_atoms,
+            changed_scopes,
+        )
     )
     inserted_atoms = sum(key in current.atoms for key in changed_atoms)
     inserted_scopes = sum(key in current.scopes for key in changed_scopes)
     if delta is None:
-        next_graph = update_graph(connection, previous.graph, current.graph, atom_rows, scope_rows)
-        graph_rows = len(previous.graph.references ^ next_graph.references) + sum(
-            len(previous.graph.edges.get(name, frozenset()) ^ next_graph.edges.get(name, frozenset()))
+        next_graph = update_graph(
+            connection, previous.graph, current.graph, atom_rows, scope_rows
+        )
+        graph_rows = len(
+            previous.graph.references ^ next_graph.references
+        ) + sum(
+            len(
+                previous.graph.edges.get(name, frozenset())
+                ^ next_graph.edges.get(name, frozenset())
+            )
             for name in previous.graph.edges.keys() | next_graph.edges.keys()
         )
     else:
@@ -273,11 +323,20 @@ def apply(
         if key in current.atoms:
             current.atoms[key] = _snapshot_atom(current.atoms[key])
     current = ProjectionSnapshot(
-        current.atoms, current.scopes, next_graph, header_schema, content_schema, current.atom_sources,
+        current.atoms,
+        current.scopes,
+        next_graph,
+        header_schema,
+        content_schema,
+        current.atom_sources,
     )
     reference = _changed_reference(previous, current, changed_atoms)
     return current, ProjectionChange(
-        deleted_atoms, deleted_scopes, inserted_atoms, inserted_scopes, graph_rows,
+        deleted_atoms,
+        deleted_scopes,
+        inserted_atoms,
+        inserted_scopes,
+        graph_rows,
         reference,
     )
 

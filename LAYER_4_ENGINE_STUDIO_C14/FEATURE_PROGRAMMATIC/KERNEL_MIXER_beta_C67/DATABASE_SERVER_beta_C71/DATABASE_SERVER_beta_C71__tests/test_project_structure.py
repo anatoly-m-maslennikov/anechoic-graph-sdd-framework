@@ -1,4 +1,5 @@
 """Structure projection follows admitted generations and retained databases."""
+
 import json
 import unittest
 from hashlib import sha256
@@ -53,12 +54,35 @@ class ProjectStructureTest(unittest.TestCase):
                 ).hexdigest()
                 response = client.put("/generation", json=payload)
                 self.assertEqual(200, response.status_code, response.text)
-                self.assertEqual([["CS1", "C1", "AN-S-2", "Build"]], _query(client, "SELECT seed_id, parent, ref, json_extract_string(fields, '$.purpose') FROM mrt_component_seeds").json()["result"]["rows"])
-                self.assertEqual(payload["structure"], client.get("/structure", params=BINDING).text)
-                self.assertEqual(expected, _query(client, "SELECT component_id, source_path FROM mrt_project_structure ORDER BY component_id").json()["result"]["rows"])
+                self.assertEqual(
+                    [["CS1", "C1", "AN-S-2", "Build"]],
+                    _query(
+                        client,
+                        "SELECT seed_id, parent, ref, json_extract_string(fields, '$.purpose') FROM mrt_component_seeds",
+                    ).json()["result"]["rows"],
+                )
+                self.assertEqual(
+                    payload["structure"],
+                    client.get("/structure", params=BINDING).text,
+                )
+                self.assertEqual(
+                    expected,
+                    _query(
+                        client,
+                        "SELECT component_id, source_path FROM mrt_project_structure ORDER BY component_id",
+                    ).json()["result"]["rows"],
+                )
             payload["receipt"]["structure_sha256"] = "0" * 64
-            self.assertEqual(400, client.put("/generation", json=payload).status_code)
-            self.assertEqual(expected, _query(client, "SELECT component_id, source_path FROM mrt_project_structure ORDER BY component_id").json()["result"]["rows"])
+            self.assertEqual(
+                400, client.put("/generation", json=payload).status_code
+            )
+            self.assertEqual(
+                expected,
+                _query(
+                    client,
+                    "SELECT component_id, source_path FROM mrt_project_structure ORDER BY component_id",
+                ).json()["result"]["rows"],
+            )
 
     def test_existing_projection_backfills_seeds(self):
         with TemporaryDirectory(dir="/tmp") as directory:

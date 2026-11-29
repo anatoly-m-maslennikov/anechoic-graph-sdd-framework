@@ -56,11 +56,11 @@ def _file_events(directory, source):
                     data = stream.readline(limit)
                 print(
                     (
-                        'saved query skipped: '
-                        f'{source}'
-                        ':'
-                        f'{number}'
-                        ': line exceeds size limit'
+                        "saved query skipped: "
+                        f"{source}"
+                        ":"
+                        f"{number}"
+                        ": line exceeds size limit"
                     ),
                     file=sys.stderr,
                 )
@@ -146,10 +146,7 @@ class SavedQueryJournal:
         self._native = native
 
     def save(self, sql, kind, name=None):
-        (
-            'Store one exact SQL snapshot while the caller holds the Kernel '
-            'lock.'
-        )
+        "Store one exact SQL snapshot while the caller holds the Kernel lock."
         if kind not in ("query", "view"):
             raise ValueError("saved query kind must be query or view")
         now = datetime.now(UTC)
@@ -166,8 +163,17 @@ class SavedQueryJournal:
         row = _JournalRecord(
             author=SAVED_QUERY_AUTHOR, local_date=local_date, event=record
         )
-        if len(_canonical_json_bytes(row.model_dump() if self._native else record)) > MAX_DATABASE_EVENT_BYTES:
-            raise ValueError("saved query event exceeds the Journal record size limit")
+        if (
+            len(
+                _canonical_json_bytes(
+                    row.model_dump() if self._native else record
+                )
+            )
+            > MAX_DATABASE_EVENT_BYTES
+        ):
+            raise ValueError(
+                "saved query event exceeds the Journal record size limit"
+            )
         try:
             if self._native:
                 _commit_record(self._connection, TABLE, str(uuid7()), row)

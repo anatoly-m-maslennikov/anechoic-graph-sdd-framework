@@ -1,7 +1,4 @@
-(
-    'Atomically refresh compiler artifacts against an accepted native '
-    'generation.'
-)
+"Atomically refresh compiler artifacts against an accepted native generation."
 
 import json
 
@@ -21,7 +18,9 @@ from .generation import (
     _write_reuse,
 )
 from .model_projection import replace_model_projection
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import status_domains as _status_domains
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    status_domains as _status_domains,
+)
 
 from .native_atoms import NATIVE_PROJECTION_COLUMNS
 from .native_delta import _inverse, apply_native_delta_in_transaction
@@ -98,8 +97,8 @@ def _check_semantics(connection, old, descriptor):
     ):
         raise ValueError(
             (
-                'Model inverse relations changed; native projection requires '
-                'reconciliation'
+                "Model inverse relations changed; native projection requires "
+                "reconciliation"
             )
         )
 
@@ -145,7 +144,7 @@ def _components(connection, previous, structure):
     connection.execute(
         (
             "INSERT INTO native_graph.int_reference SELECT 'Component', "
-            'unnest(?::VARCHAR[]) ON CONFLICT DO NOTHING'
+            "unnest(?::VARCHAR[]) ON CONFLICT DO NOTHING"
         ),
         [sorted(new)],
     )
@@ -186,31 +185,53 @@ def refresh_compiler(connection, data, manifest_sha256):
     pending_file = None
     try:
         rows = generation_rows(connection)
-        if (len(rows) != 1 or rows[0][0] != data["base_generation"]
-                or not has_table(connection, "native_graph", "int_labels")):
-            raise GenerationBaseChanged("Generation base changed or is not native")
+        if (
+            len(rows) != 1
+            or rows[0][0] != data["base_generation"]
+            or not has_table(connection, "native_graph", "int_labels")
+        ):
+            raise GenerationBaseChanged(
+                "Generation base changed or is not native"
+            )
         base, previous_model, previous_structure = rows[0]
         _check_columns(connection)
         _check_semantics(connection, previous_model, descriptor)
         if data.get("archive_pending"):
             if not checkpoint_exists(connection):
-                raise ValueError("Archive transition requires a retained carrier checkpoint")
+                raise ValueError(
+                    "Archive transition requires a retained carrier checkpoint"
+                )
             backfill_archive_versions(connection)
             set_archive_pending(connection, True)
         if delta is not None:
-            apply_native_delta_in_transaction(connection, delta | {"base_generation": base}, manifest_sha256,
-                                              base, model, structure)
+            apply_native_delta_in_transaction(
+                connection,
+                delta | {"base_generation": base},
+                manifest_sha256,
+                base,
+                model,
+                structure,
+            )
         _check_status(connection, previous_model, descriptor)
         graph_changed = True
         _components(connection, previous_structure, document)
         replace_model_projection(connection, descriptor)
         replace_structure(connection, structure)
         _write_reuse(connection, data, model)
-        generation = _digest({"kind": "compiler_refresh", "base_generation": base,
-                              "receipt": data["compiler"]["receipt"], "delta_sha256": delta["snapshot_sha256"] if delta else None,
-                              "archive_pending": data.get("archive_pending", False)})
+        generation = _digest(
+            {
+                "kind": "compiler_refresh",
+                "base_generation": base,
+                "receipt": data["compiler"]["receipt"],
+                "delta_sha256": delta["snapshot_sha256"] if delta else None,
+                "archive_pending": data.get("archive_pending", False),
+            }
+        )
         stored_model, pending_file = prepare(connection, model)
-        connection.execute("UPDATE ops_generation SET id = ?, model = ?, structure = ?", [generation, stored_model, structure])
+        connection.execute(
+            "UPDATE ops_generation SET id = ?, model = ?, structure = ?",
+            [generation, stored_model, structure],
+        )
         connection.execute("COMMIT")
     except BaseException:
         connection.execute("ROLLBACK")

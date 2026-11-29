@@ -10,17 +10,30 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER
 
 class TopDownTests(unittest.TestCase):
     def test_lean_compares_all_directions_and_preserves_pins(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean executable unavailable')
-        sources = {role: {'atom_id': role, 'version': '1'}
-                   for role in ('manifest', 'contract', 'solution')}
+            self.skipTest("Lean executable unavailable")
+        sources = {
+            role: {"atom_id": role, "version": "1"}
+            for role in ("manifest", "contract", "solution")
+        }
         obligations = {
-            'manifest': {'equal': {'x': [1]}, 'different': 1, 'missing': None, 'boolean': [True],
-                         'precise': 9007199254740993, 'zero': -0.0},
-            'contract': {'equal': {'x': [1.0]}, 'different': 2, 'boolean': [1],
-                         'precise': 9007199254740992.0, 'zero': 0},
-            'solution': {},
+            "manifest": {
+                "equal": {"x": [1]},
+                "different": 1,
+                "missing": None,
+                "boolean": [True],
+                "precise": 9007199254740993,
+                "zero": -0.0,
+            },
+            "contract": {
+                "equal": {"x": [1.0]},
+                "different": 2,
+                "boolean": [1],
+                "precise": 9007199254740992.0,
+                "zero": 0,
+            },
+            "solution": {},
         }
         result = compare_obligations(sources, obligations, lean=lean)
         self.assertEqual(sources, result["sources"])
@@ -62,9 +75,9 @@ class TopDownTests(unittest.TestCase):
                 )
 
     def test_malformed_obligations_are_rejected_before_lean(self):
-        sources = {role: {} for role in ('manifest', 'contract', 'solution')}
-        for malformed in (None, {1: 'value'}):
-            obligations = {**sources, 'solution': malformed}
+        sources = {role: {} for role in ("manifest", "contract", "solution")}
+        for malformed in (None, {1: "value"}):
+            obligations = {**sources, "solution": malformed}
             with self.subTest(malformed=malformed):
                 with self.assertRaisesRegex(
                     ValueError, "contain each comparison role"

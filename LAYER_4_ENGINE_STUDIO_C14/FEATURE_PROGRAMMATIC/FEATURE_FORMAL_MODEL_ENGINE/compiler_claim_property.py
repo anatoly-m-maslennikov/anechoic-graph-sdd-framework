@@ -1,4 +1,5 @@
 """Compile Property declarations to static Model statements."""
+
 from __future__ import annotations
 import re
 
@@ -124,7 +125,6 @@ def _property_statements(base, name, args, declaration, model_class_bindings):
     return statements
 
 
-
 def compile_property(declaration, args, name, model_class_bindings):
     base = _model_base_path(args["base_path"])
     if classes := args.get("applies_to_entity_classes"):
@@ -139,12 +139,22 @@ def compile_property(declaration, args, name, model_class_bindings):
 
     if forms := args.get("applies_to_forms"):
         import json
+
         role = _name(args["applies_to_role"])
         role = json.dumps(role) if " " in role else role
-        bases = [f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form in ({_name(form)})).Header.State" for form in forms]
+        bases = [
+            f"Atom/(.Header.Context.Role in ({role}))/(.Header.Context.Form in ({_name(form)})).Header.State"
+            for form in forms
+        ]
     else:
         bases = [base]
-    statements = [statement for selected_base in bases for statement in _property_statements(selected_base, name, args, declaration, model_class_bindings)]
+    statements = [
+        statement
+        for selected_base in bases
+        for statement in _property_statements(
+            selected_base, name, args, declaration, model_class_bindings
+        )
+    ]
     if "form_roles" in args:
         statements.append(
             _form_role_statement(args["allowed_values"][0], args["form_roles"])
@@ -161,13 +171,19 @@ def compile_property(declaration, args, name, model_class_bindings):
         )
     if args.get("fallback_property_name"):
         parts = base.split(".")
-        if not parts or any(not _PATH.fullmatch(part) or part != part.strip() for part in parts):
+        if not parts or any(
+            not _PATH.fullmatch(part) or part != part.strip() for part in parts
+        ):
             raise ValueError("fallback requires a simple bearer path")
         fallback = _name(args["fallback_property_name"])
         host = parts[0]
         left = ".".join(parts[1:] + [name])
         right = ".".join(parts[1:] + [fallback])
         variable = re.sub(r"[^a-z0-9_]+", "_", host.casefold())
-        statements.extend((f"{host}//${variable}", f"${variable}.{left} ?== ${variable}.{right}"))
+        statements.extend(
+            (
+                f"{host}//${variable}",
+                f"${variable}.{left} ?== ${variable}.{right}",
+            )
+        )
     return tuple(statements)
-

@@ -6,30 +6,49 @@ import json
 from pathlib import Path
 import unittest
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (DeclarationSource)  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    DeclarationSource,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     HeaderRule,
     compile_header_rules,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import WorkbenchUnavailableError  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    WorkbenchUnavailableError,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     declared_header_schema,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import SourceReaderFixture  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    QueryStore,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+    SourceReader,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import (  # noqa: E402
+    SourceReaderFixture,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
+    extension_directory,
+)
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.workbench_schema_fixture import WorkbenchSchemaFixture, atom
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.workbench_schema_fixture import (
+    WorkbenchSchemaFixture,
+    atom,
+)
 
 
 APP_ROOT = Path(__file__).resolve().parents[3]
 
 
 class WorkbenchSchemaAssetTests(WorkbenchSchemaFixture, SourceReaderFixture):
-    def test_mode_one_uses_canonical_adapter_paths_and_alias_reads_only(self) -> None:
+    def test_mode_one_uses_canonical_adapter_paths_and_alias_reads_only(
+        self,
+    ) -> None:
         declaration = atom(
-            "CA-R-DECL", form="Declaration", body="""## Claim
+            "CA-R-DECL",
+            form="Declaration",
+            body="""## Claim
 
 ### Formal Claim
 
@@ -41,12 +60,18 @@ property_rule(address="Atom.Header.Updated At", value_format="datetime", values=
 ```
 """,
         )
-        row = atom(header={
-            "atom_id": "CA-R-1", "content_role": "Requirement", "type": "Definition",
-            "status": "Active", "label": "known adapter field", "version": 1,
-            "updated_at": "2026-11-09 00:00:00 +0000",
-            "unknown residue": "not a model column",
-        })
+        row = atom(
+            header={
+                "atom_id": "CA-R-1",
+                "content_role": "Requirement",
+                "type": "Definition",
+                "status": "Active",
+                "label": "known adapter field",
+                "version": 1,
+                "updated_at": "2026-11-09 00:00:00 +0000",
+                "unknown residue": "not a model column",
+            }
+        )
         rules = compile_header_rules([declaration])
         schema = declared_header_schema(rules)
 
@@ -71,9 +96,12 @@ property_rule(address="Atom.Header.Updated At", value_format="datetime", values=
         )
         self.addCleanup(store.close)
         store.replace([row], [], header_schema=schema)
-        self.assertEqual([["CA-R-1", "Requirement", "Active"]], store.run(
-            'SELECT "header.identity.atom_id", "header.context.role", "header.state.status" FROM atoms'
-        )["rows"])
+        self.assertEqual(
+            [["CA-R-1", "Requirement", "Active"]],
+            store.run(
+                'SELECT "header.identity.atom_id", "header.context.role", "header.state.status" FROM atoms'
+            )["rows"],
+        )
 
         self._assert_declared_schema_changes(row, store, schema, rules)
 
@@ -120,10 +148,14 @@ property_rule(address="Atom.Header.Declared Later", value_format="string", value
         )
         self.assertTrue(store.schema_changed)
 
-
     def test_mode_one_rejects_conflicting_aliases(self) -> None:
-        schema = declared_header_schema(compile_header_rules([atom(
-            "CA-R-DECL", form="Declaration", body="""## Claim
+        schema = declared_header_schema(
+            compile_header_rules(
+                [
+                    atom(
+                        "CA-R-DECL",
+                        form="Declaration",
+                        body="""## Claim
 
 ### Formal Claim
 
@@ -131,35 +163,47 @@ property_rule(address="Atom.Header.Declared Later", value_format="string", value
 property_rule(address="Atom.Header.Context.Role", value_format="string", values="1")
 ```
 """,
-        )]))
+                    )
+                ]
+            )
+        )
         with self.assertRaisesRegex(ValueError, "Conflicting Header aliases"):
             schema.value(
                 atom(header={"role": "Requirement", "content_role": "Method"}),
                 schema.columns[0],
             )
         conflicting = [
-            atom("CA-R-INT", form="Declaration", body="""## Claim
+            atom(
+                "CA-R-INT",
+                form="Declaration",
+                body="""## Claim
 
 ### Formal Claim
 
 ```python
 property_rule(address="Atom.Header.Version", value_format="int", values="1")
 ```
-"""),
-            atom("CA-R-TEXT", form="Declaration", body="""## Claim
+""",
+            ),
+            atom(
+                "CA-R-TEXT",
+                form="Declaration",
+                body="""## Claim
 
 ### Formal Claim
 
 ```python
 property_rule(address="Atom.Header.Version", value_format="string", values="1")
 ```
-"""),
+""",
+            ),
         ]
         with self.assertRaisesRegex(ValueError, "declaration collision"):
             declared_header_schema(compile_header_rules(conflicting))
 
-
-    def test_mode_one_declaration_changes_are_the_schema_boundary(self) -> None:
+    def test_mode_one_declaration_changes_are_the_schema_boundary(
+        self,
+    ) -> None:
         SourceReaderFixture.setUp(self)
         reader = SourceReader(self.root, schema_mode=1)
         path = self._write_atom(
@@ -206,7 +250,6 @@ declare_entity(entity_name="Example", relation_name="IS_PROPERTY_OF", base_path=
         self.assertEqual("VARCHAR", reader.header_schema.columns[0].format)
         self.assertNotEqual(initial_shape, reader.header_schema.shape)
 
-
     def test_equal_header_validation_shapes_ignore_distinct_provenance(
         self,
     ) -> None:
@@ -233,7 +276,6 @@ declare_entity(entity_name="Example", relation_name="IS_PROPERTY_OF", base_path=
         both = declared_header_schema((rule, another))
         self.assertEqual(single.shape, both.shape)
         self.assertEqual(2, len(both.asset()["header_columns"][0]["rules"]))
-
 
     def test_mode_one_same_shape_declaration_provenance_writes_after_commit(
         self,
@@ -281,18 +323,22 @@ declare_entity(entity_name="Tier", relation_name="IS_PROPERTY_OF", base_path="At
             2, payload["header_columns"][0]["rules"][0]["source"]["version"]
         )
 
-
-    def test_header_selector_without_a_literal_header_path_does_not_become_a_column(self) -> None:
-        selector = atom("CA-R-2464", form="Declaration", body="""## Claim
+    def test_header_selector_without_a_literal_header_path_does_not_become_a_column(
+        self,
+    ) -> None:
+        selector = atom(
+            "CA-R-2464",
+            form="Declaration",
+            body="""## Claim
 
 ### Formal Claim
 
 ```python
 subject_path(address="Atom/(.Header.Role: Operations)/Workflow")
 ```
-""")
+""",
+        )
         self.assertEqual((), compile_header_rules([selector]))
-
 
     def test_mode_one_rejects_legacy_type_and_naive_timestamp_without_coercion(
         self,
@@ -329,6 +375,7 @@ property_rule(address="Atom.Header.Updated At", value_format="datetime", values=
             store.replace(
                 [atom(header={"tier": "principle"})], [], header_schema=schema
             )
+
 
 if __name__ == "__main__":
     unittest.main()

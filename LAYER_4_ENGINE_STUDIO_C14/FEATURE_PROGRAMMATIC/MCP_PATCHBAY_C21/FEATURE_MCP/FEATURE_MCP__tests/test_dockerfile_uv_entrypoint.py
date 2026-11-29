@@ -66,8 +66,14 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         dockerfile = _dockerfile()
         stages = re.findall(r"(?m)^FROM .+ AS (\w+)$", dockerfile)
         self.assertEqual(
-            ["workbench_frontend", "runtime_build", "current",
-             "openapi_build", "packaged"], stages
+            [
+                "workbench_frontend",
+                "runtime_build",
+                "current",
+                "openapi_build",
+                "packaged",
+            ],
+            stages,
         )
         current = dockerfile.split("FROM scratch AS current\n")[1].split(
             "FROM current AS openapi_build\n"
@@ -88,7 +94,8 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
         programmatic = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC"
         self.assertIn(f"COPY {programmatic} ./{programmatic}", current)
         self.assertIn(
-            f"RUN rm -rf {programmatic}/API_MIXER_beta_C91", current,
+            f"RUN rm -rf {programmatic}/API_MIXER_beta_C91",
+            current,
         )
         self.assertIn("ENV ANECHOIC_RUNTIME_STACK=current", current)
         self.assertIn("LABEL org.anechoic.runtime.stack=current", current)

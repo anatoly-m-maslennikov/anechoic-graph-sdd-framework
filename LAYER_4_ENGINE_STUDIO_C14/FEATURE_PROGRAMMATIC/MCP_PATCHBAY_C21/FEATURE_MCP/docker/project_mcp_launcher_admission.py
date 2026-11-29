@@ -3,9 +3,14 @@
 from pathlib import Path
 from typing import Any, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import MCP_PATH
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (
+    MCP_PATH,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project_mcp_launcher_common import (
-    LaunchError, _FINGERPRINT, _IMAGE, _selection_root,
+    LaunchError,
+    _FINGERPRINT,
+    _IMAGE,
+    _selection_root,
 )
 
 
@@ -141,9 +146,13 @@ def _attribution(
     }
 
 
-
-def _admit_runtime(rows: object, selection: object, image_id: str, fingerprint: str,
-                   requested_port: int):
+def _admit_runtime(
+    rows: object,
+    selection: object,
+    image_id: str,
+    fingerprint: str,
+    requested_port: int,
+):
     """Return absent, a ready candidate, or its terminal safe condition."""
     if not isinstance(rows, list):
         return "DOCKER_PUBLICATION_FAILED"
@@ -187,4 +196,3 @@ def _admit_runtime(rows: object, selection: object, image_id: str, fingerprint: 
         "url": publisher[0],
         "port": publisher[1],
     }
-

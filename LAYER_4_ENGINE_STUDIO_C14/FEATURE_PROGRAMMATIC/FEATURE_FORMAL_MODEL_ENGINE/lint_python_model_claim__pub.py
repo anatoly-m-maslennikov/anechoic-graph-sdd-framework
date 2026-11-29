@@ -10,6 +10,7 @@ must provide unresolved symbolic Relation aliases explicitly.
 No Claim is executed. A block reports its first problem.
 The direct CLI initializes the Engine path before importing its modules.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,12 +25,27 @@ _ENGINE = Path(__file__).resolve().parents[2]
 if __package__ in (None, "") and str(_ENGINE) not in sys.path:
     sys.path.insert(0, str(_ENGINE))
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import canonical_model_address, simple_model_address  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import PythonModelClaimError, parse_structured_python_model_claim  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_inputs import _address_catalog, _blocks, _names as _names  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
+    canonical_model_address,
+    simple_model_address,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
+    PythonModelClaimError,
+    parse_structured_python_model_claim,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_inputs import (  # noqa: E402
+    _address_catalog,
+    _blocks,
+    _names as _names,
+)
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import NativeModelClaimError, parse_native_model_claim  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.native_model_lint__pub import lint_native_model_claim  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
+    NativeModelClaimError,
+    parse_native_model_claim,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.native_model_lint__pub import (  # noqa: E402
+    lint_native_model_claim,
+)
 
 
 from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_references import (  # noqa: E402
@@ -37,7 +53,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_re
     resolve_model_claim_reference as resolve_model_claim_reference,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_validation import ReferenceValidator  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.lint_python_model_claim_validation import (  # noqa: E402
+    ReferenceValidator,
+)
 
 
 def _claim_error(error, path, first_line):
@@ -77,7 +95,13 @@ def _simple_declared_addresses(
     return declared
 
 
-def _prepare_addresses(declared_addresses, python_class_bindings, address_bindings, path, first_line):
+def _prepare_addresses(
+    declared_addresses,
+    python_class_bindings,
+    address_bindings,
+    path,
+    first_line,
+):
     declared = _simple_declared_addresses(
         declared_addresses, python_class_bindings, address_bindings
     )
@@ -170,8 +194,18 @@ def _check_relations(
     return ()
 
 
-def _lint_legacy(text, declared_addresses, relation_names, path, first_line, relation_aliases,
-                 python_class_bindings, require_declared_aliases, address_bindings, relation_declaration):
+def _lint_legacy(
+    text,
+    declared_addresses,
+    relation_names,
+    path,
+    first_line,
+    relation_aliases,
+    python_class_bindings,
+    require_declared_aliases,
+    address_bindings,
+    relation_declaration,
+):
     prepared, errors = _prepare_addresses(
         declared_addresses,
         python_class_bindings,
@@ -192,7 +226,8 @@ def _lint_legacy(text, declared_addresses, relation_names, path, first_line, rel
     )
     try:
         parse_structured_python_model_claim(
-            text, validate_reference=validator.validate_reference,
+            text,
+            validate_reference=validator.validate_reference,
             validate_relation_endpoint=validator.validate_relation_endpoint,
         )
     except PythonModelClaimError as error:
@@ -207,14 +242,19 @@ def _lint_legacy(text, declared_addresses, relation_names, path, first_line, rel
     )
 
 
-def lint_python_model_claim(text: str, *, declared_addresses: Collection[str],
-                            relation_names: Collection[str], path: str = "<claim>",
-                            first_line: int = 1,
-                            relation_aliases: Mapping[str, str] | None = None,
-                            python_class_bindings: Mapping[str, Collection[str]] | None = None,
-                            require_declared_aliases: bool = False,
-                            address_bindings: Mapping[str, str] | None = None,
-                            relation_declaration: str | None = None) -> tuple[str, ...]:
+def lint_python_model_claim(
+    text: str,
+    *,
+    declared_addresses: Collection[str],
+    relation_names: Collection[str],
+    path: str = "<claim>",
+    first_line: int = 1,
+    relation_aliases: Mapping[str, str] | None = None,
+    python_class_bindings: Mapping[str, Collection[str]] | None = None,
+    require_declared_aliases: bool = False,
+    address_bindings: Mapping[str, str] | None = None,
+    relation_declaration: str | None = None,
+) -> tuple[str, ...]:
     """Return path-and-line diagnostics for a static Python Claim block.
 
     Address bindings are caller-proven unique aliases to exact declared or
@@ -236,15 +276,27 @@ def lint_python_model_claim(text: str, *, declared_addresses: Collection[str],
             canonical_address=canonical_model_address,
             python_class_bindings=python_class_bindings,
         )
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.placement_claim__pub import parse_placement_rules
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.placement_claim__pub import (
+        parse_placement_rules,
+    )
+
     try:
         if parse_placement_rules(text) is not None:
             return ()
     except ValueError as error:
         return (f"{path}:{first_line}: {error}",)
-    return _lint_legacy(text, declared_addresses, relation_names, path, first_line, relation_aliases,
-                        python_class_bindings, require_declared_aliases, address_bindings, relation_declaration)
-
+    return _lint_legacy(
+        text,
+        declared_addresses,
+        relation_names,
+        path,
+        first_line,
+        relation_aliases,
+        python_class_bindings,
+        require_declared_aliases,
+        address_bindings,
+        relation_declaration,
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -255,8 +307,18 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Python Claim files or Markdown carriers",
     )
-    parser.add_argument("--addresses", required=True, type=Path, help="JSON address array or Model catalog")
-    parser.add_argument("--relations", required=True, type=Path, help="JSON array or Workbench relation registry")
+    parser.add_argument(
+        "--addresses",
+        required=True,
+        type=Path,
+        help="JSON address array or Model catalog",
+    )
+    parser.add_argument(
+        "--relations",
+        required=True,
+        type=Path,
+        help="JSON array or Workbench relation registry",
+    )
     parser.add_argument(
         "--relation-alias", action="append", default=[], metavar="TOKEN=NAME"
     )

@@ -75,10 +75,28 @@ def _check_frontend(frontend: Path) -> str:
             raise ValueError(
                 f"{location} is {observed}; package-lock.json pins {locked['version']}"
             )
-    _run(("npm", "ls", "--all", "--include=dev", "--offline", "--ignore-scripts",
-          "--no-update-notifier", "--logs-max=0"), frontend)
-    _run(("node", "--input-type=module", "-e",
-          'import "rollup"; import { transformSync } from "esbuild"; transformSync("0");'), frontend)
+    _run(
+        (
+            "npm",
+            "ls",
+            "--all",
+            "--include=dev",
+            "--offline",
+            "--ignore-scripts",
+            "--no-update-notifier",
+            "--logs-max=0",
+        ),
+        frontend,
+    )
+    _run(
+        (
+            "node",
+            "--input-type=module",
+            "-e",
+            'import "rollup"; import { transformSync } from "esbuild"; transformSync("0");',
+        ),
+        frontend,
+    )
     return "Locked Workbench frontend dependencies are ready"
 
 

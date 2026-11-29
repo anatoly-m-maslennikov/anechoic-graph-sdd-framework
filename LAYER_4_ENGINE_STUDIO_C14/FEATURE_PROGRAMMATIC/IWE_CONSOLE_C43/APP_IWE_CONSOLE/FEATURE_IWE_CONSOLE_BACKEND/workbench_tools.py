@@ -1,4 +1,3 @@
-
 """Native MCP adapters for the Project-owned Workbench service."""
 
 from __future__ import annotations
@@ -21,7 +20,11 @@ WORKSPACE_OPEN, WORKSPACE_LIST, WORKSPACE_GET = (
     "workspace_get",
 )
 VIEW_CREATE, VIEW_DUPLICATE, VIEW_LIST, VIEW_GET, VIEW_UPDATE = (
-    "view_create", "view_duplicate", "view_list", "view_get", "view_update"
+    "view_create",
+    "view_duplicate",
+    "view_list",
+    "view_get",
+    "view_update",
 )
 VIEW_RUN, VIEW_CHECK, VIEW_FETCH, VIEW_FOCUS = (
     "view_run",
@@ -77,7 +80,21 @@ _RESULT_FORMAT = {
     "default": "json_matrix",
 }
 _PREVIEW = {"type": "integer", "minimum": 0}
-_RUN_SCHEMA = {"type": "object", "properties": {"sql": _SQL, "page_size": {"type": "integer", "minimum": 1, "maximum": 1000}, "cursor_position": _CURSOR, "preview": _PREVIEW, "save": {"type": "boolean", "default": False}, "name": _SQL, "result_delivery": {**_DELIVERY, "default": "auto"}, "result_format": _RESULT_FORMAT}, "required": ["sql"], "additionalProperties": False}
+_RUN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "sql": _SQL,
+        "page_size": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "cursor_position": _CURSOR,
+        "preview": _PREVIEW,
+        "save": {"type": "boolean", "default": False},
+        "name": _SQL,
+        "result_delivery": {**_DELIVERY, "default": "auto"},
+        "result_format": _RESULT_FORMAT,
+    },
+    "required": ["sql"],
+    "additionalProperties": False,
+}
 _CHECK_SCHEMA = {
     "type": "object",
     "properties": {"sql": _SQL, "cursor_position": _CURSOR},
@@ -113,7 +130,20 @@ _GRID_SCHEMA = {
     },
     "additionalProperties": False,
 }
-_PAGE_SCHEMA = {"type": "object", "properties": {"grid": _GRID_SCHEMA, "query_id": _SQL, "offset": {"type": "integer", "minimum": 0, "default": 0}, "page_size": {"type": "integer", "minimum": 1, "maximum": 1000}, "preview": _PREVIEW, "result_delivery": _DELIVERY, "result_format": _RESULT_FORMAT}, "required": ["query_id"], "additionalProperties": False}
+_PAGE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "grid": _GRID_SCHEMA,
+        "query_id": _SQL,
+        "offset": {"type": "integer", "minimum": 0, "default": 0},
+        "page_size": {"type": "integer", "minimum": 1, "maximum": 1000},
+        "preview": _PREVIEW,
+        "result_delivery": _DELIVERY,
+        "result_format": _RESULT_FORMAT,
+    },
+    "required": ["query_id"],
+    "additionalProperties": False,
+}
 _VIEW_SCHEMA = {
     "type": "object",
     "properties": {"sql": _SQL, "name": _SQL},
@@ -200,7 +230,26 @@ _VIEW_RUN_SCHEMA = {
     "required": ["workspace_id", "view_id"],
     "additionalProperties": False,
 }
-_VIEW_FETCH_SCHEMA = {"type": "object", "properties": {"grid": _GRID_SCHEMA, "workspace_id": _WORKSPACE_ID, "view_id": _VIEW_ID, "offset": {"type": "integer", "minimum": 0, "default": 0}, "page_size": {"type": "integer", "minimum": 1, "maximum": 1000, "default": 100}, "preview": _PREVIEW, "result_delivery": _DELIVERY, "result_format": _RESULT_FORMAT}, "required": ["workspace_id", "view_id"], "additionalProperties": False}
+_VIEW_FETCH_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "grid": _GRID_SCHEMA,
+        "workspace_id": _WORKSPACE_ID,
+        "view_id": _VIEW_ID,
+        "offset": {"type": "integer", "minimum": 0, "default": 0},
+        "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 100,
+        },
+        "preview": _PREVIEW,
+        "result_delivery": _DELIVERY,
+        "result_format": _RESULT_FORMAT,
+    },
+    "required": ["workspace_id", "view_id"],
+    "additionalProperties": False,
+}
 _VIEW_CHECK_SCHEMA = {
     "type": "object",
     "properties": {
@@ -269,19 +318,39 @@ _DESCRIPTIONS = {
 
 
 def native_tools() -> tuple[types.Tool, ...]:
-    schemas = {RUN: _RUN_SCHEMA, PAGE: _PAGE_SCHEMA, CHECK: _CHECK_SCHEMA, SCHEMA: _EMPTY_SCHEMA,
-               SAVE_VIEW: _SAVE_VIEW_SCHEMA, LOAD: _LOAD_SCHEMA, SAVED_LIST: _LIST_SCHEMA,
-               WORKSPACE_OPEN: _WORKSPACE_OPEN_SCHEMA, WORKSPACE_LIST: _EMPTY_SCHEMA,
-               WORKSPACE_GET: _WORKSPACE_GET_SCHEMA, VIEW_CREATE: _VIEW_CREATE_SCHEMA,
-               VIEW_DUPLICATE: _VIEW_DUPLICATE_SCHEMA,
-               VIEW_LIST: _WORKSPACE_GET_SCHEMA, VIEW_GET: _VIEW_GET_SCHEMA,
-               VIEW_UPDATE: _VIEW_UPDATE_SCHEMA, VIEW_RUN: _VIEW_RUN_SCHEMA,
-               VIEW_CHECK: _VIEW_CHECK_SCHEMA, VIEW_FETCH: _VIEW_FETCH_SCHEMA,
-               VIEW_FOCUS: _VIEW_GET_SCHEMA, VIEW_RENAME: _VIEW_RENAME_SCHEMA,
-               VIEW_REMOVE: _VIEW_GET_SCHEMA, QUERY_LOG_LIST: _LIST_SCHEMA,
-               QUERY_LOG_GET: _QUERY_LOG_GET_SCHEMA,
-               SYNC_STATUS: _EMPTY_SCHEMA, LEGACY_SYNC_STATUS: _EMPTY_SCHEMA,
-               REBUILD: {"type": "object", "properties": {"target": {"type": "string", "minLength": 1}}, "required": ["target"], "additionalProperties": False}}
+    schemas = {
+        RUN: _RUN_SCHEMA,
+        PAGE: _PAGE_SCHEMA,
+        CHECK: _CHECK_SCHEMA,
+        SCHEMA: _EMPTY_SCHEMA,
+        SAVE_VIEW: _SAVE_VIEW_SCHEMA,
+        LOAD: _LOAD_SCHEMA,
+        SAVED_LIST: _LIST_SCHEMA,
+        WORKSPACE_OPEN: _WORKSPACE_OPEN_SCHEMA,
+        WORKSPACE_LIST: _EMPTY_SCHEMA,
+        WORKSPACE_GET: _WORKSPACE_GET_SCHEMA,
+        VIEW_CREATE: _VIEW_CREATE_SCHEMA,
+        VIEW_DUPLICATE: _VIEW_DUPLICATE_SCHEMA,
+        VIEW_LIST: _WORKSPACE_GET_SCHEMA,
+        VIEW_GET: _VIEW_GET_SCHEMA,
+        VIEW_UPDATE: _VIEW_UPDATE_SCHEMA,
+        VIEW_RUN: _VIEW_RUN_SCHEMA,
+        VIEW_CHECK: _VIEW_CHECK_SCHEMA,
+        VIEW_FETCH: _VIEW_FETCH_SCHEMA,
+        VIEW_FOCUS: _VIEW_GET_SCHEMA,
+        VIEW_RENAME: _VIEW_RENAME_SCHEMA,
+        VIEW_REMOVE: _VIEW_GET_SCHEMA,
+        QUERY_LOG_LIST: _LIST_SCHEMA,
+        QUERY_LOG_GET: _QUERY_LOG_GET_SCHEMA,
+        SYNC_STATUS: _EMPTY_SCHEMA,
+        LEGACY_SYNC_STATUS: _EMPTY_SCHEMA,
+        REBUILD: {
+            "type": "object",
+            "properties": {"target": {"type": "string", "minLength": 1}},
+            "required": ["target"],
+            "additionalProperties": False,
+        },
+    }
     schemas[ATOM_DOCUMENT] = {
         "type": "object",
         "properties": {"ref_id": {"type": "string"}},
@@ -319,4 +388,33 @@ def native_tools() -> tuple[types.Tool, ...]:
     )
 
 
-__all__ = ["CHECK", "INTERFACE_TOOLS", "LOAD", "NATIVE_TOOLS", "PAGE", "QUERY_LOG_GET", "QUERY_LOG_LIST", "REBUILD", "RUN", "SAVED_LIST", "SAVE_VIEW", "SCHEMA", "SYNC_STATUS", "VIEW_CHECK", "VIEW_CREATE", "VIEW_DUPLICATE", "VIEW_FETCH", "VIEW_FOCUS", "VIEW_GET", "VIEW_LIST", "VIEW_REMOVE", "VIEW_RENAME", "VIEW_RUN", "VIEW_UPDATE", "WORKSPACE_GET", "WORKSPACE_LIST", "WORKSPACE_OPEN", "native_tools"]
+__all__ = [
+    "CHECK",
+    "INTERFACE_TOOLS",
+    "LOAD",
+    "NATIVE_TOOLS",
+    "PAGE",
+    "QUERY_LOG_GET",
+    "QUERY_LOG_LIST",
+    "REBUILD",
+    "RUN",
+    "SAVED_LIST",
+    "SAVE_VIEW",
+    "SCHEMA",
+    "SYNC_STATUS",
+    "VIEW_CHECK",
+    "VIEW_CREATE",
+    "VIEW_DUPLICATE",
+    "VIEW_FETCH",
+    "VIEW_FOCUS",
+    "VIEW_GET",
+    "VIEW_LIST",
+    "VIEW_REMOVE",
+    "VIEW_RENAME",
+    "VIEW_RUN",
+    "VIEW_UPDATE",
+    "WORKSPACE_GET",
+    "WORKSPACE_LIST",
+    "WORKSPACE_OPEN",
+    "native_tools",
+]

@@ -25,9 +25,15 @@ from .query_admission import is_duckdb_internal
 
 class ProjectionPublication:
     def replace(
-        self, atom_rows: list[dict[str, Any]], scope_rows: list[dict[str, Any]],
-        *, relation_types: set[str] | None = None, content_schema: ContentSchema | None = None,
-        header_schema: HeaderSchema | None = None, reuse: bool = False, before_commit=None,
+        self,
+        atom_rows: list[dict[str, Any]],
+        scope_rows: list[dict[str, Any]],
+        *,
+        relation_types: set[str] | None = None,
+        content_schema: ContentSchema | None = None,
+        header_schema: HeaderSchema | None = None,
+        reuse: bool = False,
+        before_commit=None,
     ) -> None:
         with self._lock:
             if not self._available:
@@ -46,7 +52,12 @@ class ProjectionPublication:
                 transaction = True
                 started = time.monotonic()
                 projection, reuse = self._replace_projection(
-                    atom_rows, scope_rows, relation_types, header_schema, content_schema, reuse,
+                    atom_rows,
+                    scope_rows,
+                    relation_types,
+                    header_schema,
+                    content_schema,
+                    reuse,
                 )
                 if before_commit is not None:
                     before_commit(projection.graph)
@@ -60,11 +71,15 @@ class ProjectionPublication:
                 if not self._native:
                     self._create_atom_version_max()
                     header_schema.write(schema_asset_path(self._database_path))
-                    content_schema.write(content_schema_asset_path(self._database_path))
+                    content_schema.write(
+                        content_schema_asset_path(self._database_path)
+                    )
                 self._projection = projection
                 self._info_edit(
-                    "reuse" if reuse else "replace", "projection",
-                    len(self._projection.atoms) + len(self._projection.scopes), started,
+                    "reuse" if reuse else "replace",
+                    "projection",
+                    len(self._projection.atoms) + len(self._projection.scopes),
+                    started,
                 )
             except Exception as exc:
                 self._projection_failure(exc, transaction)
@@ -97,26 +112,42 @@ class ProjectionPublication:
             )
 
     def apply(  # noqa: C901
-        self, atom_rows: list[dict[str, Any]], scope_rows: list[dict[str, Any]],
-        *, relation_types: set[str], content_schema: ContentSchema | None = None,
-        delta: MaterializationDelta | None = None, header_schema: HeaderSchema | None = None,
+        self,
+        atom_rows: list[dict[str, Any]],
+        scope_rows: list[dict[str, Any]],
+        *,
+        relation_types: set[str],
+        content_schema: ContentSchema | None = None,
+        delta: MaterializationDelta | None = None,
+        header_schema: HeaderSchema | None = None,
         before_commit=None,
     ) -> bool:
         """Apply the materialized delta without replacing unaffected public rows."""
         with self._lock:
             if not self._available:
-                raise WorkbenchUnavailableError("query store unavailable; Workbench restart required")
+                raise WorkbenchUnavailableError(
+                    "query store unavailable; Workbench restart required"
+                )
             if self._projection is None:
                 self.replace(
-                    atom_rows, scope_rows, relation_types=relation_types,
-                    content_schema=content_schema, header_schema=header_schema, before_commit=before_commit,
+                    atom_rows,
+                    scope_rows,
+                    relation_types=relation_types,
+                    content_schema=content_schema,
+                    header_schema=header_schema,
+                    before_commit=before_commit,
                 )
                 return True
             transaction = False
             self._graph_registration_changed = False
             try:
-                header_state, header_schema, content_schema = self._apply_schemas(
-                    atom_rows, delta, header_schema, content_schema,
+                header_state, header_schema, content_schema = (
+                    self._apply_schemas(
+                        atom_rows,
+                        delta,
+                        header_schema,
+                        content_schema,
+                    )
                 )
                 if self._schema_changed:
                     return True
@@ -124,8 +155,14 @@ class ProjectionPublication:
                 transaction = True
                 started = time.monotonic()
                 projection, change = apply_projection_delta(
-                    self._connection, self._projection, atom_rows, scope_rows, relation_types,
-                    header_schema, content_schema, delta=delta,
+                    self._connection,
+                    self._projection,
+                    atom_rows,
+                    scope_rows,
+                    relation_types,
+                    header_schema,
+                    content_schema,
+                    delta=delta,
                 )
                 if before_commit is not None:
                     before_commit(projection.graph)
@@ -137,7 +174,9 @@ class ProjectionPublication:
                 self._content_schema = content_schema
                 if not self._native:
                     header_schema.write(schema_asset_path(self._database_path))
-                    content_schema.write(content_schema_asset_path(self._database_path))
+                    content_schema.write(
+                        content_schema_asset_path(self._database_path)
+                    )
                 return self._record_projection_change(change, started)
             except Exception as exc:
                 self._projection_failure(exc, transaction)
@@ -208,4 +247,3 @@ class ProjectionPublication:
     def schema_changed(self) -> bool:
         """Whether the last delta needs a complete source reread and table rebuild."""
         return self._schema_changed
-

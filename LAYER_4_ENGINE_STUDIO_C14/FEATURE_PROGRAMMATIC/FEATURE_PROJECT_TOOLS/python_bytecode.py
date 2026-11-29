@@ -45,7 +45,13 @@ def _python_options(args):
             prefix = arg.split("=", 1)[1]
         elif SHORT_OPTIONS.fullmatch(arg):
             flags.update(arg[1:])
-        elif arg in {"--version", "--help", "--help-env", "--help-xoptions", "--help-all"}:
+        elif arg in {
+            "--version",
+            "--help",
+            "--help-env",
+            "--help-xoptions",
+            "--help-all",
+        }:
             flags.add("h")
         position += 1
     return flags, prefix, args[position:]
@@ -138,11 +144,21 @@ def unsafe(tokens):
 def literal(node):
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return node.value
-    if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "sys" and node.attr == "executable":
+    if (
+        isinstance(node, ast.Attribute)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "sys"
+        and node.attr == "executable"
+    ):
         return "python"
     if isinstance(node, ast.JoinedStr):
         return "".join(literal(item) for item in node.values)
-    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "str" and len(node.args) == 1:
+    if (
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "str"
+        and len(node.args) == 1
+    ):
         return literal(node.args[0])
     if isinstance(node, ast.Starred):
         return "<spread>"
@@ -155,19 +171,57 @@ def python_findings(source):
     for node in ast.walk(tree):
         value = None
         if isinstance(node, ast.Call) and node.args:
-            name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
-            if name in {"run", "Popen", "call", "check_call", "check_output", "bounded_run", "execv", "execve", "execvp", "execvpe"}:
-                value = node.args[1] if name.startswith("exec") and len(node.args) > 1 else node.args[0]
-                if isinstance(value, ast.Constant) and isinstance(value.value, str):
-                    found.extend(value.lineno + line - 1 for line in shell_findings(value.value))
-            elif (isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
-                  and node.func.value.id == "py_compile" and name == "compile"
-                  and len(node.args) == 1 and not any(item.arg == "cfile" and not (
-                      isinstance(item.value, ast.Constant) and item.value.value is None
-                  ) for item in node.keywords)):
+            name = (
+                node.func.attr
+                if isinstance(node.func, ast.Attribute)
+                else getattr(node.func, "id", "")
+            )
+            if name in {
+                "run",
+                "Popen",
+                "call",
+                "check_call",
+                "check_output",
+                "bounded_run",
+                "execv",
+                "execve",
+                "execvp",
+                "execvpe",
+            }:
+                value = (
+                    node.args[1]
+                    if name.startswith("exec") and len(node.args) > 1
+                    else node.args[0]
+                )
+                if isinstance(value, ast.Constant) and isinstance(
+                    value.value, str
+                ):
+                    found.extend(
+                        value.lineno + line - 1
+                        for line in shell_findings(value.value)
+                    )
+            elif (
+                isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "py_compile"
+                and name == "compile"
+                and len(node.args) == 1
+                and not any(
+                    item.arg == "cfile"
+                    and not (
+                        isinstance(item.value, ast.Constant)
+                        and item.value.value is None
+                    )
+                    for item in node.keywords
+                )
+            ):
                 found.append(node.lineno)
         elif isinstance(node, ast.Assign):
-            if any(isinstance(target, ast.Name) and target.id in {"command", "cmd", "argv", "args"} for target in node.targets):
+            if any(
+                isinstance(target, ast.Name)
+                and target.id in {"command", "cmd", "argv", "args"}
+                for target in node.targets
+            ):
                 value = node.value
         if isinstance(value, (ast.List, ast.Tuple)) and len(value.elts) > 1:
             tokens = [literal(item) for item in value.elts]
@@ -209,7 +263,7 @@ def shell_findings(source, markdown=False, docker=False):
             directive = DOCKER_COMMAND.match(line)
             if directive is None:
                 continue
-            line = line[directive.end():]
+            line = line[directive.end() :]
             if re.match(r'^\[\s*"', line):
                 if unsafe(json.loads(line)):
                     found.append(number)
@@ -270,16 +324,42 @@ def yaml_findings(source):
 
 def paths(root):
     output = subprocess.check_output(
-        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-         *CODE_ROOTS, ".github", ":(top,glob)*.md", ":(top,glob)*.sh", ":(top,glob)*.py"], cwd=root,
+        [
+            "git",
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            *CODE_ROOTS,
+            ".github",
+            ":(top,glob)*.md",
+            ":(top,glob)*.sh",
+            ":(top,glob)*.py",
+        ],
+        cwd=root,
     )
-    return sorted({Path(item.decode()) for item in output.split(b"\0") if item})
+    return sorted(
+        {Path(item.decode()) for item in output.split(b"\0") if item}
+    )
 
 
 def findings(root):
     result = []
     for relative in paths(root):
-        if any(part.lower() in {"archive", "archives", "archived", "node_modules", "dist", "build"} for part in relative.parts):
+        if any(
+            part.lower()
+            in {
+                "archive",
+                "archives",
+                "archived",
+                "node_modules",
+                "dist",
+                "build",
+            }
+            for part in relative.parts
+        ):
             continue
         path = root / relative
         if not path.is_file() or path.is_symlink():
@@ -289,15 +369,25 @@ def findings(root):
                 source = file.read()
             lines = python_findings(source)
             if source.startswith("#!"):
-                lines.extend(shell_findings(source.splitlines()[0] + " __script__"))
+                lines.extend(
+                    shell_findings(source.splitlines()[0] + " __script__")
+                )
         elif relative.suffix in {".yml", ".yaml"}:
             lines = yaml_findings(path.read_text(encoding="utf-8"))
-        elif relative.suffix in {".sh", ".bash", ".md"} or relative.name == "Dockerfile":
+        elif (
+            relative.suffix in {".sh", ".bash", ".md"}
+            or relative.name == "Dockerfile"
+        ):
             source = path.read_text(encoding="utf-8")
-            lines = shell_findings(source, relative.suffix == ".md", relative.name == "Dockerfile")
+            lines = shell_findings(
+                source, relative.suffix == ".md", relative.name == "Dockerfile"
+            )
         else:
             continue
-        result.extend(f"{relative}:{line}: Python launch may write bytecode outside .anechoic_tmp" for line in sorted(set(lines)))
+        result.extend(
+            f"{relative}:{line}: Python launch may write bytecode outside .anechoic_tmp"
+            for line in sorted(set(lines))
+        )
     return result
 
 
@@ -320,7 +410,13 @@ def check(root: Path) -> int:
     try:
         print("Static check: Python bytecode", flush=True)
         violations = [*findings(root), *sorted(cache_findings(root))]
-    except (OSError, ValueError, SyntaxError, subprocess.SubprocessError, yaml.YAMLError) as error:
+    except (
+        OSError,
+        ValueError,
+        SyntaxError,
+        subprocess.SubprocessError,
+        yaml.YAMLError,
+    ) as error:
         print(f"Static Python bytecode check failed: {error}", file=sys.stderr)
         return 1
     if violations:

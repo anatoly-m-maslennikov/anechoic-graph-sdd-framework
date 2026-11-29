@@ -48,9 +48,9 @@ def model():
 
 class TraceCasesTests(unittest.TestCase):
     def test_action_selector_preserves_repeated_unbound_contract_cases(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean unavailable')
+            self.skipTest("Lean unavailable")
         sample = model()
         boundaries = {"state": {"reads": [], "writes": []}}
         sample["manifest"]["fields"]["boundaries"] = sample["manifest"][
@@ -106,23 +106,27 @@ class TraceCasesTests(unittest.TestCase):
             + ", interface='i', route='r', transport='http', operation='POST /x')",
         ):
             sample = model()
-            sample['contract']['claims'][1] = ('python trace', second)
+            sample["contract"]["claims"][1] = ("python trace", second)
             result = compile_lean(sample)
-            self.assertNotIn('contract', result['claims'])
-            self.assertTrue(result['unresolved'])
+            self.assertNotIn("contract", result["claims"])
+            self.assertTrue(result["unresolved"])
         sample = model()
-        sample['contract']['claims'][1] = ('python cli', SECOND)
-        self.assertNotIn('contract', compile_lean(sample)['claims'])
+        sample["contract"]["claims"][1] = ("python cli", SECOND)
+        self.assertNotIn("contract", compile_lean(sample)["claims"])
 
     def test_cases_compare_independently(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean unavailable')
+            self.skipTest("Lean unavailable")
         sample = model()
         compiled = compile_lean(sample)
-        self.assertEqual(2, len(compiled['claims']['contract']['cases']))
-        self.assertIn('AN-S-2', compiled['lean'])
-        with patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared.load_boundary_model', return_value=sample):
+        self.assertEqual(2, len(compiled["claims"]["contract"]["cases"]))
+        self.assertIn("AN-S-2", compiled["lean"])
+        with patch(
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared.load_boundary_model",
+            return_value=sample,
+        ):
+
             def statuses(*uncovered):
                 result = check_trace_spec(
                     None, "C15", None, None, None, lean=lean
@@ -163,17 +167,36 @@ class TraceCasesTests(unittest.TestCase):
 
 class ManifestOutcomeTests(unittest.TestCase):
     def test_logical_outcomes_in_three_directions(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean unavailable')
+            self.skipTest("Lean unavailable")
         sample = model()
-        boundaries = {'io': {'server': {'compile': {'outcomes': {
-            'python': {'must_effect': [('parser', 'called')], 'forbid_effect': ['state']},
-            'cfel': {'must_effect': [('parser', 'called')]}}}}}}
-        sample['manifest']['fields']['boundaries'] = boundaries
-        sample['manifest']['boundaries'] = boundaries
-        sample['contract']['claims'][0] = ('python trace', FIRST[:-1] + ", forbid_effect=('state',))")
-        with patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared.load_boundary_model', return_value=sample):
+        boundaries = {
+            "io": {
+                "server": {
+                    "compile": {
+                        "outcomes": {
+                            "python": {
+                                "must_effect": [("parser", "called")],
+                                "forbid_effect": ["state"],
+                            },
+                            "cfel": {"must_effect": [("parser", "called")]},
+                        }
+                    }
+                }
+            }
+        }
+        sample["manifest"]["fields"]["boundaries"] = boundaries
+        sample["manifest"]["boundaries"] = boundaries
+        sample["contract"]["claims"][0] = (
+            "python trace",
+            FIRST[:-1] + ", forbid_effect=('state',))",
+        )
+        with patch(
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared.load_boundary_model",
+            return_value=sample,
+        ):
+
             def check():
                 return check_trace_spec(
                     None, "C15", None, None, None, lean=lean

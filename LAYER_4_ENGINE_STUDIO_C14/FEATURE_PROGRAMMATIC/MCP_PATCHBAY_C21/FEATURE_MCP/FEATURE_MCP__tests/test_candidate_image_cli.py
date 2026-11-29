@@ -36,8 +36,11 @@ def docker_process(result, stdout):
         output = os.fdopen(reader, "rb")
         with os.fdopen(writer, "wb") as stream:
             stream.write(result.stdout.encode())
-    return Mock(stdout=output, wait=Mock(return_value=result.returncode),
-                poll=Mock(return_value=result.returncode))
+    return Mock(
+        stdout=output,
+        wait=Mock(return_value=result.returncode),
+        poll=Mock(return_value=result.returncode),
+    )
 
 
 class CurrentSourceImageBuildTests(unittest.TestCase):
@@ -75,11 +78,27 @@ class CurrentSourceImageBuildTests(unittest.TestCase):
         self.scratch.mkdir(parents=True)
 
     def build_command(self, *extra):
-        return ["build", "--project-root", str(self.root), "--attempt", ATTEMPT,
-                "--scratch", str(self.scratch), *extra]
+        return [
+            "build",
+            "--project-root",
+            str(self.root),
+            "--attempt",
+            ATTEMPT,
+            "--scratch",
+            str(self.scratch),
+            *extra,
+        ]
 
     def cleanup_command(self):
-        return ["cleanup", "--project-root", str(self.root), "--attempt", ATTEMPT, "--image", IMAGE]
+        return [
+            "cleanup",
+            "--project-root",
+            str(self.root),
+            "--attempt",
+            ATTEMPT,
+            "--image",
+            IMAGE,
+        ]
 
     def _build_executor(self, labels, commands, tags):
         def execute(argv, **_kwargs):
@@ -87,13 +106,26 @@ class CurrentSourceImageBuildTests(unittest.TestCase):
             if argv[:3] == ["docker", "image", "tag"]:
                 tags.add(argv[-1])
                 return subprocess.CompletedProcess(argv, 0, "")
-            if argv[:3] == ["docker", "image", "inspect"] and argv[-1].startswith("anechoic-runtime:"):
+            if argv[:3] == ["docker", "image", "inspect"] and argv[
+                -1
+            ].startswith("anechoic-runtime:"):
                 if argv[-1] not in tags:
                     return subprocess.CompletedProcess(argv, 1, "")
                 return subprocess.CompletedProcess(
-                    argv, 0, json.dumps([{"Id": IMAGE, "Created": "2026-10-21T14:15:16.987654321Z",
-                                          "RepoTags": [argv[-1]], "Config": {"Labels": labels},
-                                          "Os": "linux", "Architecture": "arm64"}])
+                    argv,
+                    0,
+                    json.dumps(
+                        [
+                            {
+                                "Id": IMAGE,
+                                "Created": "2026-10-21T14:15:16.987654321Z",
+                                "RepoTags": [argv[-1]],
+                                "Config": {"Labels": labels},
+                                "Os": "linux",
+                                "Architecture": "arm64",
+                            }
+                        ]
+                    ),
                 )
             if argv[:2] == ["docker", "build"]:
                 for index, argument in enumerate(argv):
@@ -127,7 +159,9 @@ class CurrentSourceImageBuildTests(unittest.TestCase):
 
         return execute
 
-    def test_real_builder_copies_current_bytes_and_passes_actual_immutable_id(self):
+    def test_real_builder_copies_current_bytes_and_passes_actual_immutable_id(
+        self,
+    ):
         labels, commands, tags = {}, [], set()
 
         execute = self._build_executor(labels, commands, tags)
@@ -168,10 +202,22 @@ class CurrentSourceImageBuildTests(unittest.TestCase):
         expected = (
             "anechoic-runtime:0.4.4.9-test-2026-10-21_14-15-16Z-aaaaaaaaaaaa"
         )
-        self.assertEqual(["docker", "image", "tag", IMAGE, expected],
-                         next(argv for argv in commands if argv[:3] == ["docker", "image", "tag"]))
-        self.assertEqual([expected], [argv[-1] for argv in commands
-                                      if argv[:3] == ["docker", "image", "ls"]])
+        self.assertEqual(
+            ["docker", "image", "tag", IMAGE, expected],
+            next(
+                argv
+                for argv in commands
+                if argv[:3] == ["docker", "image", "tag"]
+            ),
+        )
+        self.assertEqual(
+            [expected],
+            [
+                argv[-1]
+                for argv in commands
+                if argv[:3] == ["docker", "image", "ls"]
+            ],
+        )
 
     def test_cli_validates_paths_and_immutable_image(self):
         with (
@@ -197,25 +243,78 @@ class CurrentSourceImageBuildTests(unittest.TestCase):
             [{"Config": {"Labels": {ATTEMPT_LABEL: ATTEMPT}}}]
         )
         results = iter((inspection, "", ""))
-        with (patch.object(subprocess, "Popen", side_effect=lambda argv, **kwargs:
-                           docker_process(subprocess.CompletedProcess(argv, 0, next(results)), kwargs["stdout"])) as cleanup,
-              redirect_stdout(io.StringIO()) as output):
+        with (
+            patch.object(
+                subprocess,
+                "Popen",
+                side_effect=lambda argv, **kwargs: docker_process(
+                    subprocess.CompletedProcess(argv, 0, next(results)),
+                    kwargs["stdout"],
+                ),
+            ) as cleanup,
+            redirect_stdout(io.StringIO()) as output,
+        ):
             self.assertEqual(0, candidate_image_main(self.cleanup_command()))
         self.assertEqual("", output.getvalue())
-        self.assertEqual(["docker", "image", "inspect", IMAGE], cleanup.call_args_list[0].args[0])
+        self.assertEqual(
+            ["docker", "image", "inspect", IMAGE],
+            cleanup.call_args_list[0].args[0],
+        )
         self.assertEqual(self.root, cleanup.call_args_list[0].kwargs["cwd"])
         outside = self.root / "outside"
         outside.mkdir()
         link = self.scratch.parent / "link"
         link.symlink_to(outside, target_is_directory=True)
         for argv in (
-            ["build", "--project-root", str(self.root), "--scratch", str(link), "--attempt", ATTEMPT],
-            ["build", "--project-root", str(self.root), "--scratch", str(outside), "--attempt", ATTEMPT],
-            ["cleanup", "--project-root", str(self.root), "--image", "latest", "--attempt", ATTEMPT],
-            ["cleanup", "--project-root", str(self.root), "--image", IMAGE, "--attempt", "bad"],
+            [
+                "build",
+                "--project-root",
+                str(self.root),
+                "--scratch",
+                str(link),
+                "--attempt",
+                ATTEMPT,
+            ],
+            [
+                "build",
+                "--project-root",
+                str(self.root),
+                "--scratch",
+                str(outside),
+                "--attempt",
+                ATTEMPT,
+            ],
+            [
+                "cleanup",
+                "--project-root",
+                str(self.root),
+                "--image",
+                "latest",
+                "--attempt",
+                ATTEMPT,
+            ],
+            [
+                "cleanup",
+                "--project-root",
+                str(self.root),
+                "--image",
+                IMAGE,
+                "--attempt",
+                "bad",
+            ],
         ):
-            with (self.subTest(argv=argv), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit),
-                  patch.object(subprocess, "Popen", side_effect=AssertionError("invalid CLI input must not reach Docker"))):
+            with (
+                self.subTest(argv=argv),
+                redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+                patch.object(
+                    subprocess,
+                    "Popen",
+                    side_effect=AssertionError(
+                        "invalid CLI input must not reach Docker"
+                    ),
+                ),
+            ):
                 candidate_image_main(argv)
 
     def test_executor_labels_only_build_and_uses_bounded_runner(self):

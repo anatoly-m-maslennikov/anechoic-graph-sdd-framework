@@ -1,6 +1,5 @@
 """Runtime boundary tests for retained Docker MCP services."""
 
-
 import json
 from pathlib import Path
 import subprocess
@@ -13,7 +12,9 @@ import yaml
 
 APP = Path(__file__).resolve().parents[1]
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import Runtime  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (  # noqa: E402
+    Runtime,
+)
 
 
 class RuntimeTests(unittest.TestCase):
@@ -68,7 +69,9 @@ class RuntimeTests(unittest.TestCase):
             self.assertFalse(service.get("privileged", False))
         self.assertEqual({"mcp"}, set(services))
         mounts = services["mcp"]["volumes"]
-        project = next(volume for volume in mounts if volume["target"] == "/project")
+        project = next(
+            volume for volume in mounts if volume["target"] == "/project"
+        )
         self.assertEqual(project["source"], "${ANECHOIC_PROJECT_ROOT}")
         self.assertFalse(project.get("read_only", False))
         self.assertEqual(
@@ -76,14 +79,33 @@ class RuntimeTests(unittest.TestCase):
             {"/project/.git"},
         )
         self.assertEqual(len(mounts), 3)
-        self.assertIn({"type": "volume", "source": "framework-db", "target": "/var/lib/anechoic"}, mounts)
-        self.assertFalse(any(volume["target"].startswith("/workspace") for volume in mounts))
+        self.assertIn(
+            {
+                "type": "volume",
+                "source": "framework-db",
+                "target": "/var/lib/anechoic",
+            },
+            mounts,
+        )
+        self.assertFalse(
+            any(volume["target"].startswith("/workspace") for volume in mounts)
+        )
         ignored = (APP / "docker/Dockerfile.dockerignore").read_text()
         for value in (
-            "**/.env", "**/.env.*", "**/*.env", "**/auth.json",
-            "**/_anechoic_*", "**/.anechoic_tmp", "**/.anechoic_install",
-            "**/.anechoic_runtime", "**/tmp", "**/tests", "**/*__tests", "**/fixtures",
-            "**/*.md", "!**/SKILL.md",
+            "**/.env",
+            "**/.env.*",
+            "**/*.env",
+            "**/auth.json",
+            "**/_anechoic_*",
+            "**/.anechoic_tmp",
+            "**/.anechoic_install",
+            "**/.anechoic_runtime",
+            "**/tmp",
+            "**/tests",
+            "**/*__tests",
+            "**/fixtures",
+            "**/*.md",
+            "!**/SKILL.md",
         ):
             self.assertIn(value, ignored)
 
@@ -145,6 +167,7 @@ class RuntimeTests(unittest.TestCase):
             {"error": "invalid_runtime_mode", "severity": "WARNING"},
             json.loads(result.stderr.splitlines()[-1]),
         )
+
 
 if __name__ == "__main__":
     unittest.main()

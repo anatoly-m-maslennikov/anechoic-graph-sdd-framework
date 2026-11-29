@@ -1,4 +1,5 @@
 """Check pinned draft claims and generated contrary effects."""
+
 import ast
 import hashlib
 import http.client
@@ -28,14 +29,33 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95._package__
     SpecSnapshot,
 )
 
-ROOT = next(path for path in Path(__file__).resolve().parents if (path / '_anechoic_anechoic').is_dir())
-PINS = ({'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md', 'atom_id': 'AN-S-3333', 'version': 35, 'status': 'draft', 'container_component': 'C67'}, {'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md', 'atom_id': 'AN-S-5041', 'version': 1, 'status': 'draft', 'container_component': 'C71'})
+ROOT = next(
+    path
+    for path in Path(__file__).resolve().parents
+    if (path / "_anechoic_anechoic").is_dir()
+)
+PINS = (
+    {
+        "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md",
+        "atom_id": "AN-S-3333",
+        "version": 35,
+        "status": "draft",
+        "container_component": "C67",
+    },
+    {
+        "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md",
+        "atom_id": "AN-S-5041",
+        "version": 1,
+        "status": "draft",
+        "container_component": "C71",
+    },
+)
 
 
 def rows():
     result = []
     for pin in PINS:
-        path = ROOT / pin['path']
+        path = ROOT / pin["path"]
         raw = path.read_bytes()
         carrier = parse_carrier(raw, path)
         result.append(
@@ -59,8 +79,11 @@ class FormalCandidateTest(unittest.TestCase):
         )
 
     def test_save_generated_contrary_effect(self):
-        self.check_claim('save_view_sql',
-                         "'target': 'C71.view_select', 'outcome': 'validated'", 'validated')
+        self.check_claim(
+            "save_view_sql",
+            "'target': 'C71.view_select', 'outcome': 'validated'",
+            "validated",
+        )
 
     def test_check_generated_contrary_effect(self):
         self.check_claim(
@@ -83,15 +106,25 @@ class FormalCandidateTest(unittest.TestCase):
             or shutil.which("lean")
         )
         if not lean:
-            self.skipTest('Lean is unavailable')
+            self.skipTest("Lean is unavailable")
         sources = rows()
-        result = verify_formal_chain(SpecSnapshot(sources), 'C71', PINS[0], solution=PINS[1], action=action, lean=lean)
-        self.assertEqual('compared', result['outcome'], result)
-        self.assertNotIn('conflicting', [fact['status'] for fact in result['evidence']['coverage']])
-        contrary = original.replace(outcome, 'generated_contrary')
-        source = sources[1]['body']
+        result = verify_formal_chain(
+            SpecSnapshot(sources),
+            "C71",
+            PINS[0],
+            solution=PINS[1],
+            action=action,
+            lean=lean,
+        )
+        self.assertEqual("compared", result["outcome"], result)
+        self.assertNotIn(
+            "conflicting",
+            [fact["status"] for fact in result["evidence"]["coverage"]],
+        )
+        contrary = original.replace(outcome, "generated_contrary")
+        source = sources[1]["body"]
         start = source.index("action=" + repr(action))
-        end = source.index('```', start)
+        end = source.index("```", start)
         self.assertEqual(1, source[start:end].count(original))
         body = (
             source[:start]
@@ -120,13 +153,13 @@ class FormalCandidateTest(unittest.TestCase):
         )
 
 
-PIN = 'a' * 64
-BINDING = {'instance_id': 'instance'}
+PIN = "a" * 64
+BINDING = {"instance_id": "instance"}
 
 
 class UnixHTTP(http.client.HTTPConnection):
     def __init__(self, path):
-        super().__init__('localhost', timeout=5)
+        super().__init__("localhost", timeout=5)
         self.path = path
 
     def connect(self):
@@ -229,10 +262,14 @@ def _server(_database, *arguments):
         )
         try:
             until = time.monotonic() + 10
-            while not Path(path).exists() and process.poll() is None and time.monotonic() < until:
-                time.sleep(.03)
+            while (
+                not Path(path).exists()
+                and process.poll() is None
+                and time.monotonic() < until
+            ):
+                time.sleep(0.03)
             if not Path(path).exists():
-                raise AssertionError('Database server did not start')
+                raise AssertionError("Database server did not start")
             yield Client(path)
         finally:
             if process.poll() is None:
@@ -250,11 +287,20 @@ def call(client, operation, arguments):
 
 class ViewSavedValuesTest(unittest.TestCase):
     def test_saved_sql_matches_supplied_sql(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or os.environ.get('LEAN_BIN') or shutil.which('lean')
+        lean = (
+            os.environ.get("ANECHOIC_TEST_LEAN")
+            or os.environ.get("LEAN_BIN")
+            or shutil.which("lean")
+        )
         if not lean:
-            self.skipTest('Lean is unavailable')
-        source = (ROOT / PINS[0]['path']).read_text()
-        claims = (ast.parse(text).body[0].value for text in re.findall(r'```python trace\n(.*?)\n```', source, re.S))
+            self.skipTest("Lean is unavailable")
+        source = (ROOT / PINS[0]["path"]).read_text()
+        claims = (
+            ast.parse(text).body[0].value
+            for text in re.findall(
+                r"```python trace\n(.*?)\n```", source, re.S
+            )
+        )
         for claim in claims:
             args = {
                 arg.arg: ast.literal_eval(arg.value) for arg in claim.keywords
@@ -306,7 +352,7 @@ class ViewSavedValuesTest(unittest.TestCase):
             client, "view_update", view | {"sql": sql, "expected_revision": 0}
         )
         self.assertEqual(200, updated[0], updated[1])
-        saved = call(client, 'view_save', view)
+        saved = call(client, "view_save", view)
         self.assertEqual(200, saved[0], saved[1])
         loaded = call(
             client,
@@ -322,4 +368,4 @@ class ViewSavedValuesTest(unittest.TestCase):
             },
         ]
         report = compare_trace_values(case, events, lean=lean)
-        self.assertEqual('matched', report['status'], report)
+        self.assertEqual("matched", report["status"], report)

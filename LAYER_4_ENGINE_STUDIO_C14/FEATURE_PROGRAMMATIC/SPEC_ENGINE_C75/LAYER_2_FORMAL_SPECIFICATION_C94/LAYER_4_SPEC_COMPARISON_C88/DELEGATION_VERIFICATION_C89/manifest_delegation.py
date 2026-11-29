@@ -51,12 +51,26 @@ def load_manifest_call(
             "contract", child["contract"], child_id
         )
     else:
-        contract, child_error = None, 'A black-box child call requires a Manifest with an embedded Contract'
-    unresolved = [finding(source, field, error) for source, field, error in (
-        (parent['solution']['source'], 'solution', caller_error),
-        (child['source'], 'manifest', child_error),
-    ) if error]
-    return parent['solution']['source'], workflow or {}, child, contract or {}, issues, unresolved
+        contract, child_error = (
+            None,
+            "A black-box child call requires a Manifest with an embedded Contract",
+        )
+    unresolved = [
+        finding(source, field, error)
+        for source, field, error in (
+            (parent["solution"]["source"], "solution", caller_error),
+            (child["source"], "manifest", child_error),
+        )
+        if error
+    ]
+    return (
+        parent["solution"]["source"],
+        workflow or {},
+        child,
+        contract or {},
+        issues,
+        unresolved,
+    )
 
 
 def compare_manifest_call(

@@ -1,4 +1,5 @@
 """Exercise the actual Tool callback across the HTTP boundary."""
+
 from unittest.mock import Mock, NonCallableMock
 
 from pathlib import Path
@@ -13,10 +14,12 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     BackendToolAPI,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session import (
-    ProjectToolSession, ToolProtocolError as SessionError,
+    ProjectToolSession,
+    ToolProtocolError as SessionError,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_runtime import (
-    ToolInputValidationError, ToolRegistryStaleError,
+    ToolInputValidationError,
+    ToolRegistryStaleError,
 )
 
 
@@ -89,8 +92,8 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
 
     def test_status_blacklist_blocks_both_names(self):
         module = (
-            'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe'
-            'nd_tool_api'
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backe"
+            "nd_tool_api"
         )
         selection = NonCallableMock(
             spec_set=["root", "parameters"], root=Path("/test"), parameters={}
@@ -154,7 +157,11 @@ class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
                         )
                 response = await client.post("/", json={})
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )
                 response = await client.post("/", content="{")
                 self.assertEqual(response.status_code, 400)
-                self.assertEqual(response.json()["error"]["code"], "value_error")
+                self.assertEqual(
+                    response.json()["error"]["code"], "value_error"
+                )

@@ -54,11 +54,19 @@ def _restore_artifact_projections(connection):
         <= objects.keys()
     )
     if not model_missing:
-        columns = {row[1] for row in connection.execute(
-            "PRAGMA table_info('mrt_model_primary_entities')").fetchall()}
+        columns = {
+            row[1]
+            for row in connection.execute(
+                "PRAGMA table_info('mrt_model_primary_entities')"
+            ).fetchall()
+        }
         model_missing = not {"axes", "node_rules"} <= columns
-        tree_columns = {row[1] for row in connection.execute(
-            "PRAGMA table_info('mrt_model_tree')").fetchall()}
+        tree_columns = {
+            row[1]
+            for row in connection.execute(
+                "PRAGMA table_info('mrt_model_tree')"
+            ).fetchall()
+        }
         model_missing = model_missing or "reference_path" not in tree_columns
     ensure_structure_table(connection)
     ensure_model_tables(connection)
@@ -109,7 +117,9 @@ def open_bound_database(value, manifest_sha256, instance_id):
         if not rows and objects:
             raise ValueError("Database has an empty Project binding")
         if rows and rows != [(manifest_sha256, instance_id)]:
-            raise ValueError("Database belongs to a different Project manifest")
+            raise ValueError(
+                "Database belongs to a different Project manifest"
+            )
         if not rows:
             connection.execute(
                 "INSERT INTO ops_project_binding VALUES (?, ?)",
@@ -118,8 +128,12 @@ def open_bound_database(value, manifest_sha256, instance_id):
         migrated = migrate_legacy_names(connection, objects, legacy=legacy)
         initialize_checkpoint(connection, objects)
         fold_checkpoint(connection)
-        connection.execute('CREATE TABLE IF NOT EXISTS mrt_atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)')
-        connection.execute("CREATE TABLE IF NOT EXISTS ops_generation (id VARCHAR, model VARCHAR, structure VARCHAR)")
+        connection.execute(
+            'CREATE TABLE IF NOT EXISTS mrt_atoms (reference VARCHAR PRIMARY KEY, "content.summary" VARCHAR)'
+        )
+        connection.execute(
+            "CREATE TABLE IF NOT EXISTS ops_generation (id VARCHAR, model VARCHAR, structure VARCHAR)"
+        )
         if _restore_artifact_projections(connection) or migrated:
             sync_query_views(connection)
         connection.execute("COMMIT")

@@ -139,8 +139,16 @@ def _child_matches(site, name, bases, roots, sources, packages, matches):
 
 
 def _lookup(
-    site, parent, roots, sources, packages, external, nodes, image_modules=(),
-    *, lookup_bases,
+    site,
+    parent,
+    roots,
+    sources,
+    packages,
+    external,
+    nodes,
+    image_modules=(),
+    *,
+    lookup_bases,
 ):
     written = "." * site.level + site.module
     name = site.module

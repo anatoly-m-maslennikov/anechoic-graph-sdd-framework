@@ -11,16 +11,14 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[5]
-STUDIO = ROOT / 'LAYER_4_ENGINE_STUDIO_C14'
+STUDIO = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 COMPONENT = Path(
-    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/'
-    'LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_3_MERMAID_RENDERER_C87'
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/"
+    "LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_3_MERMAID_RENDERER_C87"
 )
 SOURCE_NAMES = ("solution_diagram__pub.py", "shape_diagram__pub.py")
 SPECS = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/"
-COMPARATOR = (
-    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
-)
+COMPARATOR = "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
 C87 = "LAYER_2_FORMAL_SPECIFICATION_C94/"
 C52 = "LAYER_2_FORMAL_MODEL_C51/"
 PAIRS = {
@@ -121,52 +119,81 @@ def _compare(root, request):
 class RendererDispatchLeanTests(unittest.TestCase):
     def test_pinned_shape_runs_through_translated_dispatcher(self):
         with TemporaryDirectory() as directory:
-            root = Path(directory) / 'project'
-            digests = {name: _stage(root, COMPONENT / name) for name in SOURCE_NAMES}
-            export_path = COMPONENT / '_package__shared.py'
+            root = Path(directory) / "project"
+            digests = {
+                name: _stage(root, COMPONENT / name) for name in SOURCE_NAMES
+            }
+            export_path = COMPONENT / "_package__shared.py"
             export_digest = _stage(root, export_path)
-            pins = _pins(root, 'C87')
-            request = {**pins, 'witness': _pins(root, 'C52'), 'implementation_sha256': digests,
-                       'export_sha256': export_digest}
+            pins = _pins(root, "C87")
+            request = {
+                **pins,
+                "witness": _pins(root, "C52"),
+                "implementation_sha256": digests,
+                "export_sha256": export_digest,
+            }
             status, report = _compare(root, request)
             self.assertEqual(0, status, report)
-            self.assertEqual('no_mismatch_in_cases', report['status'], report)
-            self.assertEqual(pins, report['sources'])
-            self.assertEqual(request['witness'], report['witness'])
-            self.assertEqual({(COMPONENT / name).as_posix(): digest for name, digest in digests.items()},
-                             report['implementation'])
-            export = report['public_export']
-            self.assertEqual((export_path.as_posix(), export_digest, 'matched'),
-                             (export['path'], export['sha256'], export['status']))
-            self.assertTrue(export['unresolved'] and report['unresolved'])
-            self.assertEqual(['matched', 'matched'], [case['status'] for case in report['cases']])
+            self.assertEqual("no_mismatch_in_cases", report["status"], report)
+            self.assertEqual(pins, report["sources"])
+            self.assertEqual(request["witness"], report["witness"])
+            self.assertEqual(
+                {
+                    (COMPONENT / name).as_posix(): digest
+                    for name, digest in digests.items()
+                },
+                report["implementation"],
+            )
+            export = report["public_export"]
+            self.assertEqual(
+                (export_path.as_posix(), export_digest, "matched"),
+                (export["path"], export["sha256"], export["status"]),
+            )
+            self.assertTrue(export["unresolved"] and report["unresolved"])
+            self.assertEqual(
+                ["matched", "matched"],
+                [case["status"] for case in report["cases"]],
+            )
 
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            returned = b'return shape_to_mermaid(claim)'
+            returned = b"return shape_to_mermaid(claim)"
             self.assertEqual(original.count(returned), 1)
-            changed = original.replace(returned, b'return None')
+            changed = original.replace(returned, b"return None")
             dispatcher.write_bytes(changed)
             status, report = _compare(root, request)
-            self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-            self.assertIn('implementation source digest changed', json.dumps(report))
-            self.assertFalse(report['cases'])
+            self.assertEqual(
+                (1, "unresolved"), (status, report["status"]), report
+            )
+            self.assertIn(
+                "implementation source digest changed", json.dumps(report)
+            )
+            self.assertFalse(report["cases"])
 
             digests[SOURCE_NAMES[0]] = hashlib.sha256(changed).hexdigest()
             status, report = _compare(root, request)
-            self.assertEqual((1, 'mismatch'), (status, report['status']), report)
-            self.assertEqual(['conflicting', 'conflicting'], [case['status'] for case in report['cases']])
+            self.assertEqual(
+                (1, "mismatch"), (status, report["status"]), report
+            )
+            self.assertEqual(
+                ["conflicting", "conflicting"],
+                [case["status"] for case in report["cases"]],
+            )
 
             dispatcher.write_bytes(original)
             digests[SOURCE_NAMES[0]] = hashlib.sha256(original).hexdigest()
             leaf = root / COMPONENT / SOURCE_NAMES[1]
-            renamed = leaf.read_bytes().replace(b'ShapeRecord', b'OtherRecord')
+            renamed = leaf.read_bytes().replace(b"ShapeRecord", b"OtherRecord")
             leaf.write_bytes(renamed)
             digests[SOURCE_NAMES[1]] = hashlib.sha256(renamed).hexdigest()
             status, report = _compare(root, request)
-            self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-            self.assertEqual(['unresolved: different diagram text'] * 2,
-                             [case['status'] for case in report['cases']])
+            self.assertEqual(
+                (1, "unresolved"), (status, report["status"]), report
+            )
+            self.assertEqual(
+                ["unresolved: different diagram text"] * 2,
+                [case["status"] for case in report["cases"]],
+            )
 
     def test_blank_diagram_is_a_mismatch(self):
         with TemporaryDirectory() as directory:
@@ -177,7 +204,7 @@ class RendererDispatchLeanTests(unittest.TestCase):
             export = _stage(root, COMPONENT / "_package__shared.py")
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            returned = b'return shape_to_mermaid(claim)'
+            returned = b"return shape_to_mermaid(claim)"
             self.assertEqual(original.count(returned), 1)
             changed = original.replace(returned, "return ' \u00a0 '".encode())
             dispatcher.write_bytes(changed)
@@ -207,9 +234,9 @@ class RendererDispatchLeanTests(unittest.TestCase):
                 "implementation_sha256": digests,
             }
             status, report = _compare(root, request)
-        self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-        self.assertIn('_package__shared.py', json.dumps(report['unresolved']))
-        self.assertFalse(report['cases'])
+        self.assertEqual((1, "unresolved"), (status, report["status"]), report)
+        self.assertIn("_package__shared.py", json.dumps(report["unresolved"]))
+        self.assertFalse(report["cases"])
 
     def test_renderer_must_accept_the_callers_action_keyword(self):
         with TemporaryDirectory() as directory:
@@ -220,7 +247,7 @@ class RendererDispatchLeanTests(unittest.TestCase):
             export = _stage(root, COMPONENT / "_package__shared.py")
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            signature = b'*, action=None):'
+            signature = b"*, action=None):"
             self.assertEqual(original.count(signature), 1)
             changed = original.replace(
                 signature, b"*, selection=None):\n    action = selection"

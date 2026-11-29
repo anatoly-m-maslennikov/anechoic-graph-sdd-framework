@@ -1,4 +1,5 @@
 """Cover import-table publication, graph edges, and transaction rollback."""
+
 from unittest.mock import NonCallableMock
 
 import os
@@ -10,7 +11,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # 
     remove_imports,
     replace_imports,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import _connect  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    _connect,
+)
 
 
 class ImportTableTests(unittest.TestCase):
@@ -30,15 +33,26 @@ class ImportTableTests(unittest.TestCase):
         graph = build_graph(connection, [], [])
         parent = "package:local:pkg"
         test = "package:local:pkg/pkg__tests"
-        nodes = [(parent, "package", "python", "pkg", None, None),
-                 (test, "package", "python", "pkg/pkg__tests", None, parent)]
+        nodes = [
+            (parent, "package", "python", "pkg", None, None),
+            (test, "package", "python", "pkg/pkg__tests", None, parent),
+        ]
         connection.execute("BEGIN")
-        replace_imports(connection, graph, nodes, [], [], [(test, parent)],
-                        {"pkg/a.py": NonCallableMock(
-                            spec_set=[
-                                'status', 'error_message'
-                            ],
-                            status="read_error", error_message="denied")})
+        replace_imports(
+            connection,
+            graph,
+            nodes,
+            [],
+            [],
+            [(test, parent)],
+            {
+                "pkg/a.py": NonCallableMock(
+                    spec_set=["status", "error_message"],
+                    status="read_error",
+                    error_message="denied",
+                )
+            },
+        )
         connection.execute("COMMIT")
         self.assertEqual(
             [("pkg/a.py", "denied")],
@@ -60,7 +74,10 @@ class ImportTableTests(unittest.TestCase):
             [],
             connection.execute("SELECT * FROM import_read_issues").fetchall(),
         )
-        for label, expected in (("TESTS", (test, parent)), ("IS_TESTED_BY", (parent, test))):
+        for label, expected in (
+            ("TESTS", (test, parent)),
+            ("IS_TESTED_BY", (parent, test)),
+        ):
             rows = connection.execute(
                 f"FROM GRAPH_TABLE (anechoic MATCH (s:ImportNode)-[e:{label}]->(d:ImportNode) "
                 "COLUMNS (s.node_key, d.node_key))"
@@ -69,7 +86,12 @@ class ImportTableTests(unittest.TestCase):
         connection.execute("BEGIN")
         remove_imports(connection, graph)
         connection.execute("ROLLBACK")
-        self.assertEqual(1, connection.execute("SELECT count(*) FROM test_edges").fetchone()[0])
+        self.assertEqual(
+            1,
+            connection.execute("SELECT count(*) FROM test_edges").fetchone()[
+                0
+            ],
+        )
 
     def test_realization_replaces_empty_native_import_label(self):
         connection = self.connection

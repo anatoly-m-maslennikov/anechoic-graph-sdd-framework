@@ -13,7 +13,9 @@ from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import MCP_PATH  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.mcp_paths import (  # noqa: E402
+    MCP_PATH,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_mcp_launch_support import (  # noqa: E402
     SharedLaunchError,
     health_ready,
@@ -64,12 +66,22 @@ class SharedMcpLauncher:
         self.clock = clock
 
     def prepare(
-        self, settings_path=None, image=None, *, compose_file=None, timeout=None,
-        mounted_folder=None, readiness_timeout=None,
+        self,
+        settings_path=None,
+        image=None,
+        *,
+        compose_file=None,
+        timeout=None,
+        mounted_folder=None,
+        readiness_timeout=None,
     ):
         return prepare_config(
-            settings_path, image, compose_file=compose_file, timeout=timeout,
-            mounted_folder=mounted_folder, readiness_timeout=readiness_timeout,
+            settings_path,
+            image,
+            compose_file=compose_file,
+            timeout=timeout,
+            mounted_folder=mounted_folder,
+            readiness_timeout=readiness_timeout,
         )
 
     def _docker(self, command, environment, timeout):
@@ -97,15 +109,29 @@ class SharedMcpLauncher:
         verify_mcp=False,
     ):
         prepared = self.prepare(
-            settings_path, image, compose_file=compose_file, timeout=timeout,
-            mounted_folder=mounted_folder, readiness_timeout=readiness_timeout,
+            settings_path,
+            image,
+            compose_file=compose_file,
+            timeout=timeout,
+            mounted_folder=mounted_folder,
+            readiness_timeout=readiness_timeout,
         )
         readiness_budget = prepared["readiness_timeout"]
-        started = self._docker(prepared["command"], prepared["environment"], prepared["startup_timeout"] + 10)
+        started = self._docker(
+            prepared["command"],
+            prepared["environment"],
+            prepared["startup_timeout"] + 10,
+        )
         if started is None or getattr(started, "returncode", 1) != 0:
             return {
                 key: prepared[key]
-                for key in ("service", "image", "settings_path", "projects_root", "http_port")
+                for key in (
+                    "service",
+                    "image",
+                    "settings_path",
+                    "projects_root",
+                    "http_port",
+                )
             } | {
                 "outcome": "failed",
                 "ready": False,
@@ -231,7 +257,11 @@ def main(argv=None):
             ),
         )
     except SharedLaunchError as error:
-        result = {"outcome": "refused", "ready": False, "condition": str(error)}
+        result = {
+            "outcome": "refused",
+            "ready": False,
+            "condition": str(error),
+        }
     print(
         json.dumps(
             _public_result(result),

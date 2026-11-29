@@ -9,7 +9,9 @@ import time
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests import test_full_test_suite as fixtures
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests import (
+    test_full_test_suite as fixtures,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import APP
 
 full = fixtures.full
@@ -26,7 +28,10 @@ class FullTestSuiteParallelTests(unittest.TestCase):
 
     def _ordinary_modules(self, count: int) -> list[Path]:
         return [
-            self.case.file(f"LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_unit_{number}.py") for number in range(count)
+            self.case.file(
+                f"LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_unit_{number}.py"
+            )
+            for number in range(count)
         ]
 
     def _docker_modules(self, count: int) -> list[Path]:
@@ -88,14 +93,25 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             + self._long_host_modules()
             + self._docker_modules(3)
         )
-        selected = self.case.file(str(APP / "FEATURE_MCP__tests/test_selected_workflows_docker_e2e.py"))
+        selected = self.case.file(
+            str(
+                APP
+                / "FEATURE_MCP__tests/test_selected_workflows_docker_e2e.py"
+            )
+        )
         modules.append(selected)
         active = {"ordinary": 0, "docker": 0}
         peak = dict(active)
-        lock, ready, release = threading.Lock(), threading.Event(), threading.Event()
+        lock, ready, release = (
+            threading.Lock(),
+            threading.Event(),
+            threading.Event(),
+        )
 
         def execute(root, module, environment):
-            lane = "docker" if full._docker_module(root, module) else "ordinary"
+            lane = (
+                "docker" if full._docker_module(root, module) else "ordinary"
+            )
             print(f"Test module START: {module.relative_to(root)}", flush=True)
             with lock:
                 active[lane] += 1
@@ -106,7 +122,15 @@ class FullTestSuiteParallelTests(unittest.TestCase):
             with lock:
                 active[lane] -= 1
             self.assertEqual("one-image", environment["ANECHOIC_IMAGE"])
-            return True, 1, 0, f"output:{module.name}\n", f"errors:{module.name}\n", 0.25, None
+            return (
+                True,
+                1,
+                0,
+                f"output:{module.name}\n",
+                f"errors:{module.name}\n",
+                0.25,
+                None,
+            )
 
         with (
             patch.object(full, "_run_static_checks", return_value=0),
@@ -150,13 +174,19 @@ class FullTestSuiteParallelTests(unittest.TestCase):
         )
         self.assertEqual(2, run.call_count)
 
-    def test_critical_failure_still_runs_later_modules_and_counts_failure(self):
+    def test_critical_failure_still_runs_later_modules_and_counts_failure(
+        self,
+    ):
         critical = self.case.file(
             str(APP / "FEATURE_MCP__tests/test_selected_subject_apply.py")
         )
         later = [
-            self.case.file("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_later.py"),
-            self.case.file(str(APP / "FEATURE_MCP__tests/test_later_docker_e2e.py")),
+            self.case.file(
+                "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_later.py"
+            ),
+            self.case.file(
+                str(APP / "FEATURE_MCP__tests/test_later_docker_e2e.py")
+            ),
         ]
         calls, critical_started, critical_release, critical_done = (
             [],
@@ -166,13 +196,24 @@ class FullTestSuiteParallelTests(unittest.TestCase):
         )
 
         def execute(_root, module, _environment):
-            print(f"Test module START: {module.relative_to(self.case.root)}", flush=True)
+            print(
+                f"Test module START: {module.relative_to(self.case.root)}",
+                flush=True,
+            )
             calls.append(module)
             if module == critical:
                 critical_started.set()
                 self.assertTrue(critical_release.wait(5))
                 critical_done.set()
-                return False, 1, 0, "critical-output\n", "critical-error\n", 0.0, "critical failed"
+                return (
+                    False,
+                    1,
+                    0,
+                    "critical-output\n",
+                    "critical-error\n",
+                    0.0,
+                    "critical failed",
+                )
             return True, 1, 0, "", "", 0.0, None
 
         with (
@@ -234,13 +275,16 @@ class FullTestSuiteParallelTests(unittest.TestCase):
         watcher.start()
         raise KeyboardInterrupt
 
-
     def test_interrupt_cancels_queued_modules_in_both_worker_lanes(self):
         self._ordinary_modules(6)
         self._docker_modules(4)
         started, watchers = [], []
         lock = threading.Lock()
-        ready, release, canceled = threading.Event(), threading.Event(), threading.Event()
+        ready, release, canceled = (
+            threading.Event(),
+            threading.Event(),
+            threading.Event(),
+        )
 
         def execute(_root, module, _environment):
             with lock:

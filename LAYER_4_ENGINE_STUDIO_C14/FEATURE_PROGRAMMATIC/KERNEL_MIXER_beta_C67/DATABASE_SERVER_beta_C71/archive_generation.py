@@ -1,4 +1,5 @@
 """Admit the deferred Archived population without replacing live rows."""
+
 import json
 from pathlib import PurePosixPath
 
@@ -80,9 +81,19 @@ def backfill_archive_versions(connection):
 
 def update_archive_versions(connection, old, atoms):
     """Preserve admitted maxima until the full Archive history is available."""
-    affected = {ref.partition('@')[0] for ref, _ in old if '@' in ref and not ref.endswith('-draft')}
-    affected.update(row['reference'].partition('@')[0] for row in atoms if row['status_group'] == 'Archived')
-    if not affected or not has_table(connection, "main", "ops_archive_versions"):
+    affected = {
+        ref.partition("@")[0]
+        for ref, _ in old
+        if "@" in ref and not ref.endswith("-draft")
+    }
+    affected.update(
+        row["reference"].partition("@")[0]
+        for row in atoms
+        if row["status_group"] == "Archived"
+    )
+    if not affected or not has_table(
+        connection, "main", "ops_archive_versions"
+    ):
         return
     if archive_pending(connection):
         connection.execute("""INSERT INTO main.ops_archive_versions
@@ -91,14 +102,22 @@ def update_archive_versions(connection, old, atoms):
             ON CONFLICT (atom_id) DO UPDATE SET max_version = greatest(ops_archive_versions.max_version, excluded.max_version)""")
         return
     ids = [sorted(affected)]
-    connection.execute("DELETE FROM main.ops_archive_versions WHERE atom_id IN (SELECT unnest(?))", ids)
-    connection.execute("""INSERT INTO main.ops_archive_versions
+    connection.execute(
+        "DELETE FROM main.ops_archive_versions WHERE atom_id IN (SELECT unnest(?))",
+        ids,
+    )
+    connection.execute(
+        """INSERT INTO main.ops_archive_versions
         SELECT split_part(reference, '@', 1), max("header.state.version") FROM main.mrt_atoms
-        WHERE status_group = 'Archived' AND split_part(reference, '@', 1) IN (SELECT unnest(?)) GROUP BY 1""", ids)
+        WHERE status_group = 'Archived' AND split_part(reference, '@', 1) IN (SELECT unnest(?)) GROUP BY 1""",
+        ids,
+    )
 
 
 def set_archive_pending(connection, pending):
-    connection.execute("CREATE TABLE IF NOT EXISTS ops_archive_state (pending BOOLEAN NOT NULL)")
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops_archive_state (pending BOOLEAN NOT NULL)"
+    )
     connection.execute("DELETE FROM ops_archive_state")
     connection.execute("INSERT INTO ops_archive_state VALUES (?)", [pending])
 
@@ -159,7 +178,14 @@ def _prepare_archive(data, manifest_sha256, model):
     if snapshot.get("spec_sizes") or snapshot.get("lifecycle_lenses"):
         raise ValueError("Archive admission cannot replace live projections")
     inverse = _inverse(bindings, snapshot["relation_types"])
-    keys = ("source_kind", "source_ref", "target_kind", "target_ref", "relation_type", "derived")
+    keys = (
+        "source_kind",
+        "source_ref",
+        "target_kind",
+        "target_ref",
+        "relation_type",
+        "derived",
+    )
     edges = [tuple(getattr(row, key) for key in keys) for row in relations]
     _validate_edges(edges, inverse)
     if replacing and any(
@@ -182,8 +208,8 @@ def _validate_archive(connection, snapshot, *, replacing):
     if replacing:
         _remove_canonical_archive(connection)
     stage_atom_rows(connection, snapshot["atoms"])
-    collision = connection.execute('''SELECT 1 FROM main.mrt_atom_references n
-        JOIN int_admission_atoms a USING (relative_path, filename) LIMIT 1''').fetchone()
+    collision = connection.execute("""SELECT 1 FROM main.mrt_atom_references n
+        JOIN int_admission_atoms a USING (relative_path, filename) LIMIT 1""").fetchone()
     if collision:
         raise ValueError("Archived Atom path collides with an admitted Atom")
     _validate_archive_issues(connection, snapshot)
@@ -191,10 +217,18 @@ def _validate_archive(connection, snapshot, *, replacing):
 
 
 def _validate_archive_issues(connection, snapshot):
-    paths = [row["relative_path"] for row in snapshot.get("ingestion_issues", [])]
-    if paths and connection.execute("""SELECT 1 FROM main.mrt_atom_references
+    paths = [
+        row["relative_path"] for row in snapshot.get("ingestion_issues", [])
+    ]
+    if (
+        paths
+        and connection.execute(
+            """SELECT 1 FROM main.mrt_atom_references
             WHERE concat(CASE WHEN relative_path = '.' THEN '' ELSE relative_path || '/' END, filename)
-            IN (SELECT unnest(?)) LIMIT 1""", [paths]).fetchone():
+            IN (SELECT unnest(?)) LIMIT 1""",
+            [paths],
+        ).fetchone()
+    ):
         raise ValueError("Archive issue path collides with an admitted Atom")
 
 
@@ -219,10 +253,13 @@ def _check_archive_duplicates(connection, snapshot):
 
 
 def _insert_edges(connection, edges):
-    connection.execute('''INSERT INTO main.mrt_atom_graph_relations
+    connection.execute(
+        """INSERT INTO main.mrt_atom_graph_relations
         SELECT e.source_kind, e.source_ref, e.target_kind, e.target_ref, e.relation_type, e.derived
         FROM UNNEST(?::STRUCT(source_kind VARCHAR, source_ref VARCHAR, target_kind VARCHAR,
-            target_ref VARCHAR, relation_type VARCHAR, derived BOOLEAN)[]) AS t(e)''', [edges])
+            target_ref VARCHAR, relation_type VARCHAR, derived BOOLEAN)[]) AS t(e)""",
+        [edges],
+    )
 
 
 def _remove_canonical_archive(connection):
@@ -263,25 +300,43 @@ def admit_archive(connection, data, binding, replacing):
     graph_dropped = False
     try:
         row = next(iter(generation_rows(connection)), None)
-        if (row is None or row != binding or row[0] != data["base_generation"] or not archive_pending(connection)
-                or not has_table(connection, "native_graph", "int_labels")):
-            raise GenerationBaseChanged("Generation base changed or archive is complete")
+        if (
+            row is None
+            or row != binding
+            or row[0] != data["base_generation"]
+            or not archive_pending(connection)
+            or not has_table(connection, "native_graph", "int_labels")
+        ):
+            raise GenerationBaseChanged(
+                "Generation base changed or archive is complete"
+            )
         _validate_archive(connection, data["snapshot"], replacing=replacing)
-        paths = _archive_checkpoint_paths(connection, data, replacing=replacing)
+        paths = _archive_checkpoint_paths(
+            connection, data, replacing=replacing
+        )
         update_checkpoint(connection, {**data, "paths": paths}, delta=True)
         write_staged_atoms(connection)
         _insert_edges(connection, data["snapshot"]["relations"])
         connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         graph_dropped = True
         components = {"C00", *json.loads(row[2])["components"]}
-        replace_native_graph(connection, data["snapshot"]["relation_types"], components)
+        replace_native_graph(
+            connection, data["snapshot"]["relation_types"], components
+        )
         restore_property_graph(connection)
-        generation = _digest({"kind": "archive_complete", "base_generation": row[0],
-                              "snapshot_sha256": data["snapshot_sha256"]})
+        generation = _digest(
+            {
+                "kind": "archive_complete",
+                "base_generation": row[0],
+                "snapshot_sha256": data["snapshot_sha256"],
+            }
+        )
         connection.execute("UPDATE ops_generation SET id = ?", [generation])
         refresh_archive_versions(connection)
         set_archive_pending(connection, False)
-        replace_issues(connection, "archive", data["snapshot"].get("ingestion_issues", []))
+        replace_issues(
+            connection, "archive", data["snapshot"].get("ingestion_issues", [])
+        )
         connection.execute("DROP TABLE int_admission_atoms")
         connection.execute("COMMIT")
         return generation
@@ -292,30 +347,62 @@ def admit_archive(connection, data, binding, replacing):
         raise
 
 
-def archive_route(connection, instance_id, manifest_sha256, lock, read_object, error_response):
+def archive_route(
+    connection, instance_id, manifest_sha256, lock, read_object, error_response
+):
     async def admit(request):
         try:
-            fields = {"instance_id", "base_generation", "snapshot", "snapshot_sha256", "carrier_hashes"}
-            batch = (fields - {"snapshot", "carrier_hashes"}) | {"batch_artifact"}
-            data = await read_object(request, 64 * 1024 * 1024, fields, fields | {"paths"},
-                                     fields | {"replace"}, batch, batch | {"replace"},
-                                     {"instance_id", "base_generation", "unchanged"})
+            fields = {
+                "instance_id",
+                "base_generation",
+                "snapshot",
+                "snapshot_sha256",
+                "carrier_hashes",
+            }
+            batch = (fields - {"snapshot", "carrier_hashes"}) | {
+                "batch_artifact"
+            }
+            data = await read_object(
+                request,
+                64 * 1024 * 1024,
+                fields,
+                fields | {"paths"},
+                fields | {"replace"},
+                batch,
+                batch | {"replace"},
+                {"instance_id", "base_generation", "unchanged"},
+            )
             if data["instance_id"] != instance_id:
-                return error_response("foreign_instance", "Instance does not match", 403)
+                return error_response(
+                    "foreign_instance", "Instance does not match", 403
+                )
             if "paths" not in data and "unchanged" not in data:
                 with lock:
                     binding = next(iter(generation_rows(connection)), None)
-                    if (binding is None or binding[0] != data["base_generation"]
-                            or not archive_pending(connection)
-                            or not has_table(connection, "native_graph", "int_labels")):
-                        raise GenerationBaseChanged("Generation base changed or archive is complete")
-                replacing = await run_in_threadpool(_prepare_archive, data, manifest_sha256, binding[1])
+                    if (
+                        binding is None
+                        or binding[0] != data["base_generation"]
+                        or not archive_pending(connection)
+                        or not has_table(
+                            connection, "native_graph", "int_labels"
+                        )
+                    ):
+                        raise GenerationBaseChanged(
+                            "Generation base changed or archive is complete"
+                        )
+                replacing = await run_in_threadpool(
+                    _prepare_archive, data, manifest_sha256, binding[1]
+                )
                 with lock:
-                    generation = admit_archive(connection, data, binding, replacing)
+                    generation = admit_archive(
+                        connection, data, binding, replacing
+                    )
             else:
                 with lock:
                     if "paths" in data:
-                        generation = apply_native_delta(connection, data, manifest_sha256, archive=True)
+                        generation = apply_native_delta(
+                            connection, data, manifest_sha256, archive=True
+                        )
                     else:
                         if data["unchanged"] is not True:
                             raise ValueError(
@@ -331,4 +418,5 @@ def archive_route(connection, instance_id, manifest_sha256, lock, read_object, e
             return error_response("delta_full_reconciliation", str(error), 409)
         except (ValueError, TypeError, UnicodeError, duckdb.Error) as error:
             return error_response("invalid_generation", str(error), 400)
+
     return admit

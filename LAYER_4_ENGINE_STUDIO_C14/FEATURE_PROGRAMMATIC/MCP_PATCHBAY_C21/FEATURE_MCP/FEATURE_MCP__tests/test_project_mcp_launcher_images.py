@@ -1,6 +1,5 @@
 """Golden contract for Project MCP image identity and admission."""
 
-
 from __future__ import annotations
 
 import json
@@ -11,6 +10,7 @@ from unittest.mock import patch
 
 
 from .launcher_images_test_support import ImageFixture
+
 APP = Path(__file__).resolve().parents[1]
 DOCKER = APP / "docker"
 
@@ -32,13 +32,15 @@ IMAGE_ID = "sha256:" + "a" * 64
 FRAMEWORK_VERSION = "0.4.4.9"
 
 
-
-
 class ImageGoldenTests(ImageFixture, unittest.TestCase):
-    def test_identity_is_source_bound_but_independent_of_project_context(self) -> None:
+    def test_identity_is_source_bound_but_independent_of_project_context(
+        self,
+    ) -> None:
         source = APP.parents[2]
+
         def no_docker(*_args, **_kwargs):
             return self.fail("identity must not invoke Docker")
+
         before = self.manager(source, no_docker).identity()
 
         project_state = self.fixture_root / "project" / ".anechoic_demo"
@@ -68,9 +70,7 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/server.py",
             paths,
         )
-        docker = (
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/"
-        )
+        docker = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/"
         self.assertIn(docker + "docker__shared.py", paths)
         self.assertNotIn(docker + "runtime_images.py", paths)
         self.assertIn(
@@ -80,8 +80,18 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
         context = self.fixture_root / "real-context"
         context.mkdir()
         self.manager(source, no_docker)._assemble(context, before)
-        self.assertTrue((context / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/server.py").is_file())
-        self.assertTrue((context / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/package.json").is_file())
+        self.assertTrue(
+            (
+                context
+                / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/server.py"
+            ).is_file()
+        )
+        self.assertTrue(
+            (
+                context
+                / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/package.json"
+            ).is_file()
+        )
 
     def test_retired_assets_stay_out_of_context_and_fingerprint(self) -> None:
         source = self.source_fixture()
@@ -154,8 +164,10 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
 
     def test_admitted_source_change_changes_fingerprint(self) -> None:
         source = self.source_fixture()
+
         def no_docker(*_args, **_kwargs):
             return self.fail("identity must not invoke Docker")
+
         before = self.manager(source, no_docker).identity()
         server = (
             source
@@ -191,17 +203,32 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
                 return subprocess.CompletedProcess(
                     argv, 0, IMAGE_ID + "\n", ""
                 )
-            return subprocess.CompletedProcess(argv, 0, json.dumps([{
-                "Id": IMAGE_ID, "Created": "2026-10-21T14:15:16Z", "Os": "linux",
-                "Architecture": "amd64", "Config": {"Labels": {
-                    "org.anechoic.runtime.schema": "1",
-                    "org.anechoic.runtime.fingerprint": identity.fingerprint,
-                    "org.opencontainers.image.version": identity.version,
-                }},
-            }]), "")
+            return subprocess.CompletedProcess(
+                argv,
+                0,
+                json.dumps(
+                    [
+                        {
+                            "Id": IMAGE_ID,
+                            "Created": "2026-10-21T14:15:16Z",
+                            "Os": "linux",
+                            "Architecture": "amd64",
+                            "Config": {
+                                "Labels": {
+                                    "org.anechoic.runtime.schema": "1",
+                                    "org.anechoic.runtime.fingerprint": identity.fingerprint,
+                                    "org.opencontainers.image.version": identity.version,
+                                }
+                            },
+                        }
+                    ]
+                ),
+                "",
+            )
 
         manager = self.manager(source, executor)
         resolve = manager.resolve
+
         def resolve_then_change(**kwargs):
             image = resolve(**kwargs)
             (

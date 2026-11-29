@@ -1,6 +1,5 @@
 """Bounded process output and known credential-store image negatives."""
 
-
 from __future__ import annotations
 
 import json
@@ -21,8 +20,6 @@ import FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared a
 
 
 IMAGE_ID = "sha256:" + "a" * 64
-
-
 
 
 class LifecycleImageAssetsTests(unittest.TestCase):
@@ -50,17 +47,28 @@ class LifecycleImageAssetsTests(unittest.TestCase):
                 source = root / relative
                 source.parent.mkdir(parents=True, exist_ok=True)
                 source.write_text("{}")
-            (root / "version.toml").write_text('[framework]\nversion = "0.1.0"\n')
-            for layer in ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58"):
+            (root / "version.toml").write_text(
+                '[framework]\nversion = "0.1.0"\n'
+            )
+            for layer in (
+                "LAYER_1_META_ONTOLOGY_C9",
+                "LAYER_2_META_METHODOLOGY_C58",
+            ):
                 path = root / layer / "AN-S-1-source.md"
                 path.parent.mkdir(parents=True)
                 path.write_text("source")
-            docker = MagicMock(side_effect=AssertionError("unexpected Docker command"))
-            manager = images.ImageManager(root, project_root=root, executor=docker)
+            docker = MagicMock(
+                side_effect=AssertionError("unexpected Docker command")
+            )
+            manager = images.ImageManager(
+                root, project_root=root, executor=docker
+            )
             before = manager.identity(use_packaged_assets=True)
             self.assert_source_layer_identity(root, manager, before)
             exporter = (
-                root / image_inputs.ENGINE_ROOT / "FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py"
+                root
+                / image_inputs.ENGINE_ROOT
+                / "FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py"
             )
             exporter.write_text("changed exporter")
             self.assertNotEqual(
@@ -71,8 +79,12 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             component = root / image_inputs.ENGINE_ROOT / "KERNEL_beta_C67"
             component.mkdir()
             (component / "module.py").write_text("pass\n")
-            self.assertEqual(before, manager.identity(use_packaged_assets=True))
-            selector = root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
+            self.assertEqual(
+                before, manager.identity(use_packaged_assets=True)
+            )
+            selector = (
+                root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
+            )
             selector.parent.mkdir(parents=True)
             selector.write_text('stack = "current"\n')
             selected = manager.identity(use_packaged_assets=True)
@@ -99,7 +111,9 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             ):
                 with self.subTest(selector=invalid_selector):
                     selector.write_text(invalid_selector)
-                    with self.assertRaisesRegex(images.ImageError, "must specify"):
+                    with self.assertRaisesRegex(
+                        images.ImageError, "must specify"
+                    ):
                         manager.resolve()
             docker.assert_not_called()
 
@@ -151,19 +165,38 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             state.mkdir(parents=True)
             control = root / ".anechoic_project"
             selection = NonCallableMock(
-                spec_set=['root', 'control_root', 'instance_id', 'launcher_state'],
-                root=root, control_root=control, instance_id=project_id, launcher_state=state)
-            receipt = {"project_root": str(root), "control_root": str(control), "project_id": project_id,
-                       "image_id": IMAGE_ID, "readiness": True}
+                spec_set=[
+                    "root",
+                    "control_root",
+                    "instance_id",
+                    "launcher_state",
+                ],
+                root=root,
+                control_root=control,
+                instance_id=project_id,
+                launcher_state=state,
+            )
+            receipt = {
+                "project_root": str(root),
+                "control_root": str(control),
+                "project_id": project_id,
+                "image_id": IMAGE_ID,
+                "readiness": True,
+            }
             path = state / "ready.json"
             path.write_text(json.dumps(receipt))
-            with patch("FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared.select_runtime_project", return_value=selection):
+            with patch(
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared.select_runtime_project",
+                return_value=selection,
+            ):
                 manager = images.ImageManager(root, project_root=root)
                 self.assertEqual(IMAGE_ID, manager._build_predecessor())
                 path.write_text("{}")
                 self.assertEqual(IMAGE_ID, manager._build_predecessor())
                 with self.assertRaises(images.ImageError):
-                    images.ImageManager(root, project_root=root)._build_predecessor()
+                    images.ImageManager(
+                        root, project_root=root
+                    )._build_predecessor()
 
     def test_unrelated_or_unsafe_receipt_is_not_accepted(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -173,23 +206,46 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             state.mkdir(parents=True)
             control = root / ".anechoic_project"
             selection = NonCallableMock(
-                spec_set=['root', 'control_root', 'instance_id', 'launcher_state'],
-                root=root, control_root=control, instance_id=project_id, launcher_state=state)
+                spec_set=[
+                    "root",
+                    "control_root",
+                    "instance_id",
+                    "launcher_state",
+                ],
+                root=root,
+                control_root=control,
+                instance_id=project_id,
+                launcher_state=state,
+            )
             path = state / "ready.json"
-            receipt = {"project_root": str(root), "control_root": str(control), "project_id": "e" * 64,
-                       "image_id": IMAGE_ID, "readiness": True}
-            with patch("FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared.select_runtime_project", return_value=selection):
+            receipt = {
+                "project_root": str(root),
+                "control_root": str(control),
+                "project_id": "e" * 64,
+                "image_id": IMAGE_ID,
+                "readiness": True,
+            }
+            with patch(
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared.select_runtime_project",
+                return_value=selection,
+            ):
                 path.write_text(json.dumps(receipt))
                 with self.assertRaises(images.ImageError):
-                    images.ImageManager(root, project_root=root)._build_predecessor()
+                    images.ImageManager(
+                        root, project_root=root
+                    )._build_predecessor()
                 path.unlink()
                 path.symlink_to(root / "missing")
                 with self.assertRaises(images.ImageError):
-                    images.ImageManager(root, project_root=root)._build_predecessor()
+                    images.ImageManager(
+                        root, project_root=root
+                    )._build_predecessor()
                 path.unlink()
                 path.write_bytes(b"x" * 65537)
                 with self.assertRaises(images.ImageError):
-                    images.ImageManager(root, project_root=root)._build_predecessor()
+                    images.ImageManager(
+                        root, project_root=root
+                    )._build_predecessor()
 
     def test_receipt_read_rejects_symlinked_parent(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -206,8 +262,17 @@ class LifecycleImageAssetsTests(unittest.TestCase):
     def test_first_build_without_state_does_not_resolve_project(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            resolver = MagicMock(side_effect=AssertionError("unexpected Project read"))
-            with patch.dict(sys.modules, {"project_selection": SimpleNamespace(resolve_project=resolver)}):
+            resolver = MagicMock(
+                side_effect=AssertionError("unexpected Project read")
+            )
+            with patch.dict(
+                sys.modules,
+                {
+                    "project_selection": SimpleNamespace(
+                        resolve_project=resolver
+                    )
+                },
+            ):
                 manager = images.ImageManager(root, project_root=root)
                 self.assertIsNone(manager._build_predecessor())
                 self.assertIsNone(manager._build_predecessor())

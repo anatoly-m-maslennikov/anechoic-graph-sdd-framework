@@ -1,9 +1,9 @@
-
 """Private mechanical serialization of lifecycle Atom Carriers.
 
 Editing a Header reserializes its YAML, so comments and presentation styles are
 not retained. The Markdown body is preserved byte-for-byte unless supplied.
 """
+
 from __future__ import annotations
 
 from copy import deepcopy
@@ -128,10 +128,7 @@ def _remove_header_path(metadata, path):
 
 
 def same_authored_carrier(left_raw, right_raw, model):
-    (
-        'Compare authored properties and body, excluding revision-generated '
-        'fields.'
-    )
+    "Compare authored properties and body, excluding revision-generated fields."
 
     def normalized(raw):  # noqa: C901
         parsed = parse_carrier(raw, Path("<carrier>"))
@@ -171,7 +168,6 @@ def same_authored_carrier(left_raw, right_raw, model):
     )
 
 
-
 def _render_fields(fields, body, model):
     if not isinstance(fields, dict) or any(
         not isinstance(k, str) or not k or any(not p for p in k.split("."))
@@ -190,7 +186,14 @@ def _render_fields(fields, body, model):
         }
     return schema, fields
 
-def render_carrier(raw: bytes | None, fields: dict[str, Any], *, body: str | None = None, model=None) -> bytes:  # noqa: C901
+
+def render_carrier(
+    raw: bytes | None,
+    fields: dict[str, Any],
+    *,
+    body: str | None = None,
+    model=None,
+) -> bytes:  # noqa: C901
     """Apply supplied logical fields; an omitted body keeps the original bytes.
 
     Field keys use Header names or dotted paths. Existing equivalent aliases are
@@ -206,9 +209,16 @@ def render_carrier(raw: bytes | None, fields: dict[str, Any], *, body: str | Non
     else:
         metadata, prefix, original_body, newline = _source_parts(raw)
     if fields or raw is None:
-        if getattr(schema, 'header_relation_rules', None) is not None and fields.get('relations') == {}:
-            metadata.pop('relations', None)
-            fields = {key: value for key, value in fields.items() if key != 'relations'}
+        if (
+            getattr(schema, "header_relation_rules", None) is not None
+            and fields.get("relations") == {}
+        ):
+            metadata.pop("relations", None)
+            fields = {
+                key: value
+                for key, value in fields.items()
+                if key != "relations"
+            }
         _apply_fields(metadata, fields)
         if raw is None:
             if not metadata["identity"]:
@@ -220,16 +230,26 @@ def render_carrier(raw: bytes | None, fields: dict[str, Any], *, body: str | Non
                 for key, value in metadata.items()
                 if key not in GROUP_ORDER
             }
-        ordering = getattr(schema, 'header_ordering', None)
+        ordering = getattr(schema, "header_ordering", None)
         if ordering is not None:
             from .header_ordering import order_header
+
             order_header(metadata, ordering)
         carrier_read_view(metadata)
         try:
-            header = yaml.safe_dump(metadata, allow_unicode=True, sort_keys=False, default_flow_style=False)
+            header = yaml.safe_dump(
+                metadata,
+                allow_unicode=True,
+                sort_keys=False,
+                default_flow_style=False,
+            )
         except yaml.YAMLError as error:
-            raise ValueError("Header values cannot be serialized safely.") from error
-        prefix = "---" + newline + header.replace("\n", newline) + "---" + newline
+            raise ValueError(
+                "Header values cannot be serialized safely."
+            ) from error
+        prefix = (
+            "---" + newline + header.replace("\n", newline) + "---" + newline
+        )
     assert prefix is not None
     result = (prefix + (original_body if body is None else body)).encode(
         "utf-8"

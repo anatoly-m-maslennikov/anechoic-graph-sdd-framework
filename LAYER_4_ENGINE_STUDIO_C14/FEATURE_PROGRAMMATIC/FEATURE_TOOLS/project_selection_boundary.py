@@ -1,4 +1,5 @@
 """Pin and revalidate Project declaration boundaries."""
+
 from collections.abc import Iterable, Mapping
 from dataclasses import field
 import hashlib
@@ -69,8 +70,12 @@ class _DeclarationBoundaryProof:
                 )
 
 
-
-def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, str | None]) -> dict[str, Any] | None:
+def _marker(
+    root: Path,
+    directory: Path,
+    reader: ReadContext,
+    pins: dict[str, str | None],
+) -> dict[str, Any] | None:
     path = directory / SETTINGS_FILENAME
     key = path.relative_to(root).as_posix()
     try:
@@ -112,7 +117,9 @@ def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, st
                 "Declaration boundary Settings contradict their control root"
             )
     except (UnicodeError, ValueError) as error:
-        raise ProjectSelectionError("Declaration boundary Settings are invalid or contradictory") from error
+        raise ProjectSelectionError(
+            "Declaration boundary Settings are invalid or contradictory"
+        ) from error
     return settings
 
 
@@ -200,4 +207,3 @@ def _declaration_boundary_proof(
         raise ProjectSelectionError(
             "Project declaration boundary evidence is unavailable or unsafe"
         ) from error
-

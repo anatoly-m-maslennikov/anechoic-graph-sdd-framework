@@ -64,16 +64,36 @@ class AnalysisProjectionTest(unittest.TestCase):
                 ("full", 20, 20, 1.0, 2, 4, 0.5),
             ],
         )
-        self.assertEqual(db.execute("SELECT count(*) FROM biz_architecture_ratios WHERE scope_id='p'").fetchone()[0], 6)
-        self.assertEqual(db.execute("SELECT numerator_lines, bytes_ratio FROM biz_architecture_ratios WHERE scope_id='q' AND code_population='implementation' LIMIT 1").fetchone(), (None, None))
-        self.assertEqual(db.execute("SELECT outgoing_packages, outgoing_occurrences FROM biz_package_review_profiles WHERE package_key='p'").fetchone(), (1, 3))
-        self.assertEqual(db.execute("SELECT relative_path FROM biz_package_largest_files WHERE package_key='p' AND size_rank=1").fetchone(), ('src.py',))
+        self.assertEqual(
+            db.execute(
+                "SELECT count(*) FROM biz_architecture_ratios WHERE scope_id='p'"
+            ).fetchone()[0],
+            6,
+        )
+        self.assertEqual(
+            db.execute(
+                "SELECT numerator_lines, bytes_ratio FROM biz_architecture_ratios WHERE scope_id='q' AND code_population='implementation' LIMIT 1"
+            ).fetchone(),
+            (None, None),
+        )
+        self.assertEqual(
+            db.execute(
+                "SELECT outgoing_packages, outgoing_occurrences FROM biz_package_review_profiles WHERE package_key='p'"
+            ).fetchone(),
+            (1, 3),
+        )
+        self.assertEqual(
+            db.execute(
+                "SELECT relative_path FROM biz_package_largest_files WHERE package_key='p' AND size_rank=1"
+            ).fetchone(),
+            ("src.py",),
+        )
         with self.assertRaises(ValueError):
             projection.replace_code(
                 db, [("Package", "p", "src.py", "implementation", 1, 1)] * 2
             )
         with self.assertRaises(ValueError):
-            projection.replace_bindings(db, [('p', 'AN-1')] * 2)
+            projection.replace_bindings(db, [("p", "AN-1")] * 2)
         self.assertEqual(
             db.execute(
                 "SELECT count(*) FROM biz_architecture_code_metrics"
@@ -88,12 +108,20 @@ class AnalysisProjectionTest(unittest.TestCase):
         )
 
     def test_both_containment_spellings_at_each_ancestry_step(self):
-        for first in ('CONTAINED_BY', 'IS_CONTAINED_BY'):
-            for second in ('CONTAINED_BY', 'IS_CONTAINED_BY'):
+        for first in ("CONTAINED_BY", "IS_CONTAINED_BY"):
+            for second in ("CONTAINED_BY", "IS_CONTAINED_BY"):
                 with self.subTest(first=first, second=second):
-                    self.db.execute("UPDATE mrt_atom_graph_relations SET relation_type=? WHERE source_ref='AN-1'", [first])
-                    self.db.execute("UPDATE mrt_atom_graph_relations SET relation_type=? WHERE source_ref='AN-2'", [second])
-                    row = self.db.execute("SELECT denominator_bytes FROM biz_architecture_ratios WHERE scope_id='C1' AND spec_population='full' LIMIT 1").fetchone()
+                    self.db.execute(
+                        "UPDATE mrt_atom_graph_relations SET relation_type=? WHERE source_ref='AN-1'",
+                        [first],
+                    )
+                    self.db.execute(
+                        "UPDATE mrt_atom_graph_relations SET relation_type=? WHERE source_ref='AN-2'",
+                        [second],
+                    )
+                    row = self.db.execute(
+                        "SELECT denominator_bytes FROM biz_architecture_ratios WHERE scope_id='C1' AND spec_population='full' LIMIT 1"
+                    ).fetchone()
                     self.assertEqual(row, (40,))
 
     def test_delta_batch_preserves_unaffected_rows_and_rejects_conflicts(self):
@@ -105,14 +133,24 @@ class AnalysisProjectionTest(unittest.TestCase):
             projection.apply_spec_delta(
                 db, ("AN-1@1",), [("AN-2@1", 1, 1, 1, 1)]
             )
-        self.assertEqual(db.execute('SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref').fetchall(), before)
+        self.assertEqual(
+            db.execute(
+                "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
+            ).fetchall(),
+            before,
+        )
         for refs, rows in [
             (["AN-1@1", "AN-1@1"], []),
             ([], [("AN-3@1", 1, 1, 1, 1)] * 2),
         ]:
             with self.assertRaises(ValueError):
                 projection.apply_spec_delta(db, refs, rows)
-        self.assertEqual(db.execute('SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref').fetchall(), before)
+        self.assertEqual(
+            db.execute(
+                "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
+            ).fetchall(),
+            before,
+        )
         projection.apply_spec_delta(
             db,
             ("AN-1@1", "missing"),
@@ -124,8 +162,13 @@ class AnalysisProjectionTest(unittest.TestCase):
             ).fetchall(),
             [("AN-1@1", 5, 2, 3, 1), before[1], ("AN-3@1", 4, 2, 2, 1)],
         )
-        projection.apply_spec_delta(db, ('AN-1@1',), ())
-        self.assertEqual(db.execute('SELECT count(*) FROM biz_architecture_spec_metrics').fetchone(), (2,))
+        projection.apply_spec_delta(db, ("AN-1@1",), ())
+        self.assertEqual(
+            db.execute(
+                "SELECT count(*) FROM biz_architecture_spec_metrics"
+            ).fetchone(),
+            (2,),
+        )
         projection.replace_code(db, ())
         projection.replace_spec(db, ())
         projection.replace_bindings(db, ())
@@ -181,5 +224,5 @@ class AnalysisProjectionTest(unittest.TestCase):
         )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

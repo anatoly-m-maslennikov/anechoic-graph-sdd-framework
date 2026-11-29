@@ -1,6 +1,5 @@
 """Purge unused test images and retain the Project's production history."""
 
-
 from contextlib import contextmanager
 import fcntl
 import json
@@ -56,12 +55,22 @@ def read_ready_images(path: Path, project_id: str) -> list[str]:
     return payload["images"]
 
 
-def record_ready_images(path: Path, project_id: str, current: str, previous: str | None) -> tuple[str, ...]:
+def record_ready_images(
+    path: Path, project_id: str, current: str, previous: str | None
+) -> tuple[str, ...]:
     """Remember verified production images in deployment order."""
     history = read_ready_images(path, project_id)
-    images = list(dict.fromkeys(image for image in (current, previous, *history) if image is not None))[:3]
+    images = list(
+        dict.fromkeys(
+            image
+            for image in (current, previous, *history)
+            if image is not None
+        )
+    )[:3]
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as output:
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False
+    ) as output:
         temporary = Path(output.name)
         json.dump({"project_id": project_id, "images": images}, output)
     try:
@@ -78,10 +87,7 @@ def _has_owner(labels: dict[str, str], owner: dict[str, str]) -> bool:
 
 
 def _declares_owner(labels: dict[str, str]) -> bool:
-    return any(
-        key in labels
-        for key in _OWNER_KEYS
-    )
+    return any(key in labels for key in _OWNER_KEYS)
 
 
 def _foreign_owner(labels: dict[str, str], owner: dict[str, str]) -> bool:
@@ -102,10 +108,20 @@ def _foreign_owner(labels: dict[str, str], owner: dict[str, str]) -> bool:
 
 def _test_tags(metadata) -> tuple[str, ...]:
     tags = tuple(metadata.RepoTags or ())
-    candidates = {f"anechoic-runtime:{role}-{metadata.Id[7:]}" for role in ("test", "beta", "beta-next")}
+    candidates = {
+        f"anechoic-runtime:{role}-{metadata.Id[7:]}"
+        for role in ("test", "beta", "beta-next")
+    }
     short_id = metadata.Id[7:19]
-    if all(tag in candidates or tag.partition(":")[0].startswith(_BROWSER_TEST_PREFIXES)
-           or (tag.endswith(short_id) and _LEGACY_TEST_TAG.fullmatch(tag[:-len(short_id)])) for tag in tags):
+    if all(
+        tag in candidates
+        or tag.partition(":")[0].startswith(_BROWSER_TEST_PREFIXES)
+        or (
+            tag.endswith(short_id)
+            and _LEGACY_TEST_TAG.fullmatch(tag[: -len(short_id)])
+        )
+        for tag in tags
+    ):
         return tags
     return ()
 
@@ -132,10 +148,21 @@ def _candidate_checkout_lock(root: Path, candidate_root: Path):
         os.close(descriptor)
 
 
-def _container_references(root: Path, runner: Runner | None, image: str) -> bool:
-    return bool(run_docker(
-        root, runner, "container", "ls", "--all", "--filter", f"ancestor={image}", "--quiet"
-    ).strip())
+def _container_references(
+    root: Path, runner: Runner | None, image: str
+) -> bool:
+    return bool(
+        run_docker(
+            root,
+            runner,
+            "container",
+            "ls",
+            "--all",
+            "--filter",
+            f"ancestor={image}",
+            "--quiet",
+        ).strip()
+    )
 
 
 def _image_inventory(root, runner):
@@ -156,21 +183,28 @@ def _purge_test_images(root, runner, candidates, protected, cleanup):
         try:
             candidate_root = Path(owner["org.anechoic.host_project_root"])
             with _candidate_checkout_lock(root, candidate_root):
-                if any(candidate == image for _, candidate, _ in open_artifacts(candidate_root)):
+                if any(
+                    candidate == image
+                    for _, candidate, _ in open_artifacts(candidate_root)
+                ):
                     continue
                 metadata = image_metadata(root, runner, image)
                 tags = _test_tags(metadata)
                 if not tags or not _has_owner(metadata.Config.Labels, owner):
                     raise ValueError("Test image role or ownership changed")
                 if _container_references(root, runner, image):
-                    cleanup.notes.append(f"Test image {image} retained: a container still uses it.")
+                    cleanup.notes.append(
+                        f"Test image {image} retained: a container still uses it."
+                    )
                     cleanup.pending = True
                     continue
                 run_docker(root, runner, "image", "rm", *tags)
                 removed.add(image)
-        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+        except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
-            cleanup.notes.append(f"Test image {image} retained: checkout busy or removal unverified.")
+            cleanup.notes.append(
+                f"Test image {image} retained: checkout busy or removal unverified."
+            )
     if removed:
         try:
             remaining = _image_inventory(root, runner)
@@ -226,11 +260,20 @@ def _remove_image(
 def _discover_images(
     root: Path, runner: Runner | None, current_image: str, cleanup: Cleanup
 ) -> tuple[list[str], dict[str, dict[str, str]]]:
-    observed = list(dict.fromkeys(
-        run_docker(
-            root, runner, "image", "ls", "--no-trunc", "--quiet", "--filter", f"label={SCHEMA}=1"
-        ).splitlines()
-    ))
+    observed = list(
+        dict.fromkeys(
+            run_docker(
+                root,
+                runner,
+                "image",
+                "ls",
+                "--no-trunc",
+                "--quiet",
+                "--filter",
+                f"label={SCHEMA}=1",
+            ).splitlines()
+        )
+    )
     if any(IMAGE.fullmatch(image) is None for image in observed):
         raise ValueError("Docker cleanup identifiers are invalid")
     owned, candidates = [], {}
@@ -240,7 +283,10 @@ def _discover_images(
         try:
             metadata = image_metadata(root, runner, image)
             labels = metadata.Config.Labels
-            if _test_tags(metadata) and (_has_owner(labels, cleanup.owner) or _foreign_owner(labels, cleanup.owner)):
+            if _test_tags(metadata) and (
+                _has_owner(labels, cleanup.owner)
+                or _foreign_owner(labels, cleanup.owner)
+            ):
                 candidates[image] = labels
                 continue
             if _has_owner(labels, cleanup.owner):
@@ -253,10 +299,14 @@ def _discover_images(
                 )
             else:
                 cleanup.pending = True
-                cleanup.notes.append(f"Image {image} retained without Project ownership evidence.")
+                cleanup.notes.append(
+                    f"Image {image} retained without Project ownership evidence."
+                )
         except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
-            cleanup.notes.append(f"Image {image} retained: ownership inspection failed.")
+            cleanup.notes.append(
+                f"Image {image} retained: ownership inspection failed."
+            )
     return owned, candidates
 
 
@@ -304,12 +354,20 @@ def cleanup_obsolete_images(
 ) -> None:
     history = (*previous_images, previous_image)
     try:
-        owned, candidates = _discover_images(root, runner, current_image, cleanup)
+        owned, candidates = _discover_images(
+            root, runner, current_image, cleanup
+        )
         present = _image_inventory(root, runner) if any(history) else set()
-        active_images = {image for _, image, _ in open_artifacts(root) if isinstance(image, str)}
+        active_images = {
+            image
+            for _, image, _ in open_artifacts(root)
+            if isinstance(image, str)
+        }
     except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
         cleanup.pending = True
-        cleanup.notes.append("Runtime image discovery unavailable; unproven images retained.")
+        cleanup.notes.append(
+            "Runtime image discovery unavailable; unproven images retained."
+        )
         return
     protected = {current_image}
     retained = _retain_previous_images(

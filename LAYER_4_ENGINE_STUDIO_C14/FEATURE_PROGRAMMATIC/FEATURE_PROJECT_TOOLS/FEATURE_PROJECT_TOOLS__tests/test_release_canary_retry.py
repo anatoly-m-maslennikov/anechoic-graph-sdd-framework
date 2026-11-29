@@ -12,7 +12,9 @@ from unittest.mock import patch
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
     _release_canary as release_canary,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.canary_test_support import retry_run
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.canary_test_support import (
+    retry_run,
+)
 
 
 SETTINGS = b"[workbench]\nresult_ttl_seconds = 120\n"
@@ -102,7 +104,9 @@ class CanaryRetryTests(unittest.TestCase):
         }
         return root, staging, package, selection
 
-    def test_probe_retries_same_package_after_failure_and_cleans_up_each_attempt(self):
+    def test_probe_retries_same_package_after_failure_and_cleans_up_each_attempt(
+        self,
+    ):
         root, staging, package, selection = self._candidate_fixture()
         tags, attempts = set(), set()
         for ready, deadline_mode in ((False, "1"), (True, "0")):
@@ -110,22 +114,56 @@ class CanaryRetryTests(unittest.TestCase):
                 calls = []
                 health = io.BytesIO(b'{"state": "ready"}')
                 image = "sha256:" + "c" * 64
-                with patch.dict(release_canary.os.environ, {"ANECHOIC_TEST_IMAGE_DEADLINES": deadline_mode}), \
-                     patch.object(release_canary.subprocess, "run",
-                                  side_effect=partial(retry_run, self, calls, selection, SETTINGS)), \
-                     patch.object(release_canary._HTTP, "open", return_value=health), \
-                     patch.object(release_canary, "_mcp_ready", return_value=ready) as probe:
+                with (
+                    patch.dict(
+                        release_canary.os.environ,
+                        {"ANECHOIC_TEST_IMAGE_DEADLINES": deadline_mode},
+                    ),
+                    patch.object(
+                        release_canary.subprocess,
+                        "run",
+                        side_effect=partial(
+                            retry_run, self, calls, selection, SETTINGS
+                        ),
+                    ),
+                    patch.object(
+                        release_canary._HTTP, "open", return_value=health
+                    ),
+                    patch.object(
+                        release_canary, "_mcp_ready", return_value=ready
+                    ) as probe,
+                ):
                     if ready:
-                        self.assertEqual(release_canary.verify_candidate_image(root, package, image, run_id="session-1", selection=selection),
-                                         "http://127.0.0.1:54321/anechoic/mcp")
+                        self.assertEqual(
+                            release_canary.verify_candidate_image(
+                                root,
+                                package,
+                                image,
+                                run_id="session-1",
+                                selection=selection,
+                            ),
+                            "http://127.0.0.1:54321/anechoic/mcp",
+                        )
                     else:
                         with self.assertRaises(release_canary.CanaryError):
-                            release_canary.verify_candidate_image(root, package, image, run_id="session-1", selection=selection)
+                            release_canary.verify_candidate_image(
+                                root,
+                                package,
+                                image,
+                                run_id="session-1",
+                                selection=selection,
+                            )
                     self.assertEqual(54321, probe.call_args.args[0])
-                    self.assertEqual(deadline_mode == "0", probe.call_args.args[1] is None)
+                    self.assertEqual(
+                        deadline_mode == "0", probe.call_args.args[1] is None
+                    )
                     self.assertFalse(probe.call_args.kwargs["query_enabled"])
-                self.assertEqual(not ready, any(argv[1] == "logs" for argv in calls))
-                tag, attempt = self._assert_candidate_cleanup(root, staging, image, calls, deadline_mode)
+                self.assertEqual(
+                    not ready, any(argv[1] == "logs" for argv in calls)
+                )
+                tag, attempt = self._assert_candidate_cleanup(
+                    root, staging, image, calls, deadline_mode
+                )
                 tags.add(tag)
                 attempts.add(attempt)
         self.assertEqual(len(tags), 2)
@@ -202,4 +240,3 @@ class CanaryRetryTests(unittest.TestCase):
             root, staging, selection | {"runtime_settings_sha256": None}
         )
         self.assertFalse((staging / release_canary._RUNTIME_SETTINGS).exists())
-

@@ -8,9 +8,17 @@ import stat
 from uuid import uuid4, uuid7
 from fcntl import flock, LOCK_EX
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import console_state_path
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    console_state_path,
+)
 
 
 _DIRECTORY_FLAGS = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
@@ -93,10 +101,16 @@ def _filename(workspace_id):
 
 
 def _read_document(directory, filename):
-    fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    fd = os.open(
+        filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory
+    )
     with os.fdopen(fd, encoding="utf-8") as stream:
         info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o022
+        ):
             raise ValueError("workspace is unavailable")
         return json.load(stream)
 
@@ -108,10 +122,17 @@ def _write_document(directory, document):
     fd = os.open(temporary, flags, 0o600, dir_fd=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(document.model_dump(exclude_none=True), stream, ensure_ascii=False, separators=(",", ":"))
+            json.dump(
+                document.model_dump(exclude_none=True),
+                stream,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, filename, src_dir_fd=directory, dst_dir_fd=directory)
+        os.replace(
+            temporary, filename, src_dir_fd=directory, dst_dir_fd=directory
+        )
     finally:
         try:
             os.unlink(temporary, dir_fd=directory)
@@ -127,23 +148,35 @@ def _view_list(document):
     return {
         "workspace_id": document.workspace_id,
         "active_view_id": document.active_view_id,
-        "views": [view.model_dump(exclude={"sql"}, exclude_none=True) for view in document.views],
+        "views": [
+            view.model_dump(exclude={"sql"}, exclude_none=True)
+            for view in document.views
+        ],
     }
 
 
 def _view_response(document, view):
-    return {"workspace_id": document.workspace_id, "view_id": view.id} | view.model_dump(exclude_none=True)
+    return {
+        "workspace_id": document.workspace_id,
+        "view_id": view.id,
+    } | view.model_dump(exclude_none=True)
 
 
 def _duplicate(views, source):
-    names = [view.name or f"View {index + 1}" for index, view in enumerate(views)]
+    names = [
+        view.name or f"View {index + 1}" for index, view in enumerate(views)
+    ]
     index = views.index(source)
     base_name = names[index]
     suffix = 1
     while f"{base_name}({suffix})" in names:
         suffix += 1
     view = _new_view()
-    view.sql, view.cursor_position, view.name = source.sql, source.cursor_position, f"{base_name}({suffix})"
+    view.sql, view.cursor_position, view.name = (
+        source.sql,
+        source.cursor_position,
+        f"{base_name}({suffix})",
+    )
     views.insert(index + 1, view)
     return view
 

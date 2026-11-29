@@ -65,7 +65,8 @@ class TracePerformanceTests(unittest.TestCase):
 
     def test_rejects_invalid_performance(self):
         invalid = [
-            "{}", PERFORMANCE.replace(RESOURCES, "{}"),
+            "{}",
+            PERFORMANCE.replace(RESOURCES, "{}"),
             PERFORMANCE.replace("'cpu_cores': 0.5", "'cpu_cores': True"),
             PERFORMANCE.replace("'cpu_cores': 0.5", "'cpu_cores': 1e999"),
             PERFORMANCE.replace("'cpu_cores': 0.5", "'cpu_cores': -1"),
@@ -98,9 +99,18 @@ class TracePerformanceTests(unittest.TestCase):
             PERFORMANCE.replace("'max_ms': 45", "'max_ms': True"),
             PERFORMANCE.replace("'max_ms': 45", "'max_ms': 1.5"),
             PERFORMANCE.replace("'max_ms': 45", "'max_ms': 0"),
-            PERFORMANCE.replace("'min_requests_per_second': 2.5", "'min_requests_per_second': 1e999"),
-            PERFORMANCE.replace("'min_requests_per_second': 2.5", "'min_requests_per_second': False"),
-            PERFORMANCE.replace("'min_requests_per_second': 2.5", "'min_requests_per_second': 2, 'statistic': 'p95'"),
+            PERFORMANCE.replace(
+                "'min_requests_per_second': 2.5",
+                "'min_requests_per_second': 1e999",
+            ),
+            PERFORMANCE.replace(
+                "'min_requests_per_second': 2.5",
+                "'min_requests_per_second': False",
+            ),
+            PERFORMANCE.replace(
+                "'min_requests_per_second': 2.5",
+                "'min_requests_per_second': 2, 'statistic': 'p95'",
+            ),
             PERFORMANCE.replace("'max_ms': 45", "'max_ms': 45, 'other': 1"),
             PERFORMANCE.replace("'max_ms': 45", "'max_ms': 45, 'max_ms': 46"),
         ]
@@ -118,29 +128,87 @@ class TracePerformanceTests(unittest.TestCase):
             lean, "Set ANECHOIC_TEST_LEAN or LEAN_BIN, or put lean on PATH"
         )
         sample = model()
-        boundaries = {'state': {'reads': [], 'writes': []}}
-        sample['manifest']['fields']['boundaries'] = sample['manifest']['boundaries'] = boundaries
-        sample['contract']['claims'] = [('python trace', FIRST[:-1] + ', performance=' + PERFORMANCE + ')'),
-            ('python trace', SECOND[:-1] + ', performance=' + PERFORMANCE + ')'),
-            ('python trace', FIRST.replace('compile', 'other')[:-1] + ', performance=' + PERFORMANCE + ')')]
-        sample['solution']['claims'].append(('python', SOLUTION.replace("action='compile'", "action='other'")))
+        boundaries = {"state": {"reads": [], "writes": []}}
+        sample["manifest"]["fields"]["boundaries"] = sample["manifest"][
+            "boundaries"
+        ] = boundaries
+        sample["contract"]["claims"] = [
+            (
+                "python trace",
+                FIRST[:-1] + ", performance=" + PERFORMANCE + ")",
+            ),
+            (
+                "python trace",
+                SECOND[:-1] + ", performance=" + PERFORMANCE + ")",
+            ),
+            (
+                "python trace",
+                FIRST.replace("compile", "other")[:-1]
+                + ", performance="
+                + PERFORMANCE
+                + ")",
+            ),
+        ]
+        sample["solution"]["claims"].append(
+            ("python", SOLUTION.replace("action='compile'", "action='other'"))
+        )
         compiled = compile_lean(sample)
-        self.assertEqual(parse_trace_contract(claim())['performance'],
-                         compiled['claims']['contract']['operations']['compile']['cases'][0]['performance'])
-        for action, expected in ((None, {('compile', 'python'), ('compile', 'cfel'), ('other', 'python')}),
-                                 ('compile', {('compile', 'python'), ('compile', 'cfel')}),
-                                 ('other', {('other', 'python')})):
-            with patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model', return_value=sample):
-                result = verify_formal_chain('.', 'C15', {}, {}, {}, action=action, lean=lean)
-            self.assertEqual('matched', result['translation']['status'])
-            facts = [fact for fact in result['directions']['contract_solution']['facts'] if fact['key'] == 'performance']
-            self.assertEqual(expected, {(fact['action'], fact['output']) for fact in facts})
+        self.assertEqual(
+            parse_trace_contract(claim())["performance"],
+            compiled["claims"]["contract"]["operations"]["compile"]["cases"][
+                0
+            ]["performance"],
+        )
+        for action, expected in (
+            (
+                None,
+                {
+                    ("compile", "python"),
+                    ("compile", "cfel"),
+                    ("other", "python"),
+                },
+            ),
+            ("compile", {("compile", "python"), ("compile", "cfel")}),
+            ("other", {("other", "python")}),
+        ):
+            with patch(
+                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model",
+                return_value=sample,
+            ):
+                result = verify_formal_chain(
+                    ".", "C15", {}, {}, {}, action=action, lean=lean
+                )
+            self.assertEqual("matched", result["translation"]["status"])
+            facts = [
+                fact
+                for fact in result["directions"]["contract_solution"]["facts"]
+                if fact["key"] == "performance"
+            ]
+            self.assertEqual(
+                expected, {(fact["action"], fact["output"]) for fact in facts}
+            )
             self.assertEqual(2 * len(expected), len(facts))
-            self.assertEqual({'unresolved'}, {fact['status'] for fact in facts})
-            self.assertEqual('unresolved', result['directions']['contract_solution']['status'])
-        changed = {**compiled, 'lean': compiled['lean'].replace('1536', '1537', 1)}
-        with patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model', return_value=sample), \
-             patch('FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.compile_lean', return_value=changed):
-            result = verify_formal_chain('.', 'C15', {}, {}, {}, lean=lean)
-        self.assertEqual('incomplete', result['outcome'])
-        self.assertEqual('conflicting', result['translation']['status'])
+            self.assertEqual(
+                {"unresolved"}, {fact["status"] for fact in facts}
+            )
+            self.assertEqual(
+                "unresolved",
+                result["directions"]["contract_solution"]["status"],
+            )
+        changed = {
+            **compiled,
+            "lean": compiled["lean"].replace("1536", "1537", 1),
+        }
+        with (
+            patch(
+                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model",
+                return_value=sample,
+            ),
+            patch(
+                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.compile_lean",
+                return_value=changed,
+            ),
+        ):
+            result = verify_formal_chain(".", "C15", {}, {}, {}, lean=lean)
+        self.assertEqual("incomplete", result["outcome"])
+        self.assertEqual("conflicting", result["translation"]["status"])

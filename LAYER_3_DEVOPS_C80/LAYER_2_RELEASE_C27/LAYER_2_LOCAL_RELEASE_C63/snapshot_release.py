@@ -316,14 +316,44 @@ class SnapshotReleaseRun(LocalReleaseRun):
         }
 
 
-def run_snapshot_release(source_root, *, target_root, source_revision, run_id, resume=False, runner=None,
-                         test_modules=None, image_mode=None, functional_suite=None, started_at=None):
+def run_snapshot_release(
+    source_root,
+    *,
+    target_root,
+    source_revision,
+    run_id,
+    resume=False,
+    runner=None,
+    test_modules=None,
+    image_mode=None,
+    functional_suite=None,
+    started_at=None,
+):
     """Verify the explicit source and release it into the selected target."""
     try:
-        release = SnapshotReleaseRun(source_root, target_root, source_revision, run_id, runner, test_modules,
-                                     image_mode, resume=resume, functional_suite=functional_suite, started_at=started_at)
+        release = SnapshotReleaseRun(
+            source_root,
+            target_root,
+            source_revision,
+            run_id,
+            runner,
+            test_modules,
+            image_mode,
+            resume=resume,
+            functional_suite=functional_suite,
+            started_at=started_at,
+        )
     except LocalReleaseError as error:
-        step = "validate_project_selection" if str(error).endswith("selection-invalid") else "validate_inputs"
-        return {"outcome": "failed", "failed_step": step, "error_type": type(error).__name__,
-                "error": str(error), "effects": []}
+        step = (
+            "validate_project_selection"
+            if str(error).endswith("selection-invalid")
+            else "validate_inputs"
+        )
+        return {
+            "outcome": "failed",
+            "failed_step": step,
+            "error_type": type(error).__name__,
+            "error": str(error),
+            "effects": [],
+        }
     return release.run()

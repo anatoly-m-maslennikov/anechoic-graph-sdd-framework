@@ -79,10 +79,14 @@ def test_reports_executable_files_in_marked_asset_trees(tmp_path):
         if row[4] == "Package contents" and row[5] == "denied"
     ]
     assert rows == [
-        ("docs__assets/area/first.py",
-         "Expected zero executable files in docs__assets"),
-        ("guide__agentic/examples/sample.py",
-         "Expected zero executable files in guide__agentic"),
+        (
+            "docs__assets/area/first.py",
+            "Expected zero executable files in docs__assets",
+        ),
+        (
+            "guide__agentic/examples/sample.py",
+            "Expected zero executable files in guide__agentic",
+        ),
     ]
 
 

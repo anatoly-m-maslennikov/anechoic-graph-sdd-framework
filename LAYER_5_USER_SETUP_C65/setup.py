@@ -225,16 +225,28 @@ def _start_image(
 def install(arguments: argparse.Namespace, *, source: Path = SOURCE) -> dict:
     values, create_settings = select_settings(arguments)
     config = values.container
-    context = config.docker_context if config and config.docker_context else docker_context(arguments.engine)
+    context = (
+        config.docker_context
+        if config and config.docker_context
+        else docker_context(arguments.engine)
+    )
     engine = next(
-        (name for name in ("orbstack", "docker") if docker_context(name) == context),
+        (
+            name
+            for name in ("orbstack", "docker")
+            if docker_context(name) == context
+        ),
         None,
     )
     image = config.image if config else None
     if image is None and config and not config.build_if_missing:
-        raise ValueError("Set container.image or enable container.build_if_missing")
+        raise ValueError(
+            "Set container.image or enable container.build_if_missing"
+        )
     if image is None and engine is None:
-        raise ValueError("Set container.image to use Setup with a custom Docker context")
+        raise ValueError(
+            "Set container.image to use Setup with a custom Docker context"
+        )
     env = os.environ.copy()
     env.pop("DOCKER_HOST", None)
     env["DOCKER_CONTEXT"] = context

@@ -1,10 +1,10 @@
-
 """Private mechanical effects for already admitted lifecycle operations.
 
 Callers must exclude concurrent writers to pinned source files: portable file APIs
 cannot conditionally replace or unlink by digest. Lifecycle choices belong to the
 caller; this module accepts explicit, project-contained paths and bytes only.
 """
+
 from __future__ import annotations
 
 
@@ -20,11 +20,16 @@ from pathlib import Path
 from pydantic import ConfigDict, field_validator
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import atomic_tempfile, owned_temporary_root
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    atomic_tempfile,
+    owned_temporary_root,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     runtime_project_root as repository_root,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import open_regular
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    open_regular,
+)
 
 
 @contextmanager
@@ -45,7 +50,6 @@ def _project_write_lock(root):
         os.close(directory)
 
 
-
 @dataclass(config=ConfigDict(strict=True, extra="forbid"))
 class Result:
     effects: list[dict[str, object]] = field(default_factory=list)
@@ -62,8 +66,17 @@ def _error(result: Result, code: str, message: str) -> None:
     result.errors.append({"code": code, "message": message, "field": None})
 
 
-def _effect(result: Result, operation: str, target: str, state: str, evidence: str) -> None:
-    result.effects.append({"operation": operation, "target": target, "state": state, "evidence": evidence})
+def _effect(
+    result: Result, operation: str, target: str, state: str, evidence: str
+) -> None:
+    result.effects.append(
+        {
+            "operation": operation,
+            "target": target,
+            "state": state,
+            "evidence": evidence,
+        }
+    )
 
 
 def _parent(root: Path, path: Path) -> tuple[int, str, str]:
@@ -111,36 +124,54 @@ def _pinned(parent: int, name: str, digest: str) -> bytes:
 
 
 def _reader(path: Path):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import bound_selection
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+        bound_selection,
+    )
     from . import source
+
     get_reader = getattr(source, "query_reader", None)
     reader = get_reader() if get_reader is not None else None
     if reader is None:
         return None
     selection = bound_selection()
-    prefix = re.escape(selection.settings["artifacts"]["identity"]["project_prefix"]) if selection else ".+"
-    return reader if re.fullmatch(rf"(?:[0-9]+-)?{prefix}-[A-Z]-.*\.md", path.name) else None
-
+    prefix = (
+        re.escape(
+            selection.settings["artifacts"]["identity"]["project_prefix"]
+        )
+        if selection
+        else ".+"
+    )
+    return (
+        reader
+        if re.fullmatch(rf"(?:[0-9]+-)?{prefix}-[A-Z]-.*\.md", path.name)
+        else None
+    )
 
 
 def publication_guard():
     """Keep paired lifecycle effects invisible to the Workbench watcher until complete."""
     from .source import query_reader
+
     reader = query_reader()
-    publication = getattr(reader, 'lifecycle_publication', None)
+    publication = getattr(reader, "lifecycle_publication", None)
     if callable(publication):
         return publication()
-    lock = getattr(reader, 'lifecycle_file_effect', None)
+    lock = getattr(reader, "lifecycle_file_effect", None)
     return lock() if callable(lock) else nullcontext()
 
 
-def _query_read(reader, root: Path, path: Path, parent: int, name: str) -> bytes:
+def _query_read(
+    reader, root: Path, path: Path, parent: int, name: str
+) -> bytes:
     """Keep the descriptor-pinned carrier stable across the Workbench read."""
     checked_parent, checked_name, _ = _parent(root, path)
     try:
         actual = os.fstat(checked_parent)
         expected = os.fstat(parent)
-        if checked_name != name or (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+        if checked_name != name or (actual.st_dev, actual.st_ino) != (
+            expected.st_dev,
+            expected.st_ino,
+        ):
             raise ValueError("carrier parent changed")
     finally:
         os.close(checked_parent)
@@ -172,14 +203,19 @@ def _query_read(reader, root: Path, path: Path, parent: int, name: str) -> bytes
     try:
         actual = os.fstat(checked_parent)
         expected = os.fstat(parent)
-        if (actual.st_dev, actual.st_ino) != (expected.st_dev, expected.st_ino):
+        if (actual.st_dev, actual.st_ino) != (
+            expected.st_dev,
+            expected.st_ino,
+        ):
             raise ValueError("carrier parent changed")
     finally:
         os.close(checked_parent)
     return data
 
 
-def _read_pinned(reader, root: Path, path: Path, parent: int, name: str, digest: str) -> bytes:
+def _read_pinned(
+    reader, root: Path, path: Path, parent: int, name: str, digest: str
+) -> bytes:
     if reader is None:
         return _pinned(parent, name, digest)
     data = _query_read(reader, root, path, parent, name)
@@ -203,7 +239,11 @@ def _message(exc: Exception) -> str:
         "Workbench synchronization failed",
     }:
         return str(exc)
-    return str(exc) if isinstance(exc, ValueError) else f"filesystem operation failed ({type(exc).__name__})"
+    return (
+        str(exc)
+        if isinstance(exc, ValueError)
+        else f"filesystem operation failed ({type(exc).__name__})"
+    )
 
 
 def _cleanup_temp(root: Path, temp: str | None, result: Result) -> None:
@@ -218,8 +258,11 @@ def _cleanup_temp(root: Path, temp: str | None, result: Result) -> None:
             retained = Path(temp).relative_to(Path(root).absolute()).as_posix()
         except ValueError:
             retained = ".anechoic_tmp (path unavailable)"
-        _error(result, "backend_failure", f"temporary carrier retained at {retained}")
-
+        _error(
+            result,
+            "backend_failure",
+            f"temporary carrier retained at {retained}",
+        )
 
 
 class _DestinationExists(FileExistsError):
@@ -235,13 +278,29 @@ def _publish_new(temp, name, parent):
 
 def _write_error(result, operation, target, committed, exc):
     if committed:
-        _effect(result, operation, target, "unknown", "publication occurred but synchronization or readback failed")
+        _effect(
+            result,
+            operation,
+            target,
+            "unknown",
+            "publication occurred but synchronization or readback failed",
+        )
         _error(result, "effect_uncertain", _message(exc))
     else:
-        _error(result, "stale_state" if isinstance(exc, (ValueError, FileExistsError)) else "backend_failure",
-               "Destination already exists." if isinstance(exc, _DestinationExists) else _message(exc))
+        _error(
+            result,
+            "stale_state"
+            if isinstance(exc, (ValueError, FileExistsError))
+            else "backend_failure",
+            "Destination already exists."
+            if isinstance(exc, _DestinationExists)
+            else _message(exc),
+        )
 
-def _write(root: Path, path: Path, data: bytes, expected: str | None, result: Result) -> None:
+
+def _write(
+    root: Path, path: Path, data: bytes, expected: str | None, result: Result
+) -> None:
     temp = parent = None
     readback = None
     committed = False
@@ -252,16 +311,20 @@ def _write(root: Path, path: Path, data: bytes, expected: str | None, result: Re
         destination = Path(root).absolute() / target
         reader = _reader(destination)
         if expected is not None:
-            old = _read_pinned(reader, root, destination, parent, name, expected)
+            old = _read_pinned(
+                reader, root, destination, parent, name, expected
+            )
             if old == data:
                 return
-        fd, temp = atomic_tempfile(repository_root(root), destination, "atom_lifecycle")
+        fd, temp = atomic_tempfile(
+            repository_root(root), destination, "atom_lifecycle"
+        )
         with os.fdopen(fd, "wb") as stream:
             stream.write(data)
             stream.flush()
             os.fsync(stream.fileno())
         if expected is None:
-            lock = getattr(reader, 'lifecycle_file_effect', None)
+            lock = getattr(reader, "lifecycle_file_effect", None)
             with lock() if callable(lock) else nullcontext():
                 _publish_new(temp, name, parent)
                 committed = True
@@ -274,12 +337,24 @@ def _write(root: Path, path: Path, data: bytes, expected: str | None, result: Re
             os.replace(temp, name, dst_dir_fd=parent)
             temp = None
             committed = True
-        _changed(reader, destination if expected is not None else None, destination)
+        _changed(
+            reader, destination if expected is not None else None, destination
+        )
         if readback is None:
-            readback = _query_read(reader, root, destination, parent, name) if reader is not None else _read(parent, name)
+            readback = (
+                _query_read(reader, root, destination, parent, name)
+                if reader is not None
+                else _read(parent, name)
+            )
         if readback != data:
             raise OSError("readback differs")
-        _effect(result, operation, target, "known", hashlib.sha256(data).hexdigest())
+        _effect(
+            result,
+            operation,
+            target,
+            "known",
+            hashlib.sha256(data).hexdigest(),
+        )
     except (OSError, ValueError, RuntimeError) as exc:
         _write_error(result, operation, target, committed, exc)
     finally:
@@ -294,7 +369,9 @@ def create(root: Path, path: Path, content: bytes) -> Result:
     return result
 
 
-def replace(root: Path, path: Path, expected_sha256: str, content: bytes) -> Result:
+def replace(
+    root: Path, path: Path, expected_sha256: str, content: bytes
+) -> Result:
     result = Result()
     _write(Path(root), Path(path), content, expected_sha256, result)
     return result
@@ -309,7 +386,9 @@ def remove(root: Path, path: Path, expected_sha256: str) -> Result:
         parent, name, target = _parent(Path(root), Path(path))
         destination = Path(root).absolute() / target
         reader = _reader(destination)
-        _read_pinned(reader, Path(root), destination, parent, name, expected_sha256)
+        _read_pinned(
+            reader, Path(root), destination, parent, name, expected_sha256
+        )
         os.unlink(name, dir_fd=parent)
         committed = True
         _changed(reader, destination, None)
@@ -319,28 +398,61 @@ def remove(root: Path, path: Path, expected_sha256: str) -> Result:
             pass
         else:
             raise OSError("source remains after removal")
-        _effect(result, "remove", target, "known", f"absent after removal; prior sha256 {expected_sha256}")
+        _effect(
+            result,
+            "remove",
+            target,
+            "known",
+            f"absent after removal; prior sha256 {expected_sha256}",
+        )
     except (OSError, ValueError, RuntimeError) as exc:
         if committed:
-            _effect(result, "remove", target, "unknown", "removal occurred but synchronization or readback failed")
+            _effect(
+                result,
+                "remove",
+                target,
+                "unknown",
+                "removal occurred but synchronization or readback failed",
+            )
             _error(result, "effect_uncertain", _message(exc))
         else:
-            _error(result, "stale_state" if isinstance(exc, ValueError) else "backend_failure", _message(exc))
+            _error(
+                result,
+                "stale_state"
+                if isinstance(exc, ValueError)
+                else "backend_failure",
+                _message(exc),
+            )
     finally:
         if parent is not None:
             os.close(parent)
     return result
 
 
-def relocate(root: Path, source: Path, expected_sha256: str, destination: Path) -> Result:
+def relocate(
+    root: Path, source: Path, expected_sha256: str, destination: Path
+) -> Result:
     result = Result()
     parent = None
     try:
         parent, name, target = _parent(Path(root), Path(source))
         source_path = Path(root).absolute() / target
-        content = _read_pinned(_reader(source_path), Path(root), source_path, parent, name, expected_sha256)
+        content = _read_pinned(
+            _reader(source_path),
+            Path(root),
+            source_path,
+            parent,
+            name,
+            expected_sha256,
+        )
     except (OSError, ValueError, RuntimeError) as exc:
-        _error(result, "stale_state" if isinstance(exc, ValueError) else "backend_failure", _message(exc))
+        _error(
+            result,
+            "stale_state"
+            if isinstance(exc, ValueError)
+            else "backend_failure",
+            _message(exc),
+        )
         return result
     finally:
         if parent is not None:

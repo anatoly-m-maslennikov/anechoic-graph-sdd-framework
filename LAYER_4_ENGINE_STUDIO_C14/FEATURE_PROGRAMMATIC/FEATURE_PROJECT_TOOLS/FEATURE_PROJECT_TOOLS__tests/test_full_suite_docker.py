@@ -1,6 +1,5 @@
 """Disposable integration lifecycle checks without contacting Docker."""
 
-
 from contextlib import redirect_stderr, redirect_stdout
 import io
 from pathlib import Path
@@ -45,30 +44,78 @@ class FullSuiteDockerTests(unittest.TestCase):
             full._docker_module(self.root, workbench / "test_query_store.py")
         )
 
-    def test_build_calls_the_candidate_cli_once_and_cleans_up_the_same_attempt(self):
-        with (patch.dict(docker.os.environ, {"PYTHONPATH": "foreign", "PYTHONHOME": "foreign",
-                                           "VIRTUAL_ENV": "foreign"}),
-              patch.object(docker.subprocess, "run", side_effect=(
-            subprocess.CompletedProcess([], 0, IMAGE + "\n"),
-            subprocess.CompletedProcess([], 0, ""),
-        )) as run, redirect_stdout(self.output)):
-            with docker.current_code_test_image(self.root, use_packaged_assets=True) as environment:
+    def test_build_calls_the_candidate_cli_once_and_cleans_up_the_same_attempt(
+        self,
+    ):
+        with (
+            patch.dict(
+                docker.os.environ,
+                {
+                    "PYTHONPATH": "foreign",
+                    "PYTHONHOME": "foreign",
+                    "VIRTUAL_ENV": "foreign",
+                },
+            ),
+            patch.object(
+                docker.subprocess,
+                "run",
+                side_effect=(
+                    subprocess.CompletedProcess([], 0, IMAGE + "\n"),
+                    subprocess.CompletedProcess([], 0, ""),
+                ),
+            ) as run,
+            redirect_stdout(self.output),
+        ):
+            with docker.current_code_test_image(
+                self.root, use_packaged_assets=True
+            ) as environment:
                 self.assertEqual(IMAGE, environment["ANECHOIC_IMAGE"])
-                self.assertEqual(IMAGE, environment["ANECHOIC_DOCKER_QUERY_IMAGE"])
-                self.assertIn(f"Test image FINISH: {IMAGE}", self.output.getvalue())
+                self.assertEqual(
+                    IMAGE, environment["ANECHOIC_DOCKER_QUERY_IMAGE"]
+                )
+                self.assertIn(
+                    f"Test image FINISH: {IMAGE}", self.output.getvalue()
+                )
                 scratch = Path(environment["TMPDIR"])
-                self.assertEqual(str(scratch), environment["ANECHOIC_FIRST_CUT_HTTP_SCRATCH"])
-                self.assertTrue(scratch.is_relative_to(self.root / ".anechoic_tmp"))
+                self.assertEqual(
+                    str(scratch),
+                    environment["ANECHOIC_FIRST_CUT_HTTP_SCRATCH"],
+                )
+                self.assertTrue(
+                    scratch.is_relative_to(self.root / ".anechoic_tmp")
+                )
                 self.assertTrue(scratch.is_dir())
                 sibling = scratch.parent / "attempt-peer"
                 sibling.mkdir()
-                build, = run.call_args_list
+                (build,) = run.call_args_list
                 argv = build.args[0]
-                self.assertEqual(("uv", "run", "--project", str(docker.CODE_ROOT.parent / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"), "--locked",
-                                  "--python", "3.14", "--managed-python", "--no-env-file",
-                                  "python", "-B", "-P"), argv[:12])
-                self.assertEqual(str(docker.CODE_ROOT), build.kwargs["env"]["PYTHONPATH"])
-                self.assertEqual(str(docker.CODE_ROOT / ".venv-dev"), build.kwargs["env"]["UV_PROJECT_ENVIRONMENT"])
+                self.assertEqual(
+                    (
+                        "uv",
+                        "run",
+                        "--project",
+                        str(
+                            docker.CODE_ROOT.parent
+                            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+                        ),
+                        "--locked",
+                        "--python",
+                        "3.14",
+                        "--managed-python",
+                        "--no-env-file",
+                        "python",
+                        "-B",
+                        "-P",
+                    ),
+                    argv[:12],
+                )
+                self.assertEqual(
+                    str(docker.CODE_ROOT), build.kwargs["env"]["PYTHONPATH"]
+                )
+                self.assertEqual(
+                    str(docker.CODE_ROOT / ".venv-dev"),
+                    build.kwargs["env"]["UV_PROJECT_ENVIRONMENT"],
+                )
                 self.assertNotIn("PYTHONHOME", build.kwargs["env"])
                 self.assertNotIn("VIRTUAL_ENV", build.kwargs["env"])
                 self.assertTrue(build.kwargs["check"])
@@ -77,17 +124,34 @@ class FullSuiteDockerTests(unittest.TestCase):
                 self.assertRegex(attempt, r"^[0-9a-f]{32}$")
                 boundary = ("-m", docker.IMAGE_CLI)
                 self.assertEqual(
-                    (*boundary, "build", "--project-root", str(self.root), "--attempt", attempt,
-                     "--scratch", str(scratch), "--packaged-assets"),
-                    argv[argv.index("-m"):],
+                    (
+                        *boundary,
+                        "build",
+                        "--project-root",
+                        str(self.root),
+                        "--attempt",
+                        attempt,
+                        "--scratch",
+                        str(scratch),
+                        "--packaged-assets",
+                    ),
+                    argv[argv.index("-m") :],
                 )
             self.assertFalse(scratch.exists())
             self.assertTrue(sibling.is_dir())
             self.assertEqual(2, run.call_count)
             self.assertEqual(
-                (*boundary, "cleanup", "--project-root", str(self.root), "--attempt", attempt,
-                 "--image", IMAGE),
-                run.call_args.args[0][argv.index("-m"):],
+                (
+                    *boundary,
+                    "cleanup",
+                    "--project-root",
+                    str(self.root),
+                    "--attempt",
+                    attempt,
+                    "--image",
+                    IMAGE,
+                ),
+                run.call_args.args[0][argv.index("-m") :],
             )
 
     def test_owned_cleanup_runs_even_when_tests_raise(self):

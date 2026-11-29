@@ -8,7 +8,10 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[5]
 TOOLS = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
-MCP = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+MCP = (
+    ROOT
+    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+)
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     HostRuntimeConfig,
@@ -177,7 +180,9 @@ class HostRuntimeConfigTests(unittest.TestCase):
             ):
                 resolve_host_project(config, candidate)
 
-    def test_single_project_and_defaults_are_applied_without_overriding_manifest(self):
+    def test_single_project_and_defaults_are_applied_without_overriding_manifest(
+        self,
+    ):
         root = self.projects / "alpha"
         path = self._write_config(
             f'schema_version = 1\n[shared_mcp]\nproject_root = "{root}"\nhttp_port = 1\n'
@@ -197,6 +202,7 @@ class HostRuntimeConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_host_project(config, root / ".anechoic_alpha")
         from dataclasses import replace
+
         with patch(
             "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.select_runtime_project",
             return_value=replace(
@@ -211,10 +217,18 @@ class HostRuntimeConfigTests(unittest.TestCase):
         self.assertEqual(
             "duckdb", resolved.parameters["runtime"]["journal"]["storage"]
         )
-        with patch("FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.select_runtime_project", return_value=replace(
-            selection, parameters={"runtime": {"workbench": {"storage": "memory"},
-                                               "iwe_console": {"storage": "disk"}}}
-        )):
+        with patch(
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.select_runtime_project",
+            return_value=replace(
+                selection,
+                parameters={
+                    "runtime": {
+                        "workbench": {"storage": "memory"},
+                        "iwe_console": {"storage": "disk"},
+                    }
+                },
+            ),
+        ):
             resolved = resolve_host_project(config, root)
         self.assertEqual(
             "disk", resolved.parameters["runtime"]["iwe_console"]["storage"]

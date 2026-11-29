@@ -1,4 +1,3 @@
-
 """Read the machine-local shared MCP host configuration."""
 
 from __future__ import annotations
@@ -148,7 +147,12 @@ def _log_level(value: dict) -> str:
 def _document(raw: bytes) -> tuple[Path, int, int, bool, str, str, str]:
     try:
         value = tomllib.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, tomllib.TOMLDecodeError, TypeError, ValueError) as error:
+    except (
+        UnicodeDecodeError,
+        tomllib.TOMLDecodeError,
+        TypeError,
+        ValueError,
+    ) as error:
         raise _error("Host runtime configuration TOML is invalid") from error
     if (
         not isinstance(value, dict)
@@ -163,10 +167,18 @@ def _document(raw: bytes) -> tuple[Path, int, int, bool, str, str, str]:
     ):
         raise _error("Host runtime configuration schema_version must be 1")
     shared = value["shared_mcp"]
-    if (not isinstance(shared, dict) or "http_port" not in shared
-            or len({"project_root", "projects_root"} & set(shared)) != 1):
+    if (
+        not isinstance(shared, dict)
+        or "http_port" not in shared
+        or len({"project_root", "projects_root"} & set(shared)) != 1
+    ):
         raise _error("Host runtime shared_mcp settings are incomplete")
-    if set(shared) - {"project_root", "projects_root", "http_port", "max_loaded_projects"}:
+    if set(shared) - {
+        "project_root",
+        "projects_root",
+        "http_port",
+        "max_loaded_projects",
+    }:
         raise _error("Host runtime shared_mcp keys are invalid")
     single_project = "project_root" in shared
     root_value = shared["project_root" if single_project else "projects_root"]
@@ -174,7 +186,10 @@ def _document(raw: bytes) -> tuple[Path, int, int, bool, str, str, str]:
         raise _error("Host runtime root must be an absolute directory")
     root = _canonical_directory(root_value, reject_filesystem_root=True)
     port = _exact_int(
-        shared["http_port"], "Host runtime http_port is invalid", minimum=1, maximum=65535
+        shared["http_port"],
+        "Host runtime http_port is invalid",
+        minimum=1,
+        maximum=65535,
     )
     maximum = _exact_int(
         shared.get("max_loaded_projects", 2),
@@ -183,13 +198,27 @@ def _document(raw: bytes) -> tuple[Path, int, int, bool, str, str, str]:
         maximum=_MAX_LOADED_PROJECTS,
     )
     defaults = value.get("project_defaults", {})
-    if not isinstance(defaults, dict) or set(defaults) - {"workbench_storage", "journal_storage"}:
+    if not isinstance(defaults, dict) or set(defaults) - {
+        "workbench_storage",
+        "journal_storage",
+    }:
         raise _error("Host runtime project_defaults keys are invalid")
     workbench = defaults.get("workbench_storage", "disk")
     journal = defaults.get("journal_storage", "files")
-    if workbench not in ("disk", "memory") or journal not in ("files", "duckdb"):
+    if workbench not in ("disk", "memory") or journal not in (
+        "files",
+        "duckdb",
+    ):
         raise _error("Host runtime project_defaults storage is invalid")
-    return root, port, maximum, single_project, workbench, journal, _log_level(value)
+    return (
+        root,
+        port,
+        maximum,
+        single_project,
+        workbench,
+        journal,
+        _log_level(value),
+    )
 
 
 @dataclass(config=ConfigDict(strict=True, extra="forbid"), frozen=True)
@@ -294,7 +323,6 @@ def resolve_host_project(
     return replace(selection, parameters=parameters)
 
 
-
 __all__ = [
     "HostRuntimeConfig",
     "HostRuntimeConfigError",
@@ -313,17 +341,21 @@ def main(argv=None) -> int:
     except HostRuntimeConfigError:
         print("invalid_host_settings", file=sys.stderr)
         return 1
-    print(json.dumps({
-        "source_path": str(config.source_path),
-        "projects_root": str(config.projects_root),
-        "http_port": config.http_port,
-        "max_loaded_projects": config.max_loaded_projects,
-        "shared_runtime_id": config.shared_runtime_id,
-        "single_project": config.single_project,
-        "workbench_storage": config.workbench_storage,
-        "journal_storage": config.journal_storage,
-        "log_level": config.log_level,
-    }))
+    print(
+        json.dumps(
+            {
+                "source_path": str(config.source_path),
+                "projects_root": str(config.projects_root),
+                "http_port": config.http_port,
+                "max_loaded_projects": config.max_loaded_projects,
+                "shared_runtime_id": config.shared_runtime_id,
+                "single_project": config.single_project,
+                "workbench_storage": config.workbench_storage,
+                "journal_storage": config.journal_storage,
+                "log_level": config.log_level,
+            }
+        )
+    )
     return 0
 
 

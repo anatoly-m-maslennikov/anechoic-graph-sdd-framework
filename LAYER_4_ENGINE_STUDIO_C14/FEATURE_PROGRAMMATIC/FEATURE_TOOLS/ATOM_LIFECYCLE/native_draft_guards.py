@@ -1,15 +1,35 @@
 """Validate native Draft ownership, contracts, and summaries."""
+
 from hashlib import sha256
 import ast
 from pathlib import Path
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import native_header_view, native_carrier_path
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import DRAFT_DIRECTORY, TICKET_DIRECTORY
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_carrier
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import CEILINGS, ReadContext
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import carrier_slug
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_content, parse_subject_expression, render_subject, parse_native_model_claim, parse_typed_manifest_node
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    native_header_view,
+    native_carrier_path,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    DRAFT_DIRECTORY,
+    TICKET_DIRECTORY,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    parse_carrier,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    CEILINGS,
+    ReadContext,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    carrier_slug,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    parse_content,
+    parse_subject_expression,
+    render_subject,
+    parse_native_model_claim,
+    parse_typed_manifest_node,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.continuant_concern__pub import (
     CONTINUANT_LENS,
     continuant_model_subject,
@@ -68,21 +88,36 @@ def _has_formal_declaration(body):
 def _validate_c9_typed_manifest(header, body):
     try:
         sections = parse_content(body)
-        scopes = [s for s in sections if s['property_path'] == ['claim_scope']]
-        manifests = [s for s in sections if s['property_path'] == ['formal_manifest']]
-        template = native_header_view(header)['context']['template']
-        continuant = native_header_view(header)['context'].get('lens') == CONTINUANT_LENS
+        scopes = [s for s in sections if s["property_path"] == ["claim_scope"]]
+        manifests = [
+            s for s in sections if s["property_path"] == ["formal_manifest"]
+        ]
+        template = native_header_view(header)["context"]["template"]
+        continuant = (
+            native_header_view(header)["context"].get("lens")
+            == CONTINUANT_LENS
+        )
         if continuant:
-            continuant_model_subject(header.get('concern'))
-        if continuant and template == 'manifest_node' and not manifests:
+            continuant_model_subject(header.get("concern"))
+        if continuant and template == "manifest_node" and not manifests:
             if scopes:
-                raise ValueError('Continuant Declaration cannot contain Claim scope')
-            implicit_continuant_node(header.get('concern'))
+                raise ValueError(
+                    "Continuant Declaration cannot contain Claim scope"
+                )
+            implicit_continuant_node(header.get("concern"))
             return
-        if (len(scopes) > 1 or (continuant and scopes)
-                or (not continuant and not scopes and template != 'manifest_property')
-                or len(manifests) != 1 or manifests[0]['heading_level'] != 2):
-            raise ValueError('Missing typed scope or manifest')
+        if (
+            len(scopes) > 1
+            or (continuant and scopes)
+            or (
+                not continuant
+                and not scopes
+                and template != "manifest_property"
+            )
+            or len(manifests) != 1
+            or manifests[0]["heading_level"] != 2
+        ):
+            raise ValueError("Missing typed scope or manifest")
         if scopes:
             scope = (scopes[0]["direct_markdown"] or "").strip()
             expression = parse_subject_expression(
@@ -101,14 +136,18 @@ def _validate_c9_typed_manifest(header, body):
             raise ValueError("Nested Formal Manifest")
         source = _typed_manifest_source(manifests[0])
         if continuant:
-            validate_continuant_variant(header.get('concern'), template, source)
+            validate_continuant_variant(
+                header.get("concern"), template, source
+            )
         _validate_typed_declaration(
             source,
             template,
             unscoped=not scopes and not continuant,
         )
     except (ValueError, TypeError, KeyError, SyntaxError, IndexError) as error:
-        raise common.InputError('target', 'Invalid typed Model scope, Concern, or Formal Manifest.') from error
+        raise common.InputError(
+            "target", "Invalid typed Model scope, Concern, or Formal Manifest."
+        ) from error
 
 
 def _typed_manifest_source(manifest):
@@ -195,42 +234,92 @@ def _check_owner(
 ):
     if isinstance(container, dict) and set(container) == {"component"}:
         return None, None
-    if (not isinstance(container, dict) or set(container) != {'atom'}
-            or not isinstance(container['atom'], str)
-            or not re.fullmatch(re.escape(selection.project_prefix) + r'-T-[0-9]+', container['atom'])):
-        raise common.InputError('container', 'Supply C00 or a Current native Task or Epic in this Project.')
-    owner_id = container['atom']
+    if (
+        not isinstance(container, dict)
+        or set(container) != {"atom"}
+        or not isinstance(container["atom"], str)
+        or not re.fullmatch(
+            re.escape(selection.project_prefix) + r"-T-[0-9]+",
+            container["atom"],
+        )
+    ):
+        raise common.InputError(
+            "container",
+            "Supply C00 or a Current native Task or Epic in this Project.",
+        )
+    owner_id = container["atom"]
     seen = set() if seen is None else seen
     if owner_id in seen:
         raise common.InputError(
             "container", "Containing Atom cycle is invalid."
         )
     seen.add(owner_id)
-    owner_rows = [row for row in capture.atoms if row.get('id') == owner_id]
-    group = 'Draft' if (allow_draft and len(owner_rows) == 1 and owner_rows[0].get('version') == 1
-                        and owner_rows[0].get('status_group') == 'Draft') else 'Current'
+    owner_rows = [row for row in capture.atoms if row.get("id") == owner_id]
+    group = (
+        "Draft"
+        if (
+            allow_draft
+            and len(owner_rows) == 1
+            and owner_rows[0].get("version") == 1
+            and owner_rows[0].get("status_group") == "Draft"
+        )
+        else "Current"
+    )
     selected = [
         row
         for row in rows
         if row.get("id") == owner_id and row.get("status_group") == group
     ]
-    fresh = [row for row in owner_rows if row.get('status_group') == group]
-    if len(selected) != 1 or len(fresh) != 1 or any(selected[0].get(key) != fresh[0].get(key) for key in (
-            'source_path', 'id', '_exact_ref', 'version', 'status', 'status_group', 'header_json', '_source_sha256')):
-        raise common.SourceChanged('Containing Task or Epic is missing or changed.')
+    fresh = [row for row in owner_rows if row.get("status_group") == group]
+    if (
+        len(selected) != 1
+        or len(fresh) != 1
+        or any(
+            selected[0].get(key) != fresh[0].get(key)
+            for key in (
+                "source_path",
+                "id",
+                "_exact_ref",
+                "version",
+                "status",
+                "status_group",
+                "header_json",
+                "_source_sha256",
+            )
+        )
+    ):
+        raise common.SourceChanged(
+            "Containing Task or Epic is missing or changed."
+        )
     row = fresh[0]
-    header = native_header_view(row.get('header_json'))
-    context = header.get('context') if isinstance(header, dict) else None
-    template = context.get('template') if isinstance(context, dict) else None
-    status = row.get('status')
-    if template not in {'task', 'epic'} or status not in {'active', 'in_queue', 'backlog', 'done', 'canceled', 'resolved', 'draft'}:
-        raise common.InputError('container', 'Containing Atom must be a planning Ticket.')
-    relative = row.get('source_path')
+    header = native_header_view(row.get("header_json"))
+    context = header.get("context") if isinstance(header, dict) else None
+    template = context.get("template") if isinstance(context, dict) else None
+    status = row.get("status")
+    if template not in {"task", "epic"} or status not in {
+        "active",
+        "in_queue",
+        "backlog",
+        "done",
+        "canceled",
+        "resolved",
+        "draft",
+    }:
+        raise common.InputError(
+            "container", "Containing Atom must be a planning Ticket."
+        )
+    relative = row.get("source_path")
     if not isinstance(relative, str):
-        raise common.SourceChanged('Containing Atom path is invalid.')
+        raise common.SourceChanged("Containing Atom path is invalid.")
     relative = Path(relative)
-    parent_directory, _ = _check_owner(selection, context.get('container'), rows, capture, seen,
-                                       allow_draft=allow_draft)
+    parent_directory, _ = _check_owner(
+        selection,
+        context.get("container"),
+        rows,
+        capture,
+        seen,
+        allow_draft=allow_draft,
+    )
     return _checked_owner_path(
         selection, row, relative, parent_directory, owner_id, status, template
     )
@@ -240,12 +329,28 @@ def _checked_owner_path(
     selection, row, relative, parent_directory, owner_id, status, template
 ):
     path = selection.root / relative
-    flat_root = next((selection.control_root / name for name in (TICKET_DIRECTORY, '001_TICKETS', '__TKT') if path.is_relative_to(selection.control_root / name)), selection.control_root / TICKET_DIRECTORY) / 'TASKS'
+    flat_root = (
+        next(
+            (
+                selection.control_root / name
+                for name in (TICKET_DIRECTORY, "001_TICKETS", "__TKT")
+                if path.is_relative_to(selection.control_root / name)
+            ),
+            selection.control_root / TICKET_DIRECTORY,
+        )
+        / "TASKS"
+    )
     root = parent_directory or flat_root
-    directory = {'active': '', 'in_queue': '', 'draft': ('000_draft' if path.parent.name == '000_draft' else DRAFT_DIRECTORY)}.get(status, status)
+    directory = {
+        "active": "",
+        "in_queue": "",
+        "draft": (
+            "000_draft" if path.parent.name == "000_draft" else DRAFT_DIRECTORY
+        ),
+    }.get(status, status)
     if path.parent == flat_root / directory:
         root = flat_root
-    marker = f'{owner_id}@1-draft' if status == 'draft' else owner_id
+    marker = f"{owner_id}@1-draft" if status == "draft" else owner_id
     if (
         relative.is_absolute()
         or ".." in relative.parts
@@ -279,7 +384,8 @@ def _checked_owner_path(
         raise common.SourceChanged(
             "Containing Task or Epic source changed."
         ) from error
-    return path.with_suffix(''), template
+    return path.with_suffix(""), template
+
 
 def _reject_component_contract(template, field):
     if template == "component_contract":
@@ -310,4 +416,3 @@ def _check_first_spec(selection, header, body, path, owner):
                 "target",
                 "Spec Draft path disagrees with its Header and Summary.",
             )
-

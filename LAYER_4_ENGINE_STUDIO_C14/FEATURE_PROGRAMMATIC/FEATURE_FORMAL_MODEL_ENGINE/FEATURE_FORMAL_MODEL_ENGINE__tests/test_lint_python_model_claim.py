@@ -1,4 +1,5 @@
 """Tests for the static Python Claim lint entry point."""
+
 import json
 import subprocess
 import sys
@@ -24,7 +25,12 @@ class LintPythonModelClaimTests(unittest.TestCase):
         )
 
     def test_known_reference_and_relation(self):
-        self.assertEqual(self.lint('relation(source="Atom", name="HAS_PROPERTY", target="Atom.Name")'), ())
+        self.assertEqual(
+            self.lint(
+                'relation(source="Atom", name="HAS_PROPERTY", target="Atom.Name")'
+            ),
+            (),
+        )
 
     def test_unknown_reference_and_relation_with_location(self):
         self.assertIn(
@@ -47,12 +53,23 @@ class LintPythonModelClaimTests(unittest.TestCase):
 
     def test_qualifier_wildcard_and_bound_instance(self):
         addresses = ["Atom", "Atom.Header.Context.Role", "Atom.Content.Claim"]
-        source = ("subject_path(address='Atom/(.Header.Context.Role := Method).Content.Claim')\n"
-                  "subject_path(address='Atom.**')\n"
-                  "subject_path(address='Atom//$a')\n"
-                  "subject_path(address='a.Content.Claim')")
-        self.assertEqual(lint_python_model_claim(source, declared_addresses=addresses, relation_names=[]), ())
-        result = lint_python_model_claim(source, declared_addresses=["Atom", "Atom.Content.Claim"], relation_names=[])
+        source = (
+            "subject_path(address='Atom/(.Header.Context.Role := Method).Content.Claim')\n"
+            "subject_path(address='Atom.**')\n"
+            "subject_path(address='Atom//$a')\n"
+            "subject_path(address='a.Content.Claim')"
+        )
+        self.assertEqual(
+            lint_python_model_claim(
+                source, declared_addresses=addresses, relation_names=[]
+            ),
+            (),
+        )
+        result = lint_python_model_claim(
+            source,
+            declared_addresses=["Atom", "Atom.Content.Claim"],
+            relation_names=[],
+        )
         self.assertIn("unknown qualifier Property", result[0])
 
     def test_membership_and_named_scope_references(self):
@@ -61,21 +78,44 @@ class LintPythonModelClaimTests(unittest.TestCase):
             "subject_path(address='(Atom, Atom.Content.**)')\n"
             "set_value(address='Scope Unit//TOOLS.Name', value='TOOLS')"
         )
-        declared = ["Atom", "Atom.Role", "Atom.Content", "Scope Unit//TOOLS", "Scope Unit.Name"]
-        self.assertEqual(lint_python_model_claim(source, declared_addresses=declared, relation_names=[]), ())
-        diagnostics = lint_python_model_claim(source, declared_addresses=declared[:-2] + ["Scope Unit.Name"],
-                                              relation_names=[])
+        declared = [
+            "Atom",
+            "Atom.Role",
+            "Atom.Content",
+            "Scope Unit//TOOLS",
+            "Scope Unit.Name",
+        ]
+        self.assertEqual(
+            lint_python_model_claim(
+                source, declared_addresses=declared, relation_names=[]
+            ),
+            (),
+        )
+        diagnostics = lint_python_model_claim(
+            source,
+            declared_addresses=declared[:-2] + ["Scope Unit.Name"],
+            relation_names=[],
+        )
         self.assertIn("unknown instance: Scope Unit//TOOLS", diagnostics[0])
 
     def test_graph_proven_short_and_exact_qualified_addresses(self):
         workflow = "Atom/(.Header.Context.Role:=Operations)/Workflow"
         step = "Atom/(.Header.Context.Role:=Operations)/Step"
         projected = workflow + ".Header.Context.Form"
-        addresses = ["Atom", "Atom.Header.Context.Role", workflow, step, projected, "Workflow Run"]
-        source = ("subject_path(address='Atom/(.Header.Context.Role in (Operations))/Workflow')\n"
-                  "allowed_values(address='Workflow.Header.Context.Form', values=('Workflow',), occurrences='1')\n"
-                  "relation(source='Workflow//$workflow', name='CONTAINS', target='Step//$step', source_count='1+')\n"
-                  "relation(source='Workflow Run//$run', name='CONTAINS', target='Workflow//$workflow')")
+        addresses = [
+            "Atom",
+            "Atom.Header.Context.Role",
+            workflow,
+            step,
+            projected,
+            "Workflow Run",
+        ]
+        source = (
+            "subject_path(address='Atom/(.Header.Context.Role in (Operations))/Workflow')\n"
+            "allowed_values(address='Workflow.Header.Context.Form', values=('Workflow',), occurrences='1')\n"
+            "relation(source='Workflow//$workflow', name='CONTAINS', target='Step//$step', source_count='1+')\n"
+            "relation(source='Workflow Run//$run', name='CONTAINS', target='Workflow//$workflow')"
+        )
         kwargs = dict(
             declared_addresses=addresses,
             relation_names=["CONTAINS"],
@@ -105,9 +145,24 @@ class LintPythonModelClaimTests(unittest.TestCase):
                 "subject_path(address='Workflow.Header.Missing')", **kwargs
             )
         )
-        self.assertTrue(lint_python_model_claim("subject_path(address='Atom/(.Header.Context.Role in (Method))/Workflow')", **kwargs))
-        self.assertTrue(lint_python_model_claim("subject_path(address='Atom/(.Header.Context.Role in (Operations, Method))/Workflow')", **kwargs))
-        self.assertTrue(lint_python_model_claim("subject_path(address='Atom/(.Header.Context.Role:=Operations)/Missing')", **kwargs))
+        self.assertTrue(
+            lint_python_model_claim(
+                "subject_path(address='Atom/(.Header.Context.Role in (Method))/Workflow')",
+                **kwargs,
+            )
+        )
+        self.assertTrue(
+            lint_python_model_claim(
+                "subject_path(address='Atom/(.Header.Context.Role in (Operations, Method))/Workflow')",
+                **kwargs,
+            )
+        )
+        self.assertTrue(
+            lint_python_model_claim(
+                "subject_path(address='Atom/(.Header.Context.Role:=Operations)/Missing')",
+                **kwargs,
+            )
+        )
 
     def test_qualified_catalog_entry_requires_declared_qualifier_property(
         self,
@@ -146,10 +201,20 @@ class LintPythonModelClaimTests(unittest.TestCase):
     def test_graph_bindings_keep_variable_identity_and_local_property(self):
         workflow = "Atom/(.Header.Context.Role:=Operations)/Workflow"
         step = "Atom/(.Header.Context.Role:=Operations)/Step"
-        addresses = ["Atom", "Atom.Header.Context.Role", workflow, step,
-                     workflow + ".Content.Claim", "Workflow.Content.Claim"]
-        kwargs = dict(declared_addresses=addresses, relation_names=[], python_class_bindings={},
-                      address_bindings={'Workflow': workflow, 'Step': step})
+        addresses = [
+            "Atom",
+            "Atom.Header.Context.Role",
+            workflow,
+            step,
+            workflow + ".Content.Claim",
+            "Workflow.Content.Claim",
+        ]
+        kwargs = dict(
+            declared_addresses=addresses,
+            relation_names=[],
+            python_class_bindings={},
+            address_bindings={"Workflow": workflow, "Step": step},
+        )
         for source in (
             "subject_path(address='Workflow//$x')\n"
             "subject_path(address='Atom/(.Header.Context.Role:=Operations)/Workflow//$x')",
@@ -157,10 +222,20 @@ class LintPythonModelClaimTests(unittest.TestCase):
             "subject_path(address='Workflow//$x')",
         ):
             self.assertEqual((), lint_python_model_claim(source, **kwargs))
-        self.assertEqual((), lint_python_model_claim("subject_path(address='Workflow.Content.Claim')", **kwargs))
-        mismatch = ("subject_path(address='Workflow//$x')\n"
-                    "subject_path(address='Step//$x')")
-        self.assertIn("inconsistent binding", lint_python_model_claim(mismatch, **kwargs)[0])
+        self.assertEqual(
+            (),
+            lint_python_model_claim(
+                "subject_path(address='Workflow.Content.Claim')", **kwargs
+            ),
+        )
+        mismatch = (
+            "subject_path(address='Workflow//$x')\n"
+            "subject_path(address='Step//$x')"
+        )
+        self.assertIn(
+            "inconsistent binding",
+            lint_python_model_claim(mismatch, **kwargs)[0],
+        )
 
     def test_graph_bindings_fail_closed_for_missing_and_conflicting_aliases(
         self,
@@ -263,11 +338,23 @@ class LintPythonModelClaimTests(unittest.TestCase):
     def test_cli_delivery_claim_checks_carrier(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            addresses, relations, claim = (root / name for name in ("addresses.json", "relations.json", "claim.py"))
+            addresses, relations, claim = (
+                root / name
+                for name in ("addresses.json", "relations.json", "claim.py")
+            )
             addresses.write_text(json.dumps(["Atom", "Carrier"]))
             relations.write_text("[]")
             claim.write_text('deliver(source="Atom", carrier="Carrier")')
-            command = [sys.executable, "-B", str(TOOLS / "lint_python_model_claim__pub.py"), str(claim), "--addresses", str(addresses), "--relations", str(relations)]
+            command = [
+                sys.executable,
+                "-B",
+                str(TOOLS / "lint_python_model_claim__pub.py"),
+                str(claim),
+                "--addresses",
+                str(addresses),
+                "--relations",
+                str(relations),
+            ]
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             claim.write_text('deliver(source="Atom", carrier="Unknown")')
@@ -278,18 +365,52 @@ class LintPythonModelClaimTests(unittest.TestCase):
     def test_registry_inverse_alias_must_reference_registered_relation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            registry, addresses, claim = (root / name for name in ("registry.json", "addresses.json", "claim.py"))
+            registry, addresses, claim = (
+                root / name
+                for name in ("registry.json", "addresses.json", "claim.py")
+            )
             addresses.write_text(json.dumps(["Atom"]))
-            claim.write_text('relation(source="Atom", name="IS_IN", target="Atom")')
-            command = [sys.executable, "-B", str(TOOLS / "lint_python_model_claim__pub.py"), str(claim),
-                       "--addresses", str(addresses), "--relations", str(registry)]
-            registry.write_text(json.dumps({"registered_names": ["CONTAINS"], "inverse_aliases":
-                                            [{"alias": "IS_IN", "canonical": "CONTAINS"}]}))
+            claim.write_text(
+                'relation(source="Atom", name="IS_IN", target="Atom")'
+            )
+            command = [
+                sys.executable,
+                "-B",
+                str(TOOLS / "lint_python_model_claim__pub.py"),
+                str(claim),
+                "--addresses",
+                str(addresses),
+                "--relations",
+                str(registry),
+            ]
+            registry.write_text(
+                json.dumps(
+                    {
+                        "registered_names": ["CONTAINS"],
+                        "inverse_aliases": [
+                            {"alias": "IS_IN", "canonical": "CONTAINS"}
+                        ],
+                    }
+                )
+            )
             result = subprocess.run(command, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            registry.write_text(json.dumps({"registered_names": [], "inverse_aliases":
-                                            [{"alias": "IS_IN", "canonical": "MISSING"}]}))
-            self.assertEqual(subprocess.run(command, capture_output=True, text=True).returncode, 2)
+            registry.write_text(
+                json.dumps(
+                    {
+                        "registered_names": [],
+                        "inverse_aliases": [
+                            {"alias": "IS_IN", "canonical": "MISSING"}
+                        ],
+                    }
+                )
+            )
+            self.assertEqual(
+                subprocess.run(
+                    command, capture_output=True, text=True
+                ).returncode,
+                2,
+            )
 
     def test_rejects_unsafe_placement_folder(self):
         source = (
@@ -307,19 +428,32 @@ class LintPythonModelClaimTests(unittest.TestCase):
     def test_cli_reads_markdown_formal_claim_and_relation_registry(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            addresses = tmp / 'addresses.json'
-            relations = tmp / 'relations.json'
-            claim = tmp / 'atom.md'
+            addresses = tmp / "addresses.json"
+            relations = tmp / "relations.json"
+            claim = tmp / "atom.md"
             addresses.write_text(json.dumps(["Atom"]))
             relations.write_text(json.dumps({"registered_names": ["KNOWN"]}))
-            claim.write_text('## Claim\n### Formal Claim\n```python\nrelation(source="Atom", name="MISSING")\n```\n')
-            result = subprocess.run([sys.executable, "-B", str(TOOLS / 'lint_python_model_claim__pub.py'), str(claim),
-                                     '--addresses', str(addresses), '--relations', str(relations)],
-                                    capture_output=True, text=True)
+            claim.write_text(
+                '## Claim\n### Formal Claim\n```python\nrelation(source="Atom", name="MISSING")\n```\n'
+            )
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    str(TOOLS / "lint_python_model_claim__pub.py"),
+                    str(claim),
+                    "--addresses",
+                    str(addresses),
+                    "--relations",
+                    str(relations),
+                ],
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertIn(f'{claim}:4:', result.stderr)
-            self.assertIn('unknown Relation: MISSING', result.stderr)
+            self.assertIn(f"{claim}:4:", result.stderr)
+            self.assertIn("unknown Relation: MISSING", result.stderr)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

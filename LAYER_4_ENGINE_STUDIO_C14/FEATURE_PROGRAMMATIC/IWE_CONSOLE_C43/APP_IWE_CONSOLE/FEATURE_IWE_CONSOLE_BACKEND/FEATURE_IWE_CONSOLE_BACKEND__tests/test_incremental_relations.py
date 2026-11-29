@@ -4,10 +4,21 @@ import unittest
 from unittest.mock import patch
 
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import materialize_delta
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_delta_state, graph_state  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_registry  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.test_relations import atom, declarations, project_root_relation  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
+    materialize_delta,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import (  # noqa: E402
+    graph_delta_state,
+    graph_state,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    compile_registry,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.test_relations import (  # noqa: E402
+    atom,
+    declarations,
+    project_root_relation,
+)
 
 
 class _RelationReadProbe(dict):
@@ -24,16 +35,26 @@ class IncrementalRelationTests(unittest.TestCase):
         root, source = project_root_relation()
         _, _, _, _, state, _ = materialize_delta(declarations(), [root])
         _, scopes, _, _, state, delta = materialize_delta(
-            declarations() + [source], [root], state, {source["source_path"]: source},
+            declarations() + [source],
+            [root],
+            state,
+            {source["source_path"]: source},
         )
         self.assertIsNotNone(delta)
-        self.assertEqual("CA-R-3", scopes[0]["relation_edges_json"][0]["target_ref"])
+        self.assertEqual(
+            "CA-R-3", scopes[0]["relation_edges_json"][0]["target_ref"]
+        )
         _, scopes, _, _, _, _ = materialize_delta(
-            declarations(), [root], state, {source["source_path"]: None},
+            declarations(),
+            [root],
+            state,
+            {source["source_path"]: None},
         )
         self.assertEqual([], scopes[0]["relation_edges_json"])
 
-    def test_all_carriers_are_retained_without_polluting_the_current_graph(self):
+    def test_all_carriers_are_retained_without_polluting_the_current_graph(
+        self,
+    ):
         first_parent, second_parent = atom("CA-P-1"), atom("CA-P-3")
         current = atom("CA-P-2", relation={"IS_CONTAINED_BY": ["CA-P-1"]})
         duplicate = dict(
@@ -45,7 +66,13 @@ class IncrementalRelationTests(unittest.TestCase):
             status_group="Archived",
             source_path="archived.md",
         )
-        sources = declarations() + [first_parent, second_parent, current, duplicate, archived]
+        sources = declarations() + [
+            first_parent,
+            second_parent,
+            current,
+            duplicate,
+            archived,
+        ]
         rows, scopes, names, _, state, _ = materialize_delta(sources, [])
         self.assertEqual(len(sources), len(rows))
         self.assertEqual(
@@ -96,21 +123,40 @@ class IncrementalRelationTests(unittest.TestCase):
         self.assertIsNotNone(delta)
         self.assertIn("archived.md", delta.old_atoms)
 
-    def test_static_registry_survives_changes_and_full_rebuild_without_compilation(self):
+    def test_static_registry_survives_changes_and_full_rebuild_without_compilation(
+        self,
+    ):
         metadata = declarations()
         registry = compile_registry(metadata).registry
         source = atom("CA-P-100")
         changed = atom("CA-P-100", relation={"IS_CONTAINED_BY": ["CA-P-200"]})
         module = (
-            'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.incre'
-            'mental_relation_state'
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.incre"
+            "mental_relation_state"
         )
-        with patch(f"{module}.compile_registry", side_effect=AssertionError("compiled")), \
-             patch(f"{module}.registry_contribution", side_effect=AssertionError("compiled contribution")):
-            _, _, _, _, state, _ = materialize_delta(metadata + [source], [], registry=registry)
-            _, _, _, _, state, delta = materialize_delta(metadata + [changed], [], state, {source["source_path"]: changed})
+        with (
+            patch(
+                f"{module}.compile_registry",
+                side_effect=AssertionError("compiled"),
+            ),
+            patch(
+                f"{module}.registry_contribution",
+                side_effect=AssertionError("compiled contribution"),
+            ),
+        ):
+            _, _, _, _, state, _ = materialize_delta(
+                metadata + [source], [], registry=registry
+            )
+            _, _, _, _, state, delta = materialize_delta(
+                metadata + [changed],
+                [],
+                state,
+                {source["source_path"]: changed},
+            )
             self.assertIsNotNone(delta)
-            _, _, names, inverse, state, delta = materialize_delta(metadata + [changed], [], state, None)
+            _, _, names, inverse, state, delta = materialize_delta(
+                metadata + [changed], [], state, None
+            )
             self.assertIsNone(delta)
             self.assertEqual(registry.names, names)
             self.assertEqual(registry.inverse, inverse)
@@ -151,17 +197,32 @@ class IncrementalRelationTests(unittest.TestCase):
 
     def test_relation_cache_keeps_other_children_until_last_delete(self):
         sources = declarations() + [atom("CA-P-100")]
-        _rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(sources, [])
-        children = [atom(f"CA-P-{number}", relation={"IS_CONTAINED_BY": ["CA-P-100"]}) for number in range(200, 203)]
+        _rows, _scopes, _registered, _inverse, state, _delta = (
+            materialize_delta(sources, [])
+        )
+        children = [
+            atom(f"CA-P-{number}", relation={"IS_CONTAINED_BY": ["CA-P-100"]})
+            for number in range(200, 203)
+        ]
         for child in children:
             sources.append(child)
-            _rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(
-                sources, [], state, {child["source_path"]: child},
+            _rows, _scopes, _registered, _inverse, state, _delta = (
+                materialize_delta(
+                    sources,
+                    [],
+                    state,
+                    {child["source_path"]: child},
+                )
             )
         for index, child in enumerate(children):
             sources.remove(child)
-            rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(
-                sources, [], state, {child["source_path"]: None},
+            rows, _scopes, _registered, _inverse, state, _delta = (
+                materialize_delta(
+                    sources,
+                    [],
+                    state,
+                    {child["source_path"]: None},
+                )
             )
             target = next(item for item in rows if item["ref"] == "CA-P-100")
             self.assertEqual(2 - index, len(target["relation_edges_json"]))
@@ -197,58 +258,107 @@ class IncrementalRelationTests(unittest.TestCase):
     def test_legacy_inverse_writing_contributes_the_one_canonical_fact(self):
         parent = atom("CA-P-1", relation={"CONTAINS": ["CA-P-2"]})
         child = atom("CA-P-2", relation={"IS_CONTAINED_BY": ["CA-P-1"]})
-        rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(
-            declarations() + [parent, child], [],
+        rows, _scopes, _registered, _inverse, state, _delta = (
+            materialize_delta(
+                declarations() + [parent, child],
+                [],
+            )
         )
         by_ref = {row["ref"]: row for row in rows}
         self.assertEqual(1, len(by_ref["CA-P-2"]["relation_edges_json"]))
-        self.assertEqual("IS_CONTAINED_BY", by_ref["CA-P-2"]["relation_edges_json"][0]["relation_type"])
+        self.assertEqual(
+            "IS_CONTAINED_BY",
+            by_ref["CA-P-2"]["relation_edges_json"][0]["relation_type"],
+        )
         self.assertEqual(1, len(by_ref["CA-P-1"]["relation_edges_json"]))
-        self.assertEqual("CONTAINS", by_ref["CA-P-1"]["relation_edges_json"][0]["relation_type"])
+        self.assertEqual(
+            "CONTAINS",
+            by_ref["CA-P-1"]["relation_edges_json"][0]["relation_type"],
+        )
 
-        rows, _scopes, _registered, _inverse, _state, delta = materialize_delta(
-            declarations() + [child], [], state, {parent["source_path"]: None},
+        rows, _scopes, _registered, _inverse, _state, delta = (
+            materialize_delta(
+                declarations() + [child],
+                [],
+                state,
+                {parent["source_path"]: None},
+            )
         )
         self.assertIn(child["source_path"], delta.new_atoms)
         self.assertIn(
             "IS_CONTAINED_BY",
-            {edge["relation_type"]
-             for edge in next(row for row in rows if row["ref"] == "CA-P-2")["relation_edges_json"]},
+            {
+                edge["relation_type"]
+                for edge in next(
+                    row for row in rows if row["ref"] == "CA-P-2"
+                )["relation_edges_json"]
+            },
         )
 
-    def test_dangling_inverse_edge_survives_target_delete_and_reappearance(self):
+    def test_dangling_inverse_edge_survives_target_delete_and_reappearance(
+        self,
+    ):
         for authored_relation in ("IS_CONTAINED_BY", "CONTAINS"):
             with self.subTest(authored_relation=authored_relation):
-                source = atom("CA-P-1", relation={authored_relation: ["CA-P-2"]})
+                source = atom(
+                    "CA-P-1", relation={authored_relation: ["CA-P-2"]}
+                )
                 target = atom("CA-P-2")
                 initial = declarations() + [source, target]
-                _rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(initial, [])
+                _rows, _scopes, _registered, _inverse, state, _delta = (
+                    materialize_delta(initial, [])
+                )
 
-                rows, _scopes, _registered, _inverse, state, delta = materialize_delta(
-                    declarations() + [source], [], state, {target["source_path"]: None},
+                rows, _scopes, _registered, _inverse, state, delta = (
+                    materialize_delta(
+                        declarations() + [source],
+                        [],
+                        state,
+                        {target["source_path"]: None},
+                    )
                 )
                 self.assertIn(source["source_path"], delta.new_atoms)
                 self.assertEqual(
                     {("IS_CONTAINED_BY", False), ("CONTAINS", True)},
-                    {(edge["relation_type"], edge["derived"])
-                     for edge in next(row for row in rows if row["ref"] == "CA-P-1")["relation_edges_json"]},
+                    {
+                        (edge["relation_type"], edge["derived"])
+                        for edge in next(
+                            row for row in rows if row["ref"] == "CA-P-1"
+                        )["relation_edges_json"]
+                    },
                 )
 
                 restored = dict(target, version=2)
-                expected, _scopes, _registered, _inverse, _state, _delta = materialize_delta(
-                    declarations() + [source, restored], [],
+                expected, _scopes, _registered, _inverse, _state, _delta = (
+                    materialize_delta(
+                        declarations() + [source, restored],
+                        [],
+                    )
                 )
-                rows, _scopes, _registered, _inverse, _state, delta = materialize_delta(
-                    declarations() + [source, restored], [], state, {restored["source_path"]: restored},
+                rows, _scopes, _registered, _inverse, _state, delta = (
+                    materialize_delta(
+                        declarations() + [source, restored],
+                        [],
+                        state,
+                        {restored["source_path"]: restored},
+                    )
                 )
                 self.assertEqual(expected, rows)
-                self.assertEqual({source["source_path"], restored["source_path"]}, set(delta.new_atoms))
+                self.assertEqual(
+                    {source["source_path"], restored["source_path"]},
+                    set(delta.new_atoms),
+                )
 
     def test_delete_returns_old_row_and_prunes_state(self):
         source = atom("CA-P-1")
-        rows, _scopes, _registered, _inverse, state, _delta = materialize_delta(declarations() + [source], [])
+        rows, _scopes, _registered, _inverse, state, _delta = (
+            materialize_delta(declarations() + [source], [])
+        )
         rows, _scopes, _registered, _inverse, state, delta = materialize_delta(
-            declarations(), [], state, {"CA-P-1.md": None},
+            declarations(),
+            [],
+            state,
+            {"CA-P-1.md": None},
         )
         self.assertIn("CA-P-1.md", delta.old_atoms)
         self.assertNotIn("CA-P-1.md", delta.new_atoms)
@@ -324,4 +434,3 @@ class IncrementalRelationTests(unittest.TestCase):
         self.assertGreater(changed.reads, 0)
         self.assertEqual(0, untouched.reads)
         self.assertEqual({"CA-P-1.md"}, set(delta.new_atoms))
-

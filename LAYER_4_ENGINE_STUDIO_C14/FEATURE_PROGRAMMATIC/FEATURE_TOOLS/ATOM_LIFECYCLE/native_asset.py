@@ -1,4 +1,5 @@
 """Create Current native Ticket Assets."""
+
 from datetime import datetime, timezone
 
 import yaml
@@ -18,7 +19,6 @@ from . import common
 from .effects import _project_write_lock
 from .native_draft import _check_owner, _summary
 from .source import bind_query_reader
-
 
 
 def _asset_input(selection, params):
@@ -64,24 +64,36 @@ def _asset_input(selection, params):
         ) from error
     return values, container, summary, body_bytes
 
+
 def create_asset(selection, params, *, current_rows, previous_capture=None):
     values, container, summary, body_bytes = _asset_input(selection, params)
     with _project_write_lock(selection.root):
         try:
             capture = revalidate_native(selection, previous_capture)
             if capture.errors:
-                raise common.SourceChanged('Native carrier capture is incomplete.')
+                raise common.SourceChanged(
+                    "Native carrier capture is incomplete."
+                )
             owner = _check_owner(selection, container, current_rows, capture)
             atom_id = (
-                f'{selection.project_prefix}'
-                '-T-'
+                f"{selection.project_prefix}"
+                "-T-"
                 f"{common.next_native_number(selection, capture, 'T')}"
             )
-            header = canonical_native_header({
-                'identity': {'atom_id': atom_id},
-                'context': {'container': container, 'template': values['template']},
-                'state': {'status': 'in_queue', 'version': 1, 'updated_at': datetime.now(timezone.utc).isoformat()},
-            })
+            header = canonical_native_header(
+                {
+                    "identity": {"atom_id": atom_id},
+                    "context": {
+                        "container": container,
+                        "template": values["template"],
+                    },
+                    "state": {
+                        "status": "in_queue",
+                        "version": 1,
+                        "updated_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                }
+            )
             try:
                 path = native_carrier_path(
                     header,
@@ -104,8 +116,20 @@ def create_asset(selection, params, *, current_rows, previous_capture=None):
         except common.InputError, common.SourceChanged:
             raise
         except (OSError, RuntimeError, TypeError, ValueError) as error:
-            raise common.SourceChanged('Native Project source is unavailable or changed.') from error
+            raise common.SourceChanged(
+                "Native Project source is unavailable or changed."
+            ) from error
         with bind_query_reader(None):
             outcome = common.write_destination(selection.root, path, raw)
-        data = {} if outcome.errors else {'artifact': common.saved(selection, path, atom_id, atom_id, 1, 'in_queue')}
-        return common.result(effects=outcome.effects, errors=outcome.errors, **data)
+        data = (
+            {}
+            if outcome.errors
+            else {
+                "artifact": common.saved(
+                    selection, path, atom_id, atom_id, 1, "in_queue"
+                )
+            }
+        )
+        return common.result(
+            effects=outcome.effects, errors=outcome.errors, **data
+        )

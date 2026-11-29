@@ -115,9 +115,7 @@ class CodeAccessOccurrenceTests(unittest.TestCase):
         ):
             _, facts = code_access_occurrences(root, sources, roots)
             self.assertEqual([fact.target_path for fact in facts], targets)
-            _, occurrences, _, _, _ = resolve_realization(
-                root, sources, roots
-            )
+            _, occurrences, _, _, _ = resolve_realization(root, sources, roots)
             self.assertEqual(
                 [row[2] for row in occurrences],
                 [f"module:{target}" if target else None for target in targets],

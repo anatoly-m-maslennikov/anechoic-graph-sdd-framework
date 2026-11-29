@@ -63,31 +63,83 @@ class QueryHistoryTest(unittest.TestCase):
                 self.value(client.put("/generation", json=_generation()))
                 records = self.run_attempts(client)
                 newest = records[0]
-                self.assertEqual(newest, self.value(self.call(client, "query_log_get", {"log_id": newest["log_id"]})))
-                self.assertEqual([newest], self.value(self.call(client, "query_log_list", {"limit": 1}))["items"])
-                sql_rows = self.value(_query(client, (
-                    'SELECT sql, outcome, "at" FROM query_log ORDER BY "at" '
-                    'DESC'
-                )))["rows"]
-                self.assertEqual([(row["sql"], row["outcome"]) for row in records], [tuple(row[:2]) for row in sql_rows])
-                canonical = self.value(_query(client, (
-                    'SELECT sql, outcome, "at" FROM ops_query_log ORDER BY '
-                    '"at" DESC'
-                )))["rows"]
+                self.assertEqual(
+                    newest,
+                    self.value(
+                        self.call(
+                            client,
+                            "query_log_get",
+                            {"log_id": newest["log_id"]},
+                        )
+                    ),
+                )
+                self.assertEqual(
+                    [newest],
+                    self.value(
+                        self.call(client, "query_log_list", {"limit": 1})
+                    )["items"],
+                )
+                sql_rows = self.value(
+                    _query(
+                        client,
+                        (
+                            'SELECT sql, outcome, "at" FROM query_log ORDER BY "at" '
+                            "DESC"
+                        ),
+                    )
+                )["rows"]
+                self.assertEqual(
+                    [(row["sql"], row["outcome"]) for row in records],
+                    [tuple(row[:2]) for row in sql_rows],
+                )
+                canonical = self.value(
+                    _query(
+                        client,
+                        (
+                            'SELECT sql, outcome, "at" FROM ops_query_log ORDER BY '
+                            '"at" DESC'
+                        ),
+                    )
+                )["rows"]
                 self.assertEqual(sql_rows, canonical)
-                self.assertTrue(all(datetime.fromisoformat(row[2]).tzinfo for row in sql_rows))
-                foreign = client.post("/workspace", json={"instance_id": "foreign", "operation": "query_log_list", "arguments": {}})
+                self.assertTrue(
+                    all(
+                        datetime.fromisoformat(row[2]).tzinfo
+                        for row in sql_rows
+                    )
+                )
+                foreign = client.post(
+                    "/workspace",
+                    json={
+                        "instance_id": "foreign",
+                        "operation": "query_log_list",
+                        "arguments": {},
+                    },
+                )
                 self.assertEqual(403, foreign.status_code)
             self.assertEqual(old_bytes, legacy.read_bytes())
             canonical = legacy.parent.with_name("iwe_console")
             legacy.parent.rename(canonical)
             with _server(*arguments) as client:
                 self.assertEqual(records, self.attempts(client, len(records)))
-                self.assertEqual(400, self.call(client, "query_log_get", {"log_id": "expired"}).status_code)
-                workspace = self.value(self.call(client, "workspace_get", {
-                    "workspace_id": "query-log-test",
-                }))
-                self.assertEqual("SELECT missing", workspace["views"][0]["sql"])
+                self.assertEqual(
+                    400,
+                    self.call(
+                        client, "query_log_get", {"log_id": "expired"}
+                    ).status_code,
+                )
+                workspace = self.value(
+                    self.call(
+                        client,
+                        "workspace_get",
+                        {
+                            "workspace_id": "query-log-test",
+                        },
+                    )
+                )
+                self.assertEqual(
+                    "SELECT missing", workspace["views"][0]["sql"]
+                )
             self.assertEqual(old_bytes, (canonical / legacy.name).read_bytes())
             self.assertFalse(legacy.parent.exists())
 
@@ -128,9 +180,15 @@ class QueryHistoryTest(unittest.TestCase):
                 records[0]["column_count"],
             ),
         )
-        self.assertEqual(("success", 1, 1), (records[1]["outcome"], records[1]["row_count"], records[1]["column_count"]))
+        self.assertEqual(
+            ("success", 1, 1),
+            (
+                records[1]["outcome"],
+                records[1]["row_count"],
+                records[1]["column_count"],
+            ),
+        )
         return records
-
 
     def test_record_validation_and_legacy_values(self):
         legacy = _legacy_record("non-uuid", 0)

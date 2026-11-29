@@ -4,24 +4,36 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.DELEGATION_VERIFICATION_C89._package__shared import check_sibling_outcome
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.DELEGATION_VERIFICATION_C89._package__shared import (
-    _declares_client, check_sibling_binding,
+    check_sibling_outcome,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_cli_spec import _carrier
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.DELEGATION_VERIFICATION_C89._package__shared import (
+    _declares_client,
+    check_sibling_binding,
+)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_cli_spec import (
+    _carrier,
+)
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_in_process_delegation import (
-    BINDING, INTERFACE, carriers,
+    BINDING,
+    INTERFACE,
+    carriers,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.SPEC_ENGINE_C75__tests.functional.test_trace_child_delegation import (
-    CONTRACT, MANIFEST, PARENT, pins,
+    CONTRACT,
+    MANIFEST,
+    PARENT,
+    pins,
 )
 
 
 class SiblingOutcomeInterfaceTests(unittest.TestCase):
     def setUp(self):
-        self.lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        self.lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which(
+            "lean"
+        )
         if not self.lean:
-            self.skipTest('Lean executable unavailable')
+            self.skipTest("Lean executable unavailable")
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
@@ -34,7 +46,9 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             "'interface': 'render'}, 'unrelated': {'component': 'C2'}}, 'server': {'render': {",
         )
         solution = PARENT.replace("component='C1'", "component='C3'").replace(
-            "'output': 'succeeded'", "'output': 'succeeded', 'interface': 'render'")
+            "'output': 'succeeded'",
+            "'output': 'succeeded', 'interface': 'render'",
+        )
         self.caller = (
             _carrier(
                 self.root, "AN-S-5", "component_manifest", "C1", "{}", manifest
@@ -57,21 +71,34 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             ),
         )
 
-    def check(self, interface='render', *, event='render'):
+    def check(self, interface="render", *, event="render"):
         return check_sibling_outcome(
-            self.root, self.caller, 'C2', self.provider, event=event,
-            interface=interface, lean=self.lean)
+            self.root,
+            self.caller,
+            "C2",
+            self.provider,
+            event=event,
+            interface=interface,
+            lean=self.lean,
+        )
 
     def test_matching_client_event_and_provider(self):
         result = self.check()
-        self.assertEqual({'matched'}, {row['status'] for row in result['directions'].values()})
+        self.assertEqual(
+            {"matched"},
+            {row["status"] for row in result["directions"].values()},
+        )
 
     def test_interface_and_logical_action_have_independent_names(self):
-        action = 'workbench_backend_worker_status'
-        interface = 'workbench_api'
-        manifest = self.root / self.provider[0]['path']
-        manifest.write_text(manifest.read_text().replace(
-            "'server': {'render': {", f"'server': {{'{interface}': {{'transport': 'http'}}, '{action}': {{"))
+        action = "workbench_backend_worker_status"
+        interface = "workbench_api"
+        manifest = self.root / self.provider[0]["path"]
+        manifest.write_text(
+            manifest.read_text().replace(
+                "'server': {'render': {",
+                f"'server': {{'{interface}': {{'transport': 'http'}}, '{action}': {{",
+            )
+        )
         for pin in (self.provider[1], self.provider[2], self.caller[2]):
             path = self.root / pin["path"]
             path.write_text(
@@ -89,17 +116,27 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             )
         )
         result = self.check(interface)
-        self.assertEqual('unresolved', result['directions']['caller_manifest']['status'])
-        contract = self.root / self.provider[1]['path']
-        contract.write_text(contract.read_text().replace(
-            f"action='{action}'", f"action='{action}', interface='{interface}', transport='http', "
-            "route='GET /jobs/worker-runs', operation='worker_runs'"))
-        solution = self.root / self.provider[2]['path']
-        solution.write_text(solution.read_text().replace(
-            "'start': {'on': {'show':", f"'start': {{'on': {{'request': {{'target': 'running', "
-            f"'guard': {{'type': 'matchesTrace', 'params': {{'kind': 'trigger', 'target': '{interface}', "
-            "'detail': {'transport': 'http', 'route': 'GET /jobs/worker-runs'}}}}}}, "
-            "'running': {'on': {'show':"))
+        self.assertEqual(
+            "unresolved", result["directions"]["caller_manifest"]["status"]
+        )
+        contract = self.root / self.provider[1]["path"]
+        contract.write_text(
+            contract.read_text().replace(
+                f"action='{action}'",
+                f"action='{action}', interface='{interface}', transport='http', "
+                "route='GET /jobs/worker-runs', operation='worker_runs'",
+            )
+        )
+        solution = self.root / self.provider[2]["path"]
+        solution.write_text(
+            solution.read_text().replace(
+                "'start': {'on': {'show':",
+                f"'start': {{'on': {{'request': {{'target': 'running', "
+                f"'guard': {{'type': 'matchesTrace', 'params': {{'kind': 'trigger', 'target': '{interface}', "
+                "'detail': {'transport': 'http', 'route': 'GET /jobs/worker-runs'}}}}}}, "
+                "'running': {'on': {'show':",
+            )
+        )
         result = self.check(interface)
         self.assertEqual(
             {"matched"},
@@ -120,7 +157,7 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             {row["status"] for row in self.check()["directions"].values()},
         )
         for pin in self.provider:
-            path = self.root / pin['path']
+            path = self.root / pin["path"]
             body = path.read_text()
             if pin is self.provider[2]:
                 body = body.replace(
@@ -139,9 +176,13 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
         )
 
     def test_outcome_check_accepts_http_client(self):
-        path = self.root / self.caller[0]['path']
-        path.write_text(path.read_text().replace(
-            "'interface': 'render'", "'interface': 'render', 'transport': 'http', 'routes': ['POST /render']"))
+        path = self.root / self.caller[0]["path"]
+        path.write_text(
+            path.read_text().replace(
+                "'interface': 'render'",
+                "'interface': 'render', 'transport': 'http', 'routes': ['POST /render']",
+            )
+        )
         result = self.check()
         self.assertEqual(
             {"matched"},
@@ -171,21 +212,28 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
             self.check()
 
     def test_output_event_without_interface_is_rejected(self):
-        path = self.root / self.caller[2]['path']
+        path = self.root / self.caller[2]["path"]
         workflow = path.read_text().replace(
-            "'target': 'done'", "'target': 'rendered'")
-        path.write_text(workflow.replace(
-            "'done': {'type': 'final'}",
-            "'rendered': {'on': {'return': {'target': 'done', 'guard': {"
-            "'type': 'matchesTrace', 'params': {'kind': 'output', "
-            "'outcome': 'succeeded'}}}}}, 'done': {'type': 'final'}"))
+            "'target': 'done'", "'target': 'rendered'"
+        )
+        path.write_text(
+            workflow.replace(
+                "'done': {'type': 'final'}",
+                "'rendered': {'on': {'return': {'target': 'done', 'guard': {"
+                "'type': 'matchesTrace', 'params': {'kind': 'output', "
+                "'outcome': 'succeeded'}}}}}, 'done': {'type': 'final'}",
+            )
+        )
         with self.assertRaisesRegex(
-                ValueError, 'selected event does not use interface render'):
-            self.check(event='return')
+            ValueError, "selected event does not use interface render"
+        ):
+            self.check(event="return")
 
     def test_provider_must_offer_requested_interface(self):
-        with self.assertRaisesRegex(ValueError, 'C2 does not declare server unrelated'):
-            self.check('unrelated')
+        with self.assertRaisesRegex(
+            ValueError, "C2 does not declare server unrelated"
+        ):
+            self.check("unrelated")
 
     def test_outcome_must_belong_to_selected_provider_interface(self):
         provider = self.root / self.provider[0]["path"]
@@ -264,8 +312,12 @@ class SiblingOutcomeInterfaceTests(unittest.TestCase):
 class SiblingTransportTests(unittest.TestCase):
     def test_multiple_declarations_allow_a_compatible_client(self):
         clients = [
-            {'component': 'C3', 'interface': INTERFACE, 'transport': 'http'},
-            {'component': 'C3', 'interface': INTERFACE, 'transport': 'in_process'},
+            {"component": "C3", "interface": INTERFACE, "transport": "http"},
+            {
+                "component": "C3",
+                "interface": INTERFACE,
+                "transport": "in_process",
+            },
         ]
         self.assertTrue(
             _declares_client(

@@ -11,7 +11,9 @@ import unittest
 from unittest.mock import patch
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    DirectGateway, runtime_stack, server_main,
+    DirectGateway,
+    runtime_stack,
+    server_main,
 )
 from .FEATURE_MCP__tests__shared import write_manifest
 

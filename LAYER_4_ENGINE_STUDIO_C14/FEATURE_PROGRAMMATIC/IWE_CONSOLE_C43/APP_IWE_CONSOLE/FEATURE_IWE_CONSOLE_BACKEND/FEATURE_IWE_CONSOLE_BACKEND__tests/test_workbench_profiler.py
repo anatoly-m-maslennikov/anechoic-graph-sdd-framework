@@ -1,4 +1,3 @@
-
 """Bounded checks for the explicitly invoked Workbench profiler CLI."""
 
 from __future__ import annotations
@@ -13,9 +12,17 @@ import unittest
 from unittest.mock import patch
 
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.profile_workbench import output_directory, profile
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory, write_atom
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_scope_unit_declarations
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.profile_workbench import (
+    output_directory,
+    profile,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    extension_directory,
+    write_atom,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    write_scope_unit_declarations,
+)
 
 
 REPOSITORY = Path(__file__).resolve().parents[6]
@@ -67,7 +74,14 @@ class WorkbenchProfilerTest(unittest.TestCase):
     def test_profile_isolated_small_project_with_native_duckpgq(self) -> None:
         declarations = write_scope_unit_declarations(
             self.project,
-            ({"scope_unit_name": "ENGINE", "scope_unit_type": "Ordered", "scope_unit_label": "LAYER", "local_order": 1},),
+            (
+                {
+                    "scope_unit_name": "ENGINE",
+                    "scope_unit_type": "Ordered",
+                    "scope_unit_label": "LAYER",
+                    "local_order": 1,
+                },
+            ),
             control_root=self.control,
         )
         source = (

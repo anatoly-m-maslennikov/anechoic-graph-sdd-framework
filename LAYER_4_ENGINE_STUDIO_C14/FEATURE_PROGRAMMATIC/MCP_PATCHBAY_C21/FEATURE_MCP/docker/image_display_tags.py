@@ -84,7 +84,10 @@ def set_display_role(run, image: str, role: str, refused) -> str:
     if role not in ("test", "prod"):
         raise refused("Display role must be test or prod")
     try:
-        row, = json.loads(run(("docker", "image", "inspect", image)), object_pairs_hook=_unique_object)
+        (row,) = json.loads(
+            run(("docker", "image", "inspect", image)),
+            object_pairs_hook=_unique_object,
+        )
         version = row["Config"]["Labels"][OCI_VERSION_LABEL]
         created = row["Created"]
         tags = row.get("RepoTags") or []
@@ -94,8 +97,12 @@ def set_display_role(run, image: str, role: str, refused) -> str:
             or any(not isinstance(tag, str) for tag in tags)
         ):
             raise ValueError("image identity or tags differ")
-        previous = [display_image_tag(version, created, image, role=old_role, compact=True)
-                    for old_role in (None, role)]
+        previous = [
+            display_image_tag(
+                version, created, image, role=old_role, compact=True
+            )
+            for old_role in (None, role)
+        ]
         if role == "prod":
             previous.extend(
                 display_image_tag(

@@ -54,13 +54,13 @@ class PublicContractBindingTests(unittest.TestCase):
 
     def test_embedded_contract_rejects_implementation_bindings(self):
         for language, source, binding in (
-            ('python cli', CLI, "runner='uv', path='run.py'"),
-            ('python cli', CLI, "runner='uv', module='engine.run'"),
-            ('python cli', CLI, "subcommands={'build': 'C2'}"),
-            ('python trace', IN_PROCESS, "entry='worker.run'"),
+            ("python cli", CLI, "runner='uv', path='run.py'"),
+            ("python cli", CLI, "runner='uv', module='engine.run'"),
+            ("python cli", CLI, "subcommands={'build': 'C2'}"),
+            ("python trace", IN_PROCESS, "entry='worker.run'"),
         ):
             with self.subTest(binding=binding):
-                _, error = normalize((language, f'{source[:-1]}, {binding})'))
+                _, error = normalize((language, f"{source[:-1]}, {binding})"))
                 self.assertIsNotNone(error)
         for language, source in (
             ("python cli", CLI),
@@ -71,10 +71,10 @@ class PublicContractBindingTests(unittest.TestCase):
                 self.assertIsNotNone(error)
 
     def test_manifest_entry_is_checked_against_the_solution(self):
-        lean = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
+        lean = os.environ.get("ANECHOIC_TEST_LEAN") or shutil.which("lean")
         if lean is None:
-            self.skipTest('Lean unavailable')
-        contract, error = normalize(('python trace', IN_PROCESS))
+            self.skipTest("Lean unavailable")
+        contract, error = normalize(("python trace", IN_PROCESS))
         self.assertIsNone(error)
         sources = dict.fromkeys(("manifest", "contract", "solution"), "source")
         server = {"transport": "in_process", "entry": "worker.run"}
@@ -89,7 +89,9 @@ class PublicContractBindingTests(unittest.TestCase):
         }
 
         def compare():
-            return _binding_directions(sources, claims, contract, workflow, lean)
+            return _binding_directions(
+                sources, claims, contract, workflow, lean
+            )
 
         matched = compare()
         self.assertTrue(

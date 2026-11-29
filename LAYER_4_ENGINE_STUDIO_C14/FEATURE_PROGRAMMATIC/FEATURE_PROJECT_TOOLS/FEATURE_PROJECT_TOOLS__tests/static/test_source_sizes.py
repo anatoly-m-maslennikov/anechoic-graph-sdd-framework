@@ -22,8 +22,13 @@ ROOT = Path(__file__).resolve().parents[5]
 
 
 class SourceSizeTests(unittest.TestCase):
-    @patch("FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.static_checks._run", return_value=0)
-    def test_static_phase_checks_programmatic_and_honors_optional_scope(self, _run):
+    @patch(
+        "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.static_checks._run",
+        return_value=0,
+    )
+    def test_static_phase_checks_programmatic_and_honors_optional_scope(
+        self, _run
+    ):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             subprocess.run(("git", "init", "--quiet", str(root)), check=True)
@@ -32,32 +37,53 @@ class SourceSizeTests(unittest.TestCase):
             setup = "LAYER_5_USER_SETUP_C65"
             for folder in (studio, release, setup):
                 (root / folder).mkdir(parents=True, exist_ok=True)
-            test_dir = root / studio / "FEATURE_PROGRAMMATIC/example/example__tests"
+            test_dir = (
+                root / studio / "FEATURE_PROGRAMMATIC/example/example__tests"
+            )
             test_dir.mkdir(parents=True)
             programmatic = test_dir / "test_example.py"
             other = root / setup / "example__shared.py"
-            oversized = "def run():\n" + "    pass\n" * 45 + "value = 1\n" * 255
+            oversized = (
+                "def run():\n" + "    pass\n" * 45 + "value = 1\n" * 255
+            )
             programmatic.write_text(oversized)
             other.write_text(oversized)
             config = root / "pyproject.toml"
-            for setting in ("", "[tool.anechoic.test_suite]\nenforce_source_size = false\n"):
+            for setting in (
+                "",
+                "[tool.anechoic.test_suite]\nenforce_source_size = false\n",
+            ):
                 with self.subTest(setting=setting):
                     if setting:
                         config.write_text(setting)
                     errors = StringIO()
                     with redirect_stderr(errors):
-                        self.assertEqual(run_full_suite(root, phase="static"), 1)
-                    self.assertIn("test_example.py: module has 301 lines", errors.getvalue())
-                    self.assertIn("test_example.py:1: run has 46 lines", errors.getvalue())
+                        self.assertEqual(
+                            run_full_suite(root, phase="static"), 1
+                        )
+                    self.assertIn(
+                        "test_example.py: module has 301 lines",
+                        errors.getvalue(),
+                    )
+                    self.assertIn(
+                        "test_example.py:1: run has 46 lines",
+                        errors.getvalue(),
+                    )
                     self.assertNotIn("example__shared.py:", errors.getvalue())
             programmatic.write_text("value = 1\n")
             self.assertEqual(run_full_suite(root, phase="static"), 0)
-            config.write_text("[tool.anechoic.test_suite]\nenforce_source_size = true\n")
+            config.write_text(
+                "[tool.anechoic.test_suite]\nenforce_source_size = true\n"
+            )
             errors = StringIO()
             with redirect_stderr(errors):
                 self.assertEqual(run_full_suite(root, phase="static"), 1)
-            self.assertIn("example__shared.py: module has 301 lines", errors.getvalue())
-            self.assertIn("example__shared.py:1: run has 46 lines", errors.getvalue())
+            self.assertIn(
+                "example__shared.py: module has 301 lines", errors.getvalue()
+            )
+            self.assertIn(
+                "example__shared.py:1: run has 46 lines", errors.getvalue()
+            )
             other.write_text("value = 1\n")
             self.assertEqual(run_full_suite(root, phase="static"), 0)
 
@@ -74,7 +100,8 @@ class SourceSizeTests(unittest.TestCase):
         body = "    pass\n\n    \n" * 43
         source = "\n\n@decorator\nasync def run():\n" + body
         self.assertEqual(
-            [], check_functions(path, python_functions(path, source)),
+            [],
+            check_functions(path, python_functions(path, source)),
         )
         longer = source + "    pass\n"
         self.assertEqual(

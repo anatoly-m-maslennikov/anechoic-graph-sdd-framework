@@ -44,49 +44,124 @@ def snapshot():
 
 class FlowsTest(unittest.TestCase):
     def test_projection_admission_and_restart(self):
-        with TemporaryDirectory(dir='/tmp') as directory:
-            path = Path(directory).resolve() / 'db.duckdb'
+        with TemporaryDirectory(dir="/tmp") as directory:
+            path = Path(directory).resolve() / "db.duckdb"
             generation = _generation()
             with _server(path) as client:
-                self.assertEqual(200, client.post('/flow/events', json=snapshot()).status_code)
-                self.assertEqual(200, client.put('/generation', json=generation).status_code)
-                old = _query(client, 'SELECT component, action, unit_name FROM component_flows')
-                self.assertEqual([['C71', 'serve', None]], old.json()['result']['rows'])
+                self.assertEqual(
+                    200,
+                    client.post("/flow/events", json=snapshot()).status_code,
+                )
+                self.assertEqual(
+                    200, client.put("/generation", json=generation).status_code
+                )
+                old = _query(
+                    client,
+                    "SELECT component, action, unit_name FROM component_flows",
+                )
+                self.assertEqual(
+                    [["C71", "serve", None]], old.json()["result"]["rows"]
+                )
             with _server(path) as client:
-                schema = client.get('/schema', params=BINDING).json()['result']['tables']
-                self.assertTrue({'mrt_flow_actions', 'src_flow_events', 'mrt_flow_overlap_candidates',
-                                 'mrt_flow_similar_actions'} <= set(schema))
-                self.assertTrue({'component_flows', 'flow_events', 'flow_overlap_candidates',
-                                 'flow_similar_actions'} <= set(schema))
+                schema = client.get("/schema", params=BINDING).json()[
+                    "result"
+                ]["tables"]
+                self.assertTrue(
+                    {
+                        "mrt_flow_actions",
+                        "src_flow_events",
+                        "mrt_flow_overlap_candidates",
+                        "mrt_flow_similar_actions",
+                    }
+                    <= set(schema)
+                )
+                self.assertTrue(
+                    {
+                        "component_flows",
+                        "flow_events",
+                        "flow_overlap_candidates",
+                        "flow_similar_actions",
+                    }
+                    <= set(schema)
+                )
                 data = self.assert_invalid_snapshots(client)
-                data['run_id'] = 'b' * 32
-                data['events'][1]['name'] = 'resume'
-                data['events'][1]['detail']['unit'] = {'path': 'server.py', 'name': 'serve'}
-                data['events'].extend([
-                    {'kind': 'effect', 'name': 'write', 'at': 3, 'causes': [1],
-                     'target': 'store', 'outcome': 'ok', 'detail': {}},
-                    {'kind': 'output', 'name': 'response', 'at': 4, 'causes': [2],
-                     'target': None, 'outcome': 'ok', 'detail': {}},
-                ])
-                self.assertEqual(200, client.post('/flow/events', json=data).status_code)
-                self.assertEqual(200, client.put('/generation', json=generation).status_code)
-                rows = _query(client, 'SELECT component, action, trigger_names, run_count FROM flow_overlap_candidates').json()['result']['rows']
-                self.assertEqual([['C71', 'serve', ['resume', 'start'], 2]], rows)
+                data["run_id"] = "b" * 32
+                data["events"][1]["name"] = "resume"
+                data["events"][1]["detail"]["unit"] = {
+                    "path": "server.py",
+                    "name": "serve",
+                }
+                data["events"].extend(
+                    [
+                        {
+                            "kind": "effect",
+                            "name": "write",
+                            "at": 3,
+                            "causes": [1],
+                            "target": "store",
+                            "outcome": "ok",
+                            "detail": {},
+                        },
+                        {
+                            "kind": "output",
+                            "name": "response",
+                            "at": 4,
+                            "causes": [2],
+                            "target": None,
+                            "outcome": "ok",
+                            "detail": {},
+                        },
+                    ]
+                )
+                self.assertEqual(
+                    200, client.post("/flow/events", json=data).status_code
+                )
+                self.assertEqual(
+                    200, client.put("/generation", json=generation).status_code
+                )
+                rows = _query(
+                    client,
+                    "SELECT component, action, trigger_names, run_count FROM flow_overlap_candidates",
+                ).json()["result"]["rows"]
+                self.assertEqual(
+                    [["C71", "serve", ["resume", "start"], 2]], rows
+                )
             with _server(path) as client:
                 rows = _query(
                     client, "SELECT count(*) FROM flow_events"
                 ).json()["result"]["rows"]
                 self.assertEqual([[6]], rows)
-                observed = _query(client, """SELECT component, action, unit_path, unit_name,
+                observed = _query(
+                    client,
+                    """SELECT component, action, unit_path, unit_name,
                     json_extract_string(inputs, '$[0]'), json_extract_string(triggers, '$.start[0]'),
                     json_extract_string(triggers, '$.resume[0]'), json_extract_string(outputs, '$[0]'),
-                    json_extract_string(effects, '$[0]') FROM mrt_flow_actions""")
+                    json_extract_string(effects, '$[0]') FROM mrt_flow_actions""",
+                )
                 self.assertEqual(200, observed.status_code, observed.text)
-                self.assertEqual([['C71', 'serve', 'server.py', 'serve', 'request', 'request',
-                                   'request', 'response', 'write']], observed.json()['result']['rows'])
-                self.assertEqual([['C71', 'serve']], _query(
-                    client, 'SELECT component, action FROM mrt_component_flows'
-                ).json()['result']['rows'])
+                self.assertEqual(
+                    [
+                        [
+                            "C71",
+                            "serve",
+                            "server.py",
+                            "serve",
+                            "request",
+                            "request",
+                            "request",
+                            "response",
+                            "write",
+                        ]
+                    ],
+                    observed.json()["result"]["rows"],
+                )
+                self.assertEqual(
+                    [["C71", "serve"]],
+                    _query(
+                        client,
+                        "SELECT component, action FROM mrt_component_flows",
+                    ).json()["result"]["rows"],
+                )
 
     def assert_invalid_snapshots(self, client):
         data = snapshot()

@@ -1,4 +1,5 @@
 """Test-only JSON-lines bridge to the production ASGI Tool callback."""
+
 from unittest.mock import NonCallableMock
 import asyncio
 import json
@@ -89,10 +90,16 @@ async def pilot_app(state):
 async def provider_app(root, state):
     selection = NonCallableMock(
         spec_set=[
-            'root', 'host_root', 'instance_id', 'parameters',
-            'control_relative'
+            "root",
+            "host_root",
+            "instance_id",
+            "parameters",
+            "control_relative",
         ],
-        root=root, host_root=None, instance_id="test", parameters={},
+        root=root,
+        host_root=None,
+        instance_id="test",
+        parameters={},
         control_relative=Path("_anechoic_test"),
     )
     inputs = NativeQueryInputs(lambda *_: None, frozenset(), {})

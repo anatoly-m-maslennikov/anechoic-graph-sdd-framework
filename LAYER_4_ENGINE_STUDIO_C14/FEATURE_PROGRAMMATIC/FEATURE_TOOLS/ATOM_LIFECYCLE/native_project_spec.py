@@ -1,4 +1,5 @@
 """Create and validate Project-owned Axiom and Applicable Principle Drafts."""
+
 from datetime import datetime, timezone
 
 import yaml
@@ -26,8 +27,8 @@ PROJECT_SPEC_TIERS = {
 
 
 def project_spec_template(template, validate):
-    model = getattr(validate, '__self__', None)
-    if model is not None and hasattr(model, 'project_spec_template'):
+    model = getattr(validate, "__self__", None)
+    if model is not None and hasattr(model, "project_spec_template"):
         return model.project_spec_template(template)
     tiers = PROJECT_SPEC_TIERS.get(template)
     return (template, tiers[-1], True) if tiers else None
@@ -102,8 +103,9 @@ def _project_spec_preflight(values, validate):
 
 def create_project_spec(selection, values, validate, previous_capture=None):
     from .native_draft import _first_spec_write_lock, _summary
+
     tier = _project_spec_preflight(values, validate)
-    summary = _summary(values['body'])
+    summary = _summary(values["body"])
     if (
         not selection.root.is_absolute()
         or not selection.control_root.is_relative_to(selection.root)
@@ -115,15 +117,29 @@ def create_project_spec(selection, values, validate, previous_capture=None):
         try:
             capture = revalidate_native(selection, previous_capture)
         except (OSError, RuntimeError, ValueError) as error:
-            raise common.SourceChanged('Native carriers changed during Project SPEC selection.') from error
+            raise common.SourceChanged(
+                "Native carriers changed during Project SPEC selection."
+            ) from error
         if capture.errors:
-            raise common.SourceChanged('Native carrier capture is incomplete.')
-        atom_id = f'{selection.project_prefix}-S-{common.next_native_number(selection, capture, "S")}'
-        header = canonical_native_header({'identity': {'atom_id': atom_id},
-            'context': {'container': {'component': 'C00'}, 'tier': tier,
-                        'template': values['template'], 'lens': values['lens']},
-            'state': {'status': 'draft', 'version': 1, 'updated_at': datetime.now(timezone.utc).isoformat()}})
-        validate_project_spec(header, validate, values['body'])
+            raise common.SourceChanged("Native carrier capture is incomplete.")
+        atom_id = f"{selection.project_prefix}-S-{common.next_native_number(selection, capture, 'S')}"
+        header = canonical_native_header(
+            {
+                "identity": {"atom_id": atom_id},
+                "context": {
+                    "container": {"component": "C00"},
+                    "tier": tier,
+                    "template": values["template"],
+                    "lens": values["lens"],
+                },
+                "state": {
+                    "status": "draft",
+                    "version": 1,
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                },
+            }
+        )
+        validate_project_spec(header, validate, values["body"])
         try:
             path = native_carrier_path(
                 header,
@@ -138,10 +154,22 @@ def create_project_spec(selection, values, validate, previous_capture=None):
                 + values["body"].encode("utf-8")
             )
         except (ValueError, UnicodeError) as error:
-            raise common.InputError('summary', 'Summary cannot be used in a Project SPEC filename.') from error
+            raise common.InputError(
+                "summary", "Summary cannot be used in a Project SPEC filename."
+            ) from error
         with bind_query_reader(None):
             outcome = common.write_destination(selection.root, path, raw)
-        data = {} if outcome.errors else {'savedDraft': common.saved(selection, path, atom_id, f'{atom_id}@1-draft', 1, 'Draft')}
+        data = (
+            {}
+            if outcome.errors
+            else {
+                "savedDraft": common.saved(
+                    selection, path, atom_id, f"{atom_id}@1-draft", 1, "Draft"
+                )
+            }
+        )
         if data:
-            data['savedDraft']['updated_at'] = header['state']['updated_at']
-        return common.result(effects=outcome.effects, errors=outcome.errors, **data)
+            data["savedDraft"]["updated_at"] = header["state"]["updated_at"]
+        return common.result(
+            effects=outcome.effects, errors=outcome.errors, **data
+        )

@@ -1,4 +1,3 @@
-
 """Private derivation of a single admitted Atom's Markdown Carrier path.
 
 The caller supplies model-admitted properties and a verified containing Carrier;
@@ -7,6 +6,7 @@ CA-D-651 leaves nonzero numeric Tier tokens to other registered grammar; this he
 only implements the ordinary grammar that omits them. External Project Goal
 and Scope Unit Declaration grammars are not implemented here (CA-D-651).
 """
+
 from __future__ import annotations
 
 
@@ -69,16 +69,20 @@ def resolve_container(
             "container", "Containing Atom chain is cyclic or too deep."
         )
     container = logical_container({}, view)
-    if 'scope_unit' in container:
-        return container['scope_unit'], None
-    ref = container['atom']
+    if "scope_unit" in container:
+        return container["scope_unit"], None
+    ref = container["atom"]
     if "@" in ref:
         raise InputError(
             "container", "Containing Atom must use a Current reference."
         )
-    parent = select_context(selection, ref) if query_reader() is not None else select_source(selection, ref)
+    parent = (
+        select_context(selection, ref)
+        if query_reader() is not None
+        else select_source(selection, ref)
+    )
     parent_view = logical_view(parent.metadata, model)
-    role, form = view.get('role'), view.get('form')
+    role, form = view.get("role"), view.get("form")
     if not admitted_parent(role, form, parent_view, parent.status):
         raise InputError(
             "container", "Containing Atom Role or Form is unsupported."
@@ -94,8 +98,11 @@ def resolve_container(
             "container",
             "Containing Atom location disagrees with its declaration.",
         )
-    directory = parent.path.with_suffix('')
-    shared_backlog = role == 'Plan' and active_placement().placement('Plan', 'Backlog')[0] == 'role'
+    directory = parent.path.with_suffix("")
+    shared_backlog = (
+        role == "Plan"
+        and active_placement().placement("Plan", "Backlog")[0] == "role"
+    )
     if directory.resolve(strict=False) != directory or (
         not directory.is_dir()
         and not (shared_backlog and not directory.exists())
@@ -212,10 +219,7 @@ def expected_status_directory(selection, role, status, scope, parent):
 
 
 def archived_owner(selection, path, role):
-    (
-        "Locate an exact Archived revision in a declared Scope Unit's Role "
-        'area.'
-    )
+    "Locate an exact Archived revision in a declared Scope Unit's Role area."
     placement = active_placement()
     role_dir = placement.role_folder(role)
     base, _ = placement.placement(role, "Archived")
@@ -280,12 +284,24 @@ def _archive_destination(
     return _inside(role_root / archive_folder / (stem + ".md"), root)
 
 
-def derive_destination(selection: ProjectSelection, *, atom_id: str, version: int,
-                       status: str | None, role: str, summary: str, scope_unit: str,
-                       form: str | None = None, label: str | None = None,
-                       tier: int | None = None, target_scope: str | None = None,
-                       parent: Path | None = None, source_path: Path | None = None,
-                       work_sequence: int | None = None, archived_update: bool = False) -> Path:
+def derive_destination(
+    selection: ProjectSelection,
+    *,
+    atom_id: str,
+    version: int,
+    status: str | None,
+    role: str,
+    summary: str,
+    scope_unit: str,
+    form: str | None = None,
+    label: str | None = None,
+    tier: int | None = None,
+    target_scope: str | None = None,
+    parent: Path | None = None,
+    source_path: Path | None = None,
+    work_sequence: int | None = None,
+    archived_update: bool = False,
+) -> Path:
     """Derive a project-bound path; parent is an already verified local container.
 
     source_path is required for archival and preserves the exact predecessor's
@@ -306,16 +322,42 @@ def derive_destination(selection: ProjectSelection, *, atom_id: str, version: in
             raise PlacementError("Invalid admitted Status")
         state = status.casefold() if status else None
         if state == "archived" and not archived_update:
-            return _archive_destination(selection.root, role_root, parent, role, atom_id, version, source_path)
-        if archived_update and (state != "archived" or parent is not None or source_path is not None):
-            raise PlacementError("Archived update requires a scope-owned Carrier")
+            return _archive_destination(
+                selection.root,
+                role_root,
+                parent,
+                role,
+                atom_id,
+                version,
+                source_path,
+            )
+        if archived_update and (
+            state != "archived"
+            or parent is not None
+            or source_path is not None
+        ):
+            raise PlacementError(
+                "Archived update requires a scope-owned Carrier"
+            )
         if source_path is not None:
-            raise PlacementError("Source path applies only to exact predecessor archival")
+            raise PlacementError(
+                "Source path applies only to exact predecessor archival"
+            )
         if tier is not None and (type(tier) is not int or tier < 0):
             raise PlacementError("Invalid Tier")
-        name = derive_filename(atom_id=atom_id, version=version, status=status, role=role,
-                               summary=summary, row=row, form=form, label=label, tier=tier,
-                               target_scope=target_scope, work_sequence=work_sequence)
+        name = derive_filename(
+            atom_id=atom_id,
+            version=version,
+            status=status,
+            role=role,
+            summary=summary,
+            row=row,
+            form=form,
+            label=label,
+            tier=tier,
+            target_scope=target_scope,
+            work_sequence=work_sequence,
+        )
         if archived_update:
             name = name.replace(atom_id, f"{atom_id}@{version}", 1)
         directory = _status_directory(role_root, role, status, parent)

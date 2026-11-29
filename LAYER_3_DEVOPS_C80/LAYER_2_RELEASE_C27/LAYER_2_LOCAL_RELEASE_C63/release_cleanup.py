@@ -1,6 +1,5 @@
 """Retire only inspected obsolete resources belonging to the selected Project."""
 
-
 from pathlib import Path
 import re
 import subprocess
@@ -55,7 +54,15 @@ def _remove_container(
         '"Status":{{json .State.Status}}},"Config":{"Labels":{{json .Config.Labels}}}}'
     )
     row = Container.model_validate_json(
-        run_docker(root, runner, "container", "inspect", "--format", projection, identifier)
+        run_docker(
+            root,
+            runner,
+            "container",
+            "inspect",
+            "--format",
+            projection,
+            identifier,
+        )
     )
     if not _owned(row, root, project_id, control):
         cleanup.notes.append(
@@ -121,9 +128,18 @@ def cleanup_stopped_containers(
             continue
         try:
             _remove_container(
-                root, runner, identifier, project_id, control, current_image, fingerprint, cleanup
+                root,
+                runner,
+                identifier,
+                project_id,
+                control,
+                current_image,
+                fingerprint,
+                cleanup,
             )
         except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
-            cleanup.notes.append(f"Container {identifier} retained: inspection or removal failed.")
+            cleanup.notes.append(
+                f"Container {identifier} retained: inspection or removal failed."
+            )
     return cleanup

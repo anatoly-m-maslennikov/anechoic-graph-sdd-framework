@@ -57,9 +57,18 @@ _SUFFIX_LANGUAGES = {
     ".zig": "zig",
     ".zsh": "script",
 }
-NATIVE_DEPENDENCY_LANGUAGES = frozenset({
-    "bash", "cpp", "csharp", "go", "hcl", "java", "php", "rust",
-})
+NATIVE_DEPENDENCY_LANGUAGES = frozenset(
+    {
+        "bash",
+        "cpp",
+        "csharp",
+        "go",
+        "hcl",
+        "java",
+        "php",
+        "rust",
+    }
+)
 
 
 def _suffix_language(path: Path) -> str | None:

@@ -34,7 +34,7 @@ def read_manifest(path, signature):
             if _signature(os.fstat(handle.fileno())) != signature:
                 return None
         return data.decode() if len(data) <= _MAX_MANIFEST_BYTES else None
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         return None
 
 
@@ -45,7 +45,7 @@ def enclosing(root, file, name):
             if candidate.resolve(strict=True) != candidate:
                 continue
             info = candidate.stat()
-        except (OSError, RuntimeError):
+        except OSError, RuntimeError:
             continue
         if stat.S_ISREG(info.st_mode):
             return folder, read_manifest(candidate, _signature(info))
@@ -58,7 +58,7 @@ def cargo_manifest(root, path):
         return folder, {}
     try:
         return folder, tomllib.loads(data)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return folder, {}
 
 
