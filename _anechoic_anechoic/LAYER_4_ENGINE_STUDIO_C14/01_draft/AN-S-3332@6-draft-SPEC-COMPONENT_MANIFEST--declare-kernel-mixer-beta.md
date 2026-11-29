@@ -41,7 +41,7 @@ ComponentManifest(
 'io': {'server': {'database_api': {'component': 'C71',
                                     'transport': 'http',
                                     'socket': 'private Unix socket',
-                                    'module': 'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared',
+                                    'module': 'FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared',
                                     'routes': {'health': 'GET /health',
                                                'schema': 'GET /schema',
                                                'ingestion_issues': 'GET '

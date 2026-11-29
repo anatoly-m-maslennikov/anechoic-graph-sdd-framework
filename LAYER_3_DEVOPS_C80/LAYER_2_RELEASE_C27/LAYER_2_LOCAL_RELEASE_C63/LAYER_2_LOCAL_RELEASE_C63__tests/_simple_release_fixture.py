@@ -102,14 +102,14 @@ class SimpleReleaseFixture:
         prompt.write_text("# source-only prompt\n", encoding="utf-8")
         self.engine_bootstrap = (
             self.root
-            / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/"
             "docker/start_mcp.py"
         )
         self.engine_bootstrap.parent.mkdir(parents=True)
         self.engine_bootstrap.write_bytes(b"#!/usr/bin/env python3\n# package bootstrap fixture\n")
         self.engine_bootstrap.chmod(0o755)
         (self.engine_bootstrap.parent / "runtime.py").write_text("# runtime entrypoint fixture\n", encoding="utf-8")
-        backend = self.root / "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND"
+        backend = self.root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND"
         backend.mkdir(parents=True)
         (backend / "tool_providers.json").write_text(
             '{"mcp_blacklist":[],"providers":[]}\n', encoding="utf-8")

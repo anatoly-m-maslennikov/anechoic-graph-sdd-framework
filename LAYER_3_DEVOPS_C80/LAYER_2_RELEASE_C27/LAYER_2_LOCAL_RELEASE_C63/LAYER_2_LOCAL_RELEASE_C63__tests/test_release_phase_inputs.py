@@ -20,7 +20,7 @@ _ENGINE = Path("LAYER_4_ENGINE_STUDIO_C14")
 _CANARY = (
     _ENGINE / "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/_release_canary.py"
 )
-_MCP = _ENGINE / "MCP_PATCHBAY_C21/FEATURE_MCP"
+_MCP = _ENGINE / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
 _IMAGE = _MCP / "FEATURE_MCP__tests/image/test_packaged_boundary_docker_e2e.py"
 _RUNTIME = _MCP / "docker/start_mcp.py"
 

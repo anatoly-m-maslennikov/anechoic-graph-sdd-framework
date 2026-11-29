@@ -46,13 +46,13 @@ ComponentManifest(
  'io': {'server': {'current_openapi_export': {
                            'transport': 'cli',
                            'runner': 'managed_python',
-                           'module': 'API_MIXER_beta_C91.openapi',
+                           'module': 'FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.openapi',
                            'arguments': ['--registry', '<packaged-tool-registry>',
                                          '--version-file', '<framework-version-file>']},
                    'project_api': {'transport': 'http',
                                    'socket': 'private Unix socket',
                                    'runner': 'managed_python',
-                                   'module': 'API_MIXER_beta_C91.API_MIXER_beta_C91__shared',
+                                   'module': 'FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__shared',
                                    'process_role': 'api',
                                    'arguments': 'existing single-Project '
                                                 'API role startup '
@@ -64,7 +64,7 @@ ComponentManifest(
                    'shared_api': {'transport': 'http',
                                   'socket': 'private Unix socket',
                                   'runner': 'managed_python',
-                                  'module': 'API_MIXER_beta_C91.shared_runtime',
+                                  'module': 'FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.shared_runtime',
                                   'arguments': ['--socket',
                                                 '<api-socket>',
                                                 '--peer-owner-socket',

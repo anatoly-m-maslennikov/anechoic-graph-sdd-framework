@@ -11,7 +11,7 @@ from .native_source_rows__pub import _issue
 
 
 spec_rows = import_module(
-    "ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared"
+    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared"
 ).spec_rows
 
 _HISTORICAL = {

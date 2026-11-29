@@ -251,7 +251,7 @@ class FullTestSuiteTests(unittest.TestCase):
             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/test_component_imports.py",
             "import unittest\n"
             "from MCP_PATCHBAY_C21 import FEATURE_MCP\n"
-            "from IWE_CONSOLE_C43.APP_IWE_CONSOLE import FEATURE_IWE_CONSOLE_BACKEND as app_backend\n"
+            "from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE import FEATURE_IWE_CONSOLE_BACKEND as app_backend\n"
             "class Test(unittest.TestCase):\n"
             " def test_imports(self):\n"
             "  self.assertEqual('mcp', FEATURE_MCP.VALUE)\n"

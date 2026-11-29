@@ -36,7 +36,7 @@ from ._package__shared import C45_QUERY_RUN_PIN
 HERE = Path(__file__).parent
 ROOT = Path(__file__).resolve().parents[5]
 BRIDGE = ROOT / (
-    "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
     "FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/"
     "generated_http_server.py"
 )

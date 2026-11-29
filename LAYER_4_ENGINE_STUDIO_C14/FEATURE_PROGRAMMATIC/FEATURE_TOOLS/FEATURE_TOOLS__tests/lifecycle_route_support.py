@@ -14,7 +14,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
 
 TOOLS = Path(__file__).resolve().parents[1]
 ENGINE = TOOLS.parents[1]
-sys.path[:0] = [str(TOOLS), str(ENGINE / "IWE_CONSOLE_C43")]
+sys.path[:0] = [str(TOOLS), str(ENGINE / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43")]
 
 
 class LifecycleRouteSupport:

@@ -29,7 +29,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95._package__
 )
 
 ROOT = next(path for path in Path(__file__).resolve().parents if (path / '_anechoic_anechoic').is_dir())
-PINS = ({'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md', 'atom_id': 'AN-S-3333', 'version': 35, 'status': 'draft', 'container_component': 'C67'}, {'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md', 'atom_id': 'AN-S-5041', 'version': 1, 'status': 'draft', 'container_component': 'C71'})
+PINS = ({'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md', 'atom_id': 'AN-S-3333', 'version': 35, 'status': 'draft', 'container_component': 'C67'}, {'path': '_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md', 'atom_id': 'AN-S-5041', 'version': 1, 'status': 'draft', 'container_component': 'C71'})
 
 
 def rows():
@@ -201,7 +201,7 @@ def _server(_database, *arguments):
         prefix="ane-formal-server-", dir="/tmp"
     ) as directory:
         path = str(Path(directory).resolve() / "db.sock")
-        module = "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared"
+        module = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared"
         env = os.environ | {
             "PYTHONPATH": str(ROOT / "LAYER_4_ENGINE_STUDIO_C14")
         }

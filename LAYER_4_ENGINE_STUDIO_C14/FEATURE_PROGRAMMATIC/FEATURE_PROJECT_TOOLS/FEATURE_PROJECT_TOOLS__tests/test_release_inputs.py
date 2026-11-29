@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_workflow_definition import (
     bind_status_specifications,
 )
-from KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\
     model_host_CS2__shared \
     import reviewed_native_model  # fmt: skip
 

@@ -97,7 +97,7 @@ ComponentManifest(
                                                                        'C61',
                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/VALIDATE_ATOMS/validate_atoms_workers']},
                  'ADAPTERS_C30__shared.UnrepresentableCarrierDelta': {'private': ['C69',
-                                                                                  'LAYER_4_ENGINE_STUDIO_C14/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
+                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests']},
                  'ADAPTERS_C30__shared.ValueLiteral': 'public',
                  'ADAPTERS_C30__shared.active_manifest_carriers': 'public',
                  'ADAPTERS_C30__shared.active_spec_directories': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE',

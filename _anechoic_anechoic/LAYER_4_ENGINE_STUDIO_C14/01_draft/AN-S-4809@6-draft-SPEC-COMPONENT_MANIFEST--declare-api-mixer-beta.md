@@ -41,7 +41,7 @@ ComponentManifest(
  'io': {'server': {'project_api': {'transport': 'http',
                                    'socket': 'private Unix socket',
                                    'runner': 'managed_python',
-                                   'module': 'API_MIXER_beta_C91.API_MIXER_beta_C91__shared',
+                                   'module': 'FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__shared',
                                    'process_role': 'api',
                                    'supervisor': 'C21',
                                    'arguments': 'existing single-Project '
@@ -53,7 +53,7 @@ ComponentManifest(
                    'shared_api': {'transport': 'http',
                                   'socket': 'private Unix socket',
                                   'runner': 'managed_python',
-                                  'module': 'API_MIXER_beta_C91.shared_runtime',
+                                  'module': 'FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.shared_runtime',
                                   'supervisor': 'C21',
                                   'arguments': ['--socket',
                                                 '<api-socket>',

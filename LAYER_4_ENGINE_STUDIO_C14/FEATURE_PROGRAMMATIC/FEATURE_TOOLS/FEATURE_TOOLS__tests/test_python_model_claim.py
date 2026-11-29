@@ -7,7 +7,10 @@ import unittest
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path[:0] = [
     str(TOOLS),
-    str(TOOLS.parent.parent / "IWE_CONSOLE_C43/APP_IWE_CONSOLE"),
+    str(
+        TOOLS.parent.parent
+        / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+    ),
 ]
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402

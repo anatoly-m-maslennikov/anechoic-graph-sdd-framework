@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.\
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.\
     FEATURE_MCP__tests__shared \
     import packaged_identity_reader  # fmt: skip
 

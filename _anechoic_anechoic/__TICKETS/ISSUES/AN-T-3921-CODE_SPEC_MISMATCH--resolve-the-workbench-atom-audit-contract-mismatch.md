@@ -19,11 +19,11 @@ Resolve the Workbench Atom audit contract mismatch
 
 ### Prose Claim
 
-AN-S-1948@3 requires five SQL audit tables and audit status through Workbench HTTP and MCP. [AN-S-1948@3](../../LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DEVOPS/AN-S-1948-DEVOPS--deliver-query-visible-audit-tables.md)
+AN-S-1948@3 requires five SQL audit tables and audit status through Workbench HTTP and MCP. [AN-S-1948@3](../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/_DEVOPS/AN-S-1948-DEVOPS--deliver-query-visible-audit-tables.md)
 
 Current C59 defines the tables in `audit_tables.py`. `native_query_projection.py` does not call the audit publisher. `native_query_runtime.py` omits `audits_pending` and `last_audit_ms` from status.
 
-Beta and Beta Next use C71 `ingestion_issues.py` to publish `ops_ingestion_issues`. The review found no equivalent for declared or physical carrier checks, or audit completion status. AN-S-1948@3 remains active. [AN-S-3401@1](../../LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_TIER_1_ARCHITECTURE/AN-S-3401-DES-STANDARD--name-and-retain-database-layers-by-their-role.md)
+Beta and Beta Next use C71 `ingestion_issues.py` to publish `ops_ingestion_issues`. The review found no equivalent for declared or physical carrier checks, or audit completion status. AN-S-1948@3 remains active. [AN-S-3401@1](../../LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_TIER_1_ARCHITECTURE/AN-S-3401-DES-STANDARD--name-and-retain-database-layers-by-their-role.md)
 
 ## Work
 

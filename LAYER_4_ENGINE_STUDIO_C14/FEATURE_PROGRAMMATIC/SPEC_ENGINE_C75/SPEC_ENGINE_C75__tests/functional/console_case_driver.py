@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER
 
 
 def pinned_console_claims(root):
-    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/"
+    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/"
     manifest = {
         "path": base
         + "01_draft/AN-S-3060@12-draft-SPEC-COMPONENT_MANIFEST--declare-iwe-console-frontend.md",
@@ -50,7 +50,7 @@ def pinned_patchbay_claims(root):
     }
     solution = {
         "path": base
-        + "MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--forward-a-console-document.md",
+        + "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--forward-a-console-document.md",
         "atom_id": "AN-S-5044",
         "version": 1,
         "status": "draft",

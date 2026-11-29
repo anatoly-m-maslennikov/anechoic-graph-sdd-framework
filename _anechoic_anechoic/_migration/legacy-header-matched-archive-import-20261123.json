@@ -1772,12 +1772,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-1884-MCP-RULE--provide-localhost-http-mcp-alongside-stdio.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1468@16-DES--provide-localhost-http-mcp-alongside-stdio.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1468@16-DES--provide-localhost-http-mcp-alongside-stdio.md",
           "old_sha256": "50a454020cdc8cd238944e4377e72f5b7bef30e5992ef9d134fe33e6f8dc2da7",
           "native_sha256": "71ec68f108ce11639abfba352ad4c79cbf5372876403d3d0d0df4770f68149c8"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1468@15-DES--provide-localhost-http-mcp-alongside-stdio.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1468@15-DES--provide-localhost-http-mcp-alongside-stdio.md",
       "destination_sha256": "f6a118ef9878a828ba63b22286a5f3bc9b97819d966cb44cb5ae32845bf93922",
       "body_sha256": "5798939f12118bc5bf5e22e66d1d4e0fea26ecb13a5171a6dd93e459fb8c6c2a",
       "summary_copied_from_title": false
@@ -2096,12 +2096,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2727-WORKBENCH-SOLUTION--provide-a-simple-web-query-interface-over-the-shared-query-capability.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-2550-DES--provide-a-simple-web-query-interface-over-the-shared-query-capability.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-2550-DES--provide-a-simple-web-query-interface-over-the-shared-query-capability.md",
           "old_sha256": "766bc2eaeed01e3e232e5aa0eb28e19f741b1114348b04552d3d4ff268d05da8",
           "native_sha256": "9ae5ab8ed186dfa6180d6f85494374f27a713cf9f331da2c7ae4c019045a2d4b"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-2550@20-DES--provide-a-simple-web-query-interface-over-the-shared-query-capability.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-2550@20-DES--provide-a-simple-web-query-interface-over-the-shared-query-capability.md",
       "destination_sha256": "4c248f02c6ae03a31e40f2941b859d92199634759ff0baa596bb3f5710763192",
       "body_sha256": "ec65d70513f5d6fb3008cf1c0407adf392cf02722b6dcb68784c6a31c8930491",
       "summary_copied_from_title": false
@@ -2114,12 +2114,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2729-WORKBENCH-SOLUTION--return-complete-consistent-results-for-query-run-and-check.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-1955-DES--return-complete-consistent-results-for-query-run-and-check.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-1955-DES--return-complete-consistent-results-for-query-run-and-check.md",
           "old_sha256": "f588b2b523df9b91c495dc812d454aafcfd085bf65ce69bdce726b354c041dbc",
           "native_sha256": "c0942a40c639c2a136583e202a6d580ca73f8a01d6892bb1cae75d161d0cbf64"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1955@10-DES--return-complete-consistent-results-for-query-run-and-check.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1955@10-DES--return-complete-consistent-results-for-query-run-and-check.md",
       "destination_sha256": "c7623838cd3d0d07bbabc75307146f1ff04f1d566e02ec3d94439446783da005",
       "body_sha256": "c7d57001f81de3bde9975714af5e26d4d2df1a19054c08de60ef6d6411aba5e5",
       "summary_copied_from_title": false
@@ -2186,12 +2186,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/CA-SU-46_FEATURE_WORKBENCH_FRONTEND/04_requirement/CA-R-2775-WORKBENCH_FRONTEND-DECLARATION--declare-visual-design-aspect-for-workbench-frontend.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/_DES/AN-S-2208-DES--declare-visual-design-aspect-for-workbench-frontend.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/_DES/AN-S-2208-DES--declare-visual-design-aspect-for-workbench-frontend.md",
           "old_sha256": "d4cfc9f9d5081c5dbd0170ac8e69e89e736500c5bd70bb9686db526d45682b77",
           "native_sha256": "c740b7c45e5d68ea0a2bcac90a9a5877503d5b1aeee92df081ae016f9e2ec3c9"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2208@3-DES--declare-visual-design-aspect-for-workbench-frontend.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/FEATURE_WORKBENCH_FRONTEND_C46/09_archived/AN-S-2208@3-DES--declare-visual-design-aspect-for-workbench-frontend.md",
       "destination_sha256": "fed708a83027c77021c35d60f60d622ad789fb427a8819f1e805ef4daf85f338",
       "body_sha256": "20d4595d2c2a6089b30856034423559edaf16c31df8f201e5166dbe684cad1da",
       "summary_copied_from_title": false
@@ -2204,12 +2204,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-20_FEATURE_APPS/CA-SU-43_APP_WORKBENCH/04_requirement/CA-R-2776-WORKBENCH-SOLUTION--save-and-load-sql-by-id.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/_DES/AN-S-1943-DES--save-and-load-sql-by-id.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/_DES/AN-S-1943-DES--save-and-load-sql-by-id.md",
           "old_sha256": "111e793f26c415611334e41bf6c9622385e7fc8e9d4652c5bd8be8a5272b6e7f",
           "native_sha256": "ee4818ac3804e7bf1ae83a212d30be343d6f85770c07939fe634fed495950020"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/09_archived/AN-S-1943@9-DES--save-and-load-sql-by-id.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/09_archived/AN-S-1943@9-DES--save-and-load-sql-by-id.md",
       "destination_sha256": "2dccf0a2084e2411cbbfa40f45e37ea2e02848d4721cc771d158609e4db591b1",
       "body_sha256": "a407d26f4f5c302ed703a60ea188829b83bf752c30be9ac0ac2c71df0cd7e82e",
       "summary_copied_from_title": false
@@ -2456,12 +2456,12 @@
       "anchors": [
         {
           "old": "archives/.anechoic_legacy/CA-SU-14_LAYER_2_FRAMEWORK_ENGINE/CA-SU-15_FEATURE_PROGRAMMATIC/CA-SU-21_FEATURE_MCP/04_requirement/CA-R-3065-MCP-RULE--provide-tool-specific-help-without-execution.md",
-          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/01_TIER_1_ARCHITECTURE/AN-S-1957-DES--provide-tool-specific-help-without-execution.md",
+          "native": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/01_TIER_1_ARCHITECTURE/AN-S-1957-DES--provide-tool-specific-help-without-execution.md",
           "old_sha256": "cc5abb91479eacac52f68f4c0eeeb13de9f97711b9f6bdea4cca786b39696be1",
           "native_sha256": "6d498448b95a9aa45fbbb3d631e72fbeea73b5ce36ae023228ec7b37e3842295"
         }
       ],
-      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/09_archived/AN-S-1957@1-DES--provide-tool-specific-help-without-execution.md",
+      "destination": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/09_archived/AN-S-1957@1-DES--provide-tool-specific-help-without-execution.md",
       "destination_sha256": "7f338eca1ec651a634cc68c2ab4ab8b35107c61b1a20c489189b446ca9c1692d",
       "body_sha256": "66ebd25d2d147d032a7e38e92570af0637d9a53f8e8f384185599b8a00b7c490",
       "summary_copied_from_title": false

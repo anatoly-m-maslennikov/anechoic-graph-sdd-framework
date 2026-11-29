@@ -5,7 +5,7 @@ sys.path.insert(
     0,
     str(
         (ENGINE := (TOOLS := Path(__file__).resolve().parents[1]).parents[1])
-        / "IWE_CONSOLE_C43"
+        / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43"
     ),
 )
 sys.path.insert(0, str(TOOLS))

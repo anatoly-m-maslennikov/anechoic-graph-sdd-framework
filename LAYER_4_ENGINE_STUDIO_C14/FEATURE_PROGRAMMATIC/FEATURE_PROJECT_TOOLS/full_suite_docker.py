@@ -12,7 +12,7 @@ import sys
 import tempfile
 import uuid
 
-APP = Path("LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP")
+APP = Path("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP")
 CODE_ROOT = Path(__file__).resolve().parents[2]
 IMAGE_CLI = ".".join((*APP.parts[1:], "docker", "candidate_image_cli"))
 IMAGE_DEADLINES = "ANECHOIC_TEST_IMAGE_DEADLINES"

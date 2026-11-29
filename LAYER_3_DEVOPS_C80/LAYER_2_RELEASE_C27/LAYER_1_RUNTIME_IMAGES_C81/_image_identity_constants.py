@@ -18,7 +18,7 @@ RETIRED_ASSETS = frozenset(
     ENGINE + "/" + directory + "/" + name
     for directory, names in (
         (
-            "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND",
+            "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND",
             ("canonical_relation_registry.json", "workbench_schema.json"),
         ),
         (

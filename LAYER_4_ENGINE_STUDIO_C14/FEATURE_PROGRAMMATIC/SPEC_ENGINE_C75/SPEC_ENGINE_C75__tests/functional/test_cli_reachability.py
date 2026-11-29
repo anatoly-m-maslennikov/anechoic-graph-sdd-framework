@@ -30,7 +30,7 @@ LEAN = os.environ.get('ANECHOIC_TEST_LEAN') or shutil.which('lean')
 ENGINE = Path(__file__).resolve().parents[4]
 REPLAY = (
     ENGINE
-    / "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/WorkflowTrace.lean"
+    / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/WorkflowTrace.lean"
 )
 CONTRACT = """## Summary
 

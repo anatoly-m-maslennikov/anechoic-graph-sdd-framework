@@ -127,7 +127,7 @@ class FunctionalSuiteTests(unittest.TestCase):
         self.assertNotEqual(0, self.run_cli().returncode)
         (self.root / "pyproject.toml").unlink()
         self.assertNotEqual(0, self.run_cli().returncode)
-        docker = "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_one_docker_e2e.py"
+        docker = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_one_docker_e2e.py"
         path = self.root / docker
         path.parent.mkdir(parents=True)
         path.write_text(self.module.read_text())

@@ -27,7 +27,7 @@ class PrepareTestEnvironmentTests(TestCase):
         )
         self.frontend = (
             self.engine
-            / "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND"
+            / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND"
         )
         self.cache = self.root / ".anechoic_tmp/workbench"
         self.suite = (

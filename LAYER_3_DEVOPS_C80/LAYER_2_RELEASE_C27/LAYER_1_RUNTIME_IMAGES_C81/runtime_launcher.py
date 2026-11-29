@@ -38,7 +38,7 @@ def _launcher_command(
         "-P",
         str(
             engine
-            / "MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py"
+            / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_mcp_launcher.py"
         ),
     ]
     if image is not None:

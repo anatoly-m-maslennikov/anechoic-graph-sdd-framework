@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import full_suite_docker
-from MCP_PATCHBAY_C21.FEATURE_MCP.docker import image_reference
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import image_reference
 
 
 class AtomIngestAuditTests(unittest.TestCase):
@@ -15,7 +15,7 @@ class AtomIngestAuditTests(unittest.TestCase):
         self.assertIsNotNone(image_reference.IMMUTABLE_IMAGE.fullmatch(image))
         crate = Path(__file__).resolve().parents[2] / "atom_ingest"
         graph = crate.parents[3] / (
-            "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61"
+            "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61"
             "/source_capture_rust"
         )
         for source in (crate, graph):
