@@ -62,7 +62,7 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 create_app(Path(directory))
 
     async def test_stdio_uses_native_gateway(self):
-        engine = MCP.parents[1]
+        engine = MCP.parents[2]
         with tempfile.TemporaryDirectory(dir="/tmp") as directory:
             root = Path(directory).resolve() / "project"
             project(root)
