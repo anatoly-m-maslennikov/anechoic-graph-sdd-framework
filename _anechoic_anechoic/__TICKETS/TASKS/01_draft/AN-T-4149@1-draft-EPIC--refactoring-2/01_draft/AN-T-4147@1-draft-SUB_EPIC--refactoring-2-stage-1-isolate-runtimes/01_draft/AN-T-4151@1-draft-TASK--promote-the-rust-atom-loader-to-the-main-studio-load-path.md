@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:01:28+00:00'
+  updated_at: '2026-11-29T15:05:04+00:00'
 ---
 
 ## Summary
@@ -21,7 +21,7 @@ Promote the Rust Atom Loader to the main Studio load path
 
 Use the existing Rust Atom Loader on Studio's main Atom load path
 through the C30 boundary. Use the parity and Workbench readiness
-criteria in AN-T-4107. Keep the existing Graph flow for this checkpoint.
+criteria in AN-T-4153. Keep the existing Graph flow for this checkpoint.
 
 ## Definition of Done
 

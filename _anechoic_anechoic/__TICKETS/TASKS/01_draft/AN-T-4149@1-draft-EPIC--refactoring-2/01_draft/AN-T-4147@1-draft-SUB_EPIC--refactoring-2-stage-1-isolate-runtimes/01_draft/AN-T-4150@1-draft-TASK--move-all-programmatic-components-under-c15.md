@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:01:28+00:00'
+  updated_at: '2026-11-29T15:05:04+00:00'
 ---
 
 ## Summary
@@ -94,3 +94,11 @@ reported 678 conflicts. Keep the Stage 1 worktree as the release basis.
 The Kernel Atom document module and Component projection tests pass
 the physical size and 79-column checks. Nine focused tests passed.
 The full C63 Static gate and Local Release receipt remain open.
+
+### Static after import wrapping
+
+The full Static scan on `c5d76bc6a3` passed Ruff lint, formatting,
+and the source-language check. It reported 4,277 overlength lines
+and 1,130 source-size violations, with blocking Code Access
+findings also present. The focused suites passed 43 tests. The first
+C63 receipt remains open.

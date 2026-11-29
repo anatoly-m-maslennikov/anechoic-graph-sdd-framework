@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:01:28+00:00'
+  updated_at: '2026-11-29T15:05:04+00:00'
 ---
 
 ## Summary
@@ -174,7 +174,7 @@ queryable.
 ## Related work
 
 Spec Proposal AN-T-4148 describes the runtime contracts and later
-architecture. AN-T-4107 covers the Studio Atom capture handoff.
+architecture. AN-T-4153 covers the Studio Atom capture handoff.
 AN-T-4143 covers the Realization Graph hot path. AN-T-4142 covers
 Rust to Lean.
 
