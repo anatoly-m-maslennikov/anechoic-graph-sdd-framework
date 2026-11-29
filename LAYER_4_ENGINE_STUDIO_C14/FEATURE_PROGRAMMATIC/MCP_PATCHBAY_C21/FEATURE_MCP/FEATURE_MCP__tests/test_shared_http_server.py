@@ -16,7 +16,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.server.lowlevel import Server
 
 MCP_ROOT = Path(__file__).resolve().parents[1]
-TOOLS_ROOT = MCP_ROOT.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS_ROOT = MCP_ROOT.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     create_shared_http_app as create_app,

@@ -13,6 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEA
 )
 
 MCP = Path(__file__).resolve().parents[1]
+STUDIO = MCP.parents[2]
 CONTROL = ".anechoic_anechoic"
 
 
@@ -69,9 +70,9 @@ class NativeQueryBehaviorCases:
                     command=sys.executable,
                     args=self.args,
                     env={
-                        "PYTHONPATH": str(MCP.parents[1]),
+                        "PYTHONPATH": str(STUDIO),
                         "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
-                            extension_directory(MCP.parents[2])
+                            extension_directory(STUDIO.parent)
                         ),
                     },
                 )
@@ -542,9 +543,9 @@ class NativeQueryBehaviorCases:
                     command=sys.executable,
                     args=self.args,
                     env={
-                        "PYTHONPATH": str(MCP.parents[1]),
+                        "PYTHONPATH": str(STUDIO),
                         "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
-                            extension_directory(MCP.parents[2])
+                            extension_directory(STUDIO.parent)
                         ),
                     },
                 ),
@@ -688,7 +689,7 @@ declare_entity(
                 StdioServerParameters(
                     command=sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(MCP.parents[1])},
+                    env={"PYTHONPATH": str(STUDIO)},
                 )
             ) as streams,
             ClientSession(*streams) as client,

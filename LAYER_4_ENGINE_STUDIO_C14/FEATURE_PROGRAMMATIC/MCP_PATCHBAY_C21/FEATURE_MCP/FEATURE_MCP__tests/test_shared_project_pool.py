@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 MCP = Path(__file__).resolve().parents[1]
-TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = MCP.parents[1] / "FEATURE_TOOLS"
 FIXTURES = Path(__file__).resolve().parent
 
 shared_project_pool = import_module(

@@ -23,7 +23,7 @@ ASSETS = (
     Path(__file__).resolve().parent / "assets" / "content_declaration_schema"
 )
 SEALED_MODEL = APP_ROOT.parent / (
-    "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecy"
+    "FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecy"
     "cle_schema_declarations/04_requirement"
 )
 

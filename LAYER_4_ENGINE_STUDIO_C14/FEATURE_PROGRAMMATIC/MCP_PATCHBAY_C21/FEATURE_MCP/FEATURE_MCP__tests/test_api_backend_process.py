@@ -26,7 +26,8 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.FEATUR
 )
 
 MCP = Path(__file__).resolve().parents[1]
-ROOT = MCP.parents[2]
+STUDIO = MCP.parents[2]
+ROOT = STUDIO.parent
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     native_runtime_gateway,
@@ -422,7 +423,7 @@ class ApiBackendProcessTests(unittest.IsolatedAsyncioTestCase):
             parameters = StdioServerParameters(
                 command=sys.executable,
                 args=["-B", "-P", "-m", __name__, str(root)],
-                env={**_test_environment(), "PYTHONPATH": str(MCP.parents[1])},
+                env={**_test_environment(), "PYTHONPATH": str(STUDIO)},
             )
             async with (
                 asyncio.timeout(90),

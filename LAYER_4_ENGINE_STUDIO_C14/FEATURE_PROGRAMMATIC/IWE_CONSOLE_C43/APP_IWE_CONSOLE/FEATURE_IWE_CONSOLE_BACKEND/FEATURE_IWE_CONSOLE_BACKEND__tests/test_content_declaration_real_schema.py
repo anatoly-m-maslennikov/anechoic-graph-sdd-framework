@@ -31,7 +31,7 @@ ASSETS = (
 )
 SEALED_MODEL = (
     APP_ROOT.parent
-    / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecycle_schema_declarations/04_requirement"
+    / "FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecycle_schema_declarations/04_requirement"
 )
 
 

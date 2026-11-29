@@ -6,7 +6,7 @@ import unittest
 import yaml
 
 APP_ROOT = Path(__file__).resolve().parents[3]
-TOOLS_ROOT = APP_ROOT.parent / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS_ROOT = APP_ROOT.parent / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     projected_rows,

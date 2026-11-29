@@ -9,7 +9,7 @@ import unittest
 from urllib.parse import urlencode
 
 MCP = Path(__file__).resolve().parents[1]
-programmatic = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
+programmatic = MCP.parents[1]
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
     ProjectBinding,
 )

@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 MCP = Path(__file__).resolve().parents[1]
-TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = MCP.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     load_host_runtime_config,

@@ -8,7 +8,7 @@ from unittest.mock import NonCallableMock
 MCP_ROOT = Path(__file__).resolve().parents[1]
 FRONTEND_ROOT = (
     MCP_ROOT.parents[1]
-    / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43"
+    / "IWE_CONSOLE_C43"
     / "APP_IWE_CONSOLE"
     / "FEATURE_IWE_CONSOLE_FRONTEND"
 )

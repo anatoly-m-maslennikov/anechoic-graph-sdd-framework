@@ -23,7 +23,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared impor
 from .launcher_startup_test_support import Backend, healthy_row
 
 MCP = Path(__file__).resolve().parents[1]
-PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
+PROGRAMMATIC = MCP.parents[1]
 
 
 class HostBackend(Backend):

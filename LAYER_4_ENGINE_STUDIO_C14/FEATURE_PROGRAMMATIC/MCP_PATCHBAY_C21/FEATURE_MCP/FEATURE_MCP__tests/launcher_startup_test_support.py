@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 APP = Path(__file__).resolve().parents[1]
 DOCKER = APP / "docker"
-TOOLS = APP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = APP.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (  # noqa: E402
     Launcher,

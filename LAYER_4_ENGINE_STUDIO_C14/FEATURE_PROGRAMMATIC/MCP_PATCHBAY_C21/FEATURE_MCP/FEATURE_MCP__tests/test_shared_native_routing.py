@@ -17,7 +17,7 @@ from mcp.client.streamable_http import streamable_http_client
 
 APP = Path(__file__).resolve().parents[1]
 ROOT = APP.parents[2]
-TOOLS = APP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
+TOOLS = APP.parents[1] / "FEATURE_TOOLS"
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
     extension_directory,
