@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-29T00:28:49Z"
+  updated_at: "2026-11-29T00:33:00Z"
 ---
 
 ## Summary
@@ -47,8 +47,8 @@ For example, use Atom Loader (Vocal Channel).
 - **Source capture (Input Stage) · Rust.** Runs separately from the
   DB Server. Loads Atoms and prepares staging facts for the Realization
   Graph. Sends bounded batches through the DB Server interface.
-  - **Filewatcher (Input Monitor).** Reports changed paths to the
-    Orchestrator.
+  - **Filewatcher (Input Monitor).** Triggers the relevant staging
+    loader with changed paths inside the Input Stage.
   - **Atom Loader (Vocal Channel).** Reads, hashes and parses Atom
     carriers. Stages typed data and capture failures.
   - **Realization Graph source capture.** Reads the implementation tree
@@ -67,8 +67,9 @@ For example, use Atom Loader (Vocal Channel).
   and MCP client calls, dispatches requests and exposes job status.
   - **Orchestrator (Transport).** Runs in the same process as the
     Gateway. Starts and sequences jobs from API calls, startup and
-    file events. Owns retries, cancellation, foreground Ready and
-    Archive completion. Jobs can continue after an API request ends.
+    staging notifications. Owns retries, cancellation, foreground
+    Ready and Archive completion. Jobs can continue after an API
+    request ends.
 
 **Frontend (Control Surfaces)**
 
@@ -105,10 +106,15 @@ Orchestrator through an in-process call. The Orchestrator invokes the
 selected operation. The operation uses the DB Server for database
 access. Query handlers can read the published projection directly.
 
-The Filewatcher submits refresh triggers to the Orchestrator. A
-lifecycle tool also reports the paths it changes. A source-write
-result confirms the file change. A publication result confirms that
-the new projection is queryable.
+The Filewatcher triggers the staging loaders. Each loader sends its
+results to the DB Server. After the results commit, the loader
+notifies the Orchestrator and identifies the committed staging
+revision. The Orchestrator schedules any required Canon rebuild
+and the Tuner for that revision.
+
+A lifecycle tool reports the paths it changes. A source-write result
+confirms the file change. A publication result confirms that the new
+projection is queryable.
 
 Lifecycle tools use the published projection to identify targets.
 Give the write adapter the exact files in scope. The adapter checks
@@ -126,8 +132,8 @@ each operation as a job.
 - Enforce zero imports between runtime implementations, including
   runtimes written in the same language.
 - Use versioned process interfaces for queries, job requests and
-  results, file events and typed data batches. Each runtime may use
-  its own client generated from the interface schemas.
+  results, staging notifications and typed data batches. Each runtime
+  may use its own client generated from the interface schemas.
 - Route database access through the DB Server. Keep bulk operations
   batched across the process boundary.
 - Build each runtime independently in CI. Check imports and package
