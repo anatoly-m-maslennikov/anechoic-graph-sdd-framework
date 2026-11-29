@@ -259,7 +259,7 @@ def supervise(command, environment, settings):
 
 
 def _direct_arguments(selection, socket):
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import beta_runtime_arguments
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import beta_runtime_arguments
 
     runtime = selection.parameters.get("runtime", {})
     if (runtime.get("workbench", {}).get("storage", "disk") not in ("disk", "memory")
@@ -270,7 +270,7 @@ def _direct_arguments(selection, socket):
 
 
 def supervise_project(command, environment, project_root):
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import select_runtime_project
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import select_runtime_project
 
     def select():
         return select_runtime_project(project_root, environment.get("ANECHOIC_CONTROL_ROOT"),

@@ -2,7 +2,7 @@
 from pathlib import PurePosixPath
 import re
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared import spec_rows
+from ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared import spec_rows
 
 from .markdown_content__pub import content_lines
 from .native_carrier_header__pub import native_header_view
