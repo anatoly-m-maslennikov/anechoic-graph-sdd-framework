@@ -10,20 +10,12 @@ from unittest.mock import patch
 import httpx2
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+from ..FEATURE_MCP__shared import (
     BackendClient,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
-    ToolProtocolError,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import (
     DirectGateway,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.http_server import (
-    create_app as direct_app,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.shared_http_server import (
-    create_app as shared_app,
+    ToolProtocolError,
+    create_http_app as direct_app,
+    create_shared_http_app as shared_app,
 )
 
 
