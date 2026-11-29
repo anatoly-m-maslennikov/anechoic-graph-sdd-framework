@@ -28,8 +28,14 @@ PROFILED_CHILDREN = {
     "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph",
 }
 CAPTURE_STAGES = {
-    "prepare_generation_snapshot": "capture_prepare",
-    "prepare_generation_snapshot.<locals>.finish": "capture_finish",
+    "prepare_generation_snapshot": (
+        "native_snapshot_cli.py",
+        "capture_prepare",
+    ),
+    "make_finish.<locals>.finish": (
+        "native_snapshot_prepare.py",
+        "capture_finish",
+    ),
 }
 
 
@@ -85,11 +91,8 @@ def capture_timings(stages):
     active = {}
 
     def enter(code, _offset):
-        name = CAPTURE_STAGES.get(code.co_qualname)
-        if (
-            name is None
-            or Path(code.co_filename).name != "native_snapshot_cli.py"
-        ):
+        stage = CAPTURE_STAGES.get(code.co_qualname)
+        if stage is None or Path(code.co_filename).name != stage[0]:
             return monitor.DISABLE
         active.setdefault(code, []).append(
             (time.perf_counter(), time.process_time())
@@ -98,7 +101,7 @@ def capture_timings(stages):
     def leave(code, _offset, _result):
         if active.get(code):
             stage_time(
-                stages, CAPTURE_STAGES[code.co_qualname], active[code].pop()
+                stages, CAPTURE_STAGES[code.co_qualname][1], active[code].pop()
             )
 
     def returned(code, offset, result):
