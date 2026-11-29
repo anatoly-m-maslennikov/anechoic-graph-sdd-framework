@@ -100,15 +100,7 @@ class Dependencies:
                 return _files(written, paths)
             return _external(written, external, language, nodes)
         if mode in {"go_import", "terraform_module"}:
-            folder, external = (
-                _go(self.root, file, written)
-                if mode == "go_import"
-                else _terraform(file, written)
-            )
-            if folder in self.folders[language]:
-                return written, _package(folder, language, nodes), "internal"
-            if external:
-                return _external(written, external, language, nodes)
+            return self._package_lookup(mode, file, written, language, nodes)
         if mode in {"java_import", "csharp_using", "php_use"}:
             return self._namespace(written, language, nodes)
         if mode == "cpp_import":
@@ -117,6 +109,18 @@ class Dependencies:
             )
         if mode == "cpp_system" and written in _CPP_STANDARD:
             return _external(written, written[1:-1], language, nodes)
+        return written, None, "unresolved"
+
+    def _package_lookup(self, mode, file, written, language, nodes):
+        folder, external = (
+            _go(self.root, file, written)
+            if mode == "go_import"
+            else _terraform(file, written)
+        )
+        if folder in self.folders[language]:
+            return written, _package(folder, language, nodes), "internal"
+        if external:
+            return _external(written, external, language, nodes)
         return written, None, "unresolved"
 
     def _namespace(self, written, language, nodes):

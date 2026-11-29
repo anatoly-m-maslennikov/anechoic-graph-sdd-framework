@@ -15,8 +15,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.markdown_content__pub \
 _ID = re.compile(r"[A-Z][A-Z0-9]*-S-[0-9]+")
 
 
-def _read(path):
-    _, _, body, header = parse_carrier_syntax(path.read_bytes(), path)
+def _read(path, raw):
+    _, _, body, header = parse_carrier_syntax(raw, path)
     if header.get("context", {}).get("template") != "subject_manifest":
         return None
     if header.get("state", {}).get("status") != "active":
@@ -28,41 +28,47 @@ def _read(path):
     return header.get("atom_id"), fields
 
 
-def findings(root):
-    manifests, errors = {}, []
+def _markdown_paths(root):
     controls = [*root.glob("_anechoic_*"), *root.glob(".anechoic_*")]
     for control in controls:
-        if control.name in {".anechoic_tmp", ".anechoic_runtime",
-                            ".anechoic_install"}:
+        if control.name in {
+            ".anechoic_tmp",
+            ".anechoic_runtime",
+            ".anechoic_install",
+        }:
             continue
         for folder, dirs, files in os.walk(control, followlinks=False):
-            dirs[:] = [d for d in dirs if d not in {
-                "09_archived", "01_draft", "000_ANECHOIC_framework"
-            } and (not d.startswith(".") or d.startswith(".anechoic_"))]
+            dirs[:] = [
+                d
+                for d in dirs
+                if d
+                not in {"09_archived", "01_draft", "000_ANECHOIC_framework"}
+                and (not d.startswith(".") or d.startswith(".anechoic_"))
+            ]
             for name in files:
-                if not name.endswith(".md"):
-                    continue
-                path = Path(folder) / name
-                try:
-                    raw = path.read_bytes()
-                    if b"subject_manifest" not in raw:
-                        continue
-                    item = _read(path)
-                    if item is None:
-                        continue
-                    atom_id, fields = item
-                    if not isinstance(atom_id, str) or not _ID.fullmatch(
-                        atom_id
-                    ):
-                        errors.append(f"{path}: invalid stable Atom ID")
-                    elif atom_id in manifests:
-                        errors.append(f"{path}: duplicate active ID {atom_id}")
-                    else:
-                        manifests[atom_id] = (path, fields)
-                except (OSError, ValueError, AttributeError) as error:
-                    errors.append(
-                        f"{path}: cannot read Subject Manifest: {error}"
-                    )
+                if name.endswith(".md"):
+                    yield Path(folder) / name
+
+
+def findings(root):
+    manifests, errors = {}, []
+    for path in _markdown_paths(root):
+        try:
+            raw = path.read_bytes()
+            if b"subject_manifest" not in raw:
+                continue
+            item = _read(path, raw)
+            if item is None:
+                continue
+            atom_id, fields = item
+            if not isinstance(atom_id, str) or not _ID.fullmatch(atom_id):
+                errors.append(f"{path}: invalid stable Atom ID")
+            elif atom_id in manifests:
+                errors.append(f"{path}: duplicate active ID {atom_id}")
+            else:
+                manifests[atom_id] = (path, fields)
+        except (OSError, ValueError, AttributeError) as error:
+            errors.append(f"{path}: cannot read Subject Manifest: {error}")
     return errors + _structure(manifests)
 
 
