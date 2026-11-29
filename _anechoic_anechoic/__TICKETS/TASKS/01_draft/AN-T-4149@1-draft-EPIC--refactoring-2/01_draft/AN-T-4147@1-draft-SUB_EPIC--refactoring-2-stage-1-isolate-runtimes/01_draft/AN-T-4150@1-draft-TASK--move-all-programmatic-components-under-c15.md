@@ -195,3 +195,26 @@ fallback when the Model has diagnostics or its Status domains
 change.
 
 C63 resumed on sealed source `64f5b48a53392e3e6969c94ec861e9ede6fa1129`.
+
+### Packaged Current qualification
+
+On input `64f5b48a53392e3e6969c94ec861e9ede6fa1129`, all 55
+Static and 1,021 Functional tests passed with zero skips. C63
+built `0.4.4.77` from `acd70c829ba81fefe1e662fee7a052aeef4e55bf`.
+The packaged HTTP smoke and both RustSec scans passed. The
+full Image gate found failures in lifecycle and browser probes.
+
+Commit `d0251f389b` uses the admitted Current Project fixture
+and measures its projection writes. All 650 measured requests
+passed with no full projection replacements during measurement.
+Commit `4d35ef524f` fixes the relocated browser fixture root
+and checks the emitted IWE Console title.
+
+Commit `96ecf48941` keeps SQL formatter diagnostics visible during
+result paging. The two formatter scenarios and 42 workspace tests
+passed. Commits `7ab7436c88` and `af7e975e0d` restore Current
+health, graph rebuild, and authored View SQL. Seven standalone
+browser scenarios and 48 focused host tests passed.
+
+The standalone Code Access scan still reports 36 blocking
+findings. The Local Release receipt remains open.
