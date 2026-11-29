@@ -192,7 +192,7 @@ def _move_parameter(source, key, target, name):
 
 
 def _normalize_parameters(parameters):
-    # Keep one internal shape for existing runtimes and older Projects.
+    """Normalize legacy Project parameters for current Runtimes."""
     for name in ("root", "folder_layout"):
         if name in parameters:
             _move_parameter(
