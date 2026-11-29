@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:51:28+00:00'
+  updated_at: '2026-11-29T16:10:28+00:00'
 ---
 
 ## Summary
@@ -152,3 +152,17 @@ failed on active import-graph directives and ordinary comments.
 Commit `c50007bb2a` preserved the directives and corrected the
 ordinary comments. Thirteen focused tests passed. C63 resumed on
 sealed source `1802f1b9c8f79c701afc1bdaf96888df3b4a5c9a`.
+
+C63 passed all 55 Static tests with zero skips on that source.
+Functional testing exposed stale source paths, a moved Manifest
+revision, and ten modified historical fixtures.
+
+Commit `a5c9b414ce` restored the original fixture bytes with the
+existing SHA-256 pins. Commit `d9188e1bee` corrected the live paths,
+mutation anchors, and synthetic suite inputs. The eight saved-query
+controls and six parallel runner tests passed.
+
+The required Autoform admission and workflow tests passed with
+Joern and Lean 4.31. C63 now binds those toolchain settings into
+the gate evidence. The full Functional rerun and Local Release
+receipt remain open.
