@@ -1,9 +1,9 @@
 ---
 atom_family: SPEC
-atom_id: AN-S-4825
+atom_id: AN-S-5195
 concern:
-  subject: Content
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed
+  subject: Filesystem
+  path: Model/Carrier
   relation: is_contained_by
 container:
   component: C9
@@ -13,18 +13,22 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-26T17:13:32.189871+00:00'
+  version: 1
+  updated_at: "2026-11-28T11:52:02.110048+00:00"
 ---
 
 ## Summary
 
-Declare Content
+Declare Filesystem
+
+## Semantics
+
+A Filesystem holds Files and Folders at named paths.
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(PrescribedContent)
+node(Filesystem, Carrier)
 ```

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3298
 concern:
   subject: Encapsulation
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom
   relation: is_property_of
 container:
   component: C9

@@ -3,18 +3,18 @@ atom_family: SPEC
 atom_id: AN-S-5013
 concern:
   subject: Perspective
-  path: Model/Graph/Axis
+  path: Model/Graph/Node
   relation: has_axis
 container:
   component: C9
 tier: 2
 context:
-  template: manifest_property
+  template: manifest_node
   lens: DOM/CONT
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-26T18:34:31.644797+00:00'
+  version: 3
+  updated_at: '2026-11-28T19:42:40.433917+00:00'
 ---
 
 ## Summary
@@ -28,13 +28,11 @@ To Be states what should hold. As Is describes the realization. Recorded preserv
 ## Formal Manifest
 
 ```python anechoic-edsl
-# Anechoic Python eDSL
+from anechoic.model import Node
 
-from anechoic.model import Axis, Property
-
-class PerspectiveAxis(Property):
-    name = 'Perspective'
-    bearer = Axis
-    property.axis = True
-    property.value.allowed = ('To Be', 'As Is', 'Recorded')
+axis(
+    name=Perspective,
+    bearer=Node,
+    allowed_values=("To Be", "As Is", "Recorded"),
+)
 ```

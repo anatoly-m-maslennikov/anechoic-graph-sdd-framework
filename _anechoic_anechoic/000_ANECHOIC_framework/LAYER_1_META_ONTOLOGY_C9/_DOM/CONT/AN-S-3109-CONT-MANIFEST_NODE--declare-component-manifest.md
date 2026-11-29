@@ -2,7 +2,7 @@
 atom_family: SPEC
 atom_id: AN-S-3109
 concern:
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Manifest//.Header.Context
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//.Header.Context
   relation: .
   subject: Template := component_manifest
 container:

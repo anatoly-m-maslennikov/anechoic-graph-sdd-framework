@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3142
 concern:
   subject: Component Seed ID
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Manifest//Component Seed Manifest
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Seed Manifest
   relation: is_property_of
 container:
   component: C9

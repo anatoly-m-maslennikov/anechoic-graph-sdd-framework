@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-4915
 concern:
   subject: Status
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//project_config.Header.State
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//project_config.Header.State
   relation: is_property_of
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 2
-  updated_at: "2026-11-26T15:52:36.974169+00:00"
+  version: 4
+  updated_at: "2026-11-28T11:00:50.522707+00:00"
 ---
 
 ## Summary
@@ -32,5 +32,5 @@ class ProjectConfigAtomStatus(Property):
     name = 'Status'
     bearer = Atom.Header.State
     property.applies_to = (ProjectConfigAtom,)
-    property.value.allowed = ('draft', 'active', 'archived')
+    property.value.groups = {'active': 'Current'}
 ```

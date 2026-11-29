@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3098
 concern:
   subject: Ticket
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom
   relation: is_narrower_than
 container:
   component: C9

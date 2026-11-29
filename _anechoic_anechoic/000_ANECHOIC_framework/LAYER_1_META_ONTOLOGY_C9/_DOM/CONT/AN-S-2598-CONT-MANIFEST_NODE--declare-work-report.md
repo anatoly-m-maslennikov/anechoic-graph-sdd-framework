@@ -2,7 +2,7 @@
 atom_family: SPEC
 atom_id: AN-S-2598
 concern:
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Ticket//.Header.Context
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Ticket//.Header.Context
   relation: .
   subject: Template := work_report
 container:

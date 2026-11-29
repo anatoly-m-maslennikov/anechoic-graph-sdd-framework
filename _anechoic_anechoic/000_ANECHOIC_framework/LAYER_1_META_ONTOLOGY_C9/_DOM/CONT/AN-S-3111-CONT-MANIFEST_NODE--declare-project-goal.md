@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3111
 concern:
   subject: Project Goal
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Purpose
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Purpose
   relation: is_narrower_than
 container:
   component: C9

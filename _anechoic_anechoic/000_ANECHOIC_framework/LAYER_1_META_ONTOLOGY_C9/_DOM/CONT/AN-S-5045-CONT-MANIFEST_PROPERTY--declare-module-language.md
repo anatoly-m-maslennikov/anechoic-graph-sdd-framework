@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-5045
 concern:
   subject: Language
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Content/Module
+  path: Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module
   relation: is_property_of
 container:
   component: C9

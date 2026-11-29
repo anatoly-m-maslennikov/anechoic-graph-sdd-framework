@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3171
 concern:
   subject: Template
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom.Header.Context
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom.Header.Context
   relation: is_property_of
 container:
   component: C9

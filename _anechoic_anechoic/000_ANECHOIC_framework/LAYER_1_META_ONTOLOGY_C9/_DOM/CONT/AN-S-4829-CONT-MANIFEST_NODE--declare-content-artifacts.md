@@ -2,7 +2,7 @@
 atom_family: SPEC
 atom_id: AN-S-4829
 concern:
-  subject: Content
+  subject: Content Artifacts
   path: Model/Graph/Node//Artifact//SSOT//Realization
   relation: is_contained_by
 container:
@@ -13,18 +13,18 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-26T17:13:34.052487+00:00'
+  version: 4
+  updated_at: '2026-11-28T20:28:56.116565+00:00'
 ---
 
 ## Summary
 
-Declare Content
+Declare Content Artifacts
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-node(RealizationContent)
+node(RealizationContentArtifacts)
 ```

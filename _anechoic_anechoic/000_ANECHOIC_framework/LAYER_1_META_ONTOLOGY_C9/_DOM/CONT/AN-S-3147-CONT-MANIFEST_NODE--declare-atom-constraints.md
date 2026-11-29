@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3147
 concern:
   subject: Constraints
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom
   relation: is_property_of
 container:
   component: C9
@@ -12,9 +12,9 @@ context:
   template: manifest_node
   lens: DOM/CONT
 state:
-  status: "active"
-  version: 6
-  updated_at: "2026-11-26T15:52:33.065437+00:00"
+  status: active
+  version: 9
+  updated_at: '2026-11-28T19:51:22.464181+00:00'
 ---
 
 ## Summary
@@ -23,14 +23,21 @@ Declare Atom Constraints
 
 ## Semantics
 
-Each stable Atom ID has at most one Current revision. An exact Ref ID identifies one revision in its applicable state.
+Each stable Atom ID has at most one Current revision. A SPEC Atom ID
+has at most one Active and one Ready revision. It can have several
+`draft` revisions with distinct exact Ref IDs.
+
+An exact Ref ID identifies one revision and uses its Atom ID, Version,
+and the marker specified by the native Carrier format for its Status.
 
 ## Formal Manifest
 
 ```python anechoic-edsl
 # Anechoic Python eDSL
 
-from anechoic.model import Atom, Component, NodeConstraints
+from anechoic.model import (
+    Atom, Component, MarkdownWithYAMLFrontMatter, NodeConstraints,
+)
 
 def check_atom_identity(atom: Atom) -> bool:
     parts = atom.atom_id.split("-")
@@ -46,7 +53,14 @@ def check_atom_identity(atom: Atom) -> bool:
 
 class Constraints(NodeConstraints):
     bearer = Atom
+    node.constraints.ssot_carrier = MarkdownWithYAMLFrontMatter
     node.constraints.instance_check = check_atom_identity
     node.constraints.instance_relations = {'IS_CONTAINED_BY': {'target_entity_paths': (Component, Atom), 'targets_per_source': 1}}
-    node.constraints.population_unique = ({'keys': ('Ref ID',)},)
+    node.constraints.population_unique = (
+        {'keys': ('Ref ID',)},
+        {'keys': ('Header.Atom ID',), 'status': 'Active',
+         'single_value_paths': ('Header.Atom ID',)},
+        {'keys': ('Header.Atom ID',), 'status': 'Ready',
+         'single_value_paths': ('Header.Atom ID',)},
+    )
 ```

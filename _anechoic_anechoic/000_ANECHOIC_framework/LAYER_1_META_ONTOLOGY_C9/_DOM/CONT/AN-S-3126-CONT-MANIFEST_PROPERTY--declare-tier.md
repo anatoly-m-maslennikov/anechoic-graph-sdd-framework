@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3126
 concern:
   subject: Tier
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Manifest//Component Manifest.Header
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest.Header
   relation: is_property_of
 container:
   component: C9
@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-26T15:52:32.329852+00:00"
+  version: 9
+  updated_at: "2026-11-28T11:00:50.522707+00:00"
 ---
 
 ## Summary
@@ -33,8 +33,4 @@ class Property3126(Property):
     bearer = SpecAtom.Header
     property.value.allowed = (1,)
     property.applies_to = (ComponentManifest,)
-    field_options = {'kw_only': True}
-    property.cardinality = 1
-    property.value.cardinality = 1
-    property.value.format = int
 ```

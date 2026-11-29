@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3108
 concern:
   subject: Project Manifest
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Manifest
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest
   relation: is_narrower_than
 container:
   component: C9

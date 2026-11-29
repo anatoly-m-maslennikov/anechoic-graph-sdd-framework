@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3166
 concern:
   subject: Relation
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom.Header.Concern
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom.Header.Concern
   relation: is_property_of
 container:
   component: C9

@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3137
 concern:
   subject: Layer
-  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content/Atom//Specification//Manifest//Component Manifest
+  path: Model/Graph/Node//Artifact//SSOT//Prescribed/Content Artifacts/Atom//Specification//Manifest//Component Manifest
   relation: is_property_of
 container:
   component: C9

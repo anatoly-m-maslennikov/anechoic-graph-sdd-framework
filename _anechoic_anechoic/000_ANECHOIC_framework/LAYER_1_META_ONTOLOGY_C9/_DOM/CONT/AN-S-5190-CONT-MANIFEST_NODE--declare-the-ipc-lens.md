@@ -9,11 +9,11 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-27T18:25:19.396090+00:00'
+  version: 2
+  updated_at: "2026-11-28T15:16:37.698017+00:00"
 concern:
   subject: IPC
-  path: Model/Graph/Lens//SPEC//DES//IO//API
+  path: Model/Graph/Lens//SPEC//SWE//SWD//Internal API
   relation: is_narrower_than
 ---
 
@@ -33,8 +33,8 @@ the transport and wire protocol in the owning Component Manifest.
 # Anechoic Python eDSL
 
 from anechoic.formal_claims import value
-from anechoic.model import APILens
+from anechoic.model import InternalAPILens
 
-class IPCLens(APILens):
-    node.lens_path = value(fixed='IO/API/IPC')
+class IPCLens(InternalAPILens):
+    node.lens_path = value(fixed='SWD/INTERNAL_API/IPC')
 ```

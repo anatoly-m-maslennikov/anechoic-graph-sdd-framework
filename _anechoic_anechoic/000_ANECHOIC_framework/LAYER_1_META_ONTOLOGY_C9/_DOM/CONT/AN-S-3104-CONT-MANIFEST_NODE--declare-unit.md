@@ -3,7 +3,7 @@ atom_family: SPEC
 atom_id: AN-S-3104
 concern:
   subject: Unit
-  path: Model/Graph/Node//Artifact//SSOT//Realization/Content/Module
+  path: Model/Graph/Node//Artifact//SSOT//Realization/Content Artifacts/Module
   relation: is_contained_by
 container:
   component: C9
