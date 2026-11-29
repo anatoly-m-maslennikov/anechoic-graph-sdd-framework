@@ -269,3 +269,23 @@ C63 abort command and did not issue a release receipt.
 The current standalone Code Access scan confirms 36 blocking
 findings. Those findings remain tracked outside the Local Release
 policy for this checkout.
+
+### Shorter Local Release receipt
+
+C63 run `stage1-4150-short-r5` installed Studio `0.4.4.78` in
+the disposable Project and observed MCP Ready on port `60111`.
+The release receipt records the accepted and image build source
+as `8285a9a232d27ec260e5159ab16c9ca3a93a185b`.
+
+Preflight, all 65 Static tests, all 71 MCP calls, and all 123
+Dev E2E browser tests passed on `fc765da961e1be331f1b46d577dddac5e7379b34`.
+The packaged smoke and all 18 canary harness tests passed on
+the built source. The Project kept its configured Graph setting.
+
+The released image is
+`sha256:39712739e17dd88ed20ef1ea40905c419bce8b4651edda97da3c0bb3d5524bd1`.
+An independent MCP `SELECT count(*) FROM atoms` returned 55,965.
+
+C63 wrote `.anechoic_runtime/simple_local_release/reports/stage1-4150-short-r5.md` in the disposable checkout.
+C63 reported completed with cleanup pending and retained four test
+images referenced by stopped containers from earlier v0.5.0 work.

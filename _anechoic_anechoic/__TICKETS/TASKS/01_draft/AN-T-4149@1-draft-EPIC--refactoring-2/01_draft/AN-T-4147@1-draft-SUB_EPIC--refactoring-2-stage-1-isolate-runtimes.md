@@ -183,3 +183,8 @@ Rust to Lean.
 The worktree's Refactoring 2 and Rust Tickets use Refs allocated
 against the Current carrier inventory. Check both inventories
 again before integration to detect subsequent allocations.
+
+AN-T-4150 passed the shorter C63 gate plan. Run
+`stage1-4150-short-r5` installed `0.4.4.78` and verified MCP
+Ready. AN-T-4150 records the exact source, image, receipt, and
+cleanup status. AN-T-4152 is the next Task in the sequence.
