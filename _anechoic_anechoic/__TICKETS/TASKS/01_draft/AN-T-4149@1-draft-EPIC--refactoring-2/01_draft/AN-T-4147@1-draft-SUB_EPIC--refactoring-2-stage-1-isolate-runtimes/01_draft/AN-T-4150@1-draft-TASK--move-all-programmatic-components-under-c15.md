@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:13:00+00:00'
+  updated_at: '2026-11-29T15:27:50+00:00'
 ---
 
 ## Summary
@@ -114,3 +114,18 @@ Static reported 4,235 overlength lines, 1,130 source-size
 violations, and 43 blocking Code Access findings. A subsequent
 focused check cleared the native-dependency test's function-size
 finding. The C63 release receipt remains open.
+
+### Workers verification after the move
+
+Commit `3205801409` cleared all 21 C69 line-length findings with
+identical Python syntax trees. Commit `439b43cb12` restored discovery
+of the relocated TypeScript scanner, added the required package
+entries to access fixtures, and restored capture-finish profiling.
+
+The C69 scope passed Ruff, line length, and physical source size.
+All 110 unittest cases and seven web import tests passed.
+
+The full Static scan on `439b43cb12` with Lean enabled reported
+4,214 overlength lines, 1,129 source-size violations, and 43 blocking
+Code Access findings. The Static phase exited 1. AN-T-4150 still
+requires the C63 Local Release receipt before AN-T-4152 starts.
