@@ -15,26 +15,23 @@ from .example_project import project
 
 
 ENGINE = Path(__file__).resolve().parents[4]
-COMPONENTS = (
-    "FEATURE_PROGRAMMATIC",
-    "ARCHITECTURE_ANALYSIS_C73",
-    "MCP_PATCHBAY_C21",
-    "KERNEL_MIXER_C59",
-    "IWE_CONSOLE_C43",
-)
 
 
 def stage_current(root):
     engine = root / ENGINE.name
-    for component in COMPONENTS:
-        shutil.copytree(
-            ENGINE / component,
-            engine / component,
-            ignore=shutil.ignore_patterns(
-                "__pycache__", "*__tests", ".venv*", "node_modules",
-                "fixtures", ".git",
-            ),
-        )
+    shutil.copytree(
+        ENGINE / "FEATURE_PROGRAMMATIC",
+        engine / "FEATURE_PROGRAMMATIC",
+        ignore=shutil.ignore_patterns(
+            "*_beta_C*",
+            "__pycache__",
+            "*__tests",
+            ".venv*",
+            "node_modules",
+            "fixtures",
+            ".git",
+        ),
+    )
     return engine
 
 
@@ -49,8 +46,12 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
             parameters = StdioServerParameters(
                 command=sys.executable,
                 args=[
-                    "-B", "-P", "-m", "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
-                    "--project-root", str(selected),
+                    "-B",
+                    "-P",
+                    "-m",
+                    "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                    "--project-root",
+                    str(selected),
                 ],
                 cwd=engine.parent,
                 env={
@@ -67,13 +68,15 @@ class CurrentMcpTest(unittest.IsolatedAsyncioTestCase):
                 ClientSession(*streams) as client,
             ):
                 await client.initialize()
-                tools = {tool.name for tool in (await client.list_tools()).tools}
+                tools = {
+                    tool.name for tool in (await client.list_tools()).tools
+                }
                 self.assertLessEqual(
                     {"query_run", "query_page", "workspace_open", "view_run"},
                     tools,
                 )
                 arguments = {
-                    "sql": 'SELECT reference FROM atoms ORDER BY reference',
+                    "sql": "SELECT reference FROM atoms ORDER BY reference",
                     "page_size": 1,
                     "result_delivery": "inline",
                 }
