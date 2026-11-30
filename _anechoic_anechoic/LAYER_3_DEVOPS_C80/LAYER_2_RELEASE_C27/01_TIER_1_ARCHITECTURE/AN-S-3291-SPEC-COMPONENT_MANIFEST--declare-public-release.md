@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 10
-  updated_at: '2026-11-29T15:49:58.147897+00:00'
+  status: "active"
+  version: 11
+  updated_at: "2026-11-30T15:53:50.026273+00:00"
 ---
 
 ## Summary
@@ -33,7 +33,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['C64']},
+{'code': {'imports': {'only': ['C64',
+                               'release_runtime_settings.release_runtime_settings__shared.runtime_timeout']},
           'exports': {'LAYER_4_PUBLIC_RELEASE_C64__shared.PublicReleaseError': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']},
                       'LAYER_4_PUBLIC_RELEASE_C64__shared.run_public_release': {'private': ['parent',
                                                                                             'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_4_PUBLIC_RELEASE_C64/LAYER_4_PUBLIC_RELEASE_C64__tests']}}},
@@ -55,7 +56,7 @@ ComponentManifest(
 
 From the Framework checkout, append `public --run-id <id>` to the host `uv` command in AN-S-3038. Use `--project-root <path>` to select a Project checkout. The defaults are `--base origin/main` and `--head amm/dev`; those options select other Git refs.
 
-C64 imports no Project code outside the Release subtree and calls no subsystem. It reads Git directly through the host operating-system interface.
+C64 reads Git through the host and uses the shared Release work timeout.
 
 It selects changed, completed Task and Epic Markdown at the pinned head and returns that evidence, the commit pins, and a Luna diff-review handoff.
 An Epic uses the Task template and the Epic label.

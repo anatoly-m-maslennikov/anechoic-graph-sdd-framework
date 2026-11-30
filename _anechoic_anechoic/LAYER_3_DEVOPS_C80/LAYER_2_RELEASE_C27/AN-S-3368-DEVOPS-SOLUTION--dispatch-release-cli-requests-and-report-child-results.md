@@ -12,8 +12,8 @@ relations:
   - AN-S-3038@14
 state:
   status: "active"
-  version: 15
-  updated_at: "2026-11-30T15:44:05.899543+00:00"
+  version: 16
+  updated_at: "2026-11-30T16:03:05.990756+00:00"
 ---
 
 ## Summary
@@ -71,7 +71,7 @@ component_workflow(
             'dispatching_public': {'on': {
                 'public_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C64', 'detail': {
-                        'manifest': 'AN-S-3291@10', 'action': 'prepare_public_release',
+                        'manifest': 'AN-S-3291@11', 'action': 'prepare_public_release',
                         'entry': 'run_public_release',
                     }}}},
             }},
