@@ -33,3 +33,21 @@ required Tool Runtimes through their declared contracts.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Realization inventory
+
+C18 owns logical Tool policy under AN-S-2481@26 and independent
+Action sequencing under AN-S-2422@12. The Studio ownership
+inventory lists no C18 executable path or Workflow entry point.
+The older ATOM_CREATE and REPLACE_ATOM delivery paths are absent.
+The logical connector contract in AN-S-2564@15 awaits delivery.
+
+Stage 1 records C18 as a reserved Layer 3, peer-open component
+with zero process entry points and zero runtime state. Existing
+native Atom Lifecycle requests reach the C31 worker through the
+Kernel's JSON Lines process contract. AN-S-3056@73 declares the
+native lifecycle interface.
+
+Two focused tests passed. Native revision promotion archived the
+pinned predecessor. A Ticket cascade retained the completed
+effect and stopped at the first failed Action.

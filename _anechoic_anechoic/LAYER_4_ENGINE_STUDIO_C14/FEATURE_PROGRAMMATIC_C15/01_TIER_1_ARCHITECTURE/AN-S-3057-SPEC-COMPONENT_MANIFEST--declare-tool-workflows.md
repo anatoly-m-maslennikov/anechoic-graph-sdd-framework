@@ -9,13 +9,17 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 4
-  updated_at: "2026-11-26T15:52:29.336154+00:00"
+  version: 7
+  updated_at: "2026-11-30T08:16:54.123415+00:00"
 ---
-
 ## Summary
 
 Declare TOOL_WORKFLOWS
+
+## Purpose
+
+Own logical Tool policy under AN-S-2481@26 and sequencing of
+independent Atom Actions under AN-S-2422@12.
 
 ## Component Identity
 
@@ -28,3 +32,22 @@ ComponentManifest(
     lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
 )
 ```
+
+## Component Boundaries
+
+```python
+{'code': {'imports': [], 'exports': {}},
+ 'io': {'server': {}},
+ 'state': {'reads': [], 'writes': []}}
+```
+
+## Component Contract
+
+### Reserve the Tool Workflow runtime boundary
+
+#### Guarantee
+
+C18 owns Workflow policy. It has zero process entry points and
+owns zero runtime state in the current Studio release. Call the
+existing native Atom Lifecycle interface under AN-S-3056@73.
+The C31 process executes the admitted operations.

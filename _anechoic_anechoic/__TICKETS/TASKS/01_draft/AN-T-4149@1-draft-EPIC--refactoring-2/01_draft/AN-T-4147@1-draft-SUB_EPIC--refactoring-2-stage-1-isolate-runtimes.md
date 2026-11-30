@@ -103,7 +103,7 @@ parent. Declare Runtime call and Component import policies separately.
       - C42 WORKFLOW_SCHEDULER [PO_L0]
     - C33 WORKFLOWS [PC_L2, reserved]
     - C34 ACTION_ENGINE [PC_L2, reserved]
-  - C18 TOOL_WORKFLOWS [RUNTIME_PO_L3]
+  - C18 TOOL_WORKFLOWS [PO_L3, reserved]
   - C73 Architecture Analysis [RUNTIME_PO_L3]
     - C74 Implementation Verification [PO_L0]
     - C76 Code and Spec Metrics [PO_L0]
