@@ -49,6 +49,37 @@ class Source:
 SOURCE_RECORDS = TypeAdapter(dict[str, Source])
 
 
+REALIZATION_PROJECTION_MODULE = (
+    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+    "FEATURE_IMPORT_GRAPH_C61.stg_projection__pub"
+)
+SUFFIX = ".spec_trace.md"
+PACKAGE_SUFFIX = "__spec_bind.yaml"
+
+
+def request_realization(client, operation, **fields):
+    response = client.request({"operation": operation, **fields})
+    if "error" in response:
+        raise RuntimeError(response["error"])
+    return response["result"]
+
+
+def is_trace_path(relative):
+    return isinstance(relative, str) and relative.endswith(
+        (PACKAGE_SUFFIX, SUFFIX)
+    )
+
+
+def text_line_count(data):
+    try:
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return 0
+    if b"\0" in data:
+        return 0
+    return len(data.splitlines())
+
+
 _EXCLUDED_PARTS = frozenset(
     {
         ".anechoic_archive",

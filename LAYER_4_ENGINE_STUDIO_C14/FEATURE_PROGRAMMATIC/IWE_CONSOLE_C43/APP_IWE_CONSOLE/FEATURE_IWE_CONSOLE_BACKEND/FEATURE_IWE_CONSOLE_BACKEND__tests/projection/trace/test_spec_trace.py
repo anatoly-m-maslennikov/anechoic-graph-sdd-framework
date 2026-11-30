@@ -12,13 +12,12 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C
     native_trace_rows,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    PILOT,
-    SpecTraceStore,
     remove_native_traces,
     replace_native_traces,
 )
 
 
+from .legacy_trace_store import PILOT, SpecTraceStore
 from .spec_trace_misc_cases import SpecTraceMiscCases
 
 

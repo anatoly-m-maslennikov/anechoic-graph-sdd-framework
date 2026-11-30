@@ -19,6 +19,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 
 from .. import realization_projection
 from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    REALIZATION_PROJECTION_MODULE,
+)
 from ..component_projection import _write_component_seeds
 from ..errors import WorkbenchUnavailableError
 from ..import_cache import clear_import_sources
@@ -124,7 +127,7 @@ class NativeQueryStartup:
             self._realization_options = self._import_options(workbench)
             if self._realization_options is not None:
                 self._realization_client = JsonLineClient(
-                    realization_projection.REALIZATION_PROJECTION_MODULE,
+                    REALIZATION_PROJECTION_MODULE,
                     str(self._root),
                     name="Realization Graph",
                 )

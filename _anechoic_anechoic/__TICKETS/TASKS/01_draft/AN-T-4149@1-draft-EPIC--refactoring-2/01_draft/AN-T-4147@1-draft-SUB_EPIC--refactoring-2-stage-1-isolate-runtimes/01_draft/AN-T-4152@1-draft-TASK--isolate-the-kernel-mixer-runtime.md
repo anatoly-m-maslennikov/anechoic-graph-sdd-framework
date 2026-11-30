@@ -63,6 +63,12 @@ Closure of the caller's input pipe stops the Runtime.
   capture and resolve the Python graph, declarations, findings, and
   bindings. It returns changed and removed source records with the rows.
   C59 publishes them and updates the cache in one transaction.
+- **Realization traces and measurements** use the same C61 process.
+  C59 sends affected graph nodes for sidecar refresh and source paths
+  for file measurements. C59 joins measurements to current Spec
+  sizes and publishes the binding and audit rows.
+- **Boundary lint** uses the C61 process for source capture and
+  analysis. Its CLI retains its Project selection and compiler calls.
 
 C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
@@ -74,6 +80,12 @@ The Workbench tests exercised cold startup, reuse of the persisted source
 cache on restart, watcher refresh, import resolution, boundary findings
 and read-error recovery with the C61 process running. The seven Graph
 provider tests also passed.
+
+The trace and measurement tests verified owner-scoped sidecar reads,
+rollback on audit failure, and exact implementation, Test Package,
+Test Asset and Spec counts. The C59 entry point and Boundary Lint
+import without loading C43. The C61 lint operation accepted a valid
+Component and refused one absent from the supplied Structure.
 
 Two formal rebuild cases fail while reading the old AN-S-3047@35 path.
 AN-S-5194@2 still answers that version of the Manifest. The active

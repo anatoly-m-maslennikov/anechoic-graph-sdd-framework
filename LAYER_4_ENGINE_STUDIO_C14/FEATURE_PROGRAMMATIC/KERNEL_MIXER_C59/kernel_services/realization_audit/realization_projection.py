@@ -5,22 +5,14 @@ from pathlib import Path, PurePosixPath
 from FEATURE_PROGRAMMATIC.realization_sources__shared import (
     SOURCE_RECORDS,
     excluded_source_path,
+    is_trace_path,
+    request_realization,
 )
 
 from ... import boundary_tables
 from ...import_cache import read_import_sources, replace_import_sources
 from ...import_tables import replace_imports
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-    import_graph__shared import (
-        is_trace_path,
-    )  # fmt: skip
 from .spec_trace import replace_native_traces
-
-
-REALIZATION_PROJECTION_MODULE = (
-    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
-    "FEATURE_IMPORT_GRAPH_C61.stg_projection__pub"
-)
 
 
 def exclude_directory(relative: str, control_relative: Path) -> bool:
@@ -75,20 +67,17 @@ def prepare(
     with store._lock:
         previous = read_import_sources(store._connection)
     snapshot = selection.structure_snapshot
-    response = client.request(
-        {
-            "control_root": str(selection.control_root),
-            "structure_snapshot": str(snapshot) if snapshot else None,
-            "options": options,
-            "previous": SOURCE_RECORDS.dump_python(previous, mode="json"),
-            "changes": changes,
-            "force_parse": force_parse,
-            "rebuild": rebuild,
-        }
+    result = request_realization(
+        client,
+        "prepare",
+        control_root=str(selection.control_root),
+        structure_snapshot=str(snapshot) if snapshot else None,
+        options=options,
+        previous=SOURCE_RECORDS.dump_python(previous, mode="json"),
+        changes=changes,
+        force_parse=force_parse,
+        rebuild=rebuild,
     )
-    if "error" in response:
-        raise RuntimeError(response["error"])
-    result = response["result"]
     if result is None:
         return None
     removed = set(result["removed"])

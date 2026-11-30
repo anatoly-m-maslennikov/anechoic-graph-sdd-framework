@@ -1,9 +1,9 @@
 """Exercise the Import Graph through the native Workbench routes."""
 
 import asyncio
-from contextlib import redirect_stderr
-from io import StringIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import httpx2
@@ -12,6 +12,7 @@ from starlette.applications import Starlette
 
 from ...query.group_1 import test_native_query_stdio as fixture
 from ....native_query_test_support import create_native_gateway
+from .graph_worker_probe import graph_worker_probe
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     routes as routes,
 )
@@ -103,13 +104,10 @@ class NativeGraphBindingCases:
             )
         ]
         with (
-            patch(
-                (
-                    'FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_quer'
-                    'y_projection.native_trace_sn'
-                    'apshot'
-                ),
-                return_value=(replacement, {"src/app": "valid"}),
+            patch.object(
+                owner._realization_client,
+                "request",
+                return_value={"result": (replacement, {"src/app": "valid"})},
             ),
             patch(
                 (
@@ -143,65 +141,57 @@ class NativeGraphBindingCases:
     async def test_sidecar_only_refresh_reads_only_affected_owner_and_updates_audit(
         self,
     ):
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-            FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-            _read_pins,
-        )
-
-        owner, store, sidecar, other_sidecar, module_sidecar = (
-            self._prepare_sidecars()
-        )
+        probe = Path(self.enterContext(TemporaryDirectory())) / "reads.log"
+        with graph_worker_probe(probe):
+            owner, store, sidecar, other_sidecar, module_sidecar = (
+                self._prepare_sidecars()
+            )
+        trace_log = probe.with_suffix(".traces")
+        trace_log.write_text("")
 
         def snapshot():
             return self._trace_snapshot(store)
 
+        def reads():
+            return {
+                self.root / relative
+                for relative in trace_log.read_text().splitlines()
+            }
+
         other = ("src/other", "implements", "AN-S-001", 1)
         module = ("src/app/main.py", "implements", "AN-S-10", 2)
-        with (
-            patch(
-                (
-                    'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS'
-                    'OLE.FEATURE_IMPORT_GRAPH_C61'
-                    '.trace_bindings._read_pins'
-                ),
-                wraps=_read_pins,
-            ) as reads,
-            patch.object(
-                owner, "_prepare_realization", wraps=owner._prepare_realization
-            ) as prepare,
-        ):
+        with patch.object(
+            owner, "_prepare_realization", wraps=owner._prepare_realization
+        ) as prepare:
             expect = self._sidecar_expectation(
                 snapshot, lambda: (module, other)
             )
 
-            fallback = await self._change_sidecar(sidecar, expect)
+            fallback = await self._change_sidecar(
+                sidecar, expect, probe.with_suffix(".stderr")
+            )
             module = ("src/app/main.py", "implements", "AN-S-11", 3)
             module_sidecar.write_text("## Implements\n- AN-S-11@3\n")
             await expect(None, "missing")
             sidecar.write_text("applies: [AN-S-001@1]\n")
             await expect(("src/app", "applies", "AN-S-001", 1), "valid")
-            self.assertNotIn(
-                other_sidecar, {call.args[2] for call in reads.call_args_list}
-            )
+            self.assertNotIn(other_sidecar, reads())
             other = ("src/other", "applies", "AN-S-001", 1)
             sidecar.replace(other_sidecar)
             await expect(None, "missing")
-            self.assertTrue(reads.call_count)
             self.assertEqual(
                 {sidecar, other_sidecar, fallback, module_sidecar},
-                {call.args[2] for call in reads.call_args_list},
+                reads(),
             )
             prepare.assert_not_called()
         self._check_trace_rollback(owner, store, snapshot)
 
-    async def _change_sidecar(self, sidecar, expect):
+    async def _change_sidecar(self, sidecar, expect, stderr):
         sidecar.write_text("applies: [AN-S-001@1]\n")
         await expect(("src/app", "applies", "AN-S-001", 1), "valid")
-        stderr = StringIO()
-        with redirect_stderr(stderr):
-            sidecar.write_text("implements: invalid\n")
-            await expect(None, "invalid")
-        self.assertIn("Invalid spec trace", stderr.getvalue())
+        sidecar.write_text("implements: invalid\n")
+        await expect(None, "invalid")
+        self.assertIn("Invalid spec trace", stderr.read_text())
         fallback = self._source(
             "src/app/app.p.spec_trace.md", "## Implements\n- AN-S-001@1\n"
         )

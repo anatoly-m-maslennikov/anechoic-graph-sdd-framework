@@ -12,6 +12,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
         UniqueSafeLoader,
         check_yaml_resources,
     )  # fmt: skip
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    PACKAGE_SUFFIX as PACKAGE_SUFFIX,
+    SUFFIX as SUFFIX,
+    is_trace_path as is_trace_path,
+)
+
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _event_path,
     _git_ignored,
@@ -20,8 +26,6 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
 )
 
 PIN = re.compile(r"([A-Z]+-[SP]-[0-9]+)@([0-9]+)")
-SUFFIX = ".spec_trace.md"
-PACKAGE_SUFFIX = "__spec_bind.yaml"
 
 
 def _yaml_entries(content):
@@ -100,12 +104,6 @@ def _read_pins(root, path, sidecar, kind):
             file=sys.stderr,
         )
         return None
-
-
-def is_trace_path(relative):
-    return isinstance(relative, str) and (
-        relative.endswith(PACKAGE_SUFFIX) or relative.endswith(SUFFIX)
-    )
 
 
 def _candidate_traces(root, candidates, ignored, strict):

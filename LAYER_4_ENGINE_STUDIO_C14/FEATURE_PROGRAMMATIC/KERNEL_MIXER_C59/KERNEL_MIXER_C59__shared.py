@@ -106,8 +106,6 @@ from .source_inventory import (
 from .source_roles import CANONICAL_ROLE_MARKERS, ROLE_MARKERS
 from .source_selection import first_reference_rows
 from .spec_trace import (
-    PILOT,
-    SpecTraceStore,
     remove_native_traces,
     replace_native_traces,
 )
@@ -183,8 +181,6 @@ __all__ = [
     "clear_import_sources",
     "read_import_sources",
     "replace_import_sources",
-    "PILOT",
-    "SpecTraceStore",
     "remove_native_traces",
     "replace_native_traces",
     "TABLES",

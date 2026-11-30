@@ -4,6 +4,12 @@ from pathlib import Path, PurePosixPath
 import keyword
 import sys
 
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    PACKAGE_SUFFIX,
+    SUFFIX,
+    request_realization,
+)
+
 
 def import_options(self, workbench: dict):
     config = workbench.get("import_graph", {})
@@ -96,7 +102,7 @@ def publish_metadata(
     binding_states,
     atoms_only,
     boundary_tables,
-    read_import_sources,
+    read_import_paths,
     replace_package_audit,
     replace_component_metrics,
 ):
@@ -123,10 +129,15 @@ def publish_metadata(
             connection, capture, self.selection.project_prefix
         )
     else:
-        sources = read_import_sources(connection)
+        sources = read_import_paths(connection)
         try:
             measurements = measure_components(
-                self.selection, capture, sources, nodes, tests
+                self.selection,
+                capture,
+                sources,
+                nodes,
+                tests,
+                client=self._realization_client,
             )
         except (OSError, RuntimeError, ValueError) as error:
             print(f"Component metrics unavailable: {error}", file=sys.stderr)
@@ -138,12 +149,9 @@ def refresh_traces(
     self,
     store,
     paths,
-    PACKAGE_SUFFIX,
-    SUFFIX,
-    native_trace_snapshot,
     replace_package_audit,
 ):
-    owners = _trace_owners(self._root, paths, PACKAGE_SUFFIX, SUFFIX)
+    owners = _trace_owners(self._root, paths)
     connection = store._connection
     with store._lock, self._transaction(store):
         nodes = []
@@ -157,7 +165,9 @@ def refresh_traces(
                     [kind, relative],
                 ).fetchall()
             )
-        traces, states = native_trace_snapshot(self._root, nodes)
+        traces, states = request_realization(
+            self._realization_client, "traces", nodes=nodes
+        )
         for _, kind, _, relative, _, _ in nodes:
             connection.execute(
                 "DELETE FROM main.implementation_rmedo WHERE owner_path = ?",
@@ -214,7 +224,7 @@ def atom_source_paths(self, batch, project_goal_filename):
     return files
 
 
-def _trace_owners(root, paths, PACKAGE_SUFFIX, SUFFIX):
+def _trace_owners(root, paths):
     owners = set()
     for relative in paths:
         path = PurePosixPath(relative)

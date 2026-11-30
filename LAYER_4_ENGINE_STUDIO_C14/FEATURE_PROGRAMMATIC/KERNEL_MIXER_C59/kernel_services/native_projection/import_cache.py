@@ -25,6 +25,17 @@ def _compatible(connection) -> bool:
     ).fetchall() == [(_CACHE_VERSION,)]
 
 
+def read_import_paths(connection) -> list[str]:
+    if not _exists(connection) or not _compatible(connection):
+        return []
+    return [
+        path
+        for (path,) in connection.execute(
+            f"SELECT path FROM {_SCHEMA}.sources"
+        ).fetchall()
+    ]
+
+
 def read_import_sources(connection) -> dict[str, Source]:
     """Return a compatible snapshot, or an empty one when none exists."""
     if not _exists(connection) or not _compatible(connection):

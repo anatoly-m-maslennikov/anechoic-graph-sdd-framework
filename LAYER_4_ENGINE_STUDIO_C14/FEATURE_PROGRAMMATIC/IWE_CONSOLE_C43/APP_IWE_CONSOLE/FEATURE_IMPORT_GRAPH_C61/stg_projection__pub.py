@@ -6,6 +6,7 @@ import sys
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
+        parse_structure,
         read_structure,
         realization_component_paths,
     )  # fmt: skip
@@ -14,6 +15,8 @@ from FEATURE_PROGRAMMATIC.realization_sources__shared import SOURCE_RECORDS
 from .RESOLUTION.RESOLUTION__shared import resolve_realization
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture, relevant_change
 from .stg_boundaries import prepare_boundaries
+from .stg_lint import lint_realization
+from .stg_measurements import measure_realization
 from .trace_bindings import native_trace_snapshot
 
 
@@ -68,11 +71,39 @@ def _prepare(root, request):
     }
 
 
+def _dispatch(root, request):
+    operation = request["operation"]
+    if operation == "prepare":
+        return _prepare(root, request)
+    if operation == "traces":
+        return native_trace_snapshot(root, request["nodes"])
+    if operation == "measure":
+        return measure_realization(
+            root,
+            Path(request["control_root"]),
+            read_structure(Path(request["structure_snapshot"])),
+            set(request["sources"]),
+            request["nodes"],
+            request["tests"],
+        )
+    if operation == "lint":
+        return lint_realization(
+            root,
+            Path(request["control_root"]),
+            parse_structure(request["structure"].encode("utf-8")),
+            request["config"],
+            request["import_component"],
+            request["check_state"],
+            request["require_state"],
+        )
+    raise ValueError(f"Unknown Realization operation {operation!r}")
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     for line in sys.stdin.buffer:
         try:
-            result = _prepare(root, json.loads(line))
+            result = _dispatch(root, json.loads(line))
             response = {"result": result}
         except (
             OSError,

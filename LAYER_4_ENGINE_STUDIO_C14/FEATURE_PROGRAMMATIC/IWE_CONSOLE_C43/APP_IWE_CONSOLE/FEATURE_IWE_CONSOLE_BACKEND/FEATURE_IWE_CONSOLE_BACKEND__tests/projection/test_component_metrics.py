@@ -1,66 +1,69 @@
+from contextlib import closing
+import json
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import NonCallableMock, patch
+from unittest.mock import NonCallableMock
 
 import duckdb
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__shared import (
     NativeCapture,
 )
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+    REALIZATION_PROJECTION_MODULE,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.component_metrics import (
     measure_components,
     refresh_spec_sizes,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import replace_component_metrics
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import (
+    replace_component_metrics,
+)
 
 
 class ComponentMetricsTest(unittest.TestCase):
     def _metric_inputs(self):
-        component_paths = {
-            ".": "C00",
-            "parent": "C1",
-            "parent/child": "C2",
-        }
-        snapshot = NonCallableMock(
-            spec_set=["components"], components={"C1": None, "C2": None}
-        )
         package_paths = {
-            "p": "parent",
-            "t": "parent/parent__tests",
-            "cp": "parent/child",
-            "ct": "parent/child/child__tests",
+            "p": "parent_C1",
+            "t": "parent_C1/parent_C1__tests",
+            "cp": "parent_C1/child_C2",
+            "ct": "parent_C1/child_C2/child_C2__tests",
         }
         nodes = [
             (key, "package", "python", path, None, None)
             for key, path in package_paths.items()
         ]
         source_names = [
-            "parent/code.py",
-            "parent/child/code.py",
-            "parent/tests/old.py",
-            "parent/test_old.py",
-            "parent/parent__tests/test_a.py",
-            "parent/parent__tests/assets/fixture.py",
-            "parent/child/child__tests/test_child.py",
+            "parent_C1/code.py",
+            "parent_C1/child_C2/code.py",
+            "parent_C1/tests/old.py",
+            "parent_C1/test_old.py",
+            "parent_C1/parent_C1__tests/test_a.py",
+            "parent_C1/parent_C1__tests/assets/fixture.py",
+            "parent_C1/child_C2/child_C2__tests/test_child.py",
         ]
-        return component_paths, snapshot, nodes, source_names
+        return nodes, source_names
 
     def _assert_direct_metrics(self, selection, capture):
-        component_paths, snapshot, nodes, source_names = self._metric_inputs()
-        module = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.component_metrics"
-        with (
-            patch(f"{module}.read_structure", return_value=snapshot),
-            patch(f"{module}._component_paths", return_value=component_paths),
-        ):
+        nodes, source_names = self._metric_inputs()
+        with closing(
+            JsonLineClient(
+                REALIZATION_PROJECTION_MODULE,
+                str(selection.root),
+                name="Realization Graph",
+            )
+        ) as client:
             rows = {
                 row[0]: row[1:]
                 for row in measure_components(
                     selection,
                     capture,
-                    dict.fromkeys(source_names),
+                    source_names,
                     nodes,
                     [("t", "p"), ("ct", "cp")],
+                    client=client,
                 )
             }
         self.assertEqual(rows["C1"], (20, 5, 2, 5, 2, 5, 1, 11, 3))
@@ -100,6 +103,31 @@ class ComponentMetricsTest(unittest.TestCase):
             root = Path(folder).resolve()
             subprocess.run(["git", "init", "--quiet", str(root)], check=True)
             self._write_metric_sources(root)
+            structure = root / "structure.json"
+            structure.write_text(
+                json.dumps(
+                    {
+                        "model_sha256": "fixture",
+                        "project": {"ref": "CA-S-0@1", "sha256": "fixture"},
+                        "components": {
+                            "C1": {
+                                "parent": "C00",
+                                "ref": "CA-S-1@1",
+                                "sha256": "fixture",
+                                "source_path": "manifest.md",
+                                "fields": {"name": "Parent"},
+                            },
+                            "C2": {
+                                "parent": "C1",
+                                "ref": "CA-S-2@1",
+                                "sha256": "fixture",
+                                "source_path": "parent_C1/manifest.md",
+                                "fields": {"name": "Child"},
+                            },
+                        },
+                    }
+                )
+            )
             selection = NonCallableMock(
                 spec_set=[
                     "root",
@@ -109,7 +137,7 @@ class ComponentMetricsTest(unittest.TestCase):
                 ],
                 root=root,
                 control_root=root,
-                structure_snapshot=root / "s",
+                structure_snapshot=structure,
                 project_prefix="CA",
             )
             capture = self._capture_fixture()
@@ -121,20 +149,20 @@ class ComponentMetricsTest(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
 
-        put("parent/code.py", b"x\r\ny\n")
-        put("parent/child/code.py", "é\n".encode())
-        put("parent/tests/old.py", b"legacy")
-        put("parent/test_old.py", b"legacy")
-        put("parent/parent__tests/test_a.py", b"test\n")
-        put("parent/parent__tests/assets/fixture.py", b"\xff\x00")
-        put("parent/parent__tests/assets/text.txt", b"a\r\nb")
+        put("parent_C1/code.py", b"x\r\ny\n")
+        put("parent_C1/child_C2/code.py", "é\n".encode())
+        put("parent_C1/tests/old.py", b"legacy")
+        put("parent_C1/test_old.py", b"legacy")
+        put("parent_C1/parent_C1__tests/test_a.py", b"test\n")
+        put("parent_C1/parent_C1__tests/assets/fixture.py", b"\xff\x00")
+        put("parent_C1/parent_C1__tests/assets/text.txt", b"a\r\nb")
         put(
-            "parent/parent__tests/assets/project/"
+            "parent_C1/parent_C1__tests/assets/project/"
             ".anechoic_anechoic/fixture.md",
             b"atom\n",
         )
-        put("parent/child/child__tests/test_child.py", b"child\n")
-        put("parent/parent__tests/notes.md", b"ordinary documentation")
+        put("parent_C1/child_C2/child_C2__tests/test_child.py", b"child\n")
+        put("parent_C1/parent_C1__tests/notes.md", b"ordinary documentation")
 
     def test_no_structure(self):
         self.assertEqual(
@@ -146,6 +174,7 @@ class ComponentMetricsTest(unittest.TestCase):
                 {},
                 [],
                 [],
+                client=None,
             ),
             [],
         )

@@ -8,7 +8,7 @@ import sys
 
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
-from ..import_cache import read_import_sources
+from ..import_cache import read_import_paths
 from ..native_projection import (
     project_native,
     project_native_delta,
@@ -30,13 +30,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
-    .import_graph__shared import (
-        PACKAGE_SUFFIX,
-        SUFFIX,
-        is_trace_path,
-        native_trace_snapshot,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.realization_sources__shared import is_trace_path
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import (
         CEILINGS,
@@ -91,7 +85,7 @@ class NativeQueryProjection:
             binding_states,
             atoms_only,
             boundary_tables,
-            read_import_sources,
+            read_import_paths,
             replace_package_audit,
             replace_component_metrics,
         )
@@ -101,9 +95,6 @@ class NativeQueryProjection:
             self,
             store,
             paths,
-            PACKAGE_SUFFIX,
-            SUFFIX,
-            native_trace_snapshot,
             replace_package_audit,
         )
 

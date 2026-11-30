@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import duckdb
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import PILOT, SpecTraceStore
+from .legacy_trace_store import PILOT, SpecTraceStore
 
 from .....FEATURE_IMPORT_GRAPH_C61.import_graph__shared import native_trace_rows
 
