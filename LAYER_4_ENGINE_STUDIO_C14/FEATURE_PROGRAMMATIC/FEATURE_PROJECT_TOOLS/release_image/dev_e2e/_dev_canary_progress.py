@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from pydantic import BaseModel, ConfigDict, Field
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from ._dev_canary_browser import FRONTEND
 
@@ -26,7 +27,10 @@ class Context(BaseModel):
 def _git_changes(source, context):
     def git(*args):
         return subprocess.check_output(
-            ("git", *args), cwd=source, stderr=subprocess.DEVNULL, timeout=60
+            ("git", *args),
+            cwd=source,
+            stderr=subprocess.DEVNULL,
+            timeout=runtime_timeout("request"),
         )
 
     if git("rev-parse", "HEAD").decode().strip() != context.revision:
