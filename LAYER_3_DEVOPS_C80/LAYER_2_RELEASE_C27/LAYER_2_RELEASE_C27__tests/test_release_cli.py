@@ -5,8 +5,10 @@ from __future__ import annotations
 from contextlib import redirect_stdout
 import io
 import json
+import os
 import runpy
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -28,6 +30,32 @@ IMAGE_ENTRY = "LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared"
 
 
 class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
+    def test_shell_entries_use_release_dispatcher(self) -> None:
+        release = REPOSITORY / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
+        with tempfile.TemporaryDirectory() as directory:
+            uv = Path(directory) / "uv"
+            uv.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+            uv.chmod(0o700)
+            env = os.environ | {
+                "PATH": directory + os.pathsep + os.environ.get("PATH", "")
+            }
+            for launcher, operation in (
+                ("LAYER_3_LOCAL_RELEASE_C63/release_local", "local"),
+                ("LAYER_4_PUBLIC_RELEASE_C64/release_public", "public"),
+                ("LAYER_2_RUNTIME_IMAGES_C81/build_image", "build-image"),
+            ):
+                with self.subTest(launcher=launcher):
+                    arguments = subprocess.check_output(
+                        [release / launcher, "--help"],
+                        cwd=directory,
+                        env=env,
+                        text=True,
+                    ).splitlines()
+                    self.assertEqual(
+                        [str(release / "release.py"), operation, "--help"],
+                        arguments[-3:],
+                    )
+
     def test_build_image_dispatch(self) -> None:
         result = {"outcome": "completed", "image_id": "sha256:" + "a" * 64}
         entry = IMAGE_ENTRY + ".build_image"
