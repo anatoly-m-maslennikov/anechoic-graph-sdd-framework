@@ -195,6 +195,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 259
+	var letter_count := 0
 	for sample in range(146):
 		var x := (500.0 / 146.0) * (sample + rng.randf_range(0.16, 0.84))
 		var surface := waterline.sample_baked(x / 500.0) * 500.0
@@ -230,6 +231,9 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			# Keep the random sequence stable while thinning each cluster.
 			if (sample + index) % 2 != 0:
 				continue
+			letter_count += 1
+			var above_crest := letter_count % 5 == 0
+			depth = -clampf(absf(depth), 4.0, 12.0) if above_crest else absf(depth)
 			var letter_x := x + drift
 			var letter_surface := waterline.sample_baked(letter_x / 500.0)
 			var slope := 250.0 * (
@@ -239,7 +243,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = -atan(slope) + tilt
 			letter.scale = Vector3.ONE * (1.5 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
-			letter.outline_size = 6 if spray else 4
+			letter.outline_size = 8 if above_crest else 4
 			letter.outline_modulate = Color(0.09, 0.24, 0.25, ink.a * 0.90)
 
 func _water_label(font: Font, copy: String, pixel: Vector2, size: int, ink: Color) -> Label3D:
