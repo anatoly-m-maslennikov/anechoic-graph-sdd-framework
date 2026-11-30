@@ -1,32 +1,27 @@
 """Exercise native Workflow and status specification binding definitions."""
 
+import unittest
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
-import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
-import unittest
 
 import yaml
-from pydantic import ValidationError
-
-TOOLS = Path(__file__).resolve().parents[3]
-PROGRAMMATIC = TOOLS.parent
-STUDIO = PROGRAMMATIC.parent
-sys.path[:0] = [str(TOOLS), str(PROGRAMMATIC)]
-
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
+    FEATURE_TOOLS__tests.lifecycle.sources._status_binding_cases import (
+    _StatusBindingCases,  # fmt: skip
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
     native_workflow_definition__pub import (
     NativeDefinitionPin,
     NativeWorkflowDefinitionError,
     bind_native_workflow,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project  # noqa: E402
-
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.lifecycle.sources._status_binding_cases import _StatusBindingCases  # noqa: E402  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
+from pydantic import ValidationError
 
 
 class NativeWorkflowDefinitionTests(_StatusBindingCases, unittest.TestCase):
