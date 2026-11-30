@@ -2,7 +2,7 @@
 
 import json
 
-from ..FEATURE_IMPORT_GRAPH_C61__tests__shared import run_provider
+from .FEATURE_IMPORT_GRAPH_C61__tests__shared import run_provider
 
 
 def test_graph_rows_are_complete_and_deterministic(tmp_path):
