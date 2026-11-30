@@ -115,7 +115,7 @@ def compile_model(command, **kwargs):
 
 
 def test_selector_and_staged_parity_for_continuant_and_typed_properties():
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import (
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench import (
         native_model_selector as selector,
     )
 
@@ -142,6 +142,12 @@ def test_selector_and_staged_parity_for_continuant_and_typed_properties():
         )
         with (
             patch.object(selector, "ENGINE_ROOT", beta_engine),
+            patch.object(
+                selector,
+                "BETA_SELECTOR",
+                ROOT / ENGINE / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67"
+                / "model_claim_selection__pub.py",
+            ),
             patch.dict(
                 os.environ,
                 {"ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": extensions},

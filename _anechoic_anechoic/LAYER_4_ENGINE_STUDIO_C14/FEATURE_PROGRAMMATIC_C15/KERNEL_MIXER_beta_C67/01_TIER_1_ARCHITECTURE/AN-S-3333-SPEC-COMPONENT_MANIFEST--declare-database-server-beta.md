@@ -276,7 +276,7 @@ ComponentManifest(
  'realization_support.delta.delta__shared.native_generation_route': {'private': ['C71']},
  'storage.generation.compiler_refresh.compiler_refresh_route': {'private': ['C71']},
  'storage.storage__shared.open_bound_database': {'private': ['C71']},
- 'analysis_sql.query.query_engine.connect': {'private': ['C45', 'C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage']},
+ 'analysis_sql.query.query_engine.connect': {'private': ['C67', 'C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage']},
  'analysis_sql.query.query_history.QueryHistory': {'private': ['C71']},
  'analysis_sql.results.results__shared.ProjectGraphPending': {'private': ['C71']},
  'analysis_sql.results.results__shared.QueryResults': {'private': ['C71']},

@@ -93,8 +93,13 @@ backend's shared interface loads only the Kernel Workbench protocol.
 The offline suite passed 278 cases, including deterministic asset
 generation, incremental source and relation handling, Console startup
 imports, and agreement on retired image inputs. C59 and C45 Code Access
-passed. Previous-image Model claim selection remains a separate
-compatibility path.
+passed.
+
+The previous-image Model selector belongs to C59. It runs in the
+admitted predecessor image with read-only codec mounts. For a beta
+predecessor, it calls a separate C67 process over JSON. All eight
+selection parity and image staging cases passed. C59, C45, and C67 Code
+Access passed.
 
 ## Kernel startup verification
 
@@ -153,10 +158,10 @@ Test Asset and Spec counts. The C59 entry point and Boundary Lint
 import without loading C43. The C61 lint operation accepted a valid
 Component and refused one absent from the supplied Structure.
 
-Two formal rebuild cases fail while reading the old AN-S-3047@35 path.
-AN-S-5194@2 still answers that version of the Manifest. The active
-Manifest is AN-S-3047@36 under C15. These cases require a valid pinned
-pair before they can exercise the rebuild.
+Active Solution AN-S-5194@3 answers Manifest AN-S-3047@36 under C15.
+The prior Solution revision is archived. All 20 native import graph
+cases passed with the updated pins, including enabled, disabled, and
+rollback rebuilds. Two other Formal Spec cases still use old C21 pins.
 
 ## Definition of Done
 

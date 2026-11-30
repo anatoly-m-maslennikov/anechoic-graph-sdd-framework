@@ -113,13 +113,23 @@ class ImageModelStageTests(unittest.TestCase):
 
     def test_previous_selector_mounts_exact_current_codecs_read_only(self):
         names = (
-            "carrier_read__pub.py",
-            "carrier_syntax__pub.py",
-            "carrier_compat__pub.py",
-            "native_carrier_header__pub.py",
-            "content_records__pub.py",
-            "markdown_content__pub.py",
-            "source_row__pub.py",
+            "carriers/content/carrier_read__pub.py",
+            "carriers/content/carrier_syntax__pub.py",
+            "carriers/content/carrier_compat__pub.py",
+            "carriers/content/content_records__pub.py",
+            "carriers/content/markdown_content__pub.py",
+            "carriers/carriers__shared.py",
+            "carriers/header/native_carrier_header__pub.py",
+            "carriers/header/native_carrier_header_validation.py",
+            "carriers/concern/concern_path__pub.py",
+            "sources/inventory/source_row__pub.py",
+            "model/notation/subject_notation__pub.py",
+            "model/notation/subject_notation_expression.py",
+            "model/notation/subject_notation_profiles.py",
+            "model/notation/subject_notation_render.py",
+            "model/notation/subject_notation_types.py",
+            "model/notation/legacy/_subject_expression_paths.py",
+            "model/notation/legacy/subject_notation_legacy.py",
         )
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -158,8 +168,15 @@ class ImageModelStageTests(unittest.TestCase):
         calls = [json.loads(line) for line in log.read_text().splitlines()]
         self.assertEqual(len(calls), 4)
         for argv in calls[1::2]:
-            for name in names:
+            for name, relative in (
+                ("selector.py", "KERNEL_MIXER_C59/offline_workbench/native_model_selector.py"),
+                ("beta_selector.py", "KERNEL_MIXER_beta_C67/model_claim_selection__pub.py"),
+            ):
                 staged = root / name
+                self.assertEqual((PROGRAMMATIC / relative).read_bytes(), staged.read_bytes())
+                self.assertIn(f"type=bind,src={staged},dst=/{name},readonly", argv)
+            for name in names:
+                staged = root / Path(name).name
                 source = PROGRAMMATIC / "FEATURE_TOOLS/ADAPTERS_C30" / name
                 self.assertEqual(source.read_bytes(), staged.read_bytes())
                 self.assertIn(

@@ -141,15 +141,20 @@ def previous_claims(component: Path, image: str, *, timeout: float | None):
     details = inspect_previous_image(image, timeout=_remaining(deadline))
 
     selector = component.parent / "selector.py"
+    beta_selector = component.parent / "beta_selector.py"
     if any(
-        set(str(path)) & {",", "\n", "\r"} for path in (component, selector)
+        set(str(path)) & {",", "\n", "\r"} for path in (component, selector, beta_selector)
     ):
         raise ValueError("Native selector mount path is invalid")
     shutil.copyfile(
         ENGINE_ROOT
-        / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
-        / "FEATURE_IWE_CONSOLE_BACKEND/native_model_selector.py",
+        / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py",
         selector,
+    )
+    shutil.copyfile(
+        ENGINE_ROOT
+        / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/model_claim_selection__pub.py",
+        beta_selector,
     )
     codec_mounts = _codec_mounts(component, details)
     result = bounded_run(
@@ -164,6 +169,8 @@ def previous_claims(component: Path, image: str, *, timeout: float | None):
             f"type=bind,src={component},dst=/model,readonly",
             "--mount",
             f"type=bind,src={selector},dst=/selector.py,readonly",
+            "--mount",
+            f"type=bind,src={beta_selector},dst=/beta_selector.py,readonly",
             *codec_mounts,
             "--entrypoint",
             "/opt/venv/bin/python",
@@ -262,14 +269,25 @@ def _close_process(selector, process):
 
 
 def _codec_mounts(component, details):
-    codec_names = (
-        "carrier_read__pub.py",
-        "carrier_syntax__pub.py",
-        "carrier_compat__pub.py",
-        "native_carrier_header__pub.py",
-        "content_records__pub.py",
-        "markdown_content__pub.py",
-        "source_row__pub.py",
+    # Keep Package-relative imports in the mounted carrier codecs.
+    codec_paths = (
+        "carriers/content/carrier_read__pub.py",
+        "carriers/content/carrier_syntax__pub.py",
+        "carriers/content/carrier_compat__pub.py",
+        "carriers/content/content_records__pub.py",
+        "carriers/content/markdown_content__pub.py",
+        "carriers/carriers__shared.py",
+        "carriers/header/native_carrier_header__pub.py",
+        "carriers/header/native_carrier_header_validation.py",
+        "carriers/concern/concern_path__pub.py",
+        "sources/inventory/source_row__pub.py",
+        "model/notation/subject_notation__pub.py",
+        "model/notation/subject_notation_expression.py",
+        "model/notation/subject_notation_profiles.py",
+        "model/notation/subject_notation_render.py",
+        "model/notation/subject_notation_types.py",
+        "model/notation/legacy/_subject_expression_paths.py",
+        "model/notation/legacy/subject_notation_legacy.py",
     )
     codec_root = PROGRAMMATIC / "FEATURE_TOOLS/ADAPTERS_C30"
     entrypoint = details["Config"].get("Entrypoint") or ()
@@ -288,8 +306,8 @@ def _codec_mounts(component, details):
         / codec_root.relative_to(ENGINE_ROOT)
     )
     codec_mounts = []
-    for name in codec_names:
-        staged = component.parent / name
+    for name in codec_paths:
+        staged = component.parent / Path(name).name
         shutil.copyfile(codec_root / name, staged)
         codec_mounts.extend(
             (

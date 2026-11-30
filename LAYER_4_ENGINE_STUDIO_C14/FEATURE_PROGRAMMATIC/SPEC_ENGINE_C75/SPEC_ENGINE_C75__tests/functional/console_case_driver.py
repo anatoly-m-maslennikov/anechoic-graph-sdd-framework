@@ -100,20 +100,20 @@ def _patchbay_claims(root, manifest, solution):
 
 
 def pinned_rebuild_claims(root):
-    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
+    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
     manifest = {
         "path": base + "01_TIER_1_ARCHITECTURE/"
         "AN-S-3047-SPEC-COMPONENT_MANIFEST--declare-kernel-mixer.md",
         "atom_id": "AN-S-3047",
-        "version": 35,
+        "version": 36,
         "status": "active",
-        "container_component": "C14",
+        "container_component": "C15",
     }
     solution = {
-        "path": base + "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
+        "path": base + "KERNEL_MIXER_C59/"
         "AN-S-5194-SPEC-SOLUTION--rebuild-only-the-realization-graph.md",
         "atom_id": "AN-S-5194",
-        "version": 2,
+        "version": 3,
         "status": "active",
         "container_component": "C59",
     }

@@ -37,7 +37,13 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'io': {'server': {'database_api': {'component': 'C71',
+{'code': {'imports': ['analysis_sql.query.query_engine.connect']},
+ 'io': {'server': {'previous_image_beta_claim_selection': {
+                       'transport': 'cli', 'runner': 'managed_python',
+                       'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/model_claim_selection__pub.py',
+                       'arguments': ['/beta_selector.py'],
+                       'input': 'JSON array of filename, status, subject rows'},
+                   'database_api': {'component': 'C71',
                                     'transport': 'http',
                                     'socket': 'private Unix socket',
                                     'module': 'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared',

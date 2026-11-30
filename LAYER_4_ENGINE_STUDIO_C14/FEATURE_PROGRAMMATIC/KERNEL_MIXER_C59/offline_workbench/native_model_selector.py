@@ -3,9 +3,12 @@
 from contextlib import redirect_stdout
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 
+BETA_SELECTOR = Path(__file__).with_name("beta_selector.py")
 ROOT = Path("/workspace")
 ENGINE_ROOT = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 if not ENGINE_ROOT.is_dir():
@@ -195,40 +198,28 @@ def select_claims(component: Path) -> list[list[str]]:
 
 
 def _beta_selected(rows, hashes):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_engine import (
-        connect,
-    )
-
-    connection = connect(":memory:")
-    try:
-        connection.execute(
-            (
-                "CREATE TABLE model_sources (filename VARCHAR, status "
-                "VARCHAR, subject VARCHAR)"
-            )
+    values = [
+        (
+            Path(row["source_path"]).name,
+            row["header_json"]["status"],
+            row["header_json"]["subject"],
         )
-        values = [
-            (
-                Path(row["source_path"]).name,
-                row["header_json"]["status"],
-                row["header_json"]["subject"],
-            )
-            for row in rows
-        ]
-        if values:
-            connection.executemany(
-                "INSERT INTO model_sources VALUES (?, ?, ?)", values
-            )
-        selected = connection.execute(
-            (
-                "SELECT filename FROM model_sources WHERE status = 'active' "
-                "AND subject IS NOT NULL ORDER BY filename"
-            )
-        ).fetchall()
-        return [[name, hashes[name]] for (name,) in selected]
-    finally:
-        connection.close()
-
+        for row in rows
+    ]
+    result = subprocess.run(
+        [sys.executable, "-B", str(BETA_SELECTOR)],
+        input=json.dumps(values),
+        capture_output=True,
+        text=True,
+        env={
+            **os.environ,
+            "PYTHONPATH": os.pathsep.join(path for path in sys.path if path),
+        },
+    )
+    if result.returncode:
+        sys.stderr.write(result.stderr)
+        raise ValueError("Previous beta Workbench could not select Model Claims")
+    return [[name, hashes[name]] for name in json.loads(result.stdout)]
 
 def _selected_pages(store, result, hashes):
     selected = []
