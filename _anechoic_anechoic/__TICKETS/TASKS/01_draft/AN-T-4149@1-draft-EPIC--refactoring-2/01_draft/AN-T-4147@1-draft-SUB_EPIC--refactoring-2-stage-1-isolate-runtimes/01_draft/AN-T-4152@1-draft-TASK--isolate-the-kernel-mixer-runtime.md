@@ -91,9 +91,8 @@ the next valid request. The Kernel entry point loaded without the
 Formal Model Engine. The Console backend entry point loaded only the
 Kernel Workbench protocol, which now also declares result delivery modes.
 
-The focused suite passed 42 tests. Two additional cases on the live
-Model fixture failed with the same assertions when the test used the
-in-process compiler.
+The focused suite passed 52 tests. The schema parity cases use the
+sealed Model fixture at its relocated path under C15.
 
 Code Access passed for C59 and C45 with the admitted Project Structure.
 The Manifest grants name the Packages that consume each contract.

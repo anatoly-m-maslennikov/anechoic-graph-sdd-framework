@@ -7,13 +7,13 @@ import unittest
 import yaml
 
 
-APP_ROOT = Path(__file__).resolve().parents[4]
+PROGRAMMATIC = Path(__file__).resolve().parents[5]
 ASSETS = (
     Path(__file__).resolve().parents[1] / "assets" / "content_declaration_schema"
 )
-SEALED_MODEL = APP_ROOT.parent / (
-    "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/lifecy"
-    "cle_schema_declarations/04_requirement"
+SEALED_MODEL = PROGRAMMATIC / (
+    "FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/"
+    "lifecycle_schema_declarations/04_requirement"
 )
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (  # noqa: E402
