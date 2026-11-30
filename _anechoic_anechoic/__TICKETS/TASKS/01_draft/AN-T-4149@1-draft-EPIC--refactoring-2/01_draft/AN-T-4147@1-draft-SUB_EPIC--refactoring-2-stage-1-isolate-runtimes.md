@@ -273,4 +273,12 @@ Workbench SQL returned 56,045 Atoms, including 50,318 Archived.
 Studio reported zero ingestion issues. AN-T-4132 records the
 exact image, receipt, and pending cleanup.
 
-AN-T-4133 is the next Runtime Task.
+AN-T-4133 isolates C69 at Layer 4, peer-closed. C61 serves the
+existing Python beta Graph build and input witness. C63 run
+`stage1-4133-main` qualified and installed
+`5eb49e33b8adefeb715e6cf986a0ad47ed9be1b7` on port `7777`.
+AN-S-3037@25 enables the Import Graph. Workbench SQL returned
+56,049 Atoms, including 50,322 Archived, and 41,904 import edges.
+AN-T-4133 records the exact image, receipt, and pending cleanup.
+
+AN-T-4134 is the next Runtime Task.
