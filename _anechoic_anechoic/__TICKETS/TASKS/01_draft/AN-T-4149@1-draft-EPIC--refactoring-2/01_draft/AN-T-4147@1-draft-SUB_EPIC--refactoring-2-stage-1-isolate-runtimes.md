@@ -67,7 +67,8 @@ Each executable Component directly under C15 owns one Runtime. C16
 Tools groups Runtimes. Each direct non-adapter Tool runs as a separate
 worker. Its child Components belong to that worker. C30 Adapters has
 no separate Runtime. Declare the owner of each adapter implementation.
-C20 and C60 reserve Component positions until they have implementations.
+C17, C20, and C60 reserve Component positions until they have
+implementations.
 
 Keep the initial Runtime split small. Consolidate Components into an
 existing Runtime where state, entry points, and release lifecycle fit.
@@ -84,7 +85,7 @@ parent. Declare Runtime call and Component import policies separately.
     - C66 Orchestrator [PO_L0]
   - C67 Kernel Mixer Beta [RUNTIME_PC_L1]
     - C71 Database Server Beta [PC_L0]
-  - C17 CONNECTOR_TOOLS [RUNTIME_PO_L2]
+  - C17 CONNECTOR_TOOLS [PO_L2, reserved]
   - C20 APPS [PO_L2, reserved]
   - C49 CODEX_HOOK [RUNTIME_PC_L2]
   - C60 Backend Deck [PO_L2, reserved]
