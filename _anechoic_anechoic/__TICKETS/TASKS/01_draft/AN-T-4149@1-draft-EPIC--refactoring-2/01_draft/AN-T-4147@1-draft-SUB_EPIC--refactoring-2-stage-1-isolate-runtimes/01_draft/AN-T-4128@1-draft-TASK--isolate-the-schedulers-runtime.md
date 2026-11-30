@@ -33,3 +33,16 @@ Use named interfaces for scheduled work in another Runtime.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Realization inventory
+
+C32 groups the batch scheduler role C41 and workflow scheduler role
+C42. The Studio ownership inventory has no executable paths for
+these three declared Components. The scheduler claims and role
+provider checks are formal witnesses.
+
+Stage 1 records the reserved group as peer-closed at Layer 2.
+The Manifest declares zero process entry points and zero runtime
+state. All six formal Group Spec tests passed.
+
+C63 Local Release remains pending on the sealed candidate.
