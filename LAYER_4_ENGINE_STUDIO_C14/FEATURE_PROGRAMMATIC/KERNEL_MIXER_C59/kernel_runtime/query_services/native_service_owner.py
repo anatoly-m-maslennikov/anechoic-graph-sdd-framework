@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import closing
 import re
 from pathlib import PurePosixPath
+import sys
 from typing import Any
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
@@ -25,10 +27,14 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
         read_structure,
     )  # fmt: skip
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
 
 from ...atom_document import atom_document
 from ...errors import WorkbenchUnavailableError
 from .native_query_runtime import NativeQueryRuntime
+
+
+_LIFECYCLE_RUNTIME = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli"
 
 
 def _new_project_spec(name, arguments):
@@ -41,7 +47,7 @@ def _new_project_spec(name, arguments):
     )
 
 
-def _project_spec_capture(selection, store, capture):
+def _project_spec_number(selection, store, capture):
     prefix = f"{selection.project_prefix}-S-"
     last = store.lifecycle_last_id(prefix)
     number = int(last.removeprefix(prefix)) if last else 0
@@ -51,9 +57,54 @@ def _project_spec_capture(selection, store, capture):
         for value in (issue["atom_ref"] or "", filename):
             if match := identity.match(value):
                 number = max(number, int(match[1]))
-    return capture_indexed_lifecycle(
-        selection, [], {"S": str(number)}, domains=capture.status_domains
-    )
+    return str(number)
+
+
+def _project_spec_request(selection, inputs, name, arguments, number):
+    return {
+        "binding": {
+            "root": str(selection.root),
+            "control_root": selection.control_relative.as_posix(),
+            "manifest_path": selection.manifest_path.relative_to(
+                selection.root
+            ).as_posix(),
+            "manifest_sha256": selection.manifest_sha256,
+            "project_prefix": selection.project_prefix,
+        },
+        "name": name,
+        "arguments": arguments,
+        "lifecycle_context": {
+            "structure": selection.structure_snapshot.read_bytes().decode(
+                "utf-8"
+            ),
+            "model": None,
+            "model_generation": inputs.model_generation,
+            "ticket_labels": inputs.ticket_labels,
+            "carriers": [],
+            "max_numbers": {"S": number},
+            "lenses": [],
+        },
+    }
+
+
+def _worker_outcome(request):
+    with closing(
+        JsonLineClient(
+            _LIFECYCLE_RUNTIME, "--json-lines", name="Atom Lifecycle"
+        )
+    ) as client:
+        response = client.request(request)
+    if isinstance(response, dict) and isinstance(response.get("error"), str):
+        raise RuntimeError(response["error"])
+    result = response.get("result") if isinstance(response, dict) else None
+    if (
+        not isinstance(result, dict)
+        or not isinstance(result.get("outcome"), str)
+        or not isinstance(result.get("effects"), list)
+        or not isinstance(result.get("errors"), list)
+    ):
+        raise RuntimeError("Atom Lifecycle returned no valid outcome")
+    return result
 
 
 class NativeQueryOwner(NativeQueryRuntime):
@@ -98,8 +149,23 @@ class NativeQueryOwner(NativeQueryRuntime):
                     ],
                 }
             if _new_project_spec(name, arguments):
-                previous = _project_spec_capture(
+                number = _project_spec_number(
                     self.selection, store, self._capture
+                )
+                if (
+                    self._inputs.model_generation is not None
+                    and self.selection.structure_snapshot is not None
+                ):
+                    outcome = self._project_spec(
+                        store, name, arguments, number
+                    )
+                    self._refresh_lifecycle_outcome(store, outcome)
+                    return outcome
+                previous = capture_indexed_lifecycle(
+                    self.selection,
+                    [],
+                    {"S": number},
+                    domains=self._capture.status_domains,
                 )
             outcome = execute_native_lifecycle(
                 self.selection,
@@ -113,6 +179,44 @@ class NativeQueryOwner(NativeQueryRuntime):
             )
             self._refresh_lifecycle_outcome(store, outcome)
             return outcome
+
+    def _project_spec(self, store, name, arguments, number):
+        try:
+            request = _project_spec_request(
+                self.selection, self._inputs, name, arguments, number
+            )
+        except OSError, UnicodeError:
+            return {
+                "outcome": "failed",
+                "errors": [
+                    {
+                        "code": "source_changed",
+                        "message": "Structure snapshot is unavailable or invalid.",
+                    }
+                ],
+            }
+        try:
+            return _worker_outcome(request)
+        except (OSError, RuntimeError) as error:
+            print(
+                f"Atom Lifecycle response unavailable: {error}",
+                file=sys.stderr,
+            )
+            self._capture = None
+            with store._lock:
+                store._available = False
+            return {
+                "outcome": "failed",
+                "errors": [
+                    {
+                        "code": "effect_uncertain",
+                        "message": (
+                            "Atom Lifecycle could not confirm the write outcome. "
+                            "Restart required."
+                        ),
+                    }
+                ],
+            }
 
     def _refresh_lifecycle_outcome(self, store, outcome):
         if outcome.get("effects"):

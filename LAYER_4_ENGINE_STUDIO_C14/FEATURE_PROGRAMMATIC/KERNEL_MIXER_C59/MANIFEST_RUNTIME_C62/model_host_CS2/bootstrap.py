@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 
 from ..process import compile_reviewed_model
-from .model_binding import open_model_binding
+from FEATURE_PROGRAMMATIC.model_runtime_client__shared import open_model_binding
 
 _lock = Lock()
 _stack = ExitStack()

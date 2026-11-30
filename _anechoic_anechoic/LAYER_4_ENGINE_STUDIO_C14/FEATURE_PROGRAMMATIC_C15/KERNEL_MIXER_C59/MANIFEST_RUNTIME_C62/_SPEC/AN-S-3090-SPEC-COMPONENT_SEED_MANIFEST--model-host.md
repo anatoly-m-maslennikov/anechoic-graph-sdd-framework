@@ -27,7 +27,10 @@ declare_entity(
         component_seed_id="CS2",
         boundaries={
             "code": {
-                "imports": ["MANIFEST_RUNTIME_C62__shared.compile_reviewed_model"],
+                "imports": [
+                    "MANIFEST_RUNTIME_C62__shared.compile_reviewed_model",
+                    "model_runtime_client__shared.open_model_binding",
+                ],
                 "exports": {
                     "model_host_CS2__shared.reviewed_native_model": {
                         "private": [

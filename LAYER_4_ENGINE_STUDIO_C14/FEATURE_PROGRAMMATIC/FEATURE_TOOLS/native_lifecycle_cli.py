@@ -8,23 +8,23 @@ import re
 from pathlib import Path
 import sys
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.FEATURE_MODEL_VALIDATION__shared import (
-    open_admitted_model,
-    open_serialized_model,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__shared import (
     capture_indexed_lifecycle,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     capture_native,
+    check_native_manifest,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
     parse_structure,
     read_structure,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    CEILINGS,
+    ReadContext,
     protected,
 )
+from FEATURE_PROGRAMMATIC.model_runtime_client__shared import open_model_binding
 from .ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (
     LIFECYCLE_TOOLS, execute_native_lifecycle,
 )
@@ -159,6 +159,19 @@ def _run_indexed(request):
 
 def _admitted_lifecycle_model(stack, context, structure):
     descriptor = context["model"]
+    pin = context.get("model_generation")
+    if pin is not None:
+        if (
+            descriptor is not None
+            or not isinstance(pin, list)
+            or len(pin) != 3
+            or not all(isinstance(value, str) and value for value in pin)
+            or not Path(pin[0]).is_absolute()
+            or pin[1] != structure.model_sha256
+        ):
+            raise ValueError("Admitted Model disagrees with the Structure")
+        model = stack.enter_context(open_model_binding(*pin))
+        return model.validate_project_spec, model.status_domains
     projected = context.get("status_domains")
     domains = (
         {family: set(values) for family, values in projected.items()}
@@ -169,14 +182,23 @@ def _admitted_lifecycle_model(stack, context, structure):
         return None, domains
     if descriptor.get("model_sha256") != structure.model_sha256:
         raise ValueError("Admitted Model disagrees with the Structure")
+    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
+        LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.\
+        FEATURE_MODEL_VALIDATION__shared import open_serialized_model  # fmt: skip
+
     model = stack.enter_context(open_serialized_model(descriptor))
     return model.validate_project_spec, model.status_domains
 
 
 def _admitted_lifecycle_context(stack, context, binding):
-    structure = parse_structure(
-        json.dumps(context["structure"]).encode("utf-8")
-    )
+    source = context["structure"]
+    pinned_model = "model_generation" in context
+    if pinned_model and (
+        not isinstance(source, str) or context["model_generation"] is None
+    ):
+        raise ValueError("Invalid attested lifecycle context")
+    text = source if pinned_model else json.dumps(source)
+    structure = parse_structure(text.encode("utf-8"))
     if structure.project["sha256"] != binding["manifest_sha256"]:
         raise ValueError(
             "Admitted Structure disagrees with the Project Manifest"
@@ -184,9 +206,12 @@ def _admitted_lifecycle_context(stack, context, binding):
     selection = _indexed_selection(
         binding, {"manifest_ref": structure.project["ref"]}
     )
+    if pinned_model:
+        reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
+        check_native_manifest(reader, selection, None)
+        source = json.loads(text)
     selection = replace(
-        selection,
-        parameters=context["structure"]["project"].get("parameters", {}),
+        selection, parameters=source["project"].get("parameters", {})
     )
     validate, domains = _admitted_lifecycle_model(stack, context, structure)
     capture = capture_indexed_lifecycle(
@@ -254,6 +279,10 @@ def run(request):
 
 
 def _run_generation(request):
+    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
+        LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.\
+        FEATURE_MODEL_VALIDATION__shared import open_admitted_model  # fmt: skip
+
     if not isinstance(request["receipt"], dict):
         raise ValueError("Invalid lifecycle request")
     generation = Path(request["generation"])
@@ -297,7 +326,19 @@ def _run_generation(request):
             )
 
 
+def _serve_lines():
+    for line in sys.stdin.buffer:
+        try:
+            response = {"result": run(json.loads(line))}
+        except (OSError, RuntimeError, TypeError, ValueError, KeyError) as error:
+            response = {"error": str(error)}
+        print(json.dumps(response), flush=True)
+    return 0
+
+
 def main():
+    if sys.argv[1:] == ["--json-lines"]:
+        return _serve_lines()
     try:
         print(
             json.dumps(

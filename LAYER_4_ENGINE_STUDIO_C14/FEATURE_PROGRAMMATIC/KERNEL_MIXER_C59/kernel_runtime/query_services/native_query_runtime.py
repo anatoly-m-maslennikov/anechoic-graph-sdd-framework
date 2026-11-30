@@ -61,6 +61,7 @@ class NativeQueryInputs:
     ) = None
     require_manifest_summary: bool = False
     status_domains: dict[str, set[str]] | None = None
+    model_generation: tuple[str, str, str] | None = None
 
 
 class NativeQueryRuntime(

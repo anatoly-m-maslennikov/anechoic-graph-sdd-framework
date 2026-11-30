@@ -1,4 +1,4 @@
-"""Use the verified Model binding without importing the Spec Engine."""
+"""Call an attested Model generation in the Spec Engine process."""
 
 from contextlib import contextmanager
 from types import SimpleNamespace
@@ -14,8 +14,10 @@ _MODEL_RUNTIME = (
 
 
 class ModelBinding:
-    def __init__(self, client, fingerprint):
+    def __init__(self, client, generation_pin):
         self._client = client
+        self.generation_pin = generation_pin
+        _, fingerprint, _ = generation_pin
         facts = self._call("describe")
         if facts["fingerprint"] != fingerprint:
             raise ValueError("model hash mismatch")
@@ -59,14 +61,9 @@ class ModelBinding:
 
 @contextmanager
 def open_model_binding(generation, fingerprint, descriptor_sha256):
-    client = JsonLineClient(
-        _MODEL_RUNTIME,
-        str(generation),
-        fingerprint,
-        descriptor_sha256,
-        name="Model binding",
-    )
+    pin = (str(generation), fingerprint, descriptor_sha256)
+    client = JsonLineClient(_MODEL_RUNTIME, *pin, name="Model binding")
     try:
-        yield ModelBinding(client, fingerprint)
+        yield ModelBinding(client, pin)
     finally:
         client.close()

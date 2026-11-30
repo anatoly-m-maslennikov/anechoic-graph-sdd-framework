@@ -123,6 +123,7 @@ def _inputs(model):
         validate_project_spec=model.validate_project_spec,
         require_manifest_summary=model.declares_summary("Project Manifest"),
         status_domains=model.status_domains,
+        model_generation=model.generation_pin,
     )
 
 

@@ -89,9 +89,42 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             self._check_axiom,
             self._check_applicable_principle,
             self._check_project_contract,
+            self._check_worker_model_pin,
         ):
             with self.subTest(check=check.__name__):
                 await check()
+
+    async def _check_worker_model_pin(self):
+        (descriptor,) = (self.root / ".anechoic_tmp/manifest_runtime").glob(
+            "generation-*/model.json"
+        )
+        original = descriptor.read_bytes()
+        try:
+            descriptor.write_bytes(original + b"\n")
+            result = await self.call(
+                "create_draft",
+                {
+                    "newAtom": {
+                        "template": "axiom",
+                        "container": {"component": "C00"},
+                        "lens": "SPEC",
+                        "body": "\n## Summary\n\nWorker pin probe\n",
+                    }
+                },
+                expected="failed",
+            )
+            self.assertEqual(
+                [
+                    {
+                        "code": "source_changed",
+                        "message": "model descriptor hash mismatch",
+                    }
+                ],
+                result["errors"],
+            )
+            self.assertFalse(result.get("effects"))
+        finally:
+            descriptor.write_bytes(original)
 
     async def _check_axiom_graph(self):
         graph = await self.gateway.call(
