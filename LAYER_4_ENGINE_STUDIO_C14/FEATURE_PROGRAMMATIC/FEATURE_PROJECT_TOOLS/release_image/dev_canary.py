@@ -9,6 +9,7 @@ from time import monotonic
 from urllib.parse import quote
 
 from .dev_e2e.dev_e2e__shared import (
+    check_api,
     dev_canary_progress,
     exercise_lifecycle,
     exercise_queries,
@@ -140,8 +141,16 @@ async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
     await exercise_queries(run_case, probe, selection, run_id)
     await exercise_lifecycle(run_case, probe, selection, drafts)
     await run_case("abort", probe, "workbench_abort")
-    # The browser Diagnostics case runs the live database rebuild.
-    probe.remaining.discard("query_rebuild")
+    if report.get("suite_selection", {}).get("console") == "unchanged":
+        await run_case(
+            "query-rebuild",
+            probe,
+            "query_rebuild",
+            target="all",
+            expected={"status": "ready", "target": "all"},
+        )
+    else:
+        probe.remaining.discard("query_rebuild")
     for tool in sorted(probe.remaining):
         probe.record(tool, monotonic(), "no Dev E2E Canary case")
     return bool(probe.remaining) or not _all_passed(cases)
@@ -224,6 +233,40 @@ def _copy_release_entrypoint(root, project):
         shutil.copyfile(path, dest)
 
 
+def _run_host_checks(
+    source, project, artifacts, selection, run_id, report, drafts, prior
+):
+    with host_canary(source, project, artifacts) as endpoint:
+        try:
+            report["api"] = check_api(endpoint, project, selection)
+            api_failed = False
+        except Exception as error:
+            report["api"] = {"status": "failed", "error": str(error)}
+            api_failed = True
+        suites = report["suite_selection"]
+        mcp_failed = False
+        if suites["mcp"] != "unchanged":
+            try:
+                mcp_failed = asyncio.run(
+                    _exercise(
+                        endpoint,
+                        project,
+                        selection,
+                        run_id,
+                        report,
+                        drafts,
+                        prior,
+                    )
+                )
+            except Exception as error:
+                report["mcp_error"] = str(error)
+                mcp_failed = True
+        browser_failed = suites["console"] != "unchanged" and _check_browser(
+            source, project, endpoint, selection, artifacts, report, prior
+        )
+    return api_failed or mcp_failed or browser_failed
+
+
 def run_dev_canary(source, root, selection, run_id, report, *, context=None):
     from ._canary_restart import retain_database
     from ._release_canary import _stage_canary_project
@@ -244,25 +287,16 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
         _copy_release_entrypoint(source, project)
         drafts = seed_editable_drafts(project, selection)
         report["staging_seconds"] = round(monotonic() - started, 3)
-        with host_canary(source, project, artifacts) as endpoint:
-            try:
-                mcp_failed = asyncio.run(
-                    _exercise(
-                        endpoint,
-                        project,
-                        selection,
-                        run_id,
-                        report,
-                        drafts,
-                        prior,
-                    )
-                )
-            except Exception as error:
-                report["mcp_error"] = str(error)
-                mcp_failed = True
-            browser_failed = _check_browser(
-                source, project, endpoint, selection, artifacts, report, prior
-            )
-        if context is not None and not (mcp_failed or browser_failed):
+        failed = _run_host_checks(
+            source,
+            project,
+            artifacts,
+            selection,
+            run_id,
+            report,
+            drafts,
+            prior,
+        )
+        if context is not None and not failed:
             retain_database(project, artifacts, selection["seed_ref"], report)
-    return int(mcp_failed or browser_failed)
+    return int(failed)
