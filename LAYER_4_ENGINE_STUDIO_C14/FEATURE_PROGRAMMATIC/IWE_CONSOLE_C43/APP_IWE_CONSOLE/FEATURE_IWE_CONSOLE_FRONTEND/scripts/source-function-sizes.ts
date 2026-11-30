@@ -3,8 +3,10 @@ import { parse } from 'svelte/compiler';
 import { readFileSync } from 'node:fs';
 
 type SourceFile = ts.SourceFile & {
-  parseDiagnostics: readonly ts.Diagnostic[] };
-type FunctionSize = [number, string, number, number];
+  parseDiagnostics: readonly ts.Diagnostic[]
+};
+type FunctionSize = [number, string, number, number, number];
+type SourceSize = [number, FunctionSize[]];
 
 function nestingDepth(node: ts.Node): number {
   if (ts.isFunctionLike(node) || ts.isClassLike(node)) return 0;
@@ -20,50 +22,72 @@ function nestingDepth(node: ts.Node): number {
   return maximum;
 }
 
-function functionSizes({ path, source }: { path:
-  string; source: string }): FunctionSize[] {
-  const ast = path.endsWith('.svelte') ?
-    parse(source, { filename: path }) : null;
-  const blocks = ast ? [ast.module, ast.instance].filter(Boolean).map(
-    block => block.content) : [{ start: 0, end: source.length }];
-  return blocks.flatMap(block => scriptSizes(
-    path, source, block.start, block.end));
+function statements(node: ts.Node, nested: boolean): number {
+  const declaration = ts.isStatement(node) && !ts.isBlock(node) &&
+    !ts.isEmptyStatement(node);
+  if (!nested && (ts.isFunctionLike(node) || ts.isClassLike(node))) {
+    return Number(declaration);
+  }
+  let count = Number(declaration);
+  if (ts.isArrowFunction(node) && !ts.isBlock(node.body)) count++;
+  ts.forEachChild(node, child => { count += statements(child, nested); });
+  return count;
 }
 
-function scriptSizes(path: string, source: string,
-  offset: number, endOffset: number): FunctionSize[] {
-  const tree = ts.createSourceFile(path, source.slice(offset,
-    endOffset), ts.ScriptTarget.Latest, true) as SourceFile;
+function functionName(node: ts.FunctionLikeDeclarationBase, tree: SourceFile) {
+  if (ts.isConstructorDeclaration(node)) return 'constructor';
+  if ('name' in node && node.name) return (node.name as ts.Node).getText(tree);
+  const parent = node.parent;
+  if (ts.isVariableDeclaration(parent) || ts.isPropertyAssignment(parent)) {
+    return parent.name.getText(tree);
+  }
+  return '<anonymous>';
+}
+
+function readScript(path: string, source: string, offset: number): SourceSize {
+  const tree = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true) as
+    SourceFile;
   if (tree.parseDiagnostics.length) {
     const { messageText } = tree.parseDiagnostics[0];
     const diagnostic = ts.flattenDiagnosticMessageText(messageText, ' ');
-    throw new Error(`${path}: ${diagnostic}`);
+    throw new Error(path + ': ' + diagnostic);
   }
-  const lines = source.split(/\r\n|[\n\r\u2028\u2029]/);
-  const result: FunctionSize[] = [];
+  const functions: FunctionSize[] = [];
   function visit(node: ts.Node) {
     if (ts.isFunctionLike(node) && 'body' in node && node.body) {
-      const name = ts.isConstructorDeclaration(node) ? 'constructor' :
-        node.name?.getText(tree) || (node.parent && 'name' in node.parent &&
-          node.parent.name && typeof node.parent.name === 'object' &&
-          'getText' in node.parent.name &&
-            typeof node.parent.name.getText === 'function' ?
-            node.parent.name.getText(tree) : undefined) ||
-        '<anonymous>';
-      const start = source.slice(0, offset + node.getStart(
-        tree)).split(/\r\n|[\n\r\u2028\u2029]/).length - 1;
-      const end = source.slice(0, offset + node.end - 1).split(
-        /\r\n|[\n\r\u2028\u2029]/).length - 1;
-      const range = lines.slice(start, end + 1);
-      const size = range.filter(line => line.trim()).length;
-      result.push([start + 1, name, size, nestingDepth(node.body)]);
+      const params = node.parameters.filter(param =>
+        !(ts.isIdentifier(param.name) && param.name.text === 'this')).length;
+      const { line } = tree.getLineAndCharacterOfPosition(node.getStart(tree));
+      functions.push([
+        offset + line + 1,
+        functionName(node, tree),
+        ts.isBlock(node.body) ? statements(node.body, false) : 1,
+        nestingDepth(node.body),
+        params,
+      ]);
     }
     ts.forEachChild(node, visit);
   }
   visit(tree);
-  return result;
+  return [statements(tree, true), functions];
 }
 
-const input = JSON.parse(readFileSync(0,
-  'utf8')) as { path: string; source: string }[];
-process.stdout.write(JSON.stringify(input.map(functionSizes)));
+function sourceSize({ path, source }: { path: string; source: string }): SourceSize {
+  if (!path.endsWith('.svelte')) return readScript(path, source, 0);
+  const ast = parse(source, { filename: path });
+  const size: SourceSize = [0, []];
+  for (const block of [ast.module, ast.instance]) {
+    if (!block) continue;
+    const { start, end } = block.content;
+    const offset = source.slice(0, start).split(/\r\n|[\n\r\u2028\u2029]/).length - 1;
+    const [statements, functions] = readScript(path, source.slice(start, end), offset);
+    size[0] += statements;
+    size[1].push(...functions);
+  }
+  return size;
+}
+
+const input = JSON.parse(readFileSync(0, 'utf8')) as {
+  path: string; source: string;
+}[];
+process.stdout.write(JSON.stringify(input.map(sourceSize)));

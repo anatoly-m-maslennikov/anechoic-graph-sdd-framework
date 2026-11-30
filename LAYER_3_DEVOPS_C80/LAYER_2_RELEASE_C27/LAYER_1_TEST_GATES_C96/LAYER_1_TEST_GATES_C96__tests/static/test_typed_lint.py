@@ -1,0 +1,214 @@
+"""Tests for the configured typed-lint static-phase hook."""
+
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from LAYER_1_TEST_GATES_C96.gate_suite import (
+    static_checks,
+)
+
+
+class TypedLintTests(unittest.TestCase):
+    def test_grouped_modes_skip_warn_or_fail(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        settings = static_checks.static_check_settings
+        source = static_checks.FRAMEWORK / settings._PATH
+        groups = source.read_text().split("[static_checks.tests]", 1)[1]
+        groups = (
+            ("[static_checks.tests]" + groups)
+            .replace('status = "error"', 'status = "off"')
+            .replace('status = "warning"', 'status = "off"')
+            .replace('state_boundaries = "error"', 'state_boundaries = "off"')
+        )
+        plan = root / settings._PATH
+        plan.parent.mkdir(parents=True)
+        with patch.object(static_checks, "check_source_timeouts") as scanner:
+            for mode, outcome, invocations in (
+                ("off", 0, 0),
+                ("warning", 0, 1),
+                ("error", 1, 1),
+                ("unknown", 2, 0),
+            ):
+                with self.subTest(mode=mode):
+                    plan.write_text(
+                        groups.replace(
+                            'timeouts = "default"', f'timeouts = "{mode}"'
+                        )
+                    )
+                    scanner.reset_mock(return_value=True)
+                    scanner.return_value = 1
+                    results = []
+                    with settings.collect(results):
+                        self.assertEqual(outcome, static_checks.check(root))
+                    self.assertEqual(invocations, scanner.call_count)
+                    self.assertEqual(
+                        {"warning": ["yellow"], "error": ["red"]}.get(
+                            mode, []
+                        ),
+                        [result["result"] for result in results],
+                    )
+            plan.write_text(
+                groups.replace('timeouts = "default"', 'timeouts = "warning"')
+            )
+            scanner.return_value = 2
+            self.assertEqual(1, static_checks.check(root))
+
+    def test_static_checks_inherit_group_mode_with_explicit_override(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        settings = static_checks.static_check_settings
+        source = (static_checks.FRAMEWORK / settings._PATH).read_text()
+        plan = root / settings._PATH
+        plan.parent.mkdir(parents=True)
+        plan.write_text(
+            source.replace('parameters = "default"', 'parameters = "off"')
+        )
+        modes = settings.load(root)
+        self.assertEqual("warning", modes["module_statements"])
+        self.assertEqual("warning", modes["nesting"])
+        self.assertEqual("off", modes["parameters"])
+        self.assertEqual("error", modes["mypy"])
+        self.assertEqual("warning", modes["code_access"])
+        self.assertEqual("warning", modes["test_package_access"])
+        self.assertEqual("error", modes["state_boundaries"])
+
+    def make_package(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        for name in static_checks.CODE_ROOTS:
+            (root / name).mkdir(parents=True, exist_ok=True)
+        package = root / static_checks.CODE_ROOTS[0] / "frontend"
+        package.mkdir()
+        manifest = package / "package.json"
+        data = {
+            "scripts": {"lint": "eslint ."},
+            "devDependencies": {"eslint": "*", "typescript-eslint": "*"},
+        }
+        manifest.write_text(json.dumps(data), encoding="utf-8")
+        return root, package, manifest, data
+
+    def test_import_deferral_retains_required_state(self):
+        root, _, _, _ = self.make_package()
+        suite = (
+            root
+            / static_checks.CODE_ROOTS[0]
+            / ("FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS")
+        )
+        suite.mkdir(parents=True)
+        (suite / "test_suite__pub.py").touch()
+        config = root / static_checks.ENGINE_CONFIG
+        config.parent.mkdir(parents=True)
+        config.write_text(
+            "[tool.anechoic.test_suite]\nenforce_import_analysis = false\n"
+        )
+
+        with patch.object(static_checks, "_run", return_value=0) as run:
+            self.assertEqual(list(static_checks._boundary_checks(root)), [0])
+        self.assertEqual(run.call_count, 1)
+        self.assertIn("--require-state", run.call_args.args[1])
+        self.assertNotIn("--import-component", run.call_args.args[1])
+
+    def test_only_configured_typed_lint_packages_gate_the_static_phase(self):
+        root, package, manifest, data = self.make_package()
+        self.assertEqual(list(static_checks.npm_static_commands(root)), [])
+        (package / "eslint.config.js").write_text(
+            "export default []\n", encoding="utf-8"
+        )
+        self.assertEqual(
+            list(static_checks.npm_static_commands(root)), [(package, "lint")]
+        )
+
+        def execute(command, **kwargs):
+            return SimpleNamespace(returncode=int(command[0] == "npm"))
+
+        with (
+            patch.object(
+                static_checks.python_bytecode, "check", return_value=0
+            ),
+            patch.object(
+                static_checks.python_launch_policy, "check", return_value=0
+            ),
+            patch.object(static_checks.source_sizes, "check", return_value=0),
+            patch.object(
+                static_checks, "check_source_timeouts", return_value=0
+            ),
+            patch.object(
+                static_checks.source_languages, "check", return_value=0
+            ),
+            patch.object(
+                static_checks.python_boundaries, "check", return_value=0
+            ),
+            patch.object(
+                static_checks.subprocess, "run", side_effect=execute
+            ) as run,
+        ):
+            self.assertEqual(static_checks.check(root), 1)
+            (npm,) = (
+                item for item in run.call_args_list if item.args[0][0] == "npm"
+            )
+            self.assertEqual(npm.args[0], ("npm", "run", "lint"))
+            self.assertEqual(npm.kwargs["cwd"], package)
+            data["scripts"]["check:types"] = "tsc --noEmit"
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            run.reset_mock()
+            self.assertEqual(static_checks.check(root), 1)
+            self.assertEqual(
+                [("npm", "run", "check:types"), ("npm", "run", "lint")],
+                [
+                    item.args[0]
+                    for item in run.call_args_list
+                    if item.args[0][0] == "npm"
+                ],
+            )
+
+    def test_language_gate_reports_baseline_and_enforces_only_when_enabled(
+        self,
+    ):
+        gate = static_checks.source_languages
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        config = (
+            root
+            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72"
+            / "engine/pyproject.toml"
+        )
+        config.parent.mkdir(parents=True)
+        config.write_text("[tool.anechoic.test_suite]\n", encoding="utf-8")
+        python = Path("model.py")
+        web = Path("app.jsx")
+        (root / python).write_text(
+            "from dataclasses import dataclass\n@dataclass\nclass M: pass\n"
+        )
+        (root / web).write_text("const x = 1;\n")
+        with (
+            patch.object(
+                gate.source_comments,
+                "source_paths",
+                return_value=[python, web],
+            ) as paths,
+            redirect_stdout(StringIO()) as output,
+            redirect_stderr(StringIO()) as errors,
+        ):
+            self.assertEqual(gate.check(root), 0)
+            self.assertIn("2 findings", output.getvalue())
+            self.assertEqual(errors.getvalue(), "")
+            paths.assert_called_with(root, gate.SUFFIXES, (".",))
+            config.write_text(
+                "[tool.anechoic.test_suite]\nenforce_source_languages = true\n"
+            )
+            self.assertEqual(gate.check(root), 1)
+            self.assertIn("model.py:2:", errors.getvalue())
+            self.assertIn("app.jsx", errors.getvalue())
+            config.write_text(
+                "[tool.anechoic.test_suite]\n"
+                + 'enforce_source_languages = "yes"\n'
+            )
+            self.assertEqual(gate.check(root), 2)
+            self.assertIn("must be a boolean", errors.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

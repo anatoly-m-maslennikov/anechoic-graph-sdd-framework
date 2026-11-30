@@ -7,7 +7,9 @@ import subprocess
 import tempfile
 import unittest
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import ImageManager
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
+    ImageManager,
+)
 
 ROOT = Path(__file__).resolve().parents[5]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
@@ -17,13 +19,14 @@ TOOL_REGISTRY = ENGINE + (
 )
 RELEASE = ROOT / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
 RELEASE_FIXTURE = (
-    "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.packaged_image"
+    "LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.packaged_image"
     "_fixture"
 )
 LICENSES = (
     "LICENSE",
     "LICENSE.TLDR.md",
-    ENGINE + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE",
+    ENGINE
+    + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/resources/DuckPGQ.LICENSE",
 )
 
 
@@ -48,8 +51,10 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE
             + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
-            ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py": "",
-            ENGINE + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py": "pass\n",
+            ENGINE
+            + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py": "",
+            ENGINE
+            + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py": "pass\n",
             ENGINE + "/mod/code.py": "pass\n",
             ENGINE + "/mod/имя.txt": "unicode",
             ENGINE + "/mod/.pyc": "C21 includes this filename",
@@ -132,7 +137,9 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
         self.assertEqual(rows[TOOL_REGISTRY], 0o644)
         self.assertIn(ENGINE + "/mod/.pyc", rows)
         (self.root / ENGINE / "mod/mod__tests/test.py").write_text("changed")
-        (self.root / ENGINE / "mod/test_support/fixture.py").write_text("changed")
+        (self.root / ENGINE / "mod/test_support/fixture.py").write_text(
+            "changed"
+        )
         self.assertEqual(
             before["fingerprint"], self.assert_compatible()["fingerprint"]
         )

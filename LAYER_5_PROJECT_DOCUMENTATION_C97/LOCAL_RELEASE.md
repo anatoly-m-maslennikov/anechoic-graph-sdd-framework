@@ -3,7 +3,7 @@
 Run from the Project that owns the production port.
 
 ```sh
-./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_local
+./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local
 ```
 
 Pass `--status`, `--continue`, or `--abort` to control a run.
@@ -25,6 +25,21 @@ Pass `--status`, `--continue`, or `--abort` to control a run.
 Edit [test_gates.toml](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_gates.toml)
 to change gates for new runs. Functional, Unit, Console, and the full image
 suite are off by default. Use a host that can launch Chromium.
+
+In the same file, set each Static group's `status` to `off`, `warning`,
+or `error`. A check uses `default` to inherit the group status, or sets
+its own status. The source checkout supplies these settings.
+
+The size group warns above 150 statements per Module, 25 per function,
+four nested control-flow levels, or five explicit parameters.
+
+Each Test Suite command writes JSON results and logs under
+`.anechoic_tmp/test_runs/YY-MM-DD_HH-MM-<run-id>/<group>/`.
+Local Release writes them in the target checkout.
+Read `overview.json` in the Run folder for counts and status. Green means
+clean, yellow means warnings only, and red means at least one error.
+Yellow passes the gate. Static checks suite membership, settings, and
+the report format.
 
 Both default canaries use the Project's Current and Draft files with a seeded
 Archived revision. Use `verify-image` to check the full Project Archive.

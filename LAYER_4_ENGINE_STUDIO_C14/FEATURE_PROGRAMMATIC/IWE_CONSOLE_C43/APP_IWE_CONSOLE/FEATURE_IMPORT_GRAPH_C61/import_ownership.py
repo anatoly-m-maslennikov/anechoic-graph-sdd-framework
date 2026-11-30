@@ -171,14 +171,14 @@ def main():
         entry_problems = check_realization_access(None, sources)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"import ownership: {error}", file=sys.stderr)
-        return 1
+        return 2
     _report_ancestor_imports(sites, sources)
     _report_test_entries(root, sites)
-    failed = any(
+    unsupported = any(
         source.language in _WEB and source.status == "unsupported"
         for source in sources.values()
     )
-    if failed:
+    if unsupported:
         print(
             (
                 "import ownership: use the framework-local Node, TypeScript "
@@ -186,6 +186,7 @@ def main():
             ),
             file=sys.stderr,
         )
+    failed = False
     for *_, reason in entry_problems:
         failed = True
         print(reason, file=sys.stderr)
@@ -201,7 +202,7 @@ def main():
             f"Import {symbol} from the defining Package's entry ({package}).",
             file=sys.stderr,
         )
-    return int(failed)
+    return 2 if unsupported else int(failed)
 
 
 if __name__ == "__main__":

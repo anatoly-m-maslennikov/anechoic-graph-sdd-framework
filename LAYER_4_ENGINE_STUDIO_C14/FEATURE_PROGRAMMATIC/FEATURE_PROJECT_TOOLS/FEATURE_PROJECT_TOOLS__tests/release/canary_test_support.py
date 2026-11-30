@@ -4,7 +4,7 @@ from pathlib import Path
 from subprocess import TimeoutExpired
 from unittest.mock import NonCallableMock
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image import (
     _release_canary as release_canary,
 )
 

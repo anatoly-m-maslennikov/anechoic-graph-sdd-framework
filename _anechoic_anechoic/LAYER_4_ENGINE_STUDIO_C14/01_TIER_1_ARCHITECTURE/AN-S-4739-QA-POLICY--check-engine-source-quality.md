@@ -9,8 +9,8 @@ context:
   lens: QA
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-11-30T15:25:16.613278+00:00"
+  version: 10
+  updated_at: "2026-11-30T17:30:21.634278+00:00"
 
 ---
 
@@ -22,11 +22,16 @@ Check Engine source quality
 
 ### Prose Claim
 
-#### PROGRAMMATIC Standards
+#### Check settings
 
-For PROGRAMMATIC source, check the C15 Standards for Module and function
-size, line length, Python records, and authored web source. Apply the
-Python record and web language checks to authored Project source.
+Read Static settings from the source checkout's Release `test_gates.toml`.
+Each group sets `off`, `warning`, or `error`. Each check can inherit with
+`default` or set its own status. Off skips the check. Warning allows
+findings. Error makes findings fail Static. Import findings default to
+warnings. State boundary analysis has its own setting.
+
+Static verifies registered test coverage, suite settings, and the shared
+launcher's test report location and format.
 
 #### Analyzer profile
 
@@ -49,22 +54,14 @@ suppression evidence separately from runtime and behavioral checks. Apply
 AN-S-3359 to floating promises and honor intentional shared-state exceptions
 under AN-S-3355.
 
-#### Source size
+#### Size and complexity
 
-Outside PROGRAMMATIC, when `enforce_source_size` is enabled, limit Python,
-JavaScript, TypeScript, and Svelte modules to 6 KiB (6,144 source bytes).
-Limit functions to 45 nonblank lines and four nested control-flow levels.
-Use the locked frontend parser to measure web functions. Apply the 67 Rule
-(AN-S-5197) to folders in the same scope.
-
-Keep the line length gate disabled by default. When enabled, check source
-covered by the root EditorConfig. Resolve EditorConfig Checker from the
-locked Host Test environment before running Static. If it is unavailable,
-stop and report how to prepare that environment.
+Use AN-S-5050 and AN-S-5051 for Module and function limits. Report these
+findings as warnings by default. Use the locked parser for authored web
+source.
 
 #### Prose comments
 
-Check source comments under AN-S-5183. Report prose comments by file and
-line and fail without mutating source.
+Check source comments under AN-S-5183. Report prose comments by file and line.
 
 Apply AN-S-4740 and AN-S-1342 to Static cache placement.

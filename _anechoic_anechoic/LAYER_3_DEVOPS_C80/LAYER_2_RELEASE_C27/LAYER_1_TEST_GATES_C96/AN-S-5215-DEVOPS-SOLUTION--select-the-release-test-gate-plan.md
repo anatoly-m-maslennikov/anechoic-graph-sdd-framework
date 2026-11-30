@@ -9,11 +9,11 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-5213@2
+  - AN-S-5213@3
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T15:49:58.147897+00:00'
+  version: 2
+  updated_at: "2026-11-30T18:30:13.106427+00:00"
 ---
 
 ## Summary
@@ -24,7 +24,10 @@ Select the release test gate plan.
 
 ### Prose Claim
 
-Validate the settings before returning the ordered plan. Continue reads the plan saved in the journal.
+Validate the settings before returning the ordered plan. Continue reads the plan
+saved in the journal. Run suite modules through the Test Gate launcher and
+write one report per run under the target Project. Invoke Studio canaries
+through their CLI and record the returned evidence.
 
 ### Formal Claim
 

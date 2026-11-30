@@ -46,25 +46,3 @@ Use `python -B` when the run needs no cache writes. Pass
 `--no-compile-bytecode` to uv to prevent in-place dependency compilation.
 Static checks launch commands and reports cache folders outside
 the Project temporary directory.
-
-## Local source line length check
-
-The check is off by default. To enable it, set
-`enforce_source_line_length = true` under `[tool.anechoic.test_suite]` in
-`LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml`.
-
-Run from the repository root. The check reports new or edited lines over 79
-characters in source files and workflows. It includes staged, unstaged, and
-untracked source. The default base is `HEAD`. To include commits on a branch,
-pass their base commit with `--base`.
-
-```sh
-engine="$PWD/LAYER_4_ENGINE_STUDIO_C14"
-UV_PROJECT_ENVIRONMENT="$engine/.venv-dev" PYTHONPATH="$engine" \
-  uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-env-file --group dev \
-    python -B -P -m FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory.source_line_length \
-    --project-root "$PWD"
-```
-
-The check uses the EditorConfig Checker in the locked Dev environment and
-rejects `editorconfig-checker-disable-next-line` directives.

@@ -10,12 +10,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.selection.selection__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     discover_native_project,
     is_native_control_name,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    JsonLineClient,
+)
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     REALIZATION_PROJECTION_MODULE,
     request_realization,
@@ -68,7 +69,9 @@ def _analyze(root, import_component, check_state, require_state):
     if not isinstance(config, dict):
         raise ValueError("import_graph must be a mapping or false")
     with closing(
-        JsonLineClient(REALIZATION_PROJECTION_MODULE, str(root), name="Boundary lint")
+        JsonLineClient(
+            REALIZATION_PROJECTION_MODULE, str(root), name="Boundary lint"
+        )
     ) as client:
         imports, state = request_realization(
             client,
@@ -80,8 +83,7 @@ def _analyze(root, import_component, check_state, require_state):
             check_state=check_state,
             require_state=require_state,
         )
-    state_status = _report(state)
-    return int(bool(imports or state_status))
+    return imports, _report(state)
 
 
 def _report(rows):
@@ -141,16 +143,32 @@ def main():
         help="Check manifested imports for this Component",
     )
     parser.add_argument("--require-state", action="store_true")
+    parser.add_argument(
+        "--import-severity", choices=("warning", "error"), default="error"
+    )
+    parser.add_argument(
+        "--state-severity",
+        choices=("off", "warning", "error"),
+        default="error",
+    )
+    parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
-    check_state = shutil.which(os.getenv("LEAN_BIN") or "lean") is not None
-    if not check_state:
+    return _run_lint(args)
+
+
+def _run_lint(args):
+    if args.state_severity == "off":
+        check_state = False
+    else:
+        check_state = shutil.which(os.getenv("LEAN_BIN") or "lean") is not None
+    if not check_state and args.state_severity != "off":
         print(
             "state lint: Lean unavailable. Set LEAN_BIN or add lean to PATH.",
             file=sys.stderr,
         )
     missing_state = args.require_state and not check_state
     if not check_state and not args.import_component:
-        return int(missing_state)
+        return 2 if missing_state else 0
     try:
         root = args.project_root.resolve(strict=True)
         if not _has_manifest(root):
@@ -158,11 +176,10 @@ def main():
                 "boundary lint: unresolved, Project Structure unavailable",
                 file=sys.stderr,
             )
-            return int(bool(args.import_component or args.require_state))
-        status = _analyze(
+            return 2 if args.import_component or args.require_state else 0
+        imports, state = _analyze(
             root, args.import_component, check_state, args.require_state
         )
-        return int(bool(status or missing_state))
     except (
         OSError,
         ValueError,
@@ -170,7 +187,39 @@ def main():
         subprocess.SubprocessError,
     ) as error:
         print(f"boundary lint: {error}", file=sys.stderr)
-        return 1
+        return 2
+    return _finish_lint(args, imports, state, missing_state)
+
+
+def _finish_lint(args, imports, state, missing_state):
+    if args.report:
+        outcomes = []
+        if args.import_component:
+            outcomes.append(("code_access", args.import_severity, imports))
+        if args.state_severity != "off":
+            outcomes.append(
+                (
+                    "state_boundaries",
+                    args.state_severity,
+                    2 if missing_state else state,
+                )
+            )
+        print("ANECHOIC_BOUNDARY_STATUS " + json.dumps(outcomes), flush=True)
+    if missing_state or imports > 1:
+        return 2
+    if imports and args.import_severity == "warning":
+        print(
+            "Static warning: Manifest Code Access reported findings",
+            file=sys.stderr,
+        )
+    if state and args.state_severity == "warning":
+        print("Static warning: state boundary findings", file=sys.stderr)
+    return int(
+        bool(
+            (imports and args.import_severity == "error")
+            or (state and args.state_severity == "error")
+        )
+    )
 
 
 if __name__ == "__main__":

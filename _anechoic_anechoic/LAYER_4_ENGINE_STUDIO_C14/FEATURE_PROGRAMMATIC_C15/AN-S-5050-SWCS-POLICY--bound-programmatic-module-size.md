@@ -15,9 +15,9 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5046
 state:
-  status: active
-  version: 3
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
+  status: "active"
+  version: 4
+  updated_at: "2026-11-30T17:13:59.477562+00:00"
 ---
 
 ## Summary
@@ -28,8 +28,10 @@ Bound PROGRAMMATIC Module size
 
 The bound limits authored Python, JavaScript, and TypeScript Modules in
 PROGRAMMATIC, including tests. Count each Svelte file as one Module.
-Measure the source file as stored, including whitespace and line
-endings. The limit is 6 KiB (6,144 bytes).
+Count Statements in the whole Module, including declarations and the
+bodies of nested functions and methods. Count each Statement once.
+Ignore Python documentation strings and web blocks and empty statements.
+Apply the limit of 150 Statements.
 
 ## Claim
 
@@ -38,8 +40,8 @@ endings. The limit is 6 KiB (6,144 bytes).
 ```lean
 namespace ProgrammaticModuleBounds
 
-def conforms (moduleBytes : Nat) : Bool :=
-  decide (moduleBytes ≤ 6144)
+def conforms (moduleStatements : Nat) : Bool :=
+  decide (moduleStatements ≤ 150)
 
 end ProgrammaticModuleBounds
 ```

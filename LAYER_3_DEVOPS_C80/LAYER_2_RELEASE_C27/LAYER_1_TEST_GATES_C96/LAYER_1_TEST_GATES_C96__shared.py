@@ -31,6 +31,10 @@ class GateSettings(BaseModel):
     model_config = ConfigDict(extra="forbid")
     suites: dict[str, StrictBool]
     functional_mode: Literal["full", "fast"]
+    static_checks: (
+        dict[str, dict[str, Literal["default", "off", "warning", "error"]]]
+        | None
+    ) = None
 
 
 def load_gate_plan(requested):
@@ -92,7 +96,12 @@ def valid_gate_plan(data):
     )
 
 
-SUITE = "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py"
+SUITE = Path(
+    "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_suite__pub.py"
+)
+LEGACY_SUITE = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py"
+)
 
 
 def gate_command(root, suite_phase, engine, source_bound):
@@ -120,7 +129,11 @@ def gate_command(root, suite_phase, engine, source_bound):
             "-B",
             "-u",
         )
-    script = (*argv, str(engine / SUITE))
+    source = engine.parent / SUITE
+    script = (
+        *argv,
+        str(source if source.is_file() else engine.parent / LEGACY_SUITE),
+    )
     if suite_phase is None:
         return (*script, "--help")
     return (*script, "--project-root", str(root), "--phase", suite_phase)

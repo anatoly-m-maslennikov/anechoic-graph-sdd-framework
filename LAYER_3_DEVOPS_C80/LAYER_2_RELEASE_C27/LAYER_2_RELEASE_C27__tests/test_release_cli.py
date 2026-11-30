@@ -20,13 +20,13 @@ from LAYER_2_RELEASE_C27__tests.LAYER_2_RELEASE_C27__tests__shared import (
 )
 
 REPOSITORY = Path(__file__).resolve().parents[3]
-LOCAL = "LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared"
+LOCAL = "LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared"
 LOCAL_ENTRY = LOCAL + ".run_local_release"
 CANDIDATE = Path("/private/candidate")
 REVISION = "1" * 40
-PUBLIC_MODULE = "LAYER_4_PUBLIC_RELEASE_C64.LAYER_4_PUBLIC_RELEASE_C64__shared"
+PUBLIC_MODULE = "LAYER_3_PUBLIC_RELEASE_C64.LAYER_3_PUBLIC_RELEASE_C64__shared"
 PUBLIC_ENTRY = PUBLIC_MODULE + ".run_public_release"
-IMAGE_ENTRY = "LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared"
+IMAGE_ENTRY = "LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared"
 
 
 class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
@@ -40,9 +40,9 @@ class ReleaseCliTests(ReleaseCliFixture, unittest.TestCase):
                 "PATH": directory + os.pathsep + os.environ.get("PATH", "")
             }
             for launcher, operation in (
-                ("LAYER_3_LOCAL_RELEASE_C63/release_local", "local"),
-                ("LAYER_4_PUBLIC_RELEASE_C64/release_public", "public"),
-                ("LAYER_2_RUNTIME_IMAGES_C81/build_image", "build-image"),
+                ("LAYER_2_LOCAL_RELEASE_C63/release_local", "local"),
+                ("LAYER_3_PUBLIC_RELEASE_C64/release_public", "public"),
+                ("LAYER_1_BUILD_IMAGE_C81/build_image", "build-image"),
             ):
                 with self.subTest(launcher=launcher):
                     arguments = subprocess.check_output(

@@ -1,19 +1,13 @@
 """Check that the candidate probe isolates and removes its own container."""
 
 from errno import ENOTEMPTY
-import io
-import json
-import sys
 import tempfile
 from pathlib import Path
 from unittest.mock import NonCallableMock
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image import (
     _release_canary as release_canary,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import (
-    test_suite__shared as suite,
 )
 
 
@@ -223,80 +217,3 @@ class CanaryProbeCases:
                 self.assertEqual(
                     outcome, release_canary._mcp_ready(54321, 2, **args)
                 )
-
-    def test_cli_reports_endpoint_and_rejects_missing_arguments(self):
-        image = "sha256:" + "c" * 64
-        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
-        argv = [
-            "suite",
-            "--phase",
-            "image",
-            "--candidate-image",
-            image,
-            "--project-root",
-            str(root),
-            "--canary-package",
-            "/tmp/package",
-            "--run-id",
-            "session-1",
-            "--canary-selection",
-            "{}",
-        ]
-        output = io.StringIO()
-        order = []
-        with (
-            patch.object(sys, "argv", argv),
-            patch("sys.stdout", output),
-            patch("sys.stderr", new_callable=io.StringIO),
-            patch.object(
-                suite,
-                "run_full_suite",
-                side_effect=lambda *a, **k: order.append("suite") or 0,
-            ) as run,
-            patch.object(
-                release_canary,
-                "verify_candidate_image",
-                side_effect=lambda *a, **k: (
-                    order.append("canary")
-                    or "http://127.0.0.1:54321/anechoic/mcp"
-                ),
-            ) as canary,
-        ):
-            self.assertEqual(0, suite.main())
-        self._assert_cli_success(root, image, output, order, run, canary)
-        self._assert_cli_failures(argv, root)
-
-    def _assert_cli_success(self, root, image, output, order, run, canary):
-        self.assertEqual(["suite", "canary"], order)
-        self.assertEqual("image", run.call_args.kwargs["phase"])
-        self.assertEqual(image, run.call_args.kwargs["candidate_image"])
-        canary.assert_called_once()
-        self.assertEqual(
-            "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:54321/anechoic/mcp\n",
-            output.getvalue(),
-        )
-        (report,) = (root / ".anechoic_tmp/test_reports").glob("*.json")
-        payload = json.loads(report.read_text())
-        self.assertEqual("passed", payload["status"])
-        self.assertEqual(
-            "http://127.0.0.1:54321/anechoic/mcp", payload["canary_endpoint"]
-        )
-
-    def _assert_cli_failures(self, argv, root):
-        with (
-            patch.object(sys, "argv", argv),
-            patch.object(suite, "run_full_suite", return_value=1),
-            patch("sys.stderr", new_callable=io.StringIO),
-            patch.object(release_canary, "verify_candidate_image") as canary,
-        ):
-            self.assertEqual(1, suite.main())
-            canary.assert_not_called()
-        with (
-            patch.object(
-                sys,
-                "argv",
-                ["suite", "--phase", "image", "--project-root", str(root)],
-            ),
-            patch("sys.stderr", io.StringIO()),
-        ):
-            self.assertEqual(1, suite.main())

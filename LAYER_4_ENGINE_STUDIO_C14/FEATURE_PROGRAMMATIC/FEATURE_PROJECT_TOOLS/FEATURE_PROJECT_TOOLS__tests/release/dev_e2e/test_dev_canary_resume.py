@@ -17,7 +17,7 @@ canary = sys.modules[run_dev_canary.__module__]
 
 class DevCanaryResumeTests(IsolatedAsyncioTestCase):
     def _restart_module(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image import (
             _release_canary,
         )
 

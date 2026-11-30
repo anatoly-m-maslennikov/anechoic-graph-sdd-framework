@@ -66,7 +66,9 @@ def expired_directories(root, project, now):
 
 
 def capture(command, project):
-    return subprocess.check_output(command, cwd=project, text=True, timeout=runtime_timeout("request"))
+    return subprocess.check_output(
+        command, cwd=project, text=True, timeout=runtime_timeout("request")
+    )
 
 
 def protected_paths(project):

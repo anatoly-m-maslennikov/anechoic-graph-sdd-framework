@@ -29,9 +29,6 @@ function removable(text: string): boolean {
   if (/^\/\*!/.test(text)) return false;
   if (/^\/\*\*/.test(text) && /@[a-z][\w-]*/i.test(text)) return false;
   const body = text.replace(/^(?:\/\/|\/\*+|<!--)\s*/, '');
-  if (/^editorconfig-checker-disable-line\b/.test(body)) {
-    return false;
-  }
   return !toolDirective.test(body);
 }
 

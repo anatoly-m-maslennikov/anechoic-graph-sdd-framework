@@ -65,6 +65,7 @@ def _report_imports(ownership, sources, occurrences, component):
         )
     scope = PurePosixPath(ownership.entries[component]["path"])
     failed = False
+    incomplete = False
     for path, source in sources.items():
         if (
             PurePosixPath(path).is_relative_to(scope)
@@ -77,7 +78,7 @@ def _report_imports(ownership, sources, occurrences, component):
                 f"{source.error_message or 'source unavailable'}",
                 file=sys.stderr,
             )
-            failed = True
+            incomplete = True
     for (
         _,
         path,
@@ -99,4 +100,4 @@ def _report_imports(ownership, sources, occurrences, component):
             file=sys.stderr,
         )
         failed |= status in {"denied", "undeclared_bypass"}
-    return int(failed)
+    return 2 if incomplete else int(failed)

@@ -86,7 +86,7 @@ If the mounted settings file already exists, use the steps below.
 From the new Framework checkout, run the image build script.
 
 ```sh
-./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RUNTIME_IMAGES_C81/build_image \
+./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/build_image \
   --run-id upgrade-v0-5-0
 ```
 

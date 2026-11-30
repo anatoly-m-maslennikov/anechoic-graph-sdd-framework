@@ -9,3 +9,45 @@ unit = false
 console = false
 image-tests = false
 canary = true
+
+[static_checks.tests]
+status = "error"
+suite_coverage = "default"
+static_tests = "default"
+
+[static_checks.format]
+status = "error"
+ruff_format = "default"
+prose_comments = "default"
+
+[static_checks.types_and_data_models]
+status = "error"
+mypy = "default"
+web_types = "default"
+source_languages = "default"
+
+[static_checks.lint]
+status = "error"
+ruff_lint = "default"
+web_lint = "default"
+
+[static_checks.size_and_complexity]
+status = "warning"
+module_statements = "default"
+function_statements = "default"
+nesting = "default"
+parameters = "default"
+
+[static_checks.boundaries]
+status = "warning"
+python_roots = "default"
+import_ownership = "default"
+test_package_access = "default"
+code_access = "default"
+state_boundaries = "error"
+
+[static_checks.python_runtime]
+status = "error"
+timeouts = "default"
+launches = "default"
+bytecode = "default"

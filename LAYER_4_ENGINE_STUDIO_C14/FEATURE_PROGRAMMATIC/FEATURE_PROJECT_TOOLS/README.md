@@ -1,7 +1,7 @@
 # Project release tools
 
-These tools belong to the `anechoic` Project, not the reusable Framework
-package. Shared compiler, installer and test-gate helpers remain in the Engine.
+Studio owns the canary drivers and Project maintenance tools. The Release
+Test Gate owns suite selection, execution, settings, and reports.
 
 ## Two workflows
 
@@ -55,8 +55,8 @@ Legacy unlabelled or otherwise unproven images remain retained and reported,
 even if a Project container formerly referenced them. Image cleanup is skipped
 unless the replacement launcher has verified the exact candidate image.
 
-The Release Project owns `LAYER_3_LOCAL_RELEASE_C63/local_release.py` and
-`LAYER_4_PUBLIC_RELEASE_C64/public_release.py`. Run them through `release.py` on the host
+The Release Project owns `LAYER_2_LOCAL_RELEASE_C63/local_release.py` and
+`LAYER_3_PUBLIC_RELEASE_C64/public_release.py`. Run them through `release.py` on the host
 with an Operator-selected `--run-id`. Local Release writes its own receipts.
 
 The host commands below are the release entry point for this Project. Release
@@ -128,8 +128,8 @@ Use `--phase static` for static checks and static test modules.
 Static checks Python models, discriminated unions, authored JavaScript, and
 generated query contract drift. It reports possible dictionary records and
 validation optimizations for review.
-To fail Static when findings exist, set `enforce_source_languages = true` under
-`[tool.anechoic.test_suite]` in the Test Suite configuration.
+Set the source-language severity in the Release Test Gate's
+`test_gates.toml`.
 Use `--phase preflight` to check locked Workbench dependencies, load pinned DuckPGQ,
 and launch the pinned Chromium. Run it with `uv run --no-sync` in an existing
 environment. It reports the dependency directory or cache when a check fails.
@@ -137,7 +137,7 @@ environment. It reports the dependency directory or cache when a check fails.
 ```sh
 UV_PROJECT_ENVIRONMENT="$PWD/LAYER_4_ENGINE_STUDIO_C14/.venv-dev" PYTHONPATH="$PWD/LAYER_4_ENGINE_STUDIO_C14" \
   uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-env-file \
-    python -B -P -m FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__pub \
+    python -B -P LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_suite__pub.py \
     --project-root "$PWD" --phase unit --required
 ```
 

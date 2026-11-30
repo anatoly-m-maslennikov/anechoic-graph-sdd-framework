@@ -12,9 +12,9 @@ context:
   template: POLICY
   lens: SWD/SWCS
 state:
-  status: active
-  version: 4
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
+  status: "active"
+  version: 6
+  updated_at: "2026-11-30T17:18:53.260011+00:00"
 ---
 
 ## Summary
@@ -24,8 +24,10 @@ Bound PROGRAMMATIC Unit size
 ## Semantics
 
 The bound limits function and method scope in authored Python, JavaScript,
-and TypeScript Modules in PROGRAMMATIC, including tests. The `unitLines`
-input counts nonblank lines.
+and TypeScript Modules in PROGRAMMATIC, including tests. Count Statements
+throughout each body. Measure nested functions and methods separately.
+Count explicit parameters, including optional, keyword-only, and
+variadic parameters. Exclude the method receiver.
 
 ## Claim
 
@@ -34,8 +36,8 @@ input counts nonblank lines.
 ```lean
 namespace ProgrammaticUnitBounds
 
-def conforms (unitLines nestingDepth : Nat) : Bool :=
-  decide (unitLines ≤ 45 ∧ nestingDepth ≤ 4)
+def conforms (unitStatements nestingDepth parameters : Nat) : Bool :=
+  decide (unitStatements ≤ 25 ∧ nestingDepth ≤ 4 ∧ parameters ≤ 5)
 
 end ProgrammaticUnitBounds
 ```
