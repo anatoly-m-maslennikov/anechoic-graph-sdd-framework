@@ -175,7 +175,12 @@ def _apply_status_actions(
 
 
 def _ticket_template(selected, status, project_statuses):
-    return _ticket_policy._ticket_template(selected, status, project_statuses)
+    template, issue = _ticket_policy.ticket_template(
+        selected, status, project_statuses
+    )
+    if issue is not None:
+        raise InputError("targetStatus", issue)
+    return template
 
 
 def _ticket_status_domain(domains):
@@ -183,7 +188,13 @@ def _ticket_status_domain(domains):
 
 
 def _requested_status(value, allowed):
-    return _ticket_policy._requested_status(value, allowed)
+    if not isinstance(value, str) or value.casefold() not in allowed:
+        raise InputError(
+            "targetStatus",
+            "Supply a Current Ticket Status.",
+            allowed_values=allowed,
+        )
+    return value.casefold()
 
 
 def change_ticket_status(

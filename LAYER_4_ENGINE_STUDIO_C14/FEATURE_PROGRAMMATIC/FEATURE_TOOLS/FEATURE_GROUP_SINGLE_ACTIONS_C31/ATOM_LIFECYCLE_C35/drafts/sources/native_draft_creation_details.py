@@ -1,6 +1,18 @@
 """Prepare and write same-ID Draft revisions."""
 
+import re
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
+    parse_carrier,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
+    DRAFT_DIRECTORY,
+)
+
+from ... import common
 from .native_draft_parameters import _revision_parameters
+from .native_draft_source__shared import _task_path
+from .native_project_spec import PROJECT_SPEC_TEMPLATES, create_project_spec
 
 
 def _write_revision(
@@ -43,13 +55,11 @@ def _write_revision(
 def _revision_result(
     selection, target, destination, candidate, outcome, version
 ):
-    from .. import native_draft__shared as draft
-
     data = (
         {}
         if outcome.errors
         else {
-            "savedDraft": draft.common.saved(
+            "savedDraft": common.saved(
                 selection,
                 destination,
                 target["ref_id"],
@@ -61,15 +71,13 @@ def _revision_result(
     )
     if data:
         timestamp = (
-            draft.parse_carrier(candidate, destination)
+            parse_carrier(candidate, destination)
             .metadata.get("state", {})
             .get("updated_at")
         )
         if timestamp is not None:
             data["savedDraft"]["updated_at"] = str(timestamp)
-    return draft.common.result(
-        effects=outcome.effects, errors=outcome.errors, **data
-    )
+    return common.result(effects=outcome.effects, errors=outcome.errors, **data)
 
 
 def _write_candidate_revision(
@@ -117,10 +125,8 @@ def _write_candidate_revision(
 def _draft_destination(
     selection, target, selected, path, root, body, version, owner
 ):
-    from .. import native_draft__shared as draft
-
     if "-T-" in target["ref_id"] and "atom_family" in selected["header_json"]:
-        return draft._task_path(
+        return _task_path(
             selection,
             selected["header_json"],
             body,
@@ -132,7 +138,7 @@ def _draft_destination(
     else:
         return (
             root
-            / draft.DRAFT_DIRECTORY
+            / DRAFT_DIRECTORY
             / path.name.replace(
                 target["ref_id"] + "-",
                 f"{target['ref_id']}@{version}-draft-",
@@ -144,8 +150,6 @@ def _draft_destination(
 def _initial_revision(
     selection, target, selected, path, root, old_body, capture, owner
 ):
-    from .. import native_draft__shared as draft
-
     version = (
         max(
             getattr(capture, "max_archived_version", 0),
@@ -159,7 +163,7 @@ def _initial_revision(
     )
     if "-T-" in target["ref_id"] and "atom_family" in selected["header_json"]:
         if (
-            draft._task_path(
+            _task_path(
                 selection,
                 selected["header_json"],
                 old_body,
@@ -170,7 +174,7 @@ def _initial_revision(
             )
             != path
         ):
-            raise draft.common.InputError(
+            raise common.InputError(
                 "sourceCurrent",
                 "Task path disagrees with its authored Header and Summary.",
             )
@@ -178,14 +182,12 @@ def _initial_revision(
 
 
 def _revision_input(selection, params, current_rows):
-    from .. import native_draft__shared as draft
-
     if (
         not isinstance(params, dict)
         or set(params) - {"sourceCurrent", "changes"}
         or "sourceCurrent" not in params
     ):
-        raise draft.common.InputError(
+        raise common.InputError(
             "sourceCurrent",
             "Supply one Current carrier and optional body change.",
         )
@@ -198,7 +200,7 @@ def _revision_input(selection, params, current_rows):
         and row.get("version") == target["version"]
     ]
     if len(matches) != 1:
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "Current carrier selection is missing, ambiguous, or stale."
         )
     selected = matches[0]
@@ -208,23 +210,21 @@ def _revision_input(selection, params, current_rows):
     )
     if (
         not isinstance(digest, str)
-        or not draft.re.fullmatch(r"[0-9a-f]{64}", digest)
+        or not re.fullmatch(r"[0-9a-f]{64}", digest)
         or not isinstance(relative, str)
     ):
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "Current carrier capture lacks a valid path or source digest."
         )
     return target, changes, selected, digest, relative
 
 
 def _is_project_spec(template, values):
-    from .. import native_draft__shared as draft
-
     return (
         isinstance(template, str)
         and template not in ("task", "epic")
         and (
-            template in draft.PROJECT_SPEC_TEMPLATES
+            template in PROJECT_SPEC_TEMPLATES
             or isinstance(values, dict)
             and "lens" in values
         )
@@ -234,14 +234,12 @@ def _is_project_spec(template, values):
 def _create_new_spec(
     selection, values, validate_project_spec_model, previous_capture
 ):
-    from .. import native_draft__shared as draft
-
     if validate_project_spec_model is None:
-        raise draft.common.InputError(
+        raise common.InputError(
             "newAtom",
             "The compiled Model does not admit this Project SPEC Template.",
         )
-    return draft.create_project_spec(
+    return create_project_spec(
         selection,
         values,
         validate_project_spec_model,
