@@ -15,12 +15,9 @@ from ...LAYER_2_SPEC_READING_C83.\
     select_formal_claims,
 )  # fmt: skip
 from ...LAYER_3_LEAN_TRANSLATOR_C84._package__shared import compile_lean
-from .._package__shared import compare_delegation
-from .._package__shared import (
-    _manifest_binding,
-    _operation_claims,
-    _solution_binding,
-)
+from ..top_down__pub import compare_delegation
+from .._direct_comparison import _operation_claims
+from ..trace_spec__pub import _manifest_binding, _solution_binding
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.content.atom_reference__pub import (
     derive_atom_ref,

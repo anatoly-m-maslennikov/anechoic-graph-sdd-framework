@@ -65,6 +65,6 @@ def _cli_profiles(claims, interface, *, action=None):
 
 
 def _component_operation_claims(claim):
-    from .._package__shared import _operation_claims
+    from .._direct_comparison import _operation_claims
 
     return _operation_claims(claim)

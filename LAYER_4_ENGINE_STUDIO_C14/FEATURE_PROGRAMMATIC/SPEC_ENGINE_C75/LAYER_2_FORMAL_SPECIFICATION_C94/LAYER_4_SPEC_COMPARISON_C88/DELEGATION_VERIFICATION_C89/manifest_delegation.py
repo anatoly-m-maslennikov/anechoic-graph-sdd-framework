@@ -13,7 +13,7 @@ from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85.\
     normalize_claim,
     validate_manifest,
 )  # fmt: skip
-from .._package__shared import compare_delegation
+from ..top_down__pub import compare_delegation
 
 CLI_INPUT_FIELDS = (
     "arguments",

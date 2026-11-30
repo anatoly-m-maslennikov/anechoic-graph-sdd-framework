@@ -5,11 +5,7 @@ from pathlib import PurePosixPath
 import re
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-    FEATURE_FORMAL_MODEL_GENERATOR.\
-    FEATURE_FORMAL_MODEL_GENERATOR__shared import (
-        _native_claim_text,
-    )
+from ...model_declaration_sources import _native_claim_text
 # fmt: on
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.notation__shared import (

@@ -10,7 +10,7 @@ from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import (normalize_claim, select_formal_claims)
 # fmt: on
 from ...LAYER_3_LEAN_TRANSLATOR_C84._package__shared import compile_lean
-from .._package__shared import compare_delegation
+from ..top_down__pub import compare_delegation
 from .manifest_delegation import (
     compare_manifest_call,
     load_manifest_call,

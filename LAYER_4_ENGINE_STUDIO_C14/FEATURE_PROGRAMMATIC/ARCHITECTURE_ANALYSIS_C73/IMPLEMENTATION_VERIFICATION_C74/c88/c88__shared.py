@@ -47,24 +47,24 @@ _SPEC_BASE = (
 SPEC_PINS = {
     "manifest": {
         "atom_id": "AN-S-4935",
-        "version": 3,
+        "version": 4,
         "status": "active",
         "container_component": "C94",
         "path": _SPEC_BASE + "01_TIER_1_ARCHITECTURE/"
         "AN-S-4935-SPEC-COMPONENT_MANIFEST--"
         "declare-spec-comparison.md",
-        "sha256": "9a0704638b0706dbf5cc806d52a1a6da"
-        "0a2c23683f91de315e1cb08664422eed",
+        "sha256": "c433c1485593e16b12d8f5f0d09a70e6"
+        "8507028cc8a93d4a6b9075c93de46fda",
     },
     "solution": {
         "atom_id": "AN-S-5030",
-        "version": 2,
+        "version": 3,
         "status": "active",
         "container_component": "C88",
         "path": _SPEC_BASE + "LAYER_4_SPEC_COMPARISON_C88/"
         "AN-S-5030-DES-SOLUTION--compare-formal-spec-obligations.md",
-        "sha256": "5a88695a6b6a1813e91bcc2f98410f78"
-        "96c8b076f4927890e13c2bd3611d7046",
+        "sha256": "949e5e0e990bf143dcd9ae93e605489c"
+        "ea6efce708c1502ce7b961777e1a2f3c",
     },
 }
 _DECLS = (

@@ -4,7 +4,7 @@
 from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import (HTTP_BINDING_INPUTS, http_binding, json_equal)
 # fmt: on
-from .._package__shared import _operation_claims
+from .._direct_comparison import _operation_claims
 from .manifest_delegation import CLI_INPUT_FIELDS
 
 

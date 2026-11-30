@@ -4,10 +4,10 @@
 from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import (outcome_cases)
 # fmt: on
-from .._package__shared import (
+from .._direct_comparison import _operation_claims
+from ..trace_spec__pub import (
     _manifest_binding,
     _manifest_contract,
-    _operation_claims,
     compare_trace_workflow,
 )
 from .trace_requirement import _CALL_BINDING

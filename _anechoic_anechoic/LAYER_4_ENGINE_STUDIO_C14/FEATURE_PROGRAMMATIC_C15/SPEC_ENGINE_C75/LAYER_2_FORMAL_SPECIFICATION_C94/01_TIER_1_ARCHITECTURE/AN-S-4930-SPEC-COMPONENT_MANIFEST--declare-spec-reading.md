@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 2
-  updated_at: '2026-11-27T13:09:58.959794+00:00'
+  status: "active"
+  version: 4
+  updated_at: "2026-11-30T17:49:18.517156+00:00"
 ---
 ## Summary
 
@@ -42,7 +42,10 @@ declare_entity(
 
 ```python
 {
-            'code': {'exports': {'_package__shared.SourceError': {'shared': ['C75', 'C85', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional']},
+            'code': {'exports': {
+                                 'boundary_model__pub.load_formal_claim': {'private': ['C85']},
+                                 'boundary_model__pub.load_manifest': {'private': ['C85']},
+                                 '_package__shared.SourceError': {'shared': ['C75', 'C85', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional']},
                          '_package__shared.read_source': {'shared': ['C89']},
                          '_package__shared.load_boundary_model': {'shared': ['C75',
                                                                              'C88',

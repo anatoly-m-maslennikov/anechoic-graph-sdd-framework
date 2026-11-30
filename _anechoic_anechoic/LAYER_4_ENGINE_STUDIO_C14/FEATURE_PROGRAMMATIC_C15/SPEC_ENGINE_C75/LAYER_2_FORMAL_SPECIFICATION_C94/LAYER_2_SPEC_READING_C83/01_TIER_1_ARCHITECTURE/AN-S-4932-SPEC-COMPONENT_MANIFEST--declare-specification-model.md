@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 5
-  updated_at: "2026-11-30T09:01:27.315109+00:00"
+  version: 6
+  updated_at: "2026-11-30T17:51:14.241099+00:00"
 ---
 ## Summary
 
@@ -89,7 +89,10 @@ declare_entity(
                                                                                           'contract_model._package__shared.contract_model__pub': {'shared': ['C85']},
                          'contract_model._package__shared.performance_model__pub': {'shared': ['C85']},
                          'contract_model._package__shared.trace_manifest__pub': {'shared': ['C85']}},
-                     'imports': ['code_access_rules__pub.parse_code_access']},
+                     'imports': [
+                                 'boundary_model__pub.load_formal_claim',
+                                 'boundary_model__pub.load_manifest',
+                                 'code_access_rules__pub.parse_code_access']},
             'io': {'server': {'normalize_spec': {'outcomes': {
                 'normalized': {'must_effect': [('C85.formal_declarations', 'normalized', {'model': 'request_normalized_model'})]},
             }}}},

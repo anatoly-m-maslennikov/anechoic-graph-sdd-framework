@@ -4,9 +4,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model__shared import 
     canonical_model_address,
     model_class_target,
 )
-from ...FEATURE_FORMAL_MODEL_GENERATOR__shared import (
-    _add_unambiguous_addresses,
-    _class_property_aliases,
+from ...model_declaration_checks import _add_unambiguous_addresses
+from ...model_property_aliases import (
+    class_property_aliases as _class_property_aliases,
 )
 
 

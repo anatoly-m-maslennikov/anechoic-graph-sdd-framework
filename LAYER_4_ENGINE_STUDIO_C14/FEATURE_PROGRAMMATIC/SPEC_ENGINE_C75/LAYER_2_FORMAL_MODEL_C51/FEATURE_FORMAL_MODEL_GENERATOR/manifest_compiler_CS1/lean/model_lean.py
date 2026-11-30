@@ -11,9 +11,7 @@ import tempfile
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model__shared import (
     canonical_model_address,
 )
-from ...FEATURE_FORMAL_MODEL_GENERATOR__shared import (
-    relation_axis_values,
-)
+from ...model_declaration_checks import relation_axis_values
 from .model_lean_header import render_header_lean, _status_group_obligations
 
 from .model_lean_rows import (

@@ -175,7 +175,7 @@ def _compare_group_facts(model, compiled, facts, lean):
     return report
 
 
-def check_group_spec(
+def compare_group(
     root,
     component_id,
     manifest,
@@ -187,7 +187,7 @@ def check_group_spec(
     current_record_count=None,
     lean="lean",
 ):
-    """Compare declarations with children and optional role identity witnesses.
+    """Return the model and comparison for children and role witnesses.
 
     Each role provider supplies component_id, exact name, and a SHA-pinned
     Manifest. The caller selects the role independently of the group claims.
@@ -219,6 +219,4 @@ def check_group_spec(
         mermaid=render_solution(model, compiled["claims"].get("solution")),
         lean=compiled["lean"],
     )
-    from .._package__shared import report_comparison
-
-    return report_comparison(model, report)
+    return model, report

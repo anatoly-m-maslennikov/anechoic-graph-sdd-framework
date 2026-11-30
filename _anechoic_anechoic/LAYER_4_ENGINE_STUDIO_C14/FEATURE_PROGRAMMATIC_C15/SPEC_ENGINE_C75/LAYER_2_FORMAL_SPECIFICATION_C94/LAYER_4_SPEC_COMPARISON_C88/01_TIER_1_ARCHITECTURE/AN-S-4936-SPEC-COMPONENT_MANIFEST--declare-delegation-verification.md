@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 2
-  updated_at: "2026-11-27T16:43:06.703447+00:00"
+  status: "active"
+  version: 4
+  updated_at: "2026-11-30T17:55:47.526619+00:00"
 ---
 ## Summary
 
@@ -37,7 +37,19 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
                       '_package__shared.check_cli_child_dispatch': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/dispatch', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/manifest']},
                       '_package__shared.check_sibling_binding': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/siblings', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/delegation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/manifest']},
                       '_package__shared.check_sibling_outcome': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/siblings', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/delegation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/manifest']}},
-          'imports': ['atom_reference__pub.derive_atom_ref']},
+          'imports': [
+                      '_direct_comparison._operation_claims',
+                      'cli_selection._cli_profiles',
+                      'cli_selection._initial_trigger',
+                      'cli_selection._manifest_endpoint',
+                      'cli_spec__pub._dispatch_facts',
+                      'cli_spec__pub._workflow_facts',
+                      'top_down__pub.compare_delegation',
+                      'trace_spec__pub._manifest_binding',
+                      'trace_spec__pub._manifest_contract',
+                      'trace_spec__pub._solution_binding',
+                      'trace_spec__pub.compare_trace_workflow',
+                      'atom_reference__pub.derive_atom_ref']},
  'io': {'server': {'check_child_outcome': {'outcomes': {'compared': {'must_effect': [('C89.child_outcome_comparison',
                                                                                       'reported')]}}},
                    'check_sibling_outcome': {'outcomes': {'compared': {'must_effect': [('C89.sibling_outcome_comparison',

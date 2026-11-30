@@ -12,15 +12,10 @@ from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85.\
 )
 # fmt: on
 from ...LAYER_3_LEAN_TRANSLATOR_C84._package__shared import compile_lean
-from .._package__shared import (
-    _cli_profiles,
-    _dispatch_facts,
-    _initial_trigger,
-    _manifest_endpoint,
-    _operation_claims,
-    _workflow_facts,
-    compare_delegation,
-)
+from .._direct_comparison import _operation_claims
+from ..cli_selection import _cli_profiles, _initial_trigger, _manifest_endpoint
+from ..cli_spec__pub import _dispatch_facts, _workflow_facts
+from ..top_down__pub import compare_delegation
 from .manifest_delegation import (
     CLI_INPUT_FIELDS,
     compare_manifest_call,

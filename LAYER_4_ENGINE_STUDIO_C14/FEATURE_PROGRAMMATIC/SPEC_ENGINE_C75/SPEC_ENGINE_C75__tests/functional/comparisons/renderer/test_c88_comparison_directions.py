@@ -33,17 +33,17 @@ _SOURCES = (
         "01_TIER_1_ARCHITECTURE/"
         "AN-S-4935-SPEC-COMPONENT_MANIFEST--declare-spec-comparison.md",
         "AN-S-4935",
-        3,
+        4,
         "C94",
-        "9a0704638b0706dbf5cc806d52a1a6da0a2c23683f91de315e1cb08664422eed",
+        "c433c1485593e16b12d8f5f0d09a70e68507028cc8a93d4a6b9075c93de46fda",
     ),
     (
         "LAYER_4_SPEC_COMPARISON_C88/"
         "AN-S-5030-DES-SOLUTION--compare-formal-spec-obligations.md",
         "AN-S-5030",
-        2,
+        3,
         "C88",
-        "5a88695a6b6a1813e91bcc2f98410f7896c8b076f4927890e13c2bd3611d7046",
+        "949e5e0e990bf143dcd9ae93e605489cea6efce708c1502ce7b961777e1a2f3c",
     ),
 )
 

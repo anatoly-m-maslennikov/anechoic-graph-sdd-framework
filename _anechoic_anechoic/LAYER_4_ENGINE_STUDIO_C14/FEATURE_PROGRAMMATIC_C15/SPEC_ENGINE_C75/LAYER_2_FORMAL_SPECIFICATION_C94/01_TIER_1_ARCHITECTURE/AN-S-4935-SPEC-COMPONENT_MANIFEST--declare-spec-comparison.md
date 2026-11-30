@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 3
-  updated_at: "2026-11-30T05:37:25.202490+00:00"
+  version: 4
+  updated_at: "2026-11-30T17:53:34.216006+00:00"
 ---
 ## Summary
 
@@ -31,7 +31,19 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'_package__shared._binding_directions': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
+{'code': {'exports': {
+                      '_direct_comparison._operation_claims': {'private': ['C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/cli_facts']},
+                      'cli_selection._cli_profiles': {'private': ['C89']},
+                      'cli_selection._initial_trigger': {'private': ['C89']},
+                      'cli_selection._manifest_endpoint': {'private': ['C89']},
+                      'cli_spec__pub._dispatch_facts': {'private': ['C89']},
+                      'cli_spec__pub._workflow_facts': {'private': ['C89']},
+                      'top_down__pub.compare_delegation': {'private': ['C89']},
+                      'trace_spec__pub._manifest_binding': {'private': ['C89']},
+                      'trace_spec__pub._manifest_contract': {'private': ['C89']},
+                      'trace_spec__pub._solution_binding': {'private': ['C89']},
+                      'trace_spec__pub.compare_trace_workflow': {'private': ['C89']},
+                      '_package__shared._binding_directions': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/model',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_spec']},
                       '_package__shared._cli_profiles': {'shared': ['C89']},
@@ -124,7 +136,9 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
                       'trace_facts_impl._package__shared.compare_http_workflow': {'shared': ['C88']},
                       'trace_facts_impl._package__shared.trace_claims': {'shared': ['C88']},
                       'trace_facts_impl._package__shared.workflow_facts': {'shared': ['C88']}},
-          'imports': ['C83',
+          'imports': [
+                      '_direct_comparison._operation_claims',
+                      'C83',
                       'C84',
                       'C85',
                       'C87',

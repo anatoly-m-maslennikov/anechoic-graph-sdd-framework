@@ -93,9 +93,9 @@ def _contract_outcomes():
         "LAYER_2_FORMAL_MODEL_C51"
     )
 
-    contract = _pin(base, "AN-S-3065", 45, "C51")
+    contract = _pin(base, "AN-S-3065", 46, "C51")
     solution = _pin(
-        base / "FEATURE_FORMAL_MODEL_GENERATOR_C50", "AN-S-5015", 5, "C50"
+        base / "FEATURE_FORMAL_MODEL_GENERATOR_C50", "AN-S-5015", 6, "C50"
     )
     lean = (
         os.environ.get("ANECHOIC_TEST_LEAN")

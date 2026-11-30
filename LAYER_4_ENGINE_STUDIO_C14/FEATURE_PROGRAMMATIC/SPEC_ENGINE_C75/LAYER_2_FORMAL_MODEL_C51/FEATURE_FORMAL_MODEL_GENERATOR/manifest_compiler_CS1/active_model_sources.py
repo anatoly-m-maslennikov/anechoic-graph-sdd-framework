@@ -2,9 +2,9 @@
 
 import os
 from pathlib import Path, PurePosixPath
-from ..FEATURE_FORMAL_MODEL_GENERATOR__shared import (
+from ..model_declaration_checks import _check_node_axes
+from ..model_declaration_sources import (
     _check_relation_references,
-    _check_node_axes,
     _native_claim_text,
 )
 from .....FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (

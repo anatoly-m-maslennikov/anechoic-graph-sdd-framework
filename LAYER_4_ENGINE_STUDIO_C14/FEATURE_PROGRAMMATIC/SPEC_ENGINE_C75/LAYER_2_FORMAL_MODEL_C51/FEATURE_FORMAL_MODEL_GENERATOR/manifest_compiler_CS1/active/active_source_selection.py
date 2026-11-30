@@ -14,9 +14,7 @@ from ......FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub i
     model_node_location,
     validate_continuant_variant,
 )
-from ...FEATURE_FORMAL_MODEL_GENERATOR__shared import (
-    _native_claim,
-)
+from ...model_declaration_sources import _native_claim
 from .active_source_claims import (
     _claim_subject,
     _custom_claims,
