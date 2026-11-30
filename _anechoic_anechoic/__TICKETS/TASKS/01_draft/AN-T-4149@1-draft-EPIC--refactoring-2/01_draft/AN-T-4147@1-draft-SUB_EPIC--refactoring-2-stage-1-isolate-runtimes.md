@@ -187,4 +187,11 @@ again before integration to detect subsequent allocations.
 AN-T-4150 passed the shorter C63 gate plan. Run
 `stage1-4150-short-r5` installed `0.4.4.78` and verified MCP
 Ready. AN-T-4150 records the exact source, image, receipt, and
-cleanup status. AN-T-4152 is the next Task in the sequence.
+cleanup status.
+
+AN-T-4152 passed the same C63 gate plan. Run `stage1-4152-main`
+installed source `b1c99b0b79d6a83fc6e1730915dcd8bccc68551d` on
+the primary Project port `7777`. MCP reported Ready and Workbench
+SQL returned 55,979 Atoms, including 50,254 Archived Atoms.
+AN-T-4152 records the receipt and pending cleanup. AN-T-4123
+is the next Runtime Task.

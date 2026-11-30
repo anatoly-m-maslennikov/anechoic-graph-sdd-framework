@@ -163,6 +163,29 @@ The prior Solution revision is archived. All 20 native import graph
 cases passed with the updated pins, including enabled, disabled, and
 rollback rebuilds. Two other Formal Spec cases still use old C21 pins.
 
+## Local Release receipt
+
+C63 run `stage1-4152-main` installed Studio `0.4.4.78` and verified
+MCP Ready on the primary Project port `7777`. The accepted and image
+build source is `b1c99b0b79d6a83fc6e1730915dcd8bccc68551d`.
+The production image is
+`sha256:b499ed8bfa7ffd7064b884026498c86a2504a0a503dae927b9106e45e9064c9a`.
+
+Preflight, all 68 Static tests, all 71 MCP cases, all 123 Playwright
+cases, and all 18 packaged smoke tests passed. The packaged smoke
+reused the Dev E2E database. Static reported zero Python launch findings
+under AN-S-5244@2.
+
+After Ready, Workbench SQL returned 55,979 Atoms. This includes 50,254
+Archived Atoms, 4,931 Current Atoms, and 794 Drafts. The production
+index reported zero ingestion issues. OrbStack verified the exact
+image was healthy on port 7777.
+
+C63 wrote `.anechoic_runtime/simple_local_release/reports/stage1-4152-main.md`
+under the primary Project root. C63 reported
+`completed_with_cleanup_pending` again after the cleanup retry.
+The receipt lists the retained resources.
+
 ## Definition of Done
 
 - This Runtime builds and starts independently with zero
