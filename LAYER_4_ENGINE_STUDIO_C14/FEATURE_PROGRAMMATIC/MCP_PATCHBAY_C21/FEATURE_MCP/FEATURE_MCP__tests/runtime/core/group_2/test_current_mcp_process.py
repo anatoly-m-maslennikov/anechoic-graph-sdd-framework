@@ -15,18 +15,11 @@ from .example_project import project
 
 
 ENGINE = Path(__file__).resolve().parents[7]
-COMPONENTS = (
-    "FEATURE_PROGRAMMATIC",
-    "ARCHITECTURE_ANALYSIS_C73",
-    "MCP_PATCHBAY_C21",
-    "KERNEL_MIXER_C59",
-    "IWE_CONSOLE_C43",
-)
 
 
 def stage_current(root):
     engine = root / ENGINE.name
-    for component in COMPONENTS:
+    for component in ("FEATURE_PROGRAMMATIC", "runtime_settings_CS7"):
         shutil.copytree(
             ENGINE / component,
             engine / component,
@@ -37,6 +30,7 @@ def stage_current(root):
                 "node_modules",
                 "fixtures",
                 ".git",
+                "*_beta_C*",
             ),
         )
     return engine

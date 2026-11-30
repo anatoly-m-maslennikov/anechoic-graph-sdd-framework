@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 79
-  updated_at: "2026-11-30T11:11:04.835628+00:00"
+  version: 80
+  updated_at: "2026-11-30T14:31:07.267734+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
@@ -23,6 +23,9 @@ Declare MCP
 
 Bridge AI Agents to the Backend Tool API. Map the Backend JSON catalog to
 MCP Tools, forward named calls, and return results through MCP.
+
+C21 owns Layer 6 peer-open MCP transport and request routing. C53 admits
+the Project. C45 owns Tool and Workbench behavior behind process interfaces.
 
 ## Component Identity
 
@@ -837,7 +840,7 @@ ComponentManifest(
                                'runtime_contracts.runtime_contracts__shared.PROJECT_ADMISSION_MODULE']}},
  'io': {'server': {'candidate_test_image_build': {'transport': 'cli',
                                                   'runner': 'uv',
-                                                  'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.candidate_image_cli',
+                                                  'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.candidate_image_cli',
                                                   'arguments': ['build',
                                                                 '--project-root',
                                                                 '<project-root>',
@@ -848,7 +851,7 @@ ComponentManifest(
                                                                 '[--packaged-assets]']},
                    'candidate_test_image_cleanup': {'transport': 'cli',
                                                     'runner': 'uv',
-                                                    'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.candidate_image_cli',
+                                                    'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.candidate_image_cli',
                                                     'arguments': ['cleanup',
                                                                   '--project-root',
                                                                   '<project-root>',
@@ -873,7 +876,7 @@ ComponentManifest(
                                                               '/anechoic/{project_name}/api/{action}'}},
                    'project_mcp': {'transport': 'cli',
                                    'runner': 'managed_python',
-                                   'module': 'MCP_PATCHBAY_C21.FEATURE_MCP.server',
+                                   'module': 'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server',
                                    'arguments': ['--project-root',
                                                  '<project-root>'],
                                    'optional_arguments': ['--control-root',
@@ -885,13 +888,22 @@ ComponentManifest(
                                                           '--transport',
                                                           '<stdio-or-streamable-http>'],
                                    'streamable_http_path': '/anechoic/mcp'},
+                   'host_mcp': {'transport': 'cli',
+                                'runner': 'managed_python',
+                                'module': 'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.host_http',
+                                'arguments': ['--project-root', '<project-root>',
+                                              '--port', '<loopback-port>'],
+                                'streamable_http_path': '/anechoic/mcp'},
                    'shared_runtime_mcp': {'transport': 'http',
+                                          'runner': 'managed_python',
+                                          'module': 'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server',
+                                          'optional_arguments': ['--host-settings', '<host-settings>'],
                                           'path': '/anechoic/mcp',
                                           'protocol': 'mcp'}},
         'client': [{'component': 'C91',
                     'interface': 'current_openapi_export',
                     'stage': 'image build'},
-                   {'component': 'C45', 'interface': 'project_admission'},
+                   {'component': 'C53', 'interface': 'project_admission'},
                    {'component': 'C45', 'interface': 'tool_api'},
                    {'component': 'C45',
                     'interface': 'shared_tool_coordinator'},
@@ -899,6 +911,9 @@ ComponentManifest(
                    {'component': 'C30', 'interface': 'guarded_read'},
                    {'component': 'C50',
                     'interface': 'image_model_stage'}]},
+ 'process': {'runtime': True, 'layer': 6, 'peer_access': 'peer-open',
+             'entry_points': ['project_mcp', 'host_mcp', 'shared_runtime_mcp',
+                              'shared_mcp_launcher']},
  'state': {'reads': ['selected Project binding and Manifest',
                      'canonical machine-local runtime.toml with byte '
                      'limits and currentness checks',

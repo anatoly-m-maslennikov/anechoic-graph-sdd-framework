@@ -31,8 +31,7 @@ from ....integration.shared.group_3 import (
 )
 
 
-MCP = Path(__file__).resolve().parents[4]
-PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
+PROGRAMMATIC = Path(__file__).resolve().parents[6]
 
 
 class _ContextGateway(shared_fixture._Session):
