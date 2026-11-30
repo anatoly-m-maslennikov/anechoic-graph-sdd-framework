@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 8
-  updated_at: "2026-11-28T15:06:14+00:00"
+  status: "active"
+  version: 9
+  updated_at: "2026-11-30T03:38:42.758009+00:00"
 ---
 ## Summary
 
@@ -152,7 +152,9 @@ ComponentManifest(
                       'C88',
                       'C89',
                       'C90',
-                      'C92']},
+                      'C92',
+                      'settings.selection.selection__shared.resolve_native_project',
+                      'settings.selection.selection__shared.discover_native_project']},
  'io': {'server': {'compile_project': {
      'transport': 'cli',
      'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.compile_project__pub',

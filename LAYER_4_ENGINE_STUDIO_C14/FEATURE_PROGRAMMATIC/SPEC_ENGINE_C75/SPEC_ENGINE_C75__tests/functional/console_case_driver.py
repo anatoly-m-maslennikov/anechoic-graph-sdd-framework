@@ -70,20 +70,20 @@ def pinned_patchbay_claims(root):
 
 
 def pinned_patchbay_rest_claims(root):
-    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
+    base = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
     manifest = {
         "path": base + "01_TIER_1_ARCHITECTURE/AN-S-3044-SPEC-"
         "COMPONENT_MANIFEST--declare-mcp.md",
         "atom_id": "AN-S-3044",
-        "version": 76,
+        "version": 78,
         "status": "active",
-        "container_component": "C14",
+        "container_component": "C15",
     }
     solution = {
-        "path": base + "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
+        "path": base + "MCP_PATCHBAY_C21/AN-S-5186-DES-SOLUTION--"
         "bridge-the-canonical-backend-tool-rest-operations.md",
         "atom_id": "AN-S-5186",
-        "version": 5,
+        "version": 6,
         "status": "active",
         "container_component": "C21",
     }
@@ -106,7 +106,7 @@ def pinned_rebuild_claims(root):
         "path": base + "01_TIER_1_ARCHITECTURE/"
         "AN-S-3047-SPEC-COMPONENT_MANIFEST--declare-kernel-mixer.md",
         "atom_id": "AN-S-3047",
-        "version": 36,
+        "version": 37,
         "status": "active",
         "container_component": "C15",
     }
@@ -114,7 +114,7 @@ def pinned_rebuild_claims(root):
         "path": base + "KERNEL_MIXER_C59/"
         "AN-S-5194-SPEC-SOLUTION--rebuild-only-the-realization-graph.md",
         "atom_id": "AN-S-5194",
-        "version": 3,
+        "version": 4,
         "status": "active",
         "container_component": "C59",
     }
