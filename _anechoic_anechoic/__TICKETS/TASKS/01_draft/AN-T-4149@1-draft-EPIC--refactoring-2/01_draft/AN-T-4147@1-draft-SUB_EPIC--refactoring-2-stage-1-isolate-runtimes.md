@@ -210,4 +210,11 @@ on port `7777`. MCP reached Ready. Workbench SQL confirmed
 55,999 Atoms, including 50,273 Archived, with zero ingestion issues.
 AN-T-4124 records the exact image, receipt, and pending cleanup.
 
-AN-T-4125 is the next Runtime Task.
+AN-T-4125 verified C49 as a standalone Hook Runtime. Run
+`stage1-4125-main` qualified and installed source
+`bb7271d2a25301c7da6311a8b13ce3ea0ed9633d` on port `7777`.
+MCP reached Ready. Workbench SQL confirmed 56,000 Atoms,
+including 50,274 Archived, with zero ingestion issues.
+AN-T-4125 records the exact image, receipt, and pending cleanup.
+
+AN-T-4126 is the next Runtime Task.

@@ -43,7 +43,25 @@ site packages disabled. The installed command also passed from a
 disposable directory with only the copied Hook script. It returned
 the expected Project root and Codex session for an admitted event.
 
-The exact C63 Local Release receipt is pending.
+## Local Release
+
+C63 run `stage1-4125-main` qualified source
+`bb7271d2a25301c7da6311a8b13ce3ea0ed9633d`. Preflight, Static,
+Dev E2E, and packaged smoke passed on that source. Static ran
+Import Ownership and Manifest Code Access. The 13 Hook tests
+passed on the sealed checkout.
+
+Image
+`sha256:f1a1f0da13ac61e60b4caa6ec09ddf4980a57419edce9ea592cffc3f62788b5e`
+replaced the previous image on port `7777`. MCP reached Ready
+at `2026-11-30T05:00:46.170Z`. A separate Workbench query returned
+56,000 Atoms, including 50,274 Archived, with zero ingestion issues.
+The live document for AN-S-3052@11 reported Active and Archive complete.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4125-main.md`
+records the source, gate proofs, and running container. C63 reported
+`completed_with_cleanup_pending` for retained test images and
+a container with unproven Project ownership.
 
 ## Definition of Done
 
