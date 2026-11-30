@@ -9,13 +9,18 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 3
-  updated_at: "2026-11-26T15:52:29.639577+00:00"
+  version: 6
+  updated_at: "2026-11-30T07:39:32.072126+00:00"
 ---
-
 ## Summary
 
 Declare WORKFLOWS
+
+## Purpose
+
+Reserve the Workflows group under C16. AN-S-2481@26 assigns logical
+Tool policy to C18. AN-S-2422@12 assigns sequencing of independent
+Atom Actions to C18.
 
 ## Component Identity
 
@@ -28,3 +33,22 @@ ComponentManifest(
     lens_whitelist=[],
 )
 ```
+
+## Component Boundaries
+
+```python
+{'code': {'imports': [], 'exports': {}},
+ 'io': {'server': {}},
+ 'state': {'reads': [], 'writes': []}}
+```
+
+## Component Contract
+
+### Reserve the Workflows group
+
+#### Guarantee
+
+C33 has zero process entry points and owns zero runtime state.
+Use the declared native Atom Lifecycle interface in AN-S-3056@73
+for its existing operations. The Single Actions Runtime executes
+those operations through the C31 lifecycle worker.

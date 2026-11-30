@@ -101,7 +101,7 @@ parent. Declare Runtime call and Component import policies separately.
     - C32 SCHEDULERS [PC_L2, reserved]
       - C41 BATCH_SCHEDULER [PO_L0]
       - C42 WORKFLOW_SCHEDULER [PO_L0]
-    - C33 WORKFLOWS [RUNTIME_PC_L2]
+    - C33 WORKFLOWS [PC_L2, reserved]
     - C34 ACTION_ENGINE [RUNTIME_PC_L2]
   - C18 TOOL_WORKFLOWS [RUNTIME_PO_L3]
   - C73 Architecture Analysis [RUNTIME_PO_L3]
