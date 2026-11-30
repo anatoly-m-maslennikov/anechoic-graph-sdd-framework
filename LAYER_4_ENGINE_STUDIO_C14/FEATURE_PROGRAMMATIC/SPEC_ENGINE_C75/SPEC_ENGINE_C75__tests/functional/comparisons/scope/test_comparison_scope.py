@@ -1,12 +1,11 @@
+import json
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
-
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    verify_formal_chain,
-)
 
 from ...contracts.cli.test_cli_spec import _carrier
 from ...workflows.manifest.test_manifest_child_delegation import _manifest
@@ -139,9 +138,31 @@ class ComparisonScopeTests(unittest.TestCase):
             "{ANSWERS: [AN-S-1@1]}",
             f"## Claim\n\n### Formal Claim\n\n{solution}",
         )
-        return verify_formal_chain(
-            self.root, "C2", manifest, candidate, action=action, lean=self.lean
+        request = {
+            "operation": "verify_formal_chain",
+            "arguments": {
+                "root": str(self.root),
+                "component_id": "C2",
+                "manifest": manifest,
+                "contract": candidate,
+                "solution": None,
+                "action": action,
+                "lean": self.lean,
+            },
+        }
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_runtime",
+            ],
+            input=json.dumps(request) + "\n",
+            text=True,
+            capture_output=True,
+            check=True,
         )
+        return json.loads(result.stdout)["result"]
 
     def test_shape_comparison_reports_unchecked_logical_outcome(self):
         from ._comparison_scope_cases import (
