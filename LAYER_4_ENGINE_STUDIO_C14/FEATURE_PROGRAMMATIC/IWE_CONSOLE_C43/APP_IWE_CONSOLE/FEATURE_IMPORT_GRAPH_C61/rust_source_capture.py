@@ -8,9 +8,9 @@ from tempfile import TemporaryDirectory, TemporaryFile
 
 import duckdb
 
-from .SOURCE_CAPTURE.source_language import NATIVE_DEPENDENCY_LANGUAGES
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     ImportSite,
+    NATIVE_DEPENDENCY_LANGUAGES,
     Source,
 )
 

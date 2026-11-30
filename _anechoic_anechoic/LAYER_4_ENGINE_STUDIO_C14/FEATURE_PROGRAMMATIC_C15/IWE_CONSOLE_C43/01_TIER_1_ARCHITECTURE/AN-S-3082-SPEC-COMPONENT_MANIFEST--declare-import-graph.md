@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 38
-  updated_at: "2026-11-30T09:46:11.641324+00:00"
+  version: 39
+  updated_at: "2026-11-30T12:46:04.968902+00:00"
 ---
 ## Summary
 
@@ -70,7 +70,6 @@ ComponentManifest(
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared.excluded_source_path': {'private': ['parent']},
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared.relevant_change': {'private': ['parent',
                                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
-                      'SOURCE_CAPTURE.source_language._file_language': {'shared': ['C19']},
                       'SOURCE_CAPTURE.web_imports._FRONTEND': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'SOURCE_CAPTURE.web_imports._SCANNER': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'SOURCE_CAPTURE.web_imports._WEB': {'private': ['parent',
@@ -99,7 +98,6 @@ ComponentManifest(
                       'import_graph__shared.capture': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.code_access_occurrences': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.compile_workflow': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
-                      'import_graph__shared.file_language': {'shared': ['C19']},
                       'import_graph__shared.git_ignored': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.graph_input_signature': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.is_trace_path': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
@@ -119,7 +117,6 @@ ComponentManifest(
                       'dependency_resolution.Dependencies': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'rust_source_capture.capture_sources': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/SOURCE_CAPTURE']},
-                      'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES': {'private': ['C61']},
                       'analysis.analysis__shared.python_code_units': {'private': ['C61',
                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/code_analysis']},
                       'analysis.analysis__shared.python_context_restoration': {'private': ['C61',
@@ -176,7 +173,9 @@ ComponentManifest(
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._git_ignored',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._iter_files',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._relative',
-                               'SOURCE_CAPTURE.source_language._file_language',
+                               'realization_contracts.realization_sources__shared.NATIVE_DEPENDENCY_LANGUAGES',
+                               'realization_contracts.realization_sources__shared._file_language',
+                               'realization_contracts.realization_sources__shared._suffix_language',
                                'STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared.web_state_cases',
                                'SOURCE_CAPTURE.web_imports._WEB',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._root_path',
@@ -212,7 +211,6 @@ ComponentManifest(
                                'dependency_resolution.Dependencies',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary',
                                'rust_source_capture.capture_sources',
-                               'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES',
                                'runtime_contracts.runtime_contracts__shared.code_access_identity',
                                'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                                'runtime_contracts.runtime_contracts__shared.check_realization_access',

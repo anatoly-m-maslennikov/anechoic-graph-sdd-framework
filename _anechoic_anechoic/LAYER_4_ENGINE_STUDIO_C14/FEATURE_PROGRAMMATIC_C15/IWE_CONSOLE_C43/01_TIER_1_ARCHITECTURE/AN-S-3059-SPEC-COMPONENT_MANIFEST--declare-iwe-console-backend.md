@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 70
-  updated_at: "2026-11-30T11:06:20.637600+00:00"
+  version: 71
+  updated_at: "2026-11-30T12:25:37.388743+00:00"
 ---
 ## Summary
 
@@ -319,7 +319,14 @@ ComponentManifest(
                       'KERNEL_MIXER_C59__shared.registry_from_contributions',
                       'KERNEL_MIXER_C59__shared.relations_module',
                       'result_columns.result_columns',
-                      'kernel_contract__pub.DELIVERY_MODES',
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_OPERATIONS',
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.DELIVERY_MODES',
+                      'kernel_http_contract.kernel_http_contract__shared.HEALTH_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.KERNEL_PROCESS_MODULE',
+                      'kernel_http_contract.kernel_http_contract__shared.QueryExecutionError',
+                      'kernel_http_contract.kernel_http_contract__shared.WORKER_RUNS_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.WorkbenchUnavailableError',
                       'result_files.write_result_file',
                       'saved_queries.SavedQueryStore',
                       'KERNEL_MIXER_C59__shared.archived',
@@ -355,15 +362,8 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.canonical',
                       'ADAPTERS_C30__shared.ProjectSelectionError',
                       'kernel_runtime.watch.watch__shared.SourceWatcher',
-                      'kernel_contract__pub.DATABASE_OPERATIONS',
                       'project_admission_client__shared.AdmissionClient',
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.NativeProjectSelection',
-                      'kernel_contract__pub.DATABASE_PATH',
-                      'kernel_contract__pub.HEALTH_PATH',
-                      'kernel_contract__pub.KERNEL_PROCESS_MODULE',
-                      'kernel_contract__pub.WORKER_RUNS_PATH',
-                      'kernel_contract__pub.QueryExecutionError',
-                      'kernel_contract__pub.WorkbenchUnavailableError',
                       'ADAPTERS_C30__shared.frontmatter_bounds',
                       'ADAPTERS_C30__shared.source_body',
                       'content_records__pub.content_record_span',

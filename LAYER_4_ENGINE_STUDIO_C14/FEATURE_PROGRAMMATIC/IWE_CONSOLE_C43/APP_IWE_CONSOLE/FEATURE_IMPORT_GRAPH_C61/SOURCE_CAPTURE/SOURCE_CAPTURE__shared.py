@@ -17,14 +17,10 @@ from dulwich.ignore import (
 )
 from dulwich.repo import Repo
 
-from .source_language import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     NATIVE_DEPENDENCY_LANGUAGES,
     _file_language,
     _suffix_language,
-)
-
-
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     ImportSite as ImportSite,
     Source as Source,
 )

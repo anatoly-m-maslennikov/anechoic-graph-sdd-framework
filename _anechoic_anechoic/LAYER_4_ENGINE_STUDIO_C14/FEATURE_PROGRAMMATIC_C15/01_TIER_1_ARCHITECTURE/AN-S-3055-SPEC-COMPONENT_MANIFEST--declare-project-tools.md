@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 40
-  updated_at: "2026-11-30T09:05:30.104951+00:00"
+  version: 41
+  updated_at: "2026-11-30T12:49:53.865878+00:00"
 ---
 ## Summary
 
@@ -413,7 +413,6 @@ ComponentManifest(
                       'FEATURE_PROJECT_TOOLS__tests.full_suite_cases',
                       'test_support.scope_declaration_render__pub.render_scope_declaration',
                       'test_support.scope_declaration_test_support__pub.write_scope_unit_declarations',
-                      'import_graph__shared.file_language',
                       'FEATURE_TOOLS__shared.discover_native_project',
                       'FEATURE_TOOLS__shared.is_native_control_name',
                       'ADAPTERS_C30__shared.parse_structure',
@@ -509,7 +508,7 @@ ComponentManifest(
                       'header_migration.header_migration__shared.convert_tier',
                       'header_migration.header_migration__shared.timestamp_fallback',
                       'header_migration.header_migration__shared.admitted',
-                      'SOURCE_CAPTURE.source_language._file_language',
+                      'realization_contracts.realization_sources__shared._file_language',
                       'carriers.header.header__shared.canonical_native_header',
                       'carriers.header.header__shared.native_carrier_path',
                       'carriers.header.header__shared.native_header_view',

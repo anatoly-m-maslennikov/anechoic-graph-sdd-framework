@@ -78,15 +78,15 @@ def envelope(name):
 
 
 class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
-    def test_console_interface_imports_only_the_kernel_protocol(self):
+    def test_console_interface_does_not_import_kernel_modules(self):
         engine = Path(__file__).resolve().parents[6]
         script = """
 import sys
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import FEATURE_IWE_CONSOLE_BACKEND__shared
 
-kernel = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59."
-loaded = {name for name in sys.modules if name.startswith(kernel)}
-assert loaded == {kernel + "kernel_contract__pub"}, loaded
+kernel = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59"
+loaded = {name for name in sys.modules if name == kernel or name.startswith(kernel + ".")}
+assert not loaded, loaded
 """
         subprocess.run(
             [sys.executable, "-B", "-c", script],

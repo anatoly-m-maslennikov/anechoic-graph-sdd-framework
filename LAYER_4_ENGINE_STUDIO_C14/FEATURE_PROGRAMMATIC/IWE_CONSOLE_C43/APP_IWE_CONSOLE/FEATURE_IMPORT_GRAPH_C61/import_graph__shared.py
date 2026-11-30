@@ -22,7 +22,6 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _iter_files as iter_files,
     _relative as relative_path,
 )
-from .SOURCE_CAPTURE.source_language import _file_language as file_language
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     PACKAGE_SUFFIX,
     SUFFIX,
@@ -43,7 +42,6 @@ __all__ = [
     "code_access_occurrences",
     "event_path",
     "excluded_source_path",
-    "file_language",
     "git_ignored",
     "iter_files",
     "graph_input_signature",

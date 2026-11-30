@@ -1,6 +1,6 @@
 """Typed Workbench failures with stable public messages."""
 
-from ...kernel_contract__pub import (
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     QueryExecutionError as QueryExecutionError,
     WorkbenchUnavailableError as WorkbenchUnavailableError,
 )

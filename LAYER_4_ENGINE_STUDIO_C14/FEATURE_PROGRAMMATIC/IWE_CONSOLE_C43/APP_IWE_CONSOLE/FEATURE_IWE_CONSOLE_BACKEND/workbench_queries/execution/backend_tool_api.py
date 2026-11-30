@@ -14,7 +14,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_
     FailureRecord,
     report_failure,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     QueryExecutionError,
     WorkbenchUnavailableError,
 )

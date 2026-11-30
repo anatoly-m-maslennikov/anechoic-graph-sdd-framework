@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 10
-  updated_at: '2026-11-29T19:27:53.772182+00:00'
+  version: 11
+  updated_at: "2026-11-30T12:12:24.968338+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3330
@@ -19,6 +19,10 @@ relations:
 ## Summary
 
 Declare IWE_CONSOLE
+
+## Purpose
+
+Provide the browser Workspace and the Project-bound Backend, Realization Graph, and Codex extension.
 
 ## Component Identity
 
@@ -38,8 +42,21 @@ ComponentManifest(
 {'code': {'imports': [
                       'settings.project.project_database__pub.console_state_path','project_database__pub.console_state_path'], 'exports': {}},
  'io': {'client': {'workbench': {'component': 'C21',
-                                 'interface': 'workbench_http'}}},
- 'state': {'reads': [], 'writes': []}}
+                                 'interface': 'workbench_http'},
+                   'tool_rest': {'component': 'C21',
+                                 'interface': 'tool_rest'}}},
+ 'process': {'runtime': True, 'layer': 6, 'peer_access': 'peer-closed',
+             'entry_points': ['C45.workbench_api',
+                              'C45.shared_tool_coordinator',
+                              'C45.project_admission',
+                              'C45.read_host_settings',
+                              'C46.console_view',
+                              'C61.build_graph']},
+ 'state': {'reads': ['selected Project and admitted query results',
+                     'source and projection inputs for a graph build'],
+           'writes': ['browser Drafts, View state, and display preferences',
+                      'Backend readiness and Project leases',
+                      'private graph build output']}}
 ```
 
 ## Component Contract

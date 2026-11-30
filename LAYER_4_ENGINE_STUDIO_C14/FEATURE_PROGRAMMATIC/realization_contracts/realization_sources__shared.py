@@ -10,6 +10,12 @@ from pydantic import (
 )
 from pydantic.dataclasses import dataclass
 
+from .source_language import (
+    NATIVE_DEPENDENCY_LANGUAGES as NATIVE_DEPENDENCY_LANGUAGES,
+    _file_language as _file_language,
+    _suffix_language as _suffix_language,
+)
+
 
 _STRICT = ConfigDict(strict=True, extra="forbid")
 

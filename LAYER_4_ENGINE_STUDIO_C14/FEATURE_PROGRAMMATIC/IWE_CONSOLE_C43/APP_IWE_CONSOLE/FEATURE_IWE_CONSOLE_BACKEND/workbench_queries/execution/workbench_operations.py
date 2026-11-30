@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DELIVERY_MODES,
     QueryExecutionError,
     WorkbenchUnavailableError,

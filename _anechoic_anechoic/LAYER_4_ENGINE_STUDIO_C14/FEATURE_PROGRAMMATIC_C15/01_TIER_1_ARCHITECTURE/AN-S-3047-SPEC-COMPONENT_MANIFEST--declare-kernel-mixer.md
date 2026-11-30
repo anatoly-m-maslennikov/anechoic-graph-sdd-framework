@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 37
-  updated_at: "2026-11-30T03:29:47.472502+00:00"
+  version: 38
+  updated_at: "2026-11-30T12:43:25.368712+00:00"
 ---
 ## Summary
 
@@ -156,14 +156,6 @@ ComponentManifest(
                       'offline_workbench.workbench_schema_asset.load_image_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench']},
                       'offline_workbench.workbench_schema_asset.schema_asset': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench']},
                       'kernel_runtime.watch.watch__shared.SourceWatcher': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests/watch', 'C59', 'C62', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/schema/headers']},
-                      'kernel_contract__pub.DATABASE_OPERATIONS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C45']},
-                      'kernel_contract__pub.DELIVERY_MODES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database', 'C45', 'C59']},
-                      'kernel_contract__pub.DATABASE_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C45']},
-                      'kernel_contract__pub.HEALTH_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C45']},
-                      'kernel_contract__pub.KERNEL_PROCESS_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C45']},
-                      'kernel_contract__pub.WORKER_RUNS_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C45']},
-                      'kernel_contract__pub.QueryExecutionError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_model/schema_state', 'C45']},
-                      'kernel_contract__pub.WorkbenchUnavailableError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_model/schema_state', 'C45']},
                       'native_projection._write_components': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'package_audit._audit_rows': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'package_audit._contract_candidates': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
@@ -1083,10 +1075,14 @@ ComponentManifest(
                       'settings.selection.selection__shared.discover_native_project',
                       'settings.selection.selection__shared.is_native_control_name',
                       'settings.selection.selection__shared.resolve_native_project',
-                      'kernel_contract__pub.DELIVERY_MODES',
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_OPERATIONS',
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.DELIVERY_MODES',
+                      'kernel_http_contract.kernel_http_contract__shared.HEALTH_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.QueryExecutionError',
+                      'kernel_http_contract.kernel_http_contract__shared.WORKER_RUNS_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.WorkbenchUnavailableError',
                       'KERNEL_MIXER_C59__shared.NativeQueryOwner',
-                      'kernel_contract__pub.QueryExecutionError',
-                      'kernel_contract__pub.WorkbenchUnavailableError',
                       'lifecycle_contract__shared.LIFECYCLE_TOOLS',
                       'lifecycle_contract__shared.LIFECYCLE_WORKER',
                       'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub.lifecycle_capture_records',
