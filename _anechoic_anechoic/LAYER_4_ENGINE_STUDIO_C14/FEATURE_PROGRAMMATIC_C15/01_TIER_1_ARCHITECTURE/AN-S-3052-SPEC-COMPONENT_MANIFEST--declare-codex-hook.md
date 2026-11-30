@@ -9,13 +9,21 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-11-26T15:52:28.814180+00:00"
+  version: 11
+  updated_at: "2026-11-30T04:46:44.733374+00:00"
 ---
 
 ## Summary
 
 Declare CODEX_HOOK
+
+## Purpose
+
+Bind one local ANECHOIC MCP request to the Codex event’s Project
+and session. C49 is a peer-closed Runtime at layer 2 under C15.
+Codex invokes `pre_tool_use` through the installed CLI. The Runtime
+reads the event and the local Git worktree marker and owns no
+persistent state. It makes no calls to other Studio Runtimes.
 
 ## Component Identity
 

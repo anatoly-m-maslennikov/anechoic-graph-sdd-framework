@@ -25,6 +25,26 @@ point, state owner, named call contracts, layer and peer policy.
 Keep the local Hook entry point and its event and result contracts.
 Exercise an admitted Hook invocation.
 
+## Runtime contract
+
+AN-S-3052@11 declares C49 as a peer-closed Runtime at layer 2
+under C15. Codex calls the installed `codex_hook.py` command for
+`pre_tool_use`. The command reads the event from standard input
+and returns one JSON result on standard output.
+
+C49 can read the local Git worktree marker. It owns no persistent
+state. Its Manifest declares zero Component imports and zero
+outbound calls to Studio Runtimes.
+
+## Verification
+
+All 13 subprocess cases passed with Python's isolated mode and
+site packages disabled. The installed command also passed from a
+disposable directory with only the copied Hook script. It returned
+the expected Project root and Codex session for an admitted event.
+
+The exact C63 Local Release receipt is pending.
+
 ## Definition of Done
 
 - This Runtime builds and starts independently with zero

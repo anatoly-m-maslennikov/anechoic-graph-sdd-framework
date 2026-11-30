@@ -12,7 +12,7 @@ HOOK = Path(__file__).resolve().parents[1] / "codex_hook.py"
 
 def invoke(event):
     completed = subprocess.run(
-        [sys.executable, "-B", str(HOOK)],
+        [sys.executable, "-I", "-S", "-B", str(HOOK)],
         input=event,
         text=True,
         capture_output=True,
@@ -211,7 +211,7 @@ class CodexHookTests(unittest.TestCase):
         ):
             with self.subTest(size=len(raw)):
                 result = subprocess.run(
-                    [sys.executable, "-B", str(HOOK)],
+                    [sys.executable, "-I", "-S", "-B", str(HOOK)],
                     input=raw,
                     capture_output=True,
                     check=True,
