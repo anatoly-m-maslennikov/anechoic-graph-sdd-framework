@@ -1,13 +1,26 @@
 """Exercise keyword declarations through the active Model compiler."""
 
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
-from ..active_model_sources import _lower_active_sources
+from ..manifest_compiler_CS1__shared import read_active_model_sources
 from ...assembly.model_class_assembly import assemble_model_classes
 from ...native.native_manifest_model import compile_native_bindings
 
 
 _MODEL = "MODEL//ANECHOIC <+ "
+_PROPERTY_RELATION = (
+    "---\nidentity:\n  atom_id: AN-S-100\n"
+    "context:\n  container:\n    component: C9\n  lens: SPEC\n"
+    "state:\n  status: active\n  version: 1\n---\n"
+    f"## Claim scope\n\n{_MODEL}Graph/Relation//IS_PROPERTY_OF\n\n"
+    "## Claim\n\n### Formal Claim\n\n```python\n"
+    "from anechoic.formal_claims import declare_relation\n"
+    "declare_relation(relation_name='IS_PROPERTY_OF', "
+    "source_endpoint={'level': 'model_entities'}, "
+    "target_endpoint={'level': 'model_entities'})\n```\n"
+)
 _TYPED = [
     (
         "node",
@@ -47,9 +60,26 @@ _TYPED = [
 
 class KeywordModelDeclarationsTests(unittest.TestCase):
     def compile(self, rows):
-        return _lower_active_sources(
-            [], set(), rows, has_c9=False, node_locations={}
-        )
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            component = root / "META_ONTOLOGY_C9"
+            component.mkdir()
+            (component / "AN-S-100-SPEC--is-property-of.md").write_text(
+                _PROPERTY_RELATION, encoding="utf-8"
+            )
+            for number, (name, subject, claim, template) in enumerate(rows, 1):
+                atom_id = f"AN-S-{number}"
+                (component / f"{atom_id}-SPEC--{name}.md").write_text(
+                    f"---\nidentity:\n  atom_id: {atom_id}\n"
+                    "context:\n  container:\n    component: C9\n"
+                    f"  lens: SPEC\n  template: {template}\n"
+                    "state:\n  status: active\n  version: 1\n---\n"
+                    f"## Claim scope\n\n{subject}\n\n"
+                    f"## Formal Manifest\n\n```python anechoic-edsl\n"
+                    f"{claim}\n```\n",
+                    encoding="utf-8",
+                )
+            return read_active_model_sources(root, component)
 
     def test_resolves_declared_property_and_branch_inheritance(self):
         records = self.compile(_TYPED.copy())
