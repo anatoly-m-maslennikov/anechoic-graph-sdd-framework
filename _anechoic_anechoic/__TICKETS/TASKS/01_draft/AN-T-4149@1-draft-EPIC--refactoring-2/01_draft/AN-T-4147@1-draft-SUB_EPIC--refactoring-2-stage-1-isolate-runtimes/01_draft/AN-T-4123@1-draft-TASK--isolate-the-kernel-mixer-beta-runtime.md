@@ -56,7 +56,31 @@ in an isolated checkout. Manifest Code Access passed with the
 proposed grants. The fixture fixes resolved 13 Python imports.
 The check reports one dynamic TypeScript compiler override.
 
-Manifest publication and the C63 Local Release receipt are pending.
+The published Manifests passed both import checks on the sealed
+candidate. Eleven C67 process and Model tests passed against that
+checkout. The published Solution pins passed six Console claim
+tests and 21 Graph tests.
+
+## Local Release
+
+C63 run `stage1-4123-main` qualified source
+`63084163df9555db66fa9d9edbb9129f2007c4d4`.
+Preflight, Static, Dev E2E, and packaged smoke passed on that
+source. Static ran Import Ownership and Manifest Code Access.
+Packaged smoke reused the Dev E2E database.
+
+Image
+`sha256:32d92c6b13b16d09664e3bdb04d4633fb4e6134a78898eeb079791ee5d4df85f`
+replaced the previous image on port `7777`. MCP reached Ready
+at `2026-11-30T04:07:03.353Z`. A separate Workbench SQL check
+returned 55,998 Atoms, including 50,272 Archived, with zero
+ingestion issues.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4123-main.md`
+records the source, gate proofs, and running container. C63
+reported `completed_with_cleanup_pending` again after a cleanup
+retry. The same container remained healthy. C63 retained images
+in use and resources with unproven Project ownership.
 
 ## Definition of Done
 

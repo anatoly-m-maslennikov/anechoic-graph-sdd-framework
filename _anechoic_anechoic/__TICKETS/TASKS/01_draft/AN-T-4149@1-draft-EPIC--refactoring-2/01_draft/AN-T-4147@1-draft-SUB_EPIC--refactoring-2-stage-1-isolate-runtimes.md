@@ -193,5 +193,13 @@ AN-T-4152 passed the same C63 gate plan. Run `stage1-4152-main`
 installed source `b1c99b0b79d6a83fc6e1730915dcd8bccc68551d` on
 the primary Project port `7777`. MCP reported Ready and Workbench
 SQL returned 55,979 Atoms, including 50,254 Archived Atoms.
-AN-T-4152 records the receipt and pending cleanup. AN-T-4123
-is the next Runtime Task.
+AN-T-4152 records the receipt and pending cleanup.
+
+AN-T-4123 passed the C63 gates with Import Ownership and Manifest
+Code Access enabled. Run `stage1-4123-main` installed source
+`63084163df9555db66fa9d9edbb9129f2007c4d4` on port `7777`.
+MCP reached Ready. Workbench SQL confirmed 55,998 Atoms, including
+50,272 Archived, with zero ingestion issues.
+
+AN-T-4123 records the exact image, receipt, and pending cleanup.
+AN-T-4124 is the next Runtime Task.
