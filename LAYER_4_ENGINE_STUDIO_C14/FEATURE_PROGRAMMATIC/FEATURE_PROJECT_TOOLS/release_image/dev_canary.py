@@ -140,7 +140,8 @@ async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
     await exercise_queries(run_case, probe, selection, run_id)
     await exercise_lifecycle(run_case, probe, selection, drafts)
     await run_case("abort", probe, "workbench_abort")
-    await run_case("rebuild-atoms", probe, "query_rebuild", target="atoms")
+    # The browser Diagnostics case runs the live database rebuild.
+    probe.remaining.discard("query_rebuild")
     for tool in sorted(probe.remaining):
         probe.record(tool, monotonic(), "no Dev E2E Canary case")
     return bool(probe.remaining) or not _all_passed(cases)
