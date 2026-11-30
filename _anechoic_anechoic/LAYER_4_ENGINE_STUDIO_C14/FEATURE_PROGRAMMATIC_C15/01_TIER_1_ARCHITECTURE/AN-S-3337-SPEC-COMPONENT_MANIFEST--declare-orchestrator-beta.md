@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 39
-  updated_at: "2026-11-30T05:45:59.396592+00:00"
+  version: 40
+  updated_at: "2026-11-30T06:47:19.512106+00:00"
 ---
 ## Summary
 
@@ -279,7 +279,8 @@ ComponentManifest(
                                'runtime_contracts.runtime_contracts__shared.AdmissionClient',
                                'runtime_contracts.runtime_contracts__shared.ProjectBinding',
                                'runtime_contracts.runtime_contracts__shared._selection',
-                               'realization_contracts.realization_sources__shared.is_measurement_input']}},
+                               'realization_contracts.realization_sources__shared.is_measurement_input',
+                               'carriers.header.header__shared.ticket_status_options']}},
  'io': {'server': {'project_peer_owner': {'transport': 'cli',
                                           'runner': 'managed_python',
                                           'module': 'ORCHESTRATOR_beta_C68.project_peer_owner',

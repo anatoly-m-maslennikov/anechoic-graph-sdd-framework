@@ -13,13 +13,6 @@ from .artifact_metadata import (
 )
 from .header_yaml import header_scalar, parse_header
 from .PROJECT_SUPPORT.PROJECT_SUPPORT__shared import legacy_settings_to_manifest
-from .ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (
-    NativeDefinitionPin,
-    NativeWorkflowDefinitionError,
-    bind_native_workflow,
-    bind_status_specifications,
-    declared_release_entrypoint,
-)
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
 from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     FailureRecord,
@@ -57,11 +50,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     bind_native_runtime,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import discover_native_project
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
-    execute_native_lifecycle,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import is_native_control_name
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.RUNTIME_SUPPORT.\
@@ -77,24 +65,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
 
 
-def indexed_draft_runner():
-    """Load the indexed lifecycle path before a worker forks."""
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.native_draft__shared import (
-        create_draft as create_draft,
-    )
-    from .native_lifecycle_cli import run
-
-    return run
-
-
 __all__ = [
     "ExplicitBlockingRuntimeFailure",
     "FailureRecord",
     "LIFECYCLE_TOOLS",
     "ManifestIdentity",
-    "NativeDefinitionPin",
     "NativeProjectSelection",
-    "NativeWorkflowDefinitionError",
     "ProjectMcpBootstrapError",
     "ProjectSelection",
     "SETTINGS_PATH",
@@ -104,17 +80,12 @@ __all__ = [
     "atomic_write",
     "bind_native_runtime",
     "bind_selection",
-    "bind_native_workflow",
-    "bind_status_specifications",
     "classify_failure",
     "configured_timezone",
     "current_timestamp",
-    "declared_release_entrypoint",
     "deploy_project_mcp_bootstrap",
     "discover_native_project",
     "emit_failure_diagnostic",
-    "execute_native_lifecycle",
-    "indexed_draft_runner",
     "is_native_control_name",
     "effective_root_container_header",
     "header_scalar",

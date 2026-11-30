@@ -19,15 +19,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carr
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared \
     import (
         InputError,
         SourceChanged,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.native_draft__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared import (
     create_draft,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion_dispatch import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion_dispatch import (
     promote_draft,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_header__pub import (
@@ -121,7 +121,7 @@ class NewNativeTaskTests(fixtures.NewNativeTaskTests, unittest.TestCase):
 
     def test_retry_after_draft_cleanup_failure_is_guarded_and_idempotent(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.\
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.\
             ATOM_LIFECYCLE__shared \
             import effects_module as effects  # fmt: skip
 
@@ -135,7 +135,7 @@ class NewNativeTaskTests(fixtures.NewNativeTaskTests, unittest.TestCase):
         rows = capture_native(self.selection).atoms
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
             ),
             return_value=effects.Result(errors=[{"code": "injected"}]),
         ):
@@ -158,7 +158,7 @@ class NewNativeTaskTests(fixtures.NewNativeTaskTests, unittest.TestCase):
 
     def test_retry_refuses_changed_published_body(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.\
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.\
             ATOM_LIFECYCLE__shared \
             import effects_module as effects  # fmt: skip
 
@@ -170,7 +170,7 @@ class NewNativeTaskTests(fixtures.NewNativeTaskTests, unittest.TestCase):
         }
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
             ),
             return_value=effects.Result(errors=[{"code": "injected"}]),
         ):

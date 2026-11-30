@@ -117,10 +117,11 @@ def test_node_marker_is_static_and_lowers_to_a_class():
     ).parse_typed_manifest_node
     InputError = import_module(
         "FEATURE_PROGRAMMATIC.FEATURE_TOOLS."
-        "ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared"
+        "FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35."
+        "ATOM_LIFECYCLE__shared"
     ).InputError
     _validate_c9_typed_manifest = import_module(
-        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.native_draft_guards"
+        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards"
     )._validate_c9_typed_manifest
 
     record = (

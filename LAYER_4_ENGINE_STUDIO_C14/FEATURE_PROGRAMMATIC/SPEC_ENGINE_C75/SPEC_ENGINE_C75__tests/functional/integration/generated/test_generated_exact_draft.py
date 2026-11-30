@@ -64,7 +64,7 @@ def open_file(name, flags, mode=0o777, *, dir_fd=None):
         raise OSError('injected readback failure')
     return original_open(name, flags, mode, dir_fd=dir_fd)
 os.replace, os.open = replace, open_file
-runpy.run_module('FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli', \
+runpy.run_module('FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.task_lifecycle__shared', \
 run_name='__main__')
 """
 
@@ -75,7 +75,7 @@ def invoke(request, fault=None, target=None):
         "-B",
         "-P",
         "-m",
-        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli",
+        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.task_lifecycle__shared",
     ]
     if fault:
         command = [

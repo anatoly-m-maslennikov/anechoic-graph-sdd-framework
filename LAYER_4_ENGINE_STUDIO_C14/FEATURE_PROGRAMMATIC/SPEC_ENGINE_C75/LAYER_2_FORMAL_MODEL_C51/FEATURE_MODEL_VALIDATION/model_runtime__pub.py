@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sys
 
-from .model_generation__pub import open_admitted_model
+from .model_generation__pub import open_admitted_model, open_serialized_model
 
 
 def _describe(model):
@@ -82,26 +82,33 @@ def _response(operations, line):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("generation", type=Path)
-    parser.add_argument("model_sha256")
-    parser.add_argument("descriptor_sha256")
+    parser.add_argument("--serialized", action="store_true")
+    parser.add_argument("generation", type=Path, nargs="?")
+    parser.add_argument("model_sha256", nargs="?")
+    parser.add_argument("descriptor_sha256", nargs="?")
     args = parser.parse_args(argv)
+    pin = (args.generation, args.model_sha256, args.descriptor_sha256)
+    if args.serialized and any(value is not None for value in pin):
+        parser.error("serialized Model cannot use a generation pin")
+    if not args.serialized and None in pin:
+        parser.error("Model generation requires all three pin values")
     with ExitStack() as stack:
         operations = None
         for line in sys.stdin.buffer:
             if operations is None:
                 try:
                     model = stack.enter_context(
-                        open_admitted_model(
-                            args.generation,
-                            args.model_sha256,
-                            args.descriptor_sha256,
-                        )
+                        _request({"bind_serialized": open_serialized_model}, line)
+                        if args.serialized
+                        else open_admitted_model(*pin)
                     )
                 except (OSError, ValueError, TypeError, KeyError) as error:
                     print(json.dumps({"error": str(error)}), flush=True)
                     return 1
                 operations = _operations(model)
+                if args.serialized:
+                    print('{"result": null}', flush=True)
+                    continue
             print(_response(operations, line), flush=True)
     return 0
 

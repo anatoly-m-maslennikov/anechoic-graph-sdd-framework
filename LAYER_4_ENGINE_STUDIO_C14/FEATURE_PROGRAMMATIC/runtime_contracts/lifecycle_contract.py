@@ -1,6 +1,6 @@
 """Names exported by the Atom Lifecycle worker."""
 
-LIFECYCLE_WORKER = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli"
+LIFECYCLE_WORKER = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.task_lifecycle__shared"
 LIFECYCLE_TOOLS = frozenset(
     {
         "atom_lifecycle_direct_update",

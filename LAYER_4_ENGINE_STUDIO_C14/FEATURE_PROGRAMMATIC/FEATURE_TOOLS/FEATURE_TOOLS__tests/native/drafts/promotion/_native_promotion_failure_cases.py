@@ -3,7 +3,7 @@
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion_dispatch import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion_dispatch import (
     promote_draft,
 )
 
@@ -11,7 +11,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_d
 class _PromotionFailureCases:
     def test_failed_replacement_rolls_back_archive(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
             Result,
         )
 
@@ -20,7 +20,7 @@ class _PromotionFailureCases:
         )
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.replace'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace'
             ),
             return_value=failure,
         ):
@@ -41,7 +41,7 @@ class _PromotionFailureCases:
 
     def test_failed_removal_rolls_back_status_destination_and_archive(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
             effects_module as effects,
         )
 
@@ -59,7 +59,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
             ),
             side_effect=remove,
         ):
@@ -86,7 +86,7 @@ class _PromotionFailureCases:
         self,
     ):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
             effects_module as effects,
         )
 
@@ -105,7 +105,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
             ),
             side_effect=remove,
         ):
@@ -132,7 +132,7 @@ class _PromotionFailureCases:
 
     def test_changed_archive_is_retained_and_reported(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
             Result,
         )
 
@@ -149,7 +149,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.effects.replace'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace'
             ),
             side_effect=replace,
         ):
@@ -166,7 +166,7 @@ class _PromotionFailureCases:
 
     def test_changed_draft_after_archival_rolls_back_archive(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
             common_module as common,
         )
 
@@ -179,7 +179,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.native_draft__shared.common.write_destination'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.common.write_destination'
             ),
             side_effect=write,
         ):

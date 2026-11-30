@@ -21,11 +21,8 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 import uvicorn
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
-    declared_release_entrypoint,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
+    native_workflow_definition__pub import declared_release_entrypoint  # fmt: skip
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
     QueryExecutionError,
     WorkbenchUnavailableError,

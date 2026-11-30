@@ -33,3 +33,30 @@ Queue Action contracts used by the Studio path.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Implementation
+
+C31 is a peer-closed Runtime at Layer 2. Its named lifecycle entry
+accepts one admitted action and returns its outcome and file effects.
+C69 sends both cold and warm requests to this process. C69 keeps
+carrier delta capture and publication under its existing contract.
+
+C35 owns Atom writes, their locks, and the local query-reader channel.
+C37 owns the entity tree, contract graph, and subject projection
+commands. These commands use the same captured and admitted inputs.
+C30 supplies the read-only workflow pins and typed Model field syntax.
+
+C31 calls C53 for admitted Model data. The Model process accepts
+both generation pins and admitted inline descriptors. This preserves
+the established lifecycle request forms across the process boundary.
+
+## Verification
+
+The moved action packages passed 248 tests and 152 subtests in the
+isolated rehearsal. Import Ownership and Manifest Code Access passed.
+The 34 lifecycle tests and six typed-Model tests passed. The C31
+lifecycle entry and all three projection commands loaded without
+importing another Studio Runtime. The wider Tools suite reproduced
+the same five failures and six fixture errors as the baseline.
+
+The C31 Local Release remains pending on the sealed candidate.

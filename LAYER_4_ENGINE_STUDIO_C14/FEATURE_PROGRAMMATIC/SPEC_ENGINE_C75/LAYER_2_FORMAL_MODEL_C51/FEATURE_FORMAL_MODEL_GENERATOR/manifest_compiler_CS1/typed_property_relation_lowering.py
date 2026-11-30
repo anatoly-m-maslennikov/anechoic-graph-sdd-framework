@@ -5,9 +5,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared
     parse_native_model_claim,
 )
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.\
+    field_assignments__pub import field_assignments  # fmt: skip
 from .typed._package__shared import (
     _endpoints,
-    _field_assignments,
     _parse_field_body,
     _reference,
     _references,
@@ -20,7 +21,7 @@ def typed_property_subject(text, addresses):
     imports, _, _, cls = _parse_field_body(ast.parse(text))
     if cls is None:
         raise ValueError("expected one typed Property class")
-    fields, name = _field_assignments(cls, "Property")
+    fields, name = field_assignments(cls, "Property")
     if "axis" in fields or "bearer" not in fields:
         raise ValueError("expected an ordinary Property with a bearer")
     path = _reference(fields["bearer"], imports, addresses).value
@@ -38,7 +39,7 @@ def declared_relation_names(records, fields):
     for _, _, text, kind in fields:
         if kind == "manifest_relation":
             _, _, _, cls = _parse_field_body(ast.parse(text))
-            assignments, name = _field_assignments(cls, "Relation")
+            assignments, name = field_assignments(cls, "Relation")
             if "derived_from" not in assignments:
                 names.add(name.value)
     return tuple(sorted(names))
@@ -121,7 +122,7 @@ def lower_typed_fields(kind, text, subject, addresses, *, relation_names=()):
         or base not in imports
     ):
         raise ValueError(f"expected a class with imported {base} base")
-    fields, name = _field_assignments(cls, base)
+    fields, name = field_assignments(cls, base)
 
     if base == "Property" and "axis" in fields:
         return _lower_axis(fields, name, subject, imports, addresses)

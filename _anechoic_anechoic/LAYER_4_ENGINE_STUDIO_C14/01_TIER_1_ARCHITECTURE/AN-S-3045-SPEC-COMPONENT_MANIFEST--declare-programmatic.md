@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 33
-  updated_at: "2026-11-30T05:35:04.829520+00:00"
+  version: 34
+  updated_at: "2026-11-30T06:42:11.389502+00:00"
 ---
 
 ## Summary
@@ -141,6 +141,9 @@ ComponentManifest(
                                        'C59',
                                        'C61',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/SOURCE_CAPTURE']},
+                      'realization_contracts.realization_sources__shared.is_measurement_input': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION',
+                                       'C61',
+                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']},
                       'realization_contracts.realization_sources__shared.is_trace_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit',
                                        'C59',
@@ -175,18 +178,18 @@ ComponentManifest(
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection',
                                                                                                  'C74',
                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/analysis']},
-                      'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE/NATIVE_LIFECYCLE',
-                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services',
+                      'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/NATIVE_LIFECYCLE',
+                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services',
                                        'C16',
                                        'C59',
-                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/routing']},
+                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/routing',
+                                                                                                  'C31']},
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_WORKER': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services',
                                        'C59']},
                       'runtime_contracts.runtime_contracts__shared.PROJECT_ADMISSION_MODULE': {'private': ['C21', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP']},
                       'runtime_contracts.runtime_contracts__shared.ProjectBinding': {'private': ['C68', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/peers']},
                       'runtime_contracts.runtime_contracts__shared._selection': {'private': ['C68', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/peers']},
                       'runtime_contracts.runtime_contracts__shared.check_realization_access': {'private': ['C61']},
-                      'runtime_contracts.runtime_contracts__shared.open_model_binding': {'private': ['CS2', 'C16', 'C62']},
                       'runtime_contracts.runtime_contracts__shared.lean_string': {'private': ['C74',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/http',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_3_LEAN_TRANSLATOR_C84/LEAN_TRANSLATOR_C84__tests/functional',
@@ -194,9 +197,9 @@ ComponentManifest(
                                        'C88',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/trace_facts_impl',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional']},
-                      'realization_contracts.realization_sources__shared.is_measurement_input': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION',
-                                       'C61',
-                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']}},
+                      'runtime_contracts.runtime_contracts__shared.open_model_binding': {'private': ['CS2', 'C16', 'C62',
+                                                                                                     'C31']},
+                      'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']}},
           'imports': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
                       'model.legacy_relation__pub.emits_instance_inverse', 'model.placement_claim__pub.parse_placement_rules', 'model.python.dataclass_field_contract__pub.has_dataclass_field_contracts', 'model.python.dataclass_field_contract__pub.validate_field_contracts', 'model.topic_dependencies__pub.DEPENDENCIES_CHECK_SOURCE_SHA256', 'model.topic_dependencies__pub.validate_dependencies_claim', 'structure.components.components__shared.parse_component_manifest', 'structure.components.components__shared.parse_component_manifest_fields', 'structure.components.components__shared.parse_typed_manifest_node', 'FEATURE_FORMAL_MODEL_ENGINE.claim_lint.lint_python_model_claim_references.resolve_model_claim_reference', 'FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_claim.compiler_model_statements', 'FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_claim.compile_atom_dependencies_with_check', 'ADAPTERS_C30__shared.parse_typed_manifest_node',
                       'typed_node_constraints.lower_node_constraints',

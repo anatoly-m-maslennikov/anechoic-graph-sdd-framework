@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import
     compile_candidate_schema,
     load_candidate_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.sources.placement.placement_model import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.placement.placement_model import (  # noqa: E402
     active_placement,
 )
 

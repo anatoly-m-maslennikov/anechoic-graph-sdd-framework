@@ -26,7 +26,7 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.refresh__shared import (
     digest,
 )
 
-_OWNER = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli"
+_OWNER = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.task_lifecycle__shared"
 
 
 def _carrier_effects(lifecycle):
@@ -124,14 +124,12 @@ def _validate_indexed(request):
     return admit_indexed(admitted)
 
 
-def run(request, *, indexed_draft=None):
+def run(request):
     if isinstance(request, IndexedRequest):
-        return _run_indexed(request, indexed_draft=indexed_draft)
+        return _run_indexed(request)
     request = admit_request(request)
     if request.model_fields_set & {"indexed_task", "lifecycle_context"}:
-        return _run_indexed(
-            admit_indexed(request), indexed_draft=indexed_draft
-        )
+        return _run_indexed(admit_indexed(request))
     return _run_cold(request)
 
 
@@ -228,7 +226,7 @@ def _project_cold(
         return _projection_failure(lifecycle, error)
 
 
-def _run_indexed(request, *, indexed_draft=None):
+def _run_indexed(request):
     binding = request.binding.model_dump()
     endpoints = request.indexed.endpoints
     indexed = {
@@ -242,11 +240,7 @@ def _run_indexed(request, *, indexed_draft=None):
         "arguments": request.arguments,
         request.key: indexed,
     }
-    lifecycle = (
-        _run_job(_OWNER, payload)
-        if indexed_draft is None
-        else indexed_draft(payload)
-    )
+    lifecycle = _run_job(_OWNER, payload)
     try:
         projected = getattr(request.indexed, "status_domains", None)
         domains = (

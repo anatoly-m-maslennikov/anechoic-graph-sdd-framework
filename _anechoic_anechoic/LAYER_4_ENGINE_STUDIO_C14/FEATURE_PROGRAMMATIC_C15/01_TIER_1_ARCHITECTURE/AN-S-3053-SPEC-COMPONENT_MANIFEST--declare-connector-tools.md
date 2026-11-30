@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-30T04:13:09.401296+00:00"
+  version: 8
+  updated_at: "2026-11-30T06:53:06.905440+00:00"
 ---
 
 ## Summary
@@ -52,8 +52,8 @@ ComponentManifest(
 
 A connector validates the supplied operation and performs only its
 admitted storage effect. C18 owns target-selection policy and sequencing
-under AN-S-2481@26. C16 exposes the native lifecycle operation under
-AN-S-3056@72. C17 declares no direct entry point and owns no runtime state.
+under AN-S-2481@26. C31 exposes the native lifecycle operation under
+AN-S-3071. C17 declares no direct entry point and owns no runtime state.
 
 ```python group
 declare_group_contract(

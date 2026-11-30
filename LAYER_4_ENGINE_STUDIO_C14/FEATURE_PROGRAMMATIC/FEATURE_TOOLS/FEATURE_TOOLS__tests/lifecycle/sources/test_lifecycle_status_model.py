@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.carriers__shared i
     StatusModelError,
     canonical_status,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (  # noqa: E402
     StatusModel,
     compile_status_model,
     load_status_model,
@@ -188,7 +188,8 @@ class StatusModelTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-B",
-                    str(TOOLS / "ATOM_LIFECYCLE/status_model.py"),
+                    str(TOOLS / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
+                        / "ATOM_LIFECYCLE_C35/status_model.py"),
                     "--model-root",
                     str(sources),
                     "--output",
@@ -229,7 +230,8 @@ class StatusModelTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-B",
-                    str(TOOLS / "ATOM_LIFECYCLE/status_model.py"),
+                    str(TOOLS / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
+                        / "ATOM_LIFECYCLE_C35/status_model.py"),
                     "--model-root",
                     str(sources),
                     "--output",

@@ -180,7 +180,7 @@ class LifecycleRouteMatrix(
         )
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.NATIVE_LIFECYCLE.native_workflow_definition.bind_status_specifications'
+                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub.bind_status_specifications'
             ),
             return_value=lambda: None,
         ):
