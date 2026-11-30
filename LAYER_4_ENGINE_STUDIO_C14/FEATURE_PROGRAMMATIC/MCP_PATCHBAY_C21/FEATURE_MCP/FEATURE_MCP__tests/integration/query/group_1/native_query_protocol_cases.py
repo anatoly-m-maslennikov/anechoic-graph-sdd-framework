@@ -14,7 +14,7 @@ class NativeQueryProtocolCases:
                 host.StdioServerParameters(
                     command=host.sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(host.MCP.parents[1])},
+                    env={"PYTHONPATH": str(host.MCP.parents[2])},
                 )
             ) as streams,
             host.ClientSession(*streams) as client,

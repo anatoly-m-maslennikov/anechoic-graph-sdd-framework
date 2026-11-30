@@ -227,5 +227,5 @@ def load_native_inputs(selection, *, model=None):
         require_atom_state=model.requires_atom_state,
         require_atom_header=model.requires_atom_header,
         ticket_labels=model.ticket_labels,
-        validate_project_spec=model.validate_project_spec,
+        model_generation=model.generation_pin,
     )

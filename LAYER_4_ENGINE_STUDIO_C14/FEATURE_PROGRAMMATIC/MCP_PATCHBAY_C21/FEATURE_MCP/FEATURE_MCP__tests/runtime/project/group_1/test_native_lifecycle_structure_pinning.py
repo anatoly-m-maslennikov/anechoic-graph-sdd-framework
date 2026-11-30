@@ -1,6 +1,7 @@
 """Pin the Structure snapshot before lifecycle selects captured rows."""
 
 from hashlib import sha256
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import NonCallableMock
@@ -57,6 +58,7 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
                 "control_root",
                 "manifest_path",
                 "manifest_sha256",
+                "manifest_ref",
                 "project_prefix",
                 "structure_snapshot",
                 "parameters",
@@ -66,6 +68,7 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
             control_root=self.control,
             manifest_path=manifest,
             manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
+            manifest_ref="AN-S-1@1",
             project_prefix="AN",
         )
         del (
@@ -108,38 +111,43 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         path.write_text("---\n" + yaml.safe_dump(data) + "---\n" + body)
         return path
 
-    @staticmethod
-    def _capture_fixture(capture):
-        from unittest.mock import Mock
+    def _capture_fixture(self, capture, structure_path):
+        def write(source_path):
+            structure_path.write_text(
+                json.dumps(
+                    {
+                        "model_sha256": "fixture",
+                        "project": {
+                            "ref": self.selection.manifest_ref,
+                            "sha256": self.selection.manifest_sha256,
+                        },
+                        "components": {
+                            "C9": {
+                                "parent": "C00",
+                                "ref": "AN-S-7@1",
+                                "sha256": "fixture",
+                                "source_path": source_path,
+                                "fields": {"name": "Unit"},
+                            }
+                        },
+                    }
+                )
+            )
 
-        first = Mock()
-        first.component.return_value.source_path = (
-            "AN-S-7-SPEC-COMPONENT_MANIFEST--unit.md"
-        )
-        later = Mock()
-        later.component.return_value.source_path = (
-            "OTHER_C8/AN-S-7-SPEC--unit.md"
-        )
-        published = [first]
+        write("AN-S-7-SPEC-COMPONENT_MANIFEST--unit.md")
 
         class Capture:
-            versions = capture.versions
-            carrier_hashes = capture.carrier_hashes
-            errors = capture.errors
-            ingestion_issues = capture.ingestion_issues
-            containment = capture.containment
-            status_domains = capture.status_domains
-            classified_templates = capture.classified_templates
+            def __getattr__(self, name):
+                return getattr(capture, name)
 
             @property
             def atoms(self):
-                published[0] = later
+                write("OTHER_C8/AN-S-7-SPEC-COMPONENT_MANIFEST--unit.md")
                 return capture.atoms
 
-        return first, later, published, Capture()
+        return Capture()
 
     def test_lifecycle_pins_structure_before_selecting_rows(self):
-        from contextlib import nullcontext
         from unittest.mock import patch
         from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
             NativeQueryInputs,
@@ -151,7 +159,9 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         self.selection.structure_snapshot = self.root / "structure.json"
         self.selection.parameters = {}
         self.selection.control_relative = self.control.relative_to(self.root)
-        first, later, published, captured = self._capture_fixture(capture)
+        captured = self._capture_fixture(
+            capture, self.selection.structure_snapshot
+        )
 
         owner = NativeQueryOwner(
             self.selection,
@@ -159,18 +169,7 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         )
         owner._store = SimpleNamespace(_available=True)
         owner._capture = captured
-        owner_module = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_service_owner"
-        with (
-            patch(
-                f"{owner_module}.read_structure",
-                side_effect=lambda path: published[0],
-            ) as read,
-            patch(
-                f"{owner_module}.bind_native_runtime",
-                return_value=nullcontext(),
-            ),
-            patch.object(owner, "_refresh_after_write"),
-        ):
+        with patch.object(owner, "_refresh_after_write"):
             output = owner.lifecycle(
                 "atom_lifecycle_create_draft",
                 {
@@ -178,6 +177,9 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
                 },
             )
         self.assertEqual("completed", output["outcome"], output)
-        read.assert_called_once_with(self.selection.structure_snapshot)
-        first.component.assert_called_once_with("C9")
-        later.component.assert_not_called()
+        self.assertIn(
+            "OTHER_C8", self.selection.structure_snapshot.read_text()
+        )
+        path = output["savedDraft"]["path"]
+        self.assertTrue((self.root / path).is_file(), path)
+        self.assertIn("/UNIT_C9/", path)

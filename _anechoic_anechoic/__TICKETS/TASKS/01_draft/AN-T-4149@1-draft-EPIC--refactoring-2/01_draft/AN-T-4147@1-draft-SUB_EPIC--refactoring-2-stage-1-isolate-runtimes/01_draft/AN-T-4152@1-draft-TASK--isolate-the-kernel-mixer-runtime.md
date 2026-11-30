@@ -52,12 +52,12 @@ Closure of the caller's input pipe stops the Runtime.
 - **Atom Lifecycle** (`lifecycle` on Workbench) preserves the tool result
   and refreshes the projection from the reported file effects. Lifecycle
   tool Runtimes own file writes and the scoped reads that support them.
-  Project Spec Draft creation uses the Atom Lifecycle child process.
-  C59 sends the admitted Structure, Model generation pin, and the
-  highest allocated Spec number from the index and ingestion issues.
-  The worker checks the Project Manifest and uses the attested Model
-  through C75. An unconfirmed write makes the projection unavailable
-  and requires a restart.
+  C59 pins the Structure and streams its retained capture to the
+  worker. Project Spec Draft allocation needs only the highest Spec
+  number from the index and ingestion issues. The worker checks the
+  Project Manifest, uses the attested Model through C75, and runs the
+  existing source revalidation and write guards. An unconfirmed write
+  makes the projection unavailable and requires a restart.
 - **Manifest Compiler** is a child process call. C75 produces the Model
   and Structure artifacts. C62 publishes the Structure. C75 binds the
   attested Model in a child process and returns declared facts and
@@ -80,12 +80,20 @@ C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
 Model. The Realization Graph stays on the Python path for this Task.
 
-## Project Spec Draft worker verification
+## Atom Lifecycle worker verification
 
 The MCP process test exercised Axiom, Applicable Principle, and
 Project Contract Draft creation and publication. The worker rejected
 a changed Model descriptor before writing. The Kernel test verified
 that losing a write response invalidates its query projection.
+
+All seven C59 Atom Lifecycle routes now use the worker. The retained
+capture travels in JSON-lines records, including exact Markdown bytes,
+Header values, and version witnesses. The worker reconstructs that
+capture to apply the existing write guards. Tests cover Ticket
+updates, assets, Spec archiving, and a duplicate introduced after
+capture. The Structure stayed pinned when its file changed during
+transfer. The C59 entry point loaded without the lifecycle package.
 
 One beta Ticket status test refused its Model and Structure inputs
 before dispatching the Atom Lifecycle CLI.

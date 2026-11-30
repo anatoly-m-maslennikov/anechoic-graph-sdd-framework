@@ -11,6 +11,9 @@ import sys
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__shared import (
     capture_indexed_lifecycle,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    read_lifecycle_capture,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     capture_native,
     check_native_manifest,
@@ -167,7 +170,7 @@ def _admitted_lifecycle_model(stack, context, structure):
             or len(pin) != 3
             or not all(isinstance(value, str) and value for value in pin)
             or not Path(pin[0]).is_absolute()
-            or pin[1] != structure.model_sha256
+            or structure is not None and pin[1] != structure.model_sha256
         ):
             raise ValueError("Admitted Model disagrees with the Structure")
         model = stack.enter_context(open_model_binding(*pin))
@@ -192,13 +195,7 @@ def _admitted_lifecycle_model(stack, context, structure):
 
 def _admitted_lifecycle_context(stack, context, binding):
     source = context["structure"]
-    pinned_model = "model_generation" in context
-    if pinned_model and (
-        not isinstance(source, str) or context["model_generation"] is None
-    ):
-        raise ValueError("Invalid attested lifecycle context")
-    text = source if pinned_model else json.dumps(source)
-    structure = parse_structure(text.encode("utf-8"))
+    structure = parse_structure(json.dumps(source).encode("utf-8"))
     if structure.project["sha256"] != binding["manifest_sha256"]:
         raise ValueError(
             "Admitted Structure disagrees with the Project Manifest"
@@ -206,10 +203,6 @@ def _admitted_lifecycle_context(stack, context, binding):
     selection = _indexed_selection(
         binding, {"manifest_ref": structure.project["ref"]}
     )
-    if pinned_model:
-        reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
-        check_native_manifest(reader, selection, None)
-        source = json.loads(text)
     selection = replace(
         selection, parameters=source["project"].get("parameters", {})
     )
@@ -244,18 +237,82 @@ def _run_context(request):
             return result(
                 errors=[{"code": "source_changed", "message": str(error)}]
             )
-        with bind_native_runtime(selection):
-            return execute_native_lifecycle(
-                selection,
-                request["name"],
-                request["arguments"],
-                capture,
-                read_structure,
-                previous_capture=capture,
-                ticket_labels=context["ticket_labels"],
-                validate_project_spec=validate,
-                admitted_structure=structure,
+        return _execute_capture(
+            request, selection, context, capture, capture, structure, validate
+        )
+
+
+def _retained_context(stack, request, context, retained):
+    binding = request["binding"]
+    selection = _indexed_selection(binding, context)
+    selection = replace(selection, parameters=context["parameters"])
+    reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
+    check_native_manifest(reader, selection, None)
+    text = context["structure"]
+    structure = parse_structure(text.encode("utf-8")) if text is not None else None
+    if (
+        structure is not None
+        and context["model_generation"] is not None
+        and structure.project["sha256"] != binding["manifest_sha256"]
+    ):
+        raise ValueError("Admitted Structure disagrees with the Project Manifest")
+    validate, domains = _admitted_lifecycle_model(stack, context, structure)
+    number = context["spec_number"]
+    capture = (
+        retained
+        if number is None
+        else capture_indexed_lifecycle(
+            selection, [], {"S": number}, domains=domains
+        )
+    )
+    previous = capture if context["reuse_capture"] or number is not None else None
+    return selection, capture, previous, structure, validate
+
+
+def _run_retained(request, stream):
+    from .ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import result
+
+    if (
+        set(request) != {"binding", "name", "arguments", "retained_capture"}
+        or request["name"] not in LIFECYCLE_TOOLS
+        or not isinstance(request["arguments"], dict)
+    ):
+        raise ValueError("Invalid retained lifecycle request")
+    context = request["retained_capture"]
+    with ExitStack() as stack:
+        try:
+            retained = (
+                read_lifecycle_capture(stream)
+                if context["spec_number"] is None
+                else None
             )
+            selection, capture, previous, structure, validate = _retained_context(
+                stack, request, context, retained
+            )
+        except (OSError, RuntimeError, TypeError, ValueError, KeyError) as error:
+            return result(
+                errors=[{"code": "source_changed", "message": str(error)}]
+            )
+        return _execute_capture(
+            request, selection, context, capture, previous, structure, validate
+        )
+
+
+def _execute_capture(
+    request, selection, context, capture, previous, structure, validate
+):
+    with bind_native_runtime(selection):
+        return execute_native_lifecycle(
+            selection,
+            request["name"],
+            request["arguments"],
+            capture,
+            read_structure,
+            previous_capture=previous,
+            ticket_labels=context["ticket_labels"],
+            validate_project_spec=validate,
+            admitted_structure=structure,
+        )
 
 
 def run(request):
@@ -327,12 +384,13 @@ def _run_generation(request):
 
 
 def _serve_lines():
-    for line in sys.stdin.buffer:
-        try:
-            response = {"result": run(json.loads(line))}
-        except (OSError, RuntimeError, TypeError, ValueError, KeyError) as error:
-            response = {"error": str(error)}
-        print(json.dumps(response), flush=True)
+    stream = sys.stdin.buffer
+    try:
+        result = _run_retained(json.loads(stream.readline()), stream)
+        response = {"result": result}
+    except (OSError, RuntimeError, TypeError, ValueError, KeyError) as error:
+        response = {"error": str(error)}
+    print(json.dumps(response), flush=True)
     return 0
 
 

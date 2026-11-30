@@ -24,17 +24,21 @@ class LifecycleWorkerBoundaryTest(TestCase):
                 root=root,
                 control_relative=Path("_anechoic_project"),
                 manifest_path=root / "manifest.md",
+                manifest_ref="AN-S-1@1",
                 manifest_sha256="a" * 64,
                 project_prefix="AN",
+                parameters={},
                 structure_snapshot=structure,
             ),
             _inputs=SimpleNamespace(
                 model_generation=(str(root), "b" * 64, "c" * 64),
                 ticket_labels=(),
             ),
-            _capture=object(),
+            _capture=SimpleNamespace(ingestion_issues=[]),
         )
-        store = SimpleNamespace(_available=True, _lock=RLock())
+        store = SimpleNamespace(
+            _available=True, _lock=RLock(), lifecycle_last_id=lambda _: "AN-S-7"
+        )
         with (
             patch(
                 f"{NativeQueryOwner.__module__}._worker_outcome",
@@ -42,13 +46,17 @@ class LifecycleWorkerBoundaryTest(TestCase):
             ) as worker,
             redirect_stderr(StringIO()),
         ):
-            outcome = NativeQueryOwner._project_spec(
-                owner, store, "atom_lifecycle_create_draft", {}, "7"
+            outcome = NativeQueryOwner._run_lifecycle_worker(
+                owner,
+                store,
+                "atom_lifecycle_create_draft",
+                {"newAtom": {"template": "axiom", "lens": "SPEC"}},
+                reuse_capture=True,
             )
         worker.assert_called_once()
-        context = worker.call_args.args[0]["lifecycle_context"]
-        self.assertEqual([], context["carriers"])
-        self.assertEqual({"S": "7"}, context["max_numbers"])
+        request, records = worker.call_args.args
+        self.assertIsNone(records)
+        self.assertEqual("7", request["retained_capture"]["spec_number"])
         self.assertEqual("effect_uncertain", outcome["errors"][0]["code"])
         self.assertFalse(store._available)
         self.assertIsNone(owner._capture)

@@ -120,7 +120,6 @@ def _inputs(model):
         require_atom_state=model.requires_atom_state,
         require_atom_header=model.requires_atom_header,
         ticket_labels=model.ticket_labels,
-        validate_project_spec=model.validate_project_spec,
         require_manifest_summary=model.declares_summary("Project Manifest"),
         status_domains=model.status_domains,
         model_generation=model.generation_pin,

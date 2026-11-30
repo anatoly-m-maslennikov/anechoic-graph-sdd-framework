@@ -479,6 +479,8 @@ ComponentManifest(
                       'FEATURE_MODEL_VALIDATION__shared.open_admitted_model',
                       'FEATURE_MODEL_VALIDATION__shared.open_serialized_model',
                       'model_runtime_client__shared.open_model_binding',
+                      'sources.capture.lifecycle_capture_wire__pub.read_lifecycle_capture',
+                      'lifecycle_contract__shared.LIFECYCLE_TOOLS',
                       'sources.inventory.inventory__shared.check_native_manifest',
                       'ADAPTERS_C30__shared.CEILINGS',
                       'ADAPTERS_C30__shared.ReadContext',

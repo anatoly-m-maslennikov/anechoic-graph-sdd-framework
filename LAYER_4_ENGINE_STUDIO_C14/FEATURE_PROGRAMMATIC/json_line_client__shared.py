@@ -51,7 +51,7 @@ class JsonLineClient:
             process,
         )
 
-    def request(self, request, *, json_default=None):
+    def request(self, request, *, json_default=None, records=None):
         with self._lock:
             if self._closed:
                 raise RuntimeError(f"{self._name} service closed")
@@ -65,6 +65,12 @@ class JsonLineClient:
                     json.dumps(request, default=json_default).encode("utf-8")
                     + b"\n"
                 )
+                if records is not None:
+                    for record in records:
+                        self._connection.sendall(
+                            json.dumps(record).encode("utf-8") + b"\n"
+                        )
+                    self._connection.sendall(b"null\n")
                 response = json.loads(self._responses.readline())
             except (OSError, UnicodeError, json.JSONDecodeError) as error:
                 self._stop()

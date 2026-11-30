@@ -58,7 +58,7 @@ def _native_inputs():
         validate_manifest=validate_manifest,
         relation_types=frozenset({"CONTAINED_BY", "CONTAINS"}),
         inverses={"CONTAINED_BY": "CONTAINS"},
-        extension_directory=extension_directory(MCP.parents[2]),
+        extension_directory=extension_directory(MCP.parents[3]),
         ticket_labels=("Task", "Subtask", "Sub-epic", "Epic", "Version"),
     )
 

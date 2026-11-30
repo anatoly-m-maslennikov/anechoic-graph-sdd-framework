@@ -110,6 +110,8 @@ ComponentManifest(
           'exports': {'json_line_client__shared.JsonLineClient': {'private': ['C15', 'C59', 'CS2', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection']},
                       'code_access_client__shared.check_realization_access': {'private': ['C61']},
                       'model_runtime_client__shared.open_model_binding': {'private': ['CS2', 'C16']},
+                      'lifecycle_contract__shared.LIFECYCLE_WORKER': {'private': ['C59']},
+                      'lifecycle_contract__shared.LIFECYCLE_TOOLS': {'private': ['C16', 'C59']},
                       'realization_sources__shared.SOURCE_RECORDS': {'private': ['C59', 'C61']},
                       'realization_sources__shared.REALIZATION_PROJECTION_MODULE': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection']},
                       'realization_sources__shared.request_realization': {'private': ['C59']},

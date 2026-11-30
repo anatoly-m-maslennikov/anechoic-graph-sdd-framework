@@ -2,24 +2,14 @@
 
 from types import SimpleNamespace
 
+from FEATURE_PROGRAMMATIC.lifecycle_contract__shared import (
+    LIFECYCLE_TOOLS as LIFECYCLE_TOOLS,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
     native_workflow_definition import (
     NativeWorkflowDefinitionError,
     STATUS_SPECIFICATIONS,
-)
-
-
-LIFECYCLE_TOOLS = frozenset(
-    {
-        "atom_lifecycle_direct_update",
-        "atom_lifecycle_create_draft",
-        "atom_lifecycle_change_status",
-        "atom_lifecycle_archive",
-        "atom_lifecycle_promote_draft",
-        "atom_lifecycle_update",
-        "atom_lifecycle_create_asset",
-    }
 )
 
 

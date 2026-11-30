@@ -9,32 +9,18 @@ import sys
 from typing import Any
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture__shared import (
-        capture_indexed_lifecycle,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
-    LIFECYCLE_TOOLS,
-    execute_native_lifecycle,
-)  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
-    bind_native_runtime,
-)  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    structure.structure__shared import (
-        read_structure,
+    sources.capture.lifecycle_capture_wire__pub import (
+        lifecycle_capture_records,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.lifecycle_contract__shared import (
+    LIFECYCLE_TOOLS,
+    LIFECYCLE_WORKER,
+)
 
 from ...atom_document import atom_document
 from ...errors import WorkbenchUnavailableError
 from .native_query_runtime import NativeQueryRuntime
-
-
-_LIFECYCLE_RUNTIME = "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.native_lifecycle_cli"
 
 
 def _new_project_spec(name, arguments):
@@ -60,7 +46,8 @@ def _project_spec_number(selection, store, capture):
     return str(number)
 
 
-def _project_spec_request(selection, inputs, name, arguments, number):
+def _worker_request(selection, inputs, name, arguments, number, reuse_capture):
+    snapshot = selection.structure_snapshot
     return {
         "binding": {
             "root": str(selection.root),
@@ -73,27 +60,26 @@ def _project_spec_request(selection, inputs, name, arguments, number):
         },
         "name": name,
         "arguments": arguments,
-        "lifecycle_context": {
-            "structure": selection.structure_snapshot.read_bytes().decode(
-                "utf-8"
-            ),
+        "retained_capture": {
+            "structure": snapshot.read_bytes().decode("utf-8")
+            if snapshot
+            else None,
+            "manifest_ref": selection.manifest_ref,
+            "parameters": selection.parameters,
             "model": None,
             "model_generation": inputs.model_generation,
             "ticket_labels": inputs.ticket_labels,
-            "carriers": [],
-            "max_numbers": {"S": number},
-            "lenses": [],
+            "spec_number": number,
+            "reuse_capture": reuse_capture,
         },
     }
 
 
-def _worker_outcome(request):
+def _worker_outcome(request, records):
     with closing(
-        JsonLineClient(
-            _LIFECYCLE_RUNTIME, "--json-lines", name="Atom Lifecycle"
-        )
+        JsonLineClient(LIFECYCLE_WORKER, "--json-lines", name="Atom Lifecycle")
     ) as client:
-        response = client.request(request)
+        response = client.request(request, records=records)
     if isinstance(response, dict) and isinstance(response.get("error"), str):
         raise RuntimeError(response["error"])
     result = response.get("result") if isinstance(response, dict) else None
@@ -126,7 +112,7 @@ class NativeQueryOwner(NativeQueryRuntime):
     ) -> dict[str, Any]:
         if name not in LIFECYCLE_TOOLS:
             raise ValueError("The native Atom Lifecycle Tool is unavailable")
-        with self._interface_lock, bind_native_runtime(self.selection):
+        with self._interface_lock:
             store = self._owner()
             assert self._capture is not None
             previous = (
@@ -148,42 +134,26 @@ class NativeQueryOwner(NativeQueryRuntime):
                         }
                     ],
                 }
-            if _new_project_spec(name, arguments):
-                number = _project_spec_number(
-                    self.selection, store, self._capture
-                )
-                if (
-                    self._inputs.model_generation is not None
-                    and self.selection.structure_snapshot is not None
-                ):
-                    outcome = self._project_spec(
-                        store, name, arguments, number
-                    )
-                    self._refresh_lifecycle_outcome(store, outcome)
-                    return outcome
-                previous = capture_indexed_lifecycle(
-                    self.selection,
-                    [],
-                    {"S": number},
-                    domains=self._capture.status_domains,
-                )
-            outcome = execute_native_lifecycle(
-                self.selection,
-                name,
-                arguments,
-                previous if previous is not None else self._capture,
-                read_structure,
-                previous_capture=previous,
-                ticket_labels=self._inputs.ticket_labels,
-                validate_project_spec=self._inputs.validate_project_spec,
+            outcome = self._run_lifecycle_worker(
+                store, name, arguments, reuse_capture=previous is not None
             )
             self._refresh_lifecycle_outcome(store, outcome)
             return outcome
 
-    def _project_spec(self, store, name, arguments, number):
+    def _run_lifecycle_worker(self, store, name, arguments, *, reuse_capture):
+        number = (
+            _project_spec_number(self.selection, store, self._capture)
+            if _new_project_spec(name, arguments)
+            else None
+        )
         try:
-            request = _project_spec_request(
-                self.selection, self._inputs, name, arguments, number
+            request = _worker_request(
+                self.selection,
+                self._inputs,
+                name,
+                arguments,
+                number,
+                reuse_capture,
             )
         except OSError, UnicodeError:
             return {
@@ -196,8 +166,13 @@ class NativeQueryOwner(NativeQueryRuntime):
                 ],
             }
         try:
-            return _worker_outcome(request)
-        except (OSError, RuntimeError) as error:
+            records = (
+                lifecycle_capture_records(self._capture)
+                if number is None
+                else None
+            )
+            return _worker_outcome(request, records)
+        except (OSError, RuntimeError, TypeError, ValueError) as error:
             print(
                 f"Atom Lifecycle response unavailable: {error}",
                 file=sys.stderr,
