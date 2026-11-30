@@ -62,6 +62,9 @@ Closure of the caller's input pipe stops the Runtime.
   and Structure artifacts. C62 publishes the Structure. C75 binds the
   attested Model in a child process and returns declared facts and
   validation results to C59.
+- **Legacy Formal Claims** are compiled in a separate child process.
+  The Kernel sends Declaration Markdown and Model class bindings.
+  It uses the returned statements to compile the legacy SQL schema.
 - **Code Access** checks the supplied paths, ownership and resolved
   imports in a C75 child. C59 publishes the returned findings.
 - **Realization staging** calls C61 over a private JSON-lines stream.
@@ -79,6 +82,22 @@ Closure of the caller's input pipe stops the Runtime.
 C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
 Model. The Realization Graph stays on the Python path for this Task.
+
+## Formal Claim and Workbench contract verification
+
+The legacy compiler preserved typed Model class bindings and declaration
+provenance across the process boundary. A refused request did not stop
+the next valid request. The Kernel entry point loaded without the
+Formal Model Engine. The Console backend entry point loaded only the
+Kernel Workbench protocol, which now also declares result delivery modes.
+
+The focused suite passed 42 tests. Two additional cases on the live
+Model fixture failed with the same assertions when the test used the
+in-process compiler.
+
+Code Access passed for C59 and C45 with the admitted Project Structure.
+The Manifest grants name the Packages that consume each contract.
+Lean state checks were unavailable in this environment.
 
 ## Atom Lifecycle worker verification
 

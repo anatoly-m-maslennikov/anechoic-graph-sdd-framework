@@ -6,10 +6,10 @@ import threading
 from typing import Any
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
+    DELIVERY_MODES,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.result_delivery import DELIVERY_MODES
 
 from ._workbench_limit import limit
 from ...workbench_tools import ATOM_DOCUMENT

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import sys
+
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     formal_claim_fences,
 )
@@ -40,3 +43,31 @@ def formal_claim_blocks(
             )
         )
     return tuple(blocks)
+
+
+def main():
+    for line in sys.stdin.buffer:
+        try:
+            request = json.loads(line)
+            if (
+                not isinstance(request, dict)
+                or set(request) != {"body", "bindings"}
+                or not isinstance(request["body"], str)
+                or (
+                    request["bindings"] is not None
+                    and not isinstance(request["bindings"], dict)
+                )
+            ):
+                raise ValueError("Invalid Formal Claim compiler request")
+            reply = {
+                "blocks": formal_claim_blocks(
+                    request["body"], model_class_bindings=request["bindings"]
+                )
+            }
+        except (ValueError, TypeError, KeyError) as error:
+            reply = {"error": str(error)}
+        print(json.dumps(reply), flush=True)
+
+
+if __name__ == "__main__":
+    main()

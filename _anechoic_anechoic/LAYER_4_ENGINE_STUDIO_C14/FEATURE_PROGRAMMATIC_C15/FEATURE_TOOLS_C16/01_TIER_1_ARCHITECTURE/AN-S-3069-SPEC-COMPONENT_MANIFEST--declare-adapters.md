@@ -194,7 +194,7 @@ ComponentManifest(
                       'settings.journal.work_journal__pub.canonical_json_bytes': {'private': ['C30']},
                       'settings.journal.work_journal__pub.append_record': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/change_capture']},
                       'settings.journal.work_journal__pub.MAX_DATABASE_EVENT_BYTES': {'private': ['C30']},
-                      'carriers.header.ticket_transitions__pub.ticket_status_options': {'private': ['C59', 'C16']},
+                      'carriers.header.ticket_transitions__pub.ticket_status_options': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services', 'C59', 'C16']},
                       'carriers.header.ticket_transitions__pub.ticket_status_domain': {'private': ['C16']},
                       'carriers.header.ticket_transitions__pub.ticket_transition': {'private': ['C16']},
                       'structure.scope.units.scope_unit_declarations__pub.read_scope_unit_declarations': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations/scopes', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/sources']},

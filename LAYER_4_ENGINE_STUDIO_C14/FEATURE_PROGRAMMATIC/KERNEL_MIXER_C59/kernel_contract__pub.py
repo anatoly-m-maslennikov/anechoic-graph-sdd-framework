@@ -4,6 +4,7 @@ KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
 DATABASE_PATH = "/database"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
+DELIVERY_MODES = ("file", "inline", "auto")
 
 DATABASE_OPERATIONS = (
     "status",

@@ -13,9 +13,6 @@ from pathlib import Path
 import re as re
 from typing import Annotated, Any
 
-from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.\
-    FEATURE_FORMAL_MODEL_ENGINE__shared import formal_claim_blocks as \
-    formal_claim_blocks  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.content.content__shared import (
         content_record_span,

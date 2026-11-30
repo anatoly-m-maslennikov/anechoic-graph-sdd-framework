@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
+import atexit
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+
 from . import content_schema as runtime
+
+
+_compiler = JsonLineClient(
+    "FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.formal_claim_blocks__pub",
+    name="Formal Claim compiler",
+)
+atexit.register(_compiler.close)
 
 
 def _schema_from_rules(
@@ -171,11 +181,30 @@ def declaration_statements(
     source = runtime._source(row)
     return tuple(
         (statement, source)
-        for block in runtime.formal_claim_blocks(
-            body, model_class_bindings=row.get("_model_class_bindings")
-        )
+        for block in _claim_blocks(body, row.get("_model_class_bindings"))
         for statement in runtime._model_statements(block)
     )
+
+
+def _claim_blocks(body, bindings):
+    if bindings is not None:
+        bindings = {
+            name: sorted(targets)
+            if isinstance(targets, (set, frozenset))
+            else targets
+            for name, targets in bindings.items()
+        }
+    reply = _compiler.request({"body": body, "bindings": bindings})
+    if isinstance(reply, dict):
+        if (
+            set(reply) == {"blocks"}
+            and isinstance(reply["blocks"], list)
+            and all(isinstance(block, str) for block in reply["blocks"])
+        ):
+            return reply["blocks"]
+        if set(reply) == {"error"} and isinstance(reply["error"], str):
+            raise ValueError(reply["error"])
+    raise RuntimeError("Invalid Formal Claim compiler response")
 
 
 def _seed_summary(row, records, projected):

@@ -6,10 +6,8 @@ from io import StringIO
 import json
 from typing import Any
 
+from ...kernel_contract__pub import DELIVERY_MODES
 from .result_files import _write_csv, write_result_file
-
-
-DELIVERY_MODES = ("file", "inline", "auto")
 
 
 def validate_delivery(delivery: str, result_format: str) -> None:

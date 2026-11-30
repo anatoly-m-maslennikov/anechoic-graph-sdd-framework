@@ -28,10 +28,11 @@ declare_entity(
         boundaries={
             "code": {
                 "imports": [
-                    "MANIFEST_RUNTIME_C62__shared.compile_reviewed_model",
+                    "process.compile_reviewed_model",
                     "model_runtime_client__shared.open_model_binding",
                 ],
                 "exports": {
+                    "model_host_CS2__shared.open_model_binding": {"private": ["C62"]},
                     "model_host_CS2__shared.reviewed_native_model": {
                         "private": [
                             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP",
