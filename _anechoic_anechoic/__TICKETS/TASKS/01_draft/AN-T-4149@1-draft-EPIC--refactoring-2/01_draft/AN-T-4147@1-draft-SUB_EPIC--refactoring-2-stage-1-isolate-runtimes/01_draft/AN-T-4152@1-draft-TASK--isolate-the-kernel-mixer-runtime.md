@@ -83,6 +83,17 @@ C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
 Model. The Realization Graph stays on the Python path for this Task.
 
+## Kernel startup verification
+
+The C30 native selection adapter binds the Project root and active
+Manifest. The Kernel uses the shared blocking error type and measures
+Spec carriers in the snapshot adapter. A fresh Python process loads the
+Kernel entry point with its own Packages and shared adapters.
+
+The 54 Project selection, admission, error, and MCP stdio cases passed.
+Another 27 Kernel, snapshot, and measurement cases passed. C59 Code
+Access passed. Two import grants in the Adapter image test remain open.
+
 ## Formal Claim and Workbench contract verification
 
 The legacy compiler preserved typed Model class bindings and declaration

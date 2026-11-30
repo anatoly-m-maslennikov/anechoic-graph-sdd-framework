@@ -3,18 +3,12 @@
 from pathlib import PurePosixPath
 import re
 
-from importlib import import_module
-
 from ...carriers.content.markdown_content__pub import content_lines
 from ...carriers.header.native_carrier_header__pub import native_header_view
 from ..capture.native_capture_changes import (
     _issue,
 )
 
-
-spec_rows = import_module(
-    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared"
-).spec_rows
 
 _HISTORICAL = {
     "ADVANCES": "SERVES",
@@ -280,6 +274,25 @@ def _project_rows(capture, names, inverse, manifest_path):
     return rows, edges, lenses, issues
 
 
+def _spec_sizes(atoms):
+    """Measure Current SPEC carriers without assigning graph ownership."""
+    rows = []
+    for row in atoms:
+        if row["status_group"] != "Current" or "-S-" not in row["id"]:
+            continue
+        body = row["_content_bytes"]
+        rows.append(
+            [
+                row["_exact_ref"],
+                row["_source_bytes"],
+                row["_source_lines"],
+                len(body),
+                len(body.splitlines()),
+            ]
+        )
+    return sorted(rows)
+
+
 def snapshot(binding, capture, endpoints, *, manifest_path):
     names, inverse = _bindings(endpoints)
     rows, edges, lenses, issues = _project_rows(
@@ -302,7 +315,7 @@ def snapshot(binding, capture, endpoints, *, manifest_path):
         "atoms": sorted(atoms, key=lambda a: a["reference"]),
         "relations": edges,
         "relation_types": sorted(names),
-        "spec_sizes": spec_rows(rows),
+        "spec_sizes": _spec_sizes(rows),
         "lifecycle_lenses": sorted(lenses),
     }
     if issues:

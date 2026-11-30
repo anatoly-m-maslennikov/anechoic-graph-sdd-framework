@@ -5,6 +5,7 @@ from unittest.mock import NonCallableMock
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -35,6 +36,30 @@ PROGRAMMATIC = ENGINE / "FEATURE_PROGRAMMATIC"
 
 
 class ManifestRuntimeTests(ManifestRuntimeAssertions, unittest.TestCase):
+    def test_kernel_entry_loads_only_its_runtime_and_shared_adapters(self):
+        script = """
+import sys
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import kernel_process
+
+studio = "FEATURE_PROGRAMMATIC."
+allowed = (
+    studio + "KERNEL_MIXER_C59",
+    studio + "FEATURE_TOOLS.ADAPTERS_C30",
+)
+implementations = [
+    name for name in sys.modules
+    if name.startswith(studio) and name.count(".") > 1
+    and not name.startswith(allowed)
+]
+assert not implementations, implementations
+"""
+        subprocess.run(
+            [sys.executable, "-B", "-c", script],
+            env={**os.environ, "PYTHONPATH": str(ENGINE)},
+            cwd=ROOT,
+            check=True,
+        )
+
     def test_startup_compiler_waits_for_worker_in_every_environment(self):
         switch = "ANECHOIC_TEST_IMAGE_DEADLINES"
         with (

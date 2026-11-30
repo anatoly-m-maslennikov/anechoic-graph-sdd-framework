@@ -6,9 +6,8 @@ import shutil
 import subprocess
 from threading import Event
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.selection.selection__shared import (
     resolve_native_project,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\

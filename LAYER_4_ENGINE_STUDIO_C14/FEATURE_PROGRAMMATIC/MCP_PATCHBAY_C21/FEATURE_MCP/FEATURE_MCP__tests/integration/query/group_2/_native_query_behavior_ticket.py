@@ -1,18 +1,3 @@
-import asyncio
-import sys
-from pathlib import Path
-
-from mcp.client.session import ClientSession
-from mcp.client.stdio import StdioServerParameters, stdio_client
-
-# fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared import extension_directory
-# fmt: on
-MCP = Path(__file__).resolve().parents[4]
-
-
 class TicketCases:
     async def _create_ticket(self, client, label, container, summary):
         response = await client.call_tool(
@@ -62,22 +47,7 @@ class TicketCases:
 
     async def test_ticket_label_queries_and_legacy_epic_kind(self):
         self._write_ticket_queries()
-        async with (
-            asyncio.timeout(25),
-            stdio_client(
-                StdioServerParameters(
-                    command=sys.executable,
-                    args=self.args,
-                    env={
-                        "PYTHONPATH": str(MCP.parents[1]),
-                        "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
-                            extension_directory(MCP.parents[2])
-                        ),
-                    },
-                )
-            ) as streams,
-            ClientSession(*streams) as client,
-        ):
+        async with self._stdio_session() as client:
             await client.initialize()
             await self._check_ticket_queries(client)
 

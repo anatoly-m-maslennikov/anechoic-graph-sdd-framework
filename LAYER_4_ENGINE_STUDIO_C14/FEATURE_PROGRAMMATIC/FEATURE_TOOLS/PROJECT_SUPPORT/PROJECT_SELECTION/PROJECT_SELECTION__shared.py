@@ -1,6 +1,6 @@
 """Project selection and discovery."""
 
-from .native_project_selection import (
+from ...ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity as ManifestIdentity,
     NativeProjectSelection as NativeProjectSelection,
     discover_native_project as discover_native_project,

@@ -22,14 +22,11 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 import uvicorn
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.runtime_failure__shared import (
     ExplicitBlockingRuntimeFailure,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.selection.selection__shared import (
     rebind_native_selection,
     resolve_native_project,
 )

@@ -20,7 +20,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings__shared import (
     parse_settings_carrier,
 )
-from .project_selection_paths import (
+from ...ADAPTERS_C30.settings.selection.selection__shared import (
     SETTINGS_FILENAME,
     _control_relative,
     _instance_id,

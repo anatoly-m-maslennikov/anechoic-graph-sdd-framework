@@ -3,20 +3,8 @@
 
 class NativeQueryProjectionCases:
     async def test_project_queries_include_only_solutions_at_tier_zero(self):
-        from ..group_1 import test_native_query_stdio as host
-
         self._write_projection_fixtures()
-        async with (
-            host.asyncio.timeout(25),
-            host.stdio_client(
-                host.StdioServerParameters(
-                    command=host.sys.executable,
-                    args=self.args,
-                    env={"PYTHONPATH": str(host.MCP.parents[1])},
-                )
-            ) as streams,
-            host.ClientSession(*streams) as client,
-        ):
+        async with self._stdio_session() as client:
             await client.initialize()
             for template, expected in (
                 ("fetch_contracts", []),

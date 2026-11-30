@@ -27,7 +27,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
     manifest_sources as manifest_sources,
     manifest_state_fields,
 )
-from ...ADAPTERS_C30.settings.project.project_manifest__pub import (
+from ..project.project_manifest__pub import (
     manifest_summary_fields,
 )
 from ._native_discovery_paths import (
@@ -36,13 +36,11 @@ from ._native_discovery_paths import (
     _has_manifest,
     _root_manifest_matches,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    project_selection import (
+from .project_selection_paths import (
     _instance_id,
     _project_root,
 )
-from ...ADAPTERS_C30.ADAPTERS_C30__shared import (
+from ...ADAPTERS_C30__shared import (
     CEILINGS,
     ReadContext,
     open_regular,

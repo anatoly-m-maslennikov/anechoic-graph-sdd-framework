@@ -40,9 +40,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
         read_structure,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.selection.selection__shared import (
     NativeProjectSelection,
     resolve_native_project,
 )

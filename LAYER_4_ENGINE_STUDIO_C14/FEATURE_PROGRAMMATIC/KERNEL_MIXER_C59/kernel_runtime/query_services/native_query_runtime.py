@@ -29,9 +29,8 @@ from ...statements import select_statement
 from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
 from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.selection.selection__shared import (
     ManifestIdentity,
     NativeProjectSelection,
 )

@@ -1,11 +1,12 @@
 """Query, lifecycle and HTTP checks shared by the native MCP stdio suite."""
 
 from contextlib import asynccontextmanager
+import sys
 
 
 class NativeQueryProtocolCases:
     @asynccontextmanager
-    async def _stdio_session(self):
+    async def _stdio_session(self, *, errlog=sys.stderr):
         from . import test_native_query_stdio as host
 
         async with (
@@ -14,8 +15,14 @@ class NativeQueryProtocolCases:
                 host.StdioServerParameters(
                     command=host.sys.executable,
                     args=self.args,
-                    env={"PYTHONPATH": str(host.MCP.parents[2])},
-                )
+                    env={
+                        "PYTHONPATH": str(host.MCP.parents[2]),
+                        "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
+                            host.extension_directory(host.MCP.parents[3])
+                        ),
+                    },
+                ),
+                errlog=errlog,
             ) as streams,
             host.ClientSession(*streams) as client,
         ):

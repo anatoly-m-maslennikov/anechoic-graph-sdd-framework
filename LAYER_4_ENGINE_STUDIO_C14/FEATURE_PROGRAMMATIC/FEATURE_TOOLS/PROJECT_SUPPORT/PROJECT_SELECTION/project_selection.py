@@ -53,9 +53,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     _DeclarationBoundaryProof,
     _declaration_boundary_proof,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    project_selection_paths import (
+from ...ADAPTERS_C30.settings.selection.selection__shared import (
     SETTINGS_FILENAME,
     _control_candidates,
     _control_relative,

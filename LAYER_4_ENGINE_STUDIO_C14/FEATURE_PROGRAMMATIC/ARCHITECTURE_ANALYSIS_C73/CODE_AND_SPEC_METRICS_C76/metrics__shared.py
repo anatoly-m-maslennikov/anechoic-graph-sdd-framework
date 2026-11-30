@@ -120,22 +120,3 @@ def code_rows(nodes, test_edges, component_paths, sizes, test_assets):
         _test_asset_rows(test_assets, test_edges, packages, component_paths)
     )
     return [rows[key] for key in sorted(rows)]
-
-
-def spec_rows(atoms):
-    """Measure Current SPEC carriers without assigning graph ownership."""
-    rows = []
-    for row in atoms:
-        if row["status_group"] != "Current" or "-S-" not in row["id"]:
-            continue
-        body = row["_content_bytes"]
-        rows.append(
-            [
-                row["_exact_ref"],
-                row["_source_bytes"],
-                row["_source_lines"],
-                len(body),
-                len(body.splitlines()),
-            ]
-        )
-    return sorted(rows)

@@ -1,6 +1,6 @@
 import unittest
 
-from ..metrics__shared import code_rows, spec_rows
+from ..metrics__shared import code_rows
 
 
 def _attributed_rows():
@@ -150,22 +150,6 @@ class MetricsTests(unittest.TestCase):
             ],
             rows,
         )
-
-    def test_spec_carrier_measurements(self):
-        atoms = [
-            {
-                "id": "AN-S-1",
-                "ref": "AN-S-1",
-                "_exact_ref": "AN-S-1@1",
-                "status_group": "Current",
-                "_source_bytes": 20,
-                "_source_lines": 3,
-                "_content_bytes": b"a\nb\n",
-            },
-            {"id": "AN-S-2", "status_group": "Draft"},
-            {"id": "AN-T-1", "status_group": "Current"},
-        ]
-        self.assertEqual([["AN-S-1@1", 20, 3, 4, 2]], spec_rows(atoms))
 
 
 if __name__ == "__main__":

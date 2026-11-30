@@ -1,13 +1,3 @@
-import asyncio
-import sys
-from pathlib import Path
-
-from mcp.client.session import ClientSession
-from mcp.client.stdio import StdioServerParameters, stdio_client
-
-MCP = Path(__file__).resolve().parents[4]
-
-
 class ComponentCases:
     def _write_component_queries(self):
         self._write(
@@ -125,17 +115,7 @@ declare_entity(
         self,
     ):
         self._write_component_queries()
-        async with (
-            asyncio.timeout(25),
-            stdio_client(
-                StdioServerParameters(
-                    command=sys.executable,
-                    args=self.args,
-                    env={"PYTHONPATH": str(MCP.parents[1])},
-                )
-            ) as streams,
-            ClientSession(*streams) as client,
-        ):
+        async with self._stdio_session() as client:
             await client.initialize()
             await self._check_component_templates(client)
             await self._check_component_rows(client)

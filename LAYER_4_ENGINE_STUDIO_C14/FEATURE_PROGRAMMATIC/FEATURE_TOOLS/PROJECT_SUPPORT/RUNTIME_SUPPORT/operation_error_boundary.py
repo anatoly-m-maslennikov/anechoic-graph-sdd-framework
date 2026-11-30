@@ -18,26 +18,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     TechnicalDiagnosticLogger,
 )
 
+from FEATURE_PROGRAMMATIC.runtime_failure__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
+
 
 P = ParamSpec("P")
 R = TypeVar("R")
 Severity = Literal["WARNING", "ERROR"]
 FailureClassifier = Callable[[Exception], "FailureRecord | None"]
-
-
-class ExplicitBlockingRuntimeFailure(Exception):
-    """A caller-declared runtime failure that prevents safe operation."""
-
-    def __init__(
-        self,
-        code: str,
-        message: str,
-        details: Mapping[str, object] | None = None,
-    ) -> None:
-        self.code = code
-        self.message = message
-        self.details = dict(details or {})
-        super().__init__(message)
 
 
 @dataclass(
