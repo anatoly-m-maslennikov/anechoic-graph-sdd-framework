@@ -50,3 +50,32 @@ finalized it to Ready, and activated it through the Kernel and C31
 worker. The focused process test also verified publication in the
 projection, stale Model pin rejection, and handling of a lost
 worker response. Both focused tests passed.
+
+Two older status-pin cases in C21 stop during fixture setup.
+Their source path resolves under the Studio folder. The pinned
+Atoms are under the Project root. This failure predates the C33
+Manifest change.
+
+## Local Release
+
+C63 run `stage1-4129-main` qualified
+`49ac071c2f8c361a13f661c9527d0b06c1efeb34`. Preflight, Static,
+Dev E2E, and packaged smoke passed on that source. Static required
+Import Ownership and Manifest Code Access.
+
+The first Dev E2E attempt passed 122 browser cases. C63 Continue
+reran the Builder Run case on the same source. The passing result
+completed the browser gate. Packaged smoke reused the
+Dev E2E database.
+
+Image
+`sha256:4bd32b3e592f2eebf50aa11383002e07cfdb80d3f5745f6029d4b3e1ab24feb4`
+replaced the previous runtime on port `7777`. MCP reached Ready
+at `2026-11-30T07:54:28.999+00:00`. Workbench SQL returned 56,031
+Atoms, including 50,304 Archived. Studio reported zero ingestion
+issues and admitted AN-S-3072@6 as Active.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4129-main.md`
+records the gates, source, image, and running container. C63 reported
+`completed_with_cleanup_pending` for retained test images and a
+container with unproven Project ownership.
