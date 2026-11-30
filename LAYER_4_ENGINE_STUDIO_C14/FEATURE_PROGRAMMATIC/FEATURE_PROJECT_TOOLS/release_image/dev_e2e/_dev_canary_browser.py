@@ -57,7 +57,7 @@ def _playwright(source, base_url, output, unresolved, graph_enabled, project):
         "--project",
         project,
         "--workers",
-        "1",
+        "2" if project == "workspaces" else "1",
         "--reporter=json",
         "--trace=retain-on-failure",
         "--output",
