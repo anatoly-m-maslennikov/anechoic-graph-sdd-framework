@@ -10,9 +10,8 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-30T18:36:18.371775+00:00"
+  updated_at: "2026-11-30T19:18:01.225110+00:00"
 ---
-
 ## Summary
 
 Refactoring 2 stage 1 - isolate runtimes
@@ -375,6 +374,13 @@ run `stage1-4166-main` qualified commit `89512464f4`. Studio
 reached Ready on port `7777` with 56,122 Atoms and zero ingestion
 issues. AN-T-4166 records the exact receipt and 57 remaining
 Test Package occurrences.
+
+AN-T-4165 removed all 45 C31 implementation occurrences.
+Across Tools (C16), implementation occurrences fell from 56 to zero.
+C63 run `stage1-4165-main` qualified commit `1d9353441c`. Studio
+reached Ready on port `7777` with 56,128 Atoms and zero ingestion
+issues. AN-T-4165 records the exact receipt and the remaining Test
+Package occurrences.
 
 The remaining cleanup Tasks stay open. AN-T-4139 covers Runtime
 and peer boundaries in the Model and Spec Engine.
