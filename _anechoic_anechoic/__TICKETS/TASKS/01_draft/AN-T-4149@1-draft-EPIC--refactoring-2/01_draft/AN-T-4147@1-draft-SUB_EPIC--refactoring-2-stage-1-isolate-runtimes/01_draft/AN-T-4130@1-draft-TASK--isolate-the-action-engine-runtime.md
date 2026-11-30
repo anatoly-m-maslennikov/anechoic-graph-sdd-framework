@@ -33,3 +33,17 @@ interface. Exercise one existing action through that interface.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Realization inventory
+
+C34 is a reserved Layer 2, peer-closed component. AN-S-1214@7
+specifies service-control obligations. The launcher and registry
+specified by AN-S-1040@28 are absent from the current Studio source
+and tool registry. C34 declares zero process entry points and zero
+runtime state.
+
+The native Atom Lifecycle interface is declared in AN-S-3056@73.
+The warm Workers Beta process sent an indexed Task Draft request
+through the C31 lifecycle worker in a temporary Project. The tool
+returned the exact Draft Ref and matching projection delta hash.
+Both focused warm-worker tests passed.
