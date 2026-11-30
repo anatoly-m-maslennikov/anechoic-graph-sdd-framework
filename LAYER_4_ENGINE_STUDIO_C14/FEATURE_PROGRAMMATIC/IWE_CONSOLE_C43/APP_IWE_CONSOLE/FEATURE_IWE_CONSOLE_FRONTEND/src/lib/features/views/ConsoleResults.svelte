@@ -1,11 +1,11 @@
 <script lang="ts">
   import ConsoleGraph from './ConsoleGraph.svelte';
   import ConsoleStructure from './ConsoleStructure.svelte';
-  import { DocumentStack } from '../features__shared';
+  import DocumentStack from '../DocumentStack.svelte';
   import { atomTextParts, type AtomActionsSnippet, type AtomDestination,
-    type AtomDocumentData } from '../features__shared';
+    type AtomDocumentData } from '../console_document';
   import type { ConsoleView } from './console_sql';
-  import type { QueryResult } from '../../lib__shared';
+  import type { QueryResult } from '../../types';
 
   let { result, view, load, query, onOpen, actions }: {
     result: QueryResult; view: ConsoleView;

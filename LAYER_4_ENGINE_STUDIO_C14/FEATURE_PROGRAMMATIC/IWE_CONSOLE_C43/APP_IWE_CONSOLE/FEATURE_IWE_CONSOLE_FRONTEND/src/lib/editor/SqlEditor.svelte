@@ -10,7 +10,7 @@
   import { EditorView, keymap } from '@codemirror/view';
   import { onMount } from 'svelte';
   import { statusCompletion } from './editor_helpers';
-  import type { Schema } from '../lib__shared';
+  import type { Schema } from '../types';
 
   type Action = 'run' | 'check';
   let { value = $bindable(''), cursor = 0, disabled =

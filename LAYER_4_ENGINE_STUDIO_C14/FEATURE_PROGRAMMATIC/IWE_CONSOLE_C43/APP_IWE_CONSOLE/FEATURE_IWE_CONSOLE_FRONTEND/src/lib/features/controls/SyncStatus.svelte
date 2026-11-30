@@ -1,6 +1,6 @@
 
 <script lang="ts">
-  import type { SourceSyncStatus } from '../../lib__shared';
+  import type { SourceSyncStatus } from '../../types';
   let { status }: { status: SourceSyncStatus } = $props();
   function text() {
     if (status.mode === 'startup_snapshot') return 'Startup snapshot';

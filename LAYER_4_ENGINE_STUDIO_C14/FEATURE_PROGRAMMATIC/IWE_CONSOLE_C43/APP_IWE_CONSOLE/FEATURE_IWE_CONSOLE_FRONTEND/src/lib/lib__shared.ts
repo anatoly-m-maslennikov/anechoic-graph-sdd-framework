@@ -14,7 +14,8 @@ export { McpAppTransport } from './mcp_app_transport';
 export type { NativeBootstrap } from './mcp_app_transport';
 export { HttpOperationCaller } from './transport';
 export type { OperationCaller } from './transport';
-export type { Command, PreferenceCommand, CheckResult, GridState,
+export type { Command, PreferenceCommand } from './features/controls/controls__shared';
+export type { CheckResult, GridState,
   QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity,
     SavedItem, Schema, SourceSyncStatus, ViewResult, WorkspaceState,
       WorkspaceView } from './types';

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { AtomLink } from '../features__shared';
+  import AtomLink from '../AtomLink.svelte';
   import { structureEntries } from './console_structure';
-  import { atomTextParts, type AtomDestination } from '../features__shared';
-  import type { QueryResult } from '../../lib__shared';
+  import { atomTextParts, type AtomDestination } from '../console_document';
+  import type { QueryResult } from '../../types';
   let { result, onOpen }: { result: QueryResult; onOpen: (ref:
     string, destination: AtomDestination) => void } = $props();
   let entries = $derived(structureEntries(result));

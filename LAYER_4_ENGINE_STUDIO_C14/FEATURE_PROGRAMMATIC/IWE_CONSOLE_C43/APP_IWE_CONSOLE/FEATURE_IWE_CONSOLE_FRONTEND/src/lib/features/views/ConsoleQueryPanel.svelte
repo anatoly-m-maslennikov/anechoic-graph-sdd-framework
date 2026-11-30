@@ -2,15 +2,15 @@
   import type { Snippet } from 'svelte';
   import { Button } from '../controls/controls__shared';
   import ConsoleResults from './ConsoleResults.svelte';
-  import { CreateAtom } from '../features__shared';
-  import { DocumentStack } from '../features__shared';
+  import CreateAtom from '../CreateAtom.svelte';
+  import DocumentStack from '../DocumentStack.svelte';
   import ResultsTable from './ResultsTable.svelte';
   import { SqlBuilder } from '../controls/controls__shared';
   import { consoleView, type ConsoleView } from './console_sql';
   import type { ConsoleNavigation } from './console_navigation.svelte';
-  import type { AtomActionsSnippet } from '../features__shared';
+  import type { AtomActionsSnippet } from '../console_document';
   import type { CheckResult, GridState, QueryResult,
-    ResultDisplayPreferences } from '../../lib__shared';
+    ResultDisplayPreferences } from '../../types';
 
   let { id, sql, result, check, busy, ready, collapsed, nav, editor,
     atomActions, query, onBuilderChange, selectView, display, grid,

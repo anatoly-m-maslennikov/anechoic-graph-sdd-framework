@@ -1,4 +1,4 @@
-import type { QueryResult } from '../lib__shared';
+import type { QueryResult } from '../types';
 
 type Query = (sql: string) => Promise<QueryResult>;
 export type GraphNode = { id: string; label: string;

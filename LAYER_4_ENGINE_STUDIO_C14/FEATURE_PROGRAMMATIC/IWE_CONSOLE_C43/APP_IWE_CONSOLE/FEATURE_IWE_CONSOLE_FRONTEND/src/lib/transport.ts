@@ -1,12 +1,7 @@
 import { TOOL_REST_PATH } from './query_run.generated';
 
-export interface OperationCaller {
-  call<T>(name: string, arguments_: Record<string, unknown>): Promise<T>;
-}
-
-export class WorkbenchRequestError extends Error {
-  constructor(message: string, readonly code?: string) { super(message); }
-}
+import { WorkbenchRequestError, type OperationCaller } from './request_contract';
+export { WorkbenchRequestError, type OperationCaller } from './request_contract';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

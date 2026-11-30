@@ -1,4 +1,4 @@
-import type { QueryResult } from '../../lib__shared';
+import type { QueryResult } from '../../types';
 
 export const STRUCTURE_SQL =
   `SELECT c.component_id AS id, c.parent_component_id AS parent,

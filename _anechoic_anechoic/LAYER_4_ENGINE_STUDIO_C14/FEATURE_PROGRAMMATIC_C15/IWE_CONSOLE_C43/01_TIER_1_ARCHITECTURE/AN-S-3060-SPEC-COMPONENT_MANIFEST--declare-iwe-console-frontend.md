@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 18
-  updated_at: "2026-11-28T13:46:19+00:00"
+  version: 19
+  updated_at: "2026-11-30T16:43:18.942072+00:00"
 ---
 
 ## Summary
@@ -33,6 +33,12 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': ['src.lib.lib__shared',
+                              'src.lib.features.AtomLink',
+                              'src.lib.features.CreateAtom',
+                              'src.lib.features.DocumentStack',
+                              'src.lib.features.console_document',
+                              'src.lib.request_contract',
+                              'src.lib.types',
                               'src.actions.actions__shared',
                               'src.lib.editor.editor__shared',
                               'src.lib.graph.graph__shared',
@@ -43,6 +49,12 @@ ComponentManifest(
                               'FEATURE_IWE_CONSOLE_FRONTEND__tests.FEATURE_IWE_CONSOLE_FRONTEND__tests__shared',
                               'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.support.support__shared']},
           'exports': {'FEATURE_IWE_CONSOLE_FRONTEND__shared': None,
+                      'src.lib.features.AtomLink': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
+                      'src.lib.features.CreateAtom': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
+                      'src.lib.features.DocumentStack': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
+                      'src.lib.features.console_document': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
+                      'src.lib.request_contract': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
+                      'src.lib.types': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/editor', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/controls', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/graph']},
                       'FEATURE_IWE_CONSOLE_FRONTEND__tests.FEATURE_IWE_CONSOLE_FRONTEND__tests__shared': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit/support']},
                       'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.support.support__shared': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/views', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/navigation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/workbench', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests']},
                       'src.lib.features.controls.controls__shared': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},

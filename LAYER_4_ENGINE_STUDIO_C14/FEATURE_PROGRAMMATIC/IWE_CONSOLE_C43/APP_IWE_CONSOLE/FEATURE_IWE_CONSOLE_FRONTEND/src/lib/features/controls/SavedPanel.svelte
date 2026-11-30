@@ -1,6 +1,6 @@
 
 <script lang="ts">
-  import type { QueryLogItem, SavedItem } from '../../lib__shared';
+  import type { QueryLogItem, SavedItem } from '../../types';
   let { items, logs = [], busy = false, onopen, onopenlog }:
     { items: SavedItem[]; logs?: QueryLogItem[];
     busy?: boolean; onopen: (reference: string) => void;

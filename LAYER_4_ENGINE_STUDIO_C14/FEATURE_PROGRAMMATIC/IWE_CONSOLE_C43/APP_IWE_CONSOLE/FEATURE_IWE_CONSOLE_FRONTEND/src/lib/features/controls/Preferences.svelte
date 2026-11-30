@@ -1,9 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ResultDisplayPreferences } from '../../lib__shared';
-  import { readConsoleStorage } from '../../lib__shared';
-
-  import type { PreferenceCommand } from '../../lib__shared';
+  import type { ResultDisplayPreferences } from '../../types';
+  import type { PreferenceCommand } from './controls__shared';
   type Theme = 'light' | 'dark' | 'system';
     type Density = 'compact' | 'comfortable';
   type SavedPreferences = { theme?: Theme; textZoom?
@@ -11,9 +9,11 @@
     number; density?: Density; scale?: number;
       resultDisplay?: Partial<ResultDisplayPreferences> };
   const scales = [80, 90, 100, 110, 125, 150, 200];
-  let { storageKey, embedded = false, visible = false, resultDisplay,
+  let { storageKey, readStoredPreferences, embedded = false, visible = false,
+    resultDisplay,
     onresultdisplaychange, onlayoutchange, oncommands }: {
-    storageKey: string; embedded?: boolean; visible?:
+    storageKey: string; readStoredPreferences: (key: string) => string | null;
+    embedded?: boolean; visible?:
       boolean; resultDisplay: ResultDisplayPreferences;
     onresultdisplaychange: (next: ResultDisplayPreferences) =>
       void; onlayoutchange?: () => void;
@@ -87,8 +87,7 @@
   onMount(() => {
     density = embedded ? 'compact' : 'comfortable';
     try {
-      const raw = readConsoleStorage(localStorage,
-        `${storageKey}:preferences`);
+      const raw = readStoredPreferences(`${storageKey}:preferences`);
       const saved = JSON.parse(raw ?? '{}') as SavedPreferences;
       if (saved.theme === 'light' || saved.theme === 'dark' ||
         saved.theme === 'system') theme = saved.theme;

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { atomTextParts } from '../features__shared';
-  import { AtomLink } from '../features__shared';
+  import { atomTextParts } from '../console_document';
+  import AtomLink from '../AtomLink.svelte';
   import { atomGraph, edgePoints, graphLayout, importsGraph,
     relationTypes, type Graph } from '../../graph/graph__shared';
-  import type { QueryResult } from '../../lib__shared';
+  import type { QueryResult } from '../../types';
   let { refs, imports = false, importOccurrences, layout, query, onOpen }: {
     refs: string[]; imports?: boolean; importOccurrences?
       : string[]; layout: 'vertical' | 'horizontal';

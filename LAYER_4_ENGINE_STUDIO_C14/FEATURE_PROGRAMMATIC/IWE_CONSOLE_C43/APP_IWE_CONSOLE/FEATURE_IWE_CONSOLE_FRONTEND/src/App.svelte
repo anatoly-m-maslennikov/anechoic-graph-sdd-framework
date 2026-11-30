@@ -5,13 +5,13 @@
   import { bindWorkspace, monitorWorkspace } from './app_bootstrap';
   import { standaloneContext } from './standalone_context';
   import { performAction, fetchViewResult, resultPager, synchronizeDraft, gridCommands, type Tab } from './actions/actions__shared';
-  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SyncStatus, ViewTabs } from './lib/features/controls/controls__shared';
+  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SyncStatus, ViewTabs, type Command, type PreferenceCommand } from './lib/features/controls/controls__shared';
   import { SqlEditor, formatSql } from './lib/editor/editor__shared';
   import { WorkbenchApi, WorkspaceApi, cleanAfterSave, newView, persistable, restore, storageKey, workspaceTabs } from './lib/lib__shared';
   import { ConsoleDiagnostics, readConsoleStorage } from './lib/lib__shared';
   import { AtomActions, AtomModal, type AtomDocumentData } from './lib/features/features__shared';
   import { ConsoleNavigation, ConsoleQueryPanel, consoleView, setConsoleView, STRUCTURE_SQL, type ConsoleView } from './lib/features/views/views__shared';
-  import type { Command, PreferenceCommand, NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
+  import type { NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
 
   const props: { caller: OperationCaller; native?: NativeBootstrap } = $props();
   const caller = props.caller;
@@ -279,7 +279,9 @@
 <main class="workbench"><header class="app-header"><span class="brand-mark">CA</span><span class="app-name">IWE Console</span>{#if projectName}<span class="project-label">Project: {projectName}</span>{/if}<div class="header-right"><SyncStatus status={syncStatus} /><div class="header-utilities" role="tablist" aria-label="IWE Console views"><button class:active={view === 'settings'} type="button" role="tab" aria-selected={view === 'settings'} onclick={() => showUtility('settings')}>Settings</button><button class:active={view === 'saved'} type="button" role="tab" aria-label="Bookmarks and saved Views" title="Bookmarks and saved Views" aria-selected={view === 'saved'} onclick={() => showUtility('saved')}>Saved</button><button class:active={view === 'diagnostics'} type="button" role="tab" aria-selected={view === 'diagnostics'} onclick={() => showUtility('diagnostics')}>Diagnostics</button></div></div></header><section class="workspace"><div class="work-main">
   <div class="workspace-toolbar"><div class="toolbar-main"><ViewTabs {tabs} {activeId} utility={view} ready={workspaceReady} onselect={navigateView} onclose={closeView} onadd={addView} onrenamerequest={requestRename} onduplicate={duplicateView} /></div><div class="toolbar-actions"><Button disabled={!workspaceReady} onclick={() => commandOpen = true}>Commands <span class="shortcut">Cmd+P</span></Button></div></div>
   {#if browserStorageUnavailable}<p class="error" role="alert">Browser storage is unavailable. Reloading or closing IWE Console may lose unsaved edits.</p>{/if}
-  <Preferences storageKey={namespace} {embedded} visible={view === 'settings'} {resultDisplay} onresultdisplaychange={setResultDisplay} onlayoutchange={() => gridLayoutVersion += 1} oncommands={(items) => preferenceCommands = items} />
+  <Preferences storageKey={namespace}
+    readStoredPreferences={(key) => readConsoleStorage(localStorage, key)}
+    {embedded} visible={view === 'settings'} {resultDisplay} onresultdisplaychange={setResultDisplay} onlayoutchange={() => gridLayoutVersion += 1} oncommands={(items) => preferenceCommands = items} />
   {#if view === 'saved'}<SavedPanel items={savedItems} logs={logItems} busy={savedBusy} onopen={openSaved} onopenlog={openLog} />{/if}
   <div hidden={view !== 'diagnostics'}><ConsoleDiagnostics status={syncStatus} {rebuild} onOpen={nav.open} /></div>
   {#if view === 'view' && active}

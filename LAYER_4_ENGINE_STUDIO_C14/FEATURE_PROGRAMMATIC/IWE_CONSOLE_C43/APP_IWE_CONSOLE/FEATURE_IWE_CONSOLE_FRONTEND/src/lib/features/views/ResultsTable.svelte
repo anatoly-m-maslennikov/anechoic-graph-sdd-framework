@@ -3,9 +3,9 @@
   import { onMount } from 'svelte';
   import { TabulatorFull as Tabulator } from 'tabulator-tables';
   import 'tabulator-tables/dist/css/tabulator.min.css';
-  import { atomTextParts, type AtomDestination } from '../features__shared';
+  import { atomTextParts, type AtomDestination } from '../console_document';
   import type { GridState, QueryResult,
-    ResultDisplayPreferences } from '../../lib__shared';
+    ResultDisplayPreferences } from '../../types';
 
   let { result, busy = false, display, grid, layoutVersion =
     0, ondisplaychange, ongridchange, oncapacity, onOpen }: {

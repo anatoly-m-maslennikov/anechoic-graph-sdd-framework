@@ -1,4 +1,4 @@
-import type { Command } from '../../lib__shared';
+import type { Command } from './controls__shared';
 
 export function filterCommands(commands: Command[
   ], query: string) { return commands.filter(

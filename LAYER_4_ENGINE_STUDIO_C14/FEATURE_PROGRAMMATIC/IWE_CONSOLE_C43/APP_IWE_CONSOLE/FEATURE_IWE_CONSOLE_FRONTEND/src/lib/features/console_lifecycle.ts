@@ -1,5 +1,5 @@
 import type { AtomDocumentData } from './console_document';
-import { WorkbenchRequestError } from '../lib__shared';
+import { WorkbenchRequestError } from '../request_contract';
 
 type Call = (name: string, args: Record<string, unknown>) => Promise<unknown>;
 type Relation = { type: string; ref_id: string };

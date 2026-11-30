@@ -1,5 +1,5 @@
-import type { AtomDestination, AtomDocumentData } from '../features__shared';
-import type { OperationCaller } from '../../lib__shared';
+import type { AtomDestination, AtomDocumentData } from '../console_document';
+import type { OperationCaller } from '../../request_contract';
 
 export class ConsoleNavigation {
   modal = $state<string | null>(null);

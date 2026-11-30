@@ -1,4 +1,4 @@
-import type { Schema } from '../lib__shared';
+import type { Schema } from '../types';
 export function statusCompletion(text: string,
   cursor: number, schema: Schema, tokenEnd?: number) {
   const match = /"(header(?:\.[a-z0-9_]+)*\.status)"\s*=\s*'((?:[^']|'')*)$/

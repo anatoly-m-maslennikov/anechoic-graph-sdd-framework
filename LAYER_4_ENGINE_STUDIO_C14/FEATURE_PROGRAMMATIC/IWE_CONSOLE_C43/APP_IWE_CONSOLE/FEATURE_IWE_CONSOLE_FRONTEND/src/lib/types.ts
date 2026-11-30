@@ -113,7 +113,3 @@ export type SourceSyncStatus = { mode?: 'startup_snapshot' | 'live_index' |
   archive?: { state?: string }; ingestion_issues?: Array<{ atom_ref?:
     string; message?: string; code?: string; relative_path?: string }>;
 };
-
-export type Command = { id: string; label: string; shortcut?:
-  string; enabled: boolean; run: () => void };
-export type PreferenceCommand = { id: string; label: string; run: () => void };
