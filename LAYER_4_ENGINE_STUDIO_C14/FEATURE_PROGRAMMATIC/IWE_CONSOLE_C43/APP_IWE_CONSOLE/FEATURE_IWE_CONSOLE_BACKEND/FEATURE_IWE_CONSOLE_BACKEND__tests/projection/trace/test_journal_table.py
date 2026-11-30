@@ -24,8 +24,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory
     capture_native,
 )
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
-    .test_support__shared import extension_directory
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import extension_directory
 # fmt: on
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     publish_imports,

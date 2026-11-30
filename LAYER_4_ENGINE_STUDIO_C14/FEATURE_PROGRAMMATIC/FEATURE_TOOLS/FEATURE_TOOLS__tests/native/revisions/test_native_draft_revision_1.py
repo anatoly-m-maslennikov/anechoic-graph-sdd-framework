@@ -33,7 +33,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carr
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     resolve_native_project,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     validate_manifest,
 )
 

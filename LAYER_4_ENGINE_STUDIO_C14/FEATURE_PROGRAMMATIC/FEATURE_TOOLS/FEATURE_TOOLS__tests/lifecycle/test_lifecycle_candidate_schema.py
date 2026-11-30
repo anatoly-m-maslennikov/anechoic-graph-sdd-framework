@@ -7,7 +7,7 @@ import unittest
 
 TOOLS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOOLS))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.test_support__shared import (  # noqa: E402
     compile_candidate_schema,
     load_candidate_schema,
 )
@@ -152,8 +152,9 @@ declare_entity(entity_name="Requirement", entity_class=Requirement,
                     sys.executable,
                     "-B",
                     str(
-                        Path(__file__).resolve().parents[2]
-                        / "test_support/test_support__shared.py"
+                        Path(__file__).resolve().parents[3]
+                        / "test_support/legacy_candidate_schema"
+                        / "test_support__shared.py"
                     ),
                     "--model-root",
                     str(root),

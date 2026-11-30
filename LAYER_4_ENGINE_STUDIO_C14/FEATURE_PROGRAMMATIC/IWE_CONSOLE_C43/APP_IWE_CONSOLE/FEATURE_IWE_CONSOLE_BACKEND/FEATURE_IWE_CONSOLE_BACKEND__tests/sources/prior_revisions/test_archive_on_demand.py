@@ -2,8 +2,7 @@ import unittest
 from unittest.mock import patch
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
-    .test_support__shared import write_atom
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import write_atom
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
 # fmt: on
 from .._source_reader_fixture import SourceReaderFixture

@@ -2,9 +2,7 @@
 
 import unittest
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import FORM_EXAMPLES  # fmt: skip
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import FORM_EXAMPLES  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared import (
     NativeModelClaimError,
     parse_native_model_claim,

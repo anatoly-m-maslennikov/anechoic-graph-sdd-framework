@@ -45,7 +45,7 @@ ACTIVE_PINS = (
         "path": BASE
         + "01_TIER_1_ARCHITECTURE/"
         + "AN-S-5020-SPEC-COMPONENT_MANIFEST--declare-formal-specification.md",
-        "version": 5,
+        "version": 7,
         "status": "active",
     },
     {
@@ -53,7 +53,7 @@ ACTIVE_PINS = (
         "path": BASE
         + "LAYER_2_FORMAL_SPECIFICATION_C94/"
         + "AN-S-5035-DES-SOLUTION--verify-a-pinned-formal-chain.md",
-        "version": 6,
+        "version": 7,
         "status": "active",
     },
 )

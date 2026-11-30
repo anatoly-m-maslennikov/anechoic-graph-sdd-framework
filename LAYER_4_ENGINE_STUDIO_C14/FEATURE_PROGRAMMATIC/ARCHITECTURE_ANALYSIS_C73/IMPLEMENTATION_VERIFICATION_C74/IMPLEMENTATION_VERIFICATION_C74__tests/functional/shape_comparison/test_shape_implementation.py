@@ -26,7 +26,7 @@ MANIFEST = {
         "erated-model.md"
     ),
     "atom_id": "AN-S-3066",
-    "version": 10,
+    "version": 12,
     "status": "active",
     "container_component": "C51",
 }
@@ -37,7 +37,7 @@ SOLUTION = {
         "-model-classes.md"
     ),
     "atom_id": "AN-S-5033",
-    "version": 2,
+    "version": 3,
     "status": "active",
     "container_component": "C52",
 }

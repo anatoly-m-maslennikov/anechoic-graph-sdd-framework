@@ -1,6 +1,7 @@
 """Check captured import occurrences against resolved owner boundaries."""
 
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import PurePosixPath
 
 from pydantic import ConfigDict
@@ -99,13 +100,32 @@ def _ordered_layers(ownership, caller, provider):
         _component_lineage(ownership, provider),
     ):
         if source["id"] != target["id"]:
-            layers = (
-                source["fields"].get("layer"),
-                target["fields"].get("layer"),
-            )
-            return (
-                layers if all(type(layer) is int for layer in layers) else None
-            )
+            return source, target
+    return None
+
+
+def _violates_layer_order(ownership, caller, provider):
+    branches = _ordered_layers(ownership, caller, provider)
+    if branches is None:
+        return False
+    source, target = (branch["fields"] for branch in branches)
+    caller_layer = source.get("layer") or 0
+    target_layer = target.get("layer") or 0
+    code = (source.get("boundaries") or {}).get("code") or {}
+    return target_layer > caller_layer or (
+        target_layer == caller_layer
+        and code.get("peer_access") == "peer-closed"
+    )
+
+
+def _runtime_owner(ownership, owner):
+    for component in reversed(tuple(_component_lineage(ownership, owner))):
+        process = (component["fields"].get("boundaries") or {}).get("process")
+        if isinstance(process, Mapping):
+            if process.get("runtime") is True:
+                return component["id"]
+            if "host" in process:
+                return process["host"]
     return None
 
 
@@ -128,7 +148,17 @@ def _export_rules(ownership, provider, rules):
     } or None
 
 
+def _cross_runtime_import(site, ownership, caller, provider):
+    if _in_test_package(PurePosixPath(site.source_path).parent):
+        return False
+    source = _runtime_owner(ownership, caller)
+    target = _runtime_owner(ownership, provider)
+    return source is not None and target is not None and source != target
+
+
 def _access_decision(site, caller, provider, ownership, rules):
+    if _violates_layer_order(ownership, caller, provider):
+        return "sibling layer order", False
     path = PurePosixPath(site.target_path)
     if site.target_kind == "module":
         path = path.with_suffix("")
@@ -156,22 +186,15 @@ def _access_decision(site, caller, provider, ownership, rules):
         and path.parent.as_posix() == provider["path"]
     ):
         marker = module_visibility(path.name)
-    layers = _ordered_layers(ownership, caller, provider)
     if not allows_import(
         entry,
         caller,
         provider,
         exports,
         inherited_imports=imports,
-        ordered_layers=layers,
         marker=marker,
     ):
-        reason = (
-            "sibling layer order"
-            if layers is not None and layers[1] >= layers[0]
-            else "code access rule"
-        )
-        return reason, False
+        return "code access rule", False
     return None, declared
 
 
@@ -254,6 +277,9 @@ def _check_occurrence(
         report("uncertain", "owner not resolved")
         return
     if caller["id"] == provider["id"]:
+        return
+    if _cross_runtime_import(site, ownership, caller, provider):
+        report("denied", "cross-Runtime implementation import")
         return
     if site.unit == "*":
         report("uncertain", "wildcard import")

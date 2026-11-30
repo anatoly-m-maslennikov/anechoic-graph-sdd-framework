@@ -6,8 +6,9 @@ import sys
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import public_tool  # fmt: skip
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    public_tool,
+)
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
 

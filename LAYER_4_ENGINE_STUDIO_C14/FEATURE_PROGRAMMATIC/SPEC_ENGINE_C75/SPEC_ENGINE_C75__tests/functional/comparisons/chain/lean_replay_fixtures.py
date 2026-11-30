@@ -105,9 +105,9 @@ def default_failure_standard(self, root):
     specs = root / "_anechoic_anechoic"
     owners = {}
     for component, atom, version, parent in (
-        ("C75", "AN-S-3395", 8, "C15"),
-        ("C94", "AN-S-5020", 5, "C75"),
-        ("C95", "AN-S-5021", 3, "C75"),
+        ("C75", "AN-S-3395", 12, "C15"),
+        ("C94", "AN-S-5020", 7, "C75"),
+        ("C95", "AN-S-5021", 5, "C75"),
     ):
         (path,) = specs.rglob(f"{atom}-SPEC-COMPONENT_MANIFEST--*.md")
         owner_pin = {

@@ -102,7 +102,8 @@ class CodeAccessTests(unittest.TestCase):
         self.assertFalse(
             self.allows("sales", shared, imports=[], inherited={"only": []})
         )
-        self.assertFalse(self.allows("sales", public, layers=(1, 1)))
+        self.assertTrue(self.allows("sales", public, layers=(1, 1)))
+        self.assertFalse(self.allows("sales", public, layers=(1, 2)))
         self.assertTrue(self.allows("sales", public, layers=(2, 1)))
         self.assertTrue(self.allows("billing", {}, layers=(1, 1)))
 
@@ -128,6 +129,7 @@ class ParseCodeAccessTests(unittest.TestCase):
             parse_code_access(
                 {
                     "code": {
+                        "peer_access": "peer-closed",
                         "imports": {"only": []},
                         "exports": {
                             "a": None,
@@ -154,6 +156,7 @@ class ParseCodeAccessTests(unittest.TestCase):
 
     def test_rejects_invalid_authored_values(self):
         for access in (
+            {"peer_access": "unknown"},
             {"imports": "x"},
             {"imports": {"only": ["x", "x"]}},
             {"imports": {"other": []}},

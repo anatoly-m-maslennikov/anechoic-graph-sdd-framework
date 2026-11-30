@@ -20,9 +20,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings_context__pub import (
     control_root,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import write_scope_unit_declarations  # fmt: skip
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import write_scope_unit_declarations  # fmt: skip
 
 
 class ProjectStateTests(unittest.TestCase):

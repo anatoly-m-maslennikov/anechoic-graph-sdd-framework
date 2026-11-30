@@ -10,7 +10,6 @@ def allows_import(
     inherited_imports=(),
     marked_only=False,
     marker=None,
-    ordered_layers=None,
 ):
     """Return whether a resolved import passes all applicable access rules.
 
@@ -21,9 +20,6 @@ def allows_import(
     """
     if caller["id"] == provider["id"]:
         return True
-    if ordered_layers is not None and ordered_layers[1] >= ordered_layers[0]:
-        return False
-
     if exports is None:
         if marker is None:
             return False

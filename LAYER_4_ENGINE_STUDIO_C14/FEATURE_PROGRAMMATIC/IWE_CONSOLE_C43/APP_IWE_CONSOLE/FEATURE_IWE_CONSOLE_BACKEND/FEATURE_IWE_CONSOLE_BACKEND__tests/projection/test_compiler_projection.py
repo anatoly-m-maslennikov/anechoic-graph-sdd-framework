@@ -2,9 +2,7 @@
 
 import unittest
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
         CONTENT_PROPERTY,
         RECURSIVE_CONTENT,
         NESTED_CONTENT,

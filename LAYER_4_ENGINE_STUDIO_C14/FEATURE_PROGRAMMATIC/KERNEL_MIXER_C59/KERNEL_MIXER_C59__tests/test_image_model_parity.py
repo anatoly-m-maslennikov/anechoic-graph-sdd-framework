@@ -9,7 +9,7 @@ from importlib import import_module
 from pathlib import Path
 from unittest.mock import patch
 
-ROOT = Path(__file__).resolve().parents[8]
+ROOT = Path(__file__).resolve().parents[4]
 ENGINE = "LAYER_4_ENGINE_STUDIO_C14"
 ONTOLOGY = "LAYER_1_META_ONTOLOGY_C9"
 IMAGE_ID = "sha256:" + "a" * 64

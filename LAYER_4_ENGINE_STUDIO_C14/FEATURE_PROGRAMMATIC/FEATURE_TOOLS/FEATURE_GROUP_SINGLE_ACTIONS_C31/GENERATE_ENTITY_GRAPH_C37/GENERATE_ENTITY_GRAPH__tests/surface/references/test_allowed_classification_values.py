@@ -8,8 +8,7 @@ sys.path.insert(0, str(TOOL := Path(__file__).resolve().parents[3]))
 sys.path.insert(0, str(TOOL.parent))
 sys.path.insert(0, str(TOOL.parents[2]))
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     CLASSIFICATION_PYTHON_BODY,
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.claims.\

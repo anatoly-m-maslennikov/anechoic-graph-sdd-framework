@@ -37,6 +37,50 @@ from .structure_fixtures import (
 
 
 class StructureTests(StructureFixture, unittest.TestCase):
+    def test_runtime_host_and_entry_validation_in_structure(self):
+        control, selected = self._standalone_project()
+        path = control / "_SPEC" / COMPONENT.name
+        old = "boundaries={'code': {'imports': [], 'exports': {}}}"
+        state = {"reads": [], "writes": ["private test state"]}
+        process = {"runtime": True, "entry_points": ["query"]}
+        boundaries = {
+            "process": process,
+            "io": {"server": {"query": {"transport": "http"}}},
+            "state": state,
+        }
+        path.write_text(
+            LEGACY_COMPONENT.replace(old, f"boundaries={boundaries!r}")
+        )
+        result = compile_structure(selected, Model())
+        self.assertEqual(
+            result["components"]["C14"]["fields"]["boundaries"], boundaries
+        )
+
+        for changed, reason in (
+            ({"process": {"host": "C99"}}, "invalid Runtime host"),
+            (
+                {"process": process | {"entry_points": ["C99.query"]}},
+                "Runtime does not own C99.query",
+            ),
+            (
+                {"io": {"server": {}}},
+                "Runtime entry point is undeclared: query",
+            ),
+            (
+                {"state": {"writes": "state"}},
+                "invalid Runtime state declaration",
+            ),
+        ):
+            updated = boundaries | changed
+            path.write_text(
+                LEGACY_COMPONENT.replace(old, f"boundaries={updated!r}")
+            )
+            with (
+                self.subTest(changed=changed),
+                self.assertRaisesRegex(ValueError, reason),
+            ):
+                compile_structure(selected, Model())
+
     def test_project_summary_follows_model_declaration(self):
         model = Model()
         summaries = []

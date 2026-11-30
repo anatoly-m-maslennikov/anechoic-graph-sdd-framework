@@ -3,9 +3,7 @@
 from pathlib import Path
 import tempfile
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
         PROJECT,
         render_scope_declaration,
     )  # fmt: skip
