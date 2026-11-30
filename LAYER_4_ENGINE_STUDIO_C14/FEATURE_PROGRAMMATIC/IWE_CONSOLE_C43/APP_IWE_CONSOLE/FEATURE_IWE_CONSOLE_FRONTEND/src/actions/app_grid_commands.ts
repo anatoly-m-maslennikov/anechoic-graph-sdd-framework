@@ -1,4 +1,4 @@
-import type { Command, GridState, QueryResult } from '../lib/lib__shared';
+import type { GridState, QueryResult } from '../lib/lib__shared';
 
 type GridTab = { result?: QueryResult; busy?: boolean };
 
@@ -45,7 +45,7 @@ function filterGrid(active: GridTab | undefined, grid:
 
 function readCommands(
   getActive: () => GridTab | undefined, result: QueryResult | undefined,
-): Command[] {
+) {
   return [
     { id: 'grid-copy-value', label: 'Result grid: Copy cell value',
       enabled: !!result, run: () => {
@@ -69,7 +69,7 @@ function readCommands(
 }
 
 export function gridCommands(getActive: () => GridTab | undefined, getGrid:
-  () => GridState, setGrid: (next: GridState) => void): Command[] {
+  () => GridState, setGrid: (next: GridState) => void) {
   const active = getActive();
   const result = active?.result;
   const grid = getGrid();

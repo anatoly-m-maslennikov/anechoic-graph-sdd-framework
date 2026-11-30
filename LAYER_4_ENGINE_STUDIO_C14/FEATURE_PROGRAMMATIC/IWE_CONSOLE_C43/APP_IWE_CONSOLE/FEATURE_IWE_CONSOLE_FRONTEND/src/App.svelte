@@ -5,13 +5,13 @@
   import { bindWorkspace, monitorWorkspace } from './app_bootstrap';
   import { standaloneContext } from './standalone_context';
   import { performAction, fetchViewResult, resultPager, synchronizeDraft, gridCommands, type Tab } from './actions/actions__shared';
-  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SyncStatus, ViewTabs, type PreferenceCommand } from './lib/features/controls/controls__shared';
+  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SyncStatus, ViewTabs, type Command, type PreferenceCommand } from './lib/features/controls/controls__shared';
   import { SqlEditor, formatSql } from './lib/editor/editor__shared';
   import { WorkbenchApi, WorkspaceApi, cleanAfterSave, newView, persistable, restore, storageKey, workspaceTabs } from './lib/lib__shared';
   import { ConsoleDiagnostics, readConsoleStorage } from './lib/lib__shared';
   import { AtomActions, AtomModal, type AtomDocumentData } from './lib/features/features__shared';
   import { ConsoleNavigation, ConsoleQueryPanel, consoleView, setConsoleView, STRUCTURE_SQL, type ConsoleView } from './lib/features/views/views__shared';
-  import type { Command, NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
+  import type { NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
 
   const props: { caller: OperationCaller; native?: NativeBootstrap } = $props();
   const caller = props.caller;
