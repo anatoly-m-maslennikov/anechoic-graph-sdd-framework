@@ -13,7 +13,7 @@ def check_group_spec(
     current_record_count=None,
     lean="lean",
 ):
-    return _implementation.check_group_spec(
+    model, report = _implementation.compare_group(
         root,
         component_id,
         manifest,
@@ -24,3 +24,6 @@ def check_group_spec(
         current_record_count=current_record_count,
         lean=lean,
     )
+    from ._direct_comparison import report_comparison
+
+    return report_comparison(model, report)
