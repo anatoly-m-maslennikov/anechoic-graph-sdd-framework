@@ -100,7 +100,7 @@ class BrowserRunnerTests(unittest.TestCase):
             with patch.object(browser.subprocess, "run", side_effect=execute):
                 actual = run_browser(Path("/source"), "url", output, {})
                 self.assertEqual(
-                    [("workspaces", "2"), ("project", "1")], schedule
+                    [("workspaces", "1"), ("project", "1")], schedule
                 )
                 self.assertEqual({"status": "passed"}, actual["two"])
                 self.assertEqual(
