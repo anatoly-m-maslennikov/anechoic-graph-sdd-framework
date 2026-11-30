@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-29T15:05:04+00:00'
+  updated_at: "2026-11-30T17:43:21.001531+00:00"
 ---
 
 ## Summary
@@ -364,5 +364,11 @@ C63 continued after the Dev E2E timeout fix. All 72 Static tests
 and 123 browser cases passed. Workbench returned 56,095 Atoms
 and 42,002 import edges with zero ingestion issues.
 
-The other child-to-ancestor cleanup Tasks remain open. AN-T-4139 is next for Runtime and peer boundaries in
-the Model and Spec Engine.
+AN-T-4169 removed all 29 C43 implementation occurrences. C63
+run `stage1-4169-main` qualified commit `779e8bcc5b`. The image
+replaced the prior runtime on port `7777`. Studio reached Ready
+with 56,108 Atoms and zero ingestion issues. AN-T-4169 records
+the exact receipt and 16 remaining Test Package occurrences.
+
+The remaining cleanup Tasks stay open. AN-T-4139 covers Runtime
+and peer boundaries in the Model and Spec Engine.
