@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """External app-server fixture used by the Workbench Codex HTTP test.
 
 This is deliberately a process boundary.  It speaks the small JSON-RPC

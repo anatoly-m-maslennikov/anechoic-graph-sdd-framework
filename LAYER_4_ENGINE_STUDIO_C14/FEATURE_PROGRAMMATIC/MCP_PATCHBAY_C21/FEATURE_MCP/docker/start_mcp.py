@@ -1,6 +1,63 @@
-#!/usr/bin/env -S uv run --no-project --isolated --managed-python --python 3.14 --no-env-file python -B -I
-
-"""Start or reuse one Project's Docker MCP endpoint and print its URL."""
+#!/bin/sh
+""":"
+# Keep the installed executable importable as Python for the locked launcher.
+set -eu
+unavailable() {
+    printf '%s\n' 'Installed Framework package launcher is unavailable.' >&2
+    exit 2
+}
+directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+project="$directory/.."
+source=
+if [ "${directory##*/}" != .anechoic_runtime ]; then
+    source=$(CDPATH= cd -- "$directory/../../../../.." && pwd -P)
+    project=$source
+fi
+option=
+for argument do
+    case "${option:-$argument}" in
+        --project-root=*) project=${argument#*=} ;;
+        --source-root=*) source=${argument#*=} ;;
+        --project-root|--source-root)
+            if [ -z "$option" ]; then
+                option=$argument
+                continue
+            fi
+            if [ "$option" = --project-root ]; then project=$argument
+            else source=$argument
+            fi ;;
+    esac
+    option=
+done
+project=$(CDPATH= cd -- "$project" && pwd -P)
+if [ -z "$source" ]; then
+    source="$project/.anechoic_runtime/simple_local_release/package"
+    if [ ! -e "$source" ] && [ ! -L "$source" ]; then
+        selector="$project/.anechoic_install/current.toml"
+        test -f "$selector" && test ! -L "$selector" || unavailable
+        release=$(sed -nE \
+            's|^[[:space:]]*release_relpath[[:space:]]*=[[:space:]]*"(releases/[0-9a-f]{64})"[[:space:]]*$|\1|p' \
+            "$selector")
+        source="$project/.anechoic_install/$release"
+        test -n "$release" || unavailable
+    fi
+    actual=$(CDPATH= cd -- "$source" && pwd -P) || unavailable
+    test "$actual" = "$source" || unavailable
+fi
+source=$(CDPATH= cd -- "$source" && pwd -P)
+if [ "$source" = "$project" ]; then
+    venv="$project/LAYER_4_ENGINE_STUDIO_C14/.venv-prod"
+else
+    venv="$project/.anechoic_runtime/launcher-venv"
+fi
+environment="$source/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+unset PYTHONHOME VIRTUAL_ENV CONDA_PREFIX
+PYTHONPATH="$source/LAYER_4_ENGINE_STUDIO_C14" \
+UV_PROJECT_ENVIRONMENT="$venv" \
+exec uv run --project "$environment" --locked --no-default-groups \
+    --group runtime \
+    --no-env-file --python 3.14 --managed-python python -B -P "$0" "$@"
+":"""
 
 import argparse
 import os
@@ -89,6 +146,8 @@ def _command(args, source, project, launcher):
         "--no-default-groups",
         "--group",
         "runtime",
+        "python",
+        "-B",
         str(launcher),
         "--project-root",
         str(project),
@@ -109,21 +168,20 @@ def _command(args, source, project, launcher):
     return command
 
 
-def _run(command, project):
+def _run(command, project, source):
     environment = dict(os.environ)
     for name in (
         "PYTHONHOME",
-        "PYTHONPATH",
         "VIRTUAL_ENV",
         "CONDA_PREFIX",
         "ANECHOIC_MCP_HTTP_SECRET_TOKEN",
     ):
         environment.pop(name, None)
+    environment["PYTHONPATH"] = str(source / "LAYER_4_ENGINE_STUDIO_C14")
     environment["UV_PROJECT_ENVIRONMENT"] = str(
         (
             project / "LAYER_4_ENGINE_STUDIO_C14/.venv-prod"
-            if Path(command[3])
-            == project / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+            if source == project
             else project / ".anechoic_runtime" / "launcher-venv"
         )
     )
@@ -133,7 +191,10 @@ def _run(command, project):
     environment["PYTHONNOUSERSITE"] = "1"
     try:
         return subprocess.run(
-            command, check=False, env=environment, timeout=runtime_timeout("build")
+            command,
+            check=False,
+            env=environment,
+            timeout=runtime_timeout("build"),
         ).returncode
     except subprocess.TimeoutExpired:
         print(
@@ -154,7 +215,9 @@ def _run(command, project):
 
 
 def _parser(default_root):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description="Start or reuse one Project's Docker MCP endpoint and print its URL."
+    )
     parser.add_argument("--project-root", type=Path, default=default_root)
     parser.add_argument(
         "--source-root",
@@ -215,7 +278,7 @@ def main(argv=None):
             "Framework checkout"
         )
     command = _command(args, source, project, launcher)
-    return _run(command, project)
+    return _run(command, project, source)
 
 
 if __name__ == "__main__":

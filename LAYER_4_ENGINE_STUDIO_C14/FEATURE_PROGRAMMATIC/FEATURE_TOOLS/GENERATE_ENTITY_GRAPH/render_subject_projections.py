@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Render one of seven current Subject/Topics views to standard output."""
 
 from __future__ import annotations

@@ -25,11 +25,11 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: Set up Python
-        # v6.3.0
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+      - name: Install uv
+        # v9.0.0
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9
         with:
-          python-version: "3.14"
+          version: "0.12.18"
 
       - name: Check the version at the protected merge commit
         id: release
@@ -51,7 +51,7 @@ jobs:
           else
             prior=""
           fi
-          python -B - "$GITHUB_OUTPUT" "$prior" <<'PY'
+          uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release --locked python -B - "$GITHUB_OUTPUT" "$prior" <<'PY'
           import pathlib
           import re
           import sys
@@ -90,7 +90,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" \
             > "$RUNNER_TEMP/tags.json"
           read -r count object_type object_sha < <(
-            python -B - "$RUNNER_TEMP/tags.json" "$TAG" <<'PY'
+            uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release --locked python -B - "$RUNNER_TEMP/tags.json" "$TAG" <<'PY'
           import json
           import pathlib
           import sys
@@ -122,7 +122,7 @@ jobs:
               gh api "repos/$GITHUB_REPOSITORY/git/tags/$object_sha" \
                 > "$RUNNER_TEMP/tag-object.json"
               read -r object_type object_sha < <(
-                python -B - "$RUNNER_TEMP/tag-object.json" <<'PY'
+                uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release --locked python -B - "$RUNNER_TEMP/tag-object.json" <<'PY'
           import json
           import pathlib
           import sys
@@ -150,7 +150,7 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             > "$RUNNER_TEMP/releases.json"
           read -r count draft prerelease < <(
-            python -B - "$RUNNER_TEMP/releases.json" "$TAG" <<'PY'
+            uv run --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release --locked python -B - "$RUNNER_TEMP/releases.json" "$TAG" <<'PY'
           import json
           import pathlib
           import sys

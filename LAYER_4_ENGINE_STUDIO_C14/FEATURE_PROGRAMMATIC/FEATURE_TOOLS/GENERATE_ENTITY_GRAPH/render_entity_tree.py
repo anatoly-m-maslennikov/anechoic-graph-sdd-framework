@@ -1,5 +1,3 @@
-#!/usr/bin/env -S python3 -B
-
 """Build readable Markdown directly from current Atom Subjects in a folder.
 
 Usage: render_entity_tree.py source-folder --projection-id ID \

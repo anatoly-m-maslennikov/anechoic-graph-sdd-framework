@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Build a migrated copy of a staged Project control tree and a receipt.
 
 The source and destination must be outside this checkout. Nothing is written

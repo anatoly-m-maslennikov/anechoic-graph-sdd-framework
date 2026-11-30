@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Project a historical promotion read-count path into Lean;
 unknown shapes are unresolved."""
 

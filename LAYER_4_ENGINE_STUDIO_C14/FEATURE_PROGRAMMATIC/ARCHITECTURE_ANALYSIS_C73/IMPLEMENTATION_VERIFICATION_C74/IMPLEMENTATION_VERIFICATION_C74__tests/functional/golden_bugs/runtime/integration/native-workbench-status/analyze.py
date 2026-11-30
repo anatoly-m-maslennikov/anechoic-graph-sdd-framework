@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 "Scan a checkout for the native Workbench status admission/dispatch invariant."
 
 import argparse

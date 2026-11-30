@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Run explicitly selected ``unittest`` fixtures while retaining temp paths.
 
 This is a test-only diagnostic runner.  It deliberately changes only

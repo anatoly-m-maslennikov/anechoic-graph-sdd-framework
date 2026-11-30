@@ -20,7 +20,11 @@ jobs:
       - name: Run Engine Studio static and unit QA inside WSL
         shell: wsl.exe bash -e {0}
         run: |
-          python3 -B -m pip install --no-compile uv==0.11.28
+          uv_bin="$(mktemp -d)"
+          trap 'rm -rf "$uv_bin"' EXIT
+          curl -LsSf https://astral.sh/uv/0.11.28/install.sh -o "$uv_bin/install.sh"
+          UV_UNMANAGED_INSTALL="$uv_bin" sh "$uv_bin/install.sh"
+          export PATH="$uv_bin:$PATH"
           engine="$PWD/LAYER_4_ENGINE_STUDIO_C14"
           UV_PROJECT_ENVIRONMENT="$engine/.venv-dev" PYTHONPATH="$engine" \
             uv run --no-compile-bytecode \

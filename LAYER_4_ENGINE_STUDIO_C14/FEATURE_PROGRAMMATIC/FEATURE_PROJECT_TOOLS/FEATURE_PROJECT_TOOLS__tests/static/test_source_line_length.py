@@ -26,7 +26,7 @@ class SourceLineLengthTests(unittest.TestCase):
     def test_project_switch_controls_the_cli(self):
         with TemporaryDirectory() as directory:
             config = Path(directory) / "pyproject.toml"
-            argv = ["source_line_length.py", "--project-root", directory]
+            argv = ["source-line-length", "--project-root", directory]
             with (
                 patch.object(lint.sys, "argv", argv),
                 patch.object(lint, "line_length_findings") as scan,

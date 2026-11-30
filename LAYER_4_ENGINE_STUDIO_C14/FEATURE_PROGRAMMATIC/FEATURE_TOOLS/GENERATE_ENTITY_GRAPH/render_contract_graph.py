@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Render a source-bound formal-contract graph to standard output only.
 
 Usage: render_contract_graph.py source-folder [--repository REPOSITORY]

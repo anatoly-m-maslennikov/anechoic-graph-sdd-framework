@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Prepare, but never apply, the Header-group reference migration."""
 
 import hashlib

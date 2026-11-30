@@ -1,5 +1,3 @@
-#!/usr/bin/env -S python3 -B
-
 """Compile an Applicable Methodology projection for local release."""
 
 from __future__ import annotations

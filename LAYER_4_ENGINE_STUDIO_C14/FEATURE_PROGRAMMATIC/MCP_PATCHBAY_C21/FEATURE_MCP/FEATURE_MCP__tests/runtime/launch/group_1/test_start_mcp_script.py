@@ -1,6 +1,7 @@
 """Contract for the checked-in thin Project MCP bootstrap script."""
 
 import importlib.util
+import os
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,6 +12,7 @@ from unittest.mock import patch
 
 APP = Path(__file__).resolve().parents[4]
 SCRIPT = APP / "docker" / "start_mcp.py"
+ROOT = SCRIPT.parents[5]
 
 
 class StartMcpScriptTests(unittest.TestCase):
@@ -34,35 +36,93 @@ class StartMcpScriptTests(unittest.TestCase):
         self.assertNotIn("project_mcp_configuration", source)
         self.assertNotIn("anechoic_project_settings.toml", source)
 
+    def test_executable_bootstrap_selects_locked_installed_environment(self):
+        with tempfile.TemporaryDirectory(
+            prefix="anechoic-bootstrap-entry-"
+        ) as tmp:
+            root = Path(tmp).resolve()
+            deployed = root / ".anechoic_runtime" / "start_mcp.py"
+            deployed.parent.mkdir()
+            deployed.write_bytes(SCRIPT.read_bytes())
+            deployed.chmod(0o755)
+            package = root / ".anechoic_install" / "releases" / ("a" * 64)
+            package.mkdir(parents=True)
+            (package.parents[1] / "current.toml").write_text(
+                f'release_relpath = "releases/{package.name}"\n',
+                encoding="utf-8",
+            )
+            fake_uv = root / "uv"
+            fake_uv.write_text(
+                '#!/bin/sh\nprintf "%s\\n" "$@"\n', encoding="utf-8"
+            )
+            fake_uv.chmod(0o755)
+            result = subprocess.run(
+                [str(deployed), "--help"],
+                env={
+                    **os.environ,
+                    "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                },
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            args = result.stdout.splitlines()
+            self.assertEqual(
+                args[:3],
+                [
+                    "run",
+                    "--project",
+                    str(
+                        package
+                        / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+                    ),
+                ],
+            )
+            self.assertIn("--locked", args)
+            self.assertEqual(
+                args[-5:], ["python", "-B", "-P", str(deployed), "--help"]
+            )
+
     def test_main_uses_locked_uv_project_mcp_url_handoff_only(self) -> None:
         module = self._module(SCRIPT)
-        root = APP.parents[2]
+        root = ROOT
         image = "sha256:" + "a" * 64
 
-        with patch.object(
-            module.subprocess,
-            "run",
-            return_value=SimpleNamespace(returncode=0),
-        ) as run:
+        with (
+            patch.object(module, "runtime_timeout", return_value=17) as timeout,
+            patch.object(
+                module.subprocess,
+                "run",
+                return_value=SimpleNamespace(returncode=0),
+            ) as run,
+        ):
             self.assertEqual(
                 0,
-                module.main([
-                    "--project-root",
-                    str(root),
-                    "--source-root",
-                    str(root),
-                    "--port",
-                    "56317",
-                    "--image",
-                    image,
-                    "--no-build",
-                ]),
+                module.main(
+                    [
+                        "--project-root",
+                        str(root),
+                        "--source-root",
+                        str(root),
+                        "--port",
+                        "56317",
+                        "--image",
+                        image,
+                        "--no-build",
+                    ]
+                ),
             )
 
         command = run.call_args.args[0]
-        self.assertEqual(1800, run.call_args.kwargs["timeout"])
+        timeout.assert_called_once_with("build")
+        self.assertEqual(17, run.call_args.kwargs["timeout"])
         self.assertEqual("uv", command[0])
         self.assertIn("--locked", command)
+        self.assertEqual(command[command.index("python") + 1], "-B")
+        self.assertEqual(
+            run.call_args.kwargs["env"]["PYTHONPATH"],
+            str(root / "LAYER_4_ENGINE_STUDIO_C14"),
+        )
         self.assertIn("project-mcp", command)
         self.assertEqual(
             ["--output", "url"],
@@ -80,20 +140,22 @@ class StartMcpScriptTests(unittest.TestCase):
 
     def test_launcher_timeout_is_reported(self) -> None:
         module = self._module(SCRIPT)
-        root = APP.parents[2]
+        root = ROOT
         with patch.object(
             module.subprocess,
             "run",
-            side_effect=subprocess.TimeoutExpired("uv", 1800),
+            side_effect=subprocess.TimeoutExpired("uv", 600),
         ):
             self.assertEqual(
                 2,
-                module.main([
-                    "--project-root",
-                    str(root),
-                    "--source-root",
-                    str(root),
-                ]),
+                module.main(
+                    [
+                        "--project-root",
+                        str(root),
+                        "--source-root",
+                        str(root),
+                    ]
+                ),
             )
 
     def _assert_installed_command(self, run, package, launcher):

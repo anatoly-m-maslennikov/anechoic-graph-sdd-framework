@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Project one unfinished-child cancellation path;
 unsupported shapes remain unresolved."""
 

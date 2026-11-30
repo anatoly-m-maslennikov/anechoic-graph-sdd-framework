@@ -1,4 +1,3 @@
-#!/usr/bin/env -S python3 -B
 """Run the native Atom header migration with the Engine project."""
 
 import os
