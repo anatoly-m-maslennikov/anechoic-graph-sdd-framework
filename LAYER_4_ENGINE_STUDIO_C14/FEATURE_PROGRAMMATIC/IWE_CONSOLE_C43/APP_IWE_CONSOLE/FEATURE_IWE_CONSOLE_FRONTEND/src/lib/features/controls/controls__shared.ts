@@ -7,3 +7,4 @@ export { default as CommandPalette } from './CommandPalette.svelte';
 export { default as Button } from './Button.svelte';
 export { default as SyncStatus } from './SyncStatus.svelte';
 export { default as SqlBuilder } from './SqlBuilder.svelte';
+export type PreferenceCommand = { id: string; label: string; run: () => void };

@@ -3,7 +3,7 @@
   import type { ResultDisplayPreferences } from '../../lib__shared';
   import { readConsoleStorage } from '../../lib__shared';
 
-  import type { PreferenceCommand } from '../../lib__shared';
+  import type { PreferenceCommand } from './controls__shared';
   type Theme = 'light' | 'dark' | 'system';
     type Density = 'compact' | 'comfortable';
   type SavedPreferences = { theme?: Theme; textZoom?

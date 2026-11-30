@@ -116,4 +116,3 @@ export type SourceSyncStatus = { mode?: 'startup_snapshot' | 'live_index' |
 
 export type Command = { id: string; label: string; shortcut?:
   string; enabled: boolean; run: () => void };
-export type PreferenceCommand = { id: string; label: string; run: () => void };
