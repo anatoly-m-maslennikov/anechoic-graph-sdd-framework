@@ -225,4 +225,14 @@ The new image is healthy on port `7777`. Workbench SQL returned
 56,014 Atoms, including 50,288 Archived, with zero ingestion issues.
 AN-T-4126 records the image, receipt, and pending cleanup.
 
-AN-T-4127 is the next Runtime Task.
+AN-T-4127 isolates C31 at Layer 2, peer-closed. C69 calls its
+named lifecycle process for cold and warm requests. C31 calls
+C53 for admitted Model data.
+
+C63 run `stage1-4127-main` qualified
+`4dd678029e92935512a9dfde07d8abd0ad25f4be` with both import checks enabled.
+The new image is healthy on port `7777`. Workbench SQL returned
+56,029 Atoms, including 50,302 Archived, with zero ingestion issues.
+AN-T-4127 records the image, receipt, and pending cleanup.
+
+AN-T-4128 is the next Runtime Task.
