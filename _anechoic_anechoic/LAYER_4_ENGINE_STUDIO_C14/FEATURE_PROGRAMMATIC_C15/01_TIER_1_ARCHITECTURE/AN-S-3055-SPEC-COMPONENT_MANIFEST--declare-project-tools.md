@@ -9,12 +9,19 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 41
-  updated_at: "2026-11-30T12:49:53.865878+00:00"
+  version: 42
+  updated_at: "2026-11-30T15:04:19.170585+00:00"
 ---
 ## Summary
 
 Declare PROJECT_TOOLS
+
+## Purpose
+
+Run the Project Test Suite and release canaries. C19 owns test
+selection, child test processes, reports, and disposable fixture
+state. Use the declared Runtime interfaces for analysis, admission,
+and MCP checks.
 
 ## Component Identity
 
@@ -447,7 +454,6 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.project_goal_filename',
                       'test_suite__shared.CODE_ROOTS',
                       'test_suite__shared.run_full_suite',
-                      'model_field_validation.validate_model_fields',
                       'model_host_CS2__shared.reviewed_native_model',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared.bind_status_specifications',
                       'ADAPTERS_C30__shared.canonical_native_header',
@@ -538,15 +544,26 @@ ComponentManifest(
                       'language_checks.python_launch_policy',
                       'settings.project.native_workflow_definition__pub.bind_status_specifications']},
  'io': {'client': [{'component': 'C46', 'interface': 'source_function_sizes'},
+                   {'component': 'C46', 'interface': 'source_imports'},
                    {'component': 'C61', 'interface': 'import_ownership'},
                    {'component': 'C59', 'interface': 'state_lint'},
                    {'component': 'C63', 'interface': 'test_packaged_image_identity'},
+                   {'component': 'C21', 'interface': 'host_mcp'},
+                   {'component': 'C21', 'interface': 'workbench_http'},
+                   {'component': 'C21', 'interface': 'project_mcp'},
+                   {'component': 'C53', 'interface': 'project_admission'},
                    {'component': 'C21', 'interface': 'candidate_test_image_build'},
                    {'component': 'C21', 'interface': 'candidate_test_image_cleanup'},
                    {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'}],
         'server': {'test_suite': {'transport': 'cli',
                                   'runner': 'uv',
-                                  'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py'}}}}
+                                  'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py'}}},
+ 'process': {'runtime': True, 'layer': 6, 'peer_access': 'peer-open',
+             'entry_points': ['test_suite']},
+ 'state': {'reads': ['Project sources, admitted structure, and suite configuration',
+                     'test module outcomes and canary health receipts'],
+           'writes': ['suite reports and functional test history',
+                      'disposable test Projects and process state']}}
 ```
 
 ## Component Contract
