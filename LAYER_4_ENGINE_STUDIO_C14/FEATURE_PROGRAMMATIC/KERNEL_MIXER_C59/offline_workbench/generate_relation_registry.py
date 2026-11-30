@@ -9,7 +9,7 @@ from pathlib import Path
 import sys
 from typing import Any
 
-if not __package__:  # Direct script invocation.
+if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (

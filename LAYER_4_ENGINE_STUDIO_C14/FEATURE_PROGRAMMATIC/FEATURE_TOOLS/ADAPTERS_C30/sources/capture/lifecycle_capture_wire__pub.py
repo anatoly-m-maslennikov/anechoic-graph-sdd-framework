@@ -12,8 +12,8 @@ _INDEXES = ("errors", "versions", "carrier_hashes", "classified_templates")
 
 
 def _pack(value):
+    """Escape carrier keys that could be mistaken for wire value markers."""
     if isinstance(value, dict):
-        # Escape keys so carrier data cannot be mistaken for a wire value.
         return {
             ("@" + key if key.startswith("@") else key): _pack(item)
             for key, item in value.items()

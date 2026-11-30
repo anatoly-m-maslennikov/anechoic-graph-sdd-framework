@@ -269,7 +269,7 @@ def _close_process(selector, process):
 
 
 def _codec_mounts(component, details):
-    # Keep Package-relative imports in the mounted carrier codecs.
+    """Mount carrier codecs with their Package-relative import paths."""
     codec_paths = (
         "carriers/content/carrier_read__pub.py",
         "carriers/content/carrier_syntax__pub.py",
