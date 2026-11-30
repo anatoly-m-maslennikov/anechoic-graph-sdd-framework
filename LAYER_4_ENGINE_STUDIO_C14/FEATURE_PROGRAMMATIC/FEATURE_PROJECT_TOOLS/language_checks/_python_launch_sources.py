@@ -114,31 +114,41 @@ def _shell_lines(source, markdown):
         pending = ""
 
 
-def shell_findings(source, markdown=False, docker=False, *, violates=unsafe):
+def _shell_command_violates(line, check):
+    try:
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return False
+    start = 0
+    for end, token in enumerate([*tokens, ";"]):
+        if token and all(character in ";&|" for character in token):
+            if check(tokens[start:end]):
+                return True
+            start = end + 1
+    return False
+
+
+def shell_findings(
+    source, markdown=False, docker=False, *, violates=unsafe, build_check=None
+):
     found = []
     for number, line in _shell_lines(source, markdown):
+        check = violates
         if docker:
             directive = DOCKER_COMMAND.match(line)
             if directive is None:
                 continue
+            if build_check is not None and line.startswith("RUN "):
+                check = build_check
             line = line[directive.end() :]
             if re.match(r'^\[\s*"', line):
-                if violates(json.loads(line)):
+                if check(json.loads(line)):
                     found.append(number)
                 continue
-        try:
-            lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|")
-            lexer.whitespace_split = True
-            tokens = list(lexer)
-        except ValueError:
-            continue
-        start = 0
-        for end, token in enumerate([*tokens, ";"]):
-            if token and all(character in ";&|" for character in token):
-                if violates(tokens[start:end]):
-                    found.append(number)
-                    break
-                start = end + 1
+        if _shell_command_violates(line, check):
+            found.append(number)
     return found
 
 

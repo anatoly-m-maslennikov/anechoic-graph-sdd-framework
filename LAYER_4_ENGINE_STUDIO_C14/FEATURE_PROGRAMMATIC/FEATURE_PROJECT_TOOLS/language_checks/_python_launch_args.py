@@ -5,7 +5,10 @@ from pathlib import Path
 import re
 
 
-PYTHON = re.compile(r"^(?:.*/)?python(?:\d+(?:\.\d+)*)?(?:\.exe)?$")
+CURRENT_INTERPRETER = "<sys.executable>"
+PYTHON = re.compile(
+    r"^(?:<sys\.executable>|(?:.*/)?python(?:\d+(?:\.\d+)*)?(?:\.exe)?)$"
+)
 BOUNDARY = re.compile(r"(?:^|/)\.anechoic_tmp(?:/|$)")
 ASSIGNMENT = re.compile(r"^[A-Za-z_]\w*=")
 SHORT_OPTIONS = re.compile(r"^-[bBdEhiIOPqRsSuvVx]+$")
@@ -140,7 +143,7 @@ def literal(node):
         and node.value.id == "sys"
         and node.attr == "executable"
     ):
-        return "python"
+        return CURRENT_INTERPRETER
     if isinstance(node, ast.JoinedStr):
         return "".join(literal(item) for item in node.values)
     if (

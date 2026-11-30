@@ -8,8 +8,8 @@ context:
   lens: SWD
 state:
   status: active
-  version: 12
-  updated_at: 2026-11-10 20:47:54 +0400
+  version: 13
+  updated_at: '2026-11-30T01:36:48+00:00'
 ---
 
 ## Summary
@@ -31,7 +31,7 @@ the interpreter and library environment used to execute, develop, evaluate, buil
 
 
 1. resolve the Project interpreter through `uv python` **and** materialize its declared dependencies through the Project `pyproject.toml` **and** `uv.lock`.
-2. synchronize the isolated environment with `uv sync --locked` **before** governed execution **and** start Project Python with `uv run --locked` **or** another uv command that selects that same isolated environment. Child processes **may** reuse **only** the selected environment's interpreter.
+2. synchronize the isolated environment with `uv sync --locked` **before** governed execution. Start host Project Python with `uv run --locked` in that environment. Images start Python directly from the locked environment provisioned during build. Child processes **may** reuse **only** the selected environment's interpreter.
 3. reject unselected `python`, `python3`, `pip`, **or** `pip3` commands, `PYTHONPATH` injection, user-site packages, system site packages, **and** library resolution outside the uv-managed Project environment.
 4. apply the same isolated-environment boundary to development, tests, host launchers, **and** installed Project Tools. Non-Python executables **and** installing uv itself do **not** create a system-Python fallback for Project source.
 5. stop **when** uv cannot resolve the declared interpreter **or** locked environment. Do **not** substitute a system interpreter, ambient virtual environment, **or** globally installed library.

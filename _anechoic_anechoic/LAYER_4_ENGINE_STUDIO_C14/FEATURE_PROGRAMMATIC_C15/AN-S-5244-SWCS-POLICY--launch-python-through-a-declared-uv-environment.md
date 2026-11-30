@@ -13,8 +13,8 @@ context:
   lens: SWD/SWCS
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T21:49:39.598273+00:00'
+  version: 2
+  updated_at: '2026-11-30T01:36:48+00:00'
 ---
 
 ## Summary
@@ -25,10 +25,11 @@ Launch Python through a declared uv environment
 
 ### Prose Claim
 
-Run Python through an explicit `uv run` command that selects a declared,
-locked environment. Invoke `python` in that command and pass the script
-or module to it. This applies to runtime, tooling, and tests.
+Launch host Python through `uv run --project <environment> --locked python`.
+Child processes can reuse the selected interpreter through `sys.executable`.
 
-Static rejects uv shebangs and Python launch commands that bypass
-explicit environment selection. Report each violation with its file
-and line.
+Build the image's virtual environment with `uv sync --locked`. Launch
+packaged Python from that environment. Leave uv out of the shipped image.
+
+Static rejects uv shebangs and launches that bypass the selected environment.
+Report each violation with its file and line.

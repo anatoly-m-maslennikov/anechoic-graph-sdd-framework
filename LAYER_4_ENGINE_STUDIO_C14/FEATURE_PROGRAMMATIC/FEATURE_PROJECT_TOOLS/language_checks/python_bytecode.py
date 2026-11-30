@@ -36,7 +36,7 @@ def paths(root, *, include_root_launchers=False):
     return sorted(repository_paths(root, roots))
 
 
-def _source_lines(path, violates, include_launchers):
+def _source_lines(path, violates, include_launchers, build_check):
     suffix = path.suffix
     if suffix in {".py", ".pyw"}:
         with tokenize.open(path) as file:
@@ -66,6 +66,7 @@ def _source_lines(path, violates, include_launchers):
         suffix == ".md",
         docker,
         violates=violates,
+        build_check=build_check,
     )
 
 
@@ -75,6 +76,8 @@ def findings(
     violates=unsafe,
     message="Python launch may write bytecode outside .anechoic_tmp",
     include_root_launchers=False,
+    path_check=None,
+    build_check=None,
 ):
     result = []
     for relative in paths(root, include_root_launchers=include_root_launchers):
@@ -94,7 +97,8 @@ def findings(
         path = root / relative
         if not path.is_file() or path.is_symlink():
             continue
-        lines = _source_lines(path, violates, include_root_launchers)
+        check = violates if path_check is None else path_check(relative)
+        lines = _source_lines(path, check, include_root_launchers, build_check)
         result.extend(
             f"{relative}:{line}: {message}" for line in sorted(set(lines))
         )

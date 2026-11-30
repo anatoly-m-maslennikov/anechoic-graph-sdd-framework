@@ -9,9 +9,18 @@ import yaml
 
 from ..source_inventory.source_inventory__shared import repository_paths
 from . import python_bytecode
-from ._python_launch_args import PYTHON, _command_environment
+from ._python_launch_args import (
+    CURRENT_INTERPRETER,
+    PYTHON,
+    _command_environment,
+)
 
 _UV = {"uv", "uv.exe"}
+_IMAGE_PYTHON = "/opt/venv/bin/python"
+_MCP_DOCKER = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/"
+    "FEATURE_MCP/docker"
+)
 _UV_VALUE_OPTIONS = {
     "--config-file",
     "--cache-dir",
@@ -79,11 +88,49 @@ def _uv_without_environment(arguments):
 
 def _unscoped_python(tokens):
     command, _ = _command_environment(tokens)
-    if not command:
+    if not command or command[0] == CURRENT_INTERPRETER:
         return False
     if Path(command[0]).name in _UV and command[1:2] == ["run"]:
         return _uv_without_environment(command[2:])
     return bool(_python_target(command[0]))
+
+
+def _image_python(tokens):
+    command, _ = _command_environment(tokens)
+    if not command or command[0] == _IMAGE_PYTHON:
+        return False
+    return Path(command[0]).name in (_UV | {"uvx", "uvx.exe"}) or bool(
+        _python_target(command[0])
+    )
+
+
+def _build_python(tokens):
+    command, _ = _command_environment(tokens)
+    if not command or command[0] == _IMAGE_PYTHON:
+        return False
+    if (
+        command[:5] == ["python", "-B", "-m", "pip", "install"]
+        and all(
+            item in {"--no-cache-dir", "--no-compile"}
+            for item in command[5:-1]
+        )
+        and re.fullmatch(r"uv==\d+\.\d+\.\d+", command[-1])
+    ):
+        return False
+    return _unscoped_python(tokens)
+
+
+def _compose_python(tokens):
+    command, _ = _command_environment(tokens)
+    return bool(command and command[0] != "python" and _image_python(tokens))
+
+
+def _launch_check(path):
+    if path.name == "Dockerfile":
+        return _image_python
+    if path.parent == _MCP_DOCKER and path.name.endswith(".compose.yaml"):
+        return _compose_python
+    return _unscoped_python
 
 
 def _uv_shebangs(root):
@@ -109,8 +156,12 @@ def check(root: Path) -> int:
         shebangs = list(_uv_shebangs(root))
         launches = python_bytecode.findings(
             root,
-            violates=_unscoped_python,
-            message="Python launch requires uv run --project <environment> --locked python",
+            path_check=_launch_check,
+            build_check=_build_python,
+            message=(
+                "Python launch requires a locked uv environment on the host "
+                "or the image's locked interpreter in Docker"
+            ),
             include_root_launchers=True,
         )
     except (

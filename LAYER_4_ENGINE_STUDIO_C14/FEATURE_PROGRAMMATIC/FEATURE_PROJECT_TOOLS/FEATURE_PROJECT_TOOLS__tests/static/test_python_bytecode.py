@@ -82,6 +82,45 @@ class PythonBytecodeTests(unittest.TestCase):
         ):
             self.assertEqual(0, check(root), errors.getvalue())
 
+    def test_launch_policy_uses_the_locked_interpreter_in_images(self):
+        root, _, launcher = self.make_launcher()
+        policy = static_checks.python_launch_policy
+        image = root / policy._MCP_DOCKER
+        image.mkdir(parents=True)
+        dockerfile = image / "Dockerfile"
+        dockerfile.write_text(
+            "FROM python:3.14\n"
+            "RUN python -B -m pip install --no-cache-dir --no-compile uv==0.12.18\n"
+            "RUN uv sync --project engine --locked\n"
+            'ENTRYPOINT ["/opt/venv/bin/python", "-B", "app.py"]\n'
+            "HEALTHCHECK CMD /opt/venv/bin/python -B health.py\n"
+        )
+        (image / "mcp-http.compose.yaml").write_text(
+            "services: {mcp: {healthcheck: {test: [CMD, python, -B, health.py]}}}\n"
+        )
+        launcher.write_text('command = [sys.executable, "-B", "child.py"]\n')
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as out:
+            self.assertEqual(0, policy.check(root), out.getvalue())
+
+    def test_launch_policy_rejects_ambient_image_and_host_launches(self):
+        root, relative, launcher = self.make_launcher()
+        policy = static_checks.python_launch_policy
+        launcher.write_text('command = ["/opt/venv/bin/python", "app.py"]\n')
+        dockerfile = launcher.with_name("Dockerfile")
+        dockerfile.write_text(
+            "FROM python:3.14\n"
+            "RUN python -B -m pip install uv\n"
+            "CMD uv run --project engine --locked python app.py\n"
+            'ENTRYPOINT ["/usr/local/bin/python", "app.py"]\n'
+        )
+        with redirect_stdout(StringIO()), redirect_stderr(StringIO()) as out:
+            self.assertEqual(1, policy.check(root))
+        errors = out.getvalue()
+        self.assertIn(f"{relative}:1: Python launch", errors)
+        docker_relative = dockerfile.relative_to(root)
+        for line in (2, 3, 4):
+            self.assertIn(f"{docker_relative}:{line}: Python launch", errors)
+
     def test_interpreter_options_stop_at_target(self):
         self.assertTrue(unsafe(["python", "app.py", "-B"]))
         self.assertTrue(unsafe(["python", "-m", "tool", "-B"]))
