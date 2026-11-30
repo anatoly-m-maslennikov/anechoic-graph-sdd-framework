@@ -264,4 +264,13 @@ Workbench SQL returned 56,033 Atoms, including 50,306 Archived.
 Studio reported zero ingestion issues. AN-T-4131 records the
 exact image, receipt, and pending cleanup.
 
-AN-T-4132 is the next Runtime Task.
+AN-T-4132 isolates C75 at Layer 3, peer-open. Console and Project
+Tools call its named processes. The standalone Model generator
+calls the legacy selection and output process through C16.
+C63 run `stage1-4132-main` qualified and installed
+`288249bc817aaedb296b78177c29bc6307da4aa8` on port `7777`.
+Workbench SQL returned 56,045 Atoms, including 50,318 Archived.
+Studio reported zero ingestion issues. AN-T-4132 records the
+exact image, receipt, and pending cleanup.
+
+AN-T-4133 is the next Runtime Task.
