@@ -89,6 +89,54 @@ def _report_ancestor_imports(sites, sources):
         print(f"  Depth {depth}: {count}")
 
 
+def _test_entry_violations(root, sites):
+    for (path, line, column), statement in _statement_sites(sites).items():
+        tested = next(
+            (
+                folder.parent
+                for folder in PurePosixPath(path).parents
+                if folder.name == (folder.parent.name or root.name) + "__tests"
+            ),
+            None,
+        )
+        if tested is None:
+            continue
+        targets = {
+            (site.target_path, site.target_kind == "module")
+            for site in statement
+            if site.status == "internal" and site.target_path is not None
+        }
+        for name, is_module in sorted(targets):
+            target = PurePosixPath(name)
+            if (
+                not target.is_relative_to(tested)
+                or "test_support" in target.parts
+            ):
+                continue
+            if any(part.endswith("__tests") for part in target.parts):
+                continue
+            if (
+                is_module
+                and target.parent == tested
+                and target.stem.endswith(("__shared", "__public"))
+            ):
+                continue
+            yield path, line, column, target, tested
+
+
+def _report_test_entries(root, sites):
+    findings = list(_test_entry_violations(root, sites))
+    print(
+        f"Package test entry imports (report only): {len(findings)} violations",
+        flush=True,
+    )
+    for path, line, column, target, tested in findings:
+        print(
+            f"{path}:{line}:{column + 1}: Package test entry violation: "
+            f"{target}. Use the entry of {tested}."
+        )
+
+
 def check(sources, sites):
     """Yield imports whose named symbols pass through a foreign Package."""
     links = _forwarding(sources, _statement_sites(sites))
@@ -125,6 +173,7 @@ def main():
         print(f"import ownership: {error}", file=sys.stderr)
         return 1
     _report_ancestor_imports(sites, sources)
+    _report_test_entries(root, sites)
     failed = any(
         source.language in _WEB and source.status == "unsupported"
         for source in sources.values()

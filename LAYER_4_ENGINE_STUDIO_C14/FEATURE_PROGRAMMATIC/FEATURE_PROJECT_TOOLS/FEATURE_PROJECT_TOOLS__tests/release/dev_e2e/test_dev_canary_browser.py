@@ -47,17 +47,23 @@ class BrowserRunnerTests(unittest.TestCase):
             }
 
             def execute(command, *, cwd, env, check):
+                project = command[command.index("--project") + 1]
                 self.assertIn("--last-failed", command)
+                self.assertIn("--pass-with-no-tests", command)
                 self.assertEqual(
-                    json.loads((output / "last-run.json").read_text())[
-                        "failedTests"
-                    ],
+                    json.loads(
+                        (output / f"{project}-last-run.json").read_text()
+                    )["failedTests"],
                     ["fail"],
                 )
                 self.assertEqual(env["WORKBENCH_E2E_URL"], "http://host/page")
                 self.assertEqual(env["WORKBENCH_LIFECYCLE_E2E"], "1")
-                (output / "report.json").write_text(
-                    json.dumps(report(spec("fail", "expected")))
+                Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text(
+                    json.dumps(
+                        report(spec("fail", "expected"))
+                        if project == "project"
+                        else report()
+                    )
                 )
                 return subprocess.CompletedProcess(command, 0)
 
@@ -72,16 +78,31 @@ class BrowserRunnerTests(unittest.TestCase):
     def test_failure_trace_and_missing_selected_case(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp)
+            schedule = []
 
-            def execute(command, **kwargs):
+            def execute(command, *, env, **kwargs):
+                project = command[command.index("--project") + 1]
+                workers = command[command.index("--workers") + 1]
+                schedule.append((project, workers))
                 trace = {"name": "trace", "path": "/trace.zip"}
-                (output / "report.json").write_text(
-                    json.dumps(report(spec("one", "unexpected", [trace])))
+                row = (
+                    spec("one", "unexpected", [trace])
+                    if project == "workspaces"
+                    else spec("two", "expected")
                 )
-                return subprocess.CompletedProcess(command, 1)
+                Path(env["PLAYWRIGHT_JSON_OUTPUT_FILE"]).write_text(
+                    json.dumps(report(row))
+                )
+                return subprocess.CompletedProcess(
+                    command, int(project == "workspaces")
+                )
 
             with patch.object(browser.subprocess, "run", side_effect=execute):
                 actual = run_browser(Path("/source"), "url", output, {})
+                self.assertEqual(
+                    [("workspaces", "2"), ("project", "1")], schedule
+                )
+                self.assertEqual({"status": "passed"}, actual["two"])
                 self.assertEqual(
                     actual["one"], {"status": "failed", "detail": "/trace.zip"}
                 )

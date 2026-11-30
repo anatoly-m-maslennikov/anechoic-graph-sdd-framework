@@ -71,7 +71,9 @@ def prepare_local(
         if path.exists():
             raise LocalReleaseError("local-release-run-id-exists")
         head = _checkpoint_source(root)
-        return _prepare_scoped(root, run_id=run_id, base=head, changed_paths=())
+        return _prepare_scoped(
+            root, run_id=run_id, base=head, changed_paths=()
+        )
 
 
 def _checkpoint_source(root):
@@ -226,20 +228,20 @@ def _recorded_status(root, data, delivery, abort_requested):
         failure = failure_path(root, run_id)
         if failure.is_file():
             report = failure.relative_to(root).as_posix()
+    pending = (p for p in release_phases(data) if p not in data["done"])
     return {
         "outcome": "completed",
         "run_id": run_id,
         "project_root": str(root),
         "working_phase": data.get("working"),
         "completed_phases": data["done"],
-        "next_phase": next(
-            (
-                phase
-                for phase in release_phases(data)
-                if phase not in data["done"]
-            ),
-            None,
+        "phase_seconds": data.get("phase_seconds", {}),
+        "delivery_check_seconds": data.get("delivery_check_seconds", {}),
+        "image_timings": data.get("image_timings", {}),
+        "startup_timings": (data.get("evidence") or {}).get(
+            "startup_timings", {}
         ),
+        "next_phase": next(pending, None),
         "docker_context": data.get("docker_context"),
         "functional_suite": data.get("functional_suite", "full"),
         "source_root": (data.get("source_binding") or [None])[0],

@@ -88,6 +88,18 @@ def _receipt_timing(evidence):
                 "Fast path met the mandatory 15-minute limit: "
                 f"`{evidence['fast_limit_met']}`\n\n"
             )
+    for key, label in (
+        ("phase_seconds", "Phase seconds"),
+        ("delivery_check_seconds", "Delivery check seconds"),
+        ("startup_timings", "Startup"),
+        ("image_timings", "Image build"),
+    ):
+        values = evidence.get(key)
+        if values:
+            entries = ", ".join(
+                f"{name} `{value}`" for name, value in values.items()
+            )
+            timing += f"{label}: {entries}\n\n"
     return timing
 
 

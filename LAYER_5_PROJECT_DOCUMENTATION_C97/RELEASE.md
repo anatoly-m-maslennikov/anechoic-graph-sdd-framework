@@ -5,7 +5,8 @@
 - [Image build script](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RUNTIME_IMAGES_C81/build_image)
 
 Run the scripts from the Project checkout. For the other commands,
-use `./release__public <command> [options]`. Use `--help` for CLI help.
+use `./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release <command> [options]`.
+Use `--help` for CLI help.
 
 ## Default flow
 

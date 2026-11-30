@@ -74,6 +74,7 @@ def _walk_package_tree(root, source, product, excluded, tracked):
         excluded_root_files=frozenset({".git"})
         if source == root
         else frozenset(),
+        excluded_file_suffixes=("_spec_bind.yaml",),
     )
 
 
@@ -81,7 +82,9 @@ def _tracked_package_tree(root, source, excluded, tracked):
     prefix = source.relative_to(root)
     result = []
     for relative in sorted(tracked):
-        if not relative.is_relative_to(prefix):
+        if not relative.is_relative_to(prefix) or relative.name.endswith(
+            "_spec_bind.yaml"
+        ):
             continue
         parts = relative.relative_to(prefix).parts
         if not parts or any(_ignored(part) for part in parts):

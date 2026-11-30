@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from time import monotonic
 from .release_image_provenance import release_image_provenance
 from .input_selection.input_selection__shared import read_release_selection
 from .local_release_safety import _new_staging_directory
@@ -17,6 +18,7 @@ from .runtime_support import (
 
 def build_image(project_root: Path | str, *, run_id: str) -> dict[str, object]:
     """Build the checked-out image without running the release workflow."""
+    started = monotonic()
     root = _root(project_root)
     if not isinstance(run_id, str) or _RUN_ID.fullmatch(run_id) is None:
         raise ValueError("release-run-id-invalid")
@@ -46,6 +48,8 @@ def build_image(project_root: Path | str, *, run_id: str) -> dict[str, object]:
             "version": identity.version,
             "run_id": run_id,
             "project_root": str(root),
+            "image_timings": manager.build_timings
+            | {"prepare_seconds": round(monotonic() - started, 3)},
         }
     finally:
         if _cleanup_staging(root, staging):

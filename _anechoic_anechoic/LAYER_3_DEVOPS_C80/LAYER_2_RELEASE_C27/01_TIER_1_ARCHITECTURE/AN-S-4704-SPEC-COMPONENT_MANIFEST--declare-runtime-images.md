@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 9
-  updated_at: '2026-11-29T15:49:58.147897+00:00'
+  status: "active"
+  version: 10
+  updated_at: "2026-11-30T15:35:10.024641+00:00"
 ---
 
 ## Summary
@@ -198,7 +198,8 @@ ComponentManifest(
                                                                                       'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_environment']},
                       'LAYER_2_RUNTIME_IMAGES_C81__shared._RUN_ID': {'private': ['parent',
                                                                                  'C63',
-                                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_execution']},
+                                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_execution',
+                                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_state']},
                       'LAYER_2_RUNTIME_IMAGES_C81__shared._cleanup_staging': {'private': ['parent',
                                                                                           'C63',
                                                                                           'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_execution']},

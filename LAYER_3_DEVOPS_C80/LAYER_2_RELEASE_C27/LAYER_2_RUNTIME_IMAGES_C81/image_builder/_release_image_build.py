@@ -6,22 +6,34 @@ from pathlib import Path
 import re
 import stat
 import tempfile
+from time import monotonic
+from uuid import uuid4
 
 from ..image_identity.image_identity__shared import DOCKERFILE, ImageIdentity
 
 
 _IMAGE = re.compile(r"sha256:[0-9a-f]{64}\Z")
 
-_PRUNE_BUILD_CACHE = (
+_ENSURE_BUILD_SPACE = (
     "docker",
     "buildx",
     "prune",
     "--force",
-    "--max-used-space",
-    "4GB",
     "--min-free-space",
     "2GB",
 )
+_PRUNE_BUILD_CACHE = (*_ENSURE_BUILD_SPACE, "--max-used-space", "4GB")
+
+
+def _build_progress(output):
+    if not output:
+        return {}
+    result = {"cache_hits": len(re.findall(r"(?m)^#\d+ CACHED$", output))}
+    if export := re.search(r"(?m)^(#\d+) exporting to image$", output):
+        done = re.search(rf"(?m)^{export[1]} DONE (\d+(?:\.\d+)?)s$", output)
+        if done:
+            result["export_seconds"] = float(done[1])
+    return result
 
 
 def _remove_finder_metadata(path: Path) -> bool:
@@ -98,13 +110,17 @@ class ImageBuild:
         if self.identity(use_packaged_assets=True) != identity:
             raise RuntimeError("image inputs changed")
 
-    def _run_build(self, context, buildx, iidfile, label_args):
-        self._run(
+    def _run_build(self, context, buildx, iidfile, build_tag, label_args):
+        started = monotonic()
+        output = self._run(
             (
                 "docker",
                 "build",
+                "--progress=plain",
                 "--iidfile",
                 str(iidfile),
+                "--tag",
+                build_tag,
                 *label_args,
                 "--platform",
                 self.platform,
@@ -118,6 +134,11 @@ class ImageBuild:
             ),
             cwd=context,
             buildx=buildx,
+            build_progress=True,
+        )
+        self.build_timings.update(
+            docker_build_seconds=round(monotonic() - started, 3),
+            **_build_progress(output),
         )
 
     def _staging_parent(self):
@@ -145,6 +166,7 @@ class ImageBuild:
             context, buildx = stage / "context", stage / "buildx"
             context.mkdir(mode=0o700)
             buildx.mkdir(mode=0o700)
+            started = monotonic()
             self._populate_context(context, identity)
             labels = self._expected_labels(identity)
             label_args = tuple(
@@ -153,9 +175,18 @@ class ImageBuild:
                 for arg in ("--label", f"{key}={value}")
             )
             iidfile = stage / "image.id"
-            self._run(_PRUNE_BUILD_CACHE, cwd=context, buildx=buildx)
+            build_tag = f"anechoic-runtime:build-{uuid4().hex}"
+            guarded = monotonic()
+            self._run(_ENSURE_BUILD_SPACE, cwd=context, buildx=buildx)
+            checked = monotonic()
             self._verify_context(context, identity)
-            self._run_build(context, buildx, iidfile, label_args)
+            self.build_timings.update(
+                space_check_seconds=round(checked - guarded, 3),
+                context_seconds=round(
+                    monotonic() - checked + guarded - started, 3
+                ),
+            )
+            self._run_build(context, buildx, iidfile, build_tag, label_args)
             if (
                 iidfile.is_symlink()
                 or not iidfile.is_file()
@@ -170,4 +201,5 @@ class ImageBuild:
             if self.identity(use_packaged_assets=True) != identity:
                 raise RuntimeError("image inputs changed")
             self._tag(image, "test")
+            self._run(("docker", "image", "rm", build_tag))
             return image

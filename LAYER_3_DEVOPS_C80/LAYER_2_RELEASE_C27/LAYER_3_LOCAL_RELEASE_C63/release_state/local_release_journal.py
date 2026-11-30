@@ -1,9 +1,14 @@
 """Persist journal state and render Local Release evidence."""
 
+import re
+
 from . import local_release_state as state
 from LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared import (
     gate_plan,
     load_gate_plan,
+)
+from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
+    _RUN_ID,
 )
 
 
@@ -162,6 +167,43 @@ class Journal:
         if latest != self_record:
             state.atomic_write(path, state.json.dumps(self_record) + "\n")
 
+    def production_source_sha(self):
+        """Return the accepted source tied to this run's predecessor image."""
+        run_id = (self.data.get("delivery_seen") or {}).get("run_id")
+        image = self.data.get("previous_image")
+        if (
+            not image
+            or not isinstance(run_id, str)
+            or not _RUN_ID.fullmatch(run_id)
+        ):
+            return None
+        try:
+            path = state._project_path(
+                self.root,
+                state._RUNS / run_id / "state.json",
+                label="resume-journal",
+            )
+            previous = state._checked(state._read(path), run_id)
+        except state.LocalReleaseError:
+            return None
+        result = previous.get("result") or {}
+        proof = result.get("evidence")
+        if (
+            result.get("outcome")
+            not in {"completed", "completed_with_cleanup_pending"}
+            or previous["binding"] != self.data["binding"]
+            or previous.get("target_binding")
+            != self.data.get("target_binding")
+            or not isinstance(proof, dict)
+            or proof.get("readiness") != "healthy"
+            or proof.get("image_id") != image
+        ):
+            return None
+        source = proof.get("accepted_source_sha")
+        if isinstance(source, str) and re.fullmatch(r"[0-9a-f]{40}", source):
+            return source
+        return None
+
 
 def release_evidence(run):
     version = state.tomllib.loads(
@@ -171,6 +213,9 @@ def release_evidence(run):
     build = data["provenance"]["head_commit"]
     details = {
         "test_gates": gate_plan(data),
+        "phase_seconds": dict(data.get("phase_seconds", {})),
+        "delivery_check_seconds": dict(data.get("delivery_check_seconds", {})),
+        "image_timings": data.get("image_timings", {}),
         "source_sha": build,
         "image_build_sha": build,
         "accepted_source_sha": data["accepted_source_sha"],

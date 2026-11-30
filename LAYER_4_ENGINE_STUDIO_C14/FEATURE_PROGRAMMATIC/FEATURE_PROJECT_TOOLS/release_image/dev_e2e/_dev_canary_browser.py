@@ -45,19 +45,23 @@ def _outcome(spec):
     }
 
 
-def _playwright(source, base_url, output, unresolved, graph_enabled):
-    last_run = output / "last-run.json"
-    report_path = output / "report.json"
+def _playwright(source, base_url, output, unresolved, graph_enabled, project):
+    last_run = output / f"{project}-last-run.json"
+    report_path = output / f"{project}.json"
     report_path.unlink(missing_ok=True)
     command = [
         "./node_modules/.bin/playwright",
         "test",
         "--config",
         CONFIG,
+        "--project",
+        project,
+        "--workers",
+        "2" if project == "workspaces" else "1",
         "--reporter=json",
         "--trace=retain-on-failure",
         "--output",
-        str(output / "results"),
+        str(output / f"{project}-results"),
         "--last-failed-file",
         str(last_run),
     ]
@@ -65,7 +69,7 @@ def _playwright(source, base_url, output, unresolved, graph_enabled):
         last_run.write_text(
             json.dumps({"failedTests": unresolved}), encoding="utf-8"
         )
-        command.append("--last-failed")
+        command.extend(("--last-failed", "--pass-with-no-tests"))
     env = {
         **os.environ,
         "WORKBENCH_E2E_URL": base_url,
@@ -104,20 +108,34 @@ def run_browser(
     ]
     if prior and not unresolved:
         return dict(prior)
-    returncode, report = _playwright(
-        source, base_url, output, unresolved, graph_enabled
-    )
-    observed = {
-        spec["id"]: _outcome(spec) for spec in _cases(report["suites"])
-    }
-    if not observed or report.get("errors"):
-        raise RuntimeError(
-            f"Playwright could not complete: {report.get('errors', [])}"
+    runs = [
+        _playwright(
+            source, base_url, output, unresolved, graph_enabled, project
         )
-    if prior and set(observed) != set(unresolved):
+        for project in ("workspaces", "project")
+    ]
+    cases = _browser_outcomes(runs)
+    if prior and set(cases) != set(unresolved):
         raise RuntimeError("Playwright did not run every unresolved case")
-    if returncode and all(
-        item["status"] == "passed" for item in observed.values()
-    ):
-        raise RuntimeError(f"Playwright exited with status {returncode}")
-    return {**prior, **observed}
+    return {**prior, **cases}
+
+
+def _browser_outcomes(runs):
+    errors = [
+        error for _, report in runs for error in report.get("errors", [])
+    ]
+    if errors:
+        raise RuntimeError(f"Playwright could not complete: {errors}")
+    observed = {}
+    for returncode, report in runs:
+        cases = {
+            spec["id"]: _outcome(spec) for spec in _cases(report["suites"])
+        }
+        if returncode and all(
+            item["status"] == "passed" for item in cases.values()
+        ):
+            raise RuntimeError(f"Playwright exited with status {returncode}")
+        observed.update(cases)
+    if not observed:
+        raise RuntimeError("Playwright ran no browser cases")
+    return observed

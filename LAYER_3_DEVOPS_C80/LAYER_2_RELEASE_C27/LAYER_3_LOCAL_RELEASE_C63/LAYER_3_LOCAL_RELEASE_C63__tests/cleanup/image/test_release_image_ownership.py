@@ -7,8 +7,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup.image import _image_ownership_cases as cases
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import test_release_cleanup as fixtures
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup.image import (
+    _image_ownership_cases as cases,
+)
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import (
+    test_release_cleanup as fixtures,
+)
 from LAYER_3_LOCAL_RELEASE_C63.release_cleanup import cleanup_obsolete_images
 from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     Cleanup,
@@ -112,6 +116,25 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
         )
         self.assertTrue(cleanup.pending)
 
+    def test_purges_verified_legacy_beta_without_owner_labels(self):
+        docker = OwnedDocker()
+        image = "sha256:" + "1" * 64
+        tag = f"anechoic-runtime:0.4.4.76-beta-next-2026-11-27_16-47-47Z-{image[7:19]}"
+        docker.images[image] = fixtures.FINGER
+        docker.image_tags[image] = [tag]
+        cleanup = Cleanup()
+
+        cleanup_obsolete_images(
+            fixtures.ROOT,
+            fixtures.CURRENT,
+            fixtures.FINGER,
+            cleanup,
+            docker.run,
+        )
+
+        self.assertEqual({fixtures.CURRENT}, set(docker.images))
+        self.assertFalse(cleanup.pending)
+
     def test_ready_predecessor_is_kept_and_older_owned_image_removed(
         self,
     ) -> None:
@@ -131,7 +154,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
             previous_image=prior,
         )
         self.assertNotIn(("docker", "image", "rm", prior), docker.calls)
-        self.assertNotIn(("docker", "image", "rm", older), docker.calls)
+        self.assertIn(("docker", "image", "rm", older), docker.calls)
         self.assertFalse(cleanup.pending)
 
     def test_absent_predecessor_needs_no_cleanup_in_this_context(self) -> None:
@@ -172,7 +195,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
             cleanup,
             docker.run,
         )
-        self.assertNotIn(("docker", "image", "rm", image), docker.calls)
+        self.assertIn(("docker", "image", "rm", image), docker.calls)
         self.assertFalse(cleanup.pending)
 
     def test_unlabelled_partial_or_conflicting_owner_is_retained_pending(
@@ -207,7 +230,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
                         ("docker", "image", "rm", image), docker.calls
                     )
 
-    def test_foreign_owned_image_retained_even_with_project_container_link(
+    def test_unused_foreign_owned_runtime_image_is_removed(
         self,
     ) -> None:
         docker = OwnedDocker()
@@ -226,7 +249,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
             docker.run,
         )
         self.assertFalse(cleanup.pending)
-        self.assertNotIn(("docker", "image", "rm", image), docker.calls)
+        self.assertIn(("docker", "image", "rm", image), docker.calls)
 
     def test_same_fingerprint_owned_rebuild_is_removed(self) -> None:
         docker = OwnedDocker()
@@ -242,7 +265,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
             cleanup,
             docker.run,
         )
-        self.assertNotIn(("docker", "image", "rm", image), docker.calls)
+        self.assertIn(("docker", "image", "rm", image), docker.calls)
         self.assertFalse(cleanup.pending)
 
     def test_exact_candidate_is_protected_but_same_fingerprint_rebuild_is_not(
@@ -264,7 +287,7 @@ class ReleaseImageOwnershipTests(cases.ImageOwnershipCases, unittest.TestCase):
         self.assertNotIn(
             ("docker", "image", "rm", fixtures.CURRENT), docker.calls
         )
-        self.assertNotIn(("docker", "image", "rm", image), docker.calls)
+        self.assertIn(("docker", "image", "rm", image), docker.calls)
 
 
 if __name__ == "__main__":

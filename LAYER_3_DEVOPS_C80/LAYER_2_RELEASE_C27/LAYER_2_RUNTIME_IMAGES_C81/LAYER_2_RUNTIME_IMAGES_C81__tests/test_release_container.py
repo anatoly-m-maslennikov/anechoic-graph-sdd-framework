@@ -14,9 +14,18 @@ from ._container_fixture import ContainerFixture
 
 class ContainerTests(ContainerFixture):
     def test_healthy_owned_container(self):
+        self.logs = (
+            "Workbench INFO database_edit operation=reuse table=projection "
+            "row_count=40 elapsed_ms=120.5"
+        )
         evidence = {}
         endpoint = self.start(evidence)
         self.assertEqual("http://127.0.0.1:18092/anechoic/mcp", endpoint)
+        timings = evidence.pop("startup_timings")
+        self.assertEqual("reuse", timings["projection_operation"])
+        self.assertEqual(0.12, timings["database_admission_seconds"])
+        self.assertGreaterEqual(timings["container_launch_seconds"], 0)
+        self.assertGreaterEqual(timings["runtime_ready_seconds"], 0)
         self.assertEqual(
             {
                 "container_id": self.identifier,
@@ -41,7 +50,7 @@ class ContainerTests(ContainerFixture):
         self.assertIn("ANECHOIC_FRAMEWORK_DB_ROOT=/var/lib/anechoic", command)
         self.assertIn("ANECHOIC_MCP_HTTP_HEALTHCHECK=1", command)
         self.assertEqual(command[-2:], (self.image, "mcp-http"))
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
 
     def test_blocking_health_probe_stops_pending_start(self):
         for health, output in (

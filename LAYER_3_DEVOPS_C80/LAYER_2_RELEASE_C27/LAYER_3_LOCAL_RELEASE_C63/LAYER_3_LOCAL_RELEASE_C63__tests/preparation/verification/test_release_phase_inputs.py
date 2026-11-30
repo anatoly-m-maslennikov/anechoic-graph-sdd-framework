@@ -116,6 +116,23 @@ class ReleasePhaseInputsTests(unittest.TestCase):
             phase_inputs(self.root, runner, external=False),
         )
 
+    def test_spec_bindings_leave_worktree_and_commit_identities_unchanged(
+        self,
+    ):
+        self.git("init", "--quiet")
+        self.write(_RUNTIME, "# implementation\n")
+        revision = self.commit("Implementation")
+        direct = phase_inputs(self.root, self.root)
+        sealed = phase_inputs(self.root, self.root, revision=revision)
+        self.write(
+            _RUNTIME.with_name("docker__spec_bind.yaml"), "implements: []\n"
+        )
+        self.assertEqual(direct, phase_inputs(self.root, self.root))
+        updated = self.commit("Spec Binding")
+        self.assertEqual(
+            sealed, phase_inputs(self.root, self.root, revision=updated)
+        )
+
     def test_environment_change_preserves_source_fingerprints(self):
         recorded = phase_inputs(self.root, self.root)
         with patch.dict(

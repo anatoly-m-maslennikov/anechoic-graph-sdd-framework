@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 39
-  updated_at: "2026-11-30T12:21:33.404855+00:00"
+  version: 40
+  updated_at: "2026-11-30T15:28:18.832533+00:00"
 ---
 ## Summary
 
@@ -157,6 +157,7 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient': {'private': ['C45',
                                        'C68',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/release_image',
+                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/release_image/dev_e2e',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/peers']},
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure': {'private': ['C59',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services',

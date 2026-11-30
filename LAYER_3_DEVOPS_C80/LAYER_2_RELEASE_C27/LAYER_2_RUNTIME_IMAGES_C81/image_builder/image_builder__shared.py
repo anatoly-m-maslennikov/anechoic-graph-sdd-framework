@@ -74,7 +74,9 @@ class ImageManager(ImageBuild, ImageInputIdentity):
             Path(build_temp_root) if build_temp_root is not None else None
         )
         if timeout is None:
-            timeout = runtime_timeout("build", mounted_folder=self.project_root)
+            timeout = runtime_timeout(
+                "build", mounted_folder=self.project_root
+            )
         self.timeout = timeout
         self.executor = executor
         self.uid, self.gid = os.getuid(), os.getgid()
@@ -170,7 +172,7 @@ class ImageManager(ImageBuild, ImageInputIdentity):
             env["BUILDX_CONFIG"] = str(buildx)
         return env
 
-    def _run(self, args, *, cwd=None, buildx=None):
+    def _run(self, args, *, cwd=None, buildx=None, build_progress=False):
         env = self._docker_environment(buildx)
         try:
             with tempfile.TemporaryFile() as output:
@@ -180,7 +182,9 @@ class ImageManager(ImageBuild, ImageInputIdentity):
                     cwd=cwd or self.source_root,
                     stdin=subprocess.DEVNULL,
                     stdout=output,
-                    stderr=subprocess.DEVNULL,
+                    stderr=subprocess.STDOUT
+                    if build_progress
+                    else subprocess.DEVNULL,
                     timeout=self.timeout,
                     check=False,
                     env=env,
@@ -188,9 +192,13 @@ class ImageManager(ImageBuild, ImageInputIdentity):
                 if result.returncode != 0:
                     raise RuntimeError("Docker image operation failed")
                 if output.tell() > 4 * 1024 * 1024:
+                    if build_progress:
+                        return ""
                     raise RuntimeError("Docker image output too large")
                 output.seek(0)
-                return output.read().decode("utf-8")
+                return output.read().decode(
+                    "utf-8", errors="replace" if build_progress else "strict"
+                )
         except (OSError, UnicodeError, subprocess.SubprocessError) as error:
             raise RuntimeError("Docker image operation unavailable") from error
 
@@ -236,6 +244,7 @@ class ImageManager(ImageBuild, ImageInputIdentity):
         *,
         use_packaged_assets: bool = False,
     ) -> str:
+        self.build_timings = {}
         if (
             type(build_if_missing) is not bool
             or type(use_packaged_assets) is not bool

@@ -12,6 +12,17 @@ from ._release_image_fixture import ReleaseImageFixture
 
 
 class ReleaseImagesTests(ReleaseImageFixture):
+    def test_spec_bindings_are_outside_the_runtime_image_inputs(self):
+        manager = self.make_manager()
+        before = manager.identity()
+        binding = self.package / images.ENGINE / "engine__spec_bind.yaml"
+        binding.write_text("implements: [AN-S-1@1]\n")
+        self.assertEqual(before, manager.identity())
+        manager.resolve(use_packaged_assets=True)
+        self.assertFalse(
+            any(path.endswith("_spec_bind.yaml") for path in self.captured)
+        )
+
     def test_secrets_runtime_and_test_folders_never_enter_context(self):
         directory = self.package / images.ENGINE
         for relative in (
@@ -105,6 +116,9 @@ class ReleaseImagesTests(ReleaseImageFixture):
         manager.executor = mutate
         with self.assertRaises(RuntimeError):
             manager.resolve()
+        tag = self.build_args[self.build_args.index("--tag") + 1]
+        self.assertEqual({tag}, self.tags)
+        self.assertTrue(tag.startswith("anechoic-runtime:build-"))
         manager.executor = self.docker
         manager.resolve()
         self.labels["org.anechoic.runtime.fingerprint"] = "0" * 64

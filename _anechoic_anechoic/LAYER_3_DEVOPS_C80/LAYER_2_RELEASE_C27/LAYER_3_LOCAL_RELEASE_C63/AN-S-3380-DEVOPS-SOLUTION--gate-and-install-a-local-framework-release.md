@@ -9,11 +9,11 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3290@25
+  - AN-S-3290@26
 state:
-  status: active
-  version: 13
-  updated_at: '2026-11-29T23:24:23.888085+00:00'
+  status: "active"
+  version: 15
+  updated_at: "2026-11-30T15:26:49.814702+00:00"
 ---
 
 ## Summary
@@ -26,8 +26,20 @@ Gate and install a local framework release.
 
 Prepare the default candidate with the scoped checkout builder after the
 source Git checkpoint. Pass its exact revision and the original target to
-the snapshot release runner. The journal freezes gate inputs and case
-evidence. The delivery claim binds the image verified by the packaged smoke.
+the snapshot release runner. After Static, build the image while Dev E2E
+runs. Record each verified result in the journal for Continue and consume
+both before smoke. The delivery claim binds the image verified by smoke.
+
+In Dev E2E, always check the API catalog and run a query. Compare the
+candidate with the accepted source of the verified predecessor image for the
+same target. Skip Console or MCP only when the comparison shows its inputs
+are unchanged. Shared changes or an unavailable comparison select both.
+Record the baseline and selection reasons in the case report and use them
+when deciding which results Continue can reuse.
+
+Report completed phase durations in status and the receipt. Include delivery
+verification, image preparation and its wait after Dev E2E, container launch,
+and readiness timings when measured.
 
 ### Formal Claim
 
@@ -62,12 +74,12 @@ component_workflow(
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
             'dev_canary': {'on': {
-                'dev_canary_passed': {'target': 'building', 'guard': {'type': 'matchesTrace', 'params':
+                'dev_canary_passed': {'target': 'recording_image', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'dev e2e canary', 'outcome': 'passed'}}},
                 'tests_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'output', 'outcome': 'failed'}}},
             }},
-            'building': {'on': {
+            'recording_image': {'on': {
                 'candidate_image_prepared': {'target': 'checking_mcp_canary', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'prepare candidate image', 'outcome': 'completed'}}},
                 'build_failed': {'target': 'failed', 'guard': {'type': 'matchesTrace', 'params':

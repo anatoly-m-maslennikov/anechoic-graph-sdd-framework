@@ -74,10 +74,15 @@ def _regular_entries(
     root: Path,
     names: list[str],
     excluded_root_files: frozenset[str],
+    excluded_file_suffixes: tuple[str, ...],
 ) -> list[Path]:
     collected: list[Path] = []
     for name in names:
-        if _ignored(name) or (base == root and name in excluded_root_files):
+        if (
+            _ignored(name)
+            or name.endswith(excluded_file_suffixes)
+            or (base == root and name in excluded_root_files)
+        ):
             continue
         child = base / name
         try:
@@ -99,6 +104,7 @@ def _walk_regular_files(
     excluded_root_prefix: tuple[str, ...] = (),
     excluded_root_directories: frozenset[str] = frozenset(),
     excluded_root_files: frozenset[str] = frozenset(),
+    excluded_file_suffixes: tuple[str, ...] = (),
 ) -> list[Path]:
     def fail(error: OSError) -> None:
         raise LocalReleaseError("local-release-source-read-failed") from error
@@ -128,7 +134,9 @@ def _walk_regular_files(
             if child.is_symlink():
                 raise LocalReleaseError("local-release-source-link-unsafe")
         collected.extend(
-            _regular_entries(base, root, names, excluded_root_files)
+            _regular_entries(
+                base, root, names, excluded_root_files, excluded_file_suffixes
+            )
         )
     return sorted(collected)
 

@@ -212,6 +212,8 @@ class VerifyImageTests(SimpleReleaseFixture, unittest.TestCase):
 
     def test_pinned_package_omits_untracked_files_and_directories(self):
         selection = read_release_selection(self.root)
+        binding = self.engine_bootstrap.with_name("docker__spec_bind.yaml")
+        binding.write_text("implements: [AN-S-1@1]\n")
         tracked = frozenset(
             path.relative_to(self.root)
             for path in self.root.rglob("*")
@@ -233,6 +235,8 @@ class VerifyImageTests(SimpleReleaseFixture, unittest.TestCase):
         )
         self.assertFalse((package / "scratch.txt").exists())
         self.assertFalse((package / "ignored").exists())
+        self.assertFalse((package / binding.relative_to(self.root)).exists())
+        self.assertTrue(binding.is_file())
 
     def _assert_uninstalled(self):
         self.start_container.assert_not_called()

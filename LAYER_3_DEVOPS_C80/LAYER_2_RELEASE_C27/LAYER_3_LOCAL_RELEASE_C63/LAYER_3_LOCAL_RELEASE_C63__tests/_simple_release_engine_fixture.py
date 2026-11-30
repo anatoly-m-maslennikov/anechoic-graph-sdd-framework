@@ -60,9 +60,12 @@ class SimpleReleaseEngineFixture:
         skill = tools / "retained/SKILL.md"
         skill.parent.mkdir()
         skill.write_text("retained implementation skill\n", encoding="utf-8")
-        subject_builder = (tools / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
-                           / "GENERATE_ENTITY_GRAPH_C37/render_entity_tree.py")
-        subject_builder.parent.mkdir()
+        subject_builder = (
+            tools
+            / "FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37"
+            / "render_entity_tree.py"
+        )
+        subject_builder.parent.mkdir(parents=True)
         subject_builder.write_text(
             "# retained subject builder\n", encoding="utf-8"
         )

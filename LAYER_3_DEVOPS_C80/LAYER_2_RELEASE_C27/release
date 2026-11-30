@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
-release_dir="$root/LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
+release_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+root=$(CDPATH= cd -- "$release_dir/../.." && pwd -P)
 export UV_PROJECT_ENVIRONMENT="$release_dir/.venv-release"
 export PYTHONPYCACHEPREFIX="$root/.anechoic_tmp/python/bytecode"
 unset UV_COMPILE_BYTECODE

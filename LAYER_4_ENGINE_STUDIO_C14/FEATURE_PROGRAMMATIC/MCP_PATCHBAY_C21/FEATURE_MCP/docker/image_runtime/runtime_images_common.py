@@ -189,6 +189,7 @@ def _excluded_file(name: str) -> bool:
         or name.endswith(".env")
         or name in _SECRET_FILES
         or name == ".DS_Store"
+        or name.endswith("_spec_bind.yaml")
         or Path(name).suffix in {".pyc", ".pyo", ".pem", ".key"}
     )
 

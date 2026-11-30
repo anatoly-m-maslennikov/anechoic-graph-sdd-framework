@@ -5,7 +5,7 @@ type SvelteServer = typeof import('svelte/server');
 
 export async function loadLib() {
   const server = await createServer({
-    server: { middlewareMode: true, hmr: false },
+    server: { middlewareMode: true, hmr: false, ws: false },
     ssr: { noExternal: ['tabulator-tables'] },
     plugins: [{
       name: 'test-tabulator', enforce: 'pre',

@@ -37,6 +37,7 @@ def _excluded(name: str) -> bool:
         or name in _EXCLUDED
         or name in _SECRETS
         or name.endswith("__tests")
+        or name.endswith("_spec_bind.yaml")
         or name == "test_support"
         or name.startswith((".anechoic_", "_anechoic_"))
         or name == ".env"

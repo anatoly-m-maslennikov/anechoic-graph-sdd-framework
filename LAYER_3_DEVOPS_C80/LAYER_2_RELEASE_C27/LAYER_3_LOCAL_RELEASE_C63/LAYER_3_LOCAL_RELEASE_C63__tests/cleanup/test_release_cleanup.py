@@ -28,20 +28,20 @@ FINGER = "b" * 64
 
 
 class ReadyImageHistoryTests(unittest.TestCase):
-    def test_keeps_two_previous_deployments_and_ignores_reuse(self):
+    def test_keeps_one_previous_deployment_and_ignores_reuse(self):
         images = tuple("sha256:" + digit * 64 for digit in "1234")
         with tempfile.TemporaryDirectory() as directory:
             history = Path(directory) / "ready-images.json"
             previous = None
             for index, current in enumerate(images):
-                expected = tuple(reversed(images[:index]))[:2]
+                expected = tuple(reversed(images[:index]))[:1]
                 self.assertEqual(
                     expected,
                     record_ready_images(history, "project", current, previous),
                 )
                 previous = current
             self.assertEqual(
-                (images[2], images[1]),
+                (images[2],),
                 record_ready_images(history, "project", images[3], images[3]),
             )
             with self.assertRaisesRegex(ValueError, "history is invalid"):
@@ -115,10 +115,11 @@ class DockerFixture:
                 }
             )
         elif argv[1:3] == ("image", "rm"):
-            for image, tags in tuple(self.image_tags.items()):
-                if tags and set(tags) <= set(argv[3:]):
+            for image in tuple(self.images):
+                tags = self.image_tags.get(image, [])
+                if image in argv[3:] or (tags and set(tags) <= set(argv[3:])):
                     del self.images[image]
-                    del self.image_tags[image]
+                    self.image_tags.pop(image, None)
         return subprocess.CompletedProcess(argv, 0, output, "")
 
     def _inspect_container(self, argv):
@@ -160,10 +161,10 @@ class ReleaseCleanupTests(unittest.TestCase):
         removed = {
             argv[-1] for argv in docker.calls if argv[1:3] == ("image", "rm")
         }
-        self.assertEqual(removed, set())
+        self.assertEqual(removed, {first, second})
         self.assertTrue(cleanup.pending)
         self.assertTrue(
-            any("without Project ownership" in note for note in cleanup.notes)
+            any("ownership unproven" in note for note in cleanup.notes)
         )
 
     def test_same_fingerprint_noncandidate_stopped_container_is_removed(

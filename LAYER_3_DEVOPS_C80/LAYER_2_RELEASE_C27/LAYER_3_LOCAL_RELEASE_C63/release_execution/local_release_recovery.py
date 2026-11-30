@@ -1,13 +1,13 @@
 """Continue a Local Release from verified phase outputs."""
 
 import sys
-from time import time
+from time import monotonic, time
 
 from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
     _git_checkpoint,
     _installation_lock,
-    _verify_package,
+    _verify_package as _verify_package,
 )
 from LAYER_2_RUNTIME_IMAGES_C81.input_selection.input_selection__shared import (
     read_release_selection,
@@ -83,7 +83,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             ):
                 continue
             if phase not in self.journal.data["done"]:
-                self._run_phase(phase)
+                self._run_pending_phase(phase)
         return None
 
     def _source_binding(self):
@@ -205,6 +205,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             self._launcher_locked = True
 
     def _run_phase(self, phase):
+        started = monotonic()
         self.failed_step = phase.replace(" ", "_")
         self.journal.check_abort()
         print(
@@ -237,10 +238,14 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             self._ensure_preflight()
         if phase in (BUILD, IMAGE, _PUBLISH):
             self._verify_release_inputs()
+        self.journal.data.setdefault("phase_seconds", {})[phase] = round(
+            monotonic() - started, 3
+        )
         self.journal.finish(phase, **self._phase_output(phase))
         self.journal.check_abort()
 
     def _prepare_delivery_phase(self, phase):
+        started = monotonic()
         self.failed_step = "validate_gate_inputs"
         data = self.journal.data
         first_claim = phase in INSTALL_PHASES and data.get("delivery") is None
@@ -257,6 +262,9 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             with abort_lock(self.root, self.journal.path):
                 self.journal.check_abort()
                 self.journal.delivery(claim=True)
+        data.setdefault("delivery_check_seconds", {})[phase] = round(
+            monotonic() - started, 3
+        )
 
     def _checkpoint_phase(self, phase, interrupted):
         data = self.journal.data
@@ -281,31 +289,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
 
     def _verify_copy_intent(self, phase):
         self.failed_step = phase.replace(" ", "_")
-        if phase in INSTALL_PHASES:
-            _verify_package(self.package, self.package_identity)
-            _verify_package(self.prepared_product, self.product_identity)
         return check_targets(self, phase, intent=True)
-
-    def _phase_output(self, phase):
-        if phase == "validate inputs":
-            return {"port": self.production_port}
-        if phase == BUILD:
-            return {
-                "package_identity": self.package_identity,
-                "product_identity": self.product_identity,
-                "build_source_sha": self._phase_source(),
-            }
-        if phase == IMAGE:
-            return {
-                "image_id": self.candidate_image,
-                "fingerprint": self.candidate_fingerprint,
-            }
-        if phase == _PUBLISH:
-            return {
-                "endpoint": self.endpoint,
-                "evidence": self._receipt_evidence(),
-            }
-        return {"logs": self.test_log_paths, "canary": self.canary_endpoint}
 
     def _completed_result(self):
         return {

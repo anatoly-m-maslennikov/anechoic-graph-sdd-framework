@@ -30,6 +30,21 @@ _LOG_FIELDS = (
     "code",
     "exception_class",
 )
+_ADMISSION = re.compile(
+    r"(?m)^Workbench INFO database_edit operation=(\w+) table=projection "
+    r"row_count=\d+ elapsed_ms=(\d+(?:\.\d+)?)\b"
+)
+
+
+def _record_admission(docker, container, timings):
+    try:
+        output = docker("logs", "--tail", "40", container, include_stderr=True)
+    except LocalReleaseError:
+        return
+    if match := _ADMISSION.search(output):
+        operation, elapsed = match.groups()
+        timings["projection_operation"] = operation
+        timings["database_admission_seconds"] = round(float(elapsed) / 1000, 3)
 
 
 def _ready_endpoint(evidence, container, root, image, labels, port):

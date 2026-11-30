@@ -199,7 +199,7 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
             calls.append((tuple(argv), kwargs))
             return subprocess.CompletedProcess(argv, 0, "", "")
 
-        manager = self.manager(APP.parents[2], executor)
+        manager = self.manager(self.source_fixture(), executor)
         for value in ("anechoic-runtime:local", "sha256:" + "b" * 64):
             with (
                 self.subTest(value=value),
@@ -212,10 +212,12 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
     def test_no_build_refuses_missing_matching_image_and_default_build_failure_is_attributable(
         self,
     ) -> None:
+        source = self.source_fixture()
+
         def empty_lookup(argv, **_kwargs):
             return subprocess.CompletedProcess(argv, 0, "", "")
 
-        manager = self.manager(self.source_fixture(), empty_lookup)
+        manager = self.manager(source, empty_lookup)
         with self.assertRaises(ImageError) as refused:
             manager.resolve(build_if_missing=False)
         self.assertEqual("IMAGE_REFUSED", refused.exception.code)
@@ -231,7 +233,7 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
             return subprocess.CompletedProcess(argv, 0, "", "")
 
         with self.assertRaises(ImageError) as failed:
-            self.manager(APP.parents[2], failed_build).resolve()
+            self.manager(source, failed_build).resolve()
         self.assertEqual("BUILD_FAILED", failed.exception.code)
         self.assertTrue(any("build" in command for command in calls))
 

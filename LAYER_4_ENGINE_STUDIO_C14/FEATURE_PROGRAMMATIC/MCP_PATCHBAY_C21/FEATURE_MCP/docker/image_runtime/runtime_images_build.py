@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 import tempfile
+from uuid import uuid4
 
 try:
     from ..image.image__shared import IMMUTABLE_IMAGE
@@ -29,8 +30,7 @@ except ImportError:
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
         label_arguments,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-        runtime_images_common import (
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.runtime_images_common import (
         DOCKERFILE,
         FINGERPRINT_LABEL,
         SCHEMA,
@@ -52,7 +52,8 @@ class ImageBuild:
         self._assemble(context, identity)
         iidfile = attempt / "image.id"
         self._current(identity, use_packaged_assets=use_packaged_assets)
-        command = self._build_command(identity, iidfile, context)
+        build_tag = f"anechoic-runtime:build-{uuid4().hex}"
+        command = self._build_command(identity, iidfile, context, build_tag)
         self._run(
             (
                 "docker",
@@ -82,14 +83,17 @@ class ImageBuild:
         self.ensure_display_tag(image, identity.version, created)
         self._current(identity, use_packaged_assets=use_packaged_assets)
         self._verify_context(context, identity)
+        self._run(("docker", "image", "rm", build_tag), code="BUILD_FAILED")
         return image
 
-    def _build_command(self, identity, iidfile, context):
+    def _build_command(self, identity, iidfile, context, build_tag):
         return (
             "docker",
             "build",
             "--iidfile",
             str(iidfile),
+            "--tag",
+            build_tag,
             "--label",
             f"{SCHEMA_LABEL}={SCHEMA}",
             "--label",

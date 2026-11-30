@@ -20,13 +20,15 @@ _PROJECT_TOOLS = _ENGINE / "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS"
 _CANARY = frozenset(
     {
         _PROJECT_TOOLS / "release_image/_release_canary.py",
-        _PROJECT_TOOLS / "FEATURE_PROJECT_TOOLS__tests/release/test_release_canary.py",
+        _PROJECT_TOOLS
+        / "FEATURE_PROJECT_TOOLS__tests/release/test_release_canary.py",
         _PROJECT_TOOLS
         / "FEATURE_PROJECT_TOOLS__tests/release/test_release_canary_retry.py",
     }
 )
 _IMAGE_TESTS = (
-    _ENGINE / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image"
+    _ENGINE
+    / "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/image"
 )
 _VERSION = Path("version.toml")
 _DOMAINS = ("runtime", "image", "canary", "environment")
@@ -85,6 +87,7 @@ def _worktree_rows(root, cache, seen, *, skip_version=False):
         root,
         excluded_directories=_EXCLUDED,
         excluded_root_directories=root_layers,
+        excluded_file_suffixes=("_spec_bind.yaml",),
     ):
         relative = path.relative_to(root)
         if skip_version and relative == _VERSION:
@@ -143,6 +146,8 @@ def _commit_rows(root, revision):
     tree = _git(root, "ls-tree", "-r", "-z", "--full-tree", revision)
     for row in filter(None, tree.split("\0")):
         metadata, name = row.split("\t", 1)
+        if name.endswith("_spec_bind.yaml"):
+            continue
         mode, entry_type, blob = metadata.split()
         if mode not in {"100644", "100755"} or entry_type != "blob":
             raise LocalReleaseError("local-release-source-entry-unsafe")

@@ -10,11 +10,12 @@ from ..release_assets import LocalReleaseError
 from ._release_container_diagnostics import (
     _blocking_probe,
     _ready_endpoint,
+    _record_admission,
     _inspect_container,
     _note_failed_start,
     _run_label,
 )
-from ._release_container_runtime import _container_command, _docker
+from ._release_container_runtime import _docker, _launch, _start_command
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_timeout,
 )
@@ -25,6 +26,7 @@ _STOPPED = {"created", "exited", "dead"}
 def _wait_healthy(
     docker, container, root: Path, image: str, labels, port: int, evidence=None
 ) -> str:
+    started = time.monotonic()
     while True:
         try:
             state = _inspect_container(
@@ -34,6 +36,12 @@ def _wait_healthy(
                 raise LocalReleaseError("local-release-container-exited")
             health = state.get("Health", {}).get("Status")
             if health == "healthy":
+                if evidence is not None:
+                    timings = evidence.setdefault("startup_timings", {})
+                    timings["runtime_ready_seconds"] = round(
+                        time.monotonic() - started, 3
+                    )
+                    _record_admission(docker, container, timings)
                 return _ready_endpoint(
                     evidence, container, root, image, labels, port
                 )
@@ -254,22 +262,6 @@ def _handle_start_failure(
         _note_failed_start(failure, docker, container, labels, port)
 
 
-def _start_command(
-    root, selection, image, port, control, labels, existing_container
-):
-    if existing_container is not None and (
-        not isinstance(existing_container, str)
-        or not re.fullmatch(r"[0-9a-f]{64}", existing_container)
-    ):
-        raise LocalReleaseError("local-release-container-id-invalid")
-    command = (
-        _container_command(root, selection, image, port, control, labels)
-        if existing_container is None
-        else None
-    )
-    return command
-
-
 def start_container(
     root: Path,
     selection,
@@ -288,19 +280,19 @@ def start_container(
     )
     labels = _labels(root, selection, fingerprint, run_id)
     docker = _docker(root, runner)
-    container = existing_container
+    container, launched = existing_container, None
     command = _start_command(
         root, selection, image, port, control, labels, existing_container
     )
     try:
         if container is None:
-            identifier = docker(*command)
-            if not re.fullmatch(r"[0-9a-f]{64}", identifier):
-                raise LocalReleaseError("local-release-container-id-invalid")
-            container = identifier
-        return _wait_healthy(
+            container, launched = _launch(docker, command)
+        endpoint = _wait_healthy(
             docker, container, root, image, labels, port, evidence
         )
+        if launched is not None and evidence is not None:
+            evidence["startup_timings"]["container_launch_seconds"] = launched
+        return endpoint
     except BaseException as failure:
         _handle_start_failure(
             existing_container,

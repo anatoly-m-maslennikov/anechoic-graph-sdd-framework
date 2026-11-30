@@ -1,4 +1,4 @@
-"""Purge unused test images and retain the Project's production history."""
+"""Purge unused Anechoic images after production promotion."""
 
 from contextlib import contextmanager
 import fcntl
@@ -16,7 +16,6 @@ from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     IMAGE,
     SCHEMA as SCHEMA,
     Runner,
-    image_labels,
     image_metadata as image_metadata,
     run_docker,
 )
@@ -25,7 +24,7 @@ from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
 )
 
 from ..local_release_state import open_artifacts
-from .release_cleanup_image_scan import discover_images, purge_test_images
+from .release_cleanup_image_scan import purge_images
 
 
 _OWNER_KEYS = (
@@ -38,6 +37,7 @@ _LEGACY_TEST_TAG = re.compile(
     r"anechoic-runtime:\d+(?:\.\d+)+-(?:test|beta(?:-next)?)-"
     r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z-"
 )
+_BUILD_TAG = re.compile(r"anechoic-runtime:build-[0-9a-f]{32}")
 
 
 def read_ready_images(path: Path, project_id: str) -> list[str]:
@@ -69,7 +69,7 @@ def record_ready_images(
             for image in (current, previous, *history)
             if image is not None
         )
-    )[:3]
+    )[:2]
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(
         mode="w", encoding="utf-8", dir=path.parent, delete=False
@@ -118,6 +118,7 @@ def _test_tags(metadata) -> tuple[str, ...]:
     short_id = metadata.Id[7:19]
     if all(
         tag in candidates
+        or _BUILD_TAG.fullmatch(tag)
         or tag.partition(":")[0].startswith(_BROWSER_TEST_PREFIXES)
         or (
             tag.endswith(short_id)
@@ -168,10 +169,18 @@ def _container_references(
     )
 
 
-def _image_inventory(root, runner):
+def _image_inventory(root, runner, *, runtime_only=False):
+    scope = ("--filter", f"label={SCHEMA}=1") if runtime_only else ()
     images = set(
         run_docker(
-            root, runner, "image", "ls", "--all", "--no-trunc", "--quiet"
+            root,
+            runner,
+            "image",
+            "ls",
+            "--all",
+            "--no-trunc",
+            "--quiet",
+            *scope,
         ).splitlines()
     )
     if any(IMAGE.fullmatch(image) is None for image in images):
@@ -179,92 +188,13 @@ def _image_inventory(root, runner):
     return images
 
 
-def _purge_test_images(root, runner, candidates, protected, cleanup):
-    return purge_test_images(
-        root, runner, candidates, protected, cleanup, sys.modules[__name__]
+def _eligible_image(metadata, owner):
+    labels = metadata.Config.Labels
+    return (
+        _has_owner(labels, owner)
+        or _foreign_owner(labels, owner)
+        or (not _declares_owner(labels) and bool(_test_tags(metadata)))
     )
-
-
-def _remove_image(
-    root: Path,
-    runner: Runner | None,
-    image: str,
-    current_image: str,
-    cleanup: Cleanup,
-) -> None:
-    if image == current_image:
-        cleanup.notes.append(f"Image {image} retained: exact candidate image.")
-        return
-    labels = image_labels(root, runner, image)
-    if not _has_owner(labels, cleanup.owner):
-        if _declares_owner(labels):
-            cleanup.pending |= not _foreign_owner(labels, cleanup.owner)
-            cleanup.notes.append(
-                f"Image {image} retained: "
-                "foreign or incomplete declared ownership."
-            )
-        else:
-            cleanup.pending = True
-            cleanup.notes.append(
-                f"Image {image} retained without Project ownership evidence."
-            )
-        return
-    if _container_references(root, runner, image):
-        cleanup.notes.append(
-            f"Image {image} retained: a container still uses it."
-        )
-        cleanup.pending = True
-        return
-    run_docker(root, runner, "image", "rm", image)
-    cleanup.notes.append(f"Removed obsolete Project-owned image {image}.")
-
-
-def _discover_images(root, runner, current_image, cleanup):
-    return discover_images(
-        root, runner, current_image, cleanup, sys.modules[__name__]
-    )
-
-
-def _retain_previous_images(
-    root, runner, history, present, protected, cleanup
-):
-    retained = 0
-    for image in history:
-        if image is None or image in protected:
-            continue
-        protected.add(image)
-        if IMAGE.fullmatch(image) and image not in present:
-            cleanup.notes.append(
-                f"Previous image {image} is absent from "
-                "the selected Docker context."
-            )
-            continue
-        try:
-            if not _has_owner(
-                image_labels(root, runner, image), cleanup.owner
-            ):
-                raise ValueError("Previous image ownership unproven")
-            retained += 1
-            cleanup.notes.append(
-                f"Image {image} retained: verified Project ownership."
-            )
-        except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
-            cleanup.pending = True
-            cleanup.notes.append(
-                f"Image {image} retained: previous image ownership unproven."
-            )
-        if retained == 2:
-            break
-    return retained
-
-
-def _protect_owned_images(owned, protected, retained):
-    for image in owned:
-        if retained == 2:
-            break
-        if image not in protected:
-            protected.add(image)
-            retained += 1
 
 
 def cleanup_obsolete_images(
@@ -277,12 +207,16 @@ def cleanup_obsolete_images(
     previous_image: str | None = None,
     previous_images: tuple[str, ...] = (),
 ) -> None:
-    history = (*previous_images, previous_image)
+    previous = next(
+        (
+            image
+            for image in (*previous_images, previous_image)
+            if image is not None and image != current_image
+        ),
+        None,
+    )
     try:
-        owned, candidates = _discover_images(
-            root, runner, current_image, cleanup
-        )
-        present = _image_inventory(root, runner) if any(history) else set()
+        observed = _image_inventory(root, runner, runtime_only=True)
         active_images = {
             image
             for _, image, _ in open_artifacts(root)
@@ -294,19 +228,7 @@ def cleanup_obsolete_images(
             "Runtime image discovery unavailable; unproven images retained."
         )
         return
-    protected = {current_image}
-    retained = _retain_previous_images(
-        root, runner, history, present, protected, cleanup
+    protected = {current_image, previous} | active_images
+    purge_images(
+        root, runner, observed - protected, cleanup, sys.modules[__name__]
     )
-    _protect_owned_images(owned, protected, retained)
-    _purge_test_images(root, runner, candidates, protected, cleanup)
-    for image in sorted(
-        cleanup.images - protected - candidates.keys() - active_images
-    ):
-        try:
-            _remove_image(root, runner, image, current_image, cleanup)
-        except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
-            cleanup.pending = True
-            cleanup.notes.append(
-                f"Image {image} retained: inspection or removal failed."
-            )

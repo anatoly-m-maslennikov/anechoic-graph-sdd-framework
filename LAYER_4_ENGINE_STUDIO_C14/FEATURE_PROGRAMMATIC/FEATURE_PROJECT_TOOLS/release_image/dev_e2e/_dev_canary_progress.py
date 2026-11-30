@@ -3,6 +3,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,6 +18,121 @@ class Context(BaseModel):
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     environment: str = Field(pattern=r"^[0-9a-f]{64}$")
     target: dict[str, str]
+    production_source_sha: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{40}$"
+    )
+
+
+def _git_changes(source, context):
+    def git(*args):
+        return subprocess.check_output(
+            ("git", *args), cwd=source, stderr=subprocess.DEVNULL, timeout=60
+        )
+
+    if git("rev-parse", "HEAD").decode().strip() != context.revision:
+        raise ValueError("candidate HEAD differs")
+    if git("status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("candidate checkout is not clean")
+    return (
+        git(
+            "diff",
+            "--name-only",
+            "-z",
+            "--no-renames",
+            context.production_source_sha,
+            context.revision,
+        )
+        .decode()
+        .split("\0")
+    )
+
+
+def _classify_changes(changes):
+    console = str(FRONTEND) + "/"
+    mcp = (
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+        "MCP_PATCHBAY_C21/FEATURE_MCP/"
+    )
+    reasons = {"console": [], "mcp": []}
+    for path in filter(None, changes):
+        if path.startswith(console):
+            reasons["console"].append(path)
+        elif (
+            path.startswith(mcp + "FEATURE_MCP__tests/")
+            or path == mcp + "server.py"
+        ):
+            reasons["mcp"].append(path)
+        elif path not in {"README.md", "version.toml"} and not (
+            path.startswith("LAYER_5_PROJECT_DOCUMENTATION_C97/")
+            and path.endswith(".md")
+        ):
+            reasons["console"].append(path)
+            reasons["mcp"].append(path)
+    return {
+        suite: "changed: " + ", ".join(paths) if paths else "unchanged"
+        for suite, paths in reasons.items()
+    }
+
+
+def select_suites(source, context):
+    """Select only when the candidate and production trees are provable."""
+    selection = {
+        "api": "always required",
+        "console": "baseline unavailable",
+        "mcp": "baseline unavailable",
+    }
+    if context is None or context.production_source_sha is None:
+        return selection
+    try:
+        return {
+            "api": "always required",
+            **_classify_changes(_git_changes(source, context)),
+        }
+    except OSError, subprocess.SubprocessError, UnicodeError, ValueError:
+        return {
+            **selection,
+            "console": "source comparison unavailable",
+            "mcp": "source comparison unavailable",
+        }
+
+
+def check_api(endpoint, project, selection):
+    """Check the real catalog and a query through the host HTTP contract."""
+    import httpx2
+    from contextlib import closing
+    from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+        AdmissionClient,
+    )
+
+    with closing(AdmissionClient()) as admit:
+        binding = admit(project, selection["control_root"])
+    with httpx2.Client(trust_env=False, timeout=None) as client:
+        catalog = client.get(endpoint + "/")
+        catalog.raise_for_status()
+        tools = catalog.json()["result"]["tools"]
+        if "query_run" not in {tool["name"] for tool in tools}:
+            raise ValueError("API catalog does not advertise query_run")
+        response = client.post(
+            endpoint + "/",
+            headers={"X-Anechoic-Project-Instance": binding.instance_id},
+            json={
+                "name": "query_run",
+                "arguments": {
+                    "project_root": str(project),
+                    "sql": "SELECT 42",
+                    "result_delivery": "inline",
+                },
+                "session_id": None,
+                "public_base_url": None,
+            },
+        )
+        response.raise_for_status()
+        payload = response.json()
+        if payload["project"]["instance_id"] != binding.instance_id or payload[
+            "result"
+        ]["value"]["rows"] != [[42]]:
+            raise ValueError("API query returned an unexpected result")
+    return {"status": "passed", "catalog_tools": len(tools)}
 
 
 def _suite_identity(source):
@@ -64,15 +180,22 @@ def _latest_attempt(source, run_id):
 
 
 def dev_canary_progress(source, root, run_id, serialized, report):
-    if serialized is None:
+    context = Context.model_validate_json(serialized) if serialized else None
+    selection = select_suites(source, context)
+    report["suite_selection"] = selection
+    report["production_source_sha"] = (
+        context.production_source_sha if context else None
+    )
+    if context is None:
         return {}
-    context = Context.model_validate_json(serialized)
     report.update(
         case_revision=context.revision,
         case_scope={
             "project": str(root),
             "environment": context.environment,
             "target": context.target,
+            "production_source_sha": context.production_source_sha,
+            "selection": selection,
             "suite": _suite_identity(source),
         },
     )

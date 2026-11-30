@@ -196,14 +196,15 @@ class SnapshotReleaseFixTests(
             / "snapshot-static-tests-fixture.log"
         )
 
-        def write_gate_log(run, phase):
-            old_runner(run, phase)
+        def write_gate_log(run, phase, **options):
+            observed_endpoint = old_runner(run, phase, **options)
             if phase == "static tests":
                 log.parent.mkdir(parents=True, exist_ok=True)
                 log.write_text("passed\n")
                 run.test_log_paths["static"] = log.relative_to(
                     self.root
                 ).as_posix()
+            return observed_endpoint
 
         with patch.object(SnapshotReleaseRun, "_run_tests", write_gate_log):
             self.stop_before_claim()

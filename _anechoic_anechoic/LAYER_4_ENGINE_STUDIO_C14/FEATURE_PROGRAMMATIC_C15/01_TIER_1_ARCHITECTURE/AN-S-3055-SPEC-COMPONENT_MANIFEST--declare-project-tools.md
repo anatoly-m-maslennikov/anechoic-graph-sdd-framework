@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 42
-  updated_at: "2026-11-30T15:04:19.170585+00:00"
+  version: 43
+  updated_at: "2026-11-30T15:30:54.581209+00:00"
 ---
 ## Summary
 
@@ -67,7 +67,8 @@ ComponentManifest(
                       'release_image._release_canary': {'private': ['parent']},
                       'release_image._release_canary.verify_candidate_image': {'private': ['parent',
                                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/suite_runner']},
-                      'release_image.dev_e2e.dev_e2e__shared.dev_canary_progress': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.check_api': {'private': ['parent']},
+                      'release_image.dev_e2e.dev_e2e__shared.dev_canary_progress': {'private': ['parent', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/release/dev_e2e']},
                       'release_image.dev_e2e.dev_e2e__shared.exercise_lifecycle': {'private': ['parent']},
                       'release_image.dev_e2e.dev_e2e__shared.exercise_queries': {'private': ['parent']},
                       'release_image.dev_e2e.dev_e2e__shared.host_canary': {'private': ['parent']},
@@ -402,6 +403,7 @@ ComponentManifest(
                       'release_image._release_canary.verify_candidate_image',
                       'release_image.release_image__shared',
                       'release_image.release_image__shared.APP',
+                      'release_image.dev_e2e.dev_e2e__shared.check_api',
                       'release_image.dev_e2e.dev_e2e__shared.dev_canary_progress',
                       'release_image.dev_e2e.dev_e2e__shared.exercise_lifecycle',
                       'release_image.dev_e2e.dev_e2e__shared.exercise_queries',

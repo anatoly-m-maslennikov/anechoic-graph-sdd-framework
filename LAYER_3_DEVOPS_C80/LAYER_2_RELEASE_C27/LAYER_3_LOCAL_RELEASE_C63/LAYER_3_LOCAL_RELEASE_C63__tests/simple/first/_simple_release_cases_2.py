@@ -2,7 +2,7 @@
 
 import json
 import shutil
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__shared import (
     _GENERATED_ASSETS,
@@ -14,6 +14,29 @@ from LAYER_2_RUNTIME_IMAGES_C81.input_selection.input_selection__shared import (
 
 
 class SimpleReleaseCases2:
+    def test_image_purge_is_the_last_post_promotion_cleanup(self):
+        callbacks = Mock()
+        callbacks.attach_mock(self.image.mark_production_image, "promote")
+        callbacks.attach_mock(self.image.prune_build_cache, "cache")
+        runner, _ = self._runner()
+        path = "LAYER_3_LOCAL_RELEASE_C63.local_release_runner."
+        with (
+            patch(
+                path + "prune_temporary_files", return_value=(0, [])
+            ) as temp,
+            patch(path + "cleanup_obsolete_images") as images,
+        ):
+            callbacks.attach_mock(temp, "temp")
+            callbacks.attach_mock(images, "images")
+            result = run_local_release(
+                self.root, run_id="image-purge-order", runner=runner
+            )
+        self.assertEqual("completed", result["outcome"], result)
+        self.assertEqual(
+            ["promote", "cache", "temp", "images"],
+            [name for name, _, _ in callbacks.mock_calls],
+        )
+
     def test_cache_prune_failure_reports_pending_after_promotion(self):
         self.image.prune_build_cache.side_effect = RuntimeError(
             "prune unavailable"

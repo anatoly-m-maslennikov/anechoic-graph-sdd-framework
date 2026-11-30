@@ -146,6 +146,15 @@ class SnapshotReleaseTests(SnapshotReleaseFixture, unittest.TestCase):
         )
         self.start_container.assert_not_called()
 
+    def test_uncommitted_spec_binding_is_allowed_in_sealed_source(self):
+        binding = self.source / "source__spec_bind.yaml"
+        binding.write_text("implements: [AN-S-1@1]\n")
+
+        result = self.release()
+
+        self.assertEqual("completed", result["outcome"], result)
+        self.assertTrue(binding.is_file())
+
     def test_source_refuses_overlap_abbreviated_revision_and_dirty_checkout(
         self,
     ):

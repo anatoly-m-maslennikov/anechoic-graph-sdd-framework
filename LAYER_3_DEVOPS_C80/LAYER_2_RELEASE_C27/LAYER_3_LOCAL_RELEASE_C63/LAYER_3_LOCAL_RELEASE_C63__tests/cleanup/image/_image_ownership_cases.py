@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import test_release_cleanup as fixtures
+from LAYER_3_LOCAL_RELEASE_C63.LAYER_3_LOCAL_RELEASE_C63__tests.cleanup import (
+    test_release_cleanup as fixtures,
+)
 from LAYER_3_LOCAL_RELEASE_C63.release_cleanup import cleanup_obsolete_images
 from LAYER_2_RUNTIME_IMAGES_C81.LAYER_2_RUNTIME_IMAGES_C81__shared import (
     Cleanup,
@@ -73,10 +75,10 @@ class ImageOwnershipCases:
             cleanup,
             docker.run,
         )
-        self.assertFalse(cleanup.pending)
+        self.assertTrue(cleanup.pending)
         self.assertNotIn(("docker", "image", "rm", image), docker.calls)
 
-    def test_verified_predecessors_take_priority_over_discovery_order(
+    def test_only_the_immediate_predecessor_is_kept(
         self,
     ) -> None:
         docker = OwnedDocker()
@@ -97,9 +99,9 @@ class ImageOwnershipCases:
         removed = {
             call[-1] for call in docker.calls if call[1:3] == ("image", "rm")
         }
-        self.assertEqual(removed, set(images[:2]))
+        self.assertEqual(removed, {images[0], images[1], images[3]})
 
-    def test_fallback_retains_first_two_owned_images_in_docker_order(
+    def test_no_predecessor_does_not_keep_an_arbitrary_image(
         self,
     ) -> None:
         docker = OwnedDocker()
@@ -119,4 +121,4 @@ class ImageOwnershipCases:
         removed = {
             call[-1] for call in docker.calls if call[1:3] == ("image", "rm")
         }
-        self.assertEqual(removed, {images[2]})
+        self.assertEqual(removed, set(images))

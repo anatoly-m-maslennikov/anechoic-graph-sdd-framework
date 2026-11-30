@@ -59,12 +59,12 @@ untracked source. The default base is `HEAD`. To include commits on a branch,
 pass their base commit with `--base`.
 
 ```sh
-uv tool install editorconfig-checker==3.11.1
 engine="$PWD/LAYER_4_ENGINE_STUDIO_C14"
 UV_PROJECT_ENVIRONMENT="$engine/.venv-dev" PYTHONPATH="$engine" \
-  uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-env-file \
-    python -B -P -m FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_line_length \
+  uv run --no-compile-bytecode --project "$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine" --locked --no-env-file --group dev \
+    python -B -P -m FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory.source_line_length \
     --project-root "$PWD"
 ```
 
-The check rejects `editorconfig-checker-disable-next-line` directives.
+The check uses the EditorConfig Checker in the locked Dev environment and
+rejects `editorconfig-checker-disable-next-line` directives.

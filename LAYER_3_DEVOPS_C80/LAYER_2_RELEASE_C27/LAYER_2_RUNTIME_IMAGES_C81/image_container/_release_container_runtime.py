@@ -2,12 +2,36 @@
 
 import os
 from pathlib import Path
+import re
 import subprocess
+from time import monotonic
 
 from ..release_assets import LocalReleaseError
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_timeout,
 )
+
+
+def _start_command(
+    root, selection, image, port, control, labels, existing_container
+):
+    if existing_container is None:
+        return _container_command(
+            root, selection, image, port, control, labels
+        )
+    if not isinstance(existing_container, str) or not re.fullmatch(
+        r"[0-9a-f]{64}", existing_container
+    ):
+        raise LocalReleaseError("local-release-container-id-invalid")
+    return None
+
+
+def _launch(docker, command):
+    started = monotonic()
+    identifier = docker(*command)
+    if not re.fullmatch(r"[0-9a-f]{64}", identifier):
+        raise LocalReleaseError("local-release-container-id-invalid")
+    return identifier, round(monotonic() - started, 3)
 
 
 def _append_container_environment(

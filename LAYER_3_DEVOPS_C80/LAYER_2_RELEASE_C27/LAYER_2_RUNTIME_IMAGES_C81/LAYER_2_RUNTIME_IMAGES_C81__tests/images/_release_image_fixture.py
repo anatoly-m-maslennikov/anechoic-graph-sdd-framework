@@ -58,6 +58,10 @@ class ReleaseImageFixture(unittest.TestCase):
             pass
         elif argv[:2] == ["docker", "build"]:
             self.build_args = argv
+            kwargs["stdout"].write(
+                b"#2 CACHED\n#7 exporting to image\n#7 DONE 1.2s\n"
+            )
+            self.tags.add(argv[argv.index("--tag") + 1])
             labels = [
                 argv[i + 1].split("=", 1)
                 for i, item in enumerate(argv[:-1])

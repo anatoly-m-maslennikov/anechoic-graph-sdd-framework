@@ -1,9 +1,100 @@
 """Execute Local Release package and gate phases."""
 
+from concurrent.futures import ThreadPoolExecutor
+import sys
+from time import monotonic
+
 from . import local_release_runner as r
+from ..local_release_progress import BUILD, COPY, DEV_CANARY, IMAGE, STATIC
 
 
 class RunnerPhases:
+    def _phase_output(self, phase):
+        if phase == "validate inputs":
+            return {"port": self.production_port}
+        if phase == BUILD:
+            return {
+                "package_identity": self.package_identity,
+                "product_identity": self.product_identity,
+                "build_source_sha": self._phase_source(),
+            }
+        if phase == IMAGE:
+            return {
+                "image_id": self.candidate_image,
+                "fingerprint": self.candidate_fingerprint,
+                "image_timings": getattr(self.manager, "build_timings", {}),
+            }
+        if phase == "start mcp":
+            return {
+                "endpoint": self.endpoint,
+                "evidence": self._receipt_evidence(),
+            }
+        return {"logs": self.test_log_paths, "canary": self.canary_endpoint}
+
+    def _run_pending_phase(self, phase):
+        done = self.journal.data["done"]
+        if (
+            phase == DEV_CANARY
+            and STATIC in done
+            and IMAGE not in done
+            and self.default_runner
+            and self._source_binding() is not None
+        ):
+            for step in (COPY, BUILD):
+                if step not in done:
+                    self._run_phase(step)
+            self._build_during_dev_canary()
+        else:
+            self._run_phase(phase)
+
+    def _build_during_dev_canary(self):
+        self.failed_step = "prepare_candidate_image"
+        self.journal.check_abort()
+        self._verify_release_inputs()
+        provenance = self._image_provenance()
+        print(
+            f"Local release phase START: {IMAGE} (background)",
+            file=sys.stderr,
+            flush=True,
+        )
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            build = executor.submit(self._build_image, provenance)
+            try:
+                self._run_phase(DEV_CANARY)
+            except Exception:
+                failed_step = self.failed_step
+                try:
+                    self._accept_background_image(build)
+                except Exception as image_error:
+                    print(
+                        f"Background image preparation failed: {image_error}",
+                        file=sys.stderr,
+                        flush=True,
+                    )
+                finally:
+                    self.failed_step = failed_step
+                raise
+            self._accept_background_image(build)
+
+    def _accept_background_image(self, build):
+        self.failed_step = "prepare_candidate_image"
+        self.journal.begin(IMAGE)
+        started = monotonic()
+        self.manager, self.candidate_image, self.candidate_fingerprint = (
+            build.result()
+        )
+        timings = getattr(self.manager, "build_timings", None)
+        if timings is not None:
+            timings["wait_after_dev_canary_seconds"] = round(
+                monotonic() - started, 3
+            )
+            self.journal.data.setdefault("phase_seconds", {})[IMAGE] = timings[
+                "prepare_seconds"
+            ]
+        self.journal.check_abort()
+        self._verify_release_inputs()
+        self.journal.finish(IMAGE, **self._phase_output(IMAGE))
+
     def _phase(self, phase):
         if phase == "validate inputs":
             self._validate_inputs(phase)
@@ -44,6 +135,7 @@ class RunnerPhases:
                 "revision": self._phase_source(),
                 "environment": self.journal.data["inputs"]["environment"],
                 "target": dev_target,
+                "production_source_sha": self.journal.production_source_sha(),
             }
         options["functional_fast"] = self.functional_suite == "fast"
         options["allow_combined_image"] = {
@@ -137,18 +229,26 @@ class RunnerPhases:
     def _prepare_image(self):
         self.failed_step = "prepare_candidate_image"
         self.manager, self.candidate_image, self.candidate_fingerprint = (
-            r.package_phases.prepare_image(
-                self.root,
-                self.selection,
-                self.staging,
-                self.package,
-                self.package_identity,
-                self.prepared_product,
-                self.product_identity,
-                self.cleanup_runner,
-                provenance=self._image_provenance(),
-            )
+            self._build_image(self._image_provenance())
         )
+
+    def _build_image(self, provenance):
+        started = monotonic()
+        result = r.package_phases.prepare_image(
+            self.root,
+            self.selection,
+            self.staging,
+            self.package,
+            self.package_identity,
+            self.prepared_product,
+            self.product_identity,
+            self.cleanup_runner,
+            provenance=provenance,
+        )
+        timings = getattr(result[0], "build_timings", None)
+        if timings is not None:
+            timings["prepare_seconds"] = round(monotonic() - started, 3)
+        return result
 
     def _install_runtime(self):
         self.failed_step = "install_project_runtime"

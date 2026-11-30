@@ -1,12 +1,15 @@
 """Verify Git scope and changed-line filtering for EditorConfig Checker."""
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+    static_checks,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory import (
     source_line_length as lint,
 )
@@ -153,11 +156,35 @@ class SourceLineLengthTests(unittest.TestCase):
                 "\n".join(["x" * 79, "x" * 80, "é" * 79, "é" * 80]) + "\n",
                 encoding="utf-8",
             )
-            results = lint.checker_findings(root, ["example.py"])
+            with patch.object(lint, "checker_path", return_value=
+                              Path(lint.sys.executable).with_name("ec")):
+                results = lint.checker_findings(root, ["example.py"])
             self.assertEqual(
                 [2, 4],
                 [item["location"]["lines"]["begin"] for item in results],
             )
+
+    def test_prerequisite_requires_locked_tool_only_when_enabled(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / "pyproject.toml"
+            config.write_text("[tool.anechoic.test_suite]\n"
+                              "enforce_source_line_length = false\n")
+            with redirect_stderr(StringIO()) as errors:
+                self.assertTrue(static_checks._line_length_prerequisite(root))
+                config.write_text("[tool.anechoic.test_suite]\n"
+                                  "enforce_source_line_length = true\n")
+                self.assertEqual(static_checks.check(root), 2)
+                self.assertIn("--prepare-environment", errors.getvalue())
+                tool = root / "LAYER_4_ENGINE_STUDIO_C14" / (
+                    ".venv-dev/Scripts/ec.exe" if lint.sys.platform == "win32"
+                    else ".venv-dev/bin/ec"
+                )
+                tool.parent.mkdir(parents=True)
+                tool.touch()
+                tool.chmod(0o755)
+                self.assertEqual(lint.checker_tool(root), str(tool))
+                self.assertTrue(static_checks._line_length_prerequisite(root))
 
     def test_line_endings_do_not_create_changed_lines(self):
         self.assertEqual(

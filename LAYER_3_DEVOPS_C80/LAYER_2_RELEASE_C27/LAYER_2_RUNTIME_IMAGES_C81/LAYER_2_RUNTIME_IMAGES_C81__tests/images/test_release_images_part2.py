@@ -68,6 +68,12 @@ class ReleaseImagesTests(ReleaseImageFixture):
             self.labels["org.anechoic.runtime.fingerprint"],
         )
         self.assertEqual(result["version"], "1.2.3")
+        timing = result["image_timings"]
+        self.assertEqual(1, timing["cache_hits"])
+        self.assertEqual(1.2, timing["export_seconds"])
+        self.assertGreaterEqual(
+            timing["prepare_seconds"], timing["docker_build_seconds"]
+        )
         prune, build = self.commands[:2]
         self.assertEqual(
             prune[0],
@@ -76,13 +82,12 @@ class ReleaseImagesTests(ReleaseImageFixture):
                 "buildx",
                 "prune",
                 "--force",
-                "--max-used-space",
-                "4GB",
                 "--min-free-space",
                 "2GB",
             ],
         )
         self.assertEqual(build[0][:2], ["docker", "build"])
+        self.assertIn("--progress=plain", build[0])
         self.assertEqual(prune[1:], build[1:])
         self.assertEqual(
             list(

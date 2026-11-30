@@ -27,12 +27,12 @@ class NativeWorkbenchReleaseHttpCases:
         result = await gateway.call(
             None,
             _test_module.types.CallToolRequestParams(
-                name="query_rebuild", arguments={"target": "all"}
+                name="query_rebuild", arguments={"target": "atoms"}
             ),
         )
         self.assertFalse(result.is_error, result.structured_content)
         self.assertEqual(
-            ("ready", "all"),
+            ("ready", "atoms"),
             (
                 result.structured_content["status"],
                 result.structured_content["target"],

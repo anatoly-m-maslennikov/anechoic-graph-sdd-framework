@@ -124,7 +124,6 @@ class RunnerDelivery:
             self.cleanup_runner,
             cleanup=self.cleanup,
         )
-        self._cleanup_image_history()
         try:
             self.manager.prune_build_cache()
         except OSError, RuntimeError:
@@ -140,6 +139,7 @@ class RunnerDelivery:
                 "Prior image retained: readiness evidence unavailable."
             )
         self._cleanup_temporary()
+        self._cleanup_image_history()
         self.cleanup_pending |= self.cleanup.pending
         self.cleanup_note = "\n".join([self.cleanup_note, *self.cleanup.notes])
         r.reports.record_receipt(self)

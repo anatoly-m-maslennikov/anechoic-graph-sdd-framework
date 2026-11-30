@@ -4,6 +4,7 @@ import argparse
 from difflib import SequenceMatcher
 from functools import cache
 import json
+import os
 from pathlib import Path
 from subprocess import CalledProcessError, TimeoutExpired, check_output, run
 import sys
@@ -27,28 +28,9 @@ STATIC_ROOTS = (
     ".github/workflows",
 )
 STATIC_SUFFIXES = {
-    ".py",
-    ".pyi",
-    ".js",
-    ".mjs",
-    ".cjs",
-    ".jsx",
-    ".ts",
-    ".mts",
-    ".cts",
-    ".tsx",
-    ".svelte",
-    ".html",
-    ".css",
-    ".lean",
-    ".sh",
-    ".bash",
-    ".zsh",
-    ".fish",
-    ".ps1",
-    ".bat",
-    ".cmd",
-    ".sql",
+    ".py", ".pyi", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts",
+    ".tsx", ".svelte", ".html", ".css", ".lean", ".sh", ".bash", ".zsh",
+    ".fish", ".ps1", ".bat", ".cmd", ".sql",
 }
 NEXT_LINE_DIRECTIVE = b"editorconfig-checker-disable-next-line"
 
@@ -108,9 +90,21 @@ def new_lines(before, after):
     }
 
 
+def checker_path(root):
+    engine = root / "LAYER_4_ENGINE_STUDIO_C14"
+    executable = "Scripts/ec.exe" if sys.platform == "win32" else "bin/ec"
+    return engine / ".venv-dev" / executable
+
+
+def checker_tool(root):
+    tool = checker_path(root)
+    return str(tool) if tool.is_file() and os.access(tool, os.X_OK) else None
+
+
 def checker_findings(root, paths):
+    tool = str(checker_path(root))
     result = run(
-        ("ec", "-no-color", "-format", "codeclimate", *paths),
+        (tool, "-no-color", "-format", "codeclimate", *paths),
         cwd=root,
         capture_output=True,
         text=True,
@@ -262,11 +256,11 @@ def report(root, base=None):
             else line_length_findings(root, base)
         )
     except FileNotFoundError as error:
-        if error.filename == "ec":
+        if error.filename and Path(error.filename).name in {"ec", "ec.exe"}:
             print(
-                "Install the checker with "
-                "uv sync --project "
-                "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine",
+                "Prepare the locked Host Test environment with release.py "
+                "local --prepare-environment --project-root "
+                "<source-checkout> --run-id <id>.",
                 file=sys.stderr,
             )
         else:

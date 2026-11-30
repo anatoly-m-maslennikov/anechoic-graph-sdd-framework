@@ -310,7 +310,14 @@ class ImageMetadataTests(unittest.TestCase):
             [("docker", "image", "tag", IMAGE, EXPECTED_TAG)],
             probe.commands("docker", "image", "tag"),
         )
-        self.assertFalse(probe.commands("docker", "image", "rm"))
+        (build,) = probe.commands("docker", "build")
+        build_tag = build[build.index("--tag") + 1]
+        self.assertTrue(build_tag.startswith("anechoic-runtime:build-"))
+        self.assertEqual(
+            [("docker", "image", "rm", build_tag)],
+            probe.commands("docker", "image", "rm"),
+        )
+        self.assertEqual({EXPECTED_TAG}, probe.tags)
 
     def test_runtime_cli_build_prints_immutable_digest(self) -> None:
         output = io.StringIO()

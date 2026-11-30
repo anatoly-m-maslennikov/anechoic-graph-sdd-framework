@@ -3,8 +3,8 @@ import { diagnosticsFixture, refuseRebuild }
 import { mockGraph } from '../unit/support/support__shared';
 import { checkObservedEffects, checkObservedValues, formalCases,
   type CorrelatedCase, type Effect } from '../unit/support/support__shared';
-import { expect, test, type Page, type Request } from '@playwright/test';
-import { isToolCall, matchesToolPath, toolReply,
+import { expect, test, type Page } from '@playwright/test';
+import { matchesToolPath, toolReply,
   toolRequest } from '../unit/support/support__shared';
 
 type Case = CorrelatedCase & { input: Record<string, string>;
@@ -17,15 +17,31 @@ const builderEvents = {
   view_run: ['run_requested', 'run_returned', 'C21.view_run.query_id', 'returned'],
   view_fetch: ['fetch_requested', 'first_page_received', 'C21.view_fetch', 'succeeded'],
 } as const;
-type BuilderObservation =
-  | { phase: 'request' | 'response'; request:
-    Request; operation: keyof typeof builderEvents }
-  | { phase: 'display'; detail: Record<string, unknown> };
+type BuilderObservation = [string, Effect, number?];
 
 function observeBuilderDisplay() {
-  const report = (window as typeof window & { reportBuilderDisplay(
-    detail: Record<string, unknown>): Promise<void> })
-    .reportBuilderDisplay;
+  const report = (window as typeof window & { reportBuilderEffect(
+    name: string, effect: Effect, id?: number): Promise<void> }).reportBuilderEffect;
+  let nextId = 0;
+  const originalFetch = window.fetch;
+  window.fetch = async (input, init) => {
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+    const operation = body.name as keyof typeof builderEvents;
+    if (!Object.hasOwn(builderEvents, operation)) return originalFetch(input, init);
+    const [requested, returned, target, outcome] = builderEvents[operation];
+    const id = nextId++;
+    await report(requested, [`C21.${operation}`, 'requested', body.arguments], id);
+    const response = await originalFetch(input, init);
+    if (response.ok) {
+      const { result } = await response.clone().json();
+      const detail = result?.value;
+      if (detail && (operation !== 'view_run' ||
+        typeof detail.query_id === 'string' && detail.query_id.trim())) {
+        await report(returned, [target, outcome, detail], id);
+      }
+    }
+    return response;
+  };
   const seen = new Set<string>();
   new MutationObserver(() => {
     const cells = Array.from(document.querySelectorAll('[role="grid"] .tabulator-cell'));
@@ -33,43 +49,21 @@ function observeBuilderDisplay() {
     const [viewId, revision, queryId, sql] = cells.map(cell => cell.textContent ?? '');
     if (!viewId || !revision || !queryId || !sql || seen.has(queryId)) return;
     seen.add(queryId);
-    void report({ view_id: viewId, revision: Number(revision), query_id: queryId, sql });
+    void report('result_displayed', ['workbench_display', 'shown',
+      { view_id: viewId, revision: Number(revision), query_id: queryId, sql }]);
   }).observe(document, { childList: true, characterData:
     true, subtree: true, attributes: true });
 }
 
 async function observeBuilder(page: Page) {
   const observations: BuilderObservation[] = [];
-  function record(request: Request, phase: 'request' | 'response') {
-    if (!isToolCall(request)) return;
-    const { name: operation } = request.postDataJSON();
-    if (Object.hasOwn(builderEvents,
-      operation)) observations.push({ request, operation, phase });
-  }
-  page.on('request', request => record(request, 'request'));
-  page.on('requestfinished', request => record(request, 'response'));
-  await page.exposeFunction('reportBuilderDisplay', (detail: Record<string, unknown>) => {
-    observations.push({ phase: 'display', detail });
+  await page.exposeFunction('reportBuilderEffect', (name: string, effect: Effect, id?: number) => {
+    observations.push([name, effect, id]);
   });
-  await page.addInitScript(observeBuilderDisplay);
+  await page.addInitScript({ content: `(${observeBuilderDisplay.toString()})()`
+    .replace('const originalFetch', `const builderEvents = ${JSON.stringify(builderEvents)};
+  const originalFetch`) });
   return observations;
-}
-
-async function builderEffect(observation:
-  BuilderObservation): Promise<[string, Effect] | undefined> {
-  if (observation.phase === 'display') return ['result_displayed',
-    ['workbench_display', 'shown', observation.detail]];
-  const { request, operation, phase } = observation;
-  const [requested, returned, target, outcome] = builderEvents[operation];
-  if (phase === 'request') return [requested, [`C21.${operation}`,
-    'requested', request.postDataJSON().arguments]];
-  const response = await request.response();
-  if (!response?.ok()) return;
-  const { result } = await response.json();
-  const detail = result?.value;
-  if (!detail || operation === 'view_run' && (typeof detail.query_id !== 'string' ||
-    !detail.query_id.trim())) return;
-  return [returned, [target, outcome, detail]];
 }
 
 async function builderFixture(page: Page, fault?: 'revision' | 'query_id') {
@@ -129,14 +123,19 @@ for (const scenario of cases.run_console_builder) {
       await expect(editor).toContainText(fragment);
       const queryId = `query-${base + 1}`;
       await expect(cells.nth(2)).toHaveText(queryId);
-      await expect.poll(() => observations.some(entry =>
-        entry.phase === 'display' && entry.detail.query_id === queryId)).toBe(true);
-      const editObservations = observations.slice(start);
-      const requests = new Set(editObservations.flatMap(observation =>
-        observation.phase === 'request' ? [observation.request] : []));
-      const effects = (await Promise.all(editObservations.filter(observation =>
-        observation.phase !== 'response' || requests.has(observation.request))
-        .map(builderEffect))).filter(effect => effect !== undefined);
+      await expect.poll(() => observations.some(([name, [, , detail]]) =>
+        name === 'result_displayed' && detail?.query_id === queryId)).toBe(true);
+      const edit = observations.slice(start);
+      const first = edit.findIndex(([name]) => name === 'update_requested');
+      const last = edit.findIndex(([name, [, , detail]]) =>
+        name === 'result_displayed' && detail?.query_id === queryId);
+      expect(first).toBeGreaterThanOrEqual(0);
+      expect(last).toBeGreaterThanOrEqual(first);
+      const window = edit.slice(first, last + 1);
+      const requests = new Set(window.filter(([name]) => name.endsWith('_requested'))
+        .map(([, , id]) => id));
+      const effects = window.filter(([name, , id]) => name.endsWith('_requested') ||
+        name === 'result_displayed' || requests.has(id));
       checkObservedEffects(scenario, effects.map(([, effect]) => effect));
       const values: Record<string, Record<string, unknown>> = {};
       for (const [name, [, , detail]] of effects) values[name] ??= detail ?? {};
@@ -146,14 +145,13 @@ for (const scenario of cases.run_console_builder) {
       });
     }
     const submitted = observations.filter(item =>
-      item.phase === 'request' && item.operation === 'view_run').length;
+      item[0] === 'run_requested').length;
     await builder.getByLabel('Limit').fill('bad');
       await builder.getByLabel('Limit').blur();
     await expect(page.getByRole('alert')).toHaveText(
       'Limit must be a non-negative integer.');
     await expect(editor).toContainText('LIMIT 3');
-    expect(observations.filter(item => item.phase === 'request' &&
-      item.operation === 'view_run')).toHaveLength(submitted);
+    expect(observations.filter(item => item[0] === 'run_requested')).toHaveLength(submitted);
   });
 
   for (const fault of ['revision', 'query_id'] as const) {
@@ -167,10 +165,10 @@ for (const scenario of cases.run_console_builder) {
         : 'The View result changed before it could be displayed.';
       await expect(page.getByRole('alert')).toHaveText(error);
       await expect(page.getByRole('grid')).toHaveCount(0);
-      expect(observations.some(item => item.phase === 'display')).toBe(false);
-      expect(observations.flatMap(item => item.phase === 'request' ?
-        [item.operation] : [])).toEqual(fault === 'revision'
-        ? ['view_update', 'view_run'] : ['view_update', 'view_run', 'view_fetch']);
+      expect(observations.some(item => item[0] === 'result_displayed')).toBe(false);
+      expect(observations.filter(([name]) => name.endsWith('_requested'))
+        .map(([name]) => name.replace('_requested', ''))).toEqual(fault === 'revision'
+        ? ['update', 'run'] : ['update', 'run', 'fetch']);
     });
   }
 }

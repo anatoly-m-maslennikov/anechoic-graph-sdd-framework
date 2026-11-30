@@ -69,6 +69,7 @@ class DockerProbeBase:
             return subprocess.CompletedProcess(argv, 0, "", "")
         if argv[:2] == ["docker", "build"]:
             self.labels = self._labels(argv)
+            self.tags.add(argv[argv.index("--tag") + 1])
             self.build_context = Path(argv[-1])
             self.architecture = argv[argv.index("--platform") + 1].split("/")[
                 1

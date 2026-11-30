@@ -8,9 +8,9 @@ context:
   template: POLICY
   lens: QA
 state:
-  status: active
-  version: 7
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
+  status: "active"
+  version: 8
+  updated_at: "2026-11-30T15:25:16.613278+00:00"
 
 ---
 
@@ -55,8 +55,12 @@ Outside PROGRAMMATIC, when `enforce_source_size` is enabled, limit Python,
 JavaScript, TypeScript, and Svelte modules to 6 KiB (6,144 source bytes).
 Limit functions to 45 nonblank lines and four nested control-flow levels.
 Use the locked frontend parser to measure web functions. Apply the 67 Rule
-(AN-S-5197) to folders in the same scope. When the line length gate is
-enabled, check source covered by the root EditorConfig.
+(AN-S-5197) to folders in the same scope.
+
+Keep the line length gate disabled by default. When enabled, check source
+covered by the root EditorConfig. Resolve EditorConfig Checker from the
+locked Host Test environment before running Static. If it is unavailable,
+stop and report how to prepare that environment.
 
 #### Prose comments
 

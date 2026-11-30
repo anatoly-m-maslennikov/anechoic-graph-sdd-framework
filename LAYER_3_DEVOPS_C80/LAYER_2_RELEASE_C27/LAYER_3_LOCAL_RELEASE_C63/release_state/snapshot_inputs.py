@@ -17,6 +17,7 @@ from release_runtime_settings.release_runtime_settings__shared import (
 )
 
 _COMMIT = re.compile(r"(?:[0-9a-f]{40}|[0-9a-f]{64})")
+_BINDING_EXCLUSION = ":(exclude,glob)**/*_spec_bind.yaml"
 _GATE_ROOTS = (
     "LAYER_4_ENGINE_STUDIO_C14",
     "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27",
@@ -98,7 +99,9 @@ def _git(root, *args, optional=False):
 def _assert_source_clean(root, revision):
     if _git(root, "rev-parse", "--verify", "HEAD") != revision:
         raise LocalReleaseError("local-release-source-revision-mismatch")
-    flags = _git(root, "ls-files", "-v", "-z").split("\0")
+    flags = _git(root, "ls-files", "-v", "-z", "--", _BINDING_EXCLUSION).split(
+        "\0"
+    )
     if any(row and (row[0] == "S" or row[0].islower()) for row in flags):
         raise LocalReleaseError("local-release-source-index-flags-unsafe")
     if _git(
@@ -108,6 +111,8 @@ def _assert_source_clean(root, revision):
         "--untracked-files=all",
         "--ignore-submodules=none",
         "-z",
+        "--",
+        _BINDING_EXCLUSION,
     ):
         raise LocalReleaseError("local-release-source-worktree-not-clean")
     ignored = _git(
@@ -123,8 +128,10 @@ def _assert_source_clean(root, revision):
     )
     for name in filter(None, ignored.split("\0")):
         path = Path(name)
-        if path.name == ".DS_Store" or not _GATE_CACHE_DIRS.isdisjoint(
-            path.parts
+        if (
+            path.name == ".DS_Store"
+            or path.name.endswith("_spec_bind.yaml")
+            or not _GATE_CACHE_DIRS.isdisjoint(path.parts)
         ):
             continue
         directory = root / path

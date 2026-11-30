@@ -13,12 +13,14 @@ Pass `--status`, `--continue`, or `--abort` to control a run.
 1. Commit pending changes and freeze a private checkout at the candidate
    version. Keep the Project you started from as the delivery target.
 2. Prepare prerequisites, run Preflight, and validate inputs.
-3. Run Static, then start Dev E2E with a fresh database. Run MCP and
-   Playwright checks.
-4. Build the production image. Run packaged smoke on a temporary port
-   with the retained Dev E2E database and verify startup reuse.
+3. Run Static, then run Dev E2E and build the image in parallel. Dev E2E
+   starts a fresh database and checks the API. It runs the Console and MCP
+   suites when their inputs change or the comparison is unavailable.
+4. After both pass, run packaged smoke on a temporary port. Verify that
+   it reuses the Dev E2E database.
 5. Replace the target runtime on its production port. Wait for Ready and
-   write the receipt.
+   finish by purging unused Anechoic images. Keep the new production
+   image and its predecessor. Record the cleanup outcome in the receipt.
 
 Edit [test_gates.toml](../LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/test_gates.toml)
 to change gates for new runs. Functional, Unit, Console, and the full image
@@ -35,7 +37,7 @@ Archived revision. Use `verify-image` to check the full Project Archive.
 | `--project-root <path>` | Select the Project checkout. For status, continue, or abort, select the target that owns the run. Defaults to the launcher checkout. |
 | `--run-id <id>` | Set a run ID at start or select a recorded run. Start generates one when omitted. |
 | `--engine orbstack\|docker` | Select the container engine. Defaults to OrbStack on macOS and Docker elsewhere. |
-| `--status` | Show recorded progress, logs, and outcome. |
+| `--status` | Show progress, phase timings, logs, and outcome. |
 | `--continue` | Continue with recorded options. Matching passing checks are reused. |
 | `--resume` | Resume with an explicit run ID. Use `--continue` for normal operation. |
 | `--abort` | Request a stop before delivery starts. |

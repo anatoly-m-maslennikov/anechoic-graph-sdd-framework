@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from unittest import IsolatedAsyncioTestCase
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image.release_image__shared import (
     run_dev_canary,
@@ -116,6 +116,35 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
         self.assertEqual("a" * 40, again["mcp_cases"]["second"]["revision"])
         self.assertEqual("b" * 40, again["mcp_cases"]["first"]["revision"])
 
+    async def test_mcp_only_exercises_database_rebuild(self):
+        session = Mock()
+        session.call_tool = AsyncMock(
+            return_value=Mock(
+                structured_content={"status": "ready", "target": "all"},
+                is_error=False,
+            )
+        )
+        probe = canary._Probe(session, Path("/tmp"), {"query_rebuild"}, [])
+        report = {"suite_selection": {"console": "unchanged"}}
+
+        async def empty(*args):
+            pass
+
+        with (
+            patch.object(canary, "exercise_queries", empty),
+            patch.object(canary, "exercise_lifecycle", empty),
+        ):
+            failed = await canary._run_scenarios(
+                probe, {}, "run", (), {}, report
+            )
+        self.assertFalse(failed)
+        session.call_tool.assert_awaited_once_with(
+            "query_rebuild", {"project_root": "/tmp", "target": "all"}
+        )
+        self.assertEqual(
+            "passed", report["mcp_cases"]["query-rebuild"]["status"]
+        )
+
     def test_changed_project_scope_discards_resume_evidence(self):
         root = Path(self.enterContext(TemporaryDirectory()))
         binding = {
@@ -137,6 +166,15 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
             resolve = canary.dev_canary_progress
             self.assertEqual(
                 first, resolve(root, root, "run", json.dumps(binding), {})
+            )
+            with_null = {**binding, "production_source_sha": None}
+            self.assertEqual(
+                first, resolve(root, root, "run", json.dumps(with_null), {})
+            )
+            changed_baseline = {**binding, "production_source_sha": "c" * 40}
+            self.assertEqual(
+                {},
+                resolve(root, root, "run", json.dumps(changed_baseline), {}),
             )
             changed_environment = {**binding, "environment": "c" * 64}
             self.assertEqual(

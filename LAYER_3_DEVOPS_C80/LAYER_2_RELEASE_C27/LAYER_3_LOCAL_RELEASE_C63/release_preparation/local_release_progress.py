@@ -26,6 +26,7 @@ from .local_release_proofs import (
     _proof_inputs,
     _proved_phases,
     _canary_matches,
+    _same_canary_install,
     ReleaseProofRecords,
 )
 from ..local_release_state import PHASES, source_identity
@@ -123,7 +124,9 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
             legacy_image and CANARY not in data["done"]
         )
         target = self._target_canary_identity() if checks_target else None
-        if phase == CANARY and target != data.get("canary_inputs"):
+        if phase == CANARY and not _same_canary_install(
+            target, data.get("canary_inputs")
+        ):
             self.canary_endpoint = None
         observed_endpoint = self._run_tests(
             phase, **({"dev_target": target} if phase == DEV_CANARY else {})
@@ -137,7 +140,9 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         if checks_target and (
             phase in {DEV_CANARY, CANARY} or observed_endpoint is not None
         ):
-            if target != self._target_canary_identity():
+            if not _same_canary_install(
+                target, self._target_canary_identity()
+            ):
                 raise LocalReleaseError("local-release-canary-inputs-changed")
             key = (
                 "dev_canary_inputs" if phase == DEV_CANARY else "canary_inputs"
@@ -148,23 +153,6 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         data["proofs"][phase] = self._new_proof(
             phase, data["inputs"], self._phase_source()
         )
-
-    def _canary_inputs_match(self):
-        data = self.journal.data
-        expected = data.get("canary_inputs") or data.get("dev_canary_inputs")
-        return (
-            expected is not None and expected == self._target_canary_identity()
-        )
-
-    def _verify_canary_inputs(self):
-        if not {DEV_CANARY, CANARY}.intersection(self.journal.test_gates):
-            return
-        data = self.journal.data
-        legacy = data["proofs"].get(CANARY, {}).get("legacy_combined")
-        if not self._canary_inputs_match() and not (
-            legacy and data.get("delivery") is not None
-        ):
-            raise LocalReleaseError("local-release-canary-inputs-changed")
 
     def _ensure_preflight(self):
         data = self.journal.data
@@ -259,10 +247,8 @@ class ReleaseProgress(ReleaseProofRecords, ReleaseGitCheckpoints):
         if data.get("delivery") is not None:
             self._check_claimed_inputs(changed or invalid)
             return
-        dev_target = data.get("dev_canary_inputs")
-        if (
-            DEV_CANARY in data["done"]
-            and dev_target != self._target_canary_identity()
+        if DEV_CANARY in data["done"] and not _same_canary_install(
+            data.get("dev_canary_inputs"), self._target_canary_identity()
         ):
             invalid.add(DEV_CANARY)
         if data.get("canary") and (

@@ -128,6 +128,54 @@ class ImportOwnershipTest(unittest.TestCase):
 
 
 class PackageEntryTest(unittest.TestCase):
+    def test_package_tests_use_the_package_entry(self):
+        result = _lint(
+            {
+                "example/entry__public.py": "NAME = 1\n",
+                "example/test_support/test_support__shared.py": "NAME = 2\n",
+                "example/example__tests/helpers.py": "NAME = 3\n",
+                "example/example__tests/test_example.py": (
+                    "from example.entry__public import NAME\n"
+                    "from example.example__tests.helpers import NAME\n"
+                    "from example.test_support.test_support__shared import NAME\n"
+                ),
+            }
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "Package test entry imports (report only): 0 violations",
+            result.stdout,
+        )
+
+    def test_package_test_entry_violations_are_reported_without_failing(self):
+        result = _lint(
+            {
+                "example/entry__shared.py": "NAME = 1\n",
+                "example/private.py": "NAME = 1\nVALUE = 2\n",
+                "example/child/child__shared.py": "NAME = 3\n",
+                "example/example__tests/nested/test_example.py": (
+                    "from example.entry__shared import NAME\n"
+                    "from example.private import NAME, VALUE\n"
+                    "from example.child.child__shared import NAME\n"
+                ),
+                "example/child/child__tests/test_child.py": (
+                    "from example.child.child__shared import NAME\n"
+                ),
+            }
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "Package test entry imports (report only): 2 violations",
+            result.stdout,
+        )
+        self.assertIn(
+            "Package test entry violation: example/private.py", result.stdout
+        )
+        self.assertIn(
+            "Package test entry violation: example/child/child__shared.py",
+            result.stdout,
+        )
+
     def test_static_gate_checks_direct_code_and_grouping_folders(self):
         result = _lint(
             {

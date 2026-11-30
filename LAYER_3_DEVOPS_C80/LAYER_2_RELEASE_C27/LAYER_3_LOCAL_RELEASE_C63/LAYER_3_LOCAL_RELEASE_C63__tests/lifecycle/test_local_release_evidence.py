@@ -17,6 +17,20 @@ SimpleReleaseFixture = import_module(
 
 
 class LocalReleaseEvidenceTests(SimpleReleaseFixture, unittest.TestCase):
+    def test_delivery_timings_are_visible_in_status_and_receipt(self):
+        runner, _ = self._runner()
+        result = run_local_release(self.root, run_id="timing", runner=runner)
+        self.assertEqual("completed", result["outcome"], result)
+        status = run_local_release(self.root, run_id="timing", mode="status")
+        evidence = result["evidence"]
+        for phase in ("copy product to installed framework", "start mcp"):
+            for field in ("phase_seconds", "delivery_check_seconds"):
+                seconds = evidence[field][phase]
+                self.assertGreaterEqual(seconds, 0)
+                self.assertEqual(seconds, status[field][phase])
+        receipt = (self.root / result["receipt_path"]).read_text()
+        self.assertIn("Delivery check seconds:", receipt)
+
     def test_fast_policy_runs_both_fast_gates_and_remains_bound_on_resume(
         self,
     ):

@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 25
-  updated_at: '2026-11-29T23:24:23.888085+00:00'
+  version: 26
+  updated_at: '2026-11-30T00:21:34+00:00'
 ---
 
 ## Summary
@@ -358,7 +358,8 @@ ComponentManifest(
 
 #### Guarantee
 
-Start `./release__public local` from the target Project. Commit pending
+Start `./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_3_LOCAL_RELEASE_C63/release_local`
+from the target Project. Commit pending
 changes, freeze a private checkout at the candidate version, and use it for
 the gates and build. Deliver to the original Project and its configured port.
 Package Active source Atoms.
@@ -367,15 +368,21 @@ Use the C19 Test Suite CLI in AN-S-3055. Read the C96 gate plan at
 Start and record the enabled suites and Functional mode. Continue
 uses that plan. Each enabled suite must pass before release can proceed.
 
-The default plan runs Preflight, Static, and Dev E2E Canary on the host.
-Then build the production image and run its packaged MCP smoke on a
-temporary port. The full image suite is optional. Run all enabled
-image gates on the exact candidate before installation.
+The default plan runs Preflight and Static on the host. Then run Dev E2E
+and prepare the production image from the frozen source in parallel.
+Both must pass before packaged MCP smoke on a temporary port. The full
+image suite is optional. Run all enabled image gates on the exact
+candidate before installation.
 
 Dev E2E starts from an empty database with Current and Draft Project
 files and a seeded Archived revision. Packaged smoke verifies startup
 reuse of that database against the same staged files. Full image
 verification uses the Project Archive.
+
+The live Project's Atom inventory is outside the release gate identity.
+Live Atom edits do not invalidate canary results or interrupt delivery.
+Keep Package Spec Bindings in the Project. Exclude `*_spec_bind.yaml`
+from runtime packages, image inputs, and release identity.
 
 The packaged smoke checks readiness, MCP, the selected Manifest, and exact
 seeded Current, Draft, and Archived revisions. It reconciles the staged
@@ -461,8 +468,10 @@ declare_cli_contract(
                                  ('static tests', 'passed')),
                                 (('static tests', 'passed'),
                                  ('dev e2e canary', 'passed')),
-                                (('dev e2e canary', 'passed'),
+                                (('static tests', 'passed'),
                                  ('prepare candidate image', 'completed')),
+                                (('dev e2e canary', 'passed'),
+                                 ('verify candidate canary', 'passed')),
                                 (('prepare candidate image', 'completed'),
                                  ('verify candidate canary', 'passed')),
                                 (('verify candidate canary', 'passed'),
@@ -488,11 +497,16 @@ declare_cli_contract(
                                                        'passed'),
                                                       ('dev e2e canary',
                                                        'passed')),
-                                                     (('dev e2e canary',
+                                                     (('static tests',
                                                        'passed'),
                                                       ('prepare candidate '
                                                        'image',
                                                        'completed')),
+                                                     (('dev e2e canary',
+                                                       'passed'),
+                                                      ('verify candidate '
+                                                       'canary',
+                                                       'passed')),
                                                      (('prepare candidate '
                                                        'image',
                                                        'completed'),

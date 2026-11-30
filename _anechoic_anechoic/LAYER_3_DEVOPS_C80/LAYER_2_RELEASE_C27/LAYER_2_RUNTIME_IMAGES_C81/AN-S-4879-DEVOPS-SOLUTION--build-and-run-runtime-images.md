@@ -9,11 +9,11 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-4704@9
+  - AN-S-4704@10
 state:
-  status: active
-  version: 1
-  updated_at: '2026-11-29T15:49:58.147897+00:00'
+  status: "active"
+  version: 2
+  updated_at: "2026-11-30T15:40:11.402787+00:00"
 ---
 
 ## Summary
@@ -24,7 +24,16 @@ Build and run runtime images.
 
 ### Prose Claim
 
-Use the immutable image ID for Project startup. Wait for a healthy probe and report a blocking probe diagnostic to the caller.
+Prune build cache before a build only to meet the free-space floor in
+AN-S-4733. Apply its cache budget after delivery. Build the interpreter and
+dependency bytecode cache in a stable image layer. Compile Studio source
+separately and copy Framework Version metadata after compilation.
+
+Record context preparation, space checks, and build duration. Include cache
+hits and export duration when BuildKit reports them.
+
+Use the immutable image ID for Project startup. Wait for a healthy probe and
+report a blocking probe diagnostic to the caller.
 
 ### Formal Claim
 
