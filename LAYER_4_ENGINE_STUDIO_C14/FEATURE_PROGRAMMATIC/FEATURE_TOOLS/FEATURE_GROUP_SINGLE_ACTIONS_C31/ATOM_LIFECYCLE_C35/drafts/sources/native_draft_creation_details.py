@@ -13,7 +13,6 @@ from ... import common
 from ...sources.source__shared import bind_query_reader
 from .native_draft_parameters import _revision_parameters
 from .native_draft_source__shared import _state_bytes, _task_path
-from .native_project_spec import PROJECT_SPEC_TEMPLATES, create_project_spec
 
 
 def _write_revision(
@@ -209,65 +208,3 @@ def _revision_input(selection, params, current_rows):
             "Current carrier capture lacks a valid path or source digest."
         )
     return target, changes, selected, digest, relative
-
-
-def _is_project_spec(template, values):
-    return (
-        isinstance(template, str)
-        and template not in ("task", "epic")
-        and (
-            template in PROJECT_SPEC_TEMPLATES
-            or isinstance(values, dict)
-            and "lens" in values
-        )
-    )
-
-
-def _create_new_spec(
-    selection, values, validate_project_spec_model, previous_capture
-):
-    if validate_project_spec_model is None:
-        raise common.InputError(
-            "newAtom",
-            "The compiled Model does not admit this Project SPEC Template.",
-        )
-    return create_project_spec(
-        selection,
-        values,
-        validate_project_spec_model,
-        previous_capture,
-    )
-
-
-def _create_new_draft(
-    selection,
-    params,
-    current_rows,
-    structure_snapshot,
-    ticket_labels,
-    validate_project_spec_model,
-    previous_capture,
-    indexed_task,
-):
-    from .. import native_draft__shared as draft
-
-    if set(params) != {"newAtom"}:
-        raise draft.common.InputError(
-            "newAtom", "Supply only new Task or Epic properties."
-        )
-    values = params["newAtom"]
-    template = values.get("template") if isinstance(values, dict) else None
-    draft._reject_component_contract(template, "newAtom")
-    if _is_project_spec(template, values):
-        return _create_new_spec(
-            selection, values, validate_project_spec_model, previous_capture
-        )
-    return draft._create_task(
-        selection,
-        params["newAtom"],
-        current_rows,
-        structure_snapshot,
-        ticket_labels,
-        previous_capture,
-        indexed_task,
-    )

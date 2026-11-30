@@ -30,7 +30,6 @@ from .. import common
 from .sources.native_draft_creation_details import (
     _revision_input,
     _write_revision,
-    _create_new_draft,
 )
 from .native_draft_guards import (
     _check_owner,
@@ -122,6 +121,47 @@ def create_draft(
         )
     return _create_revision(
         selection, params, current_rows, structure_snapshot, previous_capture
+    )
+
+
+def _create_new_draft(
+    selection,
+    params,
+    current_rows,
+    structure_snapshot,
+    ticket_labels,
+    validate_project_spec_model,
+    previous_capture,
+    indexed_task,
+):
+    if set(params) != {"newAtom"}:
+        raise common.InputError(
+            "newAtom", "Supply only new Task or Epic properties."
+        )
+    values = params["newAtom"]
+    template = values.get("template") if isinstance(values, dict) else None
+    _reject_component_contract(template, "newAtom")
+    if (
+        isinstance(template, str)
+        and template not in ("task", "epic")
+        and (template in PROJECT_SPEC_TEMPLATES or "lens" in values)
+    ):
+        if validate_project_spec_model is None:
+            raise common.InputError(
+                "newAtom",
+                "The compiled Model does not admit this Project SPEC Template.",
+            )
+        return create_project_spec(
+            selection, values, validate_project_spec_model, previous_capture
+        )
+    return _create_task(
+        selection,
+        values,
+        current_rows,
+        structure_snapshot,
+        ticket_labels,
+        previous_capture,
+        indexed_task,
     )
 
 
