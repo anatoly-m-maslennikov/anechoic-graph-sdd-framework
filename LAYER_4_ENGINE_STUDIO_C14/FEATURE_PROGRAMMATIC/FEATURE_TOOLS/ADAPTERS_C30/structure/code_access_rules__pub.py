@@ -77,7 +77,10 @@ def parse_code_access(boundaries):
         "peer_access",
     }:
         raise ValueError("code must map known boundary names")
-    if access.get("peer_access", "peer-open") not in ("peer-open", "peer-closed"):
+    if access.get("peer_access", "peer-open") not in (
+        "peer-open",
+        "peer-closed",
+    ):
         raise ValueError("code peer_access must be peer-open or peer-closed")
 
     imports = _imports(access.get("imports"))
