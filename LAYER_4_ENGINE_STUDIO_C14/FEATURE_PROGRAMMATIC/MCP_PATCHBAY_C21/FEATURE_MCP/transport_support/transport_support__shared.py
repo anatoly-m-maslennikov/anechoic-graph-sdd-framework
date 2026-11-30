@@ -1,7 +1,6 @@
 """Transport support package entry."""
 
 from .runtime_stack import runtime_stack as runtime_stack
-from .tool_rest import Invocation as Invocation
 from ._shared_backend_fault import SharedGatewayRefusal as SharedGatewayRefusal
 from ._shared_backend_fault import _call_tool_exchange as _call_tool_exchange
 from ._shared_backend_fault import _raise_fault as _raise_fault

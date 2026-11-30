@@ -1,6 +1,8 @@
 """Check Current export against the generated Tool registry."""
 
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -8,8 +10,6 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     FEATURE_IWE_CONSOLE_BACKEND__shared import public_tool  # fmt: skip
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
-
-from ....API_MIXER_beta_C91__shared import export_openapi
 
 ENGINE = Path(__file__).resolve().parents[5]
 REGISTRY = (
@@ -21,7 +21,21 @@ REGISTRY = (
 class CurrentOpenApiTest(unittest.TestCase):
     def test_generated_registry_and_project_specific_tool(self):
         registry = json.loads(REGISTRY.read_text())
-        document = export_openapi("test", registry)
+        document = json.loads(
+            subprocess.check_output(
+                [
+                    sys.executable,
+                    "-B",
+                    "-m",
+                    "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.openapi",
+                    "--registry",
+                    str(REGISTRY),
+                    "--version-file",
+                    str(ENGINE.parent / "version.toml"),
+                ],
+                cwd=ENGINE,
+            )
+        )
         validate(document)
         self.assertEqual({"/"}, set(document["paths"]))
         operations = document["paths"]["/"]

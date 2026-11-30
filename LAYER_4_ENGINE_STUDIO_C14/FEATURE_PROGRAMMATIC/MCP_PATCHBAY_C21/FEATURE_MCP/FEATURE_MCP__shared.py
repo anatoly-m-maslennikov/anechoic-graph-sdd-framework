@@ -13,7 +13,6 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
     paths__shared import (
     HEALTH_PATH as HEALTH_PATH,
     MCP_PATH as MCP_PATH,
-    TOOL_REST_PATH as TOOL_REST_PATH,
     WORKBENCH_PATH as WORKBENCH_PATH,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import (  # noqa: E402
@@ -85,10 +84,6 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
     transport_support__shared import (
     public_tool,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
-    Invocation,
-)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     routes as workbench_routes,
 )
@@ -100,14 +95,12 @@ __all__ = [
     "ExplicitStartupFailure",
     "HEALTH_PATH",
     "HealthObservations",
-    "Invocation",
     "MCP_PATH",
     "ProjectAdmissionError",
     "ProjectBinding",
     "RuntimeRequestContext",
     "SharedBackendGateway",
     "SharedGatewayRefusal",
-    "TOOL_REST_PATH",
     "ToolProtocolError",
     "WORKBENCH_PATH",
     "_raise_fault",

@@ -1,9 +1,8 @@
 """Validate Tool REST requests and construct public faults."""
 
-from typing import Any
-
-from pydantic import BaseModel, ConfigDict, Field
 from starlette.responses import JSONResponse
+
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import Invocation
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
     shared_gateway_support import (
@@ -11,15 +10,6 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
 )
 
 MAX_TOOL_REQUEST_BYTES = 65_536
-
-
-class Invocation(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-
-    name: str = Field(min_length=1)
-    arguments: dict[str, Any] | None
-    session_id: str | None
-    public_base_url: str | None
 
 
 def fault(code, *, project=None, status=200, tool=None):

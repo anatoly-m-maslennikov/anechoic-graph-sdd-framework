@@ -1,12 +1,15 @@
 """Exercise the shared API over a private peer-owner protocol fixture."""
 
+import json
+import subprocess
+import sys
 import unittest
 from copy import deepcopy
+from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
 
-from ...API_MIXER_beta_C91__shared import export_openapi
 from ._shared_runtime_test_fixture import (
     EXPECTED_TOOL_NAMES,
     INSTANCE,
@@ -69,9 +72,20 @@ class SharedRuntimeTest(SharedRuntimeFixture, unittest.TestCase):
         self.assertEqual(INSTANCE, self.servers[1].requests[-1]["instance_id"])
 
     def test_openapi_matches_shared_http(self):
-        document = export_openapi("test")
+        engine = Path(__file__).resolve().parents[4]
+        command = [
+            sys.executable,
+            "-B",
+            "-m",
+            "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.openapi",
+            "--version-file",
+            str(engine.parent / "version.toml"),
+        ]
+        document = json.loads(subprocess.check_output(command, cwd=engine))
         validate(document)
-        self.assertEqual(document, export_openapi("test"))
+        self.assertEqual(
+            document, json.loads(subprocess.check_output(command, cwd=engine))
+        )
         operations = document["paths"]["/tools"]
         catalog = self.client.get("/tools").json()
         catalog_contract = operations["get"]["responses"]["200"]["content"][

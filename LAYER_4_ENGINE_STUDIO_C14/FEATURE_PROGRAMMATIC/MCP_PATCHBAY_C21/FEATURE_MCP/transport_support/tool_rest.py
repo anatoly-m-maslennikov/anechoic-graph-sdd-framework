@@ -7,7 +7,6 @@ from starlette.routing import Route
 
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support._tool_rest_support import (
     MAX_TOOL_REQUEST_BYTES,
-    Invocation as Invocation,
     _invocation,
     _observed_reply,
     _valid_fault,
@@ -16,10 +15,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support._tool_r
     request_origin,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
-    TOOL_REST_PATH,
-)
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import TOOL_REST_PATH
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
     project_tool_context import (
     native_arguments,

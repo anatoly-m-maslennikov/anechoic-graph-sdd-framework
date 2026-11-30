@@ -4,8 +4,9 @@ import json
 from argparse import ArgumentParser
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import TOOL_REST_PATH  # fmt: skip
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH,
+)
 
 from .CORE.CORE__shared import Page, Query
 

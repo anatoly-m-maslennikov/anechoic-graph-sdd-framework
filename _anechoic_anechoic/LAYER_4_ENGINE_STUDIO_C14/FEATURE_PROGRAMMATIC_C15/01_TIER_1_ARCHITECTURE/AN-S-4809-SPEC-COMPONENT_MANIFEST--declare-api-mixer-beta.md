@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 12
-  updated_at: '2026-11-29T19:27:55.524643+00:00'
+  version: 13
+  updated_at: "2026-11-30T11:03:48.592046+00:00"
 ---
 
 ## Summary
@@ -75,8 +75,9 @@ ComponentManifest(
                                  'OPERATIONS.OPERATIONS__shared.saved_sql',
                                  'OPERATIONS.OPERATIONS__shared.view_tools',
                                  'OPERATIONS.OPERATIONS__shared.workspace',
-'FEATURE_MCP.transport_support.transport_support__shared.Invocation',
-                                 'FEATURE_MCP.transport_support.paths.paths__shared.TOOL_REST_PATH',
+                                 'tool_http_contract.tool_http_contract__shared.Invocation',
+                                 'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH',
+                                 'tool_http_contract.tool_http_contract__shared.public_tool',
                                  'FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool',
                                  'API_MIXER_beta_C91__shared.export_openapi']},
           'exports': {
@@ -133,9 +134,13 @@ ComponentManifest(
                                    'runner': 'managed_python',
                                    'module': 'API_MIXER_beta_C91.API_MIXER_beta_C91__shared',
                                    'process_role': 'api',
-                                   'arguments': 'existing single-Project '
-                                                'API role startup '
-                                                'arguments',
+                                   'arguments': ['--role', 'api', '--socket', '<socket>',
+                                                 '--instance-id', '<instance-id>',
+                                                 '--project-root', '<project-root>',
+                                                 '--control-root', '<control-root>',
+                                                 '--manifest-path', '<manifest-path>',
+                                                 '--manifest-sha256', '<manifest-sha256>',
+                                                 '--project-prefix', '<project-prefix>'],
                                    'routes': ['GET /health',
                                               'GET /tools',
                                               'GET /jobs/worker-runs',
@@ -155,6 +160,7 @@ ComponentManifest(
                                              'POST /selection',
                                              'POST /tools']}},
         'client': {'shared_peer_owner': {'component': 'C68',
+                                         'interface': 'shared_peer_owner',
                                          'transport': 'newline-delimited '
                                                       'JSON over private '
                                                       'Unix socket',
@@ -162,23 +168,27 @@ ComponentManifest(
                                                         'status',
                                                         'lease']},
                    'kernel': {'component': 'C71',
+                              'interface': 'database_api',
                               'transport': 'http',
                               'socket': 'private Unix socket',
                               'routes': ['GET /health',
                                          'GET /schema',
                                          'POST /database',
-                                         'workspace and saved SQL '
-                                         'operations',
+                                         'POST /workspace',
                                          'POST /results/rebuild',
                                          'GET /ingestion/issues']},
                    'orchestrator': {'component': 'C68',
+                                    'interface': 'jobs',
                                     'transport': 'http',
                                     'socket': 'private Unix socket',
                                     'routes': ['GET /health',
                                                'GET /jobs/worker-runs',
                                                'POST /jobs/build',
                                                'POST /jobs/abort',
-                                               'POST /jobs/lifecycle']}}},
+                                               'POST /jobs/lifecycle',
+                                               'POST /jobs/atom-document']}}},
+ 'process': {'runtime': True, 'layer': 5, 'peer_access': 'peer-open',
+             'entry_points': ['project_api', 'shared_api', 'current_openapi_export']},
  'state': {'reads': ['admitted Project binding', 'peer readiness'],
            'writes': ['server-local readiness and bounded Project '
                       'identities for health']}}
@@ -221,7 +231,9 @@ out of the API.
 
 Read the packaged Current Tool registry and Framework Version. Emit an
 OpenAPI 3.1 document for public `GET /` and `POST /` on stdout.
-Use the same descriptor adapter as the shared Backend for the catalog example.
+Use the C15 Current Tool HTTP contract shared by the live transport
+and the shared Backend's descriptor adapter. The query contract
+generator uses its Current route in the generated Console types.
 
 Describe the Project-bound request and response envelopes. Use the registry
 for examples. The admitted Projects can supply additional Tool names.

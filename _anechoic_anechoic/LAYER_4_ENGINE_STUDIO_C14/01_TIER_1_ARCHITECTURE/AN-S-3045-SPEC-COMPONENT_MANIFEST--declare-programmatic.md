@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 36
-  updated_at: "2026-11-30T09:43:42.348836+00:00"
+  version: 38
+  updated_at: "2026-11-30T11:17:50.125950+00:00"
 ---
 ## Summary
 
@@ -199,7 +199,10 @@ ComponentManifest(
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional']},
                       'runtime_contracts.runtime_contracts__shared.open_model_binding': {'private': ['CS2', 'C16', 'C62',
                                                                                                      'C31']},
-                      'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']}},
+                      'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']},
+                      'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.public_tool': {'private': ['C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions']}},
           'imports': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
                       'model.legacy_relation__pub.emits_instance_inverse', 'model.placement_claim__pub.parse_placement_rules', 'model.python.dataclass_field_contract__pub.has_dataclass_field_contracts', 'model.python.dataclass_field_contract__pub.validate_field_contracts', 'model.topic_dependencies__pub.DEPENDENCIES_CHECK_SOURCE_SHA256', 'model.topic_dependencies__pub.validate_dependencies_claim', 'structure.components.components__shared.parse_component_manifest', 'structure.components.components__shared.parse_component_manifest_fields', 'structure.components.components__shared.parse_typed_manifest_node', 'FEATURE_FORMAL_MODEL_ENGINE.claim_lint.lint_python_model_claim_references.resolve_model_claim_reference', 'FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_claim.compiler_model_statements', 'FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_claim.compile_atom_dependencies_with_check', 'ADAPTERS_C30__shared.parse_typed_manifest_node',
                       'typed_node_constraints.lower_node_constraints',

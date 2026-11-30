@@ -25,7 +25,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     report_failure,
 )
-from .shared_tool_contract import ToolContract, contract_digest, public_tool
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    public_tool,
+)
+
+from .shared_tool_contract import ToolContract, contract_digest
 
 MAX_PROJECT_CANDIDATES = 256
 
