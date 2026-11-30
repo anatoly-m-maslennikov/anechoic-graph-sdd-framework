@@ -203,4 +203,11 @@ MCP reached Ready. Workbench SQL confirmed 55,998 Atoms, including
 50,272 Archived, with zero ingestion issues.
 
 AN-T-4123 records the exact image, receipt, and pending cleanup.
-AN-T-4124 is the next Runtime Task.
+
+AN-T-4124 verified that C17 is reserved. Run `stage1-4124-main`
+qualified and installed source `7756676d1a915529d86e9c46a4c03626e872c256`
+on port `7777`. MCP reached Ready. Workbench SQL confirmed
+55,999 Atoms, including 50,273 Archived, with zero ingestion issues.
+AN-T-4124 records the exact image, receipt, and pending cleanup.
+
+AN-T-4125 is the next Runtime Task.

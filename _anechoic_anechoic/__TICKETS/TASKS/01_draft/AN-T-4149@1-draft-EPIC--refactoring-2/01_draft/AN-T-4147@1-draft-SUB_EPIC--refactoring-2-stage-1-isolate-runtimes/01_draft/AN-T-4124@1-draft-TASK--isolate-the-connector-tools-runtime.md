@@ -39,7 +39,31 @@ with C16. AN-S-2481@26 keeps target selection and sequencing with C18.
 
 The Spec Engine accepted the C17 group contract with zero roles
 and zero entries. The catalog still exposes the lifecycle operations.
-The Local Release receipt is pending.
+
+## Local Release
+
+C63 run `stage1-4124-main` qualified source
+`7756676d1a915529d86e9c46a4c03626e872c256`. Preflight, Static,
+Dev E2E, and packaged smoke passed on that source. Static ran
+Import Ownership and Manifest Code Access. Dev E2E passed
+71 MCP calls and 123 Playwright cases.
+
+The first Dev E2E attempt exposed a Builder Run test race.
+The test now attributes a response to the edit that observed
+its request. All 36 focused runs passed before C63 continued.
+
+Image
+`sha256:21a73f815c72b3d0cbd53e09563b26c4c236a70c08346cec55fe71dbb000f707`
+replaced the previous image on port `7777`. MCP reached Ready
+at `2026-11-30T04:42:12.363Z`. A separate Workbench query returned
+55,999 Atoms, including 50,273 Archived, with zero ingestion issues.
+The live document for AN-S-3053@7 reported Active and Archive complete.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4124-main.md`
+records the source, gate proofs, and running container. C63 reported
+`completed_with_cleanup_pending`. The retained resources include the
+same test images and container with unproven Project ownership that
+the previous release recorded.
 
 ## Definition of Done
 
