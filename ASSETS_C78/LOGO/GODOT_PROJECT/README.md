@@ -14,7 +14,7 @@ fonts, sizes, and angles.
 
 Edit the iceberg profile and the route in `iceberg.gd`. The scene uses Avenir Next Demi Bold for the wordmark, with a system sans-serif fallback.
 
-The [500 × 500 render](../anechoic_logo_500.png) is the source for the [512 × 512 logo](../anechoic_logo.png). The [favicon scene](../../FAVICON/README.md) uses the same artwork and adds a translucent A.
+The [500 × 500 render](../anechoic_logo_500.png) is the source for the [512 × 512 logo](../../anechoic_logo.png). The [favicon scene](../../FAVICON/README.md) uses the same artwork and adds a translucent A.
 
 Open `project.godot` and run the project. Use windowed Godot to render the full wordmark.
 
