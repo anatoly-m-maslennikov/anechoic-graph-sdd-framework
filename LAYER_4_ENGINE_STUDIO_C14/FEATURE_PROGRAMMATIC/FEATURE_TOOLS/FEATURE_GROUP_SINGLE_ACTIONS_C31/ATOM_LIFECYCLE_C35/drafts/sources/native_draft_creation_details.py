@@ -10,8 +10,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
 )
 
 from ... import common
+from ...sources.source__shared import bind_query_reader
 from .native_draft_parameters import _revision_parameters
-from .native_draft_source__shared import _task_path
+from .native_draft_source__shared import _state_bytes, _task_path
 from .native_project_spec import PROJECT_SPEC_TEMPLATES, create_project_spec
 
 
@@ -26,9 +27,8 @@ def _write_revision(
     body,
     old_body,
     capture,
-    previous_capture,
-    digest,
     owner,
+    revalidate_collision,
 ):
     version = _initial_revision(
         selection, target, selected, path, root, old_body, capture, owner
@@ -44,8 +44,7 @@ def _write_revision(
         body,
         version,
         owner,
-        digest,
-        previous_capture,
+        revalidate_collision,
     )
     return _revision_result(
         selection, target, destination, candidate, outcome, version
@@ -91,32 +90,25 @@ def _write_candidate_revision(
     body,
     version,
     owner,
-    digest,
-    previous_capture,
+    revalidate_collision,
 ):
-    from .. import native_draft__shared as draft
-
     while version <= 2**63 - 1:
         destination = _draft_destination(
             selection, target, selected, path, root, body, version, owner
         )
-        candidate = draft._state_bytes(
+        candidate = _state_bytes(
             raw, bounds, path, version, body, "draft", update_timestamp=True
         )
-        with draft.bind_query_reader(None):
-            outcome = draft.common.write_destination(
-                selection.root, destination, candidate
-            )
-        if not draft.common.destination_collision(
+        with bind_query_reader(None):
+            outcome = common.write_destination(selection.root, destination, candidate)
+        if not common.destination_collision(
             {"effects": outcome.effects, "errors": outcome.errors}
         ):
             break
-        draft._revalidate_revision_collision(
-            selection, path, digest, previous_capture
-        )
+        revalidate_collision()
         version += 1
     else:
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "No representable revision Version remains."
         )
     return destination, candidate, outcome, version

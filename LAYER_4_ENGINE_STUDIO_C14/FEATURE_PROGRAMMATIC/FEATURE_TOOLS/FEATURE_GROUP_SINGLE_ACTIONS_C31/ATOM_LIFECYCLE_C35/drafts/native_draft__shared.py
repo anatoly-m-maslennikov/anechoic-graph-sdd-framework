@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
+from functools import partial
 from hashlib import sha256
 import re as re
 
@@ -161,9 +162,10 @@ def _create_revision(
             body,
             old_body,
             capture,
-            previous_capture,
-            digest,
             owner,
+            partial(
+                _revalidate_revision_collision, selection, path, digest, previous_capture
+            ),
         )
 
 
