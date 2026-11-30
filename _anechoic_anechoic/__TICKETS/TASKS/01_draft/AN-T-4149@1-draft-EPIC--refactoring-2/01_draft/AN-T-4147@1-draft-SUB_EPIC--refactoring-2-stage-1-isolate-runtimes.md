@@ -144,6 +144,22 @@ policy on the callers and their declared interfaces.
 Resolve the existing C59 imports of C30 as part of the Kernel Task.
 Use the declared adapter ownership to place each implementation.
 
+## Child-to-ancestor imports
+
+Include the child-to-ancestor `__shared` import report in C63 Static.
+The report counts resolved import statements by depth in implementation
+and Test Packages.
+
+AN-T-4135 removes the occurrences in C91. Continue the cleanup in the
+already-qualified Runtimes C59, C67, C31, C73, C75, C69, and C68. Verify
+that each affected Runtime has zero remaining occurrences and record
+the change and release evidence in its Task. The scan found zero in C49.
+
+The first scan found 88 production and 180 test occurrences in those
+earlier Runtimes. Move dependencies to their defining Packages or use
+the existing process contracts. Preserve behavior and verify each
+changed boundary.
+
 ## Acceptance
 
 - **Zero cross-Runtime imports.** Source and package dependency

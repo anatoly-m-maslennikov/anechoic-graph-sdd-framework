@@ -1,7 +1,7 @@
 """Check named import ownership using resolved Realization Graph sites."""
 
 from argparse import ArgumentParser
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 import sys
 
@@ -69,6 +69,26 @@ def _named_web_uses(sources):
     return named
 
 
+def _report_ancestor_imports(sites, sources):
+    depths = Counter()
+    for (path, _, _), statement in _statement_sites(sites).items():
+        source = PurePosixPath(path).parent
+        targets = {_provider(site, sources) for site in statement} - {None}
+        for target in targets:
+            entry = PurePosixPath(target)
+            if (
+                entry.stem.endswith("__shared")
+                and entry.parent in source.parents
+            ):
+                depth = len(source.relative_to(entry.parent).parts)
+                depths[depth] += 1
+    print(
+        f"Child-to-ancestor __shared imports (report only): {depths.total()}"
+    )
+    for depth, count in sorted(depths.items()):
+        print(f"  Depth {depth}: {count}")
+
+
 def check(sources, sites):
     """Yield imports whose named symbols pass through a foreign Package."""
     links = _forwarding(sources, _statement_sites(sites))
@@ -104,6 +124,7 @@ def main():
     except (OSError, ValueError, RuntimeError) as error:
         print(f"import ownership: {error}", file=sys.stderr)
         return 1
+    _report_ancestor_imports(sites, sources)
     failed = any(
         source.language in _WEB and source.status == "unsupported"
         for source in sources.values()

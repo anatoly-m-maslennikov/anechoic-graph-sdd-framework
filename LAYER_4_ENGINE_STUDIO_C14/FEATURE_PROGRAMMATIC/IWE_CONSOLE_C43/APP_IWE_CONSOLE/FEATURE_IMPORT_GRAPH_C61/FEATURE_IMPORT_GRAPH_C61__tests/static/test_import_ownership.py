@@ -30,6 +30,26 @@ def _lint(files):
 
 
 class ImportOwnershipTest(unittest.TestCase):
+    def test_descendant_shared_imports_are_reported_without_failing(self):
+        parent_import = "from parent.parent__shared import NAME, OTHER\n"
+        result = _lint(
+            {
+                "parent/parent__shared.py": "NAME = 'example'\nOTHER = 2\n",
+                "parent/same_package.py": parent_import,
+                "parent/child/child__shared.py": parent_import,
+                "parent/child/grandchild/grandchild__shared.py": parent_import,
+                "parent/child/child__tests/test_example.py": parent_import,
+                "parent_peer/parent_peer__shared.py": parent_import,
+            }
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn(
+            "Child-to-ancestor __shared imports (report only): 3\n"
+            "  Depth 1: 1\n"
+            "  Depth 2: 2\n",
+            result.stdout,
+        )
+
     def test_named_python_forwarding_resolves_to_original_owner(self):
         result = _lint(
             {
