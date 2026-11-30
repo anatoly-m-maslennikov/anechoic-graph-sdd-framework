@@ -7,11 +7,13 @@ import unittest
 
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
-    .FEATURE_IWE_CONSOLE_BACKEND__shared import (
-        SourceReader, compile_schema, compile_status_groups,
-        load_image_schema, schema_asset,
-    )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    SourceReader,
+    compile_schema,
+    compile_status_groups,
+    load_image_schema,
+    schema_asset,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.python.python__shared import (
     parse_structured_python_model_claim,
 )

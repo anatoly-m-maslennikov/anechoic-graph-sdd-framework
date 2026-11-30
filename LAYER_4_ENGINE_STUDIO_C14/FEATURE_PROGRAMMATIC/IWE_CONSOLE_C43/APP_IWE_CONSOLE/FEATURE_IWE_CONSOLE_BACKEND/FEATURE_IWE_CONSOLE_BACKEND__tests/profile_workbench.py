@@ -77,8 +77,8 @@ def output_directory(project_root: Path, requested: Path | None) -> Path:
 
 def _code_hashes() -> dict[str, str]:
     paths = [
-        BACKEND_ROOT / "source_capture/reader/source_reader.py",
-        BACKEND_ROOT / "source_capture/source_rows.py",
+        KERNEL_ROOT / "offline_workbench/source_capture/reader/source_reader.py",
+        KERNEL_ROOT / "offline_workbench/source_capture/source_rows.py",
         KERNEL_ROOT / "kernel_query/query_database/query_store.py",
         KERNEL_ROOT / "kernel_model/schema_state/content_schema.py",
         KERNEL_ROOT / "kernel_graph/projection_rows/projection_delta.py",
@@ -255,8 +255,7 @@ def profile(project_root: Path, output: Path) -> dict[str, Any]:
         QueryStore,
         materialize_with_registry,
     )
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-        FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # fmt: skip
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
 
     report = _make_report(
         project_root, REBUILD_CYCLES, TRACE_FRAMES, sys, metadata, _code_hashes

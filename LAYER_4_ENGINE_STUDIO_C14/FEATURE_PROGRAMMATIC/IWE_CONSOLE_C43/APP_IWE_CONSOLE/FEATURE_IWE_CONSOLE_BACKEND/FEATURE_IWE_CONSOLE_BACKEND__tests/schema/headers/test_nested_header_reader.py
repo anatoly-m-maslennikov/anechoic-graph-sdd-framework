@@ -13,9 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__share
 )  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import content_schema as content_schema_module  # noqa: F401
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import materialize  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
-    SourceReader,
-)  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.watch.watch__shared import (
     SourceWatcher,
 )  # noqa: E402

@@ -4,8 +4,7 @@ import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import compile_project_schema  # fmt: skip
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import compile_project_schema
 from ..workbench_schema_fixture import atom
 
 
@@ -26,7 +25,7 @@ class SchemaGeneratorCases:
         )
         with patch(
             (
-                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND."
+                "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench."
                 "generate_workbench_schema.SourceReader"
             ),
             return_value=reader,
@@ -66,7 +65,7 @@ declare_entity(
         )
         with patch(
             (
-                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND."
+                "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench."
                 "generate_workbench_schema.SourceReader"
             ),
             return_value=reader,

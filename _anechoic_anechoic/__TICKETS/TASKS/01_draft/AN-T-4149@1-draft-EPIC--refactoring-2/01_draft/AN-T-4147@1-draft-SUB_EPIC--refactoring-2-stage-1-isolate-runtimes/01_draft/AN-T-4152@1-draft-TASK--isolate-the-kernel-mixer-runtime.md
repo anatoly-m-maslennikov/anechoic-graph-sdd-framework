@@ -83,6 +83,19 @@ C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
 Model. The Realization Graph stays on the Python path for this Task.
 
+## Offline Workbench verification
+
+C59 owns the offline source reader, relation projection, schema and
+registry generators, and audit worker under `offline_workbench`.
+Their tests and image-input rules follow the new paths. The Console
+backend's shared interface loads only the Kernel Workbench protocol.
+
+The offline suite passed 278 cases, including deterministic asset
+generation, incremental source and relation handling, Console startup
+imports, and agreement on retired image inputs. C59 and C45 Code Access
+passed. Previous-image Model claim selection remains a separate
+compatibility path.
+
 ## Kernel startup verification
 
 The C30 native selection adapter binds the Project root and active

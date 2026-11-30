@@ -6,8 +6,8 @@ import os
 from itertools import groupby
 from pathlib import Path
 from typing import Any
-from ._source_declaration_changes import SourceDeclarationChanges
-from .source_rows import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture._source_declaration_changes import SourceDeclarationChanges
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.source_rows import (
     file_signature,
     same_row as _same_row,
 )

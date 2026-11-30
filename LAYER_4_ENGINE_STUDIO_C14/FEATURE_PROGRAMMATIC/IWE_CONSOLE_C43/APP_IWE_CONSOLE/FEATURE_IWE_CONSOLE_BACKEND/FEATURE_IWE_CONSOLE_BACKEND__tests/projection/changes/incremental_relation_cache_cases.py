@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_registry
 
-from ....FEATURE_IWE_CONSOLE_BACKEND__shared import materialize_delta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import materialize_delta
 from ..relations.test_relations import atom, declarations
 
 
@@ -110,7 +110,7 @@ class IncrementalRelationCacheCases:
         source = atom("CA-P-100")
         changed = atom("CA-P-100", relation={"IS_CONTAINED_BY": ["CA-P-200"]})
         module = (
-            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.incre"
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.incre"
             "mental_relation_state"
         )
         with (

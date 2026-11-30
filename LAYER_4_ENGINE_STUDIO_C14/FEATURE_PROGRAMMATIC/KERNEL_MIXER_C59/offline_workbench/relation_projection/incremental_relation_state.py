@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from ._relation_fact_index import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection._relation_fact_index import (
     _fact_contributors as _fact_contributors,
     _full_rows,
     _facts_by_endpoint as _facts_by_endpoint,

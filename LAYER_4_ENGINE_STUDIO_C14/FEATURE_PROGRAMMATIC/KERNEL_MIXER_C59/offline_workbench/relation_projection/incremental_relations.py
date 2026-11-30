@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from ._incremental_apply_helpers import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection._incremental_apply_helpers import (
     _change_facts,
     _finish_incremental,
     _updated_support,
 )
-from ._incremental_changed_rows import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection._incremental_changed_rows import (
     _remove_changed_facts as _remove_changed_facts,
     _add_changed_facts as _add_changed_facts,
     _updated_atom_rows as _updated_atom_rows,
@@ -31,7 +31,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     RegistryCompilation,
     _warn_colliding_uses as _warn_colliding_uses,
 )
-from .incremental_relation_state import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection.incremental_relation_state import (
     RelationState,
     _delta_edge as _delta_edge,
     _full_state,

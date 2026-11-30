@@ -13,7 +13,7 @@ APP_ROOT = Path(__file__).resolve().parents[4]
 
 
 def generate_asset(project_root: Path, script: str) -> bytes:
-    launcher = Path(__file__).resolve().parents[2] / script
+    launcher = APP_ROOT.parent / "KERNEL_MIXER_C59/offline_workbench" / script
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / "asset.json"
         subprocess.run(

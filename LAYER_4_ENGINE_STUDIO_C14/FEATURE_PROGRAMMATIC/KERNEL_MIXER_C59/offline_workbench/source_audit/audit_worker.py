@@ -20,8 +20,8 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import colle
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     carrier_read_view,
 )
-from ._audit_runner import AuditRunner
-from .source_placement_audit import expected_carrier
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_audit._audit_runner import AuditRunner
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_audit.source_placement_audit import expected_carrier
 
 
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))

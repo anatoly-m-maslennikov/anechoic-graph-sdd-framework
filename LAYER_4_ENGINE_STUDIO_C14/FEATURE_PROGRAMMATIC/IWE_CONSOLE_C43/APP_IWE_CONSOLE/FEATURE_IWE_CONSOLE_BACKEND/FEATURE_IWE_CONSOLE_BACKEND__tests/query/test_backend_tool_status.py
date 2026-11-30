@@ -2,7 +2,10 @@
 
 from unittest.mock import Mock, NonCallableMock
 
+import os
 from pathlib import Path
+import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
@@ -75,6 +78,23 @@ def envelope(name):
 
 
 class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
+    def test_console_interface_imports_only_the_kernel_protocol(self):
+        engine = Path(__file__).resolve().parents[6]
+        script = """
+import sys
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND import FEATURE_IWE_CONSOLE_BACKEND__shared
+
+kernel = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59."
+loaded = {name for name in sys.modules if name.startswith(kernel)}
+assert loaded == {kernel + "kernel_contract__pub"}, loaded
+"""
+        subprocess.run(
+            [sys.executable, "-B", "-c", script],
+            cwd=engine,
+            env={**os.environ, "PYTHONPATH": str(engine)},
+            check=True,
+        )
+
     def test_status_aliases_dispatch_and_descriptors(self):
         from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_operations import (
             WorkbenchOperations,

@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     DeclarationSource as DeclarationSource,
     _schema_from_rules as _schema_from_rules,
 )
-from ._schema_asset_rules import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema._schema_asset_rules import (
     _content_schema as _content_schema,
     _content_source as _content_source,
     _source_pin as _source_pin,
@@ -24,8 +24,8 @@ from ._schema_asset_rules import (
     _selector as _selector,
 )
 
-from .declared_axes import compile_role_folders as compile_role_folders
-from .declared_axes import compile_status_groups as compile_status_groups
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_role_folders as compile_role_folders
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_status_groups as compile_status_groups
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     HeaderRule as HeaderRule,
     compile_header_rules,

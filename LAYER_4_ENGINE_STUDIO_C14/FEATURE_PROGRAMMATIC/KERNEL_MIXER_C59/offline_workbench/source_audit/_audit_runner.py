@@ -1,6 +1,6 @@
 """Run and publish queued Atom audits."""
 
-from . import audit_worker as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_audit import audit_worker as runtime
 
 
 class AuditRunner:

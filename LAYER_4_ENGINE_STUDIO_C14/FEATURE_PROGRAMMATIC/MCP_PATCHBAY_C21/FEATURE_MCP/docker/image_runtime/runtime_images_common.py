@@ -38,6 +38,10 @@ RETIRED_ASSETS = frozenset(
             ("canonical_relation_registry.json", "workbench_schema.json"),
         ),
         (
+            "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench",
+            ("workbench_schema.json",),
+        ),
+        (
             "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE",
             ("status_model.json", "candidate_schema.json"),
         ),

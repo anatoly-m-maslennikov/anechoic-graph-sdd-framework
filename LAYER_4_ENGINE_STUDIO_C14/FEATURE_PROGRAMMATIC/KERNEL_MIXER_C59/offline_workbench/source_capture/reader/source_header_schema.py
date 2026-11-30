@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     HeaderSchema,
     declared_header_schema,
 )
-from .source_content_schema import (
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.reader.source_content_schema import (
     declaration_contributions,
     updated_declarations,
 )

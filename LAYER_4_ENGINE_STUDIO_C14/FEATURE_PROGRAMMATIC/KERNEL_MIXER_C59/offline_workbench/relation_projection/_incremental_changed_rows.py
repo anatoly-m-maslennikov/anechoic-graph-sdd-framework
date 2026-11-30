@@ -1,6 +1,6 @@
 """Update changed relation facts and materialized rows."""
 
-from . import incremental_relations as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection import incremental_relations as runtime
 
 
 def _remove_changed_facts(

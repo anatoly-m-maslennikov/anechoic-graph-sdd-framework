@@ -635,6 +635,9 @@ ComponentManifest(
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.Atom',
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.DEPENDENCIES_CLAIM_SHA256',
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.dependencies_are_distinct',
+                      'offline_workbench.offline_workbench__shared.compile_schema',
+                      'offline_workbench.offline_workbench__shared.load_image_schema',
+                      'offline_workbench.offline_workbench__shared.schema_asset',
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.verify_packaged_dependencies_check'],
           'exports': {
                       'ATOM_LIFECYCLE.drafts.promotion.native_draft_promotion__shared.promote_draft': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ATOM_LIFECYCLE/drafts']},

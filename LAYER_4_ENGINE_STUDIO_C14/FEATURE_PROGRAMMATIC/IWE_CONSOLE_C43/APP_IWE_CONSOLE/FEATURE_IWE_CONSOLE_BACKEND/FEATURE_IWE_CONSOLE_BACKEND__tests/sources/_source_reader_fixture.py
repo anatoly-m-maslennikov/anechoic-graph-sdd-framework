@@ -16,9 +16,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__share
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
     ReadContext,
 )
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
-    SourceReader,
-)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader  # noqa: E402
 
 
 class SourceReaderFixture:

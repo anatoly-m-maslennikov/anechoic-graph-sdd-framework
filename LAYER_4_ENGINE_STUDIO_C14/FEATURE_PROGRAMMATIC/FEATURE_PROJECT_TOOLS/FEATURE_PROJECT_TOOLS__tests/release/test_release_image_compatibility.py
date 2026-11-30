@@ -61,6 +61,8 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             ENGINE + "/mod/.git/config": "excluded",
             ENGINE + "/mod/secrets/value": "excluded",
             ENGINE
+            + "/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/workbench_schema.json": "retired",
+            ENGINE
             + (
                 "/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/"
                 "workbench_schema.json"

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import source_reader_validation as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.reader import source_reader_validation as runtime
 
 
 class SourceSchemaValidation:

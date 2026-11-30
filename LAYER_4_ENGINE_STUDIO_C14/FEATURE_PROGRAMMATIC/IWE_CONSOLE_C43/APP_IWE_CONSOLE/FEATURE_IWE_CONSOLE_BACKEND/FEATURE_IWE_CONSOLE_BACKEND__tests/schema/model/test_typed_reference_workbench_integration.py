@@ -95,7 +95,7 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
     def _assert_initial(
         self, root, owner, dep, unrelated, write, binding_body
     ):
-        from ....FEATURE_IWE_CONSOLE_BACKEND__shared import (
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
             SourceReader,
             compile_project_schema,
         )
@@ -171,7 +171,7 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
         )
 
     def _assert_missing_binding(self, owner, root, original_owner):
-        from ....FEATURE_IWE_CONSOLE_BACKEND__shared import (
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
             SourceReader,
             compile_project_schema,
         )
@@ -212,7 +212,7 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
     def _assert_duplicate_binding(
         self, owner, root, write, binding_body, original_owner
     ):
-        from ....FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
 
         owner.write_text(original_owner)
         reader = SourceReader(root)

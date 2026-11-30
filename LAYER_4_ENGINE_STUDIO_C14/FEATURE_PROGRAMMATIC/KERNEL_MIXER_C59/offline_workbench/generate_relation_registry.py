@@ -9,29 +9,18 @@ from pathlib import Path
 import sys
 from typing import Any
 
-if __package__:
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        RegistryCompilation,
-        compile_registry,
-        is_registry_declaration,
-    )
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
-        canonical,
-    )
-    from .source_reader import SourceReader
-else:  # pragma: no cover - direct build-hook invocation
-    sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-        RegistryCompilation,
-        compile_registry,
-        is_registry_declaration,
-    )
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
-        canonical,
-    )
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-        source_reader \
-        import SourceReader  # fmt: skip
+if not __package__:  # Direct script invocation.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    RegistryCompilation,
+    compile_registry,
+    is_registry_declaration,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+    canonical,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_reader import SourceReader
 
 
 def _source_pin(row: dict[str, Any]) -> dict[str, Any]:
