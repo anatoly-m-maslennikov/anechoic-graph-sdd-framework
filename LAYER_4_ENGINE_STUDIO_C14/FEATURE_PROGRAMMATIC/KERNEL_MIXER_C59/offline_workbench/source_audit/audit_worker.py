@@ -15,8 +15,10 @@ from typing import Any
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import TABLES as TABLES
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import collect_issues
+from ...kernel_model.audit_ingest.audit_ingest__shared import (
+    TABLES as TABLES,
+    collect_issues,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     carrier_read_view,
 )

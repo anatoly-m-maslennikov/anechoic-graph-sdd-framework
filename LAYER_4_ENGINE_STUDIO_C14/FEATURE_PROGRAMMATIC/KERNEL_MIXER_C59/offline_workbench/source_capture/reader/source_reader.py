@@ -6,15 +6,15 @@ import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import ContentSchema
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import HeaderSchema
+from ....kernel_model.schema_state.schema_state__shared import ContentSchema
+from ....kernel_graph.kernel_graph__shared import HeaderSchema
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.reader.source_content_schema import SourceContentSchema
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.reader.source_header_schema import SourceHeaderSchema
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_rows import (
     ReferenceIndex,
     scope as source_scope,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ....kernel_model.audit_ingest.audit_ingest__shared import (
     ROLE_MARKERS,
     CANONICAL_ROLE_MARKERS,
 )

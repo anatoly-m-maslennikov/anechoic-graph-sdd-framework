@@ -5,7 +5,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_model.audit_ingest.audit_ingest__shared import (
     archived as _archived,
     markdown_paths as _markdown_paths,
 )

@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection
 )
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_runtime.relations_data.relations_data__shared import (
     ATOM as ATOM,
     SCOPE as SCOPE,
     _atom_facts as _atom_facts,
@@ -26,7 +26,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     _materialized_row as _materialized_row,
     _scope_references,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_runtime.query_services.query_services__shared import (
     RelationRegistry,
     RegistryCompilation,
     _warn_colliding_uses as _warn_colliding_uses,

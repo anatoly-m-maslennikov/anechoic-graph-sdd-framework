@@ -9,7 +9,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ....kernel_model.schema_state.schema_state__shared import (
     ContentRule as ContentRule,
     ContentSchema,
     DeclarationSource as DeclarationSource,
@@ -26,11 +26,11 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.sche
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_role_folders as compile_role_folders
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_status_groups as compile_status_groups
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ....kernel_graph.kernel_graph__shared import (
     HeaderRule as HeaderRule,
     compile_header_rules,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ....kernel_graph.kernel_graph__shared import (
     HeaderColumn as HeaderColumn,
     HeaderSchema,
     declared_header_schema,

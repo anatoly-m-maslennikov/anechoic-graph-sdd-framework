@@ -19,7 +19,10 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection
 from pydantic import ConfigDict, InstanceOf
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_runtime.query_services.query_services__shared import (
+    _support_for_fact as _support_for_fact,
+)
+from ...kernel_runtime.relations_data.relations_data__shared import (
     ATOM as ATOM,
     SCOPE as SCOPE,
     _atom_facts,
@@ -27,12 +30,11 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     _scope_facts as _scope_facts,
     _scope_references,
     _support_facts,
-    _support_for_fact as _support_for_fact,
     _graph_sources,
     _carrier_facts as _carrier_facts,
     _materialized_atom as _materialized_atom,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_runtime.query_services.query_services__shared import (
     RelationRegistry,
     RegistryCompilation,
     RegistryContribution,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 from pathlib import Path
 from typing import Any
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ...kernel_model.audit_ingest.audit_ingest__shared import (
     markdown_paths as _markdown_paths,
 )
 

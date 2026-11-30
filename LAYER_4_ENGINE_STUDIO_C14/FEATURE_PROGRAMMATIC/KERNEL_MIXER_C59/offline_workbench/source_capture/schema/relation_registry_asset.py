@@ -6,7 +6,9 @@ import hashlib
 import json
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import RelationRegistry
+from ....kernel_runtime.query_services.query_services__shared import (
+    RelationRegistry,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     canonical,
 )

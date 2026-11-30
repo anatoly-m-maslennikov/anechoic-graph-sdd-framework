@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ....kernel_model.schema_state.schema_state__shared import (
     ContentSchema,
     FormalStatement,
     content_schema_from_statements,

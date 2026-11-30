@@ -12,7 +12,7 @@ from typing import Any
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ..kernel_runtime.query_services.query_services__shared import (
     RegistryCompilation,
     compile_registry,
     is_registry_declaration,

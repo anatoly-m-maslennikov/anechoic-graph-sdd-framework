@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.reader._source_schema_validation import SourceSchemaValidation
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_rows import file_signature
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import CANONICAL_ROLE_MARKERS
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import group as _group
+from ....kernel_model.audit_ingest.audit_ingest__shared import (
+    CANONICAL_ROLE_MARKERS,
+)
+from ....kernel_model.audit_ingest.audit_ingest__shared import group as _group
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.inventory.source_row__pub import atom as source_atom  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\

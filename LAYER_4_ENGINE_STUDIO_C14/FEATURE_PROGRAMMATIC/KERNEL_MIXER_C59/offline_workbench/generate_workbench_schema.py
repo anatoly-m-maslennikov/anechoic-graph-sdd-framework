@@ -9,24 +9,22 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+from ..kernel_model.schema_state.schema_state__shared import (
     _source,
     content_schema_from_statements,
     declaration_statements,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.declared_axes import compile_status_groups
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    header_rules_from_statements,
-)
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    declared_header_schema,
-)
+from ..kernel_graph.kernel_graph__shared import header_rules_from_statements
+from ..kernel_graph.kernel_graph__shared import declared_header_schema
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     formal_claim_fences,
     source_markdown,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_reader import SourceReader
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import first_reference_rows
+from ..kernel_runtime.query_services.query_services__shared import (
+    first_reference_rows,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.workbench_schema_asset import compile_schema, schema_asset
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (

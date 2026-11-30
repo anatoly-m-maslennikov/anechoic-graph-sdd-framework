@@ -4,7 +4,9 @@ from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import DeclarationSource
+    from ....kernel_model.schema_state.schema_state__shared import (
+        DeclarationSource,
+    )
 
 
 _ROLE_PATH = "Header.Context.Role"
