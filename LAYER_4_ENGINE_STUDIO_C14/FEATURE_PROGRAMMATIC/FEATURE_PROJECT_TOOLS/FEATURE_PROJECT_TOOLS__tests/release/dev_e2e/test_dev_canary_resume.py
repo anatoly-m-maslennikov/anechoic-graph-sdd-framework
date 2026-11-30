@@ -138,6 +138,14 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
             self.assertEqual(
                 first, resolve(root, root, "run", json.dumps(binding), {})
             )
+            with_null = {**binding, "production_source_sha": None}
+            self.assertEqual(
+                first, resolve(root, root, "run", json.dumps(with_null), {})
+            )
+            changed_baseline = {**binding, "production_source_sha": "c" * 40}
+            self.assertEqual(
+                {}, resolve(root, root, "run", json.dumps(changed_baseline), {})
+            )
             changed_environment = {**binding, "environment": "c" * 64}
             self.assertEqual(
                 {},

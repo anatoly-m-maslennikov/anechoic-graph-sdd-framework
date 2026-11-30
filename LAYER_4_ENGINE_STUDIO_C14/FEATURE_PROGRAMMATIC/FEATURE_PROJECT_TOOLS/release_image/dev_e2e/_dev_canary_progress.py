@@ -17,6 +17,9 @@ class Context(BaseModel):
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
     environment: str = Field(pattern=r"^[0-9a-f]{64}$")
     target: dict[str, str]
+    production_source_sha: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{40}$"
+    )
 
 
 def _suite_identity(source):
@@ -73,6 +76,7 @@ def dev_canary_progress(source, root, run_id, serialized, report):
             "project": str(root),
             "environment": context.environment,
             "target": context.target,
+            "production_source_sha": context.production_source_sha,
             "suite": _suite_identity(source),
         },
     )
