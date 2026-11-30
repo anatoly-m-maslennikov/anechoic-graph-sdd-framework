@@ -58,4 +58,26 @@ Manifest Code Access passed. The C88 source pins and Lean formal
 comparison passed with AN-S-4935@3 and AN-S-5030@2. The Solution's
 exact ANSWERS link was updated in source and its predecessor archived.
 
-C63 Local Release remains pending on the sealed candidate.
+The full C74 Functional suite passed 68 tests and 290 subtests.
+The optional Autoform witness requires its toolchain and was skipped.
+The exact C88 Lean comparison passed through C75.
+
+## Local Release
+
+C63 run `stage1-4126-main` qualified source
+`1dbc70a197366ad76ca1d6a5c844df1351e845c9`. Preflight, Static, Dev E2E,
+and packaged smoke passed on that source. Static required Import
+Ownership and Manifest Code Access. All 123 browser cases passed.
+Packaged smoke reused the Dev E2E database.
+
+Image
+`sha256:615edd7713536376d4d38950ddbeba67d9b2eaba446cd0414d81867cd717549f`
+replaced the previous runtime on port `7777`. MCP reached Ready at
+`2026-11-30T06:03:37.738+00:00`. Workbench SQL returned 56,014
+Atoms, including 50,288 Archived. Studio reported zero ingestion
+issues and admitted AN-S-3391@7 as Active.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4126-main.md`
+records the image, exact revision, gate proofs, and running container.
+C63 reported `completed_with_cleanup_pending` for retained test
+images and a container with unproven Project ownership.

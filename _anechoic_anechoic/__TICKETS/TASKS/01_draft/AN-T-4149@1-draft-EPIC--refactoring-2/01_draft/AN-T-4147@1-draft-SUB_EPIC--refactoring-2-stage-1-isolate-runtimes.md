@@ -219,5 +219,10 @@ AN-T-4125 records the exact image, receipt, and pending cleanup.
 
 AN-T-4126 isolates C73 at Layer 3, peer-open. C69 calls C73 for
 analysis. C73 calls its Layer 3 peer C75 for formal verification.
-The standalone checks passed in rehearsal. Local Release remains
-pending before AN-T-4127 starts.
+C63 run `stage1-4126-main` qualified
+`1dbc70a197366ad76ca1d6a5c844df1351e845c9` with both import checks enabled.
+The new image is healthy on port `7777`. Workbench SQL returned
+56,014 Atoms, including 50,288 Archived, with zero ingestion issues.
+AN-T-4126 records the image, receipt, and pending cleanup.
+
+AN-T-4127 is the next Runtime Task.
