@@ -44,6 +44,7 @@
 **/tests
 **/*__tests
 **/test_support
+**/*_spec_bind.yaml
 **/FEATURE_PROJECT_TOOLS/release_image
 **/FEATURE_PROJECT_TOOLS/suite_runner
 **/FEATURE_PROJECT_TOOLS/test_suite__pub.py

@@ -63,6 +63,10 @@ RUN rm -rf /usr/local/bin/uv /usr/local/bin/uvx /usr/local/bin/pip* \
     && find /opt/venv/lib -type d \( -name test -o -name tests \) -prune \
     -exec rm -rf {} + \
     && ! command -v git && ! command -v perl && ! command -v strip
+ENV PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode
+RUN /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
+    /usr/local/lib/python3.14 /opt/venv/lib/python3.14/site-packages \
+    && chmod -R a+rX "$PYTHONPYCACHEPREFIX"
 
 FROM scratch AS current
 ARG ANECHOIC_RUNTIME_PROFILE=container-prod
@@ -73,7 +77,7 @@ COPY --from=runtime_build / /
 ARG RUNTIME_UID=1000
 ARG RUNTIME_GID=1000
 WORKDIR /workspace
-COPY version.toml LICENSE LICENSE.TLDR.md ./
+COPY LICENSE LICENSE.TLDR.md ./
 COPY LAYER_1_META_ONTOLOGY_C9 ./LAYER_1_META_ONTOLOGY_C9
 COPY LAYER_2_META_METHODOLOGY_C58 ./LAYER_2_META_METHODOLOGY_C58
 
@@ -98,11 +102,10 @@ RUN mkdir -p /var/lib/anechoic /workspace/.anechoic_install \
     && chown -R ${RUNTIME_UID}:${RUNTIME_GID} /home/anechoic /var/lib/anechoic
 ENV PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode
-RUN PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode \
-    /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
-    /usr/local/lib/python3.14 /opt/venv/lib/python3.14/site-packages \
+RUN /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
     /workspace/LAYER_4_ENGINE_STUDIO_C14 \
     && chmod -R a+rX "$PYTHONPYCACHEPREFIX"
+COPY version.toml ./
 HEALTHCHECK --interval=2s --timeout=5s --start-period=420s --retries=25 \
     CMD ["/usr/bin/env", "PYTHONPATH=/workspace/LAYER_4_ENGINE_STUDIO_C14", \
     "/opt/venv/bin/python", "-B", \
