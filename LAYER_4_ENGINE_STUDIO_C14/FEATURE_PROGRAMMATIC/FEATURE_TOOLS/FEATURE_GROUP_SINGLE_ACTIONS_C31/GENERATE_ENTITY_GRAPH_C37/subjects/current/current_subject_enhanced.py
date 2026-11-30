@@ -7,29 +7,26 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.notation__sh
     parse_subject_expression as _subject_parse_subject_expression,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import (
+from ..current_subject_common import (
     Record,
     _is_declaration,
+    _view as _view,
+    _is_relation_definition,
+)
+from ..current_subject_targets import (
     _model_target,
     _relation_definition_target,
     _target_kind,
-    _view as _view,
-    _is_relation_definition,
     namespace_local_expression,
-)  # fmt: skip
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
     subjects.current.current_subject_base import (
     compose_current_graph,
 )  # fmt: skip
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import (
-    _formal_relations as _formal_relations,
-    _identifier as _identifier,
-    _source_sets as _source_sets,
-)  # fmt: skip
+from ..current_subject_common import _identifier as _identifier
+from ..current_subject_formal import _formal_relations, _source_sets
 
 
 def _declaration_row(

@@ -1,14 +1,14 @@
 """Assemble source-bound contract graph rows."""
 
 from ...subjects.current.current__shared import compose_narrowing_graph
-from ...contracts.contracts__shared import _source_ref
+from ..contract_graph_common import _source_ref
 from .contract_graph_inheritance import (
     _ancestor_property_rows,
     _ancestor_rows,
     _inherited_property_rows,
     _instance_kind,
 )
-from ...contracts.contracts__shared import _relation_parts
+from ..contract_graph_relations import _relation_parts
 
 
 def _populate_instance(row, identity, catalog, shared, instance_kind_gaps):

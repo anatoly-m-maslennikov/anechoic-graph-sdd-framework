@@ -19,7 +19,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings__shared i
 )
 from .methodology_candidate import DEFAULT_CONTROL_ROOT, OUTPUT_RELATIVE
 from .methodology_source_parsing import CompileError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.artifact_metadata import (
     SETTINGS_PATH,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\

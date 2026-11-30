@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 74
-  updated_at: "2026-11-30T08:53:47.603142+00:00"
+  version: 75
+  updated_at: "2026-11-30T18:49:38.170996+00:00"
 ---
 ## Summary
 
@@ -32,10 +32,20 @@ ComponentManifest(
 
 ```python
 {'code': {'exports': {
+                      'header_yaml.header_scalar': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/METHODOLOGY_READING']},
+                      'artifact_metadata.SETTINGS_PATH': {'private': [
+                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY',
+                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/METHODOLOGY_READING',
+                                                                      'C37']},
+                      'artifact_metadata.current_timestamp': {'private': ['C37']},
+                      'artifact_metadata.repository_root': {'private': ['C37']},
+                      'project_root_container.effective_root_container_header': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/carriers']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.DEFAULT_SETTINGS_NAME': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.INSTANCE_SETTINGS_RELATIVE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.declaration_source_pins': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
-                      'artifact_metadata.atomic_write': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/PROJECT_SUPPORT/PROJECT_SELECTION']},
+                      'artifact_metadata.atomic_write': {'private': [
+                                                                     'C37',
+                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/PROJECT_SUPPORT/PROJECT_SELECTION']},
                       'FEATURE_TOOLS__pub': 'public',
                       'FEATURE_TOOLS__pub.ProjectSelection': 'public',
                       'FEATURE_TOOLS__pub.ProjectSelectionError': 'public',
@@ -175,6 +185,13 @@ ComponentManifest(
                       'test_support.test_support__shared.load_candidate_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/placement', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/rules', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/sources/audit']}},
           'imports': [
+                      'artifact_metadata.SETTINGS_PATH',
+                      'header_yaml.header_scalar',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.promote_ticket_tree',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update_publish._publish_ticket',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update_selection._branch',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update_selection._select_ticket',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_move.move_ticket',
                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.promote_draft',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.sources.native_draft_source__shared._revision_header',
@@ -380,7 +397,7 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.common.saved',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_asset.create_asset',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared',
-                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared._first_spec_write_lock',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards._first_spec_write_lock',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared._summary',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared._validate_project_template',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.create_draft',
@@ -422,6 +439,9 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.placement.placement_sources.validate_selection',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.bind_query_reader',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source_binding.query_reader',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source_context_select.select_context',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source_select.select_source',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.query_reader',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.select_context',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.select_source',
@@ -535,6 +555,7 @@ ComponentManifest(
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.run_process',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.runtime_process_boundary',
 'manifest_compiler_CS1.typed._package__shared._field_assignments',
+                      'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards._validate_project_template',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards._validate_c9_typed_manifest',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards._has_formal_declaration',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards.is_c9_typed_manifest',

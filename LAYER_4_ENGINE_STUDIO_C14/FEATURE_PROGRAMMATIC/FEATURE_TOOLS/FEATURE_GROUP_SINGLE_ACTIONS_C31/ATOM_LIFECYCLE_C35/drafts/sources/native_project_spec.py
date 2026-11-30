@@ -137,7 +137,7 @@ def _project_spec_carrier(selection, header, summary, body):
 
 
 def create_project_spec(selection, values, validate, previous_capture=None):
-    from ..native_draft__shared import _first_spec_write_lock, _summary
+    from ..native_draft_guards import _first_spec_write_lock, _summary
 
     tier = _project_spec_preflight(values, validate)
     summary = _summary(values["body"])

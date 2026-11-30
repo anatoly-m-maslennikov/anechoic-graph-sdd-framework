@@ -28,7 +28,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERAT
     has_prose_claim,
     section_text,
 )
-from ...contracts.contracts__shared import _declaration_target
+from ..contract_graph_targets import _declaration_target
 
 Record = dict[str, Any]
 Candidate = tuple[

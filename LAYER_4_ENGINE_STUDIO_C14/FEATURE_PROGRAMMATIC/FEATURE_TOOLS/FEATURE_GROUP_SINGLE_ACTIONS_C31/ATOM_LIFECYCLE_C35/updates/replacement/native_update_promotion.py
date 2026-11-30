@@ -24,6 +24,7 @@ from .._ticket_companion_checks import (
     _check_promotion_companion,
 )
 from ..tickets.directory_effect import _read_tree
+from ..tickets.native_ticket_move import move_ticket as _move_ticket
 from ...common import InputError, SourceChanged, result
 
 
@@ -43,6 +44,8 @@ def promote_ticket_tree(
     original_rows,
     capture,
     check_definition,
+    *,
+    move_ticket=_move_ticket,
 ):
     rows = capture.atoms
     root_path = selection.root / selected["source_path"]
@@ -68,7 +71,12 @@ def promote_ticket_tree(
             [row for row, _, _ in actions], rows, replacements
         )
     return _apply_promotions(
-        selection, actions, status, check_definition, replacements.values()
+        selection,
+        actions,
+        status,
+        check_definition,
+        replacements.values(),
+        move_ticket,
     )
 
 
@@ -127,10 +135,8 @@ def _promotion_actions(selection, descendants, owners, status):
 
 
 def _apply_promotions(
-    selection, actions, status, check_definition, replacements
+    selection, actions, status, check_definition, replacements, move_ticket
 ):
-    from ..native_update__shared import _move_ticket
-
     prepared, failure = _prepare_promotions(selection, actions, status)
     if failure is not None:
         return failure
@@ -160,7 +166,7 @@ def _apply_promotions(
                 ],
             )
         outcome = _move_prepared(
-            _move_ticket, selection, entry, status, check_definition, tree
+            move_ticket, selection, entry, status, check_definition, tree
         )
         recorded.extend(outcome.get("effects", ()))
         if outcome.get("errors"):

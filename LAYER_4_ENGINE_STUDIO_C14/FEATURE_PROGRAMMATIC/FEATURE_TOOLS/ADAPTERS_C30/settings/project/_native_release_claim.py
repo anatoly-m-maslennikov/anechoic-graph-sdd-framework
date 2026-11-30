@@ -3,7 +3,7 @@
 import ast
 from pathlib import Path
 
-from ...ADAPTERS_C30__shared import protected
+from ...ADAPTERS_C30__pub import protected
 
 
 def _parse_release_claim(source):

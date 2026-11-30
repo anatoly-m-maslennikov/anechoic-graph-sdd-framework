@@ -4,7 +4,7 @@ from collections.abc import Mapping
 import re
 from typing import Any
 
-from ...carriers.carriers__shared import (
+from ..status_values import (
     StatusModelError as StatusModelError,
     canonical_status as canonical_status,
     carrier_status_folder as carrier_status_folder,

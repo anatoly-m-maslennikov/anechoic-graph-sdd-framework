@@ -11,12 +11,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.notation__sh
     parse_subject_expression as _subject_parse_subject_expression,
     render_subject as _subject_render_subject,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import (
-    Record,
-    _identifier,
-    subject_facts,
-)  # fmt: skip
+from ..current_subject_common import Record, _identifier, subject_facts
 
 
 class NarrowingResolution:

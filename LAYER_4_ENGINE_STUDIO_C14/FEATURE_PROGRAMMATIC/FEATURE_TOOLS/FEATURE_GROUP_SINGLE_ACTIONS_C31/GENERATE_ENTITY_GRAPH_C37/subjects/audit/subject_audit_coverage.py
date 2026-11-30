@@ -29,10 +29,10 @@ from ._subject_audit_targets import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.contracts.contracts__shared import (
     _target as _contract_target,  # noqa: F401
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.subjects__shared import (
-    _has_selection,  # noqa: F401
-    _model_target,  # noqa: F401
-    _target_kind,  # noqa: F401
+from ..current_subject_targets import (
+    _has_selection as _has_selection,
+    _model_target as _model_target,
+    _target_kind as _target_kind,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.declarations.declarations__shared import (
     _view,  # noqa: F401
@@ -40,9 +40,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERAT
 from ...contracts.contracts__shared import (
     _conditional_target,
 )
-from ...subjects.subjects__shared import (
-    namespace_local_expression,
-)
+from ..current_subject_targets import namespace_local_expression
 from ...declarations.declarations__shared import (
     Record,
 )

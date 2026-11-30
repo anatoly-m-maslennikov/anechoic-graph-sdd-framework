@@ -1,6 +1,17 @@
 """Move a checked Ticket under its project write lock."""
 
-from .. import native_update__shared as owner
+from contextlib import nullcontext
+from functools import partial
+from hashlib import sha256
+
+from .....ADAPTERS_C30.ADAPTERS_C30__shared import CEILINGS, ReadContext
+from ... import effects
+from ...common import _create_parents, result, saved
+from ...effects import _project_write_lock
+from ..native_update_publish import _publish_ticket
+from ..native_update_selection import _status_bytes
+from .directory_effect import move_directory
+from .native_ticket_read import read_ticket
 
 
 def prepare_directory(
@@ -8,11 +19,11 @@ def prepare_directory(
 ):
     if not destination.parent.exists():
         if not check():
-            return owner.result(effects=recorded, errors=recorded_errors)
+            return result(effects=recorded, errors=recorded_errors)
         try:
-            owner._create_parents(selection.root, destination.parent, recorded)
+            _create_parents(selection.root, destination.parent, recorded)
         except OSError, ValueError:
-            return owner.result(
+            return result(
                 effects=recorded,
                 errors=[
                     {
@@ -28,10 +39,10 @@ def prepare_directory(
 
 def source_intact(selection, path, digest, close_tree, tree, companion):
     try:
-        reader = owner.ReadContext(
-            roots=[str(selection.control_root)], limits=dict(owner.CEILINGS)
+        reader = ReadContext(
+            roots=[str(selection.control_root)], limits=dict(CEILINGS)
         )
-        return owner.sha256(reader.read(path)).hexdigest() == digest and not (
+        return sha256(reader.read(path)).hexdigest() == digest and not (
             close_tree
             and tree is None
             and (companion.exists() or companion.is_symlink())
@@ -54,7 +65,7 @@ def definition_intact(check_definition, errors):
 def _preflight(v):
     if v["preflight"] is not None:
         return v["preflight"]
-    raw, bounds, tree, _ = owner._read_ticket(
+    raw, bounds, tree, _ = v["read_ticket_fn"](
         v["selection"],
         v["target"],
         v["selected"],
@@ -80,7 +91,7 @@ def _finish_move(v, recorded, recorded_errors):
         {}
         if recorded_errors
         else {
-            "artifact": owner.saved(
+            "artifact": saved(
                 v["selection"],
                 v["destination"],
                 selected["id"],
@@ -90,7 +101,7 @@ def _finish_move(v, recorded, recorded_errors):
             )
         }
     )
-    return owner.result(effects=recorded, errors=recorded_errors, **data)
+    return result(effects=recorded, errors=recorded_errors, **data)
 
 
 def _publish_move(
@@ -100,23 +111,23 @@ def _publish_move(
 
     def rollback():
         if source_intact():
-            undone = owner.effects.remove(
+            undone = effects.remove(
                 selection.root,
                 destination,
-                owner.sha256(candidate).hexdigest(),
+                sha256(candidate).hexdigest(),
             )
             recorded.extend(undone.effects)
             recorded_errors.extend(undone.errors)
 
-    failure = owner._prepare_ticket_directory(
+    failure = prepare_directory(
         selection, destination, recorded, recorded_errors, check
     )
     if failure is not None:
         return failure
     if not check():
-        return owner.result(effects=recorded, errors=recorded_errors)
+        return result(effects=recorded, errors=recorded_errors)
     if not source_intact():
-        return owner.result(
+        return result(
             effects=recorded,
             errors=[
                 {
@@ -150,7 +161,7 @@ def _perform_publication(
     rollback,
 ):
     selection, path, destination = v["selection"], v["path"], v["destination"]
-    outcome = owner._publish_ticket(
+    outcome = _publish_ticket(
         selection,
         path,
         destination,
@@ -164,7 +175,7 @@ def _perform_publication(
         check,
         source_intact,
         rollback,
-        owner.move_directory,
+        v["move_directory_fn"],
     )
     return (
         outcome
@@ -185,7 +196,7 @@ def _move_locked(v):
             and (target_companion.exists() or target_companion.is_symlink())
         )
     ):
-        return owner.result(
+        return result(
             errors=[
                 {
                     "code": "destination_exists",
@@ -196,13 +207,13 @@ def _move_locked(v):
     raw, bounds, tree = _preflight(v)
     candidate = v["candidate"]
     if candidate is None:
-        candidate = owner._status_bytes(raw, bounds, path, v["status"])
+        candidate = _status_bytes(raw, bounds, path, v["status"])
     recorded, recorded_errors = [], []
-    check = owner.partial(
-        owner._ticket_definition_intact, v["check_definition"], recorded_errors
+    check = partial(
+        definition_intact, v["check_definition"], recorded_errors
     )
-    source_intact = owner.partial(
-        owner._ticket_source_intact,
+    check_source = partial(
+        source_intact,
         v["selection"],
         path,
         v["digest"],
@@ -211,7 +222,7 @@ def _move_locked(v):
         v["companion"],
     )
     return _publish_move(
-        v, tree, candidate, check, source_intact, recorded, recorded_errors
+        v, tree, candidate, check, check_source, recorded, recorded_errors
     )
 
 
@@ -232,10 +243,12 @@ def move_ticket(
     previous_capture=None,
     domains=None,
     candidate=None,
+    read_ticket_fn=read_ticket,
+    move_directory_fn=move_directory,
 ):
     with (
-        owner.nullcontext()
+        nullcontext()
         if locked
-        else owner._project_write_lock(selection.root)
+        else _project_write_lock(selection.root)
     ):
         return _move_locked(locals())

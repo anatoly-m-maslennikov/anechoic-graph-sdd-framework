@@ -5,7 +5,7 @@ import re
 from ...carriers.content.carrier_compat__pub import (
     canonical_role_name,
 )
-from ..carriers__shared import (
+from ..status_values import (
     named_value_token,
 )
 

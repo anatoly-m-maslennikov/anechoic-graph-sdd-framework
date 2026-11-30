@@ -44,7 +44,9 @@ from ._placement_paths import (
 from ...common import InputError, logical_container
 from ...carriers.carrier__shared import logical_view
 from .placement_model import active_placement
-from ..source__shared import query_reader, select_context, select_source
+from ..source_binding import query_reader
+from ..source_context_select import select_context
+from ..source_select import select_source
 
 
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))

@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
 
 
 def _lifecycle_target(name, arguments):
-    from ..ATOM_LIFECYCLE__shared import InputError
+    from ..common import InputError
 
     field = (
         "sourceCurrent"
@@ -202,9 +202,7 @@ def _change_spec_lifecycle(
     validate_project_spec,
     previous_capture,
 ):
-    from ..ATOM_LIFECYCLE__shared import (
-        InputError,
-    )
+    from ..common import InputError
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_spec_archive import (
         archive_spec_draft,
     )
@@ -237,7 +235,7 @@ def _change_spec_lifecycle(
 def _lifecycle_snapshot(
     selection, read_structure, indexed_task, admitted_structure
 ):
-    from ..ATOM_LIFECYCLE__shared import SourceChanged
+    from ..common import SourceChanged
 
     snapshot_path = getattr(selection, "structure_snapshot", None)
     try:
@@ -274,11 +272,7 @@ def execute_native_lifecycle(
     admitted_structure=None,
 ):
     "Return the native outcome and any file effects for the caller to project."
-    from ..ATOM_LIFECYCLE__shared import (
-        InputError,
-        SourceChanged,
-        result,
-    )
+    from ..common import InputError, SourceChanged, result
 
     if name not in LIFECYCLE_TOOLS:
         raise ValueError("The native Atom Lifecycle Tool is unavailable")

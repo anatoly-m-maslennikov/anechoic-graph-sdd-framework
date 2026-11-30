@@ -19,20 +19,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERAT
     claims.claims__shared import (
     extract_claim_constraints,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import (
-    Record,
-    _identifier,
+from ..current_subject_common import Record, _identifier, _view, subject_facts
+from ..current_subject_targets import (
     _target_kind,
-    _view,
     namespace_local_expression,
-    subject_facts,
     _NAMESPACE_ROOTS,
-)  # fmt: skip
+)
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import NarrowingRelationPaths  # fmt: skip
+from ..current_subject_relation_paths import NarrowingRelationPaths
 
 
 class NarrowingCollection(NarrowingRelationPaths):

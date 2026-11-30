@@ -22,7 +22,7 @@ def _promote_new(
             atom_id,
         )
         if status in ("active", "in_queue", "backlog"):
-            from ...updates.replacement.native_update_promotion import promote_ticket_tree
+            from ...updates.native_update__shared import promote_ticket_tree
 
             return promote_ticket_tree(
                 selection,
@@ -147,7 +147,7 @@ def _publish_first_spec(
     validate_project_spec_model,
 ):
     from . import native_draft_promotion__shared as p
-    from ..native_draft__shared import _first_spec_write_lock
+    from ..native_draft_guards import _first_spec_write_lock
 
     atom_id, ref_id = draft["id"], draft["_exact_ref"]
     path, digest = _spec_location(selection, draft, ref_id)

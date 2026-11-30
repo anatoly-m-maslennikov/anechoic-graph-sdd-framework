@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from contextlib import ExitStack, contextmanager
+from functools import partial
 from hashlib import sha256
 import re as re
 
@@ -29,9 +29,9 @@ from .. import common
 from .sources.native_draft_creation_details import (
     _revision_input,
     _write_revision,
-    _create_new_draft,
 )
 from .native_draft_guards import (
+    _validate_project_template as _validate_project_template,
     _check_owner,
     _reject_component_contract,
     _summary,
@@ -47,43 +47,8 @@ from ..effects import _project_write_lock
 from .sources.native_project_spec import (
     PROJECT_SPEC_TEMPLATES,
     create_project_spec as create_project_spec,
-    project_spec_template,
-    validate_project_spec,
 )
 from ..sources.source__shared import bind_query_reader as bind_query_reader
-
-
-@contextmanager
-def _first_spec_write_lock(root):
-    with ExitStack() as stack:
-        try:
-            stack.enter_context(_project_write_lock(root))
-        except BlockingIOError as error:
-            raise common.SourceChanged(
-                "A native Atom write is in progress."
-            ) from error
-        yield
-
-
-def _validate_project_template(header, validate, body=None):
-    template = native_header_view(header)["context"].get("template")
-    _reject_component_contract(template, "target")
-    if isinstance(template, str) and (
-        template in PROJECT_SPEC_TEMPLATES
-        or (
-            validate is not None
-            and project_spec_template(template, validate) is not None
-        )
-    ):
-        if validate is None:
-            raise common.InputError(
-                "target",
-                (
-                    "The compiled Model does not admit this Project SPEC "
-                    "Template."
-                ),
-            )
-        validate_project_spec(header, validate, body)
 
 
 def create_draft(
@@ -124,6 +89,47 @@ def create_draft(
     )
 
 
+def _create_new_draft(
+    selection,
+    params,
+    current_rows,
+    structure_snapshot,
+    ticket_labels,
+    validate_project_spec_model,
+    previous_capture,
+    indexed_task,
+):
+    if set(params) != {"newAtom"}:
+        raise common.InputError(
+            "newAtom", "Supply only new Task or Epic properties."
+        )
+    values = params["newAtom"]
+    template = values.get("template") if isinstance(values, dict) else None
+    _reject_component_contract(template, "newAtom")
+    if (
+        isinstance(template, str)
+        and template not in ("task", "epic")
+        and (template in PROJECT_SPEC_TEMPLATES or "lens" in values)
+    ):
+        if validate_project_spec_model is None:
+            raise common.InputError(
+                "newAtom",
+                "The compiled Model does not admit this Project SPEC Template.",
+            )
+        return create_project_spec(
+            selection, values, validate_project_spec_model, previous_capture
+        )
+    return _create_task(
+        selection,
+        values,
+        current_rows,
+        structure_snapshot,
+        ticket_labels,
+        previous_capture,
+        indexed_task,
+    )
+
+
 def _create_revision(
     selection, params, current_rows, structure_snapshot, previous_capture
 ):
@@ -161,9 +167,10 @@ def _create_revision(
             body,
             old_body,
             capture,
-            previous_capture,
-            digest,
             owner,
+            partial(
+                _revalidate_revision_collision, selection, path, digest, previous_capture
+            ),
         )
 
 

@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-30T06:44:38.297758+00:00"
+  version: 8
+  updated_at: "2026-11-30T18:55:04.362758+00:00"
 ---
-
 ## Summary
 
 Declare PROJECTION_ACTIONS
@@ -32,7 +31,35 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'GENERATE_ENTITY_GRAPH__shared._claims': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/GENERATE_ENTITY_GRAPH__tests']},
+{'code': {'exports': {
+                      'contracts._contract_graph_qualification._conditional_target': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._catalog_roots': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._declared_instance_binding': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._lexical_term_binding': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._raw_selector_binding': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._root_name': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_bindings._scope_unit_declaration_contexts': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_common._source_ref': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_relations._inverse_views': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_relations._relation_parts': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_targets._declaration_target': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'contracts.contract_graph_targets._target': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/contracts/core']},
+                      'subjects.current_subject_common.Record': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_common._identifier': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_common._is_declaration': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_common._is_relation_definition': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_common._view': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_common.subject_facts': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_formal._formal_relations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_formal._source_sets': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_relation_paths.NarrowingRelationPaths': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_targets._NAMESPACE_ROOTS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_targets._has_selection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/audit']},
+                      'subjects.current_subject_targets._model_target': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/audit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_targets._relation_definition_target': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_targets._target_kind': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/audit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'subjects.current_subject_targets.namespace_local_expression': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/audit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/subjects/current']},
+                      'GENERATE_ENTITY_GRAPH__shared._claims': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/GENERATE_ENTITY_GRAPH__tests']},
                       'GENERATE_ENTITY_GRAPH__shared._clause': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/GENERATE_ENTITY_GRAPH__tests']},
                       'GENERATE_ENTITY_GRAPH__shared._formal_fence': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/GENERATE_ENTITY_GRAPH__tests']},
                       'GENERATE_ENTITY_GRAPH__shared._native_constraints': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/GENERATE_ENTITY_GRAPH__tests',
@@ -247,7 +274,39 @@ ComponentManifest(
                                                                                              'C37']},
                       'subjects.views.views__shared.subject_projection_views': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37',
                                                                                             'C37']}},
-          'imports': ['claims.claims__shared._native_constraints',
+          'imports': [
+                      'artifact_metadata.SETTINGS_PATH',
+                      'artifact_metadata.atomic_write',
+                      'artifact_metadata.current_timestamp',
+                      'artifact_metadata.repository_root',
+                      'contracts._contract_graph_qualification._conditional_target',
+                      'contracts.contract_graph_bindings._catalog_roots',
+                      'contracts.contract_graph_bindings._declared_instance_binding',
+                      'contracts.contract_graph_bindings._lexical_term_binding',
+                      'contracts.contract_graph_bindings._raw_selector_binding',
+                      'contracts.contract_graph_bindings._root_name',
+                      'contracts.contract_graph_bindings._scope_unit_declaration_contexts',
+                      'contracts.contract_graph_common._source_ref',
+                      'contracts.contract_graph_relations._inverse_views',
+                      'contracts.contract_graph_relations._relation_parts',
+                      'contracts.contract_graph_targets._declaration_target',
+                      'contracts.contract_graph_targets._target',
+                      'subjects.current_subject_common.Record',
+                      'subjects.current_subject_common._identifier',
+                      'subjects.current_subject_common._is_declaration',
+                      'subjects.current_subject_common._is_relation_definition',
+                      'subjects.current_subject_common._view',
+                      'subjects.current_subject_common.subject_facts',
+                      'subjects.current_subject_formal._formal_relations',
+                      'subjects.current_subject_formal._source_sets',
+                      'subjects.current_subject_relation_paths.NarrowingRelationPaths',
+                      'subjects.current_subject_targets._NAMESPACE_ROOTS',
+                      'subjects.current_subject_targets._has_selection',
+                      'subjects.current_subject_targets._model_target',
+                      'subjects.current_subject_targets._relation_definition_target',
+                      'subjects.current_subject_targets._target_kind',
+                      'subjects.current_subject_targets.namespace_local_expression',
+                      'claims.claims__shared._native_constraints',
                       'claims.claims__shared.extract_claim_constraints',
                       'contracts.core.core__shared.compose_contract_graph',
                       'subjects.current.current__shared.compose_current_graph',

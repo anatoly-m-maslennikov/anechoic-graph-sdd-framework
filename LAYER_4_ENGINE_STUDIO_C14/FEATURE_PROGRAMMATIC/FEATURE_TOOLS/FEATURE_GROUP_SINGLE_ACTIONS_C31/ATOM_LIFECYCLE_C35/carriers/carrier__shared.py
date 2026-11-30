@@ -25,9 +25,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
     path_value,
     parse_carrier,
 )
-from ....FEATURE_TOOLS__shared import (
-    effective_root_container_header,
-)
+from ....project_root_container import effective_root_container_header
 
 
 def _set(metadata: dict[str, Any], path: tuple[str, ...], value: Any) -> None:

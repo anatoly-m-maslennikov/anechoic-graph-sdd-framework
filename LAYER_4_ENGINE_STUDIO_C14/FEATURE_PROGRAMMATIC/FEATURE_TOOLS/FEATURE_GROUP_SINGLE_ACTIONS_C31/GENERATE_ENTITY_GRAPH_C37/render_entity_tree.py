@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 import sys
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.artifact_metadata import (
     SETTINGS_PATH,
     atomic_write,
     current_timestamp,

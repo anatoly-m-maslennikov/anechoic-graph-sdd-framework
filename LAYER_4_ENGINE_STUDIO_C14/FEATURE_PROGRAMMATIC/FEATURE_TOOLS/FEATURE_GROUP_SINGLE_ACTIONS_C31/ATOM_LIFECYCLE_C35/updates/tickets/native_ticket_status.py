@@ -1,11 +1,26 @@
 """Select and execute native Ticket status changes."""
 
-from .. import native_update__shared as owner
+from .....ADAPTERS_C30.carriers.header.header__shared import (
+    COMPLETE_DIRECTORY,
+    CURRENT_STATUSES,
+)
+from .....ADAPTERS_C30.carriers.header.ticket_transitions__pub import (
+    ticket_status_domain,
+)
+from .....ADAPTERS_C30.sources.inventory.inventory__shared import (
+    revalidate_native,
+)
+
+from ...common import InputError, SourceChanged, result
+from ...effects import _project_write_lock
+from ..native_update_selection import _branch, _descendants, _select_ticket
+from .native_ticket_actions__shared import apply_actions
+from .native_ticket_policy import ticket_template
 
 
 def _destination(v):
     path, selected = v["path"], v["selected"]
-    branch = owner._branch(
+    branch = _branch(
         v["selection"], path, selected["status"], selected, v["current_rows"]
     )
     status = v["status"]
@@ -14,7 +29,7 @@ def _destination(v):
         / (
             ""
             if status in {"active", "in_queue"}
-            else owner.COMPLETE_DIRECTORY
+            else COMPLETE_DIRECTORY
             if status == "complete"
             else status
         )
@@ -24,14 +39,14 @@ def _destination(v):
 
 def _promote(v, destination):
     try:
-        capture = owner.revalidate_native(
+        capture = revalidate_native(
             v["selection"], v["previous_capture"]
         )
     except (OSError, RuntimeError, ValueError) as error:
-        raise owner.SourceChanged("Native carrier capture changed.") from error
+        raise SourceChanged("Native carrier capture changed.") from error
     if capture.errors:
-        raise owner.SourceChanged("Native carrier capture is incomplete.")
-    return owner.promote_ticket_tree(
+        raise SourceChanged("Native carrier capture is incomplete.")
+    return v["promote_ticket_tree"](
         v["selection"],
         v["selected"],
         destination,
@@ -59,16 +74,16 @@ def _plan(v, capture):
         v["move_tree"],
     )
     planned = (
-        owner._descendants(current_rows, selected["id"]) if move_tree else []
+        _descendants(current_rows, selected["id"]) if move_tree else []
     )
     fresh = (
-        owner._descendants(capture.atoms, selected["id"]) if move_tree else []
+        _descendants(capture.atoms, selected["id"]) if move_tree else []
     )
     if len(planned) != len(fresh) or any(
         any(before.get(key) != after.get(key) for key in _DESCENDANT_KEYS)
         for before, after in zip(planned, fresh, strict=False)
     ):
-        raise owner.SourceChanged(
+        raise SourceChanged(
             "Ticket descendants changed after selection."
         )
     if (
@@ -78,7 +93,7 @@ def _plan(v, capture):
         and v["status"] != "in_queue"
         and any(row["status"] != v["status"] for row in planned)
     ):
-        raise owner.InputError(
+        raise InputError(
             "target",
             "Reopening requires changing contained Ticket statuses; "
             "this operation is unsupported.",
@@ -94,7 +109,7 @@ def _plan(v, capture):
 
 
 def _apply(v):
-    raw, bounds, tree, capture = owner._read_ticket(
+    raw, bounds, tree, capture = v["read_ticket"](
         v["selection"],
         v["target"],
         v["selected"],
@@ -104,21 +119,8 @@ def _apply(v):
         placement=True,
         previous_capture=v["previous_capture"],
     )
-    actions = _plan(v, capture)
-    return owner._apply_status_actions(
-        v["selection"],
-        actions,
-        v["selected"],
-        v["status"],
-        v["current_rows"],
-        v["terminal"],
-        v["check_definition"],
-        raw,
-        bounds,
-        tree,
-        v["recorded"],
-        v["domains"],
-    )
+    v.update(actions=_plan(v, capture), raw=raw, bounds=bounds, tree=tree)
+    return apply_actions(v)
 
 
 def _locked(v):
@@ -135,7 +137,7 @@ def _locked(v):
             )
         )
     ):
-        return owner.result(
+        return result(
             errors=[
                 {
                     "code": "destination_exists",
@@ -152,28 +154,50 @@ def _locked(v):
     return _apply(v)
 
 
-def change_status(v):
+def _ticket_template(selected, status, project_statuses):
+    template, issue = ticket_template(
+        selected, status, project_statuses
+    )
+    if issue is not None:
+        raise InputError("targetStatus", issue)
+    return template
+
+
+def _requested_status(value, allowed):
+    if not isinstance(value, str) or value.casefold() not in allowed:
+        raise InputError(
+            "targetStatus",
+            "Supply a Current Ticket Status.",
+            allowed_values=allowed,
+        )
+    return value.casefold()
+
+
+def change_status(v, *, read_ticket, move_ticket, promote_ticket_tree):
     params, selection = v["params"], v["selection"]
     if not isinstance(params, dict) or set(params) != {
         "target",
         "targetStatus",
     }:
-        raise owner.InputError(
+        raise InputError(
             "target", "Supply one target and target Status."
         )
     domains = getattr(v["previous_capture"], "status_domains", None)
-    allowed = owner._ticket_status_domain(domains)
-    status = owner._requested_status(params["targetStatus"], allowed)
+    allowed = ticket_status_domain(domains)
+    status = _requested_status(params["targetStatus"], allowed)
     target = params["target"]
-    selected, digest, path = owner._select_ticket(
+    selected, digest, path = _select_ticket(
         selection, target, v["current_rows"]
     )
-    template = owner._ticket_template(
-        selected, status, allowed - owner.CURRENT_STATUSES["T"]
+    template = _ticket_template(
+        selected, status, allowed - CURRENT_STATUSES["T"]
     )
     move_tree = template in ("task", "epic")
     terminal = move_tree and status in ("done", "canceled")
     v.update(
+        read_ticket=read_ticket,
+        move_ticket=move_ticket,
+        promote_ticket_tree=promote_ticket_tree,
         domains=domains,
         status=status,
         target=target,
@@ -184,5 +208,5 @@ def change_status(v):
         terminal=terminal,
         recorded=[],
     )
-    with owner._project_write_lock(selection.root):
+    with _project_write_lock(selection.root):
         return _locked(v)

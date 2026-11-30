@@ -18,7 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.carriers__shared i
     matches_named_value,
 )
 from ...contracts.contracts__shared import _target as _contract_target
-from ...subjects.subjects__shared import (
+from ..current_subject_targets import (
     _has_selection,
     _model_target,
     _target_kind,

@@ -5,11 +5,7 @@ import hashlib
 import os
 import stat
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
-    import (
-        open_regular,
-        protected,
-    )  # fmt: skip
+from ...ADAPTERS_C30__pub import open_regular, protected
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     ProjectSelectionError,
 )

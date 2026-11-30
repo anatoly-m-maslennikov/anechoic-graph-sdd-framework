@@ -144,12 +144,12 @@ def _change_spec_selected(
 
 
 def _archive_active(selection, target, selected, path, digest, root):
-    from ..native_update__shared import _move_ticket
+    from ..tickets.native_ticket_move import move_ticket
 
     raw, bounds, destination, candidate = _plan_spec_archive(
         selection, selected, path, digest, root
     )
-    return _move_ticket(
+    return move_ticket(
         selection, target, selected, digest, path, destination,
         "archived", lambda: None, locked=True,
         preflight=(raw, bounds, None), candidate=candidate,

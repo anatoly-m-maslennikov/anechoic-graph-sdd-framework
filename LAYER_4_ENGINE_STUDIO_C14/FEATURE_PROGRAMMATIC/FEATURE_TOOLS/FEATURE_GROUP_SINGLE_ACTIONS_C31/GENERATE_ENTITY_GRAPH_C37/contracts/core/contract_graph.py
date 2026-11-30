@@ -32,29 +32,27 @@ from ...subjects.subjects__shared import (
 from ...subjects.current.current__shared import (
     compose_narrowing_graph as compose_narrowing_graph,
 )
-from ...contracts.contracts__shared import (
+from ..contract_graph_targets import (
     _declaration_target as _declaration_target,
     _target,
 )
-from ...contracts.contracts__shared import (
+from .._contract_graph_qualification import _conditional_target
+from ..contract_graph_bindings import (
     _catalog_roots,
-    _conditional_target,
     _declared_instance_binding,
     _lexical_term_binding,
     _raw_selector_binding,
     _root_name,
     _scope_unit_declaration_contexts,
 )
-from ...contracts.contracts__shared import (
-    _source_ref as _source_ref,
-)
+from ..contract_graph_common import _source_ref as _source_ref
 from .contract_graph_inheritance import (
     _ancestor_property_rows as _ancestor_property_rows,
     _ancestor_rows as _ancestor_rows,
     _inherited_property_rows as _inherited_property_rows,
     _instance_kind as _instance_kind,
 )
-from ...contracts.contracts__shared import (
+from ..contract_graph_relations import (
     _inverse_views as _inverse_views,
     _relation_parts as _relation_parts,
 )

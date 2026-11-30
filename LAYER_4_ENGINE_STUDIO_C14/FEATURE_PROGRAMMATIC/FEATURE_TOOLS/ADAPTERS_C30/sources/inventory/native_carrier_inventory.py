@@ -19,7 +19,7 @@ from ...carriers.header.native_carrier_placement__pub import (
     ARCHIVE_DIRECTORY,
     project_goal_filename,
 )
-from ...sources.sources__shared import mark_startup_timing, startup_timing_enabled
+from ..startup_timing import mark_startup_timing, startup_timing_enabled
 
 
 type ScanMode = Literal["foreground_capture", "foreground_hashes"]

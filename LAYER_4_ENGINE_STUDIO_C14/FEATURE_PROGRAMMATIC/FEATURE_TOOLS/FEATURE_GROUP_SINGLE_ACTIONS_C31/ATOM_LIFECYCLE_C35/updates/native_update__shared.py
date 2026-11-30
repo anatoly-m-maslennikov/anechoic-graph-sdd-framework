@@ -7,7 +7,7 @@ from functools import partial as partial
 from hashlib import sha256 as sha256
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.header.ticket_transitions__pub import (
-        ticket_status_domain,
+        ticket_status_domain as ticket_status_domain,
         ticket_status_options as ticket_status_options,
     )  # fmt: skip
 
@@ -62,14 +62,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LI
     _check_ticket_tree as _check_ticket_tree,
 )
 from .replacement.native_update_promotion import (
-    promote_ticket_tree as promote_ticket_tree,
+    promote_ticket_tree as _promote_ticket_tree,
 )
 
 
 from .tickets import native_ticket_read as _ticket_read
 from .tickets import native_ticket_move as _ticket_move
-from .tickets import native_ticket_policy as _ticket_policy
-from .tickets import native_ticket_actions__shared as _ticket_actions
 from .tickets import native_ticket_status as _ticket_status
 
 
@@ -97,27 +95,8 @@ def _read_ticket(
         require_terminal=require_terminal,
         previous_capture=previous_capture,
         domains=domains,
+        capture_native_fn=capture_native,
     )
-
-
-def _prepare_ticket_directory(
-    selection, destination, recorded, recorded_errors, check
-):
-    return _ticket_move.prepare_directory(
-        selection, destination, recorded, recorded_errors, check
-    )
-
-
-def _ticket_source_intact(
-    selection, path, digest, close_tree, tree, companion
-):
-    return _ticket_move.source_intact(
-        selection, path, digest, close_tree, tree, companion
-    )
-
-
-def _ticket_definition_intact(check_definition, errors):
-    return _ticket_move.definition_intact(check_definition, errors)
 
 
 def _move_ticket(
@@ -154,39 +133,33 @@ def _move_ticket(
         previous_capture=previous_capture,
         domains=domains,
         candidate=candidate,
+        read_ticket_fn=_read_ticket,
+        move_directory_fn=move_directory,
     )
 
 
-def _apply_status_actions(
-    selection,
-    actions,
-    selected,
-    status,
-    current_rows,
-    terminal,
+def promote_ticket_tree(
+    selection, selected, destination, status, original_rows, capture,
     check_definition,
-    raw,
-    bounds,
-    tree,
-    recorded,
-    domains,
 ):
-    return _ticket_actions.apply_actions(locals())
-
-
-def _ticket_template(selected, status, project_statuses):
-    return _ticket_policy._ticket_template(selected, status, project_statuses)
-
-
-def _ticket_status_domain(domains):
-    return ticket_status_domain(domains)
-
-
-def _requested_status(value, allowed):
-    return _ticket_policy._requested_status(value, allowed)
+    return _promote_ticket_tree(
+        selection,
+        selected,
+        destination,
+        status,
+        original_rows,
+        capture,
+        check_definition,
+        move_ticket=_move_ticket,
+    )
 
 
 def change_ticket_status(
     selection, params, *, current_rows, check_definition, previous_capture=None
 ):
-    return _ticket_status.change_status(locals())
+    return _ticket_status.change_status(
+        locals(),
+        read_ticket=_read_ticket,
+        move_ticket=_move_ticket,
+        promote_ticket_tree=promote_ticket_tree,
+    )

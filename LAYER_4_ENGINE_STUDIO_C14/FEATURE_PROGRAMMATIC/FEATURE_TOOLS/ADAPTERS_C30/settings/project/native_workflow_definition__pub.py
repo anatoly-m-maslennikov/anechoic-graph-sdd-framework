@@ -9,7 +9,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
-from ...ADAPTERS_C30__shared import (
+from ...ADAPTERS_C30__pub import (
     CEILINGS,
     ReadContext,
 )

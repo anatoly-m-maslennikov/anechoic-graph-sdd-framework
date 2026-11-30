@@ -8,13 +8,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
     carrier_read_view,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    subjects.subjects__shared import (
+from ..current_subject_common import (
     Record,
     _identifier,
     _is_declaration,
     subject_facts,
-)  # fmt: skip
+)
 
 
 def _occurrences(carrier: Record, diagnostics: list[str]) -> list[Record]:

@@ -16,9 +16,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.\
     parse_subject_expression as _subject_parse_subject_expression,
     render_subject as _subject_render_subject,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    contracts.contracts__shared \
-    import _source_ref  # fmt: skip
+from ..contract_graph_common import _source_ref
 
 Record = dict[str, Any]
 

@@ -1,6 +1,6 @@
 """Finalize source-bound contract graph diagnostics."""
 
-from ...contracts.contracts__shared import _inverse_views
+from ..contract_graph_relations import _inverse_views
 
 
 def _missing_semantics(relations):

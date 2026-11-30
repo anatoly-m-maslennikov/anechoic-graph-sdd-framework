@@ -1,28 +1,43 @@
 """Read and revalidate a selected native Ticket."""
 
-from .. import native_update__shared as owner
+from hashlib import sha256
+
+from .....ADAPTERS_C30.ADAPTERS_C30__shared import CEILINGS, ReadContext
+from .....ADAPTERS_C30.carriers.content.content__shared import (
+    frontmatter_bounds,
+    parse_carrier,
+)
+from .....ADAPTERS_C30.sources.inventory.inventory__shared import (
+    capture_native,
+    revalidate_native,
+)
+
+from ...common import InputError, SourceChanged
+from .._ticket_companion_checks import _check_ticket_tree
+from ..native_update_selection import _branch
+from .directory_effect import _read_tree
 
 
 def _capture_ticket(v):
     selection, path, selected = v["selection"], v["path"], v["selected"]
     companion = path.with_suffix("")
     tree = (
-        owner._read_tree(selection.root, companion)
+        _read_tree(selection.root, companion)
         if v["close_tree"] and companion.is_dir()
         else None
     )
     previous = v["previous_capture"]
     capture = (
-        owner.capture_native(selection, domains=v["domains"])
+        v["capture_native_fn"](selection, domains=v["domains"])
         if previous is None
-        else owner.revalidate_native(selection, previous)
+        else revalidate_native(selection, previous)
     )
     _check_capture(v, capture)
     if v["placement"]:
-        owner._branch(
+        _branch(
             selection, path, selected["status"], selected, capture.atoms
         )
-    owner._check_ticket_tree(
+    _check_ticket_tree(
         selection,
         path,
         selected,
@@ -37,7 +52,7 @@ def _capture_ticket(v):
 def _check_capture(v, capture):
     selected = v["selected"]
     if capture.errors:
-        raise owner.SourceChanged("Native carrier capture is incomplete.")
+        raise SourceChanged("Native carrier capture is incomplete.")
     fresh = [
         row
         for row in capture.atoms
@@ -58,27 +73,27 @@ def _check_capture(v, capture):
             "_content_bytes",
         )
     ):
-        raise owner.SourceChanged(
+        raise SourceChanged(
             "Current Ticket source changed after selection."
         )
 
 
 def _read_ticket_bytes(selection, path, digest, selected):
-    reader = owner.ReadContext(
-        roots=[str(selection.control_root)], limits=dict(owner.CEILINGS)
+    reader = ReadContext(
+        roots=[str(selection.control_root)], limits=dict(CEILINGS)
     )
     raw = reader.read(path)
-    bounds = owner.frontmatter_bounds(raw)
+    bounds = frontmatter_bounds(raw)
     if (
         bounds is None
-        or owner.sha256(raw).hexdigest() != digest
+        or sha256(raw).hexdigest() != digest
         or raw[bounds[2] :] != selected.get("_content_bytes")
     ):
-        raise owner.SourceChanged(
+        raise SourceChanged(
             "Current Ticket source changed after selection."
         )
-    if owner.parse_carrier(raw, path).metadata != selected.get("header_json"):
-        raise owner.SourceChanged(
+    if parse_carrier(raw, path).metadata != selected.get("header_json"):
+        raise SourceChanged(
             "Current Ticket header changed after selection."
         )
     return raw, bounds
@@ -96,16 +111,17 @@ def read_ticket(
     require_terminal=False,
     previous_capture=None,
     domains=None,
+    capture_native_fn=capture_native,
 ):
     try:
         tree, capture = _capture_ticket(locals())
         raw, bounds = _read_ticket_bytes(selection, path, digest, selected)
-    except owner.InputError:
+    except InputError:
         raise
-    except owner.SourceChanged:
+    except SourceChanged:
         raise
     except (OSError, RuntimeError, TypeError, ValueError) as error:
-        raise owner.SourceChanged(
+        raise SourceChanged(
             "Native source is unavailable or changed."
         ) from error
     return raw, bounds, tree, capture

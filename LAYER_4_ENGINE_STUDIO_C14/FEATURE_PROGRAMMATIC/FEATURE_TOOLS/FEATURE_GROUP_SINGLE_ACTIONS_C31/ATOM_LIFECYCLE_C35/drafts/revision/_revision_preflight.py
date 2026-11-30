@@ -18,7 +18,7 @@ def _preflight_revision(
     atom_id,
     version,
 ):
-    from ..native_draft__shared import _validate_project_template
+    from ..native_draft_guards import _validate_project_template
 
     draft_path, previous_path = paths
     try:

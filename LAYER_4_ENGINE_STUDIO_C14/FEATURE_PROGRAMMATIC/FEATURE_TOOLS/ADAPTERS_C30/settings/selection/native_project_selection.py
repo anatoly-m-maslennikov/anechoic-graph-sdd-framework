@@ -40,7 +40,7 @@ from .project_selection_paths import (
     _instance_id,
     _project_root,
 )
-from ...ADAPTERS_C30__shared import (
+from ...ADAPTERS_C30__pub import (
     CEILINGS,
     ReadContext,
     open_regular,

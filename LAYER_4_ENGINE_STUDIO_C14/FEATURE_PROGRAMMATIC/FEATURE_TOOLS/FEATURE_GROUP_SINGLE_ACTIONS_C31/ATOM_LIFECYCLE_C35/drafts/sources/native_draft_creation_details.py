@@ -1,6 +1,18 @@
 """Prepare and write same-ID Draft revisions."""
 
+import re
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
+    parse_carrier,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
+    DRAFT_DIRECTORY,
+)
+
+from ... import common
+from ...sources.source__shared import bind_query_reader
 from .native_draft_parameters import _revision_parameters
+from .native_draft_source__shared import _state_bytes, _task_path
 
 
 def _write_revision(
@@ -14,9 +26,8 @@ def _write_revision(
     body,
     old_body,
     capture,
-    previous_capture,
-    digest,
     owner,
+    revalidate_collision,
 ):
     version = _initial_revision(
         selection, target, selected, path, root, old_body, capture, owner
@@ -32,8 +43,7 @@ def _write_revision(
         body,
         version,
         owner,
-        digest,
-        previous_capture,
+        revalidate_collision,
     )
     return _revision_result(
         selection, target, destination, candidate, outcome, version
@@ -43,13 +53,11 @@ def _write_revision(
 def _revision_result(
     selection, target, destination, candidate, outcome, version
 ):
-    from .. import native_draft__shared as draft
-
     data = (
         {}
         if outcome.errors
         else {
-            "savedDraft": draft.common.saved(
+            "savedDraft": common.saved(
                 selection,
                 destination,
                 target["ref_id"],
@@ -61,15 +69,13 @@ def _revision_result(
     )
     if data:
         timestamp = (
-            draft.parse_carrier(candidate, destination)
+            parse_carrier(candidate, destination)
             .metadata.get("state", {})
             .get("updated_at")
         )
         if timestamp is not None:
             data["savedDraft"]["updated_at"] = str(timestamp)
-    return draft.common.result(
-        effects=outcome.effects, errors=outcome.errors, **data
-    )
+    return common.result(effects=outcome.effects, errors=outcome.errors, **data)
 
 
 def _write_candidate_revision(
@@ -83,32 +89,25 @@ def _write_candidate_revision(
     body,
     version,
     owner,
-    digest,
-    previous_capture,
+    revalidate_collision,
 ):
-    from .. import native_draft__shared as draft
-
     while version <= 2**63 - 1:
         destination = _draft_destination(
             selection, target, selected, path, root, body, version, owner
         )
-        candidate = draft._state_bytes(
+        candidate = _state_bytes(
             raw, bounds, path, version, body, "draft", update_timestamp=True
         )
-        with draft.bind_query_reader(None):
-            outcome = draft.common.write_destination(
-                selection.root, destination, candidate
-            )
-        if not draft.common.destination_collision(
+        with bind_query_reader(None):
+            outcome = common.write_destination(selection.root, destination, candidate)
+        if not common.destination_collision(
             {"effects": outcome.effects, "errors": outcome.errors}
         ):
             break
-        draft._revalidate_revision_collision(
-            selection, path, digest, previous_capture
-        )
+        revalidate_collision()
         version += 1
     else:
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "No representable revision Version remains."
         )
     return destination, candidate, outcome, version
@@ -117,10 +116,8 @@ def _write_candidate_revision(
 def _draft_destination(
     selection, target, selected, path, root, body, version, owner
 ):
-    from .. import native_draft__shared as draft
-
     if "-T-" in target["ref_id"] and "atom_family" in selected["header_json"]:
-        return draft._task_path(
+        return _task_path(
             selection,
             selected["header_json"],
             body,
@@ -132,7 +129,7 @@ def _draft_destination(
     else:
         return (
             root
-            / draft.DRAFT_DIRECTORY
+            / DRAFT_DIRECTORY
             / path.name.replace(
                 target["ref_id"] + "-",
                 f"{target['ref_id']}@{version}-draft-",
@@ -144,8 +141,6 @@ def _draft_destination(
 def _initial_revision(
     selection, target, selected, path, root, old_body, capture, owner
 ):
-    from .. import native_draft__shared as draft
-
     version = (
         max(
             getattr(capture, "max_archived_version", 0),
@@ -159,7 +154,7 @@ def _initial_revision(
     )
     if "-T-" in target["ref_id"] and "atom_family" in selected["header_json"]:
         if (
-            draft._task_path(
+            _task_path(
                 selection,
                 selected["header_json"],
                 old_body,
@@ -170,7 +165,7 @@ def _initial_revision(
             )
             != path
         ):
-            raise draft.common.InputError(
+            raise common.InputError(
                 "sourceCurrent",
                 "Task path disagrees with its authored Header and Summary.",
             )
@@ -178,14 +173,12 @@ def _initial_revision(
 
 
 def _revision_input(selection, params, current_rows):
-    from .. import native_draft__shared as draft
-
     if (
         not isinstance(params, dict)
         or set(params) - {"sourceCurrent", "changes"}
         or "sourceCurrent" not in params
     ):
-        raise draft.common.InputError(
+        raise common.InputError(
             "sourceCurrent",
             "Supply one Current carrier and optional body change.",
         )
@@ -198,7 +191,7 @@ def _revision_input(selection, params, current_rows):
         and row.get("version") == target["version"]
     ]
     if len(matches) != 1:
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "Current carrier selection is missing, ambiguous, or stale."
         )
     selected = matches[0]
@@ -208,76 +201,10 @@ def _revision_input(selection, params, current_rows):
     )
     if (
         not isinstance(digest, str)
-        or not draft.re.fullmatch(r"[0-9a-f]{64}", digest)
+        or not re.fullmatch(r"[0-9a-f]{64}", digest)
         or not isinstance(relative, str)
     ):
-        raise draft.common.SourceChanged(
+        raise common.SourceChanged(
             "Current carrier capture lacks a valid path or source digest."
         )
     return target, changes, selected, digest, relative
-
-
-def _is_project_spec(template, values):
-    from .. import native_draft__shared as draft
-
-    return (
-        isinstance(template, str)
-        and template not in ("task", "epic")
-        and (
-            template in draft.PROJECT_SPEC_TEMPLATES
-            or isinstance(values, dict)
-            and "lens" in values
-        )
-    )
-
-
-def _create_new_spec(
-    selection, values, validate_project_spec_model, previous_capture
-):
-    from .. import native_draft__shared as draft
-
-    if validate_project_spec_model is None:
-        raise draft.common.InputError(
-            "newAtom",
-            "The compiled Model does not admit this Project SPEC Template.",
-        )
-    return draft.create_project_spec(
-        selection,
-        values,
-        validate_project_spec_model,
-        previous_capture,
-    )
-
-
-def _create_new_draft(
-    selection,
-    params,
-    current_rows,
-    structure_snapshot,
-    ticket_labels,
-    validate_project_spec_model,
-    previous_capture,
-    indexed_task,
-):
-    from .. import native_draft__shared as draft
-
-    if set(params) != {"newAtom"}:
-        raise draft.common.InputError(
-            "newAtom", "Supply only new Task or Epic properties."
-        )
-    values = params["newAtom"]
-    template = values.get("template") if isinstance(values, dict) else None
-    draft._reject_component_contract(template, "newAtom")
-    if _is_project_spec(template, values):
-        return _create_new_spec(
-            selection, values, validate_project_spec_model, previous_capture
-        )
-    return draft._create_task(
-        selection,
-        params["newAtom"],
-        current_rows,
-        structure_snapshot,
-        ticket_labels,
-        previous_capture,
-        indexed_task,
-    )

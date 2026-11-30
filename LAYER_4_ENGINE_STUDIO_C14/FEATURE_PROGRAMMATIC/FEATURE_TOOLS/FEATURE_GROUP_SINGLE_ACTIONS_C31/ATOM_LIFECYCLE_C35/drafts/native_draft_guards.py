@@ -1,5 +1,6 @@
 """Validate native Draft ownership, contracts, and summaries."""
 
+from contextlib import ExitStack, contextmanager
 from hashlib import sha256 as sha256
 import ast
 from pathlib import Path as Path
@@ -45,6 +46,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant
 from markdown_it import MarkdownIt
 
 from .. import common
+from ..effects import _project_write_lock
 from .native_draft_owner import _check_owner as _check_owner
 from .native_draft_owner import _checked_owner_path as _checked_owner_path
 
@@ -52,6 +54,45 @@ from .native_draft_owner import _checked_owner_path as _checked_owner_path
 _SUMMARY = re.compile(
     r"(?m)^#{1,2} Summary[ \t]*\r?\n(?:[ \t]*\r?\n)*([^\r\n]+)[ \t]*(?=\r?$)"
 )
+
+
+@contextmanager
+def _first_spec_write_lock(root):
+    with ExitStack() as stack:
+        try:
+            stack.enter_context(_project_write_lock(root))
+        except BlockingIOError as error:
+            raise common.SourceChanged(
+                "A native Atom write is in progress."
+            ) from error
+        yield
+
+
+def _validate_project_template(header, validate, body=None):
+    from .sources.native_project_spec import (
+        PROJECT_SPEC_TEMPLATES,
+        project_spec_template,
+        validate_project_spec,
+    )
+
+    template = native_header_view(header)["context"].get("template")
+    _reject_component_contract(template, "target")
+    if isinstance(template, str) and (
+        template in PROJECT_SPEC_TEMPLATES
+        or (
+            validate is not None
+            and project_spec_template(template, validate) is not None
+        )
+    ):
+        if validate is None:
+            raise common.InputError(
+                "target",
+                (
+                    "The compiled Model does not admit this Project SPEC "
+                    "Template."
+                ),
+            )
+        validate_project_spec(header, validate, body)
 
 
 def is_c9_typed_manifest(header):

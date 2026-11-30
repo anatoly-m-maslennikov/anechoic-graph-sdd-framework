@@ -13,7 +13,7 @@ def _preflight_first_spec(
     digest,
 ):
     from . import native_draft_promotion__shared as p
-    from ..native_draft__shared import _validate_project_template
+    from ..native_draft_guards import _validate_project_template
 
     try:
         capture = p.revalidate_native(selection, previous_capture)
