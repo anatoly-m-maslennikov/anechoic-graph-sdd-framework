@@ -222,10 +222,33 @@ def _boundary_checks(root):
     )
 
 
+def _line_length_prerequisite(root):
+    try:
+        if (
+            source_line_length.enabled(root)
+            and not source_line_length.checker_tool(root)
+        ):
+            print(
+                "EditorConfig Checker is missing. Prepare the locked Host Test "
+                "environment with release.py local --prepare-environment "
+                "--project-root <source-checkout> --run-id <id>.",
+                file=sys.stderr,
+            )
+            return False
+    except (OSError, ValueError) as error:
+        print(f"Line length check failed: {error}", file=sys.stderr)
+        return False
+
+    return True
+
+
 def check(root):
     from .functional_suite import select_phase_modules
     from .suite_runner.suite_runner__shared import check_suite_coverage
     from .test_suite__pub import CHECK_MODULE_SIZE, CHECK_TEST_PACKAGE_IMPORTS
+
+    if not _line_length_prerequisite(root):
+        return 2
 
     advisory_root = os.environ.get("ANECHOIC_ADVISORY_SOURCE_CHECKS")
     advisory = advisory_root == str(root.resolve())
