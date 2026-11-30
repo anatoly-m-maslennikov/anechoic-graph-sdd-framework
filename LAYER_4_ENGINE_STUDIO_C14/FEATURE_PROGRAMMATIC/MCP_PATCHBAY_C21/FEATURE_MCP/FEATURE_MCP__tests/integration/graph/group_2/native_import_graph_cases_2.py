@@ -1,9 +1,7 @@
 """Exercise the Import Graph through the native Workbench routes."""
 
 import asyncio
-from contextlib import redirect_stderr
 from dataclasses import replace
-from io import StringIO
 
 import httpx2
 from starlette.applications import Starlette
@@ -158,10 +156,7 @@ class ImportGraphCases2(NativeGraphBindingCases):
         self._source("src/unsupported.go", "package example\n")
         self._source("src/generated/ignored.py", "import dep\n")
         self._source("src/invalid.py", "import\n")
-        stderr = StringIO()
-        with redirect_stderr(stderr):
-            gateway = await self._gateway()
-        self.assertIn("src/invalid.py", stderr.getvalue())
+        gateway = await self._gateway()
         app = Starlette(routes=routes(gateway))
         async with httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=app),
@@ -177,6 +172,13 @@ class ImportGraphCases2(NativeGraphBindingCases):
                 self.assertEqual(response.status_code, 200, response.text)
                 return response.json()["rows"]
 
+            self.assertEqual(
+                [["parse_error"]],
+                await rows(
+                    "SELECT scan_status FROM import_nodes "
+                    "WHERE relative_path = 'src/invalid.py'"
+                ),
+            )
             graph, counts = await self._check_graph_schema(client, base, rows)
 
             await self._check_workbench_counts(client, base, rows, counts)

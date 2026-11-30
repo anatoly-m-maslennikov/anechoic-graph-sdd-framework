@@ -40,16 +40,12 @@ class BoundaryPreparationTests(TestCase):
             )
         self.assertEqual(([], [], expected), result)
         build.assert_called_once()
-        check.assert_called_once_with(
-            ownership, sources, []
-        )
+        check.assert_called_once_with(ownership, sources, [])
         analyze.assert_called_once_with("root", sources, ownership=ownership)
 
     def test_analysis_runs_without_structure(self):
         sources = {"a.py": object()}
-        with patch(
-            f"{_BOUNDARIES}.analyze_state", return_value=[]
-        ) as analyze:
+        with patch(f"{_BOUNDARIES}.analyze_state", return_value=[]) as analyze:
             declarations, findings, state = prepare_boundaries(
                 "root", "control", None, sources, [], None, {}
             )

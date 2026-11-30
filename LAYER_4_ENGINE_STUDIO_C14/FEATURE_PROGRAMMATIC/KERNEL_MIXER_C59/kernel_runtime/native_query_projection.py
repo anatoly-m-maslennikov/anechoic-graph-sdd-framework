@@ -70,6 +70,7 @@ class NativeQueryProjection:
         structure_changed=False,
     ):
         assert self._realization_options is not None
+        assert self._realization_client is not None
         return realization_projection.prepare(
             store,
             self._realization_client,

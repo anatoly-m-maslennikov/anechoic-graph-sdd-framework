@@ -107,6 +107,8 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.matches_named_value',
                       'ADAPTERS_C30__shared.named_value_token'],
           'exports': {'json_line_client__shared.JsonLineClient': {'private': ['C15', 'C59', 'CS2']},
+                      'code_access_client__shared.check_realization_access': {'private': ['C59', 'C61']},
+                      'realization_sources__shared.SOURCE_RECORDS': {'private': ['C59', 'C61']},
                       'project_admission_client__shared.AdmissionClient': {'private': ['C45', 'C68']},
                       'project_admission_client__shared.PROJECT_ADMISSION_MODULE': {'private': ['C21']},
                       'project_admission_client__shared.ProjectBinding': {'private': ['C68']},

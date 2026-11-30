@@ -17,6 +17,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 
 from .KERNEL_MIXER_C59__tests__shared import state_finding_row
 
+
 class StateProjectionTests(TestCase):
     def test_publication_rebuild_rollback_and_removal(self):
         connection = duckdb.connect(":memory:")

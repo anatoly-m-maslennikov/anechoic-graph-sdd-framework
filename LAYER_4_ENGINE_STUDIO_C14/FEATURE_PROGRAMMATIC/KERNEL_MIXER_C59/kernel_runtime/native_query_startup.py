@@ -18,6 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 
 from .. import realization_projection
+from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
 from ..component_projection import _write_component_seeds
 from ..errors import WorkbenchUnavailableError
 from ..import_cache import clear_import_sources
@@ -121,6 +122,12 @@ class NativeQueryStartup:
                     "Project Manifest runtime.iwe_console must be a mapping"
                 )
             self._realization_options = self._import_options(workbench)
+            if self._realization_options is not None:
+                self._realization_client = JsonLineClient(
+                    realization_projection.REALIZATION_PROJECTION_MODULE,
+                    str(self._root),
+                    name="Realization Graph",
+                )
             store = self._open_store(workbench)
             store.sync_work_journal(self._root)
             self._start_watcher()
@@ -128,6 +135,9 @@ class NativeQueryStartup:
             self._start_change_tracking(store)
         except BaseException as error:
             print(f"Native Workbench startup failed: {error}", file=sys.stderr)
+            if self._realization_client is not None:
+                self._realization_client.close()
+                self._realization_client = None
             if self._watcher is not None:
                 self._watcher.close()
                 self._watcher = None

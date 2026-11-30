@@ -91,5 +91,3 @@ def _declarations(snapshot, ownership, package_nodes):
                 )
             )
     return declarations
-
-

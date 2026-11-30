@@ -39,7 +39,8 @@ def check_realization_access(ownership, sources, occurrences=()):
                 "occurrences": [
                     asdict(occurrence) for occurrence in occurrences
                 ],
-            }
+            },
+            json_default=dict,
         )
     if isinstance(response, dict):
         if set(response) == {"result"} and isinstance(

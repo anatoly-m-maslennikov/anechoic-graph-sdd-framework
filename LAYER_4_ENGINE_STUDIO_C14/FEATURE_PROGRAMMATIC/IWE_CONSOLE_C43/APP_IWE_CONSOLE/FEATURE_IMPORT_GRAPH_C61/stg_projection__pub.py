@@ -45,7 +45,11 @@ def _prepare(root, request):
             root, control, snapshot, folders
         )
     nodes, occurrences, edges, tests, test_keys = resolve_realization(
-        root, sources, roots, components=components, python_image_imports=images
+        root,
+        sources,
+        roots,
+        components=components,
+        python_image_imports=images,
     )
     boundaries = prepare_boundaries(
         root, control, snapshot, sources, nodes, roots, components, images
@@ -70,7 +74,13 @@ def main():
         try:
             result = _prepare(root, json.loads(line))
             response = {"result": result}
-        except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:
+        except (
+            OSError,
+            RuntimeError,
+            ValueError,
+            TypeError,
+            KeyError,
+        ) as error:
             response = {"error": str(error)}
         print(json.dumps(response), flush=True)
 

@@ -58,10 +58,27 @@ Closure of the caller's input pipe stops the Runtime.
   validation results to C59.
 - **Code Access** checks the supplied paths, ownership and resolved
   imports in a C75 child. C59 publishes the returned findings.
+- **Realization staging** calls C61 over a private JSON-lines stream.
+  C61 uses the supplied source records and admitted Structure path to
+  capture and resolve the Python graph, declarations, findings, and
+  bindings. It returns changed and removed source records with the rows.
+  C59 publishes them and updates the cache in one transaction.
 
 C59 owns the read adapters used for its source inventory, capture, and
 watcher. The Kernel publishes source errors and applies the admitted
 Model. The Realization Graph stays on the Python path for this Task.
+
+## Realization staging verification
+
+The Workbench tests exercised cold startup, reuse of the persisted source
+cache on restart, watcher refresh, import resolution, boundary findings
+and read-error recovery with the C61 process running. The seven Graph
+provider tests also passed.
+
+Two formal rebuild cases fail while reading the old AN-S-3047@35 path.
+AN-S-5194@2 still answers that version of the Manifest. The active
+Manifest is AN-S-3047@36 under C15. These cases require a valid pinned
+pair before they can exercise the rebuild.
 
 ## Definition of Done
 

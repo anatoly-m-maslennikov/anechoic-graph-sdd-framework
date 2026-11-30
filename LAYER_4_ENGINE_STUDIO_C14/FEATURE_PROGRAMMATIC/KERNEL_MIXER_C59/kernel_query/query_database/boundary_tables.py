@@ -1,6 +1,5 @@
 """Publish boundaries and findings with the Realization snapshot."""
 
-
 BOUNDARY_TABLES = (
     "boundary_declarations",
     "code_access_findings",

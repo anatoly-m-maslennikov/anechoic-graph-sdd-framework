@@ -5,6 +5,7 @@ from contextlib import redirect_stderr
 from io import StringIO
 import json as json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import duckdb
@@ -20,6 +21,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared i
 
 
 from ..group_2.native_import_graph_cases_4_extra import ImportGraphCases4Extra
+from .graph_worker_probe import graph_worker_probe
 
 
 _INVERSE_TEST_COMPONENT = """
@@ -250,17 +252,12 @@ class ImportGraphCases4(ImportGraphCases4Extra):
 
     async def _assert_disk_reopen(self):
         self._source("src/dep/helper.py", "import app.main\n")
-        read_paths = []
-        read_bytes = Path.read_bytes
-
-        def record_source_read(path):
-            if path.suffix == ".py" and path.is_relative_to(self.root):
-                read_paths.append(path.relative_to(self.root).as_posix())
-            return read_bytes(path)
-
-        with patch.object(Path, "read_bytes", record_source_read):
+        read_log = Path(self.enterContext(TemporaryDirectory())) / "reads.log"
+        with graph_worker_probe(read_log):
             reopened = await self._gateway()
-        self.assertEqual(["src/dep/helper.py"], read_paths)
+        self.assertEqual(
+            ["src/dep/helper.py"], read_log.read_text().splitlines()
+        )
         reopened_store = reopened._native_query._owner()
         self.assertFalse(reopened_store._results)
         with reopened_store._lock:

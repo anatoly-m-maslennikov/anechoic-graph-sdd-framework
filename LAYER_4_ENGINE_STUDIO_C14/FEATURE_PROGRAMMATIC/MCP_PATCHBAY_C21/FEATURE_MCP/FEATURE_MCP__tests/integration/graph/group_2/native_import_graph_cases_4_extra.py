@@ -1,6 +1,9 @@
 """Additional native Import Graph cases."""
 
+from tempfile import TemporaryDirectory
+
 from ..group_1 import native_import_graph_cases_4 as origin
+from ..group_1.graph_worker_probe import graph_worker_probe
 
 
 class ImportGraphCases4Extra:
@@ -114,19 +117,12 @@ class ImportGraphCases4Extra:
 
     async def test_read_issue_is_queryable_and_clears_on_the_next_scan(self):
         source = self._source("src/app/main.py", "import os\n")
-        read_bytes = origin.Path.read_bytes
-
-        def read(path):
-            if path == source:
-                raise PermissionError("fixture read denied")
-            return read_bytes(path)
-
-        with (
-            origin.patch.object(origin.Path, "read_bytes", read),
-            origin.redirect_stderr(origin.StringIO()) as errors,
-        ):
+        temp = self.enterContext(TemporaryDirectory())
+        read_log = origin.Path(temp) / "reads.log"
+        blocked = read_log.with_suffix(".blocked")
+        blocked.touch()
+        with graph_worker_probe(read_log, denied=source):
             gateway = await self._gateway()
-        self.assertIn("fixture read denied", errors.getvalue())
         sql = "SELECT relative_path, error_message FROM import_read_issues"
         owner = gateway._native_query
         self.assertIn("import_read_issues", owner.schema()["tables"])
@@ -134,6 +130,7 @@ class ImportGraphCases4Extra:
             [["src/app/main.py", "fixture read denied"]],
             owner.run(sql, result_delivery="inline")["rows"],
         )
+        blocked.unlink()
         owner.rebuild("import_read_issues")
         self.assertEqual([], owner.run(sql, result_delivery="inline")["rows"])
 

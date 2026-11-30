@@ -61,11 +61,15 @@ def prepare(
     rebuild = structure_changed or bool(
         changes and _measurements_changed(selection.root, changes)
     )
-    if changes is not None and not rebuild and all(
-        excluded_source_path(path)
-        for change in changes
-        for key in ("old_path", "new_path")
-        if (path := change.get(key)) is not None
+    if (
+        changes is not None
+        and not rebuild
+        and all(
+            excluded_source_path(path)
+            for change in changes
+            for key in ("old_path", "new_path")
+            if (path := change.get(key)) is not None
+        )
     ):
         return None
     with store._lock:
@@ -89,12 +93,20 @@ def prepare(
         return None
     removed = set(result["removed"])
     sources = {
-        path: source for path, source in previous.items() if path not in removed
+        path: source
+        for path, source in previous.items()
+        if path not in removed
     }
     sources.update(
         SOURCE_RECORDS.validate_python(result["changed"], strict=False)
     )
-    return previous, sources, result["facts"], result["trace"], result["boundaries"]
+    return (
+        previous,
+        sources,
+        result["facts"],
+        result["trace"],
+        result["boundaries"],
+    )
 
 
 def publish(store, graph, prepared) -> dict[str, str]:
