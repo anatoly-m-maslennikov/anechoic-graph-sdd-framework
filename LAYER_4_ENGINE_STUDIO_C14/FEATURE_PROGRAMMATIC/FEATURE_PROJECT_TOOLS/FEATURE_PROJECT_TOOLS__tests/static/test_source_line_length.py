@@ -7,7 +7,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS import static_checks
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
+    static_checks,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.source_inventory import (
     source_line_length as lint,
 )
