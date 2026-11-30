@@ -17,11 +17,7 @@ sys.path.insert(0, str(TOOLS))
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
-    NativeProjectSelection,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
 
 
 class NativeUpdateSupport:

@@ -4,7 +4,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
         realization_component_paths as _component_paths,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     request_realization,
     text_line_count,
 )

@@ -15,11 +15,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carr
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_placement__pub import (
     native_carrier_path,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
-    NativeProjectSelection,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
 
 
 class LifecycleGridCases1:

@@ -11,10 +11,12 @@ from ...ADAPTERS_C30.settings.selection.selection__shared import (
 from .project_selection import (
     ProjectSelection as ProjectSelection,
     _declaration_boundary_proof as _declaration_boundary_proof,
-    _instance_id as _instance_id,
-    _project_root as _project_root,
     active_selection as active_selection,
     bind_selection as bind_selection,
     rebind_selection as rebind_selection,
     resolve_project as resolve_project,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    _instance_id as _instance_id,
+    _project_root as _project_root,
 )

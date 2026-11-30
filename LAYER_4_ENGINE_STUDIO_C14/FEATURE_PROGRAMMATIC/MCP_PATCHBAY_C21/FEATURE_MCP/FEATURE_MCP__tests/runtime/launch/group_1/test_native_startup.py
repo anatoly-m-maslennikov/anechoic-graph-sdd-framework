@@ -27,10 +27,7 @@ TOOLS = PROGRAMMATIC / "FEATURE_TOOLS"
 
 def native_fixture_gateway(root, cache, *, selection=None):
     from dataclasses import asdict, replace
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.\
-        PROJECT_SELECTION.PROJECT_SELECTION__shared import (
-        NativeProjectSelection,
-    )
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
         select_runtime_project as startup_selection,
     )

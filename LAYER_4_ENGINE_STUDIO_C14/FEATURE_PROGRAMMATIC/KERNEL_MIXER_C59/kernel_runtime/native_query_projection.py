@@ -30,7 +30,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
-from FEATURE_PROGRAMMATIC.realization_sources__shared import is_trace_path
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import is_trace_path
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import (
         CEILINGS,

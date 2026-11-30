@@ -1,7 +1,7 @@
 """Project runtime support and diagnostics."""
 
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure as ExplicitBlockingRuntimeFailure
 from .operation_error_boundary import (
-    ExplicitBlockingRuntimeFailure as ExplicitBlockingRuntimeFailure,
     FailureRecord as FailureRecord,
     classify_failure as classify_failure,
     emit_failure_diagnostic as emit_failure_diagnostic,

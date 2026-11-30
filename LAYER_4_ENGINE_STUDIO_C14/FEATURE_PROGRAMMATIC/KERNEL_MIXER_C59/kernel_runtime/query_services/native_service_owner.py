@@ -12,8 +12,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.capture.lifecycle_capture_wire__pub import (
         lifecycle_capture_records,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
-from FEATURE_PROGRAMMATIC.lifecycle_contract__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     LIFECYCLE_TOOLS,
     LIFECYCLE_WORKER,
 )

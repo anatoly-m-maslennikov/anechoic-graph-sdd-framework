@@ -31,3 +31,6 @@ from .native_status_domains import (
     CURRENT_STATUSES as CURRENT_STATUSES,
     status_domains as status_domains,
 )
+from .ticket_transitions__pub import (
+    ticket_status_options as ticket_status_options,
+)

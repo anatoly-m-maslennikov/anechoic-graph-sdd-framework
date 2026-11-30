@@ -205,10 +205,7 @@ class Launcher(LauncherRuntime):
 
     @staticmethod
     def _select_project(project_root, control_root):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.\
-            container_settings__pub import (
-            read_container_settings,
-        )
+        from runtime_settings_CS7.runtime_settings_CS7__public import read_container_settings
 
         settings = read_container_settings(project_root)
         if settings is not None and settings.mode != "project":

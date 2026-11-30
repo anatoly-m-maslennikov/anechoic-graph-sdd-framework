@@ -9,11 +9,7 @@ import unittest
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared \
     import capture_native  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
-    discover_native_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import discover_native_project
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
     NATIVE_LIFECYCLE__shared import (

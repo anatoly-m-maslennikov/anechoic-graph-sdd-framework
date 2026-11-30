@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.inventory.inventory__shared import json_value  # fmt: skip
-from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+from .json_line_client import JsonLineClient
 
 _MODEL_RUNTIME = (
     "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51."

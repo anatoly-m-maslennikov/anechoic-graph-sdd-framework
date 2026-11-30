@@ -28,7 +28,7 @@ from ..watch.watch__shared import SourceWatcher
 from ...statements import select_statement
 from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
-from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import JsonLineClient
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.selection.selection__shared import (
     ManifestIdentity,

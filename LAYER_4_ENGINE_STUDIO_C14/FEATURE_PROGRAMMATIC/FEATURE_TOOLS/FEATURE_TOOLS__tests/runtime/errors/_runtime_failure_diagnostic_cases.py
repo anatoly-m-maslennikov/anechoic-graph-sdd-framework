@@ -7,10 +7,8 @@ from pathlib import Path
 import tempfile
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
-    ExplicitBlockingRuntimeFailure,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     TechnicalDiagnosticLogger,
     report_failure,
 )

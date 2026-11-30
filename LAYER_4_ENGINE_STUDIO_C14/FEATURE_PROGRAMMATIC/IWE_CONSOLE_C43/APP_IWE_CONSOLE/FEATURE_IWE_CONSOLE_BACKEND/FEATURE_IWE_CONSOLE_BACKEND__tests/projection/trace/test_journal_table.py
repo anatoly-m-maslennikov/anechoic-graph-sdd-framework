@@ -17,8 +17,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import project_nati
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
-    .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
     .test_support__shared import extension_directory
 # fmt: on

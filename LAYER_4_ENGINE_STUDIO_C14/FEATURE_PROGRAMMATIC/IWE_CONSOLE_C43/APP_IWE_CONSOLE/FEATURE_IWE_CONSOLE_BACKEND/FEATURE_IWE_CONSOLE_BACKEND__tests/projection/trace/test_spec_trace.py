@@ -7,10 +7,8 @@ import unittest
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    is_trace_path,
-    native_trace_rows,
-)
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import is_trace_path
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import native_trace_rows
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     remove_native_traces,
     replace_native_traces,

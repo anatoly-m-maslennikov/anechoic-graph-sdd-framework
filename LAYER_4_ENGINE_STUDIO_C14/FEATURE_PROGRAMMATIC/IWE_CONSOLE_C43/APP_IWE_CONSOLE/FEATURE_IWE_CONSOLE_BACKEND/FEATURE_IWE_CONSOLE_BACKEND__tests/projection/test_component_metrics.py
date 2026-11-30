@@ -10,8 +10,8 @@ import duckdb
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__shared import (
     NativeCapture,
 )
-from FEATURE_PROGRAMMATIC.json_line_client__shared import JsonLineClient
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     REALIZATION_PROJECTION_MODULE,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.component_metrics import (

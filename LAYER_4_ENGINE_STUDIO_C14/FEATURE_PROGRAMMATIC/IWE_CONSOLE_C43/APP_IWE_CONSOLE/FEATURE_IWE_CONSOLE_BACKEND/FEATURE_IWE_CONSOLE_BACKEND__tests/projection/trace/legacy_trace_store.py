@@ -6,13 +6,11 @@ import os
 from pathlib import Path
 import sys
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-    import_graph__shared \
-    import (
-        PACKAGE_SUFFIX,
-        SUFFIX,
-        _read_pins,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    PACKAGE_SUFFIX,
+    SUFFIX,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_graph__shared import _read_pins  # fmt: skip
 
 PILOT = Path(
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"

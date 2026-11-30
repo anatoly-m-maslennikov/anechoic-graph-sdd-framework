@@ -28,10 +28,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     WORKSPACE_OPEN,
     native_tools,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.\
-    RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
-    ExplicitBlockingRuntimeFailure,
-)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
 
 
 MCP_ROOT = Path(__file__).resolve().parents[4]

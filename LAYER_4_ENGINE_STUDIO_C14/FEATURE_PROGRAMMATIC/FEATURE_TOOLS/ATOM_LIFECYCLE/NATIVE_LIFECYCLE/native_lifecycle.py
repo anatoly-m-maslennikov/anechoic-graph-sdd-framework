@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from FEATURE_PROGRAMMATIC.lifecycle_contract__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     LIFECYCLE_TOOLS as LIFECYCLE_TOOLS,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\

@@ -12,11 +12,7 @@ from time import sleep
 
 import httpx2
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
-    ExplicitBlockingRuntimeFailure,
-)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_contract__pub import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,

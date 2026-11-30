@@ -10,7 +10,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         read_structure,
         realization_component_paths,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.realization_sources__shared import SOURCE_RECORDS
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import SOURCE_RECORDS
 
 from .RESOLUTION.RESOLUTION__shared import resolve_realization
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture, relevant_change

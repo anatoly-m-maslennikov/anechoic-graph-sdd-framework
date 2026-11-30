@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from FEATURE_PROGRAMMATIC.realization_sources__shared import ImportSite, Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import ImportSite, Source
 
 
 _CACHE_VERSION = 5

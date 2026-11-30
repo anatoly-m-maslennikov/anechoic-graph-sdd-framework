@@ -18,11 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     FailureRecord,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
-    is_native_control_name,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import is_native_control_name
 from .project_tool_session import ToolProtocolError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.RUNTIME_SUPPORT.\

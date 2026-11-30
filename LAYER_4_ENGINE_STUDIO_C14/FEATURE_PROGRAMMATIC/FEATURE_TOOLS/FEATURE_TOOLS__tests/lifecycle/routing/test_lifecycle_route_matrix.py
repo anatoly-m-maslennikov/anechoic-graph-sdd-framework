@@ -6,11 +6,7 @@ import time
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
-    LIFECYCLE_TOOLS,
-)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     FEATURE_TOOLS__tests.lifecycle.lifecycle_route_support import (
     LifecycleRouteSupport,

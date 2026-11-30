@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 
 
-from .json_line_client__shared import JsonLineClient
+from .json_line_client import JsonLineClient
 
 PROJECT_ADMISSION_MODULE = (
     "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MOD"

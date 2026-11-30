@@ -3,16 +3,14 @@
 import atexit
 from dataclasses import asdict
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import NativeProjectSelection  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     PROJECT_SUPPORT.RUNTIME_SUPPORT.\
     RUNTIME_SUPPORT__shared import mcp_tool_blacklist  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     ProjectSelectionError,
 )
-from FEATURE_PROGRAMMATIC.project_admission_client__shared import AdmissionClient
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import AdmissionClient
 
 _admit_project = AdmissionClient()
 atexit.register(_admit_project.close)

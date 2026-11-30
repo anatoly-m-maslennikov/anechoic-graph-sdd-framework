@@ -26,9 +26,11 @@ from ._graph_file_inputs import (
     _library_witness,
 )
 from .RESOLUTION__shared import _environment_root, _roots
-from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     ImportSite,
     Source,
+)
+from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _RESOLUTION_INPUTS,
     _discover,
     _iter_files,

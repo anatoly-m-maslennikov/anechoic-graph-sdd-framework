@@ -14,7 +14,7 @@ from .web_imports_local import local_result, local_value
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 if TYPE_CHECKING:
-    from .SOURCE_CAPTURE__shared import Source
+    from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
 
 _WEB = frozenset({"javascript", "typescript", "svelte"})
 _FRONTEND = (
@@ -257,7 +257,10 @@ def lookup_web(
 
 
 def capture_web(root: Path, sources: dict[str, Source]) -> None:
-    from .SOURCE_CAPTURE__shared import ImportSite, Source
+    from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+        ImportSite,
+        Source,
+    )
 
     items = read_web_items(root, sources, _WEB, Source)
     rows = scan_web(items)

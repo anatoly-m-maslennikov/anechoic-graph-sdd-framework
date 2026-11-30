@@ -9,7 +9,10 @@ from tempfile import TemporaryDirectory, TemporaryFile
 import duckdb
 
 from .SOURCE_CAPTURE.source_language import NATIVE_DEPENDENCY_LANGUAGES
-from .SOURCE_CAPTURE.source_parser import ImportSite, Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    ImportSite,
+    Source,
+)
 
 
 def capture_sources(binary, root, discovered, prior, signature):

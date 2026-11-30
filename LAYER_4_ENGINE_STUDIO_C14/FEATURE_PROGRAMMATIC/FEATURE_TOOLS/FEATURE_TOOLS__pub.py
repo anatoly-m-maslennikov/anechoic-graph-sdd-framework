@@ -1,19 +1,13 @@
 """Public Project selection, lifecycle, and runtime operations."""
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
-    LIFECYCLE_TOOLS,
-    execute_native_lifecycle,
-)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import execute_native_lifecycle
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
     NATIVE_LIFECYCLE__shared import (
     declared_release_entrypoint,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
     NativeProjectSelection,
     discover_native_project,
@@ -39,10 +33,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     mcp_tool_blacklist,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
-    ExplicitBlockingRuntimeFailure,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     FailureRecord,
     operation_error_boundary,
 )

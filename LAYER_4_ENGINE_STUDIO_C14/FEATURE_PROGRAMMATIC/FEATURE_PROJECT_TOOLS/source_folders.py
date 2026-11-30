@@ -38,9 +38,7 @@ def _folder_inventory(root: Path, roots: tuple[str, ...]):
 
 
 def _component_folders(root: Path, folders: set[Path]) -> set[Path]:
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-        PROJECT_SUPPORT.PROJECT_SELECTION.\
-        PROJECT_SELECTION__shared import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
         discover_native_project,
         is_native_control_name,
     )

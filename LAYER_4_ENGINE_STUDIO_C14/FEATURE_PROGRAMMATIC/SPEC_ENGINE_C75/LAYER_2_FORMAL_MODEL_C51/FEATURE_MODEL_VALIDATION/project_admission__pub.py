@@ -12,9 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 
 from .model_generation__pub import open_admitted_model
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     discover_native_project,
     rebind_native_selection,
 )

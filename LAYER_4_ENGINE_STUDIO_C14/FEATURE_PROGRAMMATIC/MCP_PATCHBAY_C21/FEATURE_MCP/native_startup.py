@@ -12,7 +12,7 @@ import threading
 
 from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
 from pydantic.dataclasses import dataclass
-from FEATURE_PROGRAMMATIC.project_admission_client__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     PROJECT_ADMISSION_MODULE,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout

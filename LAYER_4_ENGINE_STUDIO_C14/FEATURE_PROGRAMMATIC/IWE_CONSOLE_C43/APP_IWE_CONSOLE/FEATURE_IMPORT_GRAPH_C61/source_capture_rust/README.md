@@ -13,9 +13,7 @@ binary that uses the downloaded DuckDB library.
 
 ```sh
 export DUCKDB_DOWNLOAD_LIB=1
-cargo fmt --check
-cargo clippy --locked --release --all-targets -- -D warnings
-cargo test --locked --release --all-targets
+./source_capture_rust__shared.sh
 cargo build --locked --release
 ```
 

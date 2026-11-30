@@ -110,7 +110,7 @@ other packages use that entry. Keep each directory to five child folders
 and seven files. The child folder count excludes `__tests` folders. Each
 Rust module is at most 6 KiB.
 
-Run `./check.sh` from this crate. The script checks formatting, runs
+Run `./atom_ingest__shared.sh` from this crate. The script checks formatting, runs
 Clippy with warnings treated as errors, and runs the tests. The tests
 check the package layout and size limits, fuzz the framing and Manifest
 parsers with repeatable byte mutations, and compare native watch results
@@ -132,7 +132,7 @@ lockfile from the immutable candidate image. A weekly CI run checks the
 source lockfile. Run that same audit locally from this crate.
 
 ```sh
-sh audit/check.sh < Cargo.lock
+sh audit/audit__shared.sh < Cargo.lock
 ```
 
 ## Pipeline checks

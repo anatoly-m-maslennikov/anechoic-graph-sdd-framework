@@ -9,6 +9,10 @@ import sys
 from types import ModuleType
 from uuid import uuid4
 
+from FEATURE_PROGRAMMATIC.model_binding.model_binding__shared import (
+    validate_binding_descriptor,
+)
+
 
 def _verified_generation(generation, expected_model_sha256, descriptor_sha256):
     generation = Path(generation)
@@ -60,39 +64,11 @@ def verify_model(
     _verified_generation(generation, expected_model_sha256, descriptor_sha256)
 
 
-def _validate_binding_descriptor(descriptor, modules):
-    if not isinstance(descriptor, dict):
-        raise ValueError("invalid Model descriptor")
-    fingerprint = descriptor.get("model_sha256")
-    order = descriptor.get("module_order")
-    classes = descriptor.get("class_modules")
-    if (
-        not isinstance(fingerprint, str)
-        or not re.fullmatch(r"[0-9a-f]{64}", fingerprint)
-        or descriptor.get("binding_schema") != 1
-        or not isinstance(order, list)
-        or any(not isinstance(item, str) for item in order)
-        or len(order) != len(modules) - 1
-        or set(order) != modules.keys() - {"__init__.py"}
-        or not isinstance(classes, dict)
-        or any(
-            not isinstance(name, str)
-            or not name.isidentifier()
-            or not isinstance(module, str)
-            or module not in {Path(item).stem for item in order}
-            for name, module in classes.items()
-        )
-        or not isinstance(descriptor.get("bindings"), dict)
-    ):
-        raise ValueError("invalid runtime Model binding descriptor")
-    return fingerprint, order, classes
-
-
 @contextmanager
 def _bind_model(descriptor, modules, source_label):
     from .admission._package__shared import BoundNativeModel
 
-    fingerprint, order, classes = _validate_binding_descriptor(
+    fingerprint, order, classes = validate_binding_descriptor(
         descriptor, modules
     )
     package = ModuleType(f"_anechoic_model_{uuid4().hex}")

@@ -2,7 +2,7 @@
 
 from pathlib import Path, PurePosixPath
 
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     SOURCE_RECORDS,
     excluded_source_path,
     is_trace_path,
