@@ -58,7 +58,8 @@ def pinned_patchbay_claims(root):
     }
     solution = {
         "path": base
-        + "FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/01_draft/AN-S-5044@1-draft-DES-SOLUTION--"
+        + "FEATURE_PROGRAMMATIC_C15/MCP_PATCHBAY_C21/01_draft/"
+        "AN-S-5044@1-draft-DES-SOLUTION--"
         "forward-a-console-document.md",
         "atom_id": "AN-S-5044",
         "version": 1,
