@@ -131,8 +131,12 @@ for (const scenario of cases.run_console_builder) {
       await expect(cells.nth(2)).toHaveText(queryId);
       await expect.poll(() => observations.some(entry =>
         entry.phase === 'display' && entry.detail.query_id === queryId)).toBe(true);
-      const effects = (await Promise.all(observations.slice(start).map(
-        builderEffect))).filter(effect => effect !== undefined);
+      const editObservations = observations.slice(start);
+      const requests = new Set(editObservations.flatMap(observation =>
+        observation.phase === 'request' ? [observation.request] : []));
+      const effects = (await Promise.all(editObservations.filter(observation =>
+        observation.phase !== 'response' || requests.has(observation.request))
+        .map(builderEffect))).filter(effect => effect !== undefined);
       checkObservedEffects(scenario, effects.map(([, effect]) => effect));
       const values: Record<string, Record<string, unknown>> = {};
       for (const [name, [, , detail]] of effects) values[name] ??= detail ?? {};
