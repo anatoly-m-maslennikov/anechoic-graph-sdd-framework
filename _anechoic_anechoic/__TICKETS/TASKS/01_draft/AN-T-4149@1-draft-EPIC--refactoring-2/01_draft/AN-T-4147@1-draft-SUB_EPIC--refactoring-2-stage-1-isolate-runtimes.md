@@ -320,5 +320,16 @@ checkout, with zero in C91. Workbench returned 56,059 Atoms and
 41,892 import edges with zero ingestion issues. AN-T-4135 records
 the exact image, retry evidence, and receipt.
 
-The child-to-ancestor cleanup remains open for the earlier Runtimes.
-AN-T-4136 is the next ordered Runtime isolation Task.
+AN-T-4136 verified C43 as Layer 6, peer-closed. C45 and C61 load
+independently and use C15 contracts for Kernel HTTP and source
+classification. All 21 focused tests and 23 host integration
+tests passed. AN-T-4141 tracks IWE Web's same-layer calls to C21.
+
+C63 run `stage1-4136-main` qualified and installed
+`265c1ec027e232ff8f7afaec59420785129c34ac` on port `7777`.
+All 123 browser cases passed. Workbench returned 56,067 Atoms
+and 41,888 import edges with zero ingestion issues. AN-T-4136
+records the exact image, active Manifests, and receipt.
+
+The child-to-ancestor cleanup remains open.
+AN-T-4137 is the next ordered Runtime isolation Task.
