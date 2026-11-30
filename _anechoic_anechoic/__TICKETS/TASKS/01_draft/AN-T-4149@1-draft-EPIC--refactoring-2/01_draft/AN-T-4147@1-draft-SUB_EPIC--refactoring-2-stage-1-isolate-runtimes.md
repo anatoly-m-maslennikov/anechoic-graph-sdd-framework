@@ -235,4 +235,11 @@ The new image is healthy on port `7777`. Workbench SQL returned
 56,029 Atoms, including 50,302 Archived, with zero ingestion issues.
 AN-T-4127 records the image, receipt, and pending cleanup.
 
-AN-T-4128 is the next Runtime Task.
+AN-T-4128 verified C32 as reserved and qualified AN-S-3070@6.
+C63 run `stage1-4128-main` qualified and installed
+`a26ed61487d2f3d3d156f1bf24327087fd86554b` on port `7777`.
+Workbench SQL returned 56,030 Atoms, including 50,303 Archived.
+Studio reported zero ingestion issues. AN-T-4128 records the
+exact image, receipt, browser retry, and pending cleanup.
+
+AN-T-4129 is the next Runtime Task.
