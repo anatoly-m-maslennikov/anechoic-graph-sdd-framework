@@ -174,7 +174,7 @@ async def _exercise(
         tools = {tool.name for tool in (await session.list_tools()).tools}
         if not tools:
             raise ValueError("The selected Project published no MCP tools")
-        probe = _Probe(session, project, tools, report["tools"])
+        probe = _Probe(session, project, tools, report.setdefault("tools", []))
         return await _run_scenarios(
             probe, selection, run_id, drafts, prior, report
         )
