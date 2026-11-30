@@ -2,7 +2,7 @@
 
 import ast
 
-from _effects import loop_effects, validate_events
+from ._effects import loop_effects, validate_events
 
 
 def builtin_reversed(tree):

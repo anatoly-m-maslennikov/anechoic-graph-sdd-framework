@@ -5,10 +5,21 @@ import ast
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 
-from _status_analysis import analyze_owner, status_dispatch
-from _status_expressions import assignments, evaluate, lean_membership
+if not __package__:
+    directory = pathlib.Path(__file__).resolve().parent
+    engine = next(
+        parent
+        for parent in directory.parents
+        if parent.name == "LAYER_4_ENGINE_STUDIO_C14"
+    )
+    sys.path.insert(0, str(engine))
+    __package__ = ".".join(directory.relative_to(engine).parts)
+
+from ._status_analysis import analyze_owner, status_dispatch  # noqa: E402
+from ._status_expressions import assignments, evaluate, lean_membership  # noqa: E402
 
 
 def fail(message):

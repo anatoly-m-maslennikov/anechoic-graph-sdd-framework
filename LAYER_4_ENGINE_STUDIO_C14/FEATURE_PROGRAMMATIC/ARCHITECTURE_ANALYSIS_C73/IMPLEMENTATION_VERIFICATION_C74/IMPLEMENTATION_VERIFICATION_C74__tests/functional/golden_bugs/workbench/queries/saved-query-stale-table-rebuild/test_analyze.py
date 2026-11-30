@@ -9,8 +9,18 @@ import sys
 import tempfile
 import unittest
 
-from _historical_controls import HistoricalControls
-from _production_controls import ProductionControls
+if not __package__:
+    directory = Path(__file__).resolve().parent
+    engine = next(
+        parent
+        for parent in directory.parents
+        if parent.name == "LAYER_4_ENGINE_STUDIO_C14"
+    )
+    sys.path.insert(0, str(engine))
+    __package__ = ".".join(directory.relative_to(engine).parts)
+
+from ._historical_controls import HistoricalControls  # noqa: E402
+from ._production_controls import ProductionControls  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
@@ -76,7 +86,8 @@ class SavedQueryControls(
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         guard = "            if old.table_name.lower() not in retained:\n"
         self.assertEqual(source.count(guard), 1)
@@ -112,7 +123,8 @@ class SavedQueryControls(
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         loop = "for old_id, old in self._results.items():"
         self.assertEqual(source.count(loop), 1)

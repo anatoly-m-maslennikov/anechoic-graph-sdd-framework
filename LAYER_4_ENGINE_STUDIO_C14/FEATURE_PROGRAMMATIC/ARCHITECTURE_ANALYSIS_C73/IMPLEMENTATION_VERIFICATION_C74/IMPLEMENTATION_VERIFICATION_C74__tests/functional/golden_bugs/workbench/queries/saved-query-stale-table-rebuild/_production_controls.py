@@ -18,7 +18,8 @@ class ProductionControls:
         )
         source = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         good = self.run_case(source, ["A", "B"], [["A", "B"]])
         self.assertEqual(good, {"findings": [], "unresolved": []})
@@ -30,7 +31,8 @@ class ProductionControls:
             checkout = Path(tmp)
             target = (
                 checkout
-                / "LAYER_4_ENGINE_STUDIO_C14/KERNEL_MIXER_C59/_result_lifecycle.py"
+                / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
             )
             target.parent.mkdir(parents=True)
             target.write_text(source)

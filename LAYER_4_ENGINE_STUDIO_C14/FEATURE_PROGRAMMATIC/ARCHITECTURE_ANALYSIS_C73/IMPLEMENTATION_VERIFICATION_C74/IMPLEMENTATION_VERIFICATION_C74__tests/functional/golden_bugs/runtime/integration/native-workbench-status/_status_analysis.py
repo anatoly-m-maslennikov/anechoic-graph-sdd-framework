@@ -2,7 +2,7 @@
 
 import ast
 
-from _status_expressions import evaluate
+from ._status_expressions import evaluate
 
 
 def fail(message):

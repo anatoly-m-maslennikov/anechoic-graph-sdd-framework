@@ -5,11 +5,22 @@ import ast
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from _effects import expand_helper
-from _extract import extract
+if not __package__:
+    directory = Path(__file__).resolve().parent
+    engine = next(
+        parent
+        for parent in directory.parents
+        if parent.name == "LAYER_4_ENGINE_STUDIO_C14"
+    )
+    sys.path.insert(0, str(engine))
+    __package__ = ".".join(directory.relative_to(engine).parts)
+
+from ._effects import expand_helper  # noqa: E402
+from ._extract import extract  # noqa: E402
 
 parser = argparse.ArgumentParser()
 parser.add_argument("checkout", type=Path)
@@ -87,8 +98,8 @@ def check(events, order, edges):
         if (p / "_anechoic_anechoic").is_dir()
     )
     solution = root / (
-        "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/IWE_C"
-        "ONSOLE_C43/FEATURE_IWE_CONSOLE_BACKEND_C45/_SWD/AN"
+        "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+        "IWE_CONSOLE_C43/FEATURE_IWE_CONSOLE_BACKEND_C45/_SWD/AN"
         "-S-1363-SWD--keep-duckdb-projection-ownership-in-t"
         "he-existing-server.md"
     )
@@ -157,6 +168,10 @@ try:
         paths += list(
             checkout.glob("LAYER_*/KERNEL_MIXER_C59/_result_lifecycle.py")
         )
+        paths += list(checkout.glob(
+            "LAYER_*/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
+            "kernel_query/_result_lifecycle.py"
+        ))
         if len(paths) != 1:
             raise ValueError("expected one rebuild source")
     for path in paths:
