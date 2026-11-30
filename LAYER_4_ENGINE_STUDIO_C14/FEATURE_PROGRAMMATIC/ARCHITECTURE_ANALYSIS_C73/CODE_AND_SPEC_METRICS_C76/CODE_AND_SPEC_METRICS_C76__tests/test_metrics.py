@@ -1,6 +1,33 @@
+import json
+import subprocess
+import sys
 import unittest
 
-from ..metrics__shared import code_rows
+
+def _request_metrics(nodes, test_edges, component_paths, sizes, test_assets):
+    request = {
+        "operation": "code_rows",
+        "arguments": {
+            "nodes": nodes,
+            "test_edges": test_edges,
+            "component_paths": component_paths,
+            "sizes": sizes,
+            "test_assets": test_assets,
+        },
+    }
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-m",
+            "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.analysis_worker",
+        ],
+        input=json.dumps(request) + "\n",
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return json.loads(result.stdout)
 
 
 def _attributed_rows():
@@ -38,13 +65,13 @@ def _attributed_rows():
         ],
     ]
     sizes = {n[3]: (10, 1) for n in nodes if n[1] == "module"}
-    return code_rows(
+    return _request_metrics(
         nodes,
         [("t", "p"), ("t", "C1")],
         {".": "C00", "a": "C1", "a/child": "C2"},
         sizes,
         {"a/a__tests/assets/x": ("t", 4, None)},
-    )
+    )["result"]
 
 
 def _cross_component_rows():
@@ -58,7 +85,7 @@ def _cross_component_rows():
         ["m", "module", "python", bound_test, "parsed", "t", None],
         ["n", "module", "python", unbound_test, "parsed", "u", None],
     ]
-    return code_rows(
+    return _request_metrics(
         nodes,
         [("t", "p")],
         {".": "C00", "a": "C1", "b": "C2"},
@@ -70,7 +97,7 @@ def _cross_component_rows():
             "b/b__tests/assets/x": ("t", 4, None),
             "b/unbound__tests/assets/y": ("u", 2, None),
         },
-    )
+    )["result"]
 
 
 def _bound_rows():
@@ -117,10 +144,10 @@ class MetricsTests(unittest.TestCase):
             ["p", "package", "python", "a", None, None, None],
             ["m", "module", "python", "a/x.py", "read_error", "p", None],
         ]
-        with self.assertRaisesRegex(
-            ValueError, "Cannot measure unreadable source: a/x.py"
-        ):
-            code_rows(nodes, [], {"a": "C1"}, {}, {})
+        self.assertEqual(
+            {"error": "Cannot measure unreadable source: a/x.py"},
+            _request_metrics(nodes, [], {"a": "C1"}, {}, {}),
+        )
 
     def test_cross_component_tests_and_unbound_paths(self):
         rows = _cross_component_rows()
