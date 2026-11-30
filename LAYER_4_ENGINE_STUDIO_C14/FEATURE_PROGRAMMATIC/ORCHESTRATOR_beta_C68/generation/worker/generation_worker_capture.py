@@ -1,4 +1,5 @@
 """Capture and validate generation requests for managed Workers."""
+
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -51,7 +52,9 @@ class GenerationWorkerCapture:
     def _run_capture_worker(
         self, directory, reuse, paths, force_model, options, state
     ):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         queued, epoch, timeout, run_id = state
         try:
@@ -65,7 +68,9 @@ class GenerationWorkerCapture:
             raise
 
     def _check_capture_fence(self, epoch, replay, timeout, run_id):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         if self.stopping.is_set():
             raise gw.WorkerAborted("Worker aborted")
@@ -80,7 +85,9 @@ class GenerationWorkerCapture:
                 raise error(gw.FOREGROUND_FENCE_MESSAGE)
 
     def _check_failed_capture(self, queued, epoch, timeout, run_id, error):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         if queued is not None and not self.stopping.is_set():
             if (
@@ -107,7 +114,9 @@ class GenerationWorkerCapture:
         replay,
         recover_coverage,
     ):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         if recover_coverage:
             return self._recovery_options(reuse)
@@ -142,7 +151,9 @@ class GenerationWorkerCapture:
         return options, epoch
 
     def _recovery_options(self, reuse):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         epoch = self.watcher.capture_epoch(trace=True)
         if epoch is None:
@@ -158,7 +169,9 @@ class GenerationWorkerCapture:
     def _run_worker(
         self, directory, reuse, paths, *, force_model=False, **options
     ):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         result = self._warm_candidate(reuse, paths)
         if result is not None:
@@ -191,7 +204,9 @@ class GenerationWorkerCapture:
         return result
 
     def _warm_candidate(self, reuse, paths):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         if (
             self.worker_socket
@@ -213,7 +228,9 @@ class GenerationWorkerCapture:
         return None
 
     def _archive_snapshot(self, endpoints, checkpoint=None, deferred=None):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         epoch = self.watcher.capture_epoch(archive=True, trace=True)
         roots = self.watcher.archive_roots()
@@ -259,7 +276,9 @@ class GenerationWorkerCapture:
                 temporary.cleanup()
 
     def _run_archive_worker(self, directory, request):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import generation_worker as gw
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker import (
+            generation_worker as gw,
+        )
 
         checkpoint = request["reuse"]
         if checkpoint is not None:

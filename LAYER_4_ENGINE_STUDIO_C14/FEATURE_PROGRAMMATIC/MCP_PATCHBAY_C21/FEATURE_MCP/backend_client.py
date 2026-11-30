@@ -11,7 +11,9 @@ from time import sleep
 
 import httpx2
 
-from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import TOOL_REST_PATH
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
 )

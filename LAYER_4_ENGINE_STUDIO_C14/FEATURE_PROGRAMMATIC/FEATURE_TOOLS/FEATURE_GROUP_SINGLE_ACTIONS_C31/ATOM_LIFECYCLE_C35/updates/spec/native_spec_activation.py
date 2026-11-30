@@ -21,10 +21,17 @@ def activate_spec(
     )
     try:
         destination, candidate, atom_id, version = _prepare_activation(
-            selection, selected, path, digest, root, capture, predecessor,
-            plans, validate,
+            selection,
+            selected,
+            path,
+            digest,
+            root,
+            capture,
+            predecessor,
+            plans,
+            validate,
         )
-    except (host.InputError, host.SourceChanged):
+    except host.InputError, host.SourceChanged:
         raise
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         raise host.SourceChanged(

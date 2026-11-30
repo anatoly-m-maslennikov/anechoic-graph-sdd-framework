@@ -1,6 +1,8 @@
 """Apply relation changes and assemble a materialization delta."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection import incremental_relations as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection import (
+    incremental_relations as runtime,
+)
 
 
 def _finish_incremental(

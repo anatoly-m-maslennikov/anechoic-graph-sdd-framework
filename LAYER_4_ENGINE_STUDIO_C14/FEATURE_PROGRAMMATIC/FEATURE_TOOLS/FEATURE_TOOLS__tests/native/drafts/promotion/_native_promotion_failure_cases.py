@@ -20,7 +20,7 @@ class _PromotionFailureCases:
         )
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace"
             ),
             return_value=failure,
         ):
@@ -59,7 +59,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove"
             ),
             side_effect=remove,
         ):
@@ -105,7 +105,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.remove"
             ),
             side_effect=remove,
         ):
@@ -149,7 +149,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.effects.replace"
             ),
             side_effect=replace,
         ):
@@ -179,7 +179,7 @@ class _PromotionFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.common.write_destination'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.common.write_destination"
             ),
             side_effect=write,
         ):

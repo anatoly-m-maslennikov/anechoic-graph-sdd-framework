@@ -2,9 +2,13 @@
 
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_registry
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    compile_registry,
+)
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import materialize_delta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    materialize_delta,
+)
 from ..relations.test_relations import atom, declarations
 
 

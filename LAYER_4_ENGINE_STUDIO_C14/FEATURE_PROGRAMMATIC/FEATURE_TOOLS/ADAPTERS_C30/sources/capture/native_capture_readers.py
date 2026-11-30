@@ -16,7 +16,10 @@ from ...sources.inventory.native_carrier_inventory import (
 )
 from ...carriers.header.native_carrier_row import _parse_captured_carrier
 from ...sources.capture.native_capture_changes import _issue
-from ...sources.capture.native_capture_hashes import _carrier_groups, _carrier_directory
+from ...sources.capture.native_capture_hashes import (
+    _carrier_groups,
+    _carrier_directory,
+)
 
 
 def _read_carrier_bytes(

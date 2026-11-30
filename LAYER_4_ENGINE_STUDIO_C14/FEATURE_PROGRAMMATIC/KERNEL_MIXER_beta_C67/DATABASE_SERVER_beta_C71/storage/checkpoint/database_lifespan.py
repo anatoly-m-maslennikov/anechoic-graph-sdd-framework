@@ -6,7 +6,10 @@ import logging
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import checkpoint_changes_pending, fold_checkpoint
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    checkpoint_changes_pending,
+    fold_checkpoint,
+)
 
 
 async def _maintain_checkpoint(connection, lock):

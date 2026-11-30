@@ -125,7 +125,10 @@ class DockerLoggingTests(unittest.TestCase):
                     "current", child_env["ANECHOIC_RUNTIME_STACK"]
                 )
                 self.assertEqual(
-                    [f"FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.{module}", *flags],
+                    [
+                        f"FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.{module}",
+                        *flags,
+                    ],
                     command[4:],
                 )
 

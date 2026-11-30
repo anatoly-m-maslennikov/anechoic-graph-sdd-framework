@@ -103,5 +103,3 @@ def _compile_edges(aliases, parsed_items, relations):
         if child is not None:
             edges[child].append((address, trailing, source))
     return edges, bindings, properties
-
-

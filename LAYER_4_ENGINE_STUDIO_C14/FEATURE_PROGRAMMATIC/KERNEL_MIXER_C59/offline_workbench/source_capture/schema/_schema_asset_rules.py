@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema import workbench_schema_asset as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema import (
+    workbench_schema_asset as runtime,
+)
 
 
 def _content_schema(payload: object) -> runtime.ContentSchema:

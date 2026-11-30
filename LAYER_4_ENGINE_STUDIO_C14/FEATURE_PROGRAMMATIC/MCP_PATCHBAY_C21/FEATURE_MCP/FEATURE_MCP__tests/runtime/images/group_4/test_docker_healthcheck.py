@@ -34,7 +34,11 @@ class DockerHealthcheckTests(unittest.IsolatedAsyncioTestCase):
 
         def client(**kwargs):
             self.assertEqual(
-                {"trust_env": False, "follow_redirects": False, "timeout": 0.5},
+                {
+                    "trust_env": False,
+                    "follow_redirects": False,
+                    "timeout": 0.5,
+                },
                 kwargs,
             )
             return client_class(

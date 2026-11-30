@@ -11,8 +11,7 @@ from unittest.mock import Mock, patch
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
     docker__shared as runtime_images,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     DOCKERFILE,
     FINGERPRINT_LABEL,
     SCHEMA_LABEL,
@@ -199,9 +198,9 @@ class _CandidateImageCases:
         )
 
     def _assert_valid_cleanup(self):
-        inspection = json.dumps([
-            {"Config": {"Labels": {ATTEMPT_LABEL: ATTEMPT}}}
-        ])
+        inspection = json.dumps(
+            [{"Config": {"Labels": {ATTEMPT_LABEL: ATTEMPT}}}]
+        )
         results = iter((inspection, "", ""))
         with (
             patch.object(

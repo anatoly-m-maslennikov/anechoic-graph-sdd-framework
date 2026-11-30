@@ -27,11 +27,15 @@ TOOLS = PROGRAMMATIC / "FEATURE_TOOLS"
 
 def native_fixture_gateway(root, cache, *, selection=None):
     from dataclasses import asdict, replace
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+        NativeProjectSelection,
+    )
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
         select_runtime_project as startup_selection,
     )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+        NativeQueryOwner,
+    )
     from ....native_query_test_support import load_native_inputs
 
     fields = asdict(

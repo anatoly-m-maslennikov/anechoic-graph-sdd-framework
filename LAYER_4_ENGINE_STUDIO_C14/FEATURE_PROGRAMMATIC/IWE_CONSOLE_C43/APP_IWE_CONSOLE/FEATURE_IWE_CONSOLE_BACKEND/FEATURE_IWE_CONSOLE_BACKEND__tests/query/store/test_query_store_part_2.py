@@ -152,7 +152,9 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         edited["version"] = 2
         edited["header_json"]["version"] = 2
 
-        with patch("FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store.insert_rows") as full_replace:
+        with patch(
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store.insert_rows"
+        ) as full_replace:
             changed = self.store.apply(
                 [edited, unchanged], [], relation_types=set()
             )

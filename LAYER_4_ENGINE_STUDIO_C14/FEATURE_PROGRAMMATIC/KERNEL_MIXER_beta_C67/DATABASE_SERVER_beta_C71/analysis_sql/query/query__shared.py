@@ -19,7 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     console_state_path,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _open_directory
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
+    _open_directory,
+)
 
 
 _HOUR = re.compile(r"query-log-\d{4}-\d{2}-\d{2}-\d{2}\.ndjson\Z")

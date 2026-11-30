@@ -1,6 +1,8 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model_entity_properties import primary_entity_properties
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model_entity_properties import (
+    primary_entity_properties,
+)
 
 
 def _properties():

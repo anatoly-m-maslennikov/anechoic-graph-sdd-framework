@@ -43,4 +43,3 @@ declare_entity(
 )
 ```
 """
-

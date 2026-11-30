@@ -128,7 +128,7 @@ class NativeGenerationMiscCases:
                 return_value={},
             ),
             patch(
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub.parse_content',
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub.parse_content",
                 side_effect=AssertionError(
                     "Generation must not build Content Properties"
                 ),

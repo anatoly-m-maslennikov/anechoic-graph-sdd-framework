@@ -7,7 +7,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     infer_header_schema,
     WorkbenchUnavailableError,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import (
+    MaterializationDelta,
+)
 from ..content_schema_fixture import SUMMARY_CLAIM, python_claim_body
 
 

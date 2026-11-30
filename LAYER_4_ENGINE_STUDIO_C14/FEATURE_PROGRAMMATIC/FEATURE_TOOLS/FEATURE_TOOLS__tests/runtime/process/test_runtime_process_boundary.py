@@ -19,7 +19,9 @@ if str(TOOLS) not in sys.path:
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (  # noqa: E402
     runtime_process_boundary as boundary,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure  # noqa: E402
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (  # noqa: E402
+    ExplicitBlockingRuntimeFailure,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (  # noqa: E402
     FailureRecord,
     classify_failure,

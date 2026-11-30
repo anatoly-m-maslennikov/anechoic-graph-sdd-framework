@@ -118,8 +118,7 @@ def prepare_config(
         "max_loaded_projects": config.max_loaded_projects,
         "shared_runtime_id": config.shared_runtime_id,
         "compose_file": str(compose),
-        "command": prefix
-        + ["up", "-d", "shared-mcp"],
+        "command": prefix + ["up", "-d", "shared-mcp"],
         "environment": environment,
         "compose_prefix": prefix,
         "config": config,
@@ -238,7 +237,8 @@ def inspect_runtime(docker: Callable[..., Any], prepared):
 def health_ready(opener, port):
     try:
         response = opener(
-            f"http://127.0.0.1:{port}{HEALTH_PATH}", timeout=runtime_timeout("probe")
+            f"http://127.0.0.1:{port}{HEALTH_PATH}",
+            timeout=runtime_timeout("probe"),
         )
         try:
             return json.load(response).get("state")

@@ -277,7 +277,9 @@ def _test_sets(nodes, tests):
     test_packages = {
         node[0]
         for node in nodes
-        if node[6] == "Test Package" and node[3] and node[3].endswith("__tests")
+        if node[6] == "Test Package"
+        and node[3]
+        and node[3].endswith("__tests")
     }
     test_sources, test_targets = (
         {source for source, _ in tests},

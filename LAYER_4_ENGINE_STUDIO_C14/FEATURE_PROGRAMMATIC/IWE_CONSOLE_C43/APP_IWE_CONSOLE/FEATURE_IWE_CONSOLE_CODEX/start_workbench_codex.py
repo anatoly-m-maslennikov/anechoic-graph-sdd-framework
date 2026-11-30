@@ -19,8 +19,11 @@ if not __package__:
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_CODEX.state import (
     runtime_directory,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import remaining_timeout, runtime_deadline, runtime_timeout
-
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    remaining_timeout,
+    runtime_deadline,
+    runtime_timeout,
+)
 
 
 def _state_path(root: Path) -> Path:
@@ -105,7 +108,9 @@ def _valid_bridge_url(value: object) -> str | None:
 
 def _healthy(url: str) -> bool:
     try:
-        with urlopen(f"{url}/health", timeout=runtime_timeout("probe")) as response:  # noqa: S310 - loopback URL is validated above.
+        with urlopen(
+            f"{url}/health", timeout=runtime_timeout("probe")
+        ) as response:  # noqa: S310 - loopback URL is validated above.
             return response.status == 200
     except OSError:
         return False

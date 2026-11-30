@@ -22,12 +22,10 @@ from ..group_2.tool_registry_test_support import (
 from ..group_2.tool_registry_test_support import _schema_provider_source
 from ..group_2.tool_registry_test_support import _native_gateway
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    generate_tool_registry import (
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (
     generate,
 )  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    tool_registry_assets import (
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import (
     ToolRegistryAssetError,
 )  # noqa: E402
 
@@ -78,9 +76,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self._write_provider(_mixed_descriptor_provider_source())
         with self.assertLogs(
             (
-                'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS'
-                'OLE.FEATURE_IWE_CONSOLE_BACK'
-                'END.generate_tool_registry'
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
+                "OLE.FEATURE_IWE_CONSOLE_BACK"
+                "END.generate_tool_registry"
             ),
             level="WARNING",
         ) as generated:
@@ -99,9 +97,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             gateway = _native_gateway(root)
             with self.assertLogs(
                 (
-                    'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS'
-                    'OLE.FEATURE_IWE_CONSOLE_BACK'
-                    'END.generate_tool_registry'
+                    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
+                    "OLE.FEATURE_IWE_CONSOLE_BACK"
+                    "END.generate_tool_registry"
                 ),
                 level="WARNING",
             ) as loaded:
@@ -150,7 +148,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
                 (
                     'types.Tool(name="demo", desc'
                     'ription="Demo", input_schema'
-                    '=valid),\n            '
+                    "=valid),\n            "
                 ),
                 "",
             )
@@ -161,27 +159,29 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         )
         inventory_path = self.feature / "tool_providers.json"
         inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
-        inventory["providers"].append({
-            "provider_id": "invalid_provider",
-            "module": invalid_module,
-            "factory": "create_provider",
-            "descriptor_factory": "tool_descriptors",
-        })
+        inventory["providers"].append(
+            {
+                "provider_id": "invalid_provider",
+                "module": invalid_module,
+                "factory": "create_provider",
+                "descriptor_factory": "tool_descriptors",
+            }
+        )
         inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
         with self.assertLogs(
             (
-                'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS'
-                'OLE.FEATURE_IWE_CONSOLE_BACK'
-                'END.generate_tool_registry'
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
+                "OLE.FEATURE_IWE_CONSOLE_BACK"
+                "END.generate_tool_registry"
             ),
             level="WARNING",
         ):
             generate(self.package)
         with self.assertLogs(
             (
-                'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS'
-                'OLE.FEATURE_IWE_CONSOLE_BACK'
-                'END.generate_tool_registry'
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
+                "OLE.FEATURE_IWE_CONSOLE_BACK"
+                "END.generate_tool_registry"
             ),
             level="WARNING",
         ):
@@ -206,12 +206,14 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         )
         inventory_path = self.feature / "tool_providers.json"
         inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
-        inventory["providers"].append({
-            "provider_id": "second_provider",
-            "module": second_module,
-            "factory": "create_provider",
-            "descriptor_factory": "tool_descriptors",
-        })
+        inventory["providers"].append(
+            {
+                "provider_id": "second_provider",
+                "module": second_module,
+                "factory": "create_provider",
+                "descriptor_factory": "tool_descriptors",
+            }
+        )
         inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
         with self.assertRaisesRegex(ToolRegistryAssetError, "name-duplicates"):
             generate(self.package)
@@ -268,8 +270,8 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
                 (
                     'return (types.Tool(name="dem'
                     'o", description="Demo", inpu'
-                    't_schema=input_schema, outpu'
-                    't_schema=output_schema),)'
+                    "t_schema=input_schema, outpu"
+                    "t_schema=output_schema),)"
                 ),
                 'return tuple(types.Tool(name=name, description=name + " description", '
                 "input_schema=input_schema, output_schema=output_schema) "

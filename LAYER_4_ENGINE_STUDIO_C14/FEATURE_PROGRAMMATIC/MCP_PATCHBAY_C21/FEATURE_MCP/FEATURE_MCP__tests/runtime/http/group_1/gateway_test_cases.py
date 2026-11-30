@@ -20,19 +20,21 @@ class GatewayCases:
         self,
     ):
         gateway = await self._gateway()
-        first, second = await asyncio.gather(*[
-            gateway.call(
-                None,
-                types.CallToolRequestParams(
-                    name="echo",
-                    arguments={
-                        "project_root": str(root),
-                        "request": "same-id",
-                    },
-                ),
-            )
-            for root in self.roots
-        ])
+        first, second = await asyncio.gather(
+            *[
+                gateway.call(
+                    None,
+                    types.CallToolRequestParams(
+                        name="echo",
+                        arguments={
+                            "project_root": str(root),
+                            "request": "same-id",
+                        },
+                    ),
+                )
+                for root in self.roots
+            ]
+        )
         self.assertEqual(
             [str(root) for root in self.roots],
             [

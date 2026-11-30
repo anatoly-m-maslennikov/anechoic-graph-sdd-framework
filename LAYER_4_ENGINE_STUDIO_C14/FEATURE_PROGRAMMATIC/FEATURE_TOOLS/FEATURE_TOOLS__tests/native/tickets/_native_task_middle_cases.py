@@ -94,7 +94,7 @@ class NativeTaskMiddleCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.move_directory'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.move_directory"
             ),
             side_effect=partial_move,
         ):

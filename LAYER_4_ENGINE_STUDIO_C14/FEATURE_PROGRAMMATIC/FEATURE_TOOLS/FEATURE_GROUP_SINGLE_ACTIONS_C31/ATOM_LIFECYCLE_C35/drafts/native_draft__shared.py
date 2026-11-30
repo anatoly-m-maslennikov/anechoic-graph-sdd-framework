@@ -42,7 +42,9 @@ from .sources.native_draft_source__shared import (
     _task_path as _task_path,
 )
 from .native_draft_task import _create_task as _create_task
-from .promotion.native_draft_promotion__shared import promote_draft as promote_draft
+from .promotion.native_draft_promotion__shared import (
+    promote_draft as promote_draft,
+)
 from ..effects import _project_write_lock
 from .sources.native_project_spec import (
     PROJECT_SPEC_TEMPLATES,
@@ -169,7 +171,11 @@ def _create_revision(
             capture,
             owner,
             partial(
-                _revalidate_revision_collision, selection, path, digest, previous_capture
+                _revalidate_revision_collision,
+                selection,
+                path,
+                digest,
+                previous_capture,
             ),
         )
 

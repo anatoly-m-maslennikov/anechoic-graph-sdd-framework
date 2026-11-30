@@ -14,8 +14,7 @@ from uuid import uuid4
 import httpx2
 
 from ...core.group_2.example_project import project
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     MCP_PATH,
 )
 

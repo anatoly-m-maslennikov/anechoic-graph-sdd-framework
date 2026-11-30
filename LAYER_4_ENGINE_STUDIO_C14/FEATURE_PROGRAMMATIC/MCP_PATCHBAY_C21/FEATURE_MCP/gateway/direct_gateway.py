@@ -10,22 +10,24 @@ import sys
 from mcp import types
 from mcp.server.stdio import stdio_server
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import CallerContextError
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import (
+    CallerContextError,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
     ToolProtocolError,
     backend_client,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import HealthObservations
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import (
+    HealthObservations,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.native_startup import (
     ProjectBinding,
     select_runtime_project,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     native_arguments,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     call_mcp,
     make_server,
     record_observation,
@@ -34,8 +36,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
     unexpected_failure,
     valid_tool_response,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     public_tool,
 )
 

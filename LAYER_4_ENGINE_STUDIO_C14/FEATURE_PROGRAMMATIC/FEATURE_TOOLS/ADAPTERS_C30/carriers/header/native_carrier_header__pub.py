@@ -3,7 +3,9 @@
 from datetime import datetime as datetime
 import re
 
-from ...carriers.concern.concern_path__pub import PROJECT_COMPONENTS_CONCERN_PATH
+from ...carriers.concern.concern_path__pub import (
+    PROJECT_COMPONENTS_CONCERN_PATH,
+)
 from ...carriers.header.native_carrier_header_validation import (
     _CONCERN as _CONCERN,
     _CONCERN_LOCATOR as _CONCERN_LOCATOR,

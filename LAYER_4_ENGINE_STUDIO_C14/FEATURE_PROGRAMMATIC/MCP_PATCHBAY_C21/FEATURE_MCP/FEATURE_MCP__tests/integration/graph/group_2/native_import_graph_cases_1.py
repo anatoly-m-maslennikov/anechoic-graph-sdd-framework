@@ -5,8 +5,7 @@ from unittest.mock import patch
 
 
 from ...query.group_1 import test_native_query_stdio as fixture
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     ReadContext,
 )
 
@@ -120,8 +119,7 @@ class ImportGraphCases1(NativeGraphWatcherCases):
                         "label": "Task",
                         "container": {"component": "C00"},
                         "body": (
-                            '## Summary\n\nIncremental life'
-                            'cycle refresh.\n'
+                            "## Summary\n\nIncremental lifecycle refresh.\n"
                         ),
                     }
                 },
@@ -187,8 +185,7 @@ class ImportGraphCases1(NativeGraphWatcherCases):
         )
         duplicate = self._source(
             f"{fixture.CONTROL}/001_TICKETS/TASKS/09_archived/unrelated.md",
-            carrier
-            .replace("AN-T-010", "AN-T-999")
+            carrier.replace("AN-T-010", "AN-T-999")
             .replace("status: active", "status: archived")
             .replace("version: 1", "version: 2"),
         )

@@ -4,7 +4,9 @@ from unittest import TestCase
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import _write_components
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import (
+    _write_components,
+)
 
 
 IDENTITY = """## Component Identity

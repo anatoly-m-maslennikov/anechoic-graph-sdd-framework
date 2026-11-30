@@ -97,7 +97,10 @@ class Owner:
                 await writer.wait_closed()
 
     async def request(self, request):
-        async with asyncio.timeout(runtime_timeout("request")), self.connection() as (reader, writer):
+        async with (
+            asyncio.timeout(runtime_timeout("request")),
+            self.connection() as (reader, writer),
+        ):
             return await exchange(reader, writer, encode(request))
 
     async def select(self, root):

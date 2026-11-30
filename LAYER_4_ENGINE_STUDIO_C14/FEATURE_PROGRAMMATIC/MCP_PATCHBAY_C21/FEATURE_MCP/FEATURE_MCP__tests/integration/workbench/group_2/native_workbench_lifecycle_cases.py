@@ -214,8 +214,7 @@ class NativeWorkbenchLifecycleCases:
                 },
                 "changes": {
                     "body": (
-                        '## Summary\n\nLifecycle catalo'
-                        'g check.\n\nRevised.\n'
+                        "## Summary\n\nLifecycle catalog check.\n\nRevised.\n"
                     )
                 },
             },

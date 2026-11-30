@@ -4,8 +4,13 @@ from . import native_draft_revision__shared as origin
 
 
 def _check_revision_headers(
-    draft_header, previous_header, draft_body, previous_body, typed,
-    *, allow_summary_change=False,
+    draft_header,
+    previous_header,
+    draft_body,
+    previous_body,
+    typed,
+    *,
+    allow_summary_change=False,
 ):
     draft_revision, previous_revision = (
         origin._revision_header(draft_header),
@@ -114,7 +119,12 @@ def _normalize_typed_headers(
 
 
 def _check_promotion_destinations(
-    archive_path, destination, previous_path, capture, atom_id, *,
+    archive_path,
+    destination,
+    previous_path,
+    capture,
+    atom_id,
+    *,
     preserve_current=False,
 ):
     if (
@@ -128,24 +138,30 @@ def _check_promotion_destinations(
         raise origin.common.InputError(
             "target", "A promotion destination already exists."
         )
-    if not preserve_current and destination != previous_path and (
-        previous_path.with_suffix("").exists()
-        or previous_path.with_suffix("").is_symlink()
-        or any(
-            row.get("status_group") == "Current"
-            and origin.native_header_view(row["header_json"])
-            .get("context", {})
-            .get("container", {})
-            .get("atom")
-            == atom_id
-            for row in capture.atoms
+    if (
+        not preserve_current
+        and destination != previous_path
+        and (
+            previous_path.with_suffix("").exists()
+            or previous_path.with_suffix("").is_symlink()
+            or any(
+                row.get("status_group") == "Current"
+                and origin.native_header_view(row["header_json"])
+                .get("context", {})
+                .get("container", {})
+                .get("atom")
+                == atom_id
+                for row in capture.atoms
+            )
         )
     ):
         raise origin.common.InputError(
             "target", "A container cannot change status during promotion."
         )
-    parents = (destination.parent,) if preserve_current else (
-        archive_path.parent, destination.parent
+    parents = (
+        (destination.parent,)
+        if preserve_current
+        else (archive_path.parent, destination.parent)
     )
     for parent in parents:
         if parent.is_symlink() or (parent.exists() and not parent.is_dir()):

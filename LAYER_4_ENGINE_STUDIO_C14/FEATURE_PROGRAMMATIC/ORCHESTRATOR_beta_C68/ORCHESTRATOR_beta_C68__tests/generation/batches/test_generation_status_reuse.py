@@ -3,8 +3,12 @@
 import unittest
 from unittest.mock import NonCallableMock, patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as orchestrator
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import GenerationJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
+    ORCHESTRATOR_beta_C68__shared as orchestrator,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+    GenerationJobs,
+)
 
 
 def _request(name, arguments):
@@ -172,7 +176,9 @@ class GenerationStatusReuseTest(unittest.TestCase):
                 jobs, "_admit_live_result", return_value={"generation": "new"}
             ),
             patch.object(jobs, "_accept_live_generation"),
-            patch("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.read_reuse") as read,
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.read_reuse"
+            ) as read,
         ):
             jobs._attempt_generation(None, prior)
         read.assert_not_called()

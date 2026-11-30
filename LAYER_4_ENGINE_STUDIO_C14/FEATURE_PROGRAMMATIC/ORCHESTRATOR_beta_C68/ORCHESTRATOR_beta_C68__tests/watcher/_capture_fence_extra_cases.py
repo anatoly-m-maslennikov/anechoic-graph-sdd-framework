@@ -165,7 +165,9 @@ class CaptureFenceExtraCases:
         (archive / "archive.md").touch()
         carrier = tickets / "live.md"
         carrier.touch()
-        with patch("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher.Observer") as observer:
+        with patch(
+            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher.Observer"
+        ) as observer:
             self.watcher.start()
             observer.assert_not_called()
             with patch.object(

@@ -6,7 +6,9 @@ from dataclasses import replace
 import httpx2
 from starlette.applications import Starlette
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import read_import_sources
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    read_import_sources,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     routes as routes,
 )
@@ -86,8 +88,8 @@ class ImportGraphCases2(NativeGraphBindingCases):
             ]
         target = self._source("src/missing.py", "")
         sql = (
-            'SELECT resolution_status FRO'
-            'M module_imports WHERE writt'
+            "SELECT resolution_status FRO"
+            "M module_imports WHERE writt"
             "en_specifier = 'missing'"
         )
         async with asyncio.timeout(6):
@@ -109,7 +111,7 @@ class ImportGraphCases2(NativeGraphBindingCases):
         async with asyncio.timeout(6):
             while not await rows(
                 (
-                    'SELECT 1 FROM import_nodes W'
+                    "SELECT 1 FROM import_nodes W"
                     "HERE relative_path = 'new_ro"
                     "ot/added.py'"
                 )

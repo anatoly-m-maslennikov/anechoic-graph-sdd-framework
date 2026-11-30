@@ -8,7 +8,9 @@ from unittest.mock import patch
 
 APP_ROOT = Path(__file__).resolve().parents[4]
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import header_columns  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    header_columns,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     HeaderSchemaState,
     infer_header_schema,

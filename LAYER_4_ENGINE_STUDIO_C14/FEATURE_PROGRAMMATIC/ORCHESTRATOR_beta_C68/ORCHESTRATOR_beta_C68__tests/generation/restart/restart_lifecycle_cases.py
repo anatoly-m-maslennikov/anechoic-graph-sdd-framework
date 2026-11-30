@@ -5,9 +5,16 @@ import json
 import tempfile
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as module
-from ...ORCHESTRATOR_beta_C68__tests__shared import lifecycle_job, restore_reuse
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_checkpoint_test_support import _reuse_connection
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
+    ORCHESTRATOR_beta_C68__shared as module,
+)
+from ...ORCHESTRATOR_beta_C68__tests__shared import (
+    lifecycle_job,
+    restore_reuse,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_checkpoint_test_support import (
+    _reuse_connection,
+)
 
 
 class RestartLifecycleCases:
@@ -37,7 +44,9 @@ class RestartLifecycleCases:
             "epic", worker_socket="worker", worker_load_seconds=1
         )
         structure = {"components": {}, "project": {"ref": "AN-S-1@1"}}
-        lifecycle = importlib.import_module("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle")
+        lifecycle = importlib.import_module(
+            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle"
+        )
         for error, expected in (
             (lifecycle.WarmLifecycleUnavailable("Worker refused"), "known"),
             (ValueError("Worker closed the connection"), "unknown"),
@@ -199,7 +208,8 @@ class RestartLifecycleCases:
 
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(jobs, "_generate", side_effect=generate),
             patch.object(

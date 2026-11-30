@@ -13,16 +13,14 @@ import os
 from typing import Annotated, Any, Callable
 
 from ...host_runtime_config import HostRuntimeConfig, resolve_host_project
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     FailureRecord,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import is_native_control_name
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    is_native_control_name,
+)
 from .project_tool_session import ToolProtocolError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     report_failure,
 )
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (

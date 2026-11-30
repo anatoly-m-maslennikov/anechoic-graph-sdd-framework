@@ -13,8 +13,7 @@ from ..group_5 import launcher_images_test_support as fixtures
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
     ImageBuildProvenance,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     FINGERPRINT_LABEL,
     SCHEMA_LABEL,
     ImageError,
@@ -171,8 +170,7 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                     SCHEMA_LABEL: "1",
                     FINGERPRINT_LABEL: manager.identity().fingerprint,
                     (
-                        'org.opencontainers.image.ver'
-                        'sion'
+                        "org.opencontainers.image.version"
                     ): fixtures.FRAMEWORK_VERSION,
                     **metadata,
                 }
@@ -184,16 +182,18 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                     output = (
                         fixtures.IMAGE_ID
                         if "ls" in argv
-                        else json.dumps([
-                            {
-                                "Id": fixtures.IMAGE_ID,
-                                "Created": "2026-10-21T14:15:16.987654321Z",
-                                "RepoTags": [],
-                                "Os": "linux",
-                                "Architecture": "amd64",
-                                "Config": {"Labels": labels},
-                            }
-                        ])
+                        else json.dumps(
+                            [
+                                {
+                                    "Id": fixtures.IMAGE_ID,
+                                    "Created": "2026-10-21T14:15:16.987654321Z",
+                                    "RepoTags": [],
+                                    "Os": "linux",
+                                    "Architecture": "amd64",
+                                    "Config": {"Labels": labels},
+                                }
+                            ]
+                        )
                     )
                     return subprocess.CompletedProcess(argv, 0, output, "")
 
@@ -224,16 +224,18 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
             return subprocess.CompletedProcess(
                 argv,
                 0,
-                json.dumps([
-                    {
-                        "Id": fixtures.IMAGE_ID,
-                        "Created": "2026-10-21T14:15:16.987654321Z",
-                        "RepoTags": [],
-                        "Os": "linux",
-                        "Architecture": "amd64",
-                        "Config": {"Labels": labels},
-                    }
-                ]),
+                json.dumps(
+                    [
+                        {
+                            "Id": fixtures.IMAGE_ID,
+                            "Created": "2026-10-21T14:15:16.987654321Z",
+                            "RepoTags": [],
+                            "Os": "linux",
+                            "Architecture": "amd64",
+                            "Config": {"Labels": labels},
+                        }
+                    ]
+                ),
                 "",
             )
 

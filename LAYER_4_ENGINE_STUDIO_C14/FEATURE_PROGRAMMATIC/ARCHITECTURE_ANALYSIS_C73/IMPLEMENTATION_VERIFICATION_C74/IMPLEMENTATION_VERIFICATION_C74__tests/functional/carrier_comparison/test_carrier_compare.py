@@ -17,9 +17,10 @@ from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_
     .carrier.carrier_model import _SOURCE, generate  # fmt: skip
 
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
-    IMPLEMENTATION_VERIFICATION_C74__tests.functional.carrier_comparison \
-    import _carrier_compare_helpers as helpers, _carrier_compare_more_helpers as more_helpers
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.IMPLEMENTATION_VERIFICATION_C74__tests.functional.carrier_comparison import (
+    _carrier_compare_helpers as helpers,
+    _carrier_compare_more_helpers as more_helpers,
+)
 
 
 ROOT = helpers.ROOT

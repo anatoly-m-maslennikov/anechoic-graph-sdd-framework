@@ -37,9 +37,16 @@ def _workbench_types():
         from ..kernel_model.schema_state.schema_state__shared import (
             compile_content_schema,
         )
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.header_columns import HeaderColumn, HeaderSchema
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
-    elif (ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/query_store.py").is_file():
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.header_columns import (
+            HeaderColumn,
+            HeaderSchema,
+        )
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import (
+            QueryStore,
+        )
+    elif (
+        ENGINE_ROOT / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/query_store.py"
+    ).is_file():
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.content_schema import (
             compile_content_schema,
@@ -218,8 +225,11 @@ def _beta_selected(rows, hashes):
     )
     if result.returncode:
         sys.stderr.write(result.stderr)
-        raise ValueError("Previous beta Workbench could not select Model Claims")
+        raise ValueError(
+            "Previous beta Workbench could not select Model Claims"
+        )
     return [[name, hashes[name]] for name in json.loads(result.stdout)]
+
 
 def _selected_pages(store, result, hashes):
     selected = []

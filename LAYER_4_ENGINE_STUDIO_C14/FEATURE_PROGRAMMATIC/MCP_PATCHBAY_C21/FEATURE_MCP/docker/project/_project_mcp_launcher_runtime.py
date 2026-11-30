@@ -53,7 +53,9 @@ class LauncherRuntime:
         complete,
     ):
         try:
-            remaining = None if deadline is None else deadline - time.monotonic()
+            remaining = (
+                None if deadline is None else deadline - time.monotonic()
+            )
             if remaining is not None and remaining <= 0:
                 return False, complete(
                     self._failure(
@@ -148,8 +150,13 @@ class LauncherRuntime:
             return result
         while True:
             admitted, candidate = self._inspect_runtime(
-                backend, selection, image_id, fingerprint, requested_port,
-                complete, allow_pending=True,
+                backend,
+                selection,
+                image_id,
+                fingerprint,
+                requested_port,
+                complete,
+                allow_pending=True,
             )
             if not admitted:
                 return candidate
@@ -186,7 +193,11 @@ class LauncherRuntime:
         )
         if not admitted:
             return candidate
-        deadline = None if startup_timeout is None else time.monotonic() + startup_timeout
+        deadline = (
+            None
+            if startup_timeout is None
+            else time.monotonic() + startup_timeout
+        )
         if candidate == "absent":
             return self._start_runtime(
                 selection,

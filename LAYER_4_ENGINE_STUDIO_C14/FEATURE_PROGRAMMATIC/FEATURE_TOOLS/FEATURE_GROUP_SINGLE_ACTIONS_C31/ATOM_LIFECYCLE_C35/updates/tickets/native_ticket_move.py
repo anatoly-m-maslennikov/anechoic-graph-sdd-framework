@@ -209,9 +209,7 @@ def _move_locked(v):
     if candidate is None:
         candidate = _status_bytes(raw, bounds, path, v["status"])
     recorded, recorded_errors = [], []
-    check = partial(
-        definition_intact, v["check_definition"], recorded_errors
-    )
+    check = partial(definition_intact, v["check_definition"], recorded_errors)
     check_source = partial(
         source_intact,
         v["selection"],
@@ -246,9 +244,5 @@ def move_ticket(
     read_ticket_fn=read_ticket,
     move_directory_fn=move_directory,
 ):
-    with (
-        nullcontext()
-        if locked
-        else _project_write_lock(selection.root)
-    ):
+    with nullcontext() if locked else _project_write_lock(selection.root):
         return _move_locked(locals())

@@ -6,7 +6,9 @@ import atexit
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import JsonLineClient
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    JsonLineClient,
+)
 
 from . import content_schema as runtime
 

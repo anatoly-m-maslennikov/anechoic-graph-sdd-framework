@@ -17,9 +17,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__share
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_manifest__pub import (
     ProjectSelectionError,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
     rebind_selection,
     resolve_project,
 )

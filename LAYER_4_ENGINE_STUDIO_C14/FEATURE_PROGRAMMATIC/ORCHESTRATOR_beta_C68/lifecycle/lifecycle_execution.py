@@ -1,10 +1,13 @@
 """Lifecycle request handling."""
+
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 class LifecycleExecution:
     def _run_lifecycle(self, job, base_generation, structure_sha256, facts):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         request = {
             "binding": self.binding,
@@ -38,7 +41,9 @@ class LifecycleExecution:
             ) from None
 
     def _run_cold_lifecycle(self, request):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         if self.skip_archives:
             raise RuntimeError(
@@ -65,7 +70,9 @@ class LifecycleExecution:
         return lc.json.loads(stdout)
 
     def _start_lifecycle_process(self):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         env = {
             key: value
@@ -97,7 +104,9 @@ class LifecycleExecution:
         return process
 
     def _execute_lifecycle(self, job):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         if self.unconfirmed_lifecycle_write:
             return self._blocked_lifecycle()
@@ -156,7 +165,9 @@ class LifecycleExecution:
         }
 
     def _write_lifecycle(self, job, base, structure, facts):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         try:
             canonical = lc.json.dumps(
@@ -207,7 +218,9 @@ class LifecycleExecution:
             self.unconfirmed_lifecycle_write = True
 
     def _admit_lifecycle_delta(self, delta, base):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         self.flow_context = {"lifecycle": True}
         self._start_flow(None, (), False)

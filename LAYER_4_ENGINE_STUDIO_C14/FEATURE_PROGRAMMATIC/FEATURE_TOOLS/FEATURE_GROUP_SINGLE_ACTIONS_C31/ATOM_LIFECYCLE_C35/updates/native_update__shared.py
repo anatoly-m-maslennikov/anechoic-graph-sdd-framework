@@ -139,7 +139,12 @@ def _move_ticket(
 
 
 def promote_ticket_tree(
-    selection, selected, destination, status, original_rows, capture,
+    selection,
+    selected,
+    destination,
+    status,
+    original_rows,
+    capture,
     check_definition,
 ):
     return _promote_ticket_tree(

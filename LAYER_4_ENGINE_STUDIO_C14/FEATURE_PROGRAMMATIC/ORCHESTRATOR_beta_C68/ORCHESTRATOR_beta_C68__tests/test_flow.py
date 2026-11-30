@@ -74,7 +74,10 @@ class FlowTests(unittest.TestCase):
                 return {"state": "succeeded"}
 
             with (
-                patch("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow.UnixConnection", connection),
+                patch(
+                    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow.UnixConnection",
+                    connection,
+                ),
                 patch.object(jobs, "_attempt_generation", side_effect=attempt),
             ):
                 self.assertEqual("succeeded", jobs._generate()["state"])
@@ -155,7 +158,8 @@ class FlowTests(unittest.TestCase):
         for _ in range(600):
             flow.input("file_change")
         with patch(
-            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow.UnixConnection", side_effect=OSError
+            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow.UnixConnection",
+            side_effect=OSError,
         ):
             flow.finish({"state": "failed"})
         self.assertEqual("generation_result", flow.events[-1]["name"])

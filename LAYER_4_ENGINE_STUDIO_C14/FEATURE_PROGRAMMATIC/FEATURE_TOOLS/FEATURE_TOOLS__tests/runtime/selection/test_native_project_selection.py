@@ -38,7 +38,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.runtime.selection i
 
 class ManifestReaderBoundaryTests(unittest.TestCase):
     def test_reader_imports_only_standard_library_and_c30(self):
-        path = TOOLS / "ADAPTERS_C30" / "settings/project/project_manifest__pub.py"
+        path = (
+            TOOLS
+            / "ADAPTERS_C30"
+            / "settings/project/project_manifest__pub.py"
+        )
         imports = [
             node
             for node in ast.walk(ast.parse(path.read_text()))

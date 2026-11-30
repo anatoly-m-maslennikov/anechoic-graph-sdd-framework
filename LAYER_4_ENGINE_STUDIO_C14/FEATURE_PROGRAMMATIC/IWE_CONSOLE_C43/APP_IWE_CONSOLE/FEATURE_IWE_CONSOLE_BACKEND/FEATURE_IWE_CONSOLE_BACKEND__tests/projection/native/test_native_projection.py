@@ -22,7 +22,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__shared import (  # noqa: E402
     NativeCapture as NativeCapture,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402, F401
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
+)  # noqa: E402, F401
 
 
 APP_ROOT = Path(__file__).resolve().parents[5]

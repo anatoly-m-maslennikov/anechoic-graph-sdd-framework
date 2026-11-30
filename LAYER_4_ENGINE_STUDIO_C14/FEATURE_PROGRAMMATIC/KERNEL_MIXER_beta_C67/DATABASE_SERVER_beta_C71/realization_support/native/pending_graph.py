@@ -2,10 +2,24 @@
 
 import json
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import generation_rows
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import GenerationBaseChanged, _HEX, _native_graph_payload, _unique, _write_reuse
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import has_table, replace, restore_property_graph
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import sync_query_views
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    generation_rows,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import (
+    GenerationBaseChanged,
+    _HEX,
+    _native_graph_payload,
+    _unique,
+    _write_reuse,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+    replace,
+    restore_property_graph,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    sync_query_views,
+)
 
 
 def _validate_witness(connection, data):

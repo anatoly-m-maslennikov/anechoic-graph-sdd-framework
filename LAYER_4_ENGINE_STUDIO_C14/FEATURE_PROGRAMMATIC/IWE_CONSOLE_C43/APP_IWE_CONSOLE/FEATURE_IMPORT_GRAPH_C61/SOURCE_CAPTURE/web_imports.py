@@ -14,11 +14,14 @@ from .web_imports_local import local_result, local_value
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 if TYPE_CHECKING:
-    from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
+    from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+        Source,
+    )
 
 _WEB = frozenset({"javascript", "typescript", "svelte"})
 _FRONTEND = (
-    Path(__file__).resolve().parent.parent.parent / "FEATURE_IWE_CONSOLE_FRONTEND"
+    Path(__file__).resolve().parent.parent.parent
+    / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
 _FRONTEND_PROJECT_PATH = _FRONTEND.relative_to(_FRONTEND.parents[4])
 _SCANNER = _FRONTEND / "scripts" / "import-graph-scanner.ts"
@@ -61,9 +64,7 @@ def scan_web(items):
             for key, value in os.environ.items()
             if key not in {"NODE_OPTIONS", "NODE_PATH"}
         }
-        timeout = (
-            runtime_timeout("analysis")
-        )
+        timeout = runtime_timeout("analysis")
         result = subprocess.run(
             ["node", str(_SCANNER)],
             input=json.dumps(items),

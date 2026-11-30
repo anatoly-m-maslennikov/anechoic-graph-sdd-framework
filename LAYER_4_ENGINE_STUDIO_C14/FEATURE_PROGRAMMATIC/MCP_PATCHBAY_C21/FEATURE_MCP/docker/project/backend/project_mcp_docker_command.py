@@ -52,7 +52,10 @@ def _read_output(selector, output, deadline):
 
 
 def _bounded_run(
-    argv: list[str], *, timeout: float | None, env: Mapping[str, str] | None = None
+    argv: list[str],
+    *,
+    timeout: float | None,
+    env: Mapping[str, str] | None = None,
 ) -> str:
     """Run a finite Docker command with bounded stdout and no stderr."""
     process = subprocess.Popen(

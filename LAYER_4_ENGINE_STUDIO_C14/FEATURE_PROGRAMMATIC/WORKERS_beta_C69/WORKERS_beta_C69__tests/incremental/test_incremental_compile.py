@@ -3,7 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69 import WORKERS_beta_C69__shared as worker
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69 import (
+    WORKERS_beta_C69__shared as worker,
+)
 
 
 class IncrementalCompileTests(unittest.TestCase):

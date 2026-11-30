@@ -12,8 +12,7 @@ from unittest.mock import patch
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
     docker__shared as runtime_images,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     _REQUIRED,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.cli__shared import (
@@ -127,9 +126,9 @@ class CurrentSourceImageBuildTests(_CandidateImageCases, unittest.TestCase):
     def test_attributed_cleanup_is_non_force_and_does_not_touch_containers(
         self,
     ):
-        inspection = json.dumps([
-            {"Config": {"Labels": {ATTEMPT_LABEL: ATTEMPT}}}
-        ])
+        inspection = json.dumps(
+            [{"Config": {"Labels": {ATTEMPT_LABEL: ATTEMPT}}}]
+        )
         results = iter((inspection, "", ""))
         with patch.object(
             subprocess,
@@ -154,9 +153,9 @@ class CurrentSourceImageBuildTests(_CandidateImageCases, unittest.TestCase):
             ("other", ""),
             (ATTEMPT, "existing-container"),
         ):
-            inspection = json.dumps([
-                {"Config": {"Labels": {ATTEMPT_LABEL: label}}}
-            ])
+            inspection = json.dumps(
+                [{"Config": {"Labels": {ATTEMPT_LABEL: label}}}]
+            )
             results = iter((inspection, containers))
             with (
                 patch.object(

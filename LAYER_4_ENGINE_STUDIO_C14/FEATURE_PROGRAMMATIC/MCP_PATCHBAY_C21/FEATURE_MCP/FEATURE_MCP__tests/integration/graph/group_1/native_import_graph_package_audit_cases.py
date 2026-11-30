@@ -50,22 +50,23 @@ class _PackageAuditCases:
         )
         structure = self._source(
             ".anechoic_tmp/structure.json",
-            json.dumps({
-                "model_sha256": "fixture",
-                "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-                "components": {
-                    "C1": {
-                        "parent": "C00",
-                        "ref": "AN-S-006@1",
-                        "sha256": "fixture",
-                        "source_path": (
-                            'AN-S-006-SPEC-COMPONENT_MANI'
-                            'FEST--unit.md'
-                        ),
-                        "fields": {"name": "Unit"},
-                    }
-                },
-            }),
+            json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": (
+                                "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md"
+                            ),
+                            "fields": {"name": "Unit"},
+                        }
+                    },
+                }
+            ),
         )
         gateway = await self._gateway(structure_snapshot=structure)
 
@@ -121,54 +122,62 @@ class _PackageAuditCases:
         self, package, marker, sidecar, expect_audit
     ):
         sidecar.write_text("{}\n", encoding="utf-8")
-        await expect_audit([
-            False,
-            True,
-            True,
-            "empty",
-            None,
-            [],
-            "AN-S-007@2",
-            False,
-        ])
+        await expect_audit(
+            [
+                False,
+                True,
+                True,
+                "empty",
+                None,
+                [],
+                "AN-S-007@2",
+                False,
+            ]
+        )
         sidecar.write_text("implements: not-a-list\n", encoding="utf-8")
-        await expect_audit([
-            False,
-            True,
-            True,
-            "invalid",
-            None,
-            [],
-            "AN-S-007@2",
-            False,
-        ])
+        await expect_audit(
+            [
+                False,
+                True,
+                True,
+                "invalid",
+                None,
+                [],
+                "AN-S-007@2",
+                False,
+            ]
+        )
         self._source(
             f"{package}/service_CS1.p.spec_trace.md",
             "## Implements\n- AN-S-007@2\n",
         )
         sidecar.unlink()
-        await expect_audit([
-            False,
-            True,
-            False,
-            "missing",
-            None,
-            [],
-            "AN-S-007@2",
-            False,
-        ])
+        await expect_audit(
+            [
+                False,
+                True,
+                False,
+                "missing",
+                None,
+                [],
+                "AN-S-007@2",
+                False,
+            ]
+        )
         sidecar.write_text("implements: [AN-S-007@2]\n", encoding="utf-8")
         marker.rename(marker.with_name("main__shared.py"))
-        await expect_audit([
-            True,
-            False,
-            True,
-            "valid",
-            True,
-            [],
-            "AN-S-007@2",
-            True,
-        ])
+        await expect_audit(
+            [
+                True,
+                False,
+                True,
+                "valid",
+                True,
+                [],
+                "AN-S-007@2",
+                True,
+            ]
+        )
 
     async def _assert_spec_refresh(self, spec, spec_source, expect_audit):
         updated_spec = spec_source.replace("version: 2", "version: 3")

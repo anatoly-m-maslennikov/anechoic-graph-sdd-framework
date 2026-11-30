@@ -1,6 +1,9 @@
 """Build rows for the primary Model projections."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model_entity_tree import model_axes, project_tree_rows
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model_entity_tree import (
+    model_axes,
+    project_tree_rows,
+)
 
 _ENTITY_FIELDS = {
     "entity_name",

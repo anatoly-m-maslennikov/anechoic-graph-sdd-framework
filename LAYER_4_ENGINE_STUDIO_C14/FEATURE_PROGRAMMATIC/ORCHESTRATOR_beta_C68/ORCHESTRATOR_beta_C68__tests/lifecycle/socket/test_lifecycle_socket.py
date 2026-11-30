@@ -23,7 +23,9 @@ from ...ORCHESTRATOR_beta_C68__tests__shared import (
     project_jobs,
 )
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.lifecycle.socket._lifecycle_socket_service_cases import LifecycleSocketServiceCases
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.lifecycle.socket._lifecycle_socket_service_cases import (
+    LifecycleSocketServiceCases,
+)
 
 
 class LifecycleSocketTests(LifecycleSocketServiceCases, unittest.TestCase):

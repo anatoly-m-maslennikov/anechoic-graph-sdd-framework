@@ -117,7 +117,10 @@ class LeanGraphRefreshTests(unittest.TestCase):
         original_run = subprocess.run
 
         def launch(command, *args, **options):
-            if command[-1] == "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph":
+            if (
+                command[-1]
+                == "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph"
+            ):
                 return subprocess.CompletedProcess(
                     command, 0, json.dumps(graph), ""
                 )

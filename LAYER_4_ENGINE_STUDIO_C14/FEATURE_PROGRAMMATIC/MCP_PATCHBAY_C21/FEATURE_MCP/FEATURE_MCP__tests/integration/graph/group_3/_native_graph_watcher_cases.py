@@ -4,8 +4,7 @@ from unittest.mock import patch
 
 
 from ...query.group_1 import test_native_query_stdio as fixture
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     ReadContext,
 )
 

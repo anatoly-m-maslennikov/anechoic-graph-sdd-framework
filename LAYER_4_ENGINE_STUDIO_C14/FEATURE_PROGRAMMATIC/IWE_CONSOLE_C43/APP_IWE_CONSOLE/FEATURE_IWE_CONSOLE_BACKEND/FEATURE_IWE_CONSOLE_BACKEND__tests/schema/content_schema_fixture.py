@@ -9,7 +9,9 @@ import yaml
 
 PROGRAMMATIC = Path(__file__).resolve().parents[5]
 ASSETS = (
-    Path(__file__).resolve().parents[1] / "assets" / "content_declaration_schema"
+    Path(__file__).resolve().parents[1]
+    / "assets"
+    / "content_declaration_schema"
 )
 SEALED_MODEL = PROGRAMMATIC / (
     "FEATURE_TOOLS/FEATURE_TOOLS__tests/assets/"

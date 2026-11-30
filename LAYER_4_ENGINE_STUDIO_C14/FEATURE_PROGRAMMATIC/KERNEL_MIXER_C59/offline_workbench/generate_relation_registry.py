@@ -20,7 +20,9 @@ from ..kernel_runtime.query_services.query_services__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     canonical,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_reader import SourceReader
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_reader import (
+    SourceReader,
+)
 
 
 def _source_pin(row: dict[str, Any]) -> dict[str, Any]:

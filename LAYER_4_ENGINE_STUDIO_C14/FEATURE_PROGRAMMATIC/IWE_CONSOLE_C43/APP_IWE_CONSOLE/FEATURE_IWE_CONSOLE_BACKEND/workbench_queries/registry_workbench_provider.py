@@ -5,7 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
 from .query_templates import (
     QUERY_TEMPLATE,
     descriptor as template_descriptor,

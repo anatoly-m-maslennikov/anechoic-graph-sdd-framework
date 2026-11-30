@@ -14,7 +14,10 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, InstanceOf
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import COVERAGE_RECOVERED, CurrentnessRetry
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    COVERAGE_RECOVERED,
+    CurrentnessRetry,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -265,7 +268,9 @@ class QueuedJobs:
                 self.watcher.queue.put({})
 
     def _run_queued_generation(self, retry, job, changes, due):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import ARCHIVE_RECONCILIATION
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import (
+            ARCHIVE_RECONCILIATION,
+        )
 
         graph_only = job is not None and job.target == "realization_graph"
         if (

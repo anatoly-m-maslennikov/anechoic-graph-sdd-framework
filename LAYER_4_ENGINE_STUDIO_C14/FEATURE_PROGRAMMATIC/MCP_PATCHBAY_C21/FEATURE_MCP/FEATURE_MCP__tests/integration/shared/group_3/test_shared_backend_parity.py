@@ -10,15 +10,14 @@ import unittest
 MCP = Path(__file__).resolve().parents[4]
 TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     load_host_runtime_config,
 )
 from mcp import types  # noqa: E402
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared \
-    import ToolProtocolError  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    project_tool_session import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    ToolProtocolError,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session import (  # noqa: E402
     ToolProtocolError as BackendToolProtocolError,
 )
 from ....runtime.launch.group_1.test_native_startup import (  # noqa: E402
@@ -104,7 +103,8 @@ class SharedBackendParityTests(unittest.IsolatedAsyncioTestCase):
         self.projects = self.base / "My_Repos"
         self.roots = [self._project(name) for name in ("alpha", "beta")]
         self.config_path = (
-            self.base / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+            self.base
+            / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
         )
         _Gateway.blacklists = {}
         _Gateway.workbenches = []

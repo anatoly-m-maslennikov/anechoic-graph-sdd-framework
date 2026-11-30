@@ -6,9 +6,10 @@ import time
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.lifecycle.lifecycle_route_support import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    LIFECYCLE_TOOLS,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle.lifecycle_route_support import (
     LifecycleRouteSupport,
 )
 
@@ -180,7 +181,7 @@ class LifecycleRouteMatrix(
         )
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub.bind_status_specifications'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub.bind_status_specifications"
             ),
             return_value=lambda: None,
         ):

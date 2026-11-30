@@ -56,5 +56,3 @@ def _check_witness_budget(groups, role):
     )
     if budget > 512:
         raise ValueError("framing witness budget exceeded")
-
-

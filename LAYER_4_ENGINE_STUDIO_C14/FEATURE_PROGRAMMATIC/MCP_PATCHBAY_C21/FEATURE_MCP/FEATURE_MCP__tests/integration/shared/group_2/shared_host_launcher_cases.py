@@ -117,12 +117,14 @@ class _SharedHostLauncherCases:
             ) as runner,
             redirect_stdout(output),
         ):
-            result = shared_mcp_main([
-                "--host-settings",
-                str(self.settings),
-                "--image",
-                IMAGE,
-            ])
+            result = shared_mcp_main(
+                [
+                    "--host-settings",
+                    str(self.settings),
+                    "--image",
+                    IMAGE,
+                ]
+            )
         self.assertEqual(0, result)
         runner.assert_not_called()
         self.assertEqual("dry-run", json.loads(output.getvalue())["mode"])
@@ -153,12 +155,14 @@ class _SharedHostLauncherCases:
                 ) as docker,
                 redirect_stdout(output),
             ):
-                cli_result = shared_mcp_main([
-                    "--host-settings",
-                    str(self.settings),
-                    "--image",
-                    IMAGE,
-                ])
+                cli_result = shared_mcp_main(
+                    [
+                        "--host-settings",
+                        str(self.settings),
+                        "--image",
+                        IMAGE,
+                    ]
+                )
         self.assertEqual("docker_start_failed", result["condition"])
         self.assertEqual(
             secret_proxy, runner.call_args.kwargs["env"]["HTTPS_PROXY"]

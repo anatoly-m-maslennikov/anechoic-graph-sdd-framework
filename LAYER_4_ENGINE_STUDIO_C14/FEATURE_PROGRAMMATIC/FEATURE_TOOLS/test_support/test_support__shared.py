@@ -11,7 +11,10 @@ from pathlib import Path
 import sys
 
 TOOLS = Path(__file__).resolve().parents[1]
-WORKBENCH = TOOLS.parent.parent / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+WORKBENCH = (
+    TOOLS.parent.parent
+    / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+)
 sys.path.insert(0, str(TOOLS.parents[2]))
 sys.path.insert(0, str(TOOLS.parent))
 sys.path.insert(0, str(TOOLS))
@@ -64,7 +67,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.subject_nota
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.subject_notation_render import (  # noqa: E402
     render_subject,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_content_schema  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    compile_content_schema,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (  # noqa: E402
     compile_schema,
     load_image_schema as load_image_schema,

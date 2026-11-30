@@ -9,8 +9,7 @@ import unittest
 
 
 MCP = Path(__file__).resolve().parents[4]
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     load_active_registry,
 )
 

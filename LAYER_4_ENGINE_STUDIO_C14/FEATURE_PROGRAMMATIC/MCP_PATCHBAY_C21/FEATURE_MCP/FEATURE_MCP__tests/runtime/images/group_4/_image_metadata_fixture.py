@@ -50,16 +50,18 @@ class DockerProbeBase:
             if self.missing_tag and image == EXPECTED_TAG
             else sorted(self.tags)
         )
-        return json.dumps([
-            {
-                "Id": inspected,
-                "RepoTags": tags if inspected == IMAGE else [EXPECTED_TAG],
-                "Created": CREATED,
-                "Config": {"Labels": self.labels},
-                "Os": "linux",
-                "Architecture": self.architecture,
-            }
-        ])
+        return json.dumps(
+            [
+                {
+                    "Id": inspected,
+                    "RepoTags": tags if inspected == IMAGE else [EXPECTED_TAG],
+                    "Created": CREATED,
+                    "Config": {"Labels": self.labels},
+                    "Os": "linux",
+                    "Architecture": self.architecture,
+                }
+            ]
+        )
 
     def __call__(self, argv, **_kwargs):
         env = self._fixture_globals
@@ -159,8 +161,14 @@ def write_fixture(self, version, env):
     )
     for relative, content in (
         *((name, "fixture license\n") for name in LICENSE_INPUTS),
-        ("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py", ""),
-        ("LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py", ""),
+        (
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py",
+            "",
+        ),
+        (
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py",
+            "",
+        ),
         (DOCKERFILE, "FROM scratch\n"),
         (DOCKERIGNORE, ".git\n"),
         ("LAYER_4_ENGINE_STUDIO_C14/marker.py", "fixture-current-code\n"),
@@ -194,9 +202,11 @@ def make_manager(self, probe, env):
         project_root=self.root,
     )
     identity = manager.identity()
-    probe.labels.update({
-        SCHEMA_LABEL: "1",
-        FINGERPRINT_LABEL: identity.fingerprint,
-        OCI_VERSION_LABEL: identity.version,
-    })
+    probe.labels.update(
+        {
+            SCHEMA_LABEL: "1",
+            FINGERPRINT_LABEL: identity.fingerprint,
+            OCI_VERSION_LABEL: identity.version,
+        }
+    )
     return manager

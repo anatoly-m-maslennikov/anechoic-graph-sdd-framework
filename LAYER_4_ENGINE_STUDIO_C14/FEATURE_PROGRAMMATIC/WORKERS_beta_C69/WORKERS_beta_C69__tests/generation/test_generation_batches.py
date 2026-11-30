@@ -7,8 +7,12 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import _capture_archive
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.managed_request import _ArchiveCapture
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import (
+    _capture_archive,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.managed_request import (
+    _ArchiveCapture,
+)
 
 from ..WORKERS_beta_C69__tests__shared import generation_fixture
 

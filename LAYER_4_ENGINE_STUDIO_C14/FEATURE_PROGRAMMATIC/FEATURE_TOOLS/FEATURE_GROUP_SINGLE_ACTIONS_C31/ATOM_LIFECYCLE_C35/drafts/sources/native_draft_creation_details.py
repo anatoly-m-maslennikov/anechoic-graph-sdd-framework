@@ -75,7 +75,9 @@ def _revision_result(
         )
         if timestamp is not None:
             data["savedDraft"]["updated_at"] = str(timestamp)
-    return common.result(effects=outcome.effects, errors=outcome.errors, **data)
+    return common.result(
+        effects=outcome.effects, errors=outcome.errors, **data
+    )
 
 
 def _write_candidate_revision(
@@ -99,7 +101,9 @@ def _write_candidate_revision(
             raw, bounds, path, version, body, "draft", update_timestamp=True
         )
         with bind_query_reader(None):
-            outcome = common.write_destination(selection.root, destination, candidate)
+            outcome = common.write_destination(
+                selection.root, destination, candidate
+            )
         if not common.destination_collision(
             {"effects": outcome.effects, "errors": outcome.errors}
         ):

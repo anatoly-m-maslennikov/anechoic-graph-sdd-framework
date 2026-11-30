@@ -153,14 +153,18 @@ def _spec_publication(name, arguments, target, atom_id):
     locator = arguments.get("target")
     version = locator.get("version") if isinstance(locator, dict) else None
     addressed = f"{atom_id}@{version}" if type(version) is int else target
-    return activates, activates or spec and name == "atom_lifecycle_promote_draft", addressed
+    return (
+        activates,
+        activates or spec and name == "atom_lifecycle_promote_draft",
+        addressed,
+    )
 
 
 def _model_projection(include):
     if include:
         return (
             "json_merge_patch(g.model::JSON, "
-            "'{\"declarations\":null,\"ticket_labels\":null}')::VARCHAR"
+            '\'{"declarations":null,"ticket_labels":null}\')::VARCHAR'
         )
     return "NULL"
 

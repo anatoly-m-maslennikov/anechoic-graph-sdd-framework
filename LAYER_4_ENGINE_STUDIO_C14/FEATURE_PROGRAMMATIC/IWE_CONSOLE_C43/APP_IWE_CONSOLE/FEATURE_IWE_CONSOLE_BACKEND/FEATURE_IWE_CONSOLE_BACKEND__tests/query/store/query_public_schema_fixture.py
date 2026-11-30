@@ -1,6 +1,8 @@
 """Expected ordering of public Workbench schema columns."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import SCOPE_FIELDS
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    SCOPE_FIELDS,
+)
 
 
 ISSUE_TABLES = (

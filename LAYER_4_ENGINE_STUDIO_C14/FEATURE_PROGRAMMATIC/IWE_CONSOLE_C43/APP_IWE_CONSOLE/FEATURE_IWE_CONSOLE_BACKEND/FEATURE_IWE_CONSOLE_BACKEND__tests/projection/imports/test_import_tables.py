@@ -11,7 +11,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # 
     remove_imports,
     replace_imports,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import _connect  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    _connect,
+)  # noqa: E402
 
 
 class ImportTableTests(unittest.TestCase):

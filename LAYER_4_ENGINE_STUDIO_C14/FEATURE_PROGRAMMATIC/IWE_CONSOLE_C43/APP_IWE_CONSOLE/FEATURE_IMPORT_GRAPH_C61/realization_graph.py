@@ -77,9 +77,7 @@ def _web_code_units(sources, imports):
             env=env,
         )
     except subprocess.TimeoutExpired as error:
-        raise ValueError(
-            "Code Unit scanner exceeded its timeout"
-        ) from error
+        raise ValueError("Code Unit scanner exceeded its timeout") from error
     if result.returncode:
         raise ValueError(f"Code Unit scanner failed: {result.stderr.strip()}")
     return json.loads(result.stdout)
@@ -115,7 +113,9 @@ def _exported_state(web, occurrences, ownership):
             )
 
 
-def _derive_rows(root, sources, occurrences, read_source, ownership, *, analysis):
+def _derive_rows(
+    root, sources, occurrences, read_source, ownership, *, analysis
+):
     python, web = {}, {}
     for path, source in sources.items():
         if source.status == "parsed" and source.language == "python":
@@ -161,7 +161,8 @@ def _input_signature(request):
     analyzers = [
         source,
         architecture / "analysis_worker.py",
-        architecture / "IMPLEMENTATION_VERIFICATION_C74"
+        architecture
+        / "IMPLEMENTATION_VERIFICATION_C74"
         / "source_analysis/code_units__shared.py",
     ]
     for folder, suffix in (

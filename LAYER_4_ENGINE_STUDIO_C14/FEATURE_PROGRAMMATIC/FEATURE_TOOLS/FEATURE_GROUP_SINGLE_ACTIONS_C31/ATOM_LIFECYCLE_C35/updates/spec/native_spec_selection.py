@@ -5,22 +5,30 @@ def select_spec_status(host, selection, params, current_rows):
     target, status = _request(host, selection, params)
     atom_id, _, exact_version = target["ref_id"].partition("@")
     draft = exact_version.endswith("-draft")
-    if exact_version and exact_version.removesuffix("-draft") != str(target["version"]):
+    if exact_version and exact_version.removesuffix("-draft") != str(
+        target["version"]
+    ):
         raise host.InputError(
             "target", "The SPEC reference and Version disagree."
         )
     matching = [
-        row for row in current_rows
+        row
+        for row in current_rows
         if row.get("id") == atom_id and row.get("version") == target["version"]
     ]
     matches = [
-        row for row in matching
+        row
+        for row in matching
         if row.get("status_group") == ("Draft" if draft else "Current")
     ]
-    if not draft and not matches and any(
-        row.get("status_group") == "Archived" for row in matching
+    if (
+        not draft
+        and not matches
+        and any(row.get("status_group") == "Archived" for row in matching)
     ):
-        raise host.InputError("target", "An Archived SPEC cannot change Status.")
+        raise host.InputError(
+            "target", "An Archived SPEC cannot change Status."
+        )
     if len(matches) != 1:
         raise host.SourceChanged(
             "SPEC selection is missing, ambiguous, or stale."

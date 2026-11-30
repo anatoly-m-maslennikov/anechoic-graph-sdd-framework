@@ -11,8 +11,7 @@ from ..group_5.launcher_images_test_support import IMAGE_ID
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
     TOOL_REGISTRY,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageError,
 )
 
@@ -36,27 +35,27 @@ def _packaged_executor(assertions, payloads, assets, builds, identity):
         return subprocess.CompletedProcess(
             argv,
             0,
-            json.dumps([
-                {
-                    "Id": IMAGE_ID,
-                    "Created": "2026-10-21T14:15:16Z",
-                    "Os": "linux",
-                    "Architecture": "amd64",
-                    "Config": {
-                        "Labels": {
-                            "org.anechoic.runtime.schema": "1",
-                            (
-                                'org.anechoic.runtime.fingerp'
-                                'rint'
-                            ): current_identity.fingerprint,
-                            (
-                                'org.opencontainers.image.ver'
-                                'sion'
-                            ): current_identity.version,
-                        }
-                    },
-                }
-            ]),
+            json.dumps(
+                [
+                    {
+                        "Id": IMAGE_ID,
+                        "Created": "2026-10-21T14:15:16Z",
+                        "Os": "linux",
+                        "Architecture": "amd64",
+                        "Config": {
+                            "Labels": {
+                                "org.anechoic.runtime.schema": "1",
+                                (
+                                    "org.anechoic.runtime.fingerprint"
+                                ): current_identity.fingerprint,
+                                (
+                                    "org.opencontainers.image.version"
+                                ): current_identity.version,
+                            }
+                        },
+                    }
+                ]
+            ),
             "",
         )
 
@@ -73,25 +72,26 @@ def _private_executor(identity, calls):
             iidfile = Path(argv[argv.index("--iidfile") + 1])
             iidfile.write_text(IMAGE_ID + "\n", encoding="utf-8")
             return subprocess.CompletedProcess(argv, 0, "", "")
-        inspection = json.dumps([
-            {
-                "Id": IMAGE_ID,
-                "Created": "2026-10-21T14:15:16.987654321Z",
-                "RepoTags": [],
-                "Os": "linux",
-                "Architecture": "amd64",
-                "Config": {
-                    "Labels": {
-                        "org.anechoic.runtime.schema": "1",
-                        (
-                            'org.anechoic.runtime.fingerp'
-                            'rint'
-                        ): identity.fingerprint,
-                        "org.opencontainers.image.version": FRAMEWORK_VERSION,
-                    }
-                },
-            }
-        ])
+        inspection = json.dumps(
+            [
+                {
+                    "Id": IMAGE_ID,
+                    "Created": "2026-10-21T14:15:16.987654321Z",
+                    "RepoTags": [],
+                    "Os": "linux",
+                    "Architecture": "amd64",
+                    "Config": {
+                        "Labels": {
+                            "org.anechoic.runtime.schema": "1",
+                            (
+                                "org.anechoic.runtime.fingerprint"
+                            ): identity.fingerprint,
+                            "org.opencontainers.image.version": FRAMEWORK_VERSION,
+                        }
+                    },
+                }
+            ]
+        )
         return subprocess.CompletedProcess(argv, 0, inspection, "")
 
     return execute

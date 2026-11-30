@@ -53,7 +53,9 @@ PINS = {
         "container_component": "C30",
     },
 }
-GOLDEN = Path(__file__).parent / "golden_bugs/delivery/source/carrier-crlf-bounds"
+GOLDEN = (
+    Path(__file__).parent / "golden_bugs/delivery/source/carrier-crlf-bounds"
+)
 
 
 def result(bounds_fn, body_fn, raw):

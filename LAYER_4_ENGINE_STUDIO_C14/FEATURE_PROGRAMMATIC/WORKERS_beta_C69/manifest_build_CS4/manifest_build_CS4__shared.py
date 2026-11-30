@@ -20,7 +20,10 @@ from .manifest_input import (
     validate,
 )
 from .compiler_output import compile_pinned_generation
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_deadline, remaining_timeout
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    runtime_deadline,
+    remaining_timeout,
+)
 
 
 ENGINE = Path(__file__).resolve().parents[3]

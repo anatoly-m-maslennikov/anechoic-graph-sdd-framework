@@ -1,6 +1,8 @@
 """Fault decoding for the shared backend transport."""
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+    ToolProtocolError,
+)
 
 
 class SharedGatewayRefusal(ValueError):

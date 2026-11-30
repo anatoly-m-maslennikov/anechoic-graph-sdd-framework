@@ -13,19 +13,16 @@ from mcp import types
 MCP = Path(__file__).resolve().parents[4]
 TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     load_host_runtime_config,
 )
 from ....runtime.launch.group_1.test_native_startup import (  # noqa: E402
     RuntimeSelectionTests,
 )
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     shared_project_catalog as catalog,
 )
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     SharedToolFrontier,
     _candidate_paths,
     discover_frontier,
@@ -83,7 +80,8 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
         self.projects.mkdir()
         self.roots = [self._project(name) for name in ("alpha", "beta")]
         self.config_path = (
-            self.base / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+            self.base
+            / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
         )
         self.config_path.write_text(
             "schema_version = 1\n[shared_mcp]\n"
@@ -122,10 +120,12 @@ class SharedProjectCatalogTests(unittest.IsolatedAsyncioTestCase):
         )
         public = types.Tool.model_validate(public_tool(native))
         Draft202012Validator.check_schema(public.input_schema)
-        Draft202012Validator(public.input_schema).validate({
-            "payload": {"value": "ok"},
-            "project_root": str(self.roots[0]),
-        })
+        Draft202012Validator(public.input_schema).validate(
+            {
+                "payload": {"value": "ok"},
+                "project_root": str(self.roots[0]),
+            }
+        )
         self.assertEqual(
             "#/$defs/Payload",
             public.input_schema["properties"]["payload"]["$ref"],

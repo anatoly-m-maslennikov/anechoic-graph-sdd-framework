@@ -7,9 +7,18 @@ from uuid import uuid4
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.result_computation.result_computation__shared import grid_page, parse_grid
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.result_computation.result_computation__shared import result_value
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import _REAL_GRAPH_NAMES, _DIAG_NAMES, PUBLIC_NAMES
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.result_computation.result_computation__shared import (
+    grid_page,
+    parse_grid,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.result_computation.result_computation__shared import (
+    result_value,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    _REAL_GRAPH_NAMES,
+    _DIAG_NAMES,
+    PUBLIC_NAMES,
+)
 
 
 _MODEL_PROJECTIONS = tuple(
@@ -31,9 +40,14 @@ def validate_preview(value):
 
 def validate_select(connection, sql):
     if not isinstance(sql, str) or not 1 <= len(sql) <= 16384:
-        raise ValueError("SQL must be a non-empty string of at most 16384 characters")
+        raise ValueError(
+            "SQL must be a non-empty string of at most 16384 characters"
+        )
     statements = connection.extract_statements(sql)
-    if len(statements) != 1 or statements[0].type != duckdb.StatementType.SELECT:
+    if (
+        len(statements) != 1
+        or statements[0].type != duckdb.StatementType.SELECT
+    ):
         raise ValueError("SQL must contain exactly one SELECT statement")
 
 
@@ -43,10 +57,15 @@ class ProjectGraphPending(ValueError):
 
 def _guard_pending_graph(connection, sql):
     try:
-        row = connection.execute("SELECT witness FROM ops_generation_reuse").fetchone()
+        row = connection.execute(
+            "SELECT witness FROM ops_generation_reuse"
+        ).fetchone()
     except duckdb.CatalogException:
         return
-    if not row or json.loads(row[0]).get("inputs", {}).get("graph") != "pending":
+    if (
+        not row
+        or json.loads(row[0]).get("inputs", {}).get("graph") != "pending"
+    ):
         return
     names = set(_REAL_GRAPH_NAMES) | set(_DIAG_NAMES)
     names |= {PUBLIC_NAMES[name] for name in names}
@@ -61,7 +80,8 @@ def _guard_pending_graph(connection, sql):
     names |= {PUBLIC_NAMES[name] for name in names if name in PUBLIC_NAMES}
     try:
         tables = {
-            name.lower().split(".")[-1] for name in connection.get_table_names(sql)
+            name.lower().split(".")[-1]
+            for name in connection.get_table_names(sql)
         }
     except duckdb.BinderException:
         tables = set(re.findall(r"\b\w+\b", sql.lower()))
@@ -83,7 +103,9 @@ def query(connection, sql, *, in_transaction=False, preview=None):
     try:
         if preview is None:
             cursor = connection.execute(sql)
-            description = [(name, str(kind)) for name, kind, *_ in cursor.description]
+            description = [
+                (name, str(kind)) for name, kind, *_ in cursor.description
+            ]
             raw = cursor.fetchmany(1001)
         else:
             relation = connection.sql(sql).limit(min(preview, 1001))
@@ -99,7 +121,9 @@ def query(connection, sql, *, in_transaction=False, preview=None):
                 "name": name,
                 "type": str(data_type),
                 "has_values": not rows
-                or any(row[index] is not None and row[index] != "" for row in rows),
+                or any(
+                    row[index] is not None and row[index] != "" for row in rows
+                ),
             }
             for index, (name, data_type) in enumerate(description)
         ]
@@ -110,9 +134,13 @@ def query(connection, sql, *, in_transaction=False, preview=None):
 
 
 def _capture(connection, sql, *, in_transaction=False, preview=None):
-    result = query(connection, sql, in_transaction=in_transaction, preview=preview)
+    result = query(
+        connection, sql, in_transaction=in_transaction, preview=preview
+    )
     size = len(
-        json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode(
+            "utf-8"
+        )
     )
     if size > 1024 * 1024:
         raise ValueError("Query result exceeds one MiB")
@@ -125,7 +153,8 @@ def _affected(connection, sql, sources):
     except duckdb.Error:
         return True
     return (
-        sources <= {table.lower() for table in tables} or "graph_table" in sql.lower()
+        sources <= {table.lower() for table in tables}
+        or "graph_table" in sql.lower()
     )
 
 
@@ -153,7 +182,9 @@ class QueryResults:
             result, size = _capture(connection, sql, preview=preview)
             parse_grid(grid, len(result["columns"]))
             self.prune()
-            self._check_capacity(sum(item[4] for item in self.results.values()) + size)
+            self._check_capacity(
+                sum(item[4] for item in self.results.values()) + size
+            )
             query_id = uuid4().hex
             self.results[query_id] = (
                 sql,
@@ -164,7 +195,11 @@ class QueryResults:
             )
             page = self.page(query_id, 0, page_size, grid)
         except (duckdb.Error, TypeError, ValueError) as error:
-            if self.history is not None and isinstance(sql, str) and sql.strip():
+            if (
+                self.history is not None
+                and isinstance(sql, str)
+                and sql.strip()
+            ):
                 self.history.append(sql, "failed", error=str(error))
             raise
         if self.history is not None:
@@ -211,7 +246,10 @@ class QueryResults:
             selected = {
                 key: item
                 for key, item in self.results.items()
-                if any(_affected(connection, item[0], source) for source in sources)
+                if any(
+                    _affected(connection, item[0], source)
+                    for source in sources
+                )
             }
         return selected
 
@@ -222,7 +260,11 @@ class QueryResults:
 
     def stage_generation(self, connection, selected, *, in_transaction=True):
         captured = {}
-        size = sum(item[4] for key, item in self.results.items() if key not in selected)
+        size = sum(
+            item[4]
+            for key, item in self.results.items()
+            if key not in selected
+        )
         for key, (sql, _, created, preview, _) in selected.items():
             result, result_size = _capture(
                 connection, sql, in_transaction=in_transaction, preview=preview

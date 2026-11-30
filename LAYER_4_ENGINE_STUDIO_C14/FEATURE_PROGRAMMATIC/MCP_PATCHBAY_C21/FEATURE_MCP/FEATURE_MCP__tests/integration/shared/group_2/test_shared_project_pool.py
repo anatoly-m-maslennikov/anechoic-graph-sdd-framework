@@ -44,12 +44,14 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_cancelled_initializer_closes_created_gateway(self):
         started = asyncio.Event()
         release = asyncio.Event()
-        factory = _Factory({
-            "/projects/alpha": {
-                "initialize_started": started,
-                "initialize_release": release,
-            },
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "initialize_started": started,
+                    "initialize_release": release,
+                },
+            }
+        )
         pool = SharedProjectPool(1, factory)
         pending = asyncio.create_task(pool.acquire(_selection("alpha")))
         await started.wait()
@@ -62,12 +64,14 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_close_cancels_pending_initializer_without_publishing(self):
         started = asyncio.Event()
         release = asyncio.Event()
-        factory = _Factory({
-            "/projects/alpha": {
-                "initialize_started": started,
-                "initialize_release": release,
-            },
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "initialize_started": started,
+                    "initialize_release": release,
+                },
+            }
+        )
         pool = SharedProjectPool(1, factory)
         pending = asyncio.create_task(pool.acquire(_selection("alpha")))
         await started.wait()
@@ -83,13 +87,15 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
     ):
         started = asyncio.Event()
         release = asyncio.Event()
-        factory = _Factory({
-            "/projects/alpha": {
-                "initialize_started": started,
-                "initialize_release": release,
-                "ignore_initialize_cancel": True,
-            },
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "initialize_started": started,
+                    "initialize_release": release,
+                    "ignore_initialize_cancel": True,
+                },
+            }
+        )
         pool = SharedProjectPool(1, factory)
         pending = asyncio.create_task(pool.acquire(_selection("alpha")))
         await started.wait()
@@ -119,11 +125,13 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(pool._pending)
 
     async def test_secondary_diagnostic_is_written_as_fixed_safe_stderr(self):
-        factory = _Factory({
-            "/projects/alpha": {
-                "initialize_error": RuntimeError("private detail")
-            },
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "initialize_error": RuntimeError("private detail")
+                },
+            }
+        )
         pool = SharedProjectPool(1, factory)
         stream = io.StringIO()
         with patch.object(
@@ -141,11 +149,13 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_eviction_close_failure_warns_and_does_not_leak_reservation(
         self,
     ):
-        factory = _Factory({
-            "/projects/alpha": {
-                "close_error": RuntimeError("eviction failed")
-            },
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {
+                    "close_error": RuntimeError("eviction failed")
+                },
+            }
+        )
         pool = SharedProjectPool(1, factory)
         first = await pool.acquire(_selection("alpha"))
         await pool.release(first)
@@ -161,9 +171,9 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_pending_and_busy_admissions_refuse_without_replay(self):
         started = asyncio.Event()
-        factory = _Factory({
-            "/projects/alpha": {"initialize_started": started}
-        })
+        factory = _Factory(
+            {"/projects/alpha": {"initialize_started": started}}
+        )
         pool = SharedProjectPool(1, factory)
         pending = asyncio.create_task(pool.acquire(_selection("alpha")))
         await started.wait()
@@ -176,9 +186,9 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
     async def test_close_reports_gateway_failure_and_release_keeps_pool_empty(
         self,
     ):
-        factory = _Factory({
-            "/projects/alpha": {"close_error": RuntimeError("close failed")}
-        })
+        factory = _Factory(
+            {"/projects/alpha": {"close_error": RuntimeError("close failed")}}
+        )
         pool = SharedProjectPool(1, factory)
         entry = await pool.acquire(_selection("alpha"))
         with patch.object(
@@ -190,9 +200,11 @@ class SharedProjectPoolTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(report.call_args.args[0])
 
     async def test_future_cancelled_gateway_close_propagates(self):
-        factory = _Factory({
-            "/projects/alpha": {"close_error": FutureCancelledError()},
-        })
+        factory = _Factory(
+            {
+                "/projects/alpha": {"close_error": FutureCancelledError()},
+            }
+        )
         pool = SharedProjectPool(1, factory)
         await pool.acquire(_selection("alpha"))
         with self.assertRaises(FutureCancelledError):

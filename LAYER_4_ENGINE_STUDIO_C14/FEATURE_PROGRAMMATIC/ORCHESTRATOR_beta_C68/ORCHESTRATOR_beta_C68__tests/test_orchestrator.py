@@ -13,7 +13,9 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as module
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
+    ORCHESTRATOR_beta_C68__shared as module,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.ORCHESTRATOR_beta_C68__tests__shared import (
     project,
 )

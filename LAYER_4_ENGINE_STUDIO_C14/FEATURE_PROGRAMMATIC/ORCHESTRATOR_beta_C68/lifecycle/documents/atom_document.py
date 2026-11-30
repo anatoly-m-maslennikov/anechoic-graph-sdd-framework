@@ -20,8 +20,12 @@ parse_carrier = _adapters.parse_carrier
 source_body = _adapters.source_body
 
 
-FIELDS = import_module("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs").FIELDS
-_query_rows = import_module("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries")._query_rows
+FIELDS = import_module(
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs"
+).FIELDS
+_query_rows = import_module(
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries"
+)._query_rows
 
 _REF = re.compile(r"[A-Z]+-[STPC]-[0-9]+(?:@[1-9][0-9]*(?:-draft)?)?")
 
@@ -81,7 +85,9 @@ def _select(jobs, base, ref, atom_id):
         raise ValueError("Generation changed during Atom document read")
     entries, relations, contained = map(json.loads, rows[0][1:])
     matches = [
-        entry for entry in entries if ref in (entry["exact_ref"], entry["ref_id"])
+        entry
+        for entry in entries
+        if ref in (entry["exact_ref"], entry["ref_id"])
     ]
     if not matches and "@" not in ref:
         matches = [entry for entry in entries if entry["status"] == "ready"]

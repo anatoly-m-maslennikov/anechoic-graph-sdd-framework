@@ -9,7 +9,9 @@ from types import SimpleNamespace
 import anyio
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     FailureRecord,
     report_failure,
@@ -141,7 +143,9 @@ class BackendToolAPI:
             _native_query=self._owner,
         )
         registry = load_active_registry(
-            Path(__file__).resolve().parents[2], selection.root, provider_context
+            Path(__file__).resolve().parents[2],
+            selection.root,
+            provider_context,
         )
         exclusions, release_enabled = project_tool_policy(selection.parameters)
         blacklist = registry.global_blacklist | frozenset(exclusions)

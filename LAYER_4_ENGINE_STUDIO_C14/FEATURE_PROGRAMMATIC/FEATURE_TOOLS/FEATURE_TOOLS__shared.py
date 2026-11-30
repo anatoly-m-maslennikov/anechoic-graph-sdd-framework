@@ -12,8 +12,12 @@ from .artifact_metadata import (
     repository_root,
 )
 from .header_yaml import header_scalar, parse_header
-from .PROJECT_SUPPORT.PROJECT_SUPPORT__shared import legacy_settings_to_manifest
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from .PROJECT_SUPPORT.PROJECT_SUPPORT__shared import (
+    legacy_settings_to_manifest,
+)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
 from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     FailureRecord,
     classify_failure,
@@ -36,31 +40,43 @@ from .PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
     rebind_selection,
     resolve_project,
 )
-from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import run_process
+from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
+    run_process,
+)
 from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     TechnicalDiagnosticLogger,
     make_technical_logger,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import ManifestIdentity
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    LIFECYCLE_TOOLS,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    ManifestIdentity,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     bind_native_runtime,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import discover_native_project
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import is_native_control_name
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    discover_native_project,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    is_native_control_name,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     mcp_tool_blacklist,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import rebind_native_selection
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    rebind_native_selection,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     report_failure,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
 
 
 __all__ = [

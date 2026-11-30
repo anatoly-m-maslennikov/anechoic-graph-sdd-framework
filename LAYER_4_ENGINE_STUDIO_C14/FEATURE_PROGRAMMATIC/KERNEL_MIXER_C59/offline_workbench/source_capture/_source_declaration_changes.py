@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture import source_reader_capture as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture import (
+    source_reader_capture as runtime,
+)
 
 
 class SourceDeclarationChanges:

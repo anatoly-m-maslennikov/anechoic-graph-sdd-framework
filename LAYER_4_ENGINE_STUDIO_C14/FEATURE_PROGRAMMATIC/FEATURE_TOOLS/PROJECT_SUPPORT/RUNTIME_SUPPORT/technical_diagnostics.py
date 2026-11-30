@@ -16,9 +16,9 @@ from typing import Any, Protocol, TextIO, runtime_checkable
 from pydantic import BaseModel, ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    project_settings_schema import _string
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.project_settings_schema import (
+    _string,
+)
 
 
 _FIELD_LIMIT = 512

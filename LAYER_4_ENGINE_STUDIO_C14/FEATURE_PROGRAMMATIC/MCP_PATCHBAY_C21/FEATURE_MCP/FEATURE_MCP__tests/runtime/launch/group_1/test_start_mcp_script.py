@@ -89,7 +89,9 @@ class StartMcpScriptTests(unittest.TestCase):
         image = "sha256:" + "a" * 64
 
         with (
-            patch.object(module, "runtime_timeout", return_value=17) as timeout,
+            patch.object(
+                module, "runtime_timeout", return_value=17
+            ) as timeout,
             patch.object(
                 module.subprocess,
                 "run",

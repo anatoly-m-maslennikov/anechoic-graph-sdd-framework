@@ -7,7 +7,9 @@ import time
 import uuid
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import UnixConnection
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import emit_record
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
+    emit_record,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _UNIT = {

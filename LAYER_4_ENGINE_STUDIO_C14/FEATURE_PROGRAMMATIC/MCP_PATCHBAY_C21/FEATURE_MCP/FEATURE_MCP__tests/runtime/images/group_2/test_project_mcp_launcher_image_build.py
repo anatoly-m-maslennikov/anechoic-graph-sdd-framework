@@ -10,8 +10,7 @@ import unittest
 
 from ..group_5.launcher_images_test_support import ImageFixture
 from ..group_4.launcher_image_build_cases import _ImageBuildCases
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageError,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
@@ -54,12 +53,10 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
                         "Labels": {
                             "org.anechoic.runtime.schema": "1",
                             (
-                                'org.anechoic.runtime.fingerp'
-                                'rint'
+                                "org.anechoic.runtime.fingerprint"
                             ): identity.fingerprint,
                             (
-                                'org.opencontainers.image.ver'
-                                'sion'
+                                "org.opencontainers.image.version"
                             ): identity.version,
                         }
                     },
@@ -124,16 +121,18 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
                 "org.anechoic.runtime.fingerprint": expected.fingerprint,
                 "org.opencontainers.image.version": expected.version,
             }
-            inspection = json.dumps([
-                {
-                    "Id": IMAGE_ID,
-                    "Created": "2026-10-21T14:15:16.987654321Z",
-                    "RepoTags": [],
-                    "Os": "linux",
-                    "Architecture": "amd64",
-                    "Config": {"Labels": labels},
-                }
-            ])
+            inspection = json.dumps(
+                [
+                    {
+                        "Id": IMAGE_ID,
+                        "Created": "2026-10-21T14:15:16.987654321Z",
+                        "RepoTags": [],
+                        "Os": "linux",
+                        "Architecture": "amd64",
+                        "Config": {"Labels": labels},
+                    }
+                ]
+            )
             return subprocess.CompletedProcess(argv, 0, inspection, "")
 
         resolved = self.manager(source, executor).resolve(
@@ -159,28 +158,28 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
                 output = IMAGE_ID + "\n" if "--all" in argv else ""
                 return subprocess.CompletedProcess(argv, 0, output, "")
             self.assertIn("inspect", argv)
-            inspection = json.dumps([
-                {
-                    "Id": IMAGE_ID,
-                    "Created": "2026-10-21T14:15:16.987654321Z",
-                    "RepoTags": [],
-                    "Os": "linux",
-                    "Architecture": "amd64",
-                    "Config": {
-                        "Labels": {
-                            "org.anechoic.runtime.schema": "1",
-                            (
-                                'org.anechoic.runtime.fingerp'
-                                'rint'
-                            ): identity.fingerprint,
-                            (
-                                'org.opencontainers.image.ver'
-                                'sion'
-                            ): FRAMEWORK_VERSION,
-                        }
-                    },
-                }
-            ])
+            inspection = json.dumps(
+                [
+                    {
+                        "Id": IMAGE_ID,
+                        "Created": "2026-10-21T14:15:16.987654321Z",
+                        "RepoTags": [],
+                        "Os": "linux",
+                        "Architecture": "amd64",
+                        "Config": {
+                            "Labels": {
+                                "org.anechoic.runtime.schema": "1",
+                                (
+                                    "org.anechoic.runtime.fingerprint"
+                                ): identity.fingerprint,
+                                (
+                                    "org.opencontainers.image.version"
+                                ): FRAMEWORK_VERSION,
+                            }
+                        },
+                    }
+                ]
+            )
             return subprocess.CompletedProcess(argv, 0, inspection, "")
 
         self.assertEqual(
@@ -253,28 +252,28 @@ class ImageGoldenTests(_ImageBuildCases, ImageFixture, unittest.TestCase):
                 iidfile = Path(argv[argv.index("--iidfile") + 1])
                 iidfile.write_text(IMAGE_ID + "\n", encoding="utf-8")
                 return subprocess.CompletedProcess(argv, 0, "", "")
-            inspection = json.dumps([
-                {
-                    "Id": IMAGE_ID,
-                    "Created": "2026-10-21T14:15:16.987654321Z",
-                    "RepoTags": [],
-                    "Os": "linux",
-                    "Architecture": "amd64",
-                    "Config": {
-                        "Labels": {
-                            "org.anechoic.runtime.schema": "1",
-                            (
-                                'org.anechoic.runtime.fingerp'
-                                'rint'
-                            ): initial.fingerprint,
-                            (
-                                'org.opencontainers.image.ver'
-                                'sion'
-                            ): FRAMEWORK_VERSION,
-                        }
-                    },
-                }
-            ])
+            inspection = json.dumps(
+                [
+                    {
+                        "Id": IMAGE_ID,
+                        "Created": "2026-10-21T14:15:16.987654321Z",
+                        "RepoTags": [],
+                        "Os": "linux",
+                        "Architecture": "amd64",
+                        "Config": {
+                            "Labels": {
+                                "org.anechoic.runtime.schema": "1",
+                                (
+                                    "org.anechoic.runtime.fingerprint"
+                                ): initial.fingerprint,
+                                (
+                                    "org.opencontainers.image.version"
+                                ): FRAMEWORK_VERSION,
+                            }
+                        },
+                    }
+                ]
+            )
             return subprocess.CompletedProcess(argv, 0, inspection, "")
 
         self.assertEqual(IMAGE_ID, self.manager(source, executor).resolve())

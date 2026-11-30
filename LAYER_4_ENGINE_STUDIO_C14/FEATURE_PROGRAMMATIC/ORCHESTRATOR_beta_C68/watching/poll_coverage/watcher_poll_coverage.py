@@ -1,6 +1,8 @@
 """Track polling proof and archive watcher coverage."""
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching import watcher_poll as poll
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching import (
+    watcher_poll as poll,
+)
 
 
 class PollingProof:

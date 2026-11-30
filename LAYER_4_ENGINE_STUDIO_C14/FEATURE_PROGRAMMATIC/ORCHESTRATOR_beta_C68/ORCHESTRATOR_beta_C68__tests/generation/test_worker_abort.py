@@ -11,11 +11,15 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import GenerationJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+    GenerationJobs,
+)
 
 from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture
 
-MODULE = "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
+MODULE = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
+)
 WORKER_MODULE = "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker."
 WARM_BROKER = """
 import os
@@ -166,7 +170,9 @@ class WorkerAbortTests(unittest.TestCase):
         with (
             patch(MODULE + ".Flow.finish"),
             patch(
-                ("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker.subprocess.Popen"),
+                (
+                    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker.subprocess.Popen"
+                ),
                 side_effect=AssertionError("Cold Worker started"),
             ),
             patch(

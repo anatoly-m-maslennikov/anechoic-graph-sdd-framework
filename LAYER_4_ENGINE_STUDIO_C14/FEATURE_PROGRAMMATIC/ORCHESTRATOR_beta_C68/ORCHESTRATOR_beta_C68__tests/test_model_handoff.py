@@ -2,7 +2,9 @@ import json
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import GenerationJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+    GenerationJobs,
+)
 
 
 def _compiler_reply():

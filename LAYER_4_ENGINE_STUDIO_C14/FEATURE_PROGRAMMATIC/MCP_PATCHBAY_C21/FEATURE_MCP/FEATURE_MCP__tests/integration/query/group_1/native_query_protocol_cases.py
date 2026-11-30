@@ -156,8 +156,7 @@ class NativeQueryProtocolCases:
         )
 
     async def test_http_queries_native_projection_without_legacy_routes(self):
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-            paths.paths__shared import (
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
             HEALTH_PATH,
             MCP_PATH,
             WORKBENCH_PATH,

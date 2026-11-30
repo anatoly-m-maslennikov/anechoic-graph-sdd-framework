@@ -196,7 +196,7 @@ class ComponentContractLifecycleTests(
         with (
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_update_spec__shared.revalidate_native'
+                    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_update_spec__shared.revalidate_native"
                 ),
                 return_value=indexed,
             ),

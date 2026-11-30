@@ -137,10 +137,10 @@ class _BoundaryCases:
             declarations,
         )
         findings_sql = (
-            'SELECT written_specifier, st'
-            'atus, reason FROM code_acces'
-            's_findings ORDER BY written_'
-            'specifier'
+            "SELECT written_specifier, st"
+            "atus, reason FROM code_acces"
+            "s_findings ORDER BY written_"
+            "specifier"
         )
         self.assertEqual(
             [

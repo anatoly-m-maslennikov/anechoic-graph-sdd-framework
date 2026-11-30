@@ -8,9 +8,7 @@ import unittest
 
 sys.path.insert(0, str((TOOLS := Path(__file__).resolve().parents[3]).parent))
 sys.path.insert(0, str(TOOLS))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
     active_selection,
     bind_selection,
     resolve_project,

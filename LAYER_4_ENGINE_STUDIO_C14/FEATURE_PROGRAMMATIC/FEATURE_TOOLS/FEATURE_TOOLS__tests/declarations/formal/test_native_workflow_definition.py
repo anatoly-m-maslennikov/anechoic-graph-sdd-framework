@@ -8,12 +8,10 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
 import yaml
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.lifecycle.sources._status_binding_cases import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle.sources._status_binding_cases import (
     _StatusBindingCases,  # fmt: skip
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
-    native_workflow_definition__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub import (
     NativeDefinitionPin,
     NativeWorkflowDefinitionError,
     bind_native_workflow,

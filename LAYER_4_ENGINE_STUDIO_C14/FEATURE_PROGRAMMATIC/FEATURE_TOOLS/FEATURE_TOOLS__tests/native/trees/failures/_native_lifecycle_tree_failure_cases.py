@@ -40,7 +40,7 @@ class NativeTreeFailureCases:
         destination = epic.parent / "done" / epic.name
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.move_directory'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.move_directory"
             ),
             return_value=effects.Result(
                 errors=[{"code": "backend_failure", "message": "failure"}]
@@ -171,7 +171,7 @@ class NativeTreeFailureCases:
 
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.capture_native'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared.capture_native"
             ),
             side_effect=capture_then_change,
         ):

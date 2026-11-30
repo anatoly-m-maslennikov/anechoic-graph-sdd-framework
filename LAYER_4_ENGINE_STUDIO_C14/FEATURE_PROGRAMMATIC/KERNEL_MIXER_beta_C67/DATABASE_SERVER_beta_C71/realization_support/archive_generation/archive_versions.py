@@ -1,6 +1,8 @@
 """Track Archive admission state and retained version maxima."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import has_table
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+)
 
 
 def archive_pending(connection):

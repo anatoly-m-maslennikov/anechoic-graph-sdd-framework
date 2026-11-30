@@ -7,17 +7,61 @@ import duckdb
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import generation_rows
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_versions import archive_pending as archive_pending, refresh_archive_versions as refresh_archive_versions, seed_archive_versions as seed_archive_versions, backfill_archive_versions as backfill_archive_versions, update_archive_versions as update_archive_versions, set_archive_pending as set_archive_pending
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_rows import _archive_fields as _archive_fields, _check_replacement_paths as _check_replacement_paths, _validate_archive_issues as _validate_archive_issues, _check_archive_duplicates as _check_archive_duplicates, _insert_edges as _insert_edges, _remove_canonical_archive as _remove_canonical_archive
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import archive_checkpoint_paths, checkpoint_exists, update_checkpoint
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import GenerationBaseChanged, _digest
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_batch import unpack_batch
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import clear_archive_failure, duplicate_dependencies, replace_issues
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import DuplicateNativeAtom, stage_atom_rows, validate_native_snapshot, write_staged_atoms
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import DeltaReconciliationRequired, _inverse, _validate_edges, apply_native_delta
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import replace_native_graph
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import has_table, restore_property_graph
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    generation_rows,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_versions import (
+    archive_pending as archive_pending,
+    refresh_archive_versions as refresh_archive_versions,
+    seed_archive_versions as seed_archive_versions,
+    backfill_archive_versions as backfill_archive_versions,
+    update_archive_versions as update_archive_versions,
+    set_archive_pending as set_archive_pending,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_rows import (
+    _archive_fields as _archive_fields,
+    _check_replacement_paths as _check_replacement_paths,
+    _validate_archive_issues as _validate_archive_issues,
+    _check_archive_duplicates as _check_archive_duplicates,
+    _insert_edges as _insert_edges,
+    _remove_canonical_archive as _remove_canonical_archive,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    archive_checkpoint_paths,
+    checkpoint_exists,
+    update_checkpoint,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import (
+    GenerationBaseChanged,
+    _digest,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_batch import (
+    unpack_batch,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
+    clear_archive_failure,
+    duplicate_dependencies,
+    replace_issues,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import (
+    DuplicateNativeAtom,
+    stage_atom_rows,
+    validate_native_snapshot,
+    write_staged_atoms,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import (
+    DeltaReconciliationRequired,
+    _inverse,
+    _validate_edges,
+    apply_native_delta,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import (
+    replace_native_graph,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+    restore_property_graph,
+)
 
 
 def change_archive_pending(connection, base, pending):

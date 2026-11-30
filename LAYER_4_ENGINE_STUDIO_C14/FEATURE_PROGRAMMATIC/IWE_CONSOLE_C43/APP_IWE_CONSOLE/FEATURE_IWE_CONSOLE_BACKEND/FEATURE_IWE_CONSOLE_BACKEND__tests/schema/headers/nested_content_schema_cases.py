@@ -2,7 +2,9 @@
 
 from unittest import mock
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import content_schema as content_schema_module
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import (
+    content_schema as content_schema_module,
+)
 
 SUMMARY_RULE = 'property_rule(address="Atom.Content.Summary", occurrences="1", values="1")'
 

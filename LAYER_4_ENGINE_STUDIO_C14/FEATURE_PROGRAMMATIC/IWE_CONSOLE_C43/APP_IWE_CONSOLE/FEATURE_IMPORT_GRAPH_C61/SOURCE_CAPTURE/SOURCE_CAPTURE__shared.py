@@ -26,7 +26,9 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 )
 from .source_parser import _parse
 from .source_parser import _Imports as _Imports
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import excluded_source_path as excluded_source_path
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    excluded_source_path as excluded_source_path,
+)
 
 
 _RESOLUTION_INPUTS = frozenset(

@@ -17,7 +17,10 @@ from ...settings.journal.journal_settings__pub import (
     configured_journal_root,
     validated_journal_root,
 )
-from ...settings.project.project_database__pub import PROJECT_DATABASE, console_state_path
+from ...settings.project.project_database__pub import (
+    PROJECT_DATABASE,
+    console_state_path,
+)
 
 
 MODULE_PATH = Path(__file__).resolve()

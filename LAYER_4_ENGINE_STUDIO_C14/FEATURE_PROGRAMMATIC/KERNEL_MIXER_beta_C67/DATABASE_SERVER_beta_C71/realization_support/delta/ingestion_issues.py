@@ -14,8 +14,14 @@ from pydantic import (
 )
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issue_dependencies import clear_archive_failure as clear_archive_failure, duplicate_dependencies as duplicate_dependencies
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import replace_model_diagnostics, validate_model_diagnostics
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issue_dependencies import (
+    clear_archive_failure as clear_archive_failure,
+    duplicate_dependencies as duplicate_dependencies,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+    replace_model_diagnostics,
+    validate_model_diagnostics,
+)
 
 _Source = Literal["atom", "archive", "realization", "build"]
 SOURCES = frozenset(get_args(_Source))
@@ -219,7 +225,9 @@ def _store_issues(connection, batch, data):
     try:
         _replace_admitted_issues(connection, batch)
         if "model_diagnostics" in data:
-            from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import generation_rows
+            from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+                generation_rows,
+            )
 
             row = next(iter(generation_rows(connection)), None)
             fingerprint = json.loads(row[1])["model_sha256"] if row else None

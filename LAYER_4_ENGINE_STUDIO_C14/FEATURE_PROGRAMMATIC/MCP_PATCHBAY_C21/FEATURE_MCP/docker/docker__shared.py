@@ -16,36 +16,40 @@ import subprocess
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.cli__shared import (
     candidate_image_main as candidate_image_main,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import runtime as _runtime
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
+    runtime as _runtime,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.start_mcp import (
     _installed_source_root as _installed_source_root,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker import (
     shared_mcp_launcher as _shared_mcp_launcher,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-    backend__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.backend__shared import (
     ProjectMcpBackend as ProjectMcpBackend,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.project__shared import (
     Launcher as Launcher,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime import Runtime as Runtime
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime import (
+    Runtime as Runtime,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_mcp_launcher import (
     SharedMcpLauncher as SharedMcpLauncher,
 )
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-    backend__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.backend__shared import (
     BackendError as BackendError,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.project__shared import (
     LaunchError as LaunchError,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.\
-    image__shared import IMMUTABLE_IMAGE
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.\
-    image__shared import IMAGE as IMAGE
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
+    IMMUTABLE_IMAGE,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
+    IMAGE as IMAGE,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
     OCI_VERSION_LABEL as OCI_VERSION_LABEL,
     display_image_tag,
@@ -69,8 +73,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__share
 )
 
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     SCHEMA,
     SCHEMA_LABEL,
     FINGERPRINT_LABEL,
@@ -87,16 +90,15 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
     _REQUIRED as _REQUIRED,
     ready_predecessor as ready_predecessor,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import ImageBuild
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
+    ImageBuild,
+)
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageAdmission,
     _DEFAULT_EXECUTOR,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageIdentitySource,
 )
 
@@ -104,8 +106,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__share
     ensure_display_tag as ensure_display_tag,
     set_display_role as set_display_role,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageSource as ImageSource,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
@@ -148,7 +149,11 @@ class ImageManager(ImageIdentitySource, ImageBuild, ImageAdmission):
         if timeout is None:
             timeout = configured
         self._set_runtime_options(
-            timeout, enforce_deadlines and configured is not None, uid, gid, platform
+            timeout,
+            enforce_deadlines and configured is not None,
+            uid,
+            gid,
+            platform,
         )
 
     def _configure_source(

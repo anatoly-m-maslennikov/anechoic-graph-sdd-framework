@@ -7,21 +7,15 @@ from contextvars import ContextVar
 from dataclasses import replace
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    operation_error_boundary import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.operation_error_boundary import (
     FailureRecord,
     classify_failure,
     emit_failure_diagnostic,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
     active_selection,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    technical_diagnostics import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.technical_diagnostics import (
     make_technical_logger,
     make_unbound_technical_logger,
 )

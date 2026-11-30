@@ -5,19 +5,50 @@ import json
 import duckdb
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import discard, generation_rows, prepare, publish
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import backfill_archive_versions, set_archive_pending
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import checkpoint_exists
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import FULL_GENERATION_BODY_LIMIT, GenerationBaseChanged, _HEX, _artifacts, _digest, _unique, _write_reuse
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import replace_model_projection
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    discard,
+    generation_rows,
+    prepare,
+    publish,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+    backfill_archive_versions,
+    set_archive_pending,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    checkpoint_exists,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import (
+    FULL_GENERATION_BODY_LIMIT,
+    GenerationBaseChanged,
+    _HEX,
+    _artifacts,
+    _digest,
+    _unique,
+    _write_reuse,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+    replace_model_projection,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
     status_domains as _status_domains,
 )
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import NATIVE_PROJECTION_COLUMNS
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import _inverse, apply_native_delta_in_transaction
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import replace_structure
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import _replace_test_projection, has_table, restore_property_graph
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import (
+    NATIVE_PROJECTION_COLUMNS,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import (
+    _inverse,
+    apply_native_delta_in_transaction,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import (
+    replace_structure,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    _replace_test_projection,
+    has_table,
+    restore_property_graph,
+)
 
 
 class ModelColumnsChanged(ValueError):

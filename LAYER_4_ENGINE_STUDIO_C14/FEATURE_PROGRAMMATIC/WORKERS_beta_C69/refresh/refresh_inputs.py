@@ -75,16 +75,20 @@ def carrier_schema():
     engine = Path(__file__).resolve().parents[3]
     folders = (
         engine / "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30",
-        engine / "FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/CODE_AND_SPEC_METRICS_C76",
+        engine
+        / "FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/CODE_AND_SPEC_METRICS_C76",
     )
     files = sorted(
-        path for folder in folders for path in folder.rglob("*.py")
+        path
+        for folder in folders
+        for path in folder.rglob("*.py")
         if not any(part.endswith("__tests") for part in path.parts)
     )
     if any(not folder.is_dir() for folder in folders) or not files:
         return None
     files.append(
-        engine / "FEATURE_PROGRAMMATIC/realization_contracts"
+        engine
+        / "FEATURE_PROGRAMMATIC/realization_contracts"
         / "realization_sources__shared.py"
     )
     try:
@@ -108,7 +112,7 @@ def graph_input_signature(root, config):
             {"root": str(root), "config": config},
             "--input-signature",
         )
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     if isinstance(reply, dict) and set(reply) == {"signature"}:
         signature = reply["signature"]

@@ -2,7 +2,9 @@
 
 from pathlib import PurePosixPath
 from ...sources.capture.native_capture_types import NativeCapture
-from ...carriers.header.native_carrier_placement__pub import project_goal_filename
+from ...carriers.header.native_carrier_placement__pub import (
+    project_goal_filename,
+)
 
 
 def _changed_scopes(root, control, selection, paths):

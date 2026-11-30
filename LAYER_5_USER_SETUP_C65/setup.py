@@ -51,7 +51,11 @@ def _preflight(use_codex: bool, env: dict[str, str]) -> None:
         ),
     ):
         result = subprocess.run(
-            command, capture_output=True, check=False, timeout=runtime_timeout("request"), env=env
+            command,
+            capture_output=True,
+            check=False,
+            timeout=runtime_timeout("request"),
+            env=env,
         )
         if result.returncode:
             raise ValueError(message)

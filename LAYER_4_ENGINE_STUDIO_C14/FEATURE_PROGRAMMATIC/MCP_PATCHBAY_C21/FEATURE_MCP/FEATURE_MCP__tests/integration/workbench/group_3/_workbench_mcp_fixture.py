@@ -18,17 +18,19 @@ class FakeServiceBase:
         result_delivery="file",
         result_format="json_matrix",
     ):
-        self.calls.append((
-            self._fixture_globals["RUN"],
-            sql,
-            page_size,
-            cursor_position,
-            save,
-            preview,
-            name,
-            result_delivery,
-            result_format,
-        ))
+        self.calls.append(
+            (
+                self._fixture_globals["RUN"],
+                sql,
+                page_size,
+                cursor_position,
+                save,
+                preview,
+                name,
+                result_delivery,
+                result_format,
+            )
+        )
         result = {
             "query_id": "q-1",
             "columns": [{"name": "sql", "type": "VARCHAR"}],
@@ -40,20 +42,24 @@ class FakeServiceBase:
             "has_more": False,
         }
         if save:
-            result.update({
-                "saved_query_id": "q_1",
-                "kind": "query",
-                "sql": sql,
-                "name": name,
-            })
+            result.update(
+                {
+                    "saved_query_id": "q_1",
+                    "kind": "query",
+                    "sql": sql,
+                    "name": name,
+                }
+            )
         return result
 
     def check(self, sql, cursor_position=None):
-        self.calls.append((
-            self._fixture_globals["CHECK"],
-            sql,
-            cursor_position,
-        ))
+        self.calls.append(
+            (
+                self._fixture_globals["CHECK"],
+                sql,
+                cursor_position,
+            )
+        )
         return {"valid": True, "row_count": 1, "column_count": 1}
 
     def page(
@@ -67,15 +73,17 @@ class FakeServiceBase:
         result_delivery="file",
         result_format="json_matrix",
     ):
-        self.calls.append((
-            self._fixture_globals["PAGE"],
-            query_id,
-            offset,
-            page_size,
-            grid,
-            result_delivery,
-            result_format,
-        ))
+        self.calls.append(
+            (
+                self._fixture_globals["PAGE"],
+                query_id,
+                offset,
+                page_size,
+                grid,
+                result_delivery,
+                result_format,
+            )
+        )
         return {
             "query_id": query_id,
             "columns": [{"name": "sql", "type": "VARCHAR"}],

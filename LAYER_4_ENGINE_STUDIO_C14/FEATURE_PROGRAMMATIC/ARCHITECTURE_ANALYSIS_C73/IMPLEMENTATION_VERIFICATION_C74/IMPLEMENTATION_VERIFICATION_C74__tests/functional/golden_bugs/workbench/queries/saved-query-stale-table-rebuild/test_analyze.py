@@ -85,8 +85,7 @@ class SavedQueryControls(
             p for p in HERE.parents if (p / "_anechoic_anechoic").is_dir()
         )
         source = (
-            root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
             "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         guard = "            if old.table_name.lower() not in retained:\n"
@@ -122,8 +121,7 @@ class SavedQueryControls(
             p for p in HERE.parents if (p / "_anechoic_anechoic").is_dir()
         )
         source = (
-            root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
             "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         loop = "for old_id, old in self._results.items():"

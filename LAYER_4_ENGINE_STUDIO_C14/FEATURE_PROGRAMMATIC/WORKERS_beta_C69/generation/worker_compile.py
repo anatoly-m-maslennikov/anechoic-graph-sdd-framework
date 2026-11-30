@@ -8,7 +8,9 @@ import shutil
 import subprocess
 import sys
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.graph_consistency import _graph_consistency
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.graph_consistency import (
+    _graph_consistency,
+)
 
 REALIZATION_GRAPH_MODULE = (
     "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."

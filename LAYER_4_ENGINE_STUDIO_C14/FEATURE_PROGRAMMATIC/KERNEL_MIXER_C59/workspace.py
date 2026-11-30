@@ -1,3 +1,6 @@
 import sys
-from .kernel_query.workspace_storage.workspace_storage__shared import workspace as _module
+from .kernel_query.workspace_storage.workspace_storage__shared import (
+    workspace as _module,
+)
+
 sys.modules[__name__] = _module

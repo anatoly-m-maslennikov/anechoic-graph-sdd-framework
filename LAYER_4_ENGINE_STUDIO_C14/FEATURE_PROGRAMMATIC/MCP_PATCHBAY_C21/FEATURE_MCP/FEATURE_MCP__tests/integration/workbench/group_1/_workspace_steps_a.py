@@ -41,8 +41,7 @@ class WorkspaceStepsA:
                 "workspace_id": opened["workspace_id"],
                 "view_id": view,
                 "sql": (
-                    'SELECT reference FROM atoms '
-                    "WHERE reference = 'AN-S-684'"
+                    "SELECT reference FROM atoms WHERE reference = 'AN-S-684'"
                 ),
                 "expected_revision": 0,
             },

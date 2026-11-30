@@ -5,8 +5,12 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 from ...query.group_1 import test_native_query_stdio as fixture
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    NativeQueryOwner,
+)
 
 
 class NativeWorkspaceTests(unittest.TestCase):
@@ -39,8 +43,8 @@ class NativeWorkspaceTests(unittest.TestCase):
         )
         identity = {"workspace_id": "one", "view_id": created["view_id"]}
         sql = (
-            'SELECT exact_ref FROM native'
-            '_references WHERE exact_ref '
+            "SELECT exact_ref FROM native"
+            "_references WHERE exact_ref "
             "= 'AN-T-009@2'"
         )
         call("view_update", identity | {"sql": sql, "expected_revision": 0})
@@ -289,8 +293,8 @@ class NativeWorkspaceTests(unittest.TestCase):
             [["AN-T-009@2"]],
             owner.run(
                 (
-                    'SELECT exact_ref FROM native'
-                    '_references WHERE stable_ref'
+                    "SELECT exact_ref FROM native"
+                    "_references WHERE stable_ref"
                     " = 'AN-T-009'"
                 ),
                 result_delivery="inline",

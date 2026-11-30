@@ -3,7 +3,9 @@
 from graphlib import CycleError, TopologicalSorter
 from itertools import combinations
 
-from ..carriers.header.native_carrier_placement__pub import spec_lens_directories
+from ..carriers.header.native_carrier_placement__pub import (
+    spec_lens_directories,
+)
 
 
 def compile_lens_groups(parameters):

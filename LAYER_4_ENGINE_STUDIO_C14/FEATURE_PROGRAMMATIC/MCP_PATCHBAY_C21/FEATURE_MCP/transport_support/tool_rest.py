@@ -14,10 +14,13 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support._tool_r
     json_body as json_body,
     request_origin,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
-from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import TOOL_REST_PATH
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    project_tool_context import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+    ToolProtocolError,
+)
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.project_tool_context import (
     native_arguments,
     valid_project_instance,
 )
@@ -25,15 +28,13 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context i
     RuntimeRequestContext,
     bind_request_context,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    shared_gateway_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.shared_gateway_support import (
     parse_tool_catalog,
     project_receipt_mismatch,
     valid_project_receipt,
     valid_tool_response,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    shared_tool_contract import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.shared_tool_contract import (
     public_tool,
 )
 

@@ -42,10 +42,16 @@ def _solution_outcomes(claim, contract):
         if expected["kind"] != "output" or not outcome or not fields:
             complete = False
             continue
-        if len(fields) != 1 or (modeled_key is not None and modeled_key not in fields):
-            raise ValueError("Solution mixes exit codes and exit status classes")
+        if len(fields) != 1 or (
+            modeled_key is not None and modeled_key not in fields
+        ):
+            raise ValueError(
+                "Solution mixes exit codes and exit status classes"
+            )
         (modeled_key,) = fields
-        validate = exit_code if modeled_key == "exit_code" else exit_status_class
+        validate = (
+            exit_code if modeled_key == "exit_code" else exit_status_class
+        )
         outcomes.setdefault(outcome, set()).add(validate(detail[modeled_key]))
     facts = _outcome_status_facts(outcomes, modeled_key)
     if complete:
@@ -54,7 +60,10 @@ def _solution_outcomes(claim, contract):
         key: observed
         for key, observed in facts.items()
         if key in contract
-        and any(value != contract[key].get(name) for name, value in observed.items())
+        and any(
+            value != contract[key].get(name)
+            for name, value in observed.items()
+        )
     }
 
 
@@ -62,18 +71,23 @@ def _common_checks(details, names):
     facts = {}
     for field, key, expected_type in names:
         values = [detail.get(field) for detail in details]
-        if not values or any(type(value) is not expected_type for value in values):
+        if not values or any(
+            type(value) is not expected_type for value in values
+        ):
             continue
         if expected_type is list:
             if any(
-                any(not isinstance(item, str) for item in value) for value in values
+                any(not isinstance(item, str) for item in value)
+                for value in values
             ):
                 continue
             values = [sorted(value) for value in values]
         else:
             values = [[value] for value in values]
         facts[key] = (
-            values[0] if all(value == values[0] for value in values) else values
+            values[0]
+            if all(value == values[0] for value in values)
+            else values
         )
     return facts
 
@@ -110,7 +124,10 @@ def _query_checks(claim, edges, successes, component_id):
         return {}
     effect = effects[0]
     expect = effect["expect"]
-    if expect.get("target") != component_id or expect.get("outcome") != "succeeded":
+    if (
+        expect.get("target") != component_id
+        or expect.get("outcome") != "succeeded"
+    ):
         return {}
     bypass = _reachable_without(claim, effect)
     if any(name in bypass for name, _ in successes):
@@ -143,7 +160,8 @@ def _stage_bypasses(claim, stages, order):
     return [
         after
         for before, after in pairwise(order)
-        if stages[after][0][0] in _reachable_without(claim, stages[before][0][1])
+        if stages[after][0][0]
+        in _reachable_without(claim, stages[before][0][1])
     ]
 
 
@@ -178,9 +196,13 @@ def _image_checks(claim, edges, stages, image, checks):
         }
     elif all(isinstance(ref, str) and ref.strip() for ref in refs):
         if len(set(refs)) != 1:
-            checks["guarantees.image_checks_before_install"] = {"image_refs": refs}
+            checks["guarantees.image_checks_before_install"] = {
+                "image_refs": refs
+            }
         elif successes:
-            checks["guarantees.image_checks_before_install"] = ["exact_candidate"]
+            checks["guarantees.image_checks_before_install"] = [
+                "exact_candidate"
+            ]
 
 
 def _release_checks(claim, edges):
@@ -210,7 +232,9 @@ def _release_checks(claim, edges):
         checks["guarantees.host_checks_before_build"] = (
             {"bypassed_before": host} if host else [guarantee]
         )
-    image = _stage_bypasses(claim, stages, ("build", "verify_image", "install"))
+    image = _stage_bypasses(
+        claim, stages, ("build", "verify_image", "install")
+    )
     if image is not None:
         _image_checks(claim, edges, stages, image, checks)
     return checks

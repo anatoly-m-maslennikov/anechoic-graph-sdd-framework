@@ -3,13 +3,17 @@ from __future__ import annotations
 from pathlib import Path
 import unittest
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import DeclarationSource  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    DeclarationSource,
+)  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     compile_header_rules,
     header_declaration_rules,
     resolve_header_rules,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import declared_header_schema  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    declared_header_schema,
+)  # noqa: E402
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
     FEATURE_IWE_CONSOLE_BACKEND__tests.schema.content_schema_fixture \

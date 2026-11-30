@@ -8,7 +8,9 @@ import re
 import tomllib
 from pathlib import Path, PurePosixPath
 
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    Source,
+)
 
 
 def _packages(

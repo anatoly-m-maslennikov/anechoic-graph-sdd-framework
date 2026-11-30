@@ -3,7 +3,10 @@
 import ast
 from itertools import product
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.analysis.python_context_flow import _call, _flow
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.analysis.python_context_flow import (
+    _call,
+    _flow,
+)
 
 
 def _outcomes(body, binding, receiver, token, parameters):

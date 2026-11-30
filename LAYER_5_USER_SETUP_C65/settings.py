@@ -181,9 +181,7 @@ def _existing_settings(path: Path) -> Settings | None:
     legacy = _existing(path, document)
     mounted = _container_cli("read", legacy.folder)
     if mounted is not None:
-        return _mounted_values(
-            mounted_settings_path(legacy.folder), mounted
-        )
+        return _mounted_values(mounted_settings_path(legacy.folder), mounted)
     return legacy
 
 

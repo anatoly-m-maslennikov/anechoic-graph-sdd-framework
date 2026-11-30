@@ -76,7 +76,10 @@ class ImageCredentialCases:
         (docker / "Dockerfile").write_text("FROM scratch\n")
         (docker / "Dockerfile.dockerignore").write_text(".git\n")
         (docker.parent / "engine.py").write_text("ENGINE=True\n")
-        exporter = source / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91"
+        exporter = (
+            source
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91"
+        )
         exporter.mkdir()
         for name in ("__init__.py", "openapi.py"):
             (exporter / name).write_text("fixture")

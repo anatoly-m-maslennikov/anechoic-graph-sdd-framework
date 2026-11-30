@@ -46,7 +46,11 @@ class _WorkerFixture:
             if "-m" in command:
                 module = command[command.index("-m") + 1]
                 invocations.append(module)
-                if module == "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph" and "--input-signature" not in command:
+                if (
+                    module
+                    == "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph"
+                    and "--input-signature" not in command
+                ):
                     graph_calls.append((command, json.loads(options["input"])))
                     return next(replies)
             return original_run(command, *args, **options)

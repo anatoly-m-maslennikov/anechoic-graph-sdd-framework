@@ -8,7 +8,9 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import GenerationJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+    GenerationJobs,
+)
 
 from ..ORCHESTRATOR_beta_C68__tests__shared import (
     kernel_server,

@@ -23,7 +23,9 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _git_ignored,
     _relative,
 )
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import excluded_source_path
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    excluded_source_path,
+)
 
 PIN = re.compile(r"([A-Z]+-[SP]-[0-9]+)@([0-9]+)")
 

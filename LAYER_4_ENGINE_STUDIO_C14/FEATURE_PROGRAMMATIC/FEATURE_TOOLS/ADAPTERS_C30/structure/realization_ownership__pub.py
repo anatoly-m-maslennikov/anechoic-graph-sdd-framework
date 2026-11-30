@@ -6,7 +6,9 @@ from pathlib import Path, PurePosixPath
 from pydantic import ConfigDict, field_validator
 from pydantic.dataclasses import dataclass
 
-from ..carriers.header.native_carrier_placement__pub import component_manifest_parent
+from ..carriers.header.native_carrier_placement__pub import (
+    component_manifest_parent,
+)
 from ..structure.structure_snapshot__pub import _preserve_mapping
 
 

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection import incremental_relation_state as runtime
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection import (
+    incremental_relation_state as runtime,
+)
 
 
 def _fact_contributors(

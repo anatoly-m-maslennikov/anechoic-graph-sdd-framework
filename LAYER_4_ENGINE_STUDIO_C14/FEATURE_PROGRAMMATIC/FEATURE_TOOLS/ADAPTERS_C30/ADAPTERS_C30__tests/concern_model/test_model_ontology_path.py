@@ -7,7 +7,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__
     find_ontology_component,
     is_ontology_model_source,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_capture import model_inputs
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_capture import (
+    model_inputs,
+)
 
 
 class OntologyPathTests(unittest.TestCase):

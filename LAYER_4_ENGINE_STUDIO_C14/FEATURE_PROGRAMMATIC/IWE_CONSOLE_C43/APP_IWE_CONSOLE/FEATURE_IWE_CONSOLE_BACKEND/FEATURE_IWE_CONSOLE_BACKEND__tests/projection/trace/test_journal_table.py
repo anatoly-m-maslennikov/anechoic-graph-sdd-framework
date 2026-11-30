@@ -9,9 +9,15 @@ import unittest
 from unittest.mock import patch
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryExecutionError
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import project_native  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
+)  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryExecutionError,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_projection import (
+    project_native,
+)  # noqa: E402
 
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
@@ -21,7 +27,9 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
     .test_support__shared import extension_directory
 # fmt: on
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import publish_imports
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    publish_imports,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     read_import_sources,
     replace_import_sources,

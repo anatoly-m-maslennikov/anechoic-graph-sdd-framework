@@ -67,7 +67,9 @@ def _validate_atom_identity(row, domains):
         "-draft" if status == "draft" else ""
     )
     expected_ref = identity if group == "Current" else expected_exact
-    references = {expected_ref, expected_exact} if status == "ready" else {expected_ref}
+    references = (
+        {expected_ref, expected_exact} if status == "ready" else {expected_ref}
+    )
     if (
         group != expected_group
         or exact != expected_exact

@@ -47,9 +47,7 @@ from ._selection_declarations import (
     _selection_provenance,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    project_selection_boundary import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.project_selection_boundary import (
     _DeclarationBoundaryProof,
     _declaration_boundary_proof,
 )

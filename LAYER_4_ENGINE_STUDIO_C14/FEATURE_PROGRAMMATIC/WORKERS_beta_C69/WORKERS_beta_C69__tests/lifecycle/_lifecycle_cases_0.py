@@ -69,7 +69,8 @@ class LifecycleCases0:
         for request, message in cases:
             with self.subTest(message=message):
                 result = _origin.command_with_fixture(
-                    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker", request
+                    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker",
+                    request,
                 )
                 self.assertNotEqual(0, result.returncode)
                 self.assertEqual(message, result.stderr.strip())
@@ -102,7 +103,8 @@ class LifecycleCases0:
                     f"{adapter}.{capture}", side_effect=self.warning_delta
                 ) as fixture:
                     response = _origin.command_with_fixture(
-                        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker", payload
+                        "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker",
+                        payload,
                     )
                 self.assertEqual(0, response.returncode, response.stderr)
                 body = _origin.json.loads(response.stdout)

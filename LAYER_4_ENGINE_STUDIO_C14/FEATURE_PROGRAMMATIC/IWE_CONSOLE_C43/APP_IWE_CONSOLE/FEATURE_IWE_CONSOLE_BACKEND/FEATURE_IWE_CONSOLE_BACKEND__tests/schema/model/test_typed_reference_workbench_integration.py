@@ -106,7 +106,9 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
         print("errors", reader._diagnostics)
         assert {"CA-R-2587", "CA-R-2541"} <= {x["id"] for x in rows}
         print("standalone_schema_bytes", len(compile_project_schema(root)))
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_registry
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+            compile_registry,
+        )
 
         compile_registry(rows)
         print("registry", "accepted typed Property")
@@ -212,7 +214,9 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
     def _assert_duplicate_binding(
         self, owner, root, write, binding_body, original_owner
     ):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+            SourceReader,
+        )
 
         owner.write_text(original_owner)
         reader = SourceReader(root)

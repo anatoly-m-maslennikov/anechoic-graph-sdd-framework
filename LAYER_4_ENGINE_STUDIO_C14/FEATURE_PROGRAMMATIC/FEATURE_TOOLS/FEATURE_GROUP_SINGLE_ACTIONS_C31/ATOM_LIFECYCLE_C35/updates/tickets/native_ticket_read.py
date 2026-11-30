@@ -34,9 +34,7 @@ def _capture_ticket(v):
     )
     _check_capture(v, capture)
     if v["placement"]:
-        _branch(
-            selection, path, selected["status"], selected, capture.atoms
-        )
+        _branch(selection, path, selected["status"], selected, capture.atoms)
     _check_ticket_tree(
         selection,
         path,
@@ -73,9 +71,7 @@ def _check_capture(v, capture):
             "_content_bytes",
         )
     ):
-        raise SourceChanged(
-            "Current Ticket source changed after selection."
-        )
+        raise SourceChanged("Current Ticket source changed after selection.")
 
 
 def _read_ticket_bytes(selection, path, digest, selected):
@@ -89,13 +85,9 @@ def _read_ticket_bytes(selection, path, digest, selected):
         or sha256(raw).hexdigest() != digest
         or raw[bounds[2] :] != selected.get("_content_bytes")
     ):
-        raise SourceChanged(
-            "Current Ticket source changed after selection."
-        )
+        raise SourceChanged("Current Ticket source changed after selection.")
     if parse_carrier(raw, path).metadata != selected.get("header_json"):
-        raise SourceChanged(
-            "Current Ticket header changed after selection."
-        )
+        raise SourceChanged("Current Ticket header changed after selection.")
     return raw, bounds
 
 

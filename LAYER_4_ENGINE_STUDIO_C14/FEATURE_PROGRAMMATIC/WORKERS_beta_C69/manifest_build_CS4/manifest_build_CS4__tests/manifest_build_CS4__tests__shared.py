@@ -40,9 +40,7 @@ from anechoic.model import ProjectManifest
 )
 
 
-WORKER_MODULE = (
-    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared"
-)
+WORKER_MODULE = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared"
 
 
 def worker_command(output):

@@ -10,14 +10,13 @@ from urllib.parse import urlencode
 
 MCP = Path(__file__).resolve().parents[4]
 programmatic = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared \
-    import ProjectBinding  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    registry_workbench_provider import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    ProjectBinding,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_workbench_provider import (  # noqa: E402
     WorkbenchProvider,
 )
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    workbench_links import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_links import (  # noqa: E402
     public_saved,
 )
 

@@ -145,7 +145,9 @@ def test_selector_and_staged_parity_for_continuant_and_typed_properties():
             patch.object(
                 selector,
                 "BETA_SELECTOR",
-                ROOT / ENGINE / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67"
+                ROOT
+                / ENGINE
+                / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67"
                 / "model_claim_selection__pub.py",
             ),
             patch.dict(

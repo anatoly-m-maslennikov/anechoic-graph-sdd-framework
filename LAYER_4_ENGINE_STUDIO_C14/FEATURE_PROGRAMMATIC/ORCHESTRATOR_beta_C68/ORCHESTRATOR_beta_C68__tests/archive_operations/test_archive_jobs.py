@@ -12,14 +12,20 @@ from unittest.mock import Mock, patch
 
 from watchdog.events import FileModifiedEvent, FileMovedEvent
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import archive_jobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import (
+    archive_jobs,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_operations__shared import (
     ArchiveCoverageLost,
     ArchiveInputsChanged,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import WorkerIngestionFailure
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    WorkerIngestionFailure,
+)
 from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture, project_jobs
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations._archive_reconciliation_cases import ArchiveReconciliationCases
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations._archive_reconciliation_cases import (
+    ArchiveReconciliationCases,
+)
 
 
 class ArchiveJobsTests(ArchiveReconciliationCases, unittest.TestCase):

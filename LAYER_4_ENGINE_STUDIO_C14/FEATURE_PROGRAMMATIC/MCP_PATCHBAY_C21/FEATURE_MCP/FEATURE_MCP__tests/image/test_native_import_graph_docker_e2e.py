@@ -10,18 +10,18 @@ import unittest
 from uuid import uuid4 as uuid4
 
 
-from ..integration.graph.\
-    group_2 import native_import_graph_docker_cases as docker_cases
-from ..integration.shared.group_1.\
-    native_shared_candidate_cases import SharedCandidateCases
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from ..integration.graph.group_2 import (
+    native_import_graph_docker_cases as docker_cases,
+)
+from ..integration.shared.group_1.native_shared_candidate_cases import (
+    SharedCandidateCases,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     HEALTH_PATH,
     WORKBENCH_PATH as WORKBENCH_PATH,
 )
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.\
-    workbench.group_4.workbench_docker_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.workbench.group_4.workbench_docker_support import (
     defer_container_cleanup as defer_container_cleanup,
     docker_deadline_env as docker_deadline_env,
     image_timeout,

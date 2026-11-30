@@ -19,22 +19,23 @@ class ImportGraphCases4Extra:
         self._source("src/group/group__tests/test_e2e.py", "pass\n")
         structure = self._source(
             ".anechoic_tmp/structure.json",
-            origin.json.dumps({
-                "model_sha256": "fixture",
-                "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-                "components": {
-                    "C1": {
-                        "parent": "C00",
-                        "ref": "AN-S-006@1",
-                        "sha256": "fixture",
-                        "source_path": (
-                            'AN-S-006-SPEC-COMPONENT_MANI'
-                            'FEST--unit.md'
-                        ),
-                        "fields": {"name": "Unit"},
-                    }
-                },
-            }),
+            origin.json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": (
+                                "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md"
+                            ),
+                            "fields": {"name": "Unit"},
+                        }
+                    },
+                }
+            ),
         )
         return implementation, structure
 

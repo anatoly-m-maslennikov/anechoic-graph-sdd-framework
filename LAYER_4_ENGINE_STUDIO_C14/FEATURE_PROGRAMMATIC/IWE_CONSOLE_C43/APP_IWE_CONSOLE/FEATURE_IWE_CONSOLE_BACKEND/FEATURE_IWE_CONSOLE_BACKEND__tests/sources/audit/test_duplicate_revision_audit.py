@@ -2,7 +2,10 @@ import unittest
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import create_tables, publish
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    create_tables,
+    publish,
+)
 
 
 class Tests(unittest.TestCase):

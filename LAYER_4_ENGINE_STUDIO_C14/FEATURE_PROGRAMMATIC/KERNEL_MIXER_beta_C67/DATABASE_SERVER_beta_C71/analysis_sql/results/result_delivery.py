@@ -9,7 +9,9 @@ import uuid
 
 import toon_format
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _open_directory
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
+    _open_directory,
+)
 
 
 _DIRECTORY = Path(".anechoic_tmp/workbench/query_results")

@@ -24,8 +24,12 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_d
     FenceDiagnostics as FenceDiagnostics,
     report_fence_failure as report_fence_failure,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import ArchiveCoverage as ArchiveCoverage
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import PollingProof as PollingProof
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import (
+    ArchiveCoverage as ArchiveCoverage,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import (
+    PollingProof as PollingProof,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -153,7 +157,9 @@ class _ProofEmitter(PollingEmitter):
         proof = self._coverage.proof
         while not proof.closed:
             timeout = runtime_timeout("probe")
-            if proof.sampling_lock.acquire(timeout=-1 if timeout is None else timeout):
+            if proof.sampling_lock.acquire(
+                timeout=-1 if timeout is None else timeout
+            ):
                 try:
                     if not proof.closed:
                         super().on_thread_start()

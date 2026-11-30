@@ -50,25 +50,29 @@ class _StartupTimingCases:
             + json.dumps({"phase": "scan_started", "timestamp_ns": start}),
             "ANECHOIC_STARTUP_TIMING malformed",
             "ANECHOIC_STARTUP_TIMING "
-            + json.dumps({
-                "phase": "scan_metrics",
-                "timestamp_ns": start + 500_000_000,
-                "carrier_count": 7,
-                "changed_paths": 3,
-                "comparison_ns": 9,
-                "checkpoint_validation_ns": 8,
-                "path": "/secret",
-            }),
+            + json.dumps(
+                {
+                    "phase": "scan_metrics",
+                    "timestamp_ns": start + 500_000_000,
+                    "carrier_count": 7,
+                    "changed_paths": 3,
+                    "comparison_ns": 9,
+                    "checkpoint_validation_ns": 8,
+                    "path": "/secret",
+                }
+            ),
             "ANECHOIC_STARTUP_TIMING "
             + json.dumps({"phase": "model_ready", "timestamp_ns": True}),
             "ANECHOIC_STARTUP_TIMING "
             + json.dumps({"phase": [], "timestamp_ns": start}),
             "ANECHOIC_STARTUP_TIMING "
-            + json.dumps({
-                "phase": "model_ready",
-                "timestamp_ns": start + 1,
-                "mode": "reused",
-            }),
+            + json.dumps(
+                {
+                    "phase": "model_ready",
+                    "timestamp_ns": start + 1,
+                    "mode": "reused",
+                }
+            ),
         ]
         self._assert_filtered_startup_events(lines, start)
         self.assertEqual(
@@ -80,11 +84,13 @@ class _StartupTimingCases:
     def test_missing_phases_and_disabled_archive_are_explicit(self):
         started = "2026-11-25T01:02:03Z"
         start = started_at_ns(started)
-        logs = "ANECHOIC_STARTUP_TIMING " + json.dumps({
-            "phase": "non_archived_load_ended",
-            "timestamp_ns": start + 1,
-            "archive": "disabled",
-        })
+        logs = "ANECHOIC_STARTUP_TIMING " + json.dumps(
+            {
+                "phase": "non_archived_load_ended",
+                "timestamp_ns": start + 1,
+                "archive": "disabled",
+            }
+        )
         summary = timing_summary(logs, started)
         self.assertEqual(
             {"archive_load_ended": "disabled"}, summary["not_applicable"]

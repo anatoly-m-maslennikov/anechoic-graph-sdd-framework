@@ -330,8 +330,10 @@ def _check_first_spec(selection, header, body, path, owner):
                 "target",
                 "Spec Draft Header or Summary cannot be projected to a path.",
             ) from error
-        if path.parent != projected.parent or path.name.partition("--")[0] != (
-            projected.name.partition("--")[0]
+        if (
+            path.parent != projected.parent
+            or path.name.partition("--")[0]
+            != (projected.name.partition("--")[0])
         ):
             raise common.InputError(
                 "target",

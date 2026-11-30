@@ -2,7 +2,9 @@
 
 import sys
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query__shared import QueryLog
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query__shared import (
+    QueryLog,
+)
 
 
 class QueryHistory:

@@ -16,7 +16,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__sha
     native_header_view,
     spec_folder_layout,
 )
-from ...FEATURE_TOOLS.ADAPTERS_C30.carriers.content.atom_reference__pub import derive_atom_ref
+from ...FEATURE_TOOLS.ADAPTERS_C30.carriers.content.atom_reference__pub import (
+    derive_atom_ref,
+)
 
 from .LAYER_2_PROJECT_STRUCTURE_C93__shared import (
     _COMPONENT_DIR,

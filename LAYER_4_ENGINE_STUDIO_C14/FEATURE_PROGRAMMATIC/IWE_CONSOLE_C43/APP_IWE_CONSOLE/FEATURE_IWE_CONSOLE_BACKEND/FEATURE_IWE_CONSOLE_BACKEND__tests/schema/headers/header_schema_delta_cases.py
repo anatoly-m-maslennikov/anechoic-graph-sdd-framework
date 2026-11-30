@@ -1,7 +1,9 @@
 """Header schema incremental change cases."""
 
 import json
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import atom_fields
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    atom_fields,
+)
 
 
 class HeaderSchemaDeltaCases:

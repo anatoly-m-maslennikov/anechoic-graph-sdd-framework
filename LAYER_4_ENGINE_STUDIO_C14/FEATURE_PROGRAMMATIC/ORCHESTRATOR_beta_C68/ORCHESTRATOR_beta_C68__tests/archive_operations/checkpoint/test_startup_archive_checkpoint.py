@@ -1,6 +1,8 @@
 """Exercise the default startup checkpoint and deferred Archive protocol."""
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations.checkpoint.startup_archive_checkpoint_cases import StartupArchiveCheckpointCases
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations.checkpoint.startup_archive_checkpoint_cases import (
+    StartupArchiveCheckpointCases,
+)
 from contextlib import redirect_stderr
 from io import StringIO
 import json

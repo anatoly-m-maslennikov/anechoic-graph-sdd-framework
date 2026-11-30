@@ -41,7 +41,8 @@ class SharedGatewayTests(GatewayCases, unittest.IsolatedAsyncioTestCase):
         self.roots = [self._project(name) for name in ("alpha", "beta")]
         self.nested = self._project("nested/project")
         self.config_path = (
-            self.base / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+            self.base
+            / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
         )
         self._config(max_loaded=2)
         _Gateway.tools_by_root = {

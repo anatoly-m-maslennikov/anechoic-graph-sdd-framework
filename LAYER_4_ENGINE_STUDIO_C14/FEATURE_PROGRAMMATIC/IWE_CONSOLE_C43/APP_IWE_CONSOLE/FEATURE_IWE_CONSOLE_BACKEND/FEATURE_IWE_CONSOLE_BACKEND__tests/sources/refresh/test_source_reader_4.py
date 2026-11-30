@@ -19,7 +19,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
     source_markdown,
 )
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    SourceReader,
+)
 from .._source_reader_fixture import SourceReaderFixture
 
 APP_ROOT = Path(__file__).resolve().parents[5]

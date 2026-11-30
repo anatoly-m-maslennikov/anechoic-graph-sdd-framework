@@ -16,15 +16,16 @@ TOOLS = Path(__file__).resolve().parents[3]
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure  # noqa: E402
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (  # noqa: E402
+    ExplicitBlockingRuntimeFailure,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (  # noqa: E402
     FailureRecord,
     TechnicalDiagnosticLogger,
     report_failure,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.runtime.errors import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.runtime.errors import (  # noqa: E402
     _runtime_failure_diagnostic_cases as cases,
 )
 

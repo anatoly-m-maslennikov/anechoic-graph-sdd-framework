@@ -15,7 +15,9 @@ def promote_draft(
     target, status, match = p._promotion_input(selection, params)
     atom_id = match[1]
     if "-S-" in atom_id and status == "active":
-        from ...updates.spec.native_update_spec__shared import change_spec_status
+        from ...updates.spec.native_update_spec__shared import (
+            change_spec_status,
+        )
 
         return change_spec_status(
             selection,

@@ -224,8 +224,12 @@ def _write_spec(
         if errors
         else {
             "artifact": p.common.saved(
-                selection, destination, atom_id, f"{atom_id}@{version}",
-                version, "ready"
+                selection,
+                destination,
+                atom_id,
+                f"{atom_id}@{version}",
+                version,
+                "ready",
             )
         }
     )

@@ -4,7 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import _stage_spec_rows
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import (
+    _stage_spec_rows,
+)
 
 from ._spec_staging_fixtures import snapshot_fixture, staging_client
 
@@ -34,7 +36,10 @@ class SpecStagingTests(unittest.TestCase):
             "spec_rows": [staged],
             "manifest_path": "manifest.md",
         }
-        with patch("FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging.httpx2.Client", Client):
+        with patch(
+            "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging.httpx2.Client",
+            Client,
+        ):
             result = _stage_spec_rows(
                 {"control_root": "control", "manifest_sha256": "b" * 64},
                 inputs,

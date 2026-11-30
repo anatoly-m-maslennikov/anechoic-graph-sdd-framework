@@ -39,9 +39,7 @@ def _destination(v):
 
 def _promote(v, destination):
     try:
-        capture = revalidate_native(
-            v["selection"], v["previous_capture"]
-        )
+        capture = revalidate_native(v["selection"], v["previous_capture"])
     except (OSError, RuntimeError, ValueError) as error:
         raise SourceChanged("Native carrier capture changed.") from error
     if capture.errors:
@@ -73,19 +71,13 @@ def _plan(v, capture):
         v["current_rows"],
         v["move_tree"],
     )
-    planned = (
-        _descendants(current_rows, selected["id"]) if move_tree else []
-    )
-    fresh = (
-        _descendants(capture.atoms, selected["id"]) if move_tree else []
-    )
+    planned = _descendants(current_rows, selected["id"]) if move_tree else []
+    fresh = _descendants(capture.atoms, selected["id"]) if move_tree else []
     if len(planned) != len(fresh) or any(
         any(before.get(key) != after.get(key) for key in _DESCENDANT_KEYS)
         for before, after in zip(planned, fresh, strict=False)
     ):
-        raise SourceChanged(
-            "Ticket descendants changed after selection."
-        )
+        raise SourceChanged("Ticket descendants changed after selection.")
     if (
         move_tree
         and selected["status"] in ("done", "canceled")
@@ -155,9 +147,7 @@ def _locked(v):
 
 
 def _ticket_template(selected, status, project_statuses):
-    template, issue = ticket_template(
-        selected, status, project_statuses
-    )
+    template, issue = ticket_template(selected, status, project_statuses)
     if issue is not None:
         raise InputError("targetStatus", issue)
     return template
@@ -179,9 +169,7 @@ def change_status(v, *, read_ticket, move_ticket, promote_ticket_tree):
         "target",
         "targetStatus",
     }:
-        raise InputError(
-            "target", "Supply one target and target Status."
-        )
+        raise InputError("target", "Supply one target and target Status.")
     domains = getattr(v["previous_capture"], "status_domains", None)
     allowed = ticket_status_domain(domains)
     status = _requested_status(params["targetStatus"], allowed)

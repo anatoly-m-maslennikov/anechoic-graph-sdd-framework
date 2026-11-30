@@ -27,14 +27,20 @@ def _manifest_facts(endpoint, interface):
             {
                 key: endpoint[source]
                 for key, source in (("stdin", "input"), ("stdout", "output"))
-                if isinstance(endpoint.get(source), str) and endpoint[source].strip()
+                if isinstance(endpoint.get(source), str)
+                and endpoint[source].strip()
             }
         )
     if isinstance(endpoint, dict) and isinstance(endpoint.get("output"), dict):
         output = endpoint["output"]
         if output and all(
-            isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+            isinstance(k, str)
+            and k.strip()
+            and isinstance(v, str)
+            and v.strip()
             for k, v in output.items()
         ):
-            declared.update({f"stdout.{key}": value for key, value in output.items()})
+            declared.update(
+                {f"stdout.{key}": value for key, value in output.items()}
+            )
     return declared

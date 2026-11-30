@@ -5,8 +5,12 @@ from pathlib import Path
 import subprocess
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as module
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_checkpoint_test_support import _reuse_connection
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
+    ORCHESTRATOR_beta_C68__shared as module,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_checkpoint_test_support import (
+    _reuse_connection,
+)
 
 
 def _graph_connection(calls):
@@ -69,7 +73,8 @@ class RestartGraphCases:
                 pass
 
         with patch(
-            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+            "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+            Connection,
         ):
             self.assertIsNone(
                 module.read_reuse("socket", "test", scope="foreground")
@@ -120,7 +125,8 @@ class RestartGraphCases:
 
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(jobs, "_run_worker", side_effect=worker),
         ):
@@ -135,7 +141,9 @@ class RestartGraphCases:
         )
 
     def test_graph_refresh_request_validation_and_admission(self):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.test_restart_checkpoint import graph_worker
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.test_restart_checkpoint import (
+            graph_worker,
+        )
 
         jobs = self._jobs("test id")
         witness = {"inputs": {}, "graph_config": {}, "endpoints": {}}
@@ -155,7 +163,8 @@ class RestartGraphCases:
         requests = []
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(
                 subprocess, "Popen", graph_worker(graph_result, requests)
@@ -224,7 +233,8 @@ class RestartGraphCases:
         result = {"base_generation": "old", "unchanged": True}
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(jobs, "_record_ingestion_issues"),
             patch.object(jobs, "_run_worker", return_value=result),
@@ -238,7 +248,8 @@ class RestartGraphCases:
         reuse["base_generation"] = "new"
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(jobs, "_run_worker", return_value=result),
         ):

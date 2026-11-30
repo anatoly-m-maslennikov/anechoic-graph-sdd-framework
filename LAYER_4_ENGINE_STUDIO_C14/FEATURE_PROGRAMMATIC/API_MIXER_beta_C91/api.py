@@ -24,7 +24,11 @@ from .CORE.CORE__shared import (
 )
 from .CORE.CORE__shared import atom_document
 from .OPERATIONS.OPERATIONS__shared import (
-    lifecycle, projection, saved_sql, view_tools, workspace,
+    lifecycle,
+    projection,
+    saved_sql,
+    view_tools,
+    workspace,
 )
 from .query_contract import query_schema
 from .CORE.CORE__shared import read_schema

@@ -10,7 +10,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture__sh
     NativeCapture,
 )
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.package_audit import _audit_rows, _contract_candidates
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.package_audit import (
+    _audit_rows,
+    _contract_candidates,
+)
 from .test_component_projection import IDENTITY
 
 

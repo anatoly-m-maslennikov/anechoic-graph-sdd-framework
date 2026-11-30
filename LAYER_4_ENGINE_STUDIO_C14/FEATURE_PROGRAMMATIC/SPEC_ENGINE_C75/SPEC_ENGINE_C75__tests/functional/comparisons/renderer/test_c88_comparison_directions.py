@@ -160,9 +160,7 @@ class ComparisonDirectionTests(unittest.TestCase):
 
 
 _ASSETS = Path(__file__).parents[2] / "assets/c88_public_chain.json"
-_CLI = (
-    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
-)
+_CLI = "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
 _TRANSLATOR_ENV = ("AUTOFORM_CHECKOUT", "JOERN_HOME", "LEAN_PATH")
 
 

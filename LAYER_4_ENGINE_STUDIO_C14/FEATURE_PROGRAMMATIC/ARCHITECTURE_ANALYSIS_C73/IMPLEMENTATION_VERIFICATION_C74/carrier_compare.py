@@ -236,7 +236,10 @@ def _compare_pinned(root, path, lean, component):
 
 def _compare_renderer_pinned(root, request, verify_formal_chain, lean):
     digests = request["implementation_sha256"]
-    from .shape_renderer.shape_renderer__shared import RENDERER_SOURCE_NAMES, compare_renderer
+    from .shape_renderer.shape_renderer__shared import (
+        RENDERER_SOURCE_NAMES,
+        compare_renderer,
+    )
 
     witness = request["witness"]
     if not isinstance(witness, dict) or witness.keys() != {

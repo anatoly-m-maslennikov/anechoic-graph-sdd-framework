@@ -98,13 +98,15 @@ class StartupTimingParsingTests(_StartupTimingCases, unittest.TestCase):
             ],
         ]
         self.assertIsNone(startup_outcome(rows))
-        rows.append([
-            "new",
-            "output",
-            "generation_result",
-            "succeeded",
-            '{"kind":"native_delta","delta_path_count":5}',
-        ])
+        rows.append(
+            [
+                "new",
+                "output",
+                "generation_result",
+                "succeeded",
+                '{"kind":"native_delta","delta_path_count":5}',
+            ]
+        )
         result = startup_outcome(rows)
         self.assertEqual(
             ("native_delta", 5), (result["kind"], result["delta_path_count"])
@@ -178,10 +180,12 @@ class ArchiveBarrierTests(unittest.TestCase):
 
 class LifecycleLatencyMetricsTest(unittest.TestCase):
     def test_threshold_count_uses_unrounded_samples(self):
-        report = lifecycle_metrics({
-            "First": [499.9999, 500, 500.0001],
-            "Second": [725, 501, 499],
-        })
+        report = lifecycle_metrics(
+            {
+                "First": [499.9999, 500, 500.0001],
+                "Second": [725, 501, 499],
+            }
+        )
         self.assertEqual(
             [500.0, 500.0, 500.0], report["operations"][0]["samples_ms"]
         )
@@ -214,10 +218,12 @@ class GenerationLoadCalculationTests(unittest.TestCase):
     def test_active_counts_exclude_missing_or_idle_workers(self):
         self.assertEqual(
             1,
-            capture_workers({
-                "active": {"worker_alive": False},
-                "archive": {"worker_alive": True},
-            }),
+            capture_workers(
+                {
+                    "active": {"worker_alive": False},
+                    "archive": {"worker_alive": True},
+                }
+            ),
         )
         self.assertFalse(archive_running("T"))
         self.assertFalse(archive_running("gone"))

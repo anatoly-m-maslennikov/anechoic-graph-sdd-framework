@@ -141,15 +141,24 @@ def _commit_under_lock(first, second, third, preflight):
     _, paths, _, _, atom_id, version = third
     archive_path, destination, archive, promoted, capture = preflight
     plans = _plan_replacements(
-        selection, draft, current_rows, structure_snapshot, capture,
+        selection,
+        draft,
+        current_rows,
+        structure_snapshot,
+        capture,
         previous=previous,
     )
     if status == "ready" and previous["status"] == "active":
         from ..promotion.native_draft_promotion_apply import _write_spec
 
         return _write_spec(
-            selection, paths[0], draft["_source_sha256"], destination,
-            promoted, version, atom_id,
+            selection,
+            paths[0],
+            draft["_source_sha256"],
+            destination,
+            promoted,
+            version,
+            atom_id,
         )
     if status == "ready":
         plans = []

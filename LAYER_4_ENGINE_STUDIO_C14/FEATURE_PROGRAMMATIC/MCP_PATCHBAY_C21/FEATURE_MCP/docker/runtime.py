@@ -17,14 +17,16 @@ try:
     from .image.image__shared import IMMUTABLE_IMAGE, image_reference
     from .shared_support.shared_support__shared import MCP_PATH
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.\
-        cli__shared import run_cli
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.cli.cli__shared import (
+        run_cli,
+    )
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image.image__shared import (
         IMMUTABLE_IMAGE,
         image_reference,
     )
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.\
-        shared_support__shared import MCP_PATH
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (
+        MCP_PATH,
+    )
 
 DIRECTORY = Path(__file__).resolve().parent
 SOURCE_ROOT = DIRECTORY.parents[4]
@@ -254,7 +256,9 @@ class Runtime:
         }
 
     def mcp_http_stop(self):
-        self.call("stop", "mcp-http", http=True, timeout=runtime_timeout("work"))
+        self.call(
+            "stop", "mcp-http", http=True, timeout=runtime_timeout("work")
+        )
         return {
             "runtime": "docker",
             "service": "mcp-http",

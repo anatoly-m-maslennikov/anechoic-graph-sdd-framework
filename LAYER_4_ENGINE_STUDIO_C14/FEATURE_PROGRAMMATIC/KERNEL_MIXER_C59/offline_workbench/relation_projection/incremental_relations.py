@@ -16,7 +16,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.relation_projection
     _updated_scope_rows as _updated_scope_rows,
 )
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import (
+    MaterializationDelta,
+)
 from ...kernel_runtime.relations_data.relations_data__shared import (
     ATOM as ATOM,
     SCOPE as SCOPE,

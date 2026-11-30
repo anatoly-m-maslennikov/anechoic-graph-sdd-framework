@@ -188,8 +188,11 @@ class StatusModelTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-B",
-                    str(TOOLS / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
-                        / "ATOM_LIFECYCLE_C35/status_model.py"),
+                    str(
+                        TOOLS
+                        / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
+                        / "ATOM_LIFECYCLE_C35/status_model.py"
+                    ),
                     "--model-root",
                     str(sources),
                     "--output",
@@ -230,8 +233,11 @@ class StatusModelTests(unittest.TestCase):
                 [
                     sys.executable,
                     "-B",
-                    str(TOOLS / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
-                        / "ATOM_LIFECYCLE_C35/status_model.py"),
+                    str(
+                        TOOLS
+                        / "FEATURE_GROUP_SINGLE_ACTIONS_C31"
+                        / "ATOM_LIFECYCLE_C35/status_model.py"
+                    ),
                     "--model-root",
                     str(sources),
                     "--output",

@@ -9,7 +9,9 @@ import httpx2
 from unittest.mock import Mock, patch
 
 APP = Path(__file__).resolve().parents[4]
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import Runtime  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (  # noqa: E402
+    Runtime,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (  # noqa: E402
     HEALTH_PATH,
     MCP_PATH,
@@ -154,7 +156,8 @@ class MCPHTTPRuntimeTests(unittest.TestCase):
             ),
             "exited": {
                 "services": [
-                    self._published_status()["services"][0] | {"State": "exited"}
+                    self._published_status()["services"][0]
+                    | {"State": "exited"}
                 ]
             },
             "multiple-publishers": self._published_status(

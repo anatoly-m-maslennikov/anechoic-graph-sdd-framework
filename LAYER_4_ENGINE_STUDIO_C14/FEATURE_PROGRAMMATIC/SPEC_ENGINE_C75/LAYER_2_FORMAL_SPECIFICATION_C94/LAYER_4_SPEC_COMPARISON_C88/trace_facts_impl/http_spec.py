@@ -30,7 +30,9 @@ def manifest_http_binding(routes, required):
 
 
 def _observed(values, expected):
-    mismatches = [value for value in values if value is not None and value != expected]
+    mismatches = [
+        value for value in values if value is not None and value != expected
+    ]
     if mismatches:
         return (
             mismatches[0]
@@ -70,7 +72,9 @@ def _workflow_http(workflow, expected, outcomes):
     if not states:
         return {}
     finals = {state["name"] for state in states if state["final"]}
-    initial = next(state for state in states if state["name"] == workflow["initial"])
+    initial = next(
+        state for state in states if state["name"] == workflow["initial"]
+    )
     entries = [edge["expect"] for edge in initial["transitions"]]
     exits = [
         edge["expect"]
@@ -78,7 +82,9 @@ def _workflow_http(workflow, expected, outcomes):
         for edge in state["transitions"]
         if edge["target"] in finals
     ]
-    guards = [edge["expect"] for state in states for edge in state["transitions"]]
+    guards = [
+        edge["expect"] for state in states for edge in state["transitions"]
+    ]
     if any(guard.get("bind") or guard.get("same_as") for guard in guards):
         return {}
     request = [
@@ -86,7 +92,8 @@ def _workflow_http(workflow, expected, outcomes):
         for event in entries
     ]
     response = [
-        event.get("detail", {}) if event["kind"] == "output" else {} for event in exits
+        event.get("detail", {}) if event["kind"] == "output" else {}
+        for event in exits
     ]
     observations = {"request": request, "response": response}
     facts = {
@@ -127,7 +134,10 @@ def compare_http_workflow(sources, contract, workflow, lean):
     outcomes = contract["outcomes"]
     expected = {"action": contract["action"], **dict(contract["facts"])}
     expected.update(
-        {f"outcomes.{name}": [status, envelope] for name, status, envelope in outcomes}
+        {
+            f"outcomes.{name}": [status, envelope]
+            for name, status, envelope in outcomes
+        }
     )
     if "request_schema" in contract:
         expected["request_schema"] = contract["request_schema"]

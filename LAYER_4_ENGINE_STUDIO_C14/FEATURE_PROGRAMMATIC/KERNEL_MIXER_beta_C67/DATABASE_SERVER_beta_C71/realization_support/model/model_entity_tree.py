@@ -25,11 +25,15 @@ def ensure_model_tree(connection):
         parent_path VARCHAR, parent_operator VARCHAR, {tree_columns_sql})""")
     tree_columns = {
         row[1]
-        for row in connection.execute("PRAGMA table_info('mrt_model_tree')").fetchall()
+        for row in connection.execute(
+            "PRAGMA table_info('mrt_model_tree')"
+        ).fetchall()
     }
     for name, kind in MODEL_TREE_COLUMNS.items():
         if name not in tree_columns:
-            connection.execute(f"ALTER TABLE mrt_model_tree ADD COLUMN {name} {kind}")
+            connection.execute(
+                f"ALTER TABLE mrt_model_tree ADD COLUMN {name} {kind}"
+            )
 
 
 def model_tree_rows(entities, locations, normalize):
@@ -56,7 +60,11 @@ def model_tree_rows(entities, locations, normalize):
         if path in visited:
             raise ValueError(f"Cycle in Model entity tree: {path}")
         _, parent, operator, label = nodes[path]
-        return display(parent, visited | {path}) + operator + label if parent else label
+        return (
+            display(parent, visited | {path}) + operator + label
+            if parent
+            else label
+        )
 
     return [
         (path, display(path, set()), name, parent, operator)
@@ -89,7 +97,11 @@ def _nest_lens_catalog(rows, axis, lens):
         if row[0] == path:
             row = (path, nested_concern, name, axis[0], "//", row[5])
         elif row[1].startswith(concern + "/"):
-            row = (row[0], nested_concern + row[1].removeprefix(concern), *row[2:])
+            row = (
+                row[0],
+                nested_concern + row[1].removeprefix(concern),
+                *row[2:],
+            )
         nested.append(row)
     return nested
 
@@ -110,7 +122,9 @@ def _omit_duplicate_axis_values(rows, arguments, domains):
 
 def _add_axis_rows(tree, catalog, axis_values, rows, domains):
     root = catalog[0] if catalog is not None else None
-    children = {name: path for path, _, name, parent, _ in tree if parent == root}
+    children = {
+        name: path for path, _, name, parent, _ in tree if parent == root
+    }
     counts = Counter(axis for axes in axis_values.values() for axis in axes)
     for bearer, concern, bearer_name, _, _ in tree:
         for axis, values in axis_values.get(bearer, {}).items():

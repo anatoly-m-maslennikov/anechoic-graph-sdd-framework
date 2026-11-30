@@ -9,7 +9,9 @@ import sys
 import tempfile
 import time
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries import lifecycle_context
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries import (
+    lifecycle_context,
+)
 from ...ORCHESTRATOR_beta_C68__tests__shared import (
     project,
     request_json,

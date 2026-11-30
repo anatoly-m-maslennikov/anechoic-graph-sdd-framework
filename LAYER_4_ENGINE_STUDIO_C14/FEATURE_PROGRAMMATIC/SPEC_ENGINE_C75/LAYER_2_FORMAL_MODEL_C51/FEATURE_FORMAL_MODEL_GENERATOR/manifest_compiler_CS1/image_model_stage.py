@@ -143,7 +143,8 @@ def previous_claims(component: Path, image: str, *, timeout: float | None):
     selector = component.parent / "selector.py"
     beta_selector = component.parent / "beta_selector.py"
     if any(
-        set(str(path)) & {",", "\n", "\r"} for path in (component, selector, beta_selector)
+        set(str(path)) & {",", "\n", "\r"}
+        for path in (component, selector, beta_selector)
     ):
         raise ValueError("Native selector mount path is invalid")
     shutil.copyfile(
@@ -319,10 +320,7 @@ def _codec_mounts(component, details):
 
 
 if __name__ == "__main__":
-    unbounded = (
-        sys.argv[3] == "none"
-        and runtime_timeout("build") is None
-    )
+    unbounded = sys.argv[3] == "none" and runtime_timeout("build") is None
     timeout = None if unbounded else float(sys.argv[3])
     print(
         stage_model(

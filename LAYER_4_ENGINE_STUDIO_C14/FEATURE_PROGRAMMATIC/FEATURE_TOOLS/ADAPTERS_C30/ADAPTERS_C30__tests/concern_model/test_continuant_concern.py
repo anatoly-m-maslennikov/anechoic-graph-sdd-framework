@@ -1,6 +1,8 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import continuant_model_subject
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import (
+    continuant_model_subject,
+)
 
 
 class ContinuantConcernTests(unittest.TestCase):

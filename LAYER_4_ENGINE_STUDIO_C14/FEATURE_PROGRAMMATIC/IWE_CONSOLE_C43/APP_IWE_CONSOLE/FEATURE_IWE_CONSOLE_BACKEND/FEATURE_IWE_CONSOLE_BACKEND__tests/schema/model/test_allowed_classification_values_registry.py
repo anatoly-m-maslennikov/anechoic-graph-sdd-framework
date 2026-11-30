@@ -6,7 +6,9 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
     test_support.test_support__shared \
     import CLASSIFICATION_PYTHON_BODY  # fmt: skip
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_relation_registry
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    compile_relation_registry,
+)
 
 
 WORKBENCH = Path(__file__).resolve().parents[4]

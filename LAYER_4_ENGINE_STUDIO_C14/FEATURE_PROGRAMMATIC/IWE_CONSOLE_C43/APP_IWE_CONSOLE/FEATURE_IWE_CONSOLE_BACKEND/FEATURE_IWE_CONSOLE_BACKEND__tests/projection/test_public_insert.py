@@ -7,7 +7,9 @@ import unittest
 import duckdb
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import insert_public_rows
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    insert_public_rows,
+)
 
 
 APP_ROOT = Path(__file__).resolve().parents[4]

@@ -7,8 +7,12 @@ import unittest
 from unittest.mock import Mock, patch
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import WatcherChangeLog  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
+)  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
+    WatcherChangeLog,
+)  # noqa: E402
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query.query_store_test_support import (  # noqa: E402
     extension_directory,
 )

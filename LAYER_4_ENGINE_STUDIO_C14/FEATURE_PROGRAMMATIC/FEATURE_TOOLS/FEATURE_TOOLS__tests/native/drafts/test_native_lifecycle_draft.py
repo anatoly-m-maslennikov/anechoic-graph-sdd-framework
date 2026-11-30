@@ -24,7 +24,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_so
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure_snapshot__pub import (
     parse_structure,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared import (
     create_draft,
 )
@@ -50,8 +52,7 @@ def collide_first_two_links(attempts):
     return collide
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.native.drafts import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.native.drafts import (  # noqa: E402
     _native_draft_cases_1 as cases1,
     _native_draft_cases_2 as cases2,
 )
@@ -126,7 +127,7 @@ class NativeDraftTests(
         with (
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.revalidate_native'
+                    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared.revalidate_native"
                 ),
                 return_value=indexed,
             ),

@@ -7,7 +7,10 @@ import unittest
 TOOLS = Path(__file__).resolve().parents[3]
 sys.path[:0] = [
     str(TOOLS),
-    str(TOOLS.parent.parent / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"),
+    str(
+        TOOLS.parent.parent
+        / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+    ),
 ]
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.python.python_claim_values import (  # noqa: E402
@@ -31,7 +34,7 @@ relation(source="Atom//", name="CONTAINS", target="Event//", target_count="1+")
 """
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.python.python_claim_legacy._render'
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.python.python_claim_legacy._render"
             ),
             side_effect=AssertionError("render called"),
         ):

@@ -54,9 +54,9 @@ class GatewayErrorBoundaryTests(unittest.IsolatedAsyncioTestCase):
             ),
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                    '.transport_support.shared_ga'
-                    'teway_support.warning'
+                    "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                    ".transport_support.shared_ga"
+                    "teway_support.warning"
                 ),
                 return_value=None,
             ) as reported,
@@ -83,9 +83,9 @@ class GatewayErrorBoundaryTests(unittest.IsolatedAsyncioTestCase):
             ),
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                    '.transport_support.shared_ga'
-                    'teway_support.warning'
+                    "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                    ".transport_support.shared_ga"
+                    "teway_support.warning"
                 ),
                 return_value=None,
             ) as reported,

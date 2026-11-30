@@ -187,9 +187,7 @@ class NativeRevisionCasesB:
             ).exists()
         )
         self.assertTrue(
-            (
-                self.control / "UNIT_C9/_SPEC/AN-S-44-SPEC--example.md"
-            ).exists()
+            (self.control / "UNIT_C9/_SPEC/AN-S-44-SPEC--example.md").exists()
         )
         self.assertEqual(old_bytes, old_draft.read_bytes())
         self.assertTrue(

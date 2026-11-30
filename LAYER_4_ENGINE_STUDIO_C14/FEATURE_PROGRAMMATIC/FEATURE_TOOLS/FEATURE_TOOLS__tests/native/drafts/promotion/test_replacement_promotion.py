@@ -90,7 +90,10 @@ class ReplacementPromotionTests(
         return change_spec_status(
             self.selection,
             {
-                "target": {"ref_id": artifact["ref_id"], "version": artifact["version"]},
+                "target": {
+                    "ref_id": artifact["ref_id"],
+                    "version": artifact["version"],
+                },
                 "targetStatus": "active",
             },
             current_rows=capture_native(self.selection).atoms,
@@ -214,7 +217,9 @@ class ReplacementPromotionTests(
             self.assertTrue(all(path.exists() for path in self.paths))
             self.assertFalse((self.control / "UNIT_C9/09_archived").exists())
 
-    def test_activation_archives_predecessor_and_refuses_active_successor(self):
+    def test_activation_archives_predecessor_and_refuses_active_successor(
+        self,
+    ):
         ready = self.control / "UNIT_C9/02_ready" / self.paths[0].name
         ready.parent.mkdir()
         self.paths[0].unlink()
@@ -249,9 +254,12 @@ class ReplacementPromotionTests(
                     )
                     self.assertEqual("completed", result["outcome"], result)
                 else:
-                    with self.assertRaisesRegex(InputError, "cannot both be Active"):
+                    with self.assertRaisesRegex(
+                        InputError, "cannot both be Active"
+                    ):
                         change_spec_status(
-                            self.selection, target,
+                            self.selection,
+                            target,
                             current_rows=capture_native(self.selection).atoms,
                         )
                 self.assertEqual(not outgoing, ready.exists())
@@ -277,7 +285,9 @@ class ReplacementPromotionTests(
 
     def test_archive_failure_stops_before_publication(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.replacement import native_replacement_promotion as promotion
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.replacement import (
+            native_replacement_promotion as promotion,
+        )
 
         original = promotion.common.write_destination
 

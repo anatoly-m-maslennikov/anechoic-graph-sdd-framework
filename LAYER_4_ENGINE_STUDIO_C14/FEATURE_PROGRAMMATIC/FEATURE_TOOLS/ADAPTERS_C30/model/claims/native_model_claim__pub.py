@@ -17,7 +17,11 @@ from ...model.claims.native_model_claim_aspects import (
     validate_aspect_hierarchy,
     validate_aspect_instance,
 )
-from ...model.claims.native_model_claim_decode import _read_tree, _decode, _instance
+from ...model.claims.native_model_claim_decode import (
+    _read_tree,
+    _decode,
+    _instance,
+)
 from ...model.claims.validation.native_model_claim_validate_core import (
     _validate_axes,
     _validate_aspects,

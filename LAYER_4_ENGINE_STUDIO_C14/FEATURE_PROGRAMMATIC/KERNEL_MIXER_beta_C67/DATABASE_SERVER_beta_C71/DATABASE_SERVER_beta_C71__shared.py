@@ -23,9 +23,16 @@ import uvicorn as uvicorn
 from .server_runtime import server_runtime__shared as _server_endpoints
 from .server_runtime import server_runtime__shared as _server_routes
 from .server_runtime import server_runtime__shared as _server_startup
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model import analysis_projection as analysis_projection
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.server_runtime.http_logging import http_log_config as http_log_config
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import initialize as initialize_accepted_model, managed
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model import (
+    analysis_projection as analysis_projection,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.server_runtime.http_logging import (
+    http_log_config as http_log_config,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    initialize as initialize_accepted_model,
+    managed,
+)
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     attach_framework,
@@ -37,21 +44,48 @@ from ..model_host_CS5.model_host_CS5__shared import (
 from ..structure_host_CS6.structure_host_CS6__shared import (
     read_structure as read_structure,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import initialize_checkpoint, reuse_route as reuse_route
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.database_lifespan import database_lifespan
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    initialize_checkpoint,
+    reuse_route as reuse_route,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.database_lifespan import (
+    database_lifespan,
+)
 from .database_route import database_route as database_route
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import archive_pending as archive_pending, archive_route as archive_route
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_batch import generation_route as generation_route
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+    archive_pending as archive_pending,
+    archive_route as archive_route,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_batch import (
+    generation_route as generation_route,
+)
 from .flows import flow_route as flow_route, initialize_flows
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta import ingestion_issues as ingestion_issues
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import native_generation_route as native_generation_route
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.compiler_refresh import compiler_refresh_route as compiler_refresh_route
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta import (
+    ingestion_issues as ingestion_issues,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import (
+    native_generation_route as native_generation_route,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.compiler_refresh import (
+    compiler_refresh_route as compiler_refresh_route,
+)
 from .storage.storage__shared import open_bound_database
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_engine import connect
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_history import QueryHistory
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.results.results__shared import ProjectGraphPending as ProjectGraphPending, QueryResults
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_schema import public_schema as public_schema
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_settings import result_ttl
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_engine import (
+    connect,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_history import (
+    QueryHistory,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.results.results__shared import (
+    ProjectGraphPending as ProjectGraphPending,
+    QueryResults,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_schema import (
+    public_schema as public_schema,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.query_settings import (
+    result_ttl,
+)
 from .realization_projection import has_table, prepare, restore_property_graph
 from .realization_support.spec_snapshot import route as spec_snapshot_route
 
@@ -59,9 +93,13 @@ from .storage.saved_queries.saved_queries__shared import (
     SAVED_QUERY_OPERATIONS,
     SavedQueryJournal as SavedQueryJournal,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import sync_query_views
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    sync_query_views,
+)
 from .storage.workspace.workspace__shared import WorkspaceStore
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.results.view_queries import ViewQueries
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.results.view_queries import (
+    ViewQueries,
+)
 from .storage.journal.journal__shared import (
     _file_binding as _file_binding,
     initialize_file_journal,
@@ -104,8 +142,12 @@ def _prepare_database_tables(connection, database_path):
         connection.execute(
             "CREATE TABLE ops_generation (id VARCHAR, model VARCHAR, structure VARCHAR)"
         )
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import ensure_structure_table
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import ensure_model_tables
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import (
+            ensure_structure_table,
+        )
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+            ensure_model_tables,
+        )
 
         ensure_structure_table(connection)
         ensure_model_tables(connection)
@@ -133,7 +175,9 @@ def open_database(
             or not instance_id
         ):
             raise ValueError("Invalid Project binding")
-        connection = open_bound_database(database_path, manifest_sha256, instance_id)
+        connection = open_bound_database(
+            database_path, manifest_sha256, instance_id
+        )
     else:
         connection = connect(":memory:")
     try:
@@ -194,7 +238,9 @@ def _workspace_route(store, instance_id, lock, history, saved_queries):
     )
 
 
-def _rebuild_route(connection, instance_id, lock, queries, workspaces, journal_sync):
+def _rebuild_route(
+    connection, instance_id, lock, queries, workspaces, journal_sync
+):
     return _server_endpoints._rebuild_route(
         sys.modules[__name__],
         connection,
@@ -237,12 +283,18 @@ def _restore_model_projection(connection, project_root):
         if restore_model:
             if (
                 state[1]
-                and connection.execute("SELECT id FROM ops_generation").fetchone()
+                and connection.execute(
+                    "SELECT id FROM ops_generation"
+                ).fetchone()
             ):
-                from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import replace_model_projection
+                from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+                    replace_model_projection,
+                )
 
                 replace_model_projection(connection, json.loads(state[1]))
-            connection.execute("DROP TABLE temp.main.model_projection_restore_needed")
+            connection.execute(
+                "DROP TABLE temp.main.model_projection_restore_needed"
+            )
 
 
 def create_app(
@@ -257,7 +309,9 @@ def create_app(
     lock = threading.Lock()
     _restore_model_projection(connection, project_root)
     history = (
-        QueryHistory(project_root, connection) if project_root is not None else None
+        QueryHistory(project_root, connection)
+        if project_root is not None
+        else None
     )
     queries = QueryResults(result_ttl_seconds, history)
 

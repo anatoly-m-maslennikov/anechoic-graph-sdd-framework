@@ -5,9 +5,7 @@ import sys
 from pathlib import Path
 
 ENGINE = Path(__file__).resolve().parents[6]
-MODULE = (
-    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.code_to_lean"
-)
+MODULE = "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.code_to_lean"
 
 
 def _tool(path, body):

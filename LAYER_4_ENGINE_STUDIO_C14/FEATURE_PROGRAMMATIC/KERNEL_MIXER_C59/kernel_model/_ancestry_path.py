@@ -59,5 +59,3 @@ def _selector_end(text: str, pos: int) -> int | None:
         if depth == 0:
             break
     return None if depth else pos
-
-

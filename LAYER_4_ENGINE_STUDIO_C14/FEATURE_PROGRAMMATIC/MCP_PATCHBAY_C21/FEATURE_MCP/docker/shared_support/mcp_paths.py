@@ -4,8 +4,7 @@ from __future__ import annotations
 
 
 def _canonical_paths() -> tuple[str, str]:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-        paths__shared import (
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
         HEALTH_PATH,
         MCP_PATH,
     )

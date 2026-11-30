@@ -186,7 +186,9 @@ class LifecycleTest(unittest.TestCase):
         ).json()["result"]["tools"]
         schema = json.loads(
             (
-                ENGINE / "FEATURE_PROGRAMMATIC" / "API_MIXER_beta_C91"
+                ENGINE
+                / "FEATURE_PROGRAMMATIC"
+                / "API_MIXER_beta_C91"
                 / "query_run.schema.json"
             ).read_text(encoding="utf-8")
         )

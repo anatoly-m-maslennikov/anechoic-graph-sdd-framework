@@ -26,9 +26,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
     atomic_tempfile,
     owned_temporary_root as owned_temporary_root,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     repository_root as repository_root,
 )
 from ...ADAPTERS_C30.ADAPTERS_C30__shared import (

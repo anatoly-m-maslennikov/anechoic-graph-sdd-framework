@@ -7,9 +7,11 @@ from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_
 from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
     .carrier.carrier_model import _SOURCE  # fmt: skip
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
-    IMPLEMENTATION_VERIFICATION_C74__tests.functional.carrier_comparison.\
-    _carrier_compare_helpers import ROOT, _pins, _formal_witnesses
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.IMPLEMENTATION_VERIFICATION_C74__tests.functional.carrier_comparison._carrier_compare_helpers import (
+    ROOT,
+    _pins,
+    _formal_witnesses,
+)
 
 
 def _test_direct_comparison_replays_digest_pins(self):

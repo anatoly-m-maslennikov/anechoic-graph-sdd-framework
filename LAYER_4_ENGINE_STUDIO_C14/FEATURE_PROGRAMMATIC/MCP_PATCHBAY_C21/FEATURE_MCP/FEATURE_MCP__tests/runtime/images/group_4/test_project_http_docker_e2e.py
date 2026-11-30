@@ -16,8 +16,7 @@ import httpx2
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     HEALTH_PATH,
     MCP_PATH,
 )
@@ -45,7 +44,8 @@ class PackagedProjectHttpTests(unittest.IsolatedAsyncioTestCase):
         mcp_processes = [
             line
             for line in processes.splitlines()
-            if "-m FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server" in line
+            if "-m FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server"
+            in line
             and "--transport streamable-http" in line
         ]
         self.assertEqual(1, len(mcp_processes), processes)

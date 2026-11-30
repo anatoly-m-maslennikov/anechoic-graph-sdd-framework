@@ -97,7 +97,8 @@ def compare_trace_values(case, events, *, lean="lean"):
     pairs = case.get("same_values", [])
     types = case.get("value_types", [])
     expressions = [
-        _equality(_value(events, left), _value(events, right)) for left, right in pairs
+        _equality(_value(events, left), _value(events, right))
+        for left, right in pairs
     ]
     expressions.extend(
         _type_check(_value(events, field), kind) for field, kind in types
@@ -105,7 +106,9 @@ def compare_trace_values(case, events, *, lean="lean"):
     statuses = _comparison_statuses(expressions, lean)
     facts = [
         {"key": "same_values", "left": left, "right": right, "status": status}
-        for (left, right), status in zip(pairs, statuses[: len(pairs)], strict=True)
+        for (left, right), status in zip(
+            pairs, statuses[: len(pairs)], strict=True
+        )
     ]
     facts.extend(
         {
@@ -114,7 +117,9 @@ def compare_trace_values(case, events, *, lean="lean"):
             "expected": kind,
             "status": status,
         }
-        for (field, kind), status in zip(types, statuses[len(pairs) :], strict=True)
+        for (field, kind), status in zip(
+            types, statuses[len(pairs) :], strict=True
+        )
     )
     return {
         "status": verdict(statuses),

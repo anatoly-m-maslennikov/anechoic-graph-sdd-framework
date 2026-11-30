@@ -13,7 +13,9 @@ from FEATURE_PROGRAMMATIC.model_binding.model_binding__shared import (
 )
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _open_directory
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
+    _open_directory,
+)
 
 _DIRECTORY = (".anechoic_runtime", "assets")
 _NAME = "generated_model.json"

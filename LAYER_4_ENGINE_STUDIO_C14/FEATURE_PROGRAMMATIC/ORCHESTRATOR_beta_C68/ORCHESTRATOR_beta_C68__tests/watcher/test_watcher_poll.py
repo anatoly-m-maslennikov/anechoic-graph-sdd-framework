@@ -26,7 +26,9 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import (
 )
 from ..ORCHESTRATOR_beta_C68__tests__shared import project_jobs
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.watcher._capture_fence_extra_cases import CaptureFenceExtraCases
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.watcher._capture_fence_extra_cases import (
+    CaptureFenceExtraCases,
+)
 
 
 class PollCompleteTests(unittest.TestCase):

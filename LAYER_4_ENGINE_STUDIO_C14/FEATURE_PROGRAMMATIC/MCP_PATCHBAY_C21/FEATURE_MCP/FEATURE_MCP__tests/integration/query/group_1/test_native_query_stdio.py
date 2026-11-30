@@ -28,14 +28,10 @@ from ..group_2.native_query_projection_cases import NativeQueryProjectionCases
 from .native_query_protocol_cases import NativeQueryProtocolCases
 from ....native_query_test_support import create_native_gateway
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
     validate_manifest,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
     extension_directory,
     polling_source_watcher,
 )
@@ -52,7 +48,9 @@ STAGING_COPY_PATH = "migration-evidence/03_plan/old-task-copy.md"
 
 
 def _native_inputs():
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryInputs
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+        NativeQueryInputs,
+    )
 
     return NativeQueryInputs(
         validate_manifest=validate_manifest,
@@ -64,7 +62,9 @@ def _native_inputs():
 
 
 def _launch_server():
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import server_main
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+        server_main,
+    )
 
     with polling_source_watcher():
         return server_main(
@@ -77,7 +77,9 @@ def _launch_server():
 
 class NativeJournalOwnershipTests(unittest.TestCase):
     def test_rejects_journal_outside_selected_control(self):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+            NativeQueryOwner,
+        )
 
         with tempfile.TemporaryDirectory() as root:
             for journal in (
@@ -100,8 +102,12 @@ class NativeJournalOwnershipTests(unittest.TestCase):
                 patch(
                     "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime.SavedQueryStore"
                 ) as saved,
-                patch("FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime.WorkspaceStore"),
-                patch("FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime.QueryLog"),
+                patch(
+                    "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime.WorkspaceStore"
+                ),
+                patch(
+                    "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime.QueryLog"
+                ),
             ):
                 NativeQueryOwner(selection, None)
                 self.assertEqual(
@@ -174,8 +180,7 @@ def _write_legacy_fixtures(root):
 
 
 def _structure_fixture_header(metadata, structure_tier):
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-        carriers.header.native_carrier_header__pub import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_header__pub import (
         canonical_native_header,
     )
 

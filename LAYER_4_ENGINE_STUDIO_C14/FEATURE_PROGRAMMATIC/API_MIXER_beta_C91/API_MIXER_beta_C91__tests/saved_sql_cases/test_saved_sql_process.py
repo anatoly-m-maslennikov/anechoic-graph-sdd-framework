@@ -185,7 +185,9 @@ class SavedSqlProcessTest(SavedSqlCases1, SavedSqlCases2, unittest.TestCase):
             str(self.root / "owner.sock"),
         ]
         self.shared = self.start(
-            "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.shared_runtime", shared, "shared.sock"
+            "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.shared_runtime",
+            shared,
+            "shared.sock",
         )
 
     def tearDown(self):

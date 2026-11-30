@@ -32,8 +32,12 @@ STUDIO = MCP.parents[2]
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_operations import (  # noqa: E402
     WorkbenchOperations,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project  # noqa: E402
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (  # noqa: E402
+    ExplicitBlockingRuntimeFailure,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (  # noqa: E402
+    resolve_native_project,
+)
 
 
 def _tool_fault(code, message, *, emit=False):

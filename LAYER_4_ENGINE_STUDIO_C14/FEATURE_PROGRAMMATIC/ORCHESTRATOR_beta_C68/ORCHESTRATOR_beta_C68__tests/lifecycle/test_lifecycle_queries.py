@@ -157,7 +157,8 @@ def test_context_checks_generation():
             pass
 
     with patch(
-        "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries.UnixConnection", Connection
+        "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries.UnixConnection",
+        Connection,
     ):
         assert (
             lifecycle_context(

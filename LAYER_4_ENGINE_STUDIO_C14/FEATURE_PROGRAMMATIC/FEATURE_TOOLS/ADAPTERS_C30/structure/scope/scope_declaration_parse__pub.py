@@ -18,7 +18,10 @@ from ...model.claims.native_model_claim__pub import (
     NativeModelClaimError as NativeModelClaimError,
     parse_native_model_claim as parse_native_model_claim,
 )
-from ...structure.scope.scope_carrier__pub import ScopeDeclarationError, read_scope_carrier
+from ...structure.scope.scope_carrier__pub import (
+    ScopeDeclarationError,
+    read_scope_carrier,
+)
 from ...model.notation import subject_notation__pub as notation
 from ...structure.scope.scope_declaration_tree import (
     PROJECT,

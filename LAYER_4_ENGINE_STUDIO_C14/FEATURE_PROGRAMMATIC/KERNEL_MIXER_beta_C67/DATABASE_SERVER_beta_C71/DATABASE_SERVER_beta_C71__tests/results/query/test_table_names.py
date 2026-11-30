@@ -9,8 +9,12 @@ from unittest.mock import patch
 import duckdb
 
 from ....storage import storage__shared as persistence
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import read_checkpoint
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import main_objects
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    read_checkpoint,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    main_objects,
+)
 from ...DATABASE_SERVER_beta_C71__tests__shared import (
     BINDING,
     PIN,

@@ -31,7 +31,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
 from ... import effects as effects
 from ... import common as common
 from ...effects import _project_write_lock
-from ...common import InputError, SourceChanged, result as result, saved as saved
+from ...common import (
+    InputError,
+    SourceChanged,
+    result as result,
+    saved as saved,
+)
 from ..replacement.native_replacement_promotion import (
     _check_replacement_activation as _check_replacement_activation,
 )
@@ -74,7 +79,9 @@ def change_spec_status(
             selection, draft_target, selected, structure_snapshot, current_rows
         )
     else:
-        root = _revision_root(selection, selected, structure_snapshot, current_rows)
+        root = _revision_root(
+            selection, selected, structure_snapshot, current_rows
+        )
         path = selection.root / selected["source_path"]
         digest = selected.get("_source_sha256")
     if not isinstance(digest, str) or not re.fullmatch(
@@ -137,8 +144,14 @@ def _change_spec_selected(
             from .native_spec_activation import activate_spec
 
             return activate_spec(
-                selection, selected, path, digest, root, capture,
-                structure_snapshot, validate_project_spec_model,
+                selection,
+                selected,
+                path,
+                digest,
+                root,
+                capture,
+                structure_snapshot,
+                validate_project_spec_model,
             )
         return _archive_active(selection, target, selected, path, digest, root)
 
@@ -150,9 +163,17 @@ def _archive_active(selection, target, selected, path, digest, root):
         selection, selected, path, digest, root
     )
     return move_ticket(
-        selection, target, selected, digest, path, destination,
-        "archived", lambda: None, locked=True,
-        preflight=(raw, bounds, None), candidate=candidate,
+        selection,
+        target,
+        selected,
+        digest,
+        path,
+        destination,
+        "archived",
+        lambda: None,
+        locked=True,
+        preflight=(raw, bounds, None),
+        candidate=candidate,
     )
 
 
@@ -249,9 +270,13 @@ def _spec_status_destination(
         owner_directory=root,
         parameters=parameters,
     )
-    if not draft and path != expected and not (
-        expected.parent == selection.root
-        and path == selection.control_root / expected.name
+    if (
+        not draft
+        and path != expected
+        and not (
+            expected.parent == selection.root
+            and path == selection.control_root / expected.name
+        )
     ):
         raise InputError(
             "target",

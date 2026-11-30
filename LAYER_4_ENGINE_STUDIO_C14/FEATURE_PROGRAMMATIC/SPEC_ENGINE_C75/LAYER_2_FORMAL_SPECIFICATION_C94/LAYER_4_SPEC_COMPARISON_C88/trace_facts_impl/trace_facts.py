@@ -83,14 +83,19 @@ def _performance_facts(contract):
 def trace_claims(model, claims, operation_claims):
     contract, workflow = claims.get("contract", {}), claims.get("solution", {})
     has_trace = any(
-        language == "python trace" for language, _ in model["contract"]["claims"]
+        language == "python trace"
+        for language, _ in model["contract"]["claims"]
     )
     profiles = operation_claims(contract)
     supported = {
         action: profile
         for action, profile in profiles.items()
         if profile.get("profile") == "http"
-        or (has_trace and profile.get("transport") != "cli" and "facts" not in profile)
+        or (
+            has_trace
+            and profile.get("transport") != "cli"
+            and "facts" not in profile
+        )
     }
     if "operations" not in contract:
         return next(iter(supported.values()), {}), workflow

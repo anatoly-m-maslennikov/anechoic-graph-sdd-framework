@@ -18,7 +18,9 @@ from ....FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
 from ....FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_manifest__pub import (
     manifest_summary_fields,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
 from ..LAYER_2_PROJECT_STRUCTURE_C93__shared import (
     _validation_fields,
     compile_structure,

@@ -7,7 +7,9 @@ from .native._package__shared import (
     load_native_model,
     reviewed_model_records,
 )
-from .native._package__shared import native_manifest_model as native_manifest_model
+from .native._package__shared import (
+    native_manifest_model as native_manifest_model,
+)
 from .assembly.model_class_assembly import (
     assemble_model_classes,
     assemble_model_modules,

@@ -11,8 +11,7 @@ import unittest
 
 from mcp.client.session import ClientSession as ClientSession
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.\
-    workbench.group_4.workbench_docker_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.workbench.group_4.workbench_docker_support import (
     image_mcp_transport as image_mcp_transport,
     image_timeout,
     request,

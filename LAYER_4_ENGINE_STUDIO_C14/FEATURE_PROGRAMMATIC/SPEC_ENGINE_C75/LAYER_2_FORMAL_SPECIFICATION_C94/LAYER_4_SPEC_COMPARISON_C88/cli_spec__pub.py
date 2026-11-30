@@ -84,26 +84,38 @@ def _outcome_stdout(terminals):
         events = [
             event
             for event in expected
-            if event["kind"] != "output" or event.get("outcome") in (outcome, None)
+            if event["kind"] != "output"
+            or event.get("outcome") in (outcome, None)
         ]
         values = [event.get("detail", {}).get("stdout") for event in events]
         if all(
             event["kind"] == "output" and event.get("outcome") == outcome
             for event in events
-        ) and all(isinstance(value, str) and value.strip() for value in values):
-            facts[f"stdout.{outcome}"] = values[0] if len(set(values)) == 1 else values
+        ) and all(
+            isinstance(value, str) and value.strip() for value in values
+        ):
+            facts[f"stdout.{outcome}"] = (
+                values[0] if len(set(values)) == 1 else values
+            )
     return facts
 
 
 def _terminal_stdout(terminals):
     terminal_details = [
-        edge["expect"].get("detail", {}) if edge["expect"]["kind"] == "output" else {}
+        edge["expect"].get("detail", {})
+        if edge["expect"]["kind"] == "output"
+        else {}
         for _, edge in terminals
     ]
     values = [detail.get("stdout") for detail in terminal_details]
     stdout = (
-        {"stdout": values[0] if all(value == values[0] for value in values) else values}
-        if values and all(isinstance(value, str) and value.strip() for value in values)
+        {
+            "stdout": values[0]
+            if all(value == values[0] for value in values)
+            else values
+        }
+        if values
+        and all(isinstance(value, str) and value.strip() for value in values)
         else {}
     )
     return stdout
@@ -149,7 +161,9 @@ def _add_trace(report, contract, workflow, lean):
     direction["facts"].extend(
         fact for fact in comparison["facts"] if fact["key"] != "action"
     )
-    direction["status"] = verdict([fact["status"] for fact in direction["facts"]])
+    direction["status"] = verdict(
+        [fact["status"] for fact in direction["facts"]]
+    )
 
 
 def check_cli_spec(
@@ -217,7 +231,9 @@ def _finish_report(
         report["status"] = "unresolved"
 
 
-def _compare_cli_facts(sources, declared, contract_facts, solution_facts, lean):
+def _compare_cli_facts(
+    sources, declared, contract_facts, solution_facts, lean
+):
     report = compare_obligations(
         sources,
         {
@@ -242,7 +258,8 @@ def compare_cli_spec(
 ):
     claims = comparison_claims(compiled, observe, action, "cli")
     sources = {
-        role: model[role]["source"] for role in ("manifest", "contract", "solution")
+        role: model[role]["source"]
+        for role in ("manifest", "contract", "solution")
     }
     endpoint = _manifest_endpoint(claims.get("manifest", {}), interface)
     declared = _manifest_facts(endpoint, interface)
@@ -259,7 +276,9 @@ def compare_cli_spec(
     solution_facts = _workflow_facts(
         workflow, model["component_id"], contract=contract_facts
     )
-    report = _compare_cli_facts(sources, declared, contract_facts, solution_facts, lean)
+    report = _compare_cli_facts(
+        sources, declared, contract_facts, solution_facts, lean
+    )
     _finish_report(
         report,
         claims,

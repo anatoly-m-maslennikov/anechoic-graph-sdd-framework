@@ -6,18 +6,56 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import discard, generation_rows, prepare, publish
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.analysis_projection import replace_spec, snapshot_sizes
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import update_checkpoint
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import clear_issues, replace_carrier_issues
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import replace_native_atoms
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import replace_native_graph
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import has_table, replace, restore_property_graph, validate
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import sync_query_views
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import replace_structure
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import replace_model_diagnostics, replace_model_projection, validate_model_diagnostics
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    discard,
+    generation_rows,
+    prepare,
+    publish,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.analysis_projection import (
+    replace_spec,
+    snapshot_sizes,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    update_checkpoint,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
+    clear_issues,
+    replace_carrier_issues,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import (
+    replace_native_atoms,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import (
+    replace_native_graph,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+    replace,
+    restore_property_graph,
+    validate,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    sync_query_views,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import (
+    replace_structure,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+    replace_model_diagnostics,
+    replace_model_projection,
+    validate_model_diagnostics,
+)
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_inputs import _artifacts as _artifacts, _HEX, _digest, _unique, _validate_generation, _validate_snapshot_binding, _write_reuse
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_inputs import (
+    _artifacts as _artifacts,
+    _HEX,
+    _digest,
+    _unique,
+    _validate_generation,
+    _validate_snapshot_binding,
+    _write_reuse,
+)
 
 FULL_GENERATION_BODY_LIMIT = 128 * 1024 * 1024
 
@@ -68,7 +106,11 @@ def _replace_snapshot(
     archive_versions,
 ):
     if native:
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import backfill_archive_versions, refresh_archive_versions, seed_archive_versions
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+            backfill_archive_versions,
+            refresh_archive_versions,
+            seed_archive_versions,
+        )
 
         if archive_pending:
             backfill_archive_versions(connection)
@@ -203,7 +245,9 @@ def _store_generation_state(connection, data, prepared, stored_model):
         "INSERT INTO ops_generation VALUES (?, ?, ?)",
         [prepared.generation, stored_model, prepared.structure],
     )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import set_archive_pending
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+        set_archive_pending,
+    )
 
     set_archive_pending(connection, prepared.pending)
     _write_reuse(connection, data, prepared.model)
@@ -220,7 +264,10 @@ class GenerationBaseChanged(ValueError):
 
 
 def _finish_native_checkpoint(connection, data):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import refresh_archive_versions, set_archive_pending
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+        refresh_archive_versions,
+        set_archive_pending,
+    )
 
     refresh_archive_versions(connection)
     set_archive_pending(connection, False)

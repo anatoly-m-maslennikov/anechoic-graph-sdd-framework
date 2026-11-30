@@ -5,8 +5,12 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from ... import ORCHESTRATOR_beta_C68__shared as orchestrator
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import archive_jobs
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import DeltaRequiresReconciliation
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import (
+    archive_jobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    DeltaRequiresReconciliation,
+)
 from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture
 
 

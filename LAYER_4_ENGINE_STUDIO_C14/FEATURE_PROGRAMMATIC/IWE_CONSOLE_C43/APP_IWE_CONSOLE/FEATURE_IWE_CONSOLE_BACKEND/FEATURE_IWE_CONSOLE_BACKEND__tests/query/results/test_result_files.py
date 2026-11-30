@@ -13,7 +13,9 @@ from unittest.mock import patch
 
 import toon_format
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.result_files import write_result_file  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.result_files import (
+    write_result_file,
+)  # noqa: E402
 
 
 class ResultFileTests(unittest.TestCase):

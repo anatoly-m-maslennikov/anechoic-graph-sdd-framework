@@ -20,7 +20,6 @@ class ArchiveCases3:
             "archive_pending", allowed.get("error", {}).get("code"), allowed
         )
 
-
     def test_invalid_required_input_reports_and_recovers_under_same_owner(
         self,
     ):

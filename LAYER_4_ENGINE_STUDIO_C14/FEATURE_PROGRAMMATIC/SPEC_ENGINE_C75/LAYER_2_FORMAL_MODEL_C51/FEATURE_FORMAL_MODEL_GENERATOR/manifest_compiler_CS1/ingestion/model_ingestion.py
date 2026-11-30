@@ -15,7 +15,9 @@ from ....FEATURE_MODEL_VALIDATION.FEATURE_MODEL_VALIDATION__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
     mark_startup_timing,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
 from ..active_model_sources import compile_active_model_rows
 from ..compiler import write_model_records
 from ._model_ingestion_diagnostics import _diagnose

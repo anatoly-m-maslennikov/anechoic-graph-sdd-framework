@@ -40,7 +40,9 @@ from .ADAPTERS_C30__pub import (
     protected as protected,
     validate_directory_components as validate_directory_components,
 )
-from .carriers.header.native_status_domains import status_domains as status_domains
+from .carriers.header.native_status_domains import (
+    status_domains as status_domains,
+)
 from .carriers.content.carrier_read__pub import (
     CarrierError as CarrierError,
     ParsedCarrier as ParsedCarrier,
@@ -65,7 +67,9 @@ from .carriers.content.content_records__pub import (
     records_by_path as records_by_path,
     value_excluding_declared_children as value_excluding_declared_children,
 )
-from .settings.project.framework_database__pub import attach_framework as attach_framework
+from .settings.project.framework_database__pub import (
+    attach_framework as attach_framework,
+)
 from .model.model_catalog__pub import (
     bindings_from_workbench_rows as bindings_from_workbench_rows,
     class_bindings as class_bindings,
@@ -127,7 +131,10 @@ from .settings.settings_context__pub import (
     project_identity as project_identity,
     project_identity_prefix as project_identity_prefix,
 )
-from .sources.inventory.source_row__pub import canonical as canonical, json_value as json_value
+from .sources.inventory.source_row__pub import (
+    canonical as canonical,
+    json_value as json_value,
+)
 from .carriers.content.carrier_body__pub import (
     frontmatter_bounds as frontmatter_bounds,
     source_body as source_body,

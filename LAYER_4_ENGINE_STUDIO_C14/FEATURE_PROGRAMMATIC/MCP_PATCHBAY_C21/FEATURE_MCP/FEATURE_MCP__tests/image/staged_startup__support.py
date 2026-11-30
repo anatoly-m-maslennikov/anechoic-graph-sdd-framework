@@ -11,8 +11,7 @@ from ..FEATURE_MCP__tests__shared import (
     CONTROL,
     project,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.\
-    workbench.group_4.workbench_docker_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.workbench.group_4.workbench_docker_support import (
     defer_container_cleanup,
     docker_deadline_env as docker_deadline_env,
     image_timeout,

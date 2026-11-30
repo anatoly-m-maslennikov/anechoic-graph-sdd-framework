@@ -5,9 +5,8 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import RLock
-from types import SimpleNamespace
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import NonCallableMock, patch
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     NativeQueryOwner,
@@ -19,8 +18,8 @@ class LifecycleWorkerBoundaryTest(TestCase):
         root = Path(self.enterContext(TemporaryDirectory()))
         structure = root / "structure.json"
         structure.write_text("{}")
-        owner = SimpleNamespace(
-            selection=SimpleNamespace(
+        owner = NonCallableMock(
+            selection=NonCallableMock(
                 root=root,
                 control_relative=Path("_anechoic_project"),
                 manifest_path=root / "manifest.md",
@@ -30,14 +29,16 @@ class LifecycleWorkerBoundaryTest(TestCase):
                 parameters={},
                 structure_snapshot=structure,
             ),
-            _inputs=SimpleNamespace(
+            _inputs=NonCallableMock(
                 model_generation=(str(root), "b" * 64, "c" * 64),
                 ticket_labels=(),
             ),
-            _capture=SimpleNamespace(ingestion_issues=[]),
+            _capture=NonCallableMock(ingestion_issues=[]),
         )
-        store = SimpleNamespace(
-            _available=True, _lock=RLock(), lifecycle_last_id=lambda _: "AN-S-7"
+        store = NonCallableMock(
+            _available=True,
+            _lock=RLock(),
+            lifecycle_last_id=lambda _: "AN-S-7",
         )
         with (
             patch(

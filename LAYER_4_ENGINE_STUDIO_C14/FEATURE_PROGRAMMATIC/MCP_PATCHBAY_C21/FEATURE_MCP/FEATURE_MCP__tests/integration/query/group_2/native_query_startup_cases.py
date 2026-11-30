@@ -25,9 +25,9 @@ class NativeQueryStartupCases:
         with (
             host.patch(
                 (
-                    'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                    '.gateway.http_server.startup'
-                    '_selection'
+                    "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                    ".gateway.http_server.startup"
+                    "_selection"
                 ),
                 side_effect=AssertionError("legacy selection"),
             ),

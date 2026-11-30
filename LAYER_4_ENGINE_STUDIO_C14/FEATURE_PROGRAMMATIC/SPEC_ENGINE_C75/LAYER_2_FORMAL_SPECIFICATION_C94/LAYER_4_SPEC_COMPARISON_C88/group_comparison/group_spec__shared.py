@@ -28,7 +28,10 @@ def _facts(claim):
 
 
 def _count_gaps(model, facts, compiled):
-    if any("current_record_count" in facts[role] for role in ("contract", "solution")):
+    if any(
+        "current_record_count" in facts[role]
+        for role in ("contract", "solution")
+    ):
         for role in ("manifest", "contract", "solution"):
             if "current_record_count" not in facts[role]:
                 compiled["unresolved"].append(
@@ -41,7 +44,10 @@ def _count_gaps(model, facts, compiled):
 
 
 def _count_directions(facts, report):
-    if any("current_record_count" in facts[role] for role in ("contract", "solution")):
+    if any(
+        "current_record_count" in facts[role]
+        for role in ("contract", "solution")
+    ):
         for left, right in (
             ("manifest", "contract"),
             ("manifest", "solution"),
@@ -88,7 +94,9 @@ def _provider_facts(root, component_id, children, providers):
             raise ValueError("invalid child identity or unpinned Manifest")
         child = load_manifest(root, child_id, pin)
         if child["source"]["container_component"] != component_id:
-            raise ValueError(f"{child_id} is not a direct child of {component_id}")
+            raise ValueError(
+                f"{child_id} is not a direct child of {component_id}"
+            )
         if child["fields"].get("name") != name:
             raise ValueError(f"{child_id} does not match the expected name")
         facts[f"role.{role}"] = child_id
@@ -96,10 +104,14 @@ def _provider_facts(root, component_id, children, providers):
     return facts, sources
 
 
-def _add_providers(root, component_id, children, providers, compiled, facts, model):
+def _add_providers(
+    root, component_id, children, providers, compiled, facts, model
+):
     if providers is None:
         return "not_selected", {}
-    selected, sources = _provider_facts(root, component_id, children, providers)
+    selected, sources = _provider_facts(
+        root, component_id, children, providers
+    )
     facts["manifest"].update(selected)
     claimed = {
         f"role.{key}"
@@ -134,7 +146,9 @@ def _server_facts(model, facts, compiled):
             {
                 "source": model["manifest"]["source"],
                 "field": "boundaries.io.server",
-                "message": ("Direct server entry points are absent or unsupported"),
+                "message": (
+                    "Direct server entry points are absent or unsupported"
+                ),
             }
         )
 
@@ -142,7 +156,9 @@ def _server_facts(model, facts, compiled):
 def _group_facts(model, compiled, children):
     claims = compiled["claims"]
     facts = {
-        role: _facts(claims[role]) if role in claims and "roles" in claims[role] else {}
+        role: _facts(claims[role])
+        if role in claims and "roles" in claims[role]
+        else {}
         for role in ("contract", "solution")
     }
     for role in ("contract", "solution"):
@@ -166,11 +182,14 @@ def _compare_group_facts(model, compiled, facts, lean):
     _count_gaps(model, facts, compiled)
     _server_facts(model, facts, compiled)
     sources = {
-        role: model[role]["source"] for role in ("manifest", "contract", "solution")
+        role: model[role]["source"]
+        for role in ("manifest", "contract", "solution")
     }
     report = compare_obligations(sources, facts, lean=lean)
     _count_directions(facts, report)
-    if report["status"] == "matched" and (compiled["issues"] or compiled["unresolved"]):
+    if report["status"] == "matched" and (
+        compiled["issues"] or compiled["unresolved"]
+    ):
         report["status"] = "unresolved"
     return report
 
@@ -201,14 +220,18 @@ def compare_group(
     children = _names(structure_children, r"C[0-9]+", "Structure children")
     if component_id in children:
         raise ValueError("group cannot be its own direct child")
-    model = load_boundary_model(root, component_id, manifest, contract, solution)
+    model = load_boundary_model(
+        root, component_id, manifest, contract, solution
+    )
     compiled = compile_lean(model)
     facts = _group_facts(model, compiled, children)
     coverage, provider_sources = _add_providers(
         root, component_id, children, role_providers, compiled, facts, model
     )
     if current_record_count is not None:
-        facts["manifest"]["current_record_count"] = _count(current_record_count)
+        facts["manifest"]["current_record_count"] = _count(
+            current_record_count
+        )
     report = _compare_group_facts(model, compiled, facts, lean)
     report.update(
         role_provider_coverage=coverage,

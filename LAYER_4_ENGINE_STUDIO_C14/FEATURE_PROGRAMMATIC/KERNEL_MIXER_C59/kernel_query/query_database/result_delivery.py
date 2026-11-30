@@ -6,7 +6,9 @@ from io import StringIO
 import json
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import DELIVERY_MODES
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    DELIVERY_MODES,
+)
 from .result_files import _write_csv, write_result_file
 
 

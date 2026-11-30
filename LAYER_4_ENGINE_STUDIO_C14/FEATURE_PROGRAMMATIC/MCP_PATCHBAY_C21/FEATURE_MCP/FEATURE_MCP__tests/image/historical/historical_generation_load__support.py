@@ -10,8 +10,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, time_ns
 import unittest
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.\
-    workbench.group_4.workbench_docker_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__tests.integration.workbench.group_4.workbench_docker_support import (
     image_timeout,
     request,
 )

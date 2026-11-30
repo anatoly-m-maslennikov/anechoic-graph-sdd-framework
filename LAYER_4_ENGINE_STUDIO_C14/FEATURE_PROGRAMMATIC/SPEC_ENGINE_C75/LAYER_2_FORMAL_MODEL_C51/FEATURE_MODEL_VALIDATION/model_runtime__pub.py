@@ -98,7 +98,9 @@ def main(argv=None):
             if operations is None:
                 try:
                     model = stack.enter_context(
-                        _request({"bind_serialized": open_serialized_model}, line)
+                        _request(
+                            {"bind_serialized": open_serialized_model}, line
+                        )
                         if args.serialized
                         else open_admitted_model(*pin)
                     )

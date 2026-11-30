@@ -7,7 +7,10 @@ from typing import Any
 from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
 from pydantic.dataclasses import dataclass
 
-from ...carriers.content.carrier_syntax__pub import CarrierError, parse_carrier_syntax
+from ...carriers.content.carrier_syntax__pub import (
+    CarrierError,
+    parse_carrier_syntax,
+)
 from ...carriers.content.carrier_compat__pub import carrier_read_view
 
 

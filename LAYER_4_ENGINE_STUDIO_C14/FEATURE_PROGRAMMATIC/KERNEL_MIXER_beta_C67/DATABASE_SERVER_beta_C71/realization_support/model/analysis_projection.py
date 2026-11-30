@@ -1,6 +1,10 @@
 """Store admitted metric evidence and expose SQL analysis views."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.projection_sql__shared import _LARGEST, _PROFILES, _RATIOS
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.projection_sql__shared import (
+    _LARGEST,
+    _PROFILES,
+    _RATIOS,
+)
 
 
 def snapshot_sizes(snapshot):
@@ -23,7 +27,9 @@ def _validate(rows, kind):
             if (
                 not isinstance(identity, str)
                 or not identity
-                or any(type(value) is not int or value < 0 for value in row[1:])
+                or any(
+                    type(value) is not int or value < 0 for value in row[1:]
+                )
                 or body_bytes > full_bytes
                 or body_lines > full_lines
             ):

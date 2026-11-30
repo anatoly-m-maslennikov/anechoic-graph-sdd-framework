@@ -36,10 +36,19 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LI
 from .drafts.sources.native_draft_source__shared import _revision_root
 from .drafts.revision.native_draft_update import update_draft
 from .updates.native_update__shared import change_ticket_status
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import ticket_status_options
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
+    ticket_status_options,
+)
 from .updates.native_update_archive import archive_ticket, direct_update
-from .updates.spec.native_update_spec__shared import archive_spec_draft, change_spec_status
-from .sources.placement.placement__shared import _predecessor_status, _role_root, derive_destination
+from .updates.spec.native_update_spec__shared import (
+    archive_spec_draft,
+    change_spec_status,
+)
+from .sources.placement.placement__shared import (
+    _predecessor_status,
+    _role_root,
+    derive_destination,
+)
 from .sources.placement.placement_model import (
     active_placement,
     bind_placement,
@@ -53,7 +62,11 @@ from .sources.placement.placement_sources import (
     read_selected,
     validate_selection,
 )
-from .carriers.role_form_schema import RoleFormSchema, compile_role_form, load_role_form
+from .carriers.role_form_schema import (
+    RoleFormSchema,
+    compile_role_form,
+    load_role_form,
+)
 from .sources.source__shared import select_source, select_sources
 from .sources.source_binding import SourceSelectionError, bind_query_reader
 from .status_model import (

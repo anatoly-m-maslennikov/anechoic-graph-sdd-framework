@@ -25,8 +25,7 @@ from ...workbench.group_4.workbench_docker_support import (
 from ...workbench.group_4.workbench_docker_support import docker_deadline_env
 from ...workbench.group_4.workbench_docker_support import image_timeout
 from ...workbench.group_4.workbench_docker_support import observing
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     HEALTH_PATH,
     MCP_PATH,
 )
@@ -87,7 +86,10 @@ class SharedCandidateCases:
     def _start_shared_candidate(self, host, projects):
         image = os.environ.get("ANECHOIC_IMAGE", "")
         self.assertRegex(image, r"\Asha256:[0-9a-f]{64}\Z")
-        settings = host / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+        settings = (
+            host
+            / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+        )
         settings.write_text(
             "schema_version = 1\n[shared_mcp]\n"
             f"projects_root={json.dumps(str(projects))}\nhttp_port=8092\n",
@@ -242,7 +244,8 @@ class SharedCandidateCases:
         kernels = [
             item
             for item in processes
-            if "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process" in item[2]
+            if "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
+            in item[2]
         ]
         self.assertEqual(2, len(backends), listing)
         self.assertEqual(2, len(kernels), listing)

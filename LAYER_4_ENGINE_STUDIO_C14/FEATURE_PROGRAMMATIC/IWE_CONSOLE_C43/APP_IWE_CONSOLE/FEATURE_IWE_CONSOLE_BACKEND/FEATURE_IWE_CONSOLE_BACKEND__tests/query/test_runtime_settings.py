@@ -5,7 +5,9 @@ import tempfile
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import schema_mode
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    schema_mode,
+)
 
 
 class RuntimeSettingsTests(unittest.TestCase):

@@ -6,16 +6,52 @@ from pathlib import PurePosixPath
 import duckdb
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import generation_rows
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.analysis_projection import apply_spec_delta, snapshot_sizes
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import update_checkpoint
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import FULL_GENERATION_BODY_LIMIT, GenerationBaseChanged, _digest, replace_native_generation
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import clear_archive_failure, replace_carrier_issues
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.pending_graph import replace_pending_graph
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.native_delta_validation import DeltaReconciliationRequired as DeltaReconciliationRequired, _CARRIER as _CARRIER, _EDGE as _EDGE, _paths as _paths, _inverse as _inverse, _validate_edges as _validate_edges, _stage as _stage, _old_rows as _old_rows, _validate_atom_paths as _validate_atom_paths, _check_conflicts as _check_conflicts, _validate_delta as _validate_delta, _validate_delta_issues as _validate_delta_issues
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.native_delta_rows import _write_atoms as _write_atoms, _write_relations as _write_relations, _prune_vertices as _prune_vertices
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    generation_rows,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.analysis_projection import (
+    apply_spec_delta,
+    snapshot_sizes,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    update_checkpoint,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import (
+    FULL_GENERATION_BODY_LIMIT,
+    GenerationBaseChanged,
+    _digest,
+    replace_native_generation,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
+    clear_archive_failure,
+    replace_carrier_issues,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.pending_graph import (
+    replace_pending_graph,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.native_delta_validation import (
+    DeltaReconciliationRequired as DeltaReconciliationRequired,
+    _CARRIER as _CARRIER,
+    _EDGE as _EDGE,
+    _paths as _paths,
+    _inverse as _inverse,
+    _validate_edges as _validate_edges,
+    _stage as _stage,
+    _old_rows as _old_rows,
+    _validate_atom_paths as _validate_atom_paths,
+    _check_conflicts as _check_conflicts,
+    _validate_delta as _validate_delta,
+    _validate_delta_issues as _validate_delta_issues,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.native_delta_rows import (
+    _write_atoms as _write_atoms,
+    _write_relations as _write_relations,
+    _prune_vertices as _prune_vertices,
+)
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import has_table
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+)
 
 
 def _stage_owned_edges(connection, old, inverse):
@@ -120,7 +156,9 @@ def apply_native_delta_in_transaction(
     connection, data, manifest_sha256, base, model, structure, *, archive=False
 ):
     """Apply a validated delta in the caller's transaction."""
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import backfill_archive_versions
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+        backfill_archive_versions,
+    )
 
     if data.get("archive_pending"):
         backfill_archive_versions(connection)
@@ -162,7 +200,9 @@ def apply_native_delta_in_transaction(
 
 
 def apply_native_delta(connection, data, manifest_sha256, *, archive=False):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import archive_pending
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+        archive_pending,
+    )
 
     if "archive_pending" in data and (
         data["archive_pending"] is not True or "carrier_hashes" not in data
@@ -202,7 +242,11 @@ def _delta_generation(base, digest):
 
 
 def _finish_delta(connection, data, archive, old, *, check_changes=False):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import refresh_archive_versions, set_archive_pending, update_archive_versions
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation.archive_generation__shared import (
+        refresh_archive_versions,
+        set_archive_pending,
+        update_archive_versions,
+    )
 
     snapshot = data["snapshot"]
     paths = [

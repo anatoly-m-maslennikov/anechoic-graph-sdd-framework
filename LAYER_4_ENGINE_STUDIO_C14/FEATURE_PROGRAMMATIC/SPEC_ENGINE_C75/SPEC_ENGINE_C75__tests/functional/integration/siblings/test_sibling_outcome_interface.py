@@ -20,8 +20,17 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
 )
 # fmt: on
 from ...contracts.cli.test_cli_spec import _carrier
-from ...workflows.delegation.test_in_process_delegation import BINDING, INTERFACE, carriers
-from ...workflows.delegation.test_trace_child_delegation import CONTRACT, MANIFEST, PARENT, pins
+from ...workflows.delegation.test_in_process_delegation import (
+    BINDING,
+    INTERFACE,
+    carriers,
+)
+from ...workflows.delegation.test_trace_child_delegation import (
+    CONTRACT,
+    MANIFEST,
+    PARENT,
+    pins,
+)
 
 from .sibling_outcome_event_cases import SiblingOutcomeEventCases
 

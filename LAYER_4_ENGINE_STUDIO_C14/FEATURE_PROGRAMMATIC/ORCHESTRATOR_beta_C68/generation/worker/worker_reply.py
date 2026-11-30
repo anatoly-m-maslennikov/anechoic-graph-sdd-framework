@@ -6,7 +6,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, InstanceOf, ValidationError
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import checkpoint_paths
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import (
+    checkpoint_paths,
+)
 
 FULL_FIELDS = {"snapshot", "receipt", "graph", "reuse"}
 BATCH_FIELDS = {"batch_artifact", "receipt", "reuse"}

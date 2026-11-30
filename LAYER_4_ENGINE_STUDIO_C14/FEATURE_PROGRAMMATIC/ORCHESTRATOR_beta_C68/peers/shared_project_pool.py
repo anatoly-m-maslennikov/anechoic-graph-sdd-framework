@@ -10,7 +10,9 @@ import sys
 from threading import Event
 from time import monotonic
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers import shared_host_process
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers import (
+    shared_host_process,
+)
 
 
 @dataclass(

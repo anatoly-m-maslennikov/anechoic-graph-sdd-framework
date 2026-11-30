@@ -168,10 +168,12 @@ try:
         paths += list(
             checkout.glob("LAYER_*/KERNEL_MIXER_C59/_result_lifecycle.py")
         )
-        paths += list(checkout.glob(
-            "LAYER_*/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
-            "kernel_query/_result_lifecycle.py"
-        ))
+        paths += list(
+            checkout.glob(
+                "LAYER_*/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
+                "kernel_query/_result_lifecycle.py"
+            )
+        )
         if len(paths) != 1:
             raise ValueError("expected one rebuild source")
     for path in paths:

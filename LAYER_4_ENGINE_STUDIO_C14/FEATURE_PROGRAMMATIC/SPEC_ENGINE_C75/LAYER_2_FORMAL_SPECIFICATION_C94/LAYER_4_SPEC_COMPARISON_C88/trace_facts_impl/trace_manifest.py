@@ -63,7 +63,11 @@ def _solution_binding(workflow, binding):
     if not isinstance(states, list):
         return {}
     initial = next(
-        (state for state in states if state["name"] == workflow.get("initial")),
+        (
+            state
+            for state in states
+            if state["name"] == workflow.get("initial")
+        ),
         None,
     )
     if initial is None:
@@ -110,10 +114,14 @@ def _binding_directions(sources, claims, contract, workflow, lean):
         "contract": {key: contract[key] for key in public_binding},
         "solution": _solution_binding(workflow, binding),
     }
-    directions = compare_obligations(sources, obligations, lean=lean)["directions"]
+    directions = compare_obligations(sources, obligations, lean=lean)[
+        "directions"
+    ]
     if public_in_process:
         consistency = directions["manifest_contract"]
-        facts = [fact for fact in consistency["facts"] if fact["key"] != "entry"]
+        facts = [
+            fact for fact in consistency["facts"] if fact["key"] != "entry"
+        ]
         consistency.update(
             facts=facts, status=verdict([fact["status"] for fact in facts])
         )
@@ -185,7 +193,9 @@ def _manifest_expressions(cases, contract):
                     if case["action"] == contract.get("action")
                     else ()
                 )
-                expressions.append(_manifest_expression(key, value, match, action_wide))
+                expressions.append(
+                    _manifest_expression(key, value, match, action_wide)
+                )
     return facts, expressions
 
 
@@ -200,6 +210,10 @@ def _manifest_expression(key, value, match, action_wide):
             f"(fun actual => implies actual {_effect(value)})"
         )
     else:
-        candidates = ", ".join(lean_string(item) for item in (*modeled, *action_wide))
-        condition = f"([{candidates}] : List String).contains {lean_string(value)}"
+        candidates = ", ".join(
+            lean_string(item) for item in (*modeled, *action_wide)
+        )
+        condition = (
+            f"([{candidates}] : List String).contains {lean_string(value)}"
+        )
     return f'if {condition} then "matched" else "conflicting"'

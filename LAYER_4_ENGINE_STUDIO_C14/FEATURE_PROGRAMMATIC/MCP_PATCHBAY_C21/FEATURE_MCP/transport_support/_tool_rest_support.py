@@ -2,10 +2,11 @@
 
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import Invocation
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    Invocation,
+)
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    shared_gateway_support import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.shared_gateway_support import (
     record_observation,
 )
 
@@ -103,5 +104,3 @@ def _observed_reply(gateway, data, status, envelope):
         project_instance_id=project.get("instance_id"),
     )
     return JSONResponse(envelope, status_code=status)
-
-

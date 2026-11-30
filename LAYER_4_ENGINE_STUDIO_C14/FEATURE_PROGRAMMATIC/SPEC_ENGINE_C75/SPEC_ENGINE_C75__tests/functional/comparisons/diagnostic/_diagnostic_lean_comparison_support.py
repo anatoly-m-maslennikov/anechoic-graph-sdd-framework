@@ -24,9 +24,7 @@ SOURCE = (
     / "LAYER_1_DIAGNOSTICS_C90/diagnostics__pub.py"
 )
 EXPORT = SOURCE.with_name("_package__shared.py")
-CLI = (
-    "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
-)
+CLI = "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
 PINS = {
     "manifest": {
         "path": (

@@ -31,8 +31,12 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     open_model_binding,
     open_serialized_model_binding,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
-from .ATOM_LIFECYCLE_C35.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import execute_native_lifecycle
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    LIFECYCLE_TOOLS,
+)
+from .ATOM_LIFECYCLE_C35.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (
+    execute_native_lifecycle,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
     is_native_control_name,
@@ -42,7 +46,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     _instance_id,
     _project_root,
 )
-from ..PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import bind_native_runtime
+from ..PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
+    bind_native_runtime,
+)
 
 _FIELDS = {"binding", "name", "arguments", "generation", "receipt"}
 
@@ -175,7 +181,8 @@ def _admitted_lifecycle_model(stack, context, structure):
             or len(pin) != 3
             or not all(isinstance(value, str) and value for value in pin)
             or not Path(pin[0]).is_absolute()
-            or structure is not None and pin[1] != structure.model_sha256
+            or structure is not None
+            and pin[1] != structure.model_sha256
         ):
             raise ValueError("Admitted Model disagrees with the Structure")
         model = stack.enter_context(open_model_binding(*pin))
@@ -250,13 +257,17 @@ def _retained_context(stack, request, context, retained):
     reader = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
     check_native_manifest(reader, selection, None)
     text = context["structure"]
-    structure = parse_structure(text.encode("utf-8")) if text is not None else None
+    structure = (
+        parse_structure(text.encode("utf-8")) if text is not None else None
+    )
     if (
         structure is not None
         and context["model_generation"] is not None
         and structure.project["sha256"] != binding["manifest_sha256"]
     ):
-        raise ValueError("Admitted Structure disagrees with the Project Manifest")
+        raise ValueError(
+            "Admitted Structure disagrees with the Project Manifest"
+        )
     validate, domains = _admitted_lifecycle_model(stack, context, structure)
     number = context["spec_number"]
     capture = (
@@ -266,7 +277,9 @@ def _retained_context(stack, request, context, retained):
             selection, [], {"S": number}, domains=domains
         )
     )
-    previous = capture if context["reuse_capture"] or number is not None else None
+    previous = (
+        capture if context["reuse_capture"] or number is not None else None
+    )
     return selection, capture, previous, structure, validate
 
 
@@ -287,10 +300,16 @@ def _run_retained(request, stream):
                 if context["spec_number"] is None
                 else None
             )
-            selection, capture, previous, structure, validate = _retained_context(
-                stack, request, context, retained
+            selection, capture, previous, structure, validate = (
+                _retained_context(stack, request, context, retained)
             )
-        except (OSError, RuntimeError, TypeError, ValueError, KeyError) as error:
+        except (
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+            KeyError,
+        ) as error:
             return result(
                 errors=[{"code": "source_changed", "message": str(error)}]
             )

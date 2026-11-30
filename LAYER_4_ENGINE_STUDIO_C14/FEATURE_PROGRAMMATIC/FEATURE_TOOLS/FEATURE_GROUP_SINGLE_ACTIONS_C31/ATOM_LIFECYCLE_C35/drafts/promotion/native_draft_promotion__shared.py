@@ -42,7 +42,9 @@ from ..sources.native_draft_source__shared import (
     _state_bytes as _state_bytes,
     _task_path as _task_path,
 )
-from ..revision.native_draft_revision__shared import _promote_revision as _promote_revision
+from ..revision.native_draft_revision__shared import (
+    _promote_revision as _promote_revision,
+)
 from .native_draft_promotion_input import (
     _is_custom_replacement as _is_custom_replacement,
     _promotion_input as _promotion_input,

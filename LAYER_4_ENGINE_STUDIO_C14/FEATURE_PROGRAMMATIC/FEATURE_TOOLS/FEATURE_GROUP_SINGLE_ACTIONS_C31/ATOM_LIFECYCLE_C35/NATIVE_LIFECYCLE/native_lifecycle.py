@@ -5,8 +5,7 @@ from types import SimpleNamespace
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     LIFECYCLE_TOOLS as LIFECYCLE_TOOLS,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
-    native_workflow_definition__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub import (
     NativeWorkflowDefinitionError,
     STATUS_SPECIFICATIONS,
 )
@@ -159,7 +158,9 @@ def _dispatch_status(
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update__shared import (
         change_ticket_status,
     )
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub import bind_status_specifications
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub import (
+        bind_status_specifications,
+    )
 
     selection, name, arguments, rows, structure_snapshot, ref = target
     if isinstance(ref, str) and ref.startswith(

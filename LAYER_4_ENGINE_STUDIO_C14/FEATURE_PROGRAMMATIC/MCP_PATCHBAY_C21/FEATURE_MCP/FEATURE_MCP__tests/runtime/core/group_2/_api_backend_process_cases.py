@@ -157,15 +157,17 @@ def write_gateway_probe(
         fixture["_kernel_pid"],
     )
     (root / "gateway-probe.json").write_text(
-        json.dumps({
-            "gateway_pid": os.getpid(),
-            "backend_pid": gateway._native_query.backend_pid,
-            "kernel_pid": _kernel_pid(gateway._native_query),
-            "http_status": response.status_code,
-            "http_body": response.json(),
-            "invalid_status": invalid.status_code,
-            "invalid_body": invalid.json(),
-            "rejected_method": rejected_method,
-        }),
+        json.dumps(
+            {
+                "gateway_pid": os.getpid(),
+                "backend_pid": gateway._native_query.backend_pid,
+                "kernel_pid": _kernel_pid(gateway._native_query),
+                "http_status": response.status_code,
+                "http_body": response.json(),
+                "invalid_status": invalid.status_code,
+                "invalid_body": invalid.json(),
+                "rejected_method": rejected_method,
+            }
+        ),
         encoding="utf-8",
     )

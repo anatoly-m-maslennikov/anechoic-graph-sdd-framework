@@ -1,7 +1,12 @@
 """Validate and write admitted Archive rows."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import archive_path, duplicate_dependencies
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import DeltaReconciliationRequired
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
+    archive_path,
+    duplicate_dependencies,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.delta__shared import (
+    DeltaReconciliationRequired,
+)
 
 
 def _validate_archive_issues(connection, snapshot):

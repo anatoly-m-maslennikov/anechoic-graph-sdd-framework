@@ -6,8 +6,7 @@ from unittest.mock import patch
 
 import yaml
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
-    native_workflow_definition__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.native_workflow_definition__pub import (
     NativeWorkflowDefinitionError,
     bind_status_specifications,
 )

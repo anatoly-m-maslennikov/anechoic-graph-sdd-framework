@@ -113,7 +113,9 @@ class ProjectToolSession:
         }
         while self._process.poll() is None:
             try:
-                response = await self._http.get("/health", timeout=runtime_timeout("probe"))
+                response = await self._http.get(
+                    "/health", timeout=runtime_timeout("probe")
+                )
             except httpx2.TransportError:
                 await asyncio.sleep(0.05)
                 continue

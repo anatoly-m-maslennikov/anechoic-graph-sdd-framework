@@ -17,8 +17,7 @@ class ProductionControls:
             p for p in HERE.parents if (p / "_anechoic_anechoic").is_dir()
         )
         source = (
-            root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+            root / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
             "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
         ).read_text()
         good = self.run_case(source, ["A", "B"], [["A", "B"]])
@@ -30,9 +29,8 @@ class ProductionControls:
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp)
             target = (
-                checkout
-                / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
-            "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
+                checkout / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+                "KERNEL_MIXER_C59/kernel_query/_result_lifecycle.py"
             )
             target.parent.mkdir(parents=True)
             target.write_text(source)

@@ -19,8 +19,7 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
     mounted_settings_path,
     parse_container_settings,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.\
-    settings_carrier__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings_carrier__pub import (
     read_settings_carrier,
 )
 

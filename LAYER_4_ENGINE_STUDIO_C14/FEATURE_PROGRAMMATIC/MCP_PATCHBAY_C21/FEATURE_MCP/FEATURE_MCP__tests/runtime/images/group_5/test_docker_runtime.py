@@ -12,8 +12,9 @@ import yaml
 
 APP = Path(__file__).resolve().parents[4]
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared \
-    import Runtime  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (  # noqa: E402
+    Runtime,
+)
 
 
 class RuntimeTests(unittest.TestCase):

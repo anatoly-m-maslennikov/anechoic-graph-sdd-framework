@@ -23,8 +23,7 @@ try:
         ready_predecessor,
     )
 except ImportError:
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-        runtime_images_common import (
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.runtime_images_common import (
         DOCKER_ROOT,
         ENGINE_ROOT,
         RETIRED_ASSETS,

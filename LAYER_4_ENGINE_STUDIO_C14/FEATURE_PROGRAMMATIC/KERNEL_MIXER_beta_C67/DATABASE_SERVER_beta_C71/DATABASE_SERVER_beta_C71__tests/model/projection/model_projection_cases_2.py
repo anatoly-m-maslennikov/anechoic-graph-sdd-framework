@@ -35,9 +35,12 @@ class ModelProjectionCases2:
             )
         projected = {path: [concern, parent] for path, concern, parent in rows}
         self.assertEqual(
-            ["Graph/Axis//Lens//SPEC", "Graph/Lens"], projected["Graph/Lens//SPEC"]
+            ["Graph/Axis//Lens//SPEC", "Graph/Lens"],
+            projected["Graph/Lens//SPEC"],
         )
-        self.assertEqual(["Graph/Axis//Lens", "Graph/Axis"], projected["Graph/Lens"])
+        self.assertEqual(
+            ["Graph/Axis//Lens", "Graph/Axis"], projected["Graph/Lens"]
+        )
         self.assertNotIn("Graph/Axis//Review/Pending", projected)
         self.assertIn("Graph/Axis//Review/Done/Receipt", projected)
 
@@ -61,7 +64,9 @@ class ModelProjectionCases2:
             )
         self.assertEqual(1, len(result))
         line, parent, operator, values = result[0]
-        self.assertEqual(("    Review", "Node", " >| "), (line, parent, operator))
+        self.assertEqual(
+            ("    Review", "Node", " >| "), (line, parent, operator)
+        )
         self.assertEqual(["Pending", "Done"], source.json.loads(values))
 
     def assert_relation_axes(self, client):
@@ -85,7 +90,9 @@ class ModelProjectionCases2:
             source.entity("Graph/Axis", "Axis"),
             source.entity("Graph/Structure/Component", "Component"),
             source.entity("Graph/Other/Component", "Component"),
-            source.prop("Structure/Component.Tier", "Tier", "Graph/Other/Component"),
+            source.prop(
+                "Structure/Component.Tier", "Tier", "Graph/Other/Component"
+            ),
             [
                 "ANECHOIC_MODEL <+ Relation//IS_CHILD_OF",
                 {

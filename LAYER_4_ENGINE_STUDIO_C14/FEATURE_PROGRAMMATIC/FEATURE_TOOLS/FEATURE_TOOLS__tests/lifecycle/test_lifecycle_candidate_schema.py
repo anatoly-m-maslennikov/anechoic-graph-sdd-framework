@@ -15,7 +15,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LI
     RoleFormSchema,
 )
 
-CORE = Path(__file__).resolve().parents[1] / "assets/lifecycle_schema_declarations"
+CORE = (
+    Path(__file__).resolve().parents[1]
+    / "assets/lifecycle_schema_declarations"
+)
 
 
 def source(atom_id, status="Active", body=""):

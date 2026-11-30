@@ -5,11 +5,24 @@ import signal
 import tempfile
 import threading
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import admit_generation, worker_request
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker import GENERATION_ERRORS, ForegroundCoverageLost
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import ReuseRecord
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import FOREGROUND_FENCE_MESSAGE, emit_record
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import parse_graph_result
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
+    admit_generation,
+    worker_request,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker import (
+    GENERATION_ERRORS,
+    ForegroundCoverageLost,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import (
+    ReuseRecord,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
+    FOREGROUND_FENCE_MESSAGE,
+    emit_record,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import (
+    parse_graph_result,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -132,7 +145,9 @@ class StartupGraphJobs:
                     base,
                 )
             if (
-                self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
+                self.watcher.replay_fence(
+                    epoch, timeout=runtime_timeout("request")
+                )
                 is not True
             ):
                 raise ValueError("The startup graph lost watcher coverage")

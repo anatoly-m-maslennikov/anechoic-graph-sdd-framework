@@ -22,7 +22,10 @@ from ._archive_sources import (
 
 
 class ArchiveProcessTests(
-    ArchiveProcessFixture, ArchiveCases1, ArchiveCases2, ArchiveCases3,
+    ArchiveProcessFixture,
+    ArchiveCases1,
+    ArchiveCases2,
+    ArchiveCases3,
     unittest.TestCase,
 ):
     def setUp(self):

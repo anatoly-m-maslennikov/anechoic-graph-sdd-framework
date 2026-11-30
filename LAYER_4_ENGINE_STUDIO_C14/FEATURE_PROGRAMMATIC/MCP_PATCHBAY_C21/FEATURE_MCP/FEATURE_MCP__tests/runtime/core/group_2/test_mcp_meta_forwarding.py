@@ -25,13 +25,15 @@ class _RecordingSession(fixture._Session):
         public_base_url,
         asserted_project_root,
     ):
-        self.calls.append((
-            name,
-            arguments,
-            session_id,
-            public_base_url,
-            asserted_project_root,
-        ))
+        self.calls.append(
+            (
+                name,
+                arguments,
+                session_id,
+                public_base_url,
+                asserted_project_root,
+            )
+        )
         return await super().call_tool(
             name,
             arguments,

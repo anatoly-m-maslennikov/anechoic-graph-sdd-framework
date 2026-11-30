@@ -84,9 +84,7 @@ def _inventory_paths(
 def _inventory_entry(entry, path, identity, descend, pending, found, reader):
     if entry.is_symlink():
         if identity is not None or descend:
-            raise owner.SourceSelectionError(
-                "Symlink in Atom source boundary"
-            )
+            raise owner.SourceSelectionError("Symlink in Atom source boundary")
     elif descend and entry.is_dir(follow_symlinks=False):
         pending.append((path, True))
     elif entry.name.endswith(".md") and identity is not None:

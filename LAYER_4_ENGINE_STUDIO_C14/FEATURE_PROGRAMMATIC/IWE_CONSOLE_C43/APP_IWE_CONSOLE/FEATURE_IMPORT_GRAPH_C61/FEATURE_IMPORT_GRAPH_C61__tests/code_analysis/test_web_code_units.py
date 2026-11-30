@@ -28,15 +28,17 @@ def command_with_fixture(module, payload):
             status = exit_requested.code
         else:
             status = 0
-    return subprocess.CompletedProcess([module], status, stdout.getvalue(), stderr.getvalue())
+    return subprocess.CompletedProcess(
+        [module], status, stdout.getvalue(), stderr.getvalue()
+    )
 
 
-SCRIPT = Path(__file__).resolve().parents[2] / "web_analysis" / "web_code_units.ts"
-
-
-FRONTEND = (
-    SCRIPT.parents[2] / "FEATURE_IWE_CONSOLE_FRONTEND"
+SCRIPT = (
+    Path(__file__).resolve().parents[2] / "web_analysis" / "web_code_units.ts"
 )
+
+
+FRONTEND = SCRIPT.parents[2] / "FEATURE_IWE_CONSOLE_FRONTEND"
 
 
 class ScannerDeadlineTests(unittest.TestCase):

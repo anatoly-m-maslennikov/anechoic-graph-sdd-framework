@@ -3,7 +3,9 @@
 import copy
 from unittest.mock import patch
 from dataclasses import replace
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import (
+    MaterializationDelta,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.projection_delta import apply
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_relations
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (

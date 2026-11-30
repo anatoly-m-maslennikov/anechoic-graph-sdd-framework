@@ -6,9 +6,13 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
-    IMPLEMENTATION_VERIFICATION_C74__tests.functional.code_translation.\
-    _code_to_lean_helpers import _calls, _run, _tool, _tools, _translate
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.IMPLEMENTATION_VERIFICATION_C74__tests.functional.code_translation._code_to_lean_helpers import (
+    _calls,
+    _run,
+    _tool,
+    _tools,
+    _translate,
+)
 
 
 class CodeToLeanTests(unittest.TestCase):

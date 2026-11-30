@@ -1,7 +1,9 @@
 """Validate native Model Claim fields."""
 
 from ....model.claims.native_model_claim_values import _fail
-from ....model.claims.validation.native_model_claim_validate_axes import _validate_status_group_names
+from ....model.claims.validation.native_model_claim_validate_axes import (
+    _validate_status_group_names,
+)
 
 
 def _validate_fallback(

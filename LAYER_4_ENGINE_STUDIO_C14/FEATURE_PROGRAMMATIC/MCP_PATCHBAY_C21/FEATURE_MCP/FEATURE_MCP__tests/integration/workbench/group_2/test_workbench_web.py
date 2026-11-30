@@ -14,8 +14,7 @@ from .workbench_web_test_support import FakeGateway
 from ..group_3.workbench_web_cases import WorkbenchCases
 from ..group_3.workbench_interface_cases import WorkbenchInterfaceCases
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     WORKBENCH_PATH,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (

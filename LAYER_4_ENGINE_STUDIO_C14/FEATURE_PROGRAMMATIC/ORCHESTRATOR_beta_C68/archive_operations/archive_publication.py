@@ -1,6 +1,8 @@
 """Admit archive results and record reconciliation outcomes."""
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import archive_jobs as jobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import (
+    archive_jobs as jobs,
+)
 
 
 class ArchivePublication:

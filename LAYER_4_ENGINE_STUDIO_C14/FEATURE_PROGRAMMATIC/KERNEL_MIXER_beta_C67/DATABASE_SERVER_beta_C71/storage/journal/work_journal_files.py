@@ -76,7 +76,10 @@ def initialize_file_journal(
 
 
 def _file_rows(directory):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _canonical_json_bytes, _fingerprint
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
+        _canonical_json_bytes,
+        _fingerprint,
+    )
 
     from urllib.parse import quote, unquote
 
@@ -123,7 +126,9 @@ def sync_file_journal(
     connection: Any, project_root: Path, journal_relative: str
 ) -> None:
     "Replace the connection-local projection after safely reading file carriers."
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _open_directory
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
+        _open_directory,
+    )
 
     binding = _file_binding(project_root, journal_relative)
     if connection.execute(

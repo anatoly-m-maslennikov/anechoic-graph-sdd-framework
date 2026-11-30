@@ -69,10 +69,7 @@ def verify_project_model(
 
 
 if __name__ == "__main__":
-    unbounded = (
-        sys.argv[2] == "none"
-        and runtime_timeout("build") is None
-    )
+    unbounded = sys.argv[2] == "none" and runtime_timeout("build") is None
     timeout = None if unbounded else float(sys.argv[2])
     print(
         verify_project_model(

@@ -16,8 +16,9 @@ FRONTEND_ROOT = (
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (  # noqa: E402
     WORKBENCH_PATH,
 )  # noqa: E402
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared \
-    import ToolProtocolError  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    ToolProtocolError,
+)
 
 
 PROJECT_NAME = "anechoic"
@@ -66,8 +67,7 @@ class FakeWorkbench:
         public_base_url=None,
         asserted_project_root=None,
     ):
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-            FEATURE_IWE_CONSOLE_BACKEND.workbench_links import (
+        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_links import (
             public_saved,
             public_workspace,
             validate_reference,
@@ -207,11 +207,13 @@ class FakeWorkbench:
             "has_more": False,
         }
         if arguments.get("save"):
-            value.update({
-                "saved_query_id": "q_1",
-                "kind": "query",
-                "sql": arguments["sql"],
-            })
+            value.update(
+                {
+                    "saved_query_id": "q_1",
+                    "kind": "query",
+                    "sql": arguments["sql"],
+                }
+            )
             if arguments.get("name", "").strip():
                 value["name"] = arguments["name"]
         return value

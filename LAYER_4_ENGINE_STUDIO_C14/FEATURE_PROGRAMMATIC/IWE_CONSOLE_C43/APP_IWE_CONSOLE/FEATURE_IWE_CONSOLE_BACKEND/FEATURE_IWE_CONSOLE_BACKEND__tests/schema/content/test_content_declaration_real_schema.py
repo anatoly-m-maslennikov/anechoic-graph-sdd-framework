@@ -7,7 +7,9 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     parse_content,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import content_columns  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    content_columns,
+)  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     compile_content_schema,
 )
@@ -28,7 +30,9 @@ from .content_declaration_prepared_cases import PreparedContentCases
 
 APP_ROOT = Path(__file__).resolve().parents[5]
 ASSETS = (
-    Path(__file__).resolve().parents[2] / "assets" / "content_declaration_schema"
+    Path(__file__).resolve().parents[2]
+    / "assets"
+    / "content_declaration_schema"
 )
 SEALED_MODEL = (
     APP_ROOT.parent

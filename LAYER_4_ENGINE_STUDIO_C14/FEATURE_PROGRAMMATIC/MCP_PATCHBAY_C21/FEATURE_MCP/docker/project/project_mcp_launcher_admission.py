@@ -3,10 +3,10 @@
 from pathlib import Path
 from typing import Any, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.\
-    shared_support__shared import MCP_PATH
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.\
-    project_mcp_launcher_common import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (
+    MCP_PATH,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.project_mcp_launcher_common import (
     LaunchError,
     _FINGERPRINT,
     _IMAGE,

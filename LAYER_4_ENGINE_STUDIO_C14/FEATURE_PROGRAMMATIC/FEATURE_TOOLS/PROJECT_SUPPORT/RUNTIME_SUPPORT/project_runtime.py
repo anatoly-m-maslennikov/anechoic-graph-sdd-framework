@@ -16,7 +16,9 @@ _NATIVE_ROOT = ContextVar("native_temporary_project_root", default=None)
 @contextmanager
 def bind_native_runtime(selection):
     "Use an explicitly selected native Project for shared filesystem effects."
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+        NativeProjectSelection,
+    )
 
     if not isinstance(selection, NativeProjectSelection):
         raise TemporaryBoundaryError(

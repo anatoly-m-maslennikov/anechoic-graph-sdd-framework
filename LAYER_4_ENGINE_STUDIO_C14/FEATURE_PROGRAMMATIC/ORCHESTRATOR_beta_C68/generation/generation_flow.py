@@ -4,9 +4,17 @@ from http.client import HTTPException
 import time
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.abort import WorkerAborted
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import ARCHIVE_RECONCILIATION
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow import Flow, safe_target
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import replace_ingestion_issues, ticket_delta_paths
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import (
+    ARCHIVE_RECONCILIATION,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow import (
+    Flow,
+    safe_target,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
+    replace_ingestion_issues,
+    ticket_delta_paths,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_admission import (
     CompilerColumnsChanged,
     DeltaRequiresReconciliation,
@@ -19,9 +27,18 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_wor
     ForegroundInputsChanged,
 )
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import _Run
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import COVERAGE_RECOVERED, source_changed
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import CHECKPOINT_FIELDS, ReuseRecord
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import FOREGROUND_FENCE_MESSAGE, emit_record
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    COVERAGE_RECOVERED,
+    source_changed,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import (
+    CHECKPOINT_FIELDS,
+    ReuseRecord,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
+    FOREGROUND_FENCE_MESSAGE,
+    emit_record,
+)
 
 
 class GenerationFlow:

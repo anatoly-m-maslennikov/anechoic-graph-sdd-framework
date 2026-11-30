@@ -10,16 +10,28 @@ import time
 from watchdog.events import FileSystemEventHandler
 from watchdog.observers import Observer
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import TICKET_ROOTS
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import COVERAGE_RECOVERED
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_code import WatcherCode
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_event_routing import WatcherEventRouting
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
+    TICKET_ROOTS,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    COVERAGE_RECOVERED,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_code import (
+    WatcherCode,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_event_routing import (
+    WatcherEventRouting,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.poll_coverage__shared import (
     ArchiveCoverage,
     PollingProof,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import polling_observer
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_receipts import WriteReceipts
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import (
+    polling_observer,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_receipts import (
+    WriteReceipts,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -170,11 +182,17 @@ class SourceWatcher(WatcherEventRouting, WatcherCode, FileSystemEventHandler):
             observer, archive=archive, trace=trace, dispatched=dispatched
         )
 
-    def capture_fence(self, epoch, *, archive=False, timeout=None, run_id=None):
+    def capture_fence(
+        self, epoch, *, archive=False, timeout=None, run_id=None
+    ):
         "Wait for a normal poll that began after capture and dispatched its changes."
         observer = self.archive_observer if archive else self.observer
         return self._proof.fence(
-            observer, epoch, archive=archive, timeout=_fence_timeout(timeout), run_id=run_id
+            observer,
+            epoch,
+            archive=archive,
+            timeout=_fence_timeout(timeout),
+            run_id=run_id,
         )
 
     def replay_fence(self, epoch, *, timeout=None, run_id=None):

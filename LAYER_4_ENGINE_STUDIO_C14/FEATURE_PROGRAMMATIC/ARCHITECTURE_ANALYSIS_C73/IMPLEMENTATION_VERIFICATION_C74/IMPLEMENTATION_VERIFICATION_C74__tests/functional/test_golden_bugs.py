@@ -26,8 +26,12 @@ class GoldenBugsTests(unittest.TestCase):
             "FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74."
             "IMPLEMENTATION_VERIFICATION_C74__tests.functional"
         )
-        scanner = importlib.import_module(package + ".historical_checkout_scan")
-        replay = importlib.import_module(package + ".historical_checkout_replay")
+        scanner = importlib.import_module(
+            package + ".historical_checkout_scan"
+        )
+        replay = importlib.import_module(
+            package + ".historical_checkout_replay"
+        )
         expected = [path.parent.name for path in self.cases()]
         self.assertEqual(len(expected), len(set(expected)))
         found = []
@@ -70,7 +74,12 @@ class GoldenBugsTests(unittest.TestCase):
     def test_editor_case_reuses_rule(self):
         lean = os.environ.get("LEAN_BIN") or shutil.which("lean")
         self.assertTrue(lean, "Lean executable is missing")
-        analyzer = CORPUS / "workbench/queries" / "e2e-editor-before-query" / "analyze.py"
+        analyzer = (
+            CORPUS
+            / "workbench/queries"
+            / "e2e-editor-before-query"
+            / "analyze.py"
+        )
         body = """test('different scenario', async ({ page }) => {
   const queryBox = page.getByRole('textbox', { name: 'Query editor' });
   await queryBox.click();
@@ -227,13 +236,25 @@ class GoldenBugsTests(unittest.TestCase):
     def test_case_local_controls(self):
         for case, script in (
             ("delivery/release/local-release-result", "test_analyze.py"),
-            ("workbench/queries/saved-query-stale-table-rebuild", "test_analyze.py"),
-            ("delivery/release/workflow-guard-validation", "check_scenarios.py"),
+            (
+                "workbench/queries/saved-query-stale-table-rebuild",
+                "test_analyze.py",
+            ),
+            (
+                "delivery/release/workflow-guard-validation",
+                "check_scenarios.py",
+            ),
             ("workbench/replies/unreadable-metrics-source", "test_replay.py"),
             ("workbench/replies/workbench-reply-identity", "test_replay.py"),
             ("workbench/replies/blocked-lifecycle-reply", "test_replay.py"),
-            ("authoring/publication/model-predecessor-admission", "test_replay.py"),
-            ("authoring/publication/authored-atom-timestamp", "test_replay.py"),
+            (
+                "authoring/publication/model-predecessor-admission",
+                "test_replay.py",
+            ),
+            (
+                "authoring/publication/authored-atom-timestamp",
+                "test_replay.py",
+            ),
         ):
             with self.subTest(case=case):
                 run = subprocess.run(

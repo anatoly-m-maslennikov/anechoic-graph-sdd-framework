@@ -7,12 +7,10 @@ from pathlib import Path
 import re
 from typing import Any, Mapping
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-    project_mcp_docker_command import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.project_mcp_docker_command import (
     BackendError,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.\
-    shared_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (
     direct_log_level,
 )
 

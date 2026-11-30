@@ -8,7 +8,9 @@ from uuid import uuid4
 import duckdb
 from starlette.responses import JSONResponse
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import FULL_GENERATION_BODY_LIMIT
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation__shared import (
+    FULL_GENERATION_BODY_LIMIT,
+)
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
 _FIELDS = {"source_path", "exact_ref", "metadata", "body", "sha256"}

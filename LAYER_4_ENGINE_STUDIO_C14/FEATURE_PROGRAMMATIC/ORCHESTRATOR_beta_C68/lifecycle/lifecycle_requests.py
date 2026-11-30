@@ -1,4 +1,5 @@
 """Lifecycle request handling."""
+
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -17,7 +18,9 @@ class LifecycleRequests:
         return self._await_lifecycle(job)
 
     def _validate_request(self, request):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         if (
             not isinstance(request, dict)
@@ -58,7 +61,9 @@ class LifecycleRequests:
         return None
 
     def _enqueue_request(self, request, archive_versions):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         with self.lock:
             if self.stopping.is_set():
@@ -104,7 +109,9 @@ class LifecycleRequests:
             return job
 
     def _await_lifecycle(self, job):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         deadline = job.deadline
         job.event.wait(
@@ -144,7 +151,9 @@ class LifecycleRequests:
         }
 
     def _lifecycle_inputs(self, job):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         if self.startup_replay:
             raise ValueError("Project startup replay is pending")
@@ -172,7 +181,9 @@ class LifecycleRequests:
         return self._context_inputs(job, reuse, base, archive_pending)
 
     def _component_task_inputs(self, job, reuse, base, archive_pending):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         structure = lc.read_structure(
             self.database_socket, self.instance_id, reuse
@@ -204,7 +215,9 @@ class LifecycleRequests:
         return base, structure, {"indexed_task": facts}
 
     def _context_inputs(self, job, reuse, base, archive_pending):
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import lifecycle as lc
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle import (
+            lifecycle as lc,
+        )
 
         context = lc.lifecycle_context(
             self.database_socket,

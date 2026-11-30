@@ -12,7 +12,9 @@ from typing import Any, Callable
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_page import render_health_page
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_page import (
+    render_health_page,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server import (
     PORT,
     _accepts_html,

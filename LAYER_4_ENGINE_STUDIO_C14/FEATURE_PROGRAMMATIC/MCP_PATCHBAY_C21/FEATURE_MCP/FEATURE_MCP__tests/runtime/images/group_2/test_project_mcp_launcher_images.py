@@ -77,9 +77,7 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/server.py",
             paths,
         )
-        docker = (
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/"
-        )
+        docker = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/"
         self.assertIn(docker + "docker__shared.py", paths)
         self.assertNotIn(docker + "runtime_images.py", paths)
         self.assertIn(
@@ -110,27 +108,27 @@ class ImageGoldenTests(ImageFixture, unittest.TestCase):
             return subprocess.CompletedProcess(
                 argv,
                 0,
-                json.dumps([
-                    {
-                        "Id": IMAGE_ID,
-                        "Created": "2026-10-21T14:15:16Z",
-                        "Os": "linux",
-                        "Architecture": "amd64",
-                        "Config": {
-                            "Labels": {
-                                "org.anechoic.runtime.schema": "1",
-                                (
-                                    'org.anechoic.runtime.fingerp'
-                                    'rint'
-                                ): identity.fingerprint,
-                                (
-                                    'org.opencontainers.image.ver'
-                                    'sion'
-                                ): identity.version,
-                            }
-                        },
-                    }
-                ]),
+                json.dumps(
+                    [
+                        {
+                            "Id": IMAGE_ID,
+                            "Created": "2026-10-21T14:15:16Z",
+                            "Os": "linux",
+                            "Architecture": "amd64",
+                            "Config": {
+                                "Labels": {
+                                    "org.anechoic.runtime.schema": "1",
+                                    (
+                                        "org.anechoic.runtime.fingerprint"
+                                    ): identity.fingerprint,
+                                    (
+                                        "org.opencontainers.image.version"
+                                    ): identity.version,
+                                }
+                            },
+                        }
+                    ]
+                ),
                 "",
             )
 

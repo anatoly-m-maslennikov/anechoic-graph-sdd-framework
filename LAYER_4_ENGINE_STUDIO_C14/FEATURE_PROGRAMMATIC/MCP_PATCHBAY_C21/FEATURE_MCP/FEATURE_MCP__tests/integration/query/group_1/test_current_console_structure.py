@@ -7,7 +7,9 @@ from pathlib import Path
 from time import monotonic, sleep
 from unittest import TestCase
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    NativeQueryOwner,
+)
 
 from . import test_native_query_stdio as fixture
 from ....native_query_test_support import STUDIO

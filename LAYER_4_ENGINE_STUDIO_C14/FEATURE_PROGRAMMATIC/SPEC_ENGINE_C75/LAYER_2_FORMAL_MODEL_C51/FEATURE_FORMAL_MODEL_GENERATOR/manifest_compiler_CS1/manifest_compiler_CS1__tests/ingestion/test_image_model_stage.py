@@ -169,12 +169,22 @@ class ImageModelStageTests(unittest.TestCase):
         self.assertEqual(len(calls), 4)
         for argv in calls[1::2]:
             for name, relative in (
-                ("selector.py", "KERNEL_MIXER_C59/offline_workbench/native_model_selector.py"),
-                ("beta_selector.py", "KERNEL_MIXER_beta_C67/model_claim_selection__pub.py"),
+                (
+                    "selector.py",
+                    "KERNEL_MIXER_C59/offline_workbench/native_model_selector.py",
+                ),
+                (
+                    "beta_selector.py",
+                    "KERNEL_MIXER_beta_C67/model_claim_selection__pub.py",
+                ),
             ):
                 staged = root / name
-                self.assertEqual((PROGRAMMATIC / relative).read_bytes(), staged.read_bytes())
-                self.assertIn(f"type=bind,src={staged},dst=/{name},readonly", argv)
+                self.assertEqual(
+                    (PROGRAMMATIC / relative).read_bytes(), staged.read_bytes()
+                )
+                self.assertIn(
+                    f"type=bind,src={staged},dst=/{name},readonly", argv
+                )
             for name in names:
                 staged = root / Path(name).name
                 source = PROGRAMMATIC / "FEATURE_TOOLS/ADAPTERS_C30" / name

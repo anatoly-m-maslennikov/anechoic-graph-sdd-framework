@@ -25,14 +25,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__share
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.placement.placement_model import (  # noqa: E402
     bind_placement,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.lifecycle.lifecycle_placement_test_support import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle.lifecycle_placement_test_support import (  # noqa: E402
     fixture_rules,
 )
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_TOOLS__tests.lifecycle.sources import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.lifecycle.sources import (  # noqa: E402
     _lifecycle_source_batch_cases as batch_cases,
     _lifecycle_source_query_cases as query_cases,
 )

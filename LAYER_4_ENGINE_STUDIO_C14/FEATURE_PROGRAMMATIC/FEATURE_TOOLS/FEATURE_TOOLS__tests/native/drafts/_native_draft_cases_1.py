@@ -3,9 +3,7 @@
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (
     execute_native_lifecycle,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared import (
@@ -47,7 +45,9 @@ class NativeDraftCases1:
             self.assertEqual(draft[key], result["artifact"][key])
         self.assertEqual(original, self.path.read_bytes())
         capture = capture_native(self.selection)
-        row = next(r for r in capture.atoms if r["_exact_ref"] == draft["ref_id"])
+        row = next(
+            r for r in capture.atoms if r["_exact_ref"] == draft["ref_id"]
+        )
         self.assertEqual(changed.encode(), row["_content_bytes"])
 
     def test_creates_next_version_without_changing_current_or_manifest(self):

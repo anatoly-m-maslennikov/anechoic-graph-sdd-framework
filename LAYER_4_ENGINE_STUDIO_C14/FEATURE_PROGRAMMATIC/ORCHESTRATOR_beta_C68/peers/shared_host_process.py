@@ -4,7 +4,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.project_peers import open_project_peers
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.project_peers import (
+    open_project_peers,
+)
 
 
 @contextmanager

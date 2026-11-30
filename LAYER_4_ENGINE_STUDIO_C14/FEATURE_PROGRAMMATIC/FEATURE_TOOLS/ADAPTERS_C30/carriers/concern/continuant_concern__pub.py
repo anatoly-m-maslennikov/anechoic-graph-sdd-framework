@@ -4,9 +4,13 @@ from dataclasses import replace
 import keyword
 
 from ...model.notation import subject_notation__pub as notation
-from ...carriers.concern.concern_path__pub import CONCERN_OPERATORS as _OPERATORS
+from ...carriers.concern.concern_path__pub import (
+    CONCERN_OPERATORS as _OPERATORS,
+)
 from ...carriers.concern.concern_path__pub import parse_concern_path
-from ...structure.components.typed_manifest_node import parse_typed_manifest_node
+from ...structure.components.typed_manifest_node import (
+    parse_typed_manifest_node,
+)
 
 CONTINUANT_LENS = "DOM/CONT"
 _TEMPLATE_PATH = "//.header.context"

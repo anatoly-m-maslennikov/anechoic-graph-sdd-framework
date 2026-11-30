@@ -68,10 +68,13 @@ def open_model_binding(generation, fingerprint, descriptor_sha256):
     finally:
         client.close()
 
+
 @contextmanager
 def open_serialized_model_binding(descriptor):
     """Bind the admitted inline descriptor through the Model process."""
-    client = JsonLineClient(_MODEL_RUNTIME, "--serialized", name="Model binding")
+    client = JsonLineClient(
+        _MODEL_RUNTIME, "--serialized", name="Model binding"
+    )
     try:
         reply = client.request(
             {"operation": "bind_serialized", "args": [descriptor]}

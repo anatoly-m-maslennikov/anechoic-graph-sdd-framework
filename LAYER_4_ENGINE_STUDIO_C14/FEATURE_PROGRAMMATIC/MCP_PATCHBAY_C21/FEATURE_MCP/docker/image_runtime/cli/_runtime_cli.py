@@ -34,8 +34,7 @@ def _parser(source_root, description):
         "--port",
         type=_project_mcp_port,
         help=(
-            "Assert the Project Settings HTTP port for project-mcp "
-            "(1..65535)"
+            "Assert the Project Settings HTTP port for project-mcp (1..65535)"
         ),
     )
     parser.add_argument(
@@ -69,7 +68,10 @@ def run_cli(runtime_type, source_root, description):
         return _launch_project_mcp(args)
     runtime = runtime_type(args.project_root, image=args.image)
     if args.operation == "build":
-        if args.build_timeout is not None and not 0 < args.build_timeout <= 600:
+        if (
+            args.build_timeout is not None
+            and not 0 < args.build_timeout <= 600
+        ):
             parser.error("--build-timeout must be within (0, 600]")
         print(
             runtime.build(

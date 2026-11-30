@@ -1,7 +1,11 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.concern_path__pub import parse_concern_path
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import continuant_model_subject
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.concern_path__pub import (
+    parse_concern_path,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.concern.continuant_concern__pub import (
+    continuant_model_subject,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.notation.subject_notation__pub import (
     MembershipPredicate,
     SelectionSuffix,

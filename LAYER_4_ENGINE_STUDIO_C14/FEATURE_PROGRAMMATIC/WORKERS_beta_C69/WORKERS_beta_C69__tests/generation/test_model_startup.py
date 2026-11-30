@@ -93,7 +93,9 @@ class ModelStartupTests(unittest.TestCase):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
             ADAPTERS_C30__shared import prepare_generation_snapshot
         # fmt: on
-        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import _stage_spec_rows
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import (
+            _stage_spec_rows,
+        )
         from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation__shared import (
             _compile_ingested,
         )

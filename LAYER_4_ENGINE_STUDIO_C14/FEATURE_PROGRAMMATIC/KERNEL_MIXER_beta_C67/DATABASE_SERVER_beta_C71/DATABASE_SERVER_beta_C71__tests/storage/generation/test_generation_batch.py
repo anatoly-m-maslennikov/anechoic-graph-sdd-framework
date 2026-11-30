@@ -10,7 +10,9 @@ from unittest.mock import patch
 from starlette.testclient import TestClient
 
 from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation import generation_batch as generation_batch
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation import (
+    generation_batch as generation_batch,
+)
 
 from ...DATABASE_SERVER_beta_C71__tests__shared import _server
 from ...native.atoms.test_native_atoms import _native_generation

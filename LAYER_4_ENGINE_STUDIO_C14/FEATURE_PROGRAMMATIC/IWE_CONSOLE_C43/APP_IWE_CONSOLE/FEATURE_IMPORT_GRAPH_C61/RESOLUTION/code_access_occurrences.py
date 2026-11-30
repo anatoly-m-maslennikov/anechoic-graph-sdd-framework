@@ -19,7 +19,9 @@ from .RESOLUTION__shared import (
     _packages,
     _roots,
 )
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    Source,
+)
 from ..SOURCE_CAPTURE.web_imports import _WEB, lookup_web
 
 

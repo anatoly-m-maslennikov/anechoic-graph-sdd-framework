@@ -10,21 +10,24 @@ import time
 from typing import Mapping
 from urllib.parse import urlsplit
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-    _project_mcp_backend_image import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend._project_mcp_backend_image import (
     BackendImage,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.\
-    shared_support__shared import HEALTH_PATH, MCP_PATH
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (
+    HEALTH_PATH,
+    MCP_PATH,
+)
 from ._project_mcp_backend_validation import (
     BackendValidation,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-    project_mcp_docker_command import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.project_mcp_docker_command import (
     BackendError,
     _bounded_run,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import remaining_timeout, runtime_timeout
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    remaining_timeout,
+    runtime_timeout,
+)
 
 
 _DIRECTORY = Path(__file__).resolve().parents[2]
@@ -61,7 +64,8 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
         self.build_if_missing = build_if_missing
         self.build_timeout = (
             runtime_timeout("build", settings=settings)
-            if build_timeout is None else build_timeout
+            if build_timeout is None
+            else build_timeout
         )
         self.settings = settings
 
@@ -167,7 +171,8 @@ class ProjectMcpBackend(BackendValidation, BackendImage):
             return {"outcome": "unavailable", "records": []}
         configured = runtime_timeout("request", settings=self.settings)
         rows = self.inspect(
-            selection, timeout=None if configured is None else min(configured, remaining)
+            selection,
+            timeout=None if configured is None else min(configured, remaining),
         )
         records: list[dict[str, object]] = []
         for row in rows:

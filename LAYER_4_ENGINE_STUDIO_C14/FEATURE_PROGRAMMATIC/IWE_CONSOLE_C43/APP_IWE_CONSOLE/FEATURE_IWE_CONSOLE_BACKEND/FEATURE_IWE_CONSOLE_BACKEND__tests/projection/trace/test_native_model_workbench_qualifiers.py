@@ -5,9 +5,15 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared import (
     parse_native_model_claim,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import DeclarationSource
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import compile_status_groups
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.relation_declarations import relation_declaration
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    DeclarationSource,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    compile_status_groups,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.relation_declarations import (
+    relation_declaration,
+)
 
 
 class NativeModelWorkbenchQualifiers(unittest.TestCase):

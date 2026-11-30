@@ -9,7 +9,9 @@ from importlib import import_module
 
 import yaml
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    resolve_native_project,
+)
 
 MCP = Path(__file__).resolve().parents[4]
 STUDIO = MCP.parents[1]
@@ -77,12 +79,14 @@ from anechoic.model import ProjectManifest
             path = self.root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(original.read_bytes())
-            rows.append({
-                "_exact_ref": ref,
-                "status_group": "Current",
-                "source_path": relative.as_posix(),
-                "_source_sha256": sha256(path.read_bytes()).hexdigest(),
-            })
+            rows.append(
+                {
+                    "_exact_ref": ref,
+                    "status_group": "Current",
+                    "source_path": relative.as_posix(),
+                    "_source_sha256": sha256(path.read_bytes()).hexdigest(),
+                }
+            )
         return rows
 
     def _write_status_task(self):
@@ -136,7 +140,9 @@ from anechoic.model import ProjectManifest
         return expected_pins, pins_sql, ticket_sql
 
     def test_status_action_uses_native_specifications(self):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+            NativeQueryOwner,
+        )
         from ....integration.query.group_1.test_native_query_stdio import (
             _native_inputs,
         )
@@ -175,7 +181,9 @@ from anechoic.model import ProjectManifest
         self.assertIn("/TASKS/backlog", ticket[0])
 
     def test_lifecycle_cannot_revise_or_promote_installed_status_pin(self):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
+        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+            NativeQueryOwner,
+        )
         from ....integration.query.group_1.test_native_query_stdio import (
             _native_inputs,
         )

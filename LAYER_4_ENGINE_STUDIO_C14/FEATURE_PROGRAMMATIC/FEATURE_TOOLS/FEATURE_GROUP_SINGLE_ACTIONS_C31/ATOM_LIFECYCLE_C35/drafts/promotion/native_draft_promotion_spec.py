@@ -112,7 +112,7 @@ def _spec_destination(
         raise p.common.InputError(
             "target", "Select a Spec Draft with a valid Lens."
         ) from error
-    stem = path.name[len(ref_id):].partition("--")[0]
+    stem = path.name[len(ref_id) :].partition("--")[0]
     slug = p._native_slug(draft["_content_bytes"].decode("utf-8"))
     destination = directory / f"{atom_id}{stem}--{slug}.md"
     proposed = {

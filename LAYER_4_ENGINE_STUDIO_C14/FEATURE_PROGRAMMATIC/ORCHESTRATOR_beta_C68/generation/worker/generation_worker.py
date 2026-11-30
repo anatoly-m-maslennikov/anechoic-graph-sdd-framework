@@ -17,7 +17,9 @@ from pydantic import (
     model_validator,
 )
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker_capture import GenerationWorkerCapture
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker_capture import (
+    GenerationWorkerCapture,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.abort import WorkerAborted
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import (
     ArchiveCoverageLost as ArchiveCoverageLost,
@@ -36,11 +38,21 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply i
     parse_worker_result as parse_worker_result,
 )
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import ENGINE
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import compatible_checkpoint as compatible_checkpoint
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.warm_worker import validated_result as warm_result
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import parse_archive_result as parse_archive_result
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import parse_worker_data as parse_worker_data
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.warm_worker_process import process_environment
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.startup_checkpoint import (
+    compatible_checkpoint as compatible_checkpoint,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.warm_worker import (
+    validated_result as warm_result,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import (
+    parse_archive_result as parse_archive_result,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.worker_reply import (
+    parse_worker_data as parse_worker_data,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.warm_worker_process import (
+    process_environment,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
     FOREGROUND_FENCE_MESSAGE,
     emit_record,

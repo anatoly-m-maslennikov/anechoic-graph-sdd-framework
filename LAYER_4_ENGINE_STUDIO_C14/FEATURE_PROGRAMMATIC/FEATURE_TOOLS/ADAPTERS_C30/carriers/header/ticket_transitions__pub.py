@@ -10,12 +10,17 @@ def ticket_status_domain(domains):
     return set(available) - {"active", "draft", "archived"}
 
 
-def _current_transition_supported(previous, status, terminals, project_statuses):
+def _current_transition_supported(
+    previous, status, terminals, project_statuses
+):
     work = {"in_queue", "active"} | project_statuses
     return (
-        previous == "backlog" and status in {"in_queue"} | project_statuses
-        or previous in work and status in terminals | project_statuses
-        or previous in {"active"} | project_statuses and status == "in_queue"
+        previous == "backlog"
+        and status in {"in_queue"} | project_statuses
+        or previous in work
+        and status in terminals | project_statuses
+        or previous in {"active"} | project_statuses
+        and status == "in_queue"
     )
 
 
@@ -23,16 +28,21 @@ def ticket_transition(metadata, previous, status, project_statuses):
     """Return the Ticket Template and the first applicable refusal."""
     context = native_header_view(metadata).get("context", {})
     template = context.get("template")
-    detached_asset = native_ticket_asset(template) and "component" in context.get(
-        "container", {}
-    )
+    detached_asset = native_ticket_asset(
+        template
+    ) and "component" in context.get("container", {})
     if status == "complete":
         if not detached_asset:
             return template, "Only a standalone Ticket Asset can be completed."
         if previous not in {"in_queue"} | project_statuses:
             return template, "Only an In Queue Asset can be completed."
     if "atom_family" in metadata:
-        if template in {"problem", "question", "code_spec_mismatch", "opportunity"}:
+        if template in {
+            "problem",
+            "question",
+            "code_spec_mismatch",
+            "opportunity",
+        }:
             terminals = {"resolved", "canceled"}
         elif template in {"task", "epic"}:
             terminals = {"done", "canceled"}
@@ -58,5 +68,6 @@ def ticket_status_options(metadata, domains=None):
         for status in sorted(
             allowed - {current}, key=lambda value: (value == "canceled", value)
         )
-        if ticket_transition(metadata, current, status, project_statuses)[1] is None
+        if ticket_transition(metadata, current, status, project_statuses)[1]
+        is None
     ]

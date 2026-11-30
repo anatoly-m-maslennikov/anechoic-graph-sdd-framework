@@ -12,9 +12,7 @@ from typing import Any, Literal, ParamSpec, TypeVar, cast
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    technical_diagnostics import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.technical_diagnostics import (
     TechnicalDiagnosticLogger,
 )
 

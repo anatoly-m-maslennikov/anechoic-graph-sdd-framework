@@ -3,8 +3,13 @@ from __future__ import annotations
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import materialize_delta
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_delta_state, graph_state  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    materialize_delta,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import (
+    graph_delta_state,
+    graph_state,
+)  # noqa: E402
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.projection.relations.test_relations import (
     atom,
     declarations,

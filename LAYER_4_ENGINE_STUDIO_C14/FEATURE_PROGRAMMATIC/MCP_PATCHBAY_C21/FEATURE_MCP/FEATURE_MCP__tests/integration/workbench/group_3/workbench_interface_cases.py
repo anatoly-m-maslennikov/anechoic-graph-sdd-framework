@@ -3,8 +3,7 @@
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 from ..group_2.workbench_web_test_support import FakeGateway
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.\
-    paths__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (
     WORKBENCH_PATH,
 )
 

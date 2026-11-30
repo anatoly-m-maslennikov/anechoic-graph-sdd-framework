@@ -185,30 +185,32 @@ class ImportGraphRebuildCases:
     def _graph_rebuild_structure(self):
         return self._source(
             ".anechoic_tmp/structure.json",
-            json.dumps({
-                "model_sha256": "fixture",
-                "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-                "components": {
-                    "C1": {
-                        "parent": "C00",
-                        "ref": "AN-S-006@1",
-                        "sha256": "fixture",
-                        "source_path": (
-                            "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md"
-                        ),
-                        "fields": {"name": "Unit"},
+            json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": (
+                                "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md"
+                            ),
+                            "fields": {"name": "Unit"},
+                        },
                     },
-                },
-                "packages": {
-                    "C2": {
-                        "component": "C1",
-                        "ref": "AN-S-007@1",
-                        "sha256": "fixture",
-                        "source_path": "AN-S-007-SPEC--seed.md",
-                        "fields": {"purpose": "Initial purpose"},
-                    }
-                },
-            }),
+                    "packages": {
+                        "C2": {
+                            "component": "C1",
+                            "ref": "AN-S-007@1",
+                            "sha256": "fixture",
+                            "source_path": "AN-S-007-SPEC--seed.md",
+                            "fields": {"purpose": "Initial purpose"},
+                        }
+                    },
+                }
+            ),
         )
 
     def _graph_rebuild_view(self, owner):

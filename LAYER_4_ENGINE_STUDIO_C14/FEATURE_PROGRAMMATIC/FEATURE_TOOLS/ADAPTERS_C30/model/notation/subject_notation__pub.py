@@ -1,8 +1,16 @@
 """Read and render authored Subject notation."""
 
-from ...model.notation.subject_notation_expression import parse_subject_expression
-from ...model.notation.legacy.subject_notation_legacy import parse_initial_atom_selector, parse_subject
-from ...model.notation.subject_notation_profiles import get_profile, profile_evidence
+from ...model.notation.subject_notation_expression import (
+    parse_subject_expression,
+)
+from ...model.notation.legacy.subject_notation_legacy import (
+    parse_initial_atom_selector,
+    parse_subject,
+)
+from ...model.notation.subject_notation_profiles import (
+    get_profile,
+    profile_evidence,
+)
 from ...model.notation.subject_notation_render import render_subject
 from ...model.notation.subject_notation_types import (
     Cardinality,

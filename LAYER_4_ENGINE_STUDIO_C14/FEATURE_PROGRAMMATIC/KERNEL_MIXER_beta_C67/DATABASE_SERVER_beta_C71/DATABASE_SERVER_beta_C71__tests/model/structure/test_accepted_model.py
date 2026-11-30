@@ -11,7 +11,12 @@ from unittest.mock import Mock, patch
 
 import duckdb
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import initialize, managed, prepare, publish
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
+    initialize,
+    managed,
+    prepare,
+    publish,
+)
 
 
 from ._accepted_model_http_cases import (

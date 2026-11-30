@@ -24,8 +24,12 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.sche
     _selector as _selector,
 )
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_role_folders as compile_role_folders
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import compile_status_groups as compile_status_groups
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import (
+    compile_role_folders as compile_role_folders,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_capture.schema.declared_axes import (
+    compile_status_groups as compile_status_groups,
+)
 from ....kernel_graph.kernel_graph__shared import (
     HeaderRule as HeaderRule,
     compile_header_rules,
@@ -41,7 +45,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory
 )
 
 
-DEFAULT_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "workbench_schema.json"
+DEFAULT_SCHEMA_PATH = (
+    Path(__file__).resolve().parents[2] / "workbench_schema.json"
+)
 
 
 class SchemaCompilation(BaseModel):

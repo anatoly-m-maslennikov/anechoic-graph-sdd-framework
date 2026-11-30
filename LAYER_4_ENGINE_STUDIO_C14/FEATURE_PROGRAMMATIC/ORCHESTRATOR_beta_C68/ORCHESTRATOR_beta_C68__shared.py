@@ -10,11 +10,20 @@ import threading
 import time as time
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_requests import GenerationRequests
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_live_capture import GenerationLiveCapture
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_flow import GenerationFlow
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_requests import (
+    GenerationRequests,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_live_capture import (
+    GenerationLiveCapture,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation_flow import (
+    GenerationFlow,
+)
 from .abort import AbortJobs, WorkerAborted as WorkerAborted
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow import Flow as Flow, safe_target as safe_target
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow import (
+    Flow as Flow,
+    safe_target as safe_target,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
     CompilerColumnsChanged as CompilerColumnsChanged,
     DeltaRequiresReconciliation,
@@ -47,7 +56,9 @@ from .jobs import (
     _GenerationJob as _GenerationJob,
     _Run as _Run,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle import LifecycleJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle import (
+    LifecycleJobs,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
     COVERAGE_RECOVERED as COVERAGE_RECOVERED,
     CurrentnessRetry as CurrentnessRetry,
@@ -58,12 +69,16 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.sta
     CHECKPOINT_FIELDS as CHECKPOINT_FIELDS,
     ReuseRecord as ReuseRecord,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.startup_graph import StartupGraphJobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.startup_graph import (
+    StartupGraphJobs,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
     FOREGROUND_FENCE_MESSAGE as FOREGROUND_FENCE_MESSAGE,
     emit_record as emit_record,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import PollComplete
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import (
+    PollComplete,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 __all__ = [
@@ -118,7 +133,9 @@ class GenerationJobs(
         self.worker_mode = None
         self.stopping = threading.Event()
         self.process = self.warm_capture = self.aborted_run = None
-        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher import SourceWatcher
+        from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher import (
+            SourceWatcher,
+        )
 
         root = Path(binding["root"])
         self.watcher = SourceWatcher(

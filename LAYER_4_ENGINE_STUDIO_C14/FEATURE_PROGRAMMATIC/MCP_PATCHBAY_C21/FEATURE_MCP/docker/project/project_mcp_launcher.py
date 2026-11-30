@@ -13,22 +13,19 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared impor
     select_runtime_project as resolve_project,
 )
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.\
-    image_runtime__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.image_runtime__shared import (
     ImageError,
 )
 
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.\
-    project_mcp_launcher_common import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.project_mcp_launcher_common import (
     LaunchError,
     _CONDITIONS,
     _DISPOSITIONS,
     _FINGERPRINT,
     _IMAGE,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.\
-    project_mcp_launcher_state import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.project_mcp_launcher_state import (
     _project_lock as _project_lock,
     _record_safe_metadata as _record_safe_metadata,
     open_legacy_process_fence as open_legacy_process_fence,
@@ -120,8 +117,7 @@ class Launcher(LauncherRuntime):
     ):
         if backend is not None:
             return backend
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-            backend__shared import (
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.backend__shared import (
             ProjectMcpBackend,
         )
 
@@ -133,8 +129,7 @@ class Launcher(LauncherRuntime):
 
     @staticmethod
     def _image(backend, source_root, image, selection):
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.\
-            backend__shared import (
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.project.backend.backend__shared import (
             ProjectMcpBackend,
         )
 
@@ -205,7 +200,9 @@ class Launcher(LauncherRuntime):
 
     @staticmethod
     def _select_project(project_root, control_root):
-        from runtime_settings_CS7.runtime_settings_CS7__public import read_container_settings
+        from runtime_settings_CS7.runtime_settings_CS7__public import (
+            read_container_settings,
+        )
 
         settings = read_container_settings(project_root)
         if settings is not None and settings.mode != "project":

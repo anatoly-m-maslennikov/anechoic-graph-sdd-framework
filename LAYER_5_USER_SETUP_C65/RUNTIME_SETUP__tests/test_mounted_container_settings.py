@@ -62,7 +62,9 @@ class MountedContainerSettingsTests(unittest.TestCase):
 
     def test_existing_mounted_settings_keep_their_actual_path(self):
         previous = self.mount / ".anechoic_runtime_config.toml"
-        previous.write_text("[container]\nhttp_port = 7777\nmode = \"project\"\n")
+        previous.write_text(
+            '[container]\nhttp_port = 7777\nmode = "project"\n'
+        )
         arguments = parse_arguments(["install", "--project", str(self.mount)])
         values, create = select_settings(arguments)
         self.assertFalse(create)
@@ -92,7 +94,9 @@ class MountedContainerSettingsTests(unittest.TestCase):
         self.assertEqual(mounted.journal_storage, "duckdb")
         self.assertEqual(mounted.log_level, "DEBUG")
 
-    def test_saved_runtime_fields_survive_read_without_project_control_root(self):
+    def test_saved_runtime_fields_survive_read_without_project_control_root(
+        self,
+    ):
         path = self.mount / ".anechoic_global_runtime_settings.toml"
         path.write_text(
             "schema_version = 1\n[container]\nhttp_port = 7777\n"

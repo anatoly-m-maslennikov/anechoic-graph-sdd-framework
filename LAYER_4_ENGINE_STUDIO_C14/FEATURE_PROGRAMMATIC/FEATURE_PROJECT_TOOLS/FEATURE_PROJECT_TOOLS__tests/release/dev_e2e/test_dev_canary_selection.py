@@ -5,7 +5,6 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -45,7 +44,7 @@ class SelectionTests(unittest.TestCase):
                 target.write_text("changed")
                 git("add", ".")
                 git("commit", "-qm", "change")
-                ctx = SimpleNamespace(
+                ctx = MagicMock(
                     revision=git("rev-parse", "HEAD"),
                     production_source_sha=baseline,
                 )
@@ -84,7 +83,7 @@ class SelectionTests(unittest.TestCase):
         self.assertEqual("baseline unavailable", result["console"])
 
     def test_api_contract_checks_catalog_and_query(self):
-        binding = SimpleNamespace(instance_id="a" * 64)
+        binding = MagicMock(instance_id="a" * 64)
         admission = MagicMock(return_value=binding)
         admission.close = MagicMock()
         http = MagicMock()

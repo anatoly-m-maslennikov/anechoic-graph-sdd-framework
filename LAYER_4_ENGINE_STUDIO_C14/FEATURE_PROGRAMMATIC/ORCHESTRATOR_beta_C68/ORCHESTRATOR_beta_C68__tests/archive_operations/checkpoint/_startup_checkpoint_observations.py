@@ -197,7 +197,9 @@ class StartupCheckpointObservations:
         with (
             patch.object(self.jobs, "_run_worker", return_value=result),
             patch.object(self.jobs, "_record_ingestion_issues"),
-            patch("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.read_reuse") as read,
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.read_reuse"
+            ) as read,
             patch(
                 "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.admit_generation",
                 return_value={"generation": "old", "kind": "reused"},

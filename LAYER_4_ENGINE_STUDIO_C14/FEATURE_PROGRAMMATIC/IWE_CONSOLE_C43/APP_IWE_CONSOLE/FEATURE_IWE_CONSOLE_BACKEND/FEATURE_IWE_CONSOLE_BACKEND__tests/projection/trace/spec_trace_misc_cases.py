@@ -9,7 +9,9 @@ from tempfile import TemporaryDirectory
 import duckdb
 from .legacy_trace_store import PILOT, SpecTraceStore
 
-from .....FEATURE_IMPORT_GRAPH_C61.import_graph__shared import native_trace_rows
+from .....FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
+    native_trace_rows,
+)
 
 
 class SpecTraceMiscCases:

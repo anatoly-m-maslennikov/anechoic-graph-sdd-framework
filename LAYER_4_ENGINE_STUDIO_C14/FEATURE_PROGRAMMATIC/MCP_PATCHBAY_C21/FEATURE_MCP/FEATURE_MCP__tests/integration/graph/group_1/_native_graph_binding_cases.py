@@ -43,9 +43,9 @@ class NativeGraphBindingCases:
                     f"{base}/run",
                     json={
                         "sql": (
-                            'SELECT owner_path, entry_kin'
-                            'd, atom_id, version FROM imp'
-                            'lementation_rmedo ORDER BY 1'
+                            "SELECT owner_path, entry_kin"
+                            "d, atom_id, version FROM imp"
+                            "lementation_rmedo ORDER BY 1"
                         ),
                         "result_delivery": "inline",
                     },
@@ -111,9 +111,9 @@ class NativeGraphBindingCases:
             ),
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_quer'
-                    'y_projection.replace_package'
-                    '_audit'
+                    "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_quer"
+                    "y_projection.replace_package"
+                    "_audit"
                 ),
                 side_effect=RuntimeError("audit failed"),
             ),
@@ -126,9 +126,9 @@ class NativeGraphBindingCases:
         with store._lock:
             pins = store._connection.execute(
                 (
-                    'SELECT owner_path, entry_kin'
-                    'd, atom_id, version FROM imp'
-                    'lementation_rmedo ORDER BY 1'
+                    "SELECT owner_path, entry_kin"
+                    "d, atom_id, version FROM imp"
+                    "lementation_rmedo ORDER BY 1"
                 )
             ).fetchall()
             states = dict(
@@ -267,22 +267,23 @@ class NativeGraphBindingCases:
         )
         structure = self._source(
             ".anechoic_tmp/structure.json",
-            json.dumps({
-                "model_sha256": "fixture",
-                "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
-                "components": {
-                    "C1": {
-                        "parent": "C00",
-                        "ref": "AN-S-006@1",
-                        "sha256": "fixture",
-                        "source_path": (
-                            'AN-S-006-SPEC-COMPONENT_MANI'
-                            'FEST--unit.md'
-                        ),
-                        "fields": {"name": "Unit"},
-                    }
-                },
-            }),
+            json.dumps(
+                {
+                    "model_sha256": "fixture",
+                    "project": {"ref": "AN-S-001@1", "sha256": "fixture"},
+                    "components": {
+                        "C1": {
+                            "parent": "C00",
+                            "ref": "AN-S-006@1",
+                            "sha256": "fixture",
+                            "source_path": (
+                                "AN-S-006-SPEC-COMPONENT_MANIFEST--unit.md"
+                            ),
+                            "fields": {"name": "Unit"},
+                        }
+                    },
+                }
+            ),
         )
         return asset, spec, body, structure
 

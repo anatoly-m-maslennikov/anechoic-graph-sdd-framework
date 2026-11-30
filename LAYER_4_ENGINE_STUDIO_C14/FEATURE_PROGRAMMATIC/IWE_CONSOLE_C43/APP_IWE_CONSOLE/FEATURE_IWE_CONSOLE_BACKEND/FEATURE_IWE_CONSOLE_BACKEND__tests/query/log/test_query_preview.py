@@ -7,7 +7,9 @@ import unittest
 
 APP_ROOT = Path(__file__).resolve().parents[5]
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
+    QueryStore,
+)
 
 
 def extension_directory(root: Path) -> Path:

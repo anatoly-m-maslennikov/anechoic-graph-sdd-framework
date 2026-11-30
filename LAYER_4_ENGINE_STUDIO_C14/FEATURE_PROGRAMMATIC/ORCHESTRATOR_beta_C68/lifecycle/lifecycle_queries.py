@@ -6,7 +6,10 @@ from pathlib import PurePosixPath
 import re
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import UnixConnection
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle._lifecycle_sql import _allocation_references, lifecycle_sql
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle._lifecycle_sql import (
+    _allocation_references,
+    lifecycle_sql,
+)
 
 _CUSTOM_MODEL_ROOTS = frozenset(
     PurePosixPath(directory, "CUSTOM_MODEL")

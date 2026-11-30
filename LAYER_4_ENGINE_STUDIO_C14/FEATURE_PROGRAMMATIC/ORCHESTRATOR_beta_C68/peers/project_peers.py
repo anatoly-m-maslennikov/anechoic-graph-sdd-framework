@@ -37,7 +37,9 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.warm_worker_process import
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
-ORCHESTRATOR = "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
+ORCHESTRATOR = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
+)
 DATABASE = (
     "FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__"
     "shared"

@@ -58,7 +58,8 @@ class RestartCheckpointCases:
         response, Connection, Worker = worker_fixtures(requests)
         with (
             patch(
-                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection", Connection
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
+                Connection,
             ),
             patch.object(subprocess, "Popen", Worker),
         ):

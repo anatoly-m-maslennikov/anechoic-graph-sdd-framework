@@ -1,6 +1,8 @@
 """Content schema wildcard cases."""
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import compile_content_schema
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    compile_content_schema,
+)
 from ..content_schema_fixture import python_claim_body
 
 WILDCARD_CONTENT = (

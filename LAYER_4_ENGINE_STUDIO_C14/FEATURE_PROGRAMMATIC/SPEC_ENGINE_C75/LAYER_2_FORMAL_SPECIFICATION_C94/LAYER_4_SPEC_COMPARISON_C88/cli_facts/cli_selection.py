@@ -28,13 +28,18 @@ def _manifest_endpoint(manifest, interface):
 
 
 def _cli_profiles(claims, interface, *, action=None):
-    contract, workflow = (claims.get(role, {}) for role in ("contract", "solution"))
+    contract, workflow = (
+        claims.get(role, {}) for role in ("contract", "solution")
+    )
     if action is not None:
         contract, workflow = (
             _component_operation_claims(claim).get(action, {})
             for claim in (contract, workflow)
         )
-        if contract.get("transport") != "cli" or contract.get("interface") != interface:
+        if (
+            contract.get("transport") != "cli"
+            or contract.get("interface") != interface
+        ):
             raise ValueError(
                 f"No CLI Contract for Action {action!r} on interface {interface!r}"
             )
@@ -47,7 +52,10 @@ def _cli_profiles(claims, interface, *, action=None):
             and profile.get("interface") == interface
         ]
         contract = matches[0] if len(matches) == 1 else {}
-    elif contract.get("transport") != "cli" or contract.get("interface") != interface:
+    elif (
+        contract.get("transport") != "cli"
+        or contract.get("interface") != interface
+    ):
         contract = {}
     if "operations" in workflow:
         operations = workflow["operations"]

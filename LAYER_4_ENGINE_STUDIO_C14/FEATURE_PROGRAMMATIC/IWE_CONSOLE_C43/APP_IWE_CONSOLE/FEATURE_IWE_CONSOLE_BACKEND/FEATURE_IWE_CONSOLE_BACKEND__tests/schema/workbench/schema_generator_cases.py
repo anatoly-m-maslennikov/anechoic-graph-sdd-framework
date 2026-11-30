@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import compile_project_schema
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+    compile_project_schema,
+)
 from ..workbench_schema_fixture import atom
 
 

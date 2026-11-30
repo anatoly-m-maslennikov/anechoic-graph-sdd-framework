@@ -20,7 +20,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
 )
 from ... import common, effects
 from . import native_replacement_plan__shared as _plan
-from ...drafts.native_draft_guards import _check_owner as _check_owner, _summary
+from ...drafts.native_draft_guards import (
+    _check_owner as _check_owner,
+    _summary,
+)
 from ...drafts.sources.native_draft_source__shared import (
     _revision_root as _revision_root,
     _state_bytes as _state_bytes,

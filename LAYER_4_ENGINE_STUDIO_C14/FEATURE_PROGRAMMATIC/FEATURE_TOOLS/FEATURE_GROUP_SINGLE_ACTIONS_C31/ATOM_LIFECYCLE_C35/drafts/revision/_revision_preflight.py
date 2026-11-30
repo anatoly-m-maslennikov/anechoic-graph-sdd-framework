@@ -143,11 +143,19 @@ def _revision_bytes(first, second, locations, data, validate_project_template):
     draft_path, previous_path = paths
     draft_header, previous_header = headers
     origin._check_revision_headers(
-        draft_header, previous_header, draft_body, previous_body, typed,
+        draft_header,
+        previous_header,
+        draft_body,
+        previous_body,
+        typed,
         allow_summary_change=status == "ready",
     )
     origin._check_promotion_destinations(
-        archive_path, destination, previous_path, capture, previous["id"],
+        archive_path,
+        destination,
+        previous_path,
+        capture,
+        previous["id"],
         preserve_current=status == "ready" and previous["status"] == "active",
     )
     archive = origin._state_bytes(

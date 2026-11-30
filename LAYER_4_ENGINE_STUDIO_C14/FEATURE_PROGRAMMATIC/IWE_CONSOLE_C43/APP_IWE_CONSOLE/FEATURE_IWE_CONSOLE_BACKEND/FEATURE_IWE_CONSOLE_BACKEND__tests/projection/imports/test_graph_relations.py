@@ -11,7 +11,9 @@ import unittest
 from . import graph_relations_cases
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_relations  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
+)  # noqa: E402
 
 
 APP_ROOT = Path(__file__).resolve().parents[5]

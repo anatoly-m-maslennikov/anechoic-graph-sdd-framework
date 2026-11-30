@@ -22,9 +22,7 @@ from .methodology_source_parsing import CompileError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.artifact_metadata import (
     SETTINGS_PATH,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
     active_selection,
 )
 

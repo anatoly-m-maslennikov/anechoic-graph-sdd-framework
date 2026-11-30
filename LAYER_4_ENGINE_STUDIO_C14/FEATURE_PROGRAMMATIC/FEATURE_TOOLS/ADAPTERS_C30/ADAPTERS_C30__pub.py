@@ -105,7 +105,9 @@ def _remember_fingerprint(reader, path, raw):
 if __package__:
     from .sources.inventory.reader_filesystem import _ReaderFilesystem
 else:
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.reader_filesystem import _ReaderFilesystem
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.reader_filesystem import (
+        _ReaderFilesystem,
+    )
 
 
 @dataclass(config=ConfigDict(strict=True, extra="forbid"))
@@ -152,7 +154,9 @@ class ReadContext(_ReaderFilesystem):
     def checkpoint(self) -> None:
         if "timeout_seconds" not in self.limits:
             return
-        from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+        from runtime_settings_CS7.runtime_settings_CS7__public import (
+            runtime_timeout,
+        )
 
         budget = runtime_timeout("io")
         local_limit = self.limits["timeout_seconds"]

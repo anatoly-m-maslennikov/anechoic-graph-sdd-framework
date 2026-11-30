@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import report_graph_consistency
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_diagnostics import (
+    report_graph_consistency,
+)
 
 
 class GenerationBaseChanged(RuntimeError):

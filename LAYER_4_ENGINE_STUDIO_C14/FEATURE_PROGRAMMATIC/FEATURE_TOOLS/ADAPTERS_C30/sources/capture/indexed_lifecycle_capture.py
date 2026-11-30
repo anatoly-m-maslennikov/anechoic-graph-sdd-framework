@@ -13,8 +13,12 @@ from pydantic.dataclasses import dataclass
 from ...ADAPTERS_C30__pub import ReadContext, open_regular
 from ...carriers.content.atom_reference__pub import derive_atom_ref
 from ...carriers.header.native_carrier_header__pub import native_header_view
-from ...carriers.header.native_carrier_placement__pub import project_goal_filename
-from ...carriers.header.native_status_domains import status_domains as default_status_domains
+from ...carriers.header.native_carrier_placement__pub import (
+    project_goal_filename,
+)
+from ...carriers.header.native_status_domains import (
+    status_domains as default_status_domains,
+)
 from .native_capture_types import (
     NativeCapture,
     _preserve_capture_data,
@@ -123,7 +127,9 @@ def _validate_descriptor_identity(selection, row, domains, exacts):
         row["status_group"],
     )
     reference = atom_id if group == "Current" else row["_exact_ref"]
-    references = {reference, row["_exact_ref"]} if status == "ready" else {reference}
+    references = (
+        {reference, row["_exact_ref"]} if status == "ready" else {reference}
+    )
     if (
         match is None
         or type(version) is not int

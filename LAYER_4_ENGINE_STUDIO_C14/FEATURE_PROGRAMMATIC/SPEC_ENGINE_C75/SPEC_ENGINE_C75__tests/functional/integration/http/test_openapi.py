@@ -103,7 +103,9 @@ class OpenAPIPilotTests(unittest.TestCase):
 
     def test_invalid_pin_and_outcome_fail(self):
         with self.assertRaises(ValueError):
-            load_manifest(Path(__file__).parents[2], "C45", {**PIN, "version": 2})
+            load_manifest(
+                Path(__file__).parents[2], "C45", {**PIN, "version": 2}
+            )
         language, source = self.manifest["contract"]["claims"][0]
         source = source.replace('(400, "typed_error")', '(401, "typed_error")')
         self.manifest["contract"]["claims"][0] = (language, source)

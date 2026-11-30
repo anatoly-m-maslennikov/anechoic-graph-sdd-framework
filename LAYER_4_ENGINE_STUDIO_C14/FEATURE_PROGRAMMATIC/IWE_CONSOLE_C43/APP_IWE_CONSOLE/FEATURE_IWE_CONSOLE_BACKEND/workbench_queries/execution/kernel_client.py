@@ -12,7 +12,9 @@ from time import sleep
 
 import httpx2
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,
@@ -52,7 +54,9 @@ class KernelClient:
         }
         while self.available:
             try:
-                response = self._http.get(HEALTH_PATH, timeout=runtime_timeout("probe"))
+                response = self._http.get(
+                    HEALTH_PATH, timeout=runtime_timeout("probe")
+                )
             except httpx2.TransportError:
                 sleep(0.05)
                 continue

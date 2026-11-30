@@ -64,7 +64,7 @@ RUN rm -rf /usr/local/bin/uv /usr/local/bin/uvx /usr/local/bin/pip* \
     -exec rm -rf {} + \
     && ! command -v git && ! command -v perl && ! command -v strip
 ENV PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode
-RUN /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
+RUN PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
     /usr/local/lib/python3.14 /opt/venv/lib/python3.14/site-packages \
     && chmod -R a+rX "$PYTHONPYCACHEPREFIX"
 
@@ -102,7 +102,7 @@ RUN mkdir -p /var/lib/anechoic /workspace/.anechoic_install \
     && chown -R ${RUNTIME_UID}:${RUNTIME_GID} /home/anechoic /var/lib/anechoic
 ENV PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin PYTHONDONTWRITEBYTECODE=1 \
     PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode
-RUN /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
+RUN PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
     /workspace/LAYER_4_ENGINE_STUDIO_C14 \
     && chmod -R a+rX "$PYTHONPYCACHEPREFIX"
 COPY version.toml ./

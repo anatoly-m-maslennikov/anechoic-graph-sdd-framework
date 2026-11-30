@@ -52,7 +52,9 @@ def compare_trace_workflow(contract, workflow, *, lean="lean"):
     forbidden = contract.get("forbid_effect", [])
     orders = contract.get("must_precede", [])
     count = 2 + len(effects) + len(forbidden) + len(orders)
-    has_workflow = all(key in workflow for key in ("action", "initial", "states"))
+    has_workflow = all(
+        key in workflow for key in ("action", "initial", "states")
+    )
     statuses = (
         run_lean_json(_program(contract, workflow), lean)
         if has_workflow
@@ -165,7 +167,9 @@ def _uncovered_outcomes(boundaries, contract, workflow, selected):
             )
     gaps = []
     for action, profile in _operation_claims(workflow).items():
-        if not declared.get(action) or (selected is not None and action != selected):
+        if not declared.get(action) or (
+            selected is not None and action != selected
+        ):
             continue
         states = profile.get("states", ())
         finals = {state["name"] for state in states if state["final"]}
@@ -264,7 +268,8 @@ def compare_trace_spec(
     if mermaid is _UNRENDERED:
         mermaid = render_solution(model, claims.get("solution"), action=action)
     sources = {
-        role: model[role]["source"] for role in ("manifest", "contract", "solution")
+        role: model[role]["source"]
+        for role in ("manifest", "contract", "solution")
     }
     contract_claim, workflow = _trace_claims(model, claims)
     operations, directions = _select_directions(
@@ -283,7 +288,9 @@ def compare_trace_spec(
     )
 
 
-def _select_directions(sources, claims, contract_claim, workflow, lean, action):
+def _select_directions(
+    sources, claims, contract_claim, workflow, lean, action
+):
     operations = {}
     if action is not None:
         directions = _profile_directions(

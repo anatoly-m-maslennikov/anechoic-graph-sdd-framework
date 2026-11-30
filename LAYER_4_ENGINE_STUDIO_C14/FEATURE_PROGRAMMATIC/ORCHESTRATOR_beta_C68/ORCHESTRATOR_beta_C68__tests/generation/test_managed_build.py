@@ -121,7 +121,11 @@ class ManagedBuildTests(unittest.TestCase):
             binding["manifest_sha256"],
         )
         wait_for(Path(db).exists, database, timeout=10)
-        runner = start("FEATURE_PROGRAMMATIC.WORKERS_beta_C69.warm_worker", "--socket", worker)
+        runner = start(
+            "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.warm_worker",
+            "--socket",
+            worker,
+        )
         wait_for(Path(worker).exists, runner)
         orchestrator = start(
             "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared",

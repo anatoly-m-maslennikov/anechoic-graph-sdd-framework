@@ -12,31 +12,36 @@ from typing import Any
 import httpx2
 from mcp import types
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     SharedGatewayRefusal,
     _raise_fault,
     _call_tool_exchange,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import ToolProtocolError
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import CallerContextError
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import HealthObservations
-from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import TOOL_REST_PATH
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+    ToolProtocolError,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.caller_context import (
+    CallerContextError,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_observations import (
+    HealthObservations,
+)
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH,
+)
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     valid_project_instance,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import runtime_stack
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
+    runtime_stack,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     _valid_fault,
 )
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.\
-    transport_support__shared import (
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.transport_support__shared import (
     call_mcp,
     make_server,
     parse_tool_catalog,
@@ -101,7 +106,9 @@ class SharedBackendGateway:
             if process is not None and process.returncode is not None:
                 raise RuntimeError("Shared Backend exited during startup")
             try:
-                health = await self._request("GET", "/health", timeout=runtime_timeout("probe"))
+                health = await self._request(
+                    "GET", "/health", timeout=runtime_timeout("probe")
+                )
                 pid = health.get("pid")
                 valid_pid = type(pid) is int and (
                     process is None or pid == process.pid
@@ -152,9 +159,7 @@ class SharedBackendGateway:
         return socket
 
     async def _load_catalog(self):
-        catalog = await self._request(
-            "GET", TOOL_REST_PATH, timeout=None
-        )
+        catalog = await self._request("GET", TOOL_REST_PATH, timeout=None)
         self.tools = parse_tool_catalog(catalog)
         self.ready = True
 
@@ -170,11 +175,15 @@ class SharedBackendGateway:
                 if process.stdin is not None:
                     process.stdin.close()
                 try:
-                    await asyncio.wait_for(process.wait(), runtime_timeout("drain"))
+                    await asyncio.wait_for(
+                        process.wait(), runtime_timeout("drain")
+                    )
                 except TimeoutError:
                     process.terminate()
                     try:
-                        await asyncio.wait_for(process.wait(), runtime_timeout("shutdown"))
+                        await asyncio.wait_for(
+                            process.wait(), runtime_timeout("shutdown")
+                        )
                     except TimeoutError:
                         process.kill()
                         await process.wait()

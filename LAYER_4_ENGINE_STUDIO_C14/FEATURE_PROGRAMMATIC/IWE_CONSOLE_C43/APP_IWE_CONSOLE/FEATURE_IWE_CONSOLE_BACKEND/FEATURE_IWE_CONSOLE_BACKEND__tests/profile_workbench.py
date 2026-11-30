@@ -30,7 +30,10 @@ REBUILD_CYCLES = 3
 TRACE_FRAMES = 5
 OWNER = "workbench-profile"
 IMPLEMENTATION_ROOT = Path(__file__).resolve().parents[6]
-APPS_ROOT = IMPLEMENTATION_ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43"
+APPS_ROOT = (
+    IMPLEMENTATION_ROOT
+    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43"
+)
 TOOLS_ROOT = (
     IMPLEMENTATION_ROOT
     / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
@@ -47,9 +50,7 @@ def _imports() -> None:
 
 def _temporary_root(project_root: Path) -> Path:
     _imports()
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-        PROJECT_SUPPORT.PROJECT_SELECTION.\
-        PROJECT_SELECTION__shared import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
         resolve_project,
     )
 
@@ -77,7 +78,8 @@ def output_directory(project_root: Path, requested: Path | None) -> Path:
 
 def _code_hashes() -> dict[str, str]:
     paths = [
-        KERNEL_ROOT / "offline_workbench/source_capture/reader/source_reader.py",
+        KERNEL_ROOT
+        / "offline_workbench/source_capture/reader/source_reader.py",
         KERNEL_ROOT / "offline_workbench/source_capture/source_rows.py",
         KERNEL_ROOT / "kernel_query/query_database/query_store.py",
         KERNEL_ROOT / "kernel_model/schema_state/content_schema.py",
@@ -255,7 +257,9 @@ def profile(project_root: Path, output: Path) -> dict[str, Any]:
         QueryStore,
         materialize_with_registry,
     )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import SourceReader
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
+        SourceReader,
+    )
 
     report = _make_report(
         project_root, REBUILD_CYCLES, TRACE_FRAMES, sys, metadata, _code_hashes

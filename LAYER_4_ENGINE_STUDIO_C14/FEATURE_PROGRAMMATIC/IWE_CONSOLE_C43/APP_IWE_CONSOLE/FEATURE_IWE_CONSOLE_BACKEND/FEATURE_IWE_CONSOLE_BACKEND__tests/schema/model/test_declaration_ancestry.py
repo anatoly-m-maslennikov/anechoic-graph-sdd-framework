@@ -1,6 +1,8 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.declaration_ancestry import compile_ancestry
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.declaration_ancestry import (
+    compile_ancestry,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     DeclarationSource,
     content_schema_from_statements,

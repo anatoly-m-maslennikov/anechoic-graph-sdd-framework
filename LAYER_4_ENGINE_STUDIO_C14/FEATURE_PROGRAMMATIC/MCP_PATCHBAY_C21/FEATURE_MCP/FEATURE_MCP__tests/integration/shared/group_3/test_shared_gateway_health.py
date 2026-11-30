@@ -12,10 +12,10 @@ from unittest.mock import patch
 MCP = Path(__file__).resolve().parents[4]
 TOOLS = MCP.parents[1] / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared \
-    import render_health_page  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (  # noqa: E402
+    render_health_page,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     load_host_runtime_config,
 )
 from mcp import types  # noqa: E402
@@ -91,7 +91,8 @@ class SharedGatewayHealthTests(unittest.IsolatedAsyncioTestCase):
 
     def _config(self, max_loaded=2):
         self.config_path = (
-            self.base / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
+            self.base
+            / "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime.toml"
         )
         self.config_path.write_text(
             "schema_version=1\n[shared_mcp]\n"
@@ -147,9 +148,9 @@ class SharedGatewayHealthTests(unittest.IsolatedAsyncioTestCase):
         gateway.health_observations = BrokenObserver()
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                '.transport_support.shared_ga'
-                'teway_support.warning'
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                ".transport_support.shared_ga"
+                "teway_support.warning"
             )
         ) as reported:
             response = await gateway.call(None, self._params())
@@ -172,9 +173,9 @@ class SharedGatewayHealthTests(unittest.IsolatedAsyncioTestCase):
         missing_root = types.CallToolRequestParams(name="echo", arguments={})
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                '.transport_support.shared_ga'
-                'teway_support.warning'
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                ".transport_support.shared_ga"
+                "teway_support.warning"
             ),
             return_value="technical diagnostic emission failed",
         ):
@@ -186,9 +187,9 @@ class SharedGatewayHealthTests(unittest.IsolatedAsyncioTestCase):
         )
         with patch(
             (
-                'FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP'
-                '.transport_support.shared_ga'
-                'teway_support.warning'
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP"
+                ".transport_support.shared_ga"
+                "teway_support.warning"
             ),
             side_effect=FutureCancelledError(),
         ):

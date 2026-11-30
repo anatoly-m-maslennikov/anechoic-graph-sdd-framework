@@ -179,7 +179,9 @@ class LauncherStartupContractTests(LauncherStartupFixture, unittest.TestCase):
         pending = healthy_row()
         pending["State"]["Health"]["Status"] = "unhealthy"
         with patch.object(
-            self.backend, "inspect", side_effect=[[], [pending], [healthy_row()]]
+            self.backend,
+            "inspect",
+            side_effect=[[], [pending], [healthy_row()]],
         ):
             result = self.launch(timeout=1)
         self.assertEqual("READY_STARTED", result["condition"])

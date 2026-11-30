@@ -11,10 +11,17 @@ from pydantic import ValidationError
 from .graph_delta_cases import GraphDeltaCases
 
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import MaterializationDelta  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.projection_delta import apply, snapshot  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.index_delta import (
+    MaterializationDelta,
+)  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.projection_delta import (
+    apply,
+    snapshot,
+)  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.graph_store import graph_relations  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
+)  # noqa: E402
 
 
 APP_ROOT = Path(__file__).resolve().parents[4]

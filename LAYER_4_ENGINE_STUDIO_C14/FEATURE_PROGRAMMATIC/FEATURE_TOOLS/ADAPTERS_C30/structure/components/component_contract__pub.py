@@ -6,7 +6,9 @@ from markdown_it import MarkdownIt
 
 from ...carriers.content.atom_reference__pub import derive_atom_ref
 from ...carriers.header.native_carrier_header__pub import native_header_view
-from ...carriers.header.native_carrier_placement__pub import spec_lens_directories
+from ...carriers.header.native_carrier_placement__pub import (
+    spec_lens_directories,
+)
 
 
 def read_component_contract(path, carrier, parent, prefix):
