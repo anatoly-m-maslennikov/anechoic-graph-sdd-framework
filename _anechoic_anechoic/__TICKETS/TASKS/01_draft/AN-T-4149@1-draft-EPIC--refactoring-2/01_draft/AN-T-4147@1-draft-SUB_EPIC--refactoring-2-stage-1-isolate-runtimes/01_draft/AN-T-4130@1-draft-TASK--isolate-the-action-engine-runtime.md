@@ -47,3 +47,24 @@ The warm Workers Beta process sent an indexed Task Draft request
 through the C31 lifecycle worker in a temporary Project. The tool
 returned the exact Draft Ref and matching projection delta hash.
 Both focused warm-worker tests passed.
+
+## Local Release
+
+C63 run `stage1-4130-main` qualified
+`ea05017fbf82a73d11fd4664334c9ba361294d2b`. Preflight, Static,
+Dev E2E, and packaged smoke passed on that source. Static required
+Import Ownership and Manifest Code Access. All 123 browser cases
+passed on the first attempt. Packaged smoke reused the Dev E2E
+database.
+
+Image
+`sha256:3ec06368b2a7f04d29add3b9bb2f68f272eea8feb77922675efbda5a30e2a73f`
+replaced the previous runtime on port `7777`. MCP reached Ready
+at `2026-11-30T08:12:00.321+00:00`. Workbench SQL returned 56,032
+Atoms, including 50,305 Archived. Studio reported zero ingestion
+issues and admitted AN-S-3068@7 as Active.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4130-main.md`
+records the gates, source, image, and running container. C63 reported
+`completed_with_cleanup_pending` for retained test images and a
+container with unproven Project ownership.
