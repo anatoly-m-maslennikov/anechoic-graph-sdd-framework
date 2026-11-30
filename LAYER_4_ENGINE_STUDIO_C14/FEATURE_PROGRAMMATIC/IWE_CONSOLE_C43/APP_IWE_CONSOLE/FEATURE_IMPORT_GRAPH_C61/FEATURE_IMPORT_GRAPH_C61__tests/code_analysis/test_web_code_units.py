@@ -7,22 +7,42 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from ..WORKERS_beta_C69__tests__shared import command_with_fixture
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from runpy import run_module
+import sys
+
+
+def command_with_fixture(module, payload):
+    stdout, stderr = StringIO(), StringIO()
+    with (
+        patch.object(sys, "argv", [module]),
+        patch.object(sys, "stdin", StringIO(json.dumps(payload))),
+        patch.object(sys, "dont_write_bytecode", True),
+        redirect_stdout(stdout),
+        redirect_stderr(stderr),
+    ):
+        try:
+            run_module(module, run_name="__main__")
+        except SystemExit as exit_requested:
+            status = exit_requested.code
+        else:
+            status = 0
+    return subprocess.CompletedProcess([module], status, stdout.getvalue(), stderr.getvalue())
 
 
 SCRIPT = Path(__file__).resolve().parents[2] / "web_analysis" / "web_code_units.ts"
 
 
 FRONTEND = (
-    SCRIPT.parents[1]
-    / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND"
+    SCRIPT.parents[2] / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
 
 
 class ScannerDeadlineTests(unittest.TestCase):
     def test_image_deadline_switch_controls_subprocess_wait(self):
         switch = "ANECHOIC_TEST_IMAGE_DEADLINES"
-        module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph"
+        module = "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph"
         root = Path(self.enterContext(TemporaryDirectory())).resolve()
         (root / "source.ts").write_text("export const value = 1;")
         request = {"root": str(root), "config": {"python_roots": ["."]}}

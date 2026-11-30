@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 
-ENGINE = Path(__file__).resolve().parents[4]
+ENGINE = Path(__file__).resolve().parents[6]
 FRONTEND = (
     ENGINE / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND"
 )
@@ -68,7 +68,7 @@ class CallEffectProjectionTest(unittest.TestCase):
                 "-B",
                 "-P",
                 "-m",
-                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph",
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph",
             ],
             input=request,
             text=True,

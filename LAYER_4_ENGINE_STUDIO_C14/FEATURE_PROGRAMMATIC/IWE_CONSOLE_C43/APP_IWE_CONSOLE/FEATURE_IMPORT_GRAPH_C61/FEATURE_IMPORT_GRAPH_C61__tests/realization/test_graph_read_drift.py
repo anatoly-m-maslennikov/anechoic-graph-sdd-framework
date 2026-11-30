@@ -26,7 +26,7 @@ def run_graph_with_read_fixture():
                 raise PermissionError("fixture read failure")
         return original(file)
 
-    module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph"
+    module = "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph"
     with (
         patch.object(sys, "argv", [module, *flags]),
         patch.object(tokenize, "open", side_effect=read),

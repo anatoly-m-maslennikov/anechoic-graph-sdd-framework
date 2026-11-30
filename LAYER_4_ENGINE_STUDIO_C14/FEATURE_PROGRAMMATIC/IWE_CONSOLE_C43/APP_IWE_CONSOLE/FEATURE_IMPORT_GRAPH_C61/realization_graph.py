@@ -4,25 +4,28 @@ import argparse
 from collections import defaultdict
 from contextlib import closing
 from functools import partial
+from hashlib import sha256
 import json
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
+import sys
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-    import_graph__shared \
-    import run_graph_build  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from .analysis.analysis__shared import (
     measure_code,
     open_analysis,
+    python_context_restoration,
+    python_import_order,
     read_python_code_units,
 )
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import python_context_restoration
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import python_import_order
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.web_analysis.web_analysis__shared import web_export_aliases
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.web_analysis.web_analysis__shared import web_import_review
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from .realization_graph_cli import main as run_graph_build
+from .RESOLUTION.graph_inputs import graph_input_signature
+from .web_analysis.web_analysis__shared import (
+    web_export_aliases,
+    web_import_review,
+)
 
 
 def _imports(sources, occurrences):
@@ -141,17 +144,63 @@ def _derive_rows(root, sources, occurrences, read_source, ownership, *, analysis
     }
 
 
-if __name__ == "__main__":
+def _input_signature(request):
+    if (
+        not isinstance(request, dict)
+        or set(request) != {"root", "config"}
+        or not isinstance(request["root"], str)
+        or not isinstance(request["config"], dict)
+    ):
+        raise ValueError("Expected a Project root and graph configuration")
+    signature = graph_input_signature(Path(request["root"]), request["config"])
+    if signature is None:
+        return None
+
+    source = Path(__file__).resolve()
+    architecture = source.parents[3] / "ARCHITECTURE_ANALYSIS_C73"
+    analyzers = [
+        source,
+        architecture / "analysis_worker.py",
+        architecture / "IMPLEMENTATION_VERIFICATION_C74"
+        / "source_analysis/code_units__shared.py",
+    ]
+    for folder, suffix in (
+        ("analysis", "*.py"),
+        ("web_analysis", "*.py"),
+        ("web_analysis", "*.ts"),
+    ):
+        analyzers.extend(sorted(source.with_name(folder).glob(suffix)))
+    try:
+        hashes = [sha256(path.read_bytes()).hexdigest() for path in analyzers]
+    except OSError:
+        return None
+    witness = json.dumps([signature, *hashes], separators=(",", ":"))
+    return sha256(witness.encode()).hexdigest()
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--input-signature", action="store_true")
+    mode.add_argument(
         "--watcher-replay", action="store_true", help=argparse.SUPPRESS
     )
     args = parser.parse_args()
+    if args.input_signature:
+        try:
+            signature = _input_signature(json.load(sys.stdin))
+        except (OSError, ValueError) as error:
+            print(f"realization graph inputs: {error}", file=sys.stderr)
+            return 1
+        print(json.dumps({"signature": signature}))
+        return 0
     with closing(open_analysis()) as analysis:
-        raise SystemExit(
-            run_graph_build(
-                partial(_derive_rows, analysis=analysis),
-                partial(measure_code, analysis=analysis),
-                watcher_replay=args.watcher_replay,
-            )
+        return run_graph_build(
+            partial(_derive_rows, analysis=analysis),
+            partial(measure_code, analysis=analysis),
+            watcher_replay=args.watcher_replay,
         )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

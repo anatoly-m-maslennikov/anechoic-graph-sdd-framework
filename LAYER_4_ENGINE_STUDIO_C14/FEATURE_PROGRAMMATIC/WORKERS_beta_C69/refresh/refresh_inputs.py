@@ -14,16 +14,7 @@ from pydantic import (
     model_validator,
 )
 
-_GRAPH_ANALYZERS = (
-    "WORKERS_beta_C69/realization_graph.py",
-    "WORKERS_beta_C69/analysis/architecture_client.py",
-    "WORKERS_beta_C69/web_analysis/web_code_units.ts",
-    "WORKERS_beta_C69/web_analysis/web_export_aliases.ts",
-    "WORKERS_beta_C69/web_analysis/web_import_review.ts",
-    "ARCHITECTURE_ANALYSIS_C73/analysis_worker.py",
-    "ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/"
-    "source_analysis/code_units__shared.py",
-)
+from ..generation.worker_compile import REALIZATION_GRAPH_MODULE, _run_job
 
 
 class _ReuseHint(BaseModel):
@@ -110,6 +101,26 @@ def carrier_schema():
         return None
 
 
+def graph_input_signature(root, config):
+    try:
+        reply = _run_job(
+            REALIZATION_GRAPH_MODULE,
+            {"root": str(root), "config": config},
+            "--input-signature",
+        )
+    except (OSError, ValueError):
+        return None
+    if isinstance(reply, dict) and set(reply) == {"signature"}:
+        signature = reply["signature"]
+        if (
+            isinstance(signature, str)
+            and len(signature) == 64
+            and all(char in "0123456789abcdef" for char in signature)
+        ):
+            return signature
+    return None
+
+
 def artifact_inputs(
     binding, config, *, watcher_guarded=False, defer_graph=False
 ):
@@ -128,24 +139,9 @@ def artifact_inputs(
     elif defer_graph:
         graph = "pending"
     else:
-        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-            RESOLUTION.graph_inputs import (
-            graph_input_signature,
-        )  # fmt: skip
-
         graph = graph_input_signature(Path(binding["root"]), config)
     if graph is None:
         return None
-    if config is not None and not defer_graph:
-        try:
-            folder = Path(__file__).resolve().parents[2]
-            analyzers = [
-                sha256((folder / name).read_bytes()).hexdigest()
-                for name in _GRAPH_ANALYZERS
-            ]
-        except OSError:
-            return None
-        graph = digest([graph, *analyzers])
     return {"manifest": manifest, "graph": graph, "carrier_schema": schema}
 
 

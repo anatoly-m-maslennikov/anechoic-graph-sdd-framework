@@ -179,8 +179,8 @@ class GenerationProcessTests(_WorkerFixture, unittest.TestCase):
             self.enterContext(tempfile.TemporaryDirectory())
         )
         fingerprint = (
-            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61."
-            "import_graph__shared.graph_input_signature"
+            "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.refresh_inputs."
+            "graph_input_signature"
         )
         request = {"binding": binding, "reuse": None, "defer_graph": True}
         with patch(fingerprint, side_effect=AssertionError("graph scanned")):

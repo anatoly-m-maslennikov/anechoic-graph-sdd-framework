@@ -59,7 +59,7 @@ class WorkflowReuseTests(unittest.TestCase):
                 "-B",
                 "-P",
                 "-m",
-                "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph",
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph",
             ],
             input=json.dumps(request),
             text=True,

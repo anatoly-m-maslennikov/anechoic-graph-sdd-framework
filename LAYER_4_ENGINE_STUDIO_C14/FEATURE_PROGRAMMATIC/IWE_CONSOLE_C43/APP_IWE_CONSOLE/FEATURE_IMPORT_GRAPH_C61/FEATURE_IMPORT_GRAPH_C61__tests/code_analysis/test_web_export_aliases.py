@@ -6,8 +6,7 @@ import unittest
 
 WORKER = Path(__file__).resolve().parents[2] / "web_analysis"
 FRONTEND = (
-    WORKER.parent
-    / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND"
+    WORKER.parents[1] / "FEATURE_IWE_CONSOLE_FRONTEND"
 )
 spec = importlib.util.spec_from_file_location(
     "web_export_aliases", WORKER / "web_export_aliases.py"

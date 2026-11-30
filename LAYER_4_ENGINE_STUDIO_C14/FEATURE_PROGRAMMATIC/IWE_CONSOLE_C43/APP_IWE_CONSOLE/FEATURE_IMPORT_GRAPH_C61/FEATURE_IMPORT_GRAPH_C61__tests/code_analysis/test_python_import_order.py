@@ -1,6 +1,6 @@
 import unittest
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import (
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.analysis.analysis__shared import (
     python_import_order,
 )
 

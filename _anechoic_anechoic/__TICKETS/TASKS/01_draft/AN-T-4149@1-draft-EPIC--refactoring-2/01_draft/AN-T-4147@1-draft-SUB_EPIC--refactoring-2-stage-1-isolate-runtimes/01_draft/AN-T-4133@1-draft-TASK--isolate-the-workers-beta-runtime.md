@@ -33,3 +33,33 @@ Keep the existing Realization Graph implementation for this Checkpoint.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Runtime boundary
+
+AN-S-3334@43 declares C69 as Layer 4, peer-closed. Its three process
+entry modules serve Atom capture and staged generation, cold
+lifecycle, and warm Ticket delta and indexed lifecycle. C69 owns
+private snapshots, staging, and receipts. C31 performs Atom writes.
+
+C61 owns the existing Python Graph builder and beta analysis in
+AN-S-3082@38. C69 calls the enriched builder and its input witness
+through named CLI contracts. C61 also retains the base builder
+used by the Kernel. C61 captures and analyzes one source view.
+
+C69 uses C30 adapters and C15 shared types. Compiler and schema
+files remain read-only cache evidence. AN-T-4141 verifies the
+upward call from C69 to the Graph service under C43.
+
+## Verification
+
+Four C69 entry modules loaded with foreign Runtime implementation
+imports blocked. All 19 focused Worker cases passed. The graph
+build, reuse, and failure checks ran in temporary Projects with
+real processes, including Lean-backed refresh after a source edit.
+
+All 41 focused C61 Graph cases and 23 subtests passed. On one
+frozen Python and TypeScript fixture, old and new graph commands
+produced identical JSON rows.
+
+For this Local Release, AN-S-3037@25 restores the default enabled
+Import Graph. Keep AN-S-3037@24 as the archived predecessor.

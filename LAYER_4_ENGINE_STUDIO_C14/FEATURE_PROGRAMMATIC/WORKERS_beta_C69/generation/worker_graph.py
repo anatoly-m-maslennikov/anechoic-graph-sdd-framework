@@ -9,13 +9,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared imp
 
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import artifact_inputs, digest, reusable_graph
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_compile import _BuildFailure, _run_job
+from .worker_compile import REALIZATION_GRAPH_MODULE
 
 
 def _build_graph(binding, config, structure, *, replay_graph=False):
     if config is None:
         mark_startup_timing("realization_graph_ready", mode="disabled")
         return None
-    module = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph"
     payload = {
         "root": binding["root"],
         "config": config,
@@ -24,7 +24,7 @@ def _build_graph(binding, config, structure, *, replay_graph=False):
     }
     arguments = ("--watcher-replay",) if replay_graph else ()
     try:
-        graph = _run_job(module, payload, *arguments)
+        graph = _run_job(REALIZATION_GRAPH_MODULE, payload, *arguments)
         mark_startup_timing("realization_graph_ready", mode="built")
         return graph
     except _BuildFailure as error:
@@ -39,7 +39,7 @@ def _build_graph(binding, config, structure, *, replay_graph=False):
                 file=sys.stderr,
             )
     try:
-        graph = _run_job(module, payload, *arguments)
+        graph = _run_job(REALIZATION_GRAPH_MODULE, payload, *arguments)
         mark_startup_timing("realization_graph_ready", mode="built")
         return graph
     except _BuildFailure as error:

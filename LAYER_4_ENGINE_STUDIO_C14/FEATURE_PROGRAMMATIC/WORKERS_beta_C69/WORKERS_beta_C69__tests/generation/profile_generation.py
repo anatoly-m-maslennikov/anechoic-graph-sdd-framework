@@ -25,7 +25,7 @@ WORKER_SOURCE = (
 )
 PROFILED_CHILDREN = {
     "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared",
-    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph",
+    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph",
 }
 CAPTURE_STAGES = {
     "prepare_generation_snapshot": "capture_prepare",

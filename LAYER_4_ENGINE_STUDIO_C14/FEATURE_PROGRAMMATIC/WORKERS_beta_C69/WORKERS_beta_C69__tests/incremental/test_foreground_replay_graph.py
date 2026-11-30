@@ -46,7 +46,7 @@ class ForegroundReplayGraphTest(unittest.TestCase):
         original = subprocess.run
 
         def graph_with_archive_edit(command, *args, **options):
-            if "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.realization_graph" in command:
+            if "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph" in command and "--input-signature" not in command:
                 archived.write_text(
                     carrier(8, "archived").replace(
                         "Ticket 8.", "Edited archive."

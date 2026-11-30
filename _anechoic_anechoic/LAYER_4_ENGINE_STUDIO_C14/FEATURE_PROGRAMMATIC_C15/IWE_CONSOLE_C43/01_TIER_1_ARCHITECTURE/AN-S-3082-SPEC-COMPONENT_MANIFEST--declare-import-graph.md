@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 37
-  updated_at: "2026-11-30T09:03:10.023744+00:00"
+  version: 38
+  updated_at: "2026-11-30T09:46:11.641324+00:00"
 ---
 ## Summary
 
@@ -40,8 +40,7 @@ ComponentManifest(
                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'RESOLUTION.graph_inputs._git_selection_witness': {'private': ['parent']},
                       'RESOLUTION.graph_inputs.graph_input_signature': {'private': ['parent',
-                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization',
-                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']},
+                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared.ImportSite': {'private': ['parent',
                                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION',
                                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/imports']},
@@ -102,16 +101,14 @@ ComponentManifest(
                       'import_graph__shared.compile_workflow': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.file_language': {'shared': ['C19']},
                       'import_graph__shared.git_ignored': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
-                      'import_graph__shared.graph_input_signature': {'shared': ['C69',
-                                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
+                      'import_graph__shared.graph_input_signature': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.is_trace_path': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/trace']},
                       'import_graph__shared.native_trace_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/trace']},
                       'import_graph__shared.relevant_change': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'import_graph__shared.resolve_realization': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
-                      'import_graph__shared.run_graph_build': {'shared': ['C69',
-                                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests',
+                      'import_graph__shared.run_graph_build': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
                       'import_graph__shared.web_state_cases': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests']},
                       'realization_graph_cli._options': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
@@ -122,7 +119,18 @@ ComponentManifest(
                       'dependency_resolution.Dependencies': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'rust_source_capture.capture_sources': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/SOURCE_CAPTURE']},
-                      'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES': {'private': ['C61']}},
+                      'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES': {'private': ['C61']},
+                      'analysis.analysis__shared.python_code_units': {'private': ['C61',
+                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/code_analysis']},
+                      'analysis.analysis__shared.python_context_restoration': {'private': ['C61',
+                                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/code_analysis']},
+                      'analysis.analysis__shared.python_import_order': {'private': ['C61',
+                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/code_analysis']},
+                      'analysis.analysis__shared.measure_code': {'private': ['C61']},
+                      'analysis.analysis__shared.open_analysis': {'private': ['C61']},
+                      'analysis.analysis__shared.read_python_code_units': {'private': ['C61']},
+                      'web_analysis.web_analysis__shared.web_export_aliases': {'private': ['C61']},
+                      'web_analysis.web_analysis__shared.web_import_review': {'private': ['C61']}},
           'imports': {'only': ['CS7',
                                'ADAPTERS_C30__shared.UniqueSafeLoader',
                                'ADAPTERS_C30__shared.check_yaml_resources',
@@ -208,7 +216,16 @@ ComponentManifest(
                                'runtime_contracts.runtime_contracts__shared.code_access_identity',
                                'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                                'runtime_contracts.runtime_contracts__shared.check_realization_access',
-                               'realization_contracts.realization_sources__shared.is_measurement_input']}},
+                               'realization_contracts.realization_sources__shared.is_measurement_input',
+                               'analysis.analysis__shared.python_code_units',
+                               'analysis.analysis__shared.python_context_restoration',
+                               'analysis.analysis__shared.python_import_order',
+                               'analysis.analysis__shared.measure_code',
+                               'analysis.analysis__shared.open_analysis',
+                               'analysis.analysis__shared.read_python_code_units',
+                               'web_analysis.web_analysis__shared.web_export_aliases',
+                               'web_analysis.web_analysis__shared.web_import_review',
+                               'runtime_contracts.runtime_contracts__shared.JsonLineClient']}},
  'io': {'server': {'build_graph': {'transport': 'cli',
                                    'runner': 'managed_python',
                                    'module': 'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph_cli',
@@ -221,6 +238,30 @@ ComponentManifest(
                                                      'read_issues',
                                                      'state_effect_findings',
                                                      'code_access_findings']},
+                   'build_beta_graph': {'transport': 'cli',
+                                   'runner': 'managed_python',
+                                   'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph',
+                                   'input_fields': ['root', 'config'],
+                                   'optional_paired_inputs': ['structure', 'control_root'],
+                                   'output_fields': ['nodes',
+                                                     'occurrences',
+                                                     'edges',
+                                                     'test_edges',
+                                                     'read_issues',
+                                                     'state_effect_findings',
+                                                     'code_access_findings',
+                                                     'code_units',
+                                                     'code_unit_calls',
+                                                     'antipattern_findings',
+                                                     'analysis_code',
+                                                     'analysis_bindings'],
+                                   'optional_arguments': ['--watcher-replay']},
+                   'graph_input_signature': {
+                       'transport': 'cli', 'runner': 'managed_python',
+                       'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph',
+                       'arguments': ['--input-signature'],
+                       'input_fields': ['root', 'config'],
+                       'output': {'signature': 'SHA-256 string or null'}},
                    'import_ownership': {'transport': 'cli',
                                         'runner': 'managed_python',
                                         'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.import_ownership',
@@ -258,12 +299,18 @@ ComponentManifest(
                     'command': ['node',
                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/scripts/import-graph-scanner.ts'],
                     'input': 'JSON source batch on stdin'},
-                   {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'},
-                   {'component': 'C53', 'interface': 'code_access', 'transport': 'json_lines'}]},
+                   {'component': 'C75',
+                    'interface': 'formal_verification',
+                    'transport': 'json_lines'},
+                   {'component': 'C53', 'interface': 'code_access', 'transport': 'json_lines'},
+                   {'component': 'C73',
+                    'interface': 'architecture_analysis',
+                    'transport': 'json_lines'}]},
  'state': {'reads': ['admitted Project source inventory',
                      'dependency manifests',
                      'Git ignore metadata',
-                     'installed Python distribution metadata'],
+                     'installed Python distribution metadata',
+                     'Graph analyzer and C73 source files for input signature'],
            'writes': []}}
 ```
 
@@ -290,6 +337,12 @@ When it receives the attested Structure, it can resolve Test Packages
 to the declared Components they exercise. Report Code Access denials,
 uncertain imports, and declared or undeclared owner bypasses from the
 captured import sites and declared Package ownership.
+Derive named Python, JavaScript, and TypeScript Code Units, declarations,
+and call locations from captured Modules. Resolve calls through captured
+imports and bindings. Check reached effects in Lean. Reuse the evidence
+for bounded antipattern review and retain unresolved ownership and
+execution order. The input-signature mode returns a reusable signature
+or null when the inputs cannot be witnessed.
 Kernel owns publication of the accepted graph.
 
 The ownership check follows named, statically resolved symbols to their

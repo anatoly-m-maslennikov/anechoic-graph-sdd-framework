@@ -10,6 +10,11 @@ import sys
 
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.graph_consistency import _graph_consistency
 
+REALIZATION_GRAPH_MODULE = (
+    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+    "FEATURE_IMPORT_GRAPH_C61.realization_graph"
+)
+
 
 class _BuildFailure(ValueError):
     def __init__(self, module, message, graph_consistency=None):
