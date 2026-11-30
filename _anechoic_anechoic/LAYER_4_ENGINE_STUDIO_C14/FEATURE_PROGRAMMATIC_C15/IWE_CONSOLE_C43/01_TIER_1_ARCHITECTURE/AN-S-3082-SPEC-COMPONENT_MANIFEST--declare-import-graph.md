@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 35
-  updated_at: "2026-11-30T03:41:24.950409+00:00"
+  version: 36
+  updated_at: "2026-11-30T05:45:04.868011+00:00"
 ---
 ## Summary
 
@@ -123,7 +123,7 @@ ComponentManifest(
                       'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'rust_source_capture.capture_sources': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/SOURCE_CAPTURE']},
                       'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES': {'private': ['C61']}},
-          'imports': {'only': ['CS7', 'metrics__shared.is_measurement_input',
+          'imports': {'only': ['CS7',
                                'ADAPTERS_C30__shared.UniqueSafeLoader',
                                'ADAPTERS_C30__shared.check_yaml_resources',
                                'ADAPTERS_C30__shared.parse_structure',
@@ -208,7 +208,8 @@ ComponentManifest(
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary',
                                'rust_source_capture.capture_sources',
                                'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES',
-                               'runtime_contracts.runtime_contracts__shared.check_realization_access']}},
+                               'runtime_contracts.runtime_contracts__shared.check_realization_access',
+                               'realization_contracts.realization_sources__shared.is_measurement_input']}},
  'io': {'server': {'build_graph': {'transport': 'cli',
                                    'runner': 'managed_python',
                                    'module': 'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph_cli',

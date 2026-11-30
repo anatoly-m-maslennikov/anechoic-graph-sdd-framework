@@ -45,6 +45,9 @@ class ExistingAccessFindingsTest(unittest.TestCase):
         (root / "_control/Widget_C9").mkdir()
         (root / "Widget/lib").mkdir(parents=True)
         (root / "Widget/client").mkdir()
+        (root / "Widget/widget__shared.py").touch()
+        (root / "Widget/client/client__shared.py").touch()
+        (root / "Widget/lib/lib__shared.py").touch()
         (root / "Widget/lib/parse.py").write_text("def run(): return 1\n")
         (root / "Widget/lib/__init__.py").write_text(
             "from .parse import run\n"
@@ -123,6 +126,8 @@ class ExistingAccessFindingsTest(unittest.TestCase):
                 (root / "_control" / name).mkdir()
             (root / "Low").mkdir()
             (root / "High").mkdir()
+            (root / "Low/low__shared.py").touch()
+            (root / "High/high__shared.py").touch()
             (root / "Low/main.py").write_text("from High.api import run\n")
             (root / "High/api.py").write_text("def run(): return 1\n")
 

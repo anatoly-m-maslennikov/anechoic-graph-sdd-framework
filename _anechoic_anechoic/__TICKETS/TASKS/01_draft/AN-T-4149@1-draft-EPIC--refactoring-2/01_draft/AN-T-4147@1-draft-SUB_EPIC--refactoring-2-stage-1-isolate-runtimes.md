@@ -89,9 +89,6 @@ parent. Declare Runtime call and Component import policies separately.
   - C20 APPS [PO_L2, reserved]
   - C49 CODEX_HOOK [RUNTIME_PC_L2]
   - C60 Backend Deck [PO_L2, reserved]
-  - C73 Architecture Analysis [RUNTIME_PO_L2]
-    - C74 Implementation Verification [PO_L0]
-    - C76 Code and Spec Metrics [PO_L0]
   - C16 TOOLS [RUNTIMES_PO_L3]
     - C30 ADAPTERS [PC_L1]
     - C31 SINGLE_ACTIONS [RUNTIME_PC_L2]
@@ -107,6 +104,9 @@ parent. Declare Runtime call and Component import policies separately.
     - C33 WORKFLOWS [RUNTIME_PC_L2]
     - C34 ACTION_ENGINE [RUNTIME_PC_L2]
   - C18 TOOL_WORKFLOWS [RUNTIME_PO_L3]
+  - C73 Architecture Analysis [RUNTIME_PO_L3]
+    - C74 Implementation Verification [PO_L0]
+    - C76 Code and Spec Metrics [PO_L0]
   - C75 SPEC_ENGINE [RUNTIME_PO_L3]
     - C95 Source Adapters [PC_L1]
     - C51 FORMAL_MODEL [PC_L2]
@@ -217,4 +217,7 @@ MCP reached Ready. Workbench SQL confirmed 56,000 Atoms,
 including 50,274 Archived, with zero ingestion issues.
 AN-T-4125 records the exact image, receipt, and pending cleanup.
 
-AN-T-4126 is the next Runtime Task.
+AN-T-4126 isolates C73 at Layer 3, peer-open. C69 calls C73 for
+analysis. C73 calls its Layer 3 peer C75 for formal verification.
+The standalone checks passed in rehearsal. Local Release remains
+pending before AN-T-4127 starts.

@@ -16,7 +16,8 @@ def _extract_facts(paths, title):
         p for p in Path(__file__).resolve().parents if (p / ".git").exists()
     )
     compiler = repo / (
-        "LAYER_4_ENGINE_STUDIO_C14/IWE_CONSOLE_C43/AP"
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+        "IWE_CONSOLE_C43/AP"
         "P_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/n"
         "ode_modules/typescript/lib/typescript.js"
     )

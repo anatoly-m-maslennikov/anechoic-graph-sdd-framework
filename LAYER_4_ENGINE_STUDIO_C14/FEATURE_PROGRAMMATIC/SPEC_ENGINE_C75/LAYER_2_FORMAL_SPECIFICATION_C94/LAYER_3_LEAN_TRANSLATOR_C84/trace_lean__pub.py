@@ -1,6 +1,8 @@
 import json
 
-from .lean_values__pub import lean_string
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
 
 _JSON_INTEGER_RULE = """def exactInteger (value : Lean.Json) : Option Int := do
   let .num number := value | none

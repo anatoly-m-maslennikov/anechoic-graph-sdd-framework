@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 import stat
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared \
-    import is_measurement_input  # fmt: skip
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    is_measurement_input,
+)
 
 SOURCE_SUFFIXES = frozenset(
     """.py .sh .js .mjs .cjs .ts .svelte .bash .bat .c .cc .cljs .clj .cpp

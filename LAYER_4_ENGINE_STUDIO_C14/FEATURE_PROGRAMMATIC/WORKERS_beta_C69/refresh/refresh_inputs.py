@@ -15,11 +15,14 @@ from pydantic import (
 )
 
 _GRAPH_ANALYZERS = (
-    "realization_graph.py",
-    "analysis/python_code_units.py",
-    "web_analysis/web_code_units.ts",
-    "web_analysis/web_export_aliases.ts",
-    "web_analysis/web_import_review.ts",
+    "WORKERS_beta_C69/realization_graph.py",
+    "WORKERS_beta_C69/analysis/architecture_client.py",
+    "WORKERS_beta_C69/web_analysis/web_code_units.ts",
+    "WORKERS_beta_C69/web_analysis/web_export_aliases.ts",
+    "WORKERS_beta_C69/web_analysis/web_import_review.ts",
+    "ARCHITECTURE_ANALYSIS_C73/analysis_worker.py",
+    "ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/"
+    "source_analysis/code_units__shared.py",
 )
 
 
@@ -89,6 +92,10 @@ def carrier_schema():
     )
     if any(not folder.is_dir() for folder in folders) or not files:
         return None
+    files.append(
+        engine / "FEATURE_PROGRAMMATIC/realization_contracts"
+        / "realization_sources__shared.py"
+    )
     try:
         return digest(
             [
@@ -131,7 +138,7 @@ def artifact_inputs(
         return None
     if config is not None and not defer_graph:
         try:
-            folder = Path(__file__).resolve().parents[1]
+            folder = Path(__file__).resolve().parents[2]
             analyzers = [
                 sha256((folder / name).read_bytes()).hexdigest()
                 for name in _GRAPH_ANALYZERS

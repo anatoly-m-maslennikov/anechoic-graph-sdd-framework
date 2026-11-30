@@ -5,7 +5,9 @@ import json
 from ..LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import normalize_spec  # fmt: skip
 from .framing_lean__pub import framing_to_lean
-from .lean_values__pub import lean_string
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
 from .shape_lean__pub import shape_to_lean
 
 

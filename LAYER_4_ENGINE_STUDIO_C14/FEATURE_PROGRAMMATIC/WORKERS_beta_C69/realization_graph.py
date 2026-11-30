@@ -2,18 +2,22 @@
 
 import argparse
 from collections import defaultdict
+from contextlib import closing
+from functools import partial
 import json
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared \
-    import code_rows  # fmt: skip
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
     import_graph__shared \
     import run_graph_build  # fmt: skip
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import python_code_units
+from .analysis.analysis__shared import (
+    measure_code,
+    open_analysis,
+    read_python_code_units,
+)
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import python_context_restoration
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import python_import_order
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.web_analysis.web_analysis__shared import web_export_aliases
@@ -108,7 +112,7 @@ def _exported_state(web, occurrences, ownership):
             )
 
 
-def _derive_rows(root, sources, occurrences, read_source, ownership):
+def _derive_rows(root, sources, occurrences, read_source, ownership, *, analysis):
     python, web = {}, {}
     for path, source in sources.items():
         if source.status == "parsed" and source.language == "python":
@@ -119,7 +123,7 @@ def _derive_rows(root, sources, occurrences, read_source, ownership):
         }:
             web[path] = read_source(path)
     imports = _imports(python | web, occurrences)
-    units, calls = python_code_units(python, imports)
+    units, calls = read_python_code_units(python, imports, analysis=analysis)
     findings = [
         *python_import_order(python, occurrences),
         *python_context_restoration(python),
@@ -142,10 +146,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "--watcher-replay", action="store_true", help=argparse.SUPPRESS
     )
-    raise SystemExit(
-        run_graph_build(
-            _derive_rows,
-            code_rows,
-            watcher_replay=parser.parse_args().watcher_replay,
+    args = parser.parse_args()
+    with closing(open_analysis()) as analysis:
+        raise SystemExit(
+            run_graph_build(
+                partial(_derive_rows, analysis=analysis),
+                partial(measure_code, analysis=analysis),
+                watcher_replay=args.watcher_replay,
+            )
         )
-    )

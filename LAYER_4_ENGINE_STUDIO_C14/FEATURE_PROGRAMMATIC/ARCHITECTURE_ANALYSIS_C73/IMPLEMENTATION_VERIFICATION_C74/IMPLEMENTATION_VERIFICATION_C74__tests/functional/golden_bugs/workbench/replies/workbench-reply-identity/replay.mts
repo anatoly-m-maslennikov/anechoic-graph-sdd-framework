@@ -12,7 +12,8 @@ while (!root.endsWith('/LAYER_4_ENGINE_STUDIO_C14')) {
   root = parent;
 }
 const frontend = join(root,
-  'IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND');
+  'FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/' +
+  'FEATURE_IWE_CONSOLE_FRONTEND');
 const require = createRequire(join(frontend, 'package.json'));
 const { transform } = require('esbuild');
 const observations = [];

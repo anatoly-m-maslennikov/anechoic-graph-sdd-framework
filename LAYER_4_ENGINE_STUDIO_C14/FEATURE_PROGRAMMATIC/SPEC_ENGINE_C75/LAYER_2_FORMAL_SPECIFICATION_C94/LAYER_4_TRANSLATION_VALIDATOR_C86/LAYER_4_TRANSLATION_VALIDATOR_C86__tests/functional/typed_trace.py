@@ -5,9 +5,9 @@ from pathlib import Path
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
     LAYER_3_LEAN_TRANSLATOR_C84._package__shared \
     import run_lean_json  # fmt: skip
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
-    LAYER_3_LEAN_TRANSLATOR_C84._package__shared \
-    import lean_string  # fmt: skip
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
 
 
 def _literal(value):

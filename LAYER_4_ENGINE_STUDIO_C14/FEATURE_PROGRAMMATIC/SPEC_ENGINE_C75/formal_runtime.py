@@ -1,0 +1,72 @@
+"""Verify exact formal source pins in the Spec Engine Runtime."""
+
+import json
+import sys
+
+from .formal_chain__pub import generate_framing_cases, verify_formal_chain
+from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.\
+    SPECIFICATION_MODEL_C85._package__shared import parse_contract  # fmt: skip
+from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.\
+    _package__shared import manifest_tool_api  # fmt: skip
+
+
+def _dispatch(request):
+    if (
+        not isinstance(request, dict)
+        or set(request)
+        != {
+            "operation",
+            "arguments",
+        }
+        or not isinstance(request["arguments"], dict)
+    ):
+        raise ValueError("Invalid formal verification request")
+    operation, arguments = request["operation"], request["arguments"]
+    if operation == "verify_formal_chain" and set(arguments) == {
+        "root",
+        "component_id",
+        "manifest",
+        "contract",
+        "solution",
+        "action",
+        "lean",
+    }:
+        return verify_formal_chain(**arguments)
+    if operation == "generate_framing_cases" and set(arguments) == {
+        "root",
+        "component_id",
+        "manifest",
+        "solution",
+    }:
+        return generate_framing_cases(**arguments)
+    if operation == "read_http_contract" and set(arguments) == {
+        "source",
+        "api",
+    }:
+        claim = parse_contract(arguments["source"])
+        observed, extra = manifest_tool_api(arguments["api"])
+        return {
+            "claim": claim,
+            "observed": observed,
+            "extra": extra,
+        }
+    raise ValueError("Invalid formal verification request")
+
+
+def main():
+    for line in sys.stdin.buffer:
+        try:
+            reply = json.dumps({"result": _dispatch(json.loads(line))})
+        except (
+            ValueError,
+            TypeError,
+            KeyError,
+            OSError,
+            AttributeError,
+        ) as error:
+            reply = json.dumps({"error": str(error)})
+        print(reply, flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -3,29 +3,17 @@
 import hashlib
 from pathlib import Path
 
-from importlib import import_module as _import_module
-
-_adapters = _import_module(
-    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared"
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.components.components__shared import (
+    component_contract_fences,
+    parse_component_manifest,
 )
-_base = (
-    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94."
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
+    parse_carrier,
 )
-_reader = _import_module(
-    _base + "LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared"
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
 )
-_translator = _import_module(
-    _base + "LAYER_3_LEAN_TRANSLATOR_C84._package__shared"
-)
-_comparison = _import_module(
-    _base + "LAYER_4_SPEC_COMPARISON_C88._package__shared"
-)
-component_contract_fences = _adapters.component_contract_fences
-parse_carrier = _adapters.parse_carrier
-parse_component_manifest = _adapters.parse_component_manifest
-parse_contract = _reader.parse_contract
-lean_string = _translator.lean_string
-manifest_tool_api = _comparison.manifest_tool_api
+from ..formal_runtime_client import read_http_contract
 
 _BASE = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/"
 _PATHS = {
@@ -128,7 +116,7 @@ def _facts(root):
     fences = list(component_contract_fences(manifest.body) or ())
     if len(fences) != 1 or fences[0][0] != "python contract":
         raise ValueError("expected exactly one python contract formal claim")
-    claim = parse_contract(fences[0][1])
+    claim, observed, extra = read_http_contract(fences[0][1], api)
     outcomes = claim["outcomes"]
     facts = dict(claim["facts"])
     endpoint = claim["endpoint"] if "endpoint" in claim else claim["operation"]
@@ -141,7 +129,6 @@ def _facts(root):
     ):
         if key in facts:
             expected[key] = facts[key]
-    observed, extra = manifest_tool_api(api)
     return (
         observed,
         expected,
