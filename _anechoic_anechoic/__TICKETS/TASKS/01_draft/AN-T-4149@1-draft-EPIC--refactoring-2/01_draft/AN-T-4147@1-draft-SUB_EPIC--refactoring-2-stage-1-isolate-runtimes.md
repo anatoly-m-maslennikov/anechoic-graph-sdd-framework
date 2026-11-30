@@ -342,5 +342,17 @@ All 123 browser cases passed. Workbench returned 56,083 Atoms
 and 41,946 import edges with zero ingestion issues. AN-T-4137
 records the exact image, active Manifest, and receipt.
 
+AN-T-4138 verified C19 as Layer 6, peer-open. AN-S-3055@42
+declares the Test Suite entry and state. The Manifest fixture
+validates locally. Both Suite launch forms work independently.
+All 50 fixture caller and 16 Project Tools tests passed.
+
+C63 run `stage1-4138-main` qualified and installed
+`d4a06f68c50fed44bd330d214c88c527d6cd4852` on port `7777`.
+All 123 browser cases passed. Workbench returned 56,084 Atoms
+and 41,942 import edges with zero ingestion issues. AN-T-4138
+records the exact image, active Manifest, and receipt.
+
 The child-to-ancestor cleanup remains open in AN-T-4162 through
-AN-T-4169. AN-T-4138 is the next ordered Runtime isolation Task.
+AN-T-4169. AN-T-4139 is next for Runtime and peer boundaries in
+the Model and Spec Engine.
