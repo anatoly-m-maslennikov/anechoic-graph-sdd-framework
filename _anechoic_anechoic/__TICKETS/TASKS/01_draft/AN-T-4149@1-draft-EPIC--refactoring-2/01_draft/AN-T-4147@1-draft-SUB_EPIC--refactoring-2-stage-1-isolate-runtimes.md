@@ -308,4 +308,17 @@ Workbench SQL returned 56,052 Atoms, including 50,324 Archived,
 with zero ingestion issues. The enabled Import Graph returned
 41,904 edges. AN-T-4134 records the image, continuation, and receipt.
 
-AN-T-4135 is the next Runtime Task.
+AN-T-4135 verified C91 as Layer 5, peer-open. Both API entry
+points use the declared C68 and C71 process contracts. The C15
+Current Tool HTTP contract preserves generated OpenAPI and query
+types. All 52 C91 tests passed.
+
+C63 run `stage1-4135-main` qualified and installed
+`c70aa6a45bf48175b36098a70902f7a6a25af268` on port `7777`.
+The Static report counted 505 child-to-ancestor imports across the
+checkout, with zero in C91. Workbench returned 56,059 Atoms and
+41,892 import edges with zero ingestion issues. AN-T-4135 records
+the exact image, retry evidence, and receipt.
+
+The child-to-ancestor cleanup remains open for the earlier Runtimes.
+AN-T-4136 is the next ordered Runtime isolation Task.
