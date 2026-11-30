@@ -34,3 +34,44 @@ change and C63 Local Release with the Stage 1 owner.
   Code Access pass.
 - Record the baseline, result, and scoped commit. The Stage 1
   owner records the exact C63 receipt after integration.
+
+## Implementation verification
+
+Commit `0d194afb7a` moves 28 implementation imports to the
+defining C59 Packages. Workbench retains the same Kernel
+behavior. AN-S-3047@39 records the 44 approved private
+selectors. The resolved scan found zero C59 implementation
+findings and four Test Package findings. All 100 affected
+tests passed. Test cleanup remains in AN 3's scope.
+
+## Local Release
+
+C63 run `stage1-4162-main` stopped in Static on a fixed
+60-second timeout in the Dev E2E source comparison. Commit
+`ccff9c3b16382aba1037b4c9a236f68805494696` uses the public
+Runtime Settings request timeout. Nine selector and resume
+tests and the source timeout check passed.
+
+C63 continued the same run and recorded Preflight, Static,
+Dev E2E and packaged smoke on that exact commit. Static
+passed 72 tests including both import checks. Dev E2E
+and image build ran in parallel. All 123 browser cases
+passed across the two groups. Packaged smoke reused the
+Dev E2E database.
+
+Image
+`sha256:fbd798e887b98ecd05fdd52095807f64c055e5d7eaa435e311aa925dc1ba61a5`
+replaced the previous runtime on port `7777`. MCP reached
+Ready at `2026-11-30T16:13:52.410+00:00`. C63 measured
+1393.638 seconds from the initial release start, including
+the first Static attempt and continuation. The runtime has
+a 3 GiB RAM limit.
+
+Workbench returned 56,095 Atoms, including 50,350 Archived,
+with zero ingestion issues. Import Graph returned 3,357
+`import_nodes`, 14,665 `module_imports`, and 42,002
+`import_edges`. AN-S-3047@39 was active.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4162-main.md`
+records the exact gate and image evidence. C63 reported
+`completed_with_cleanup_pending` for older resources.

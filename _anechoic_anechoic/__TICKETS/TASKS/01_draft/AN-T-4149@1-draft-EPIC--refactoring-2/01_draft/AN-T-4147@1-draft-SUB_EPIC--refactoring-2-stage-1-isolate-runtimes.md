@@ -353,6 +353,16 @@ All 123 browser cases passed. Workbench returned 56,084 Atoms
 and 41,942 import edges with zero ingestion issues. AN-T-4138
 records the exact image, active Manifest, and receipt.
 
-The child-to-ancestor cleanup remains open in AN-T-4162 through
-AN-T-4169. AN-T-4139 is next for Runtime and peer boundaries in
+AN-T-4162 reduced C59 implementation findings from 28 to zero.
+All 100 focused tests passed. Four Test Package findings remain
+in AN 3's cleanup scope. AN-S-3047@39 records the approved
+private selectors.
+
+C63 run `stage1-4162-main` qualified and installed
+`ccff9c3b16382aba1037b4c9a236f68805494696` on port `7777`.
+C63 continued after the Dev E2E timeout fix. All 72 Static tests
+and 123 browser cases passed. Workbench returned 56,095 Atoms
+and 42,002 import edges with zero ingestion issues.
+
+The other child-to-ancestor cleanup Tasks remain open. AN-T-4139 is next for Runtime and peer boundaries in
 the Model and Spec Engine.
