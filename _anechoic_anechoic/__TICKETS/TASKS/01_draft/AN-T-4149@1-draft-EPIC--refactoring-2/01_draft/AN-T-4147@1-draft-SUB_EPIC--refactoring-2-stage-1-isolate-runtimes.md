@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-30T17:43:21.001531+00:00"
+  updated_at: "2026-11-30T18:36:18.371775+00:00"
 ---
 
 ## Summary
@@ -369,6 +369,12 @@ run `stage1-4169-main` qualified commit `779e8bcc5b`. The image
 replaced the prior runtime on port `7777`. Studio reached Ready
 with 56,108 Atoms and zero ingestion issues. AN-T-4169 records
 the exact receipt and 16 remaining Test Package occurrences.
+
+AN-T-4166 removed all 15 C75 implementation occurrences. C63
+run `stage1-4166-main` qualified commit `89512464f4`. Studio
+reached Ready on port `7777` with 56,122 Atoms and zero ingestion
+issues. AN-T-4166 records the exact receipt and 57 remaining
+Test Package occurrences.
 
 The remaining cleanup Tasks stay open. AN-T-4139 covers Runtime
 and peer boundaries in the Model and Spec Engine.
