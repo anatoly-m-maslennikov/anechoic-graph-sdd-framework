@@ -331,5 +331,16 @@ All 123 browser cases passed. Workbench returned 56,067 Atoms
 and 41,888 import edges with zero ingestion issues. AN-T-4136
 records the exact image, active Manifests, and receipt.
 
-The child-to-ancestor cleanup remains open.
-AN-T-4137 is the next ordered Runtime isolation Task.
+AN-T-4137 verified C21 as Layer 6, peer-open. AN-S-3044@80 names
+the actual MCP entries and C53 admission call. C21 uses C45
+process contracts for both direct and shared Tool traffic.
+All 39 focused tests passed.
+
+C63 run `stage1-4137-main` qualified and installed
+`d774bf2cacc161c10cc5d0601e427e698c6a0315` on port `7777`.
+All 123 browser cases passed. Workbench returned 56,083 Atoms
+and 41,946 import edges with zero ingestion issues. AN-T-4137
+records the exact image, active Manifest, and receipt.
+
+The child-to-ancestor cleanup remains open in AN-T-4162 through
+AN-T-4169. AN-T-4138 is the next ordered Runtime isolation Task.
