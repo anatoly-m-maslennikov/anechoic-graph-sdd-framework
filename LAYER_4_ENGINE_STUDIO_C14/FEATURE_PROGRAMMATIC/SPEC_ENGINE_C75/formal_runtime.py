@@ -4,6 +4,7 @@ import json
 import sys
 
 from .formal_chain__pub import generate_framing_cases, verify_formal_chain
+from .workflow_model__pub import prepare_workflow
 from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.\
     SPECIFICATION_MODEL_C85._package__shared import parse_contract  # fmt: skip
 from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.\
@@ -50,6 +51,15 @@ def _dispatch(request):
             "observed": observed,
             "extra": extra,
         }
+    if operation == "prepare_workflow" and set(arguments) == {
+        "source",
+        "action",
+    }:
+        return prepare_workflow(**arguments)
+    if operation == "read_project_structure" and set(arguments) == {"root"}:
+        from .compile_project__pub import read_project_structure
+
+        return read_project_structure(**arguments)
     raise ValueError("Invalid formal verification request")
 
 
@@ -62,7 +72,9 @@ def main():
             TypeError,
             KeyError,
             OSError,
+            RuntimeError,
             AttributeError,
+            SyntaxError,
         ) as error:
             reply = json.dumps({"error": str(error)})
         print(reply, flush=True)

@@ -2,6 +2,8 @@
 
 from contextlib import closing
 from dataclasses import asdict
+from hashlib import sha256
+from pathlib import Path
 
 from .json_line_client import JsonLineClient
 
@@ -50,3 +52,16 @@ def check_realization_access(ownership, sources, occurrences=()):
         if set(response) == {"error"} and isinstance(response["error"], str):
             raise ValueError(response["error"])
     raise RuntimeError("Invalid Code Access response")
+
+
+def code_access_identity():
+    with closing(
+        JsonLineClient(_CODE_ACCESS_RUNTIME, name="Code Access")
+    ) as client:
+        response = client.request({"operation": "identity"})
+    if isinstance(response, dict) and set(response) == {"result"}:
+        identity = response["result"]
+        if isinstance(identity, str) and len(identity) == 64:
+            client_source = Path(__file__).read_bytes()
+            return sha256(identity.encode("ascii") + client_source).hexdigest()
+    raise RuntimeError("Invalid Code Access identity")

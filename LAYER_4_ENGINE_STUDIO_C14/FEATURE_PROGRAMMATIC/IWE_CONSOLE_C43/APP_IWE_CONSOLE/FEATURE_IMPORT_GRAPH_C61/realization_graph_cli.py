@@ -9,19 +9,16 @@ import sys
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     is_measurement_input,
 )
+
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
     .structure.structure__shared import (
     build_code_access_ownership,
 )
 # fmt: on
-# fmt: off
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75 \
-    .LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION \
-    .access._package__shared import (
-    check_code_access,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    check_realization_access,
 )
-# fmt: on
 
 from .RESOLUTION.analysis_inputs import analysis_inputs
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
@@ -167,21 +164,7 @@ def _ownership(
         ownership = build_code_access_ownership(
             root, root / control, snapshot, paths, allow_unrealized=True
         )
-    findings = [
-        (
-            f"module:{problem.path}",
-            problem.path,
-            problem.line,
-            problem.column,
-            problem.written,
-            problem.status,
-            problem.reason,
-        )
-        for problem in check_code_access(
-            ownership, sources, sites, include_entry_bypasses=True
-        )
-    ]
-    return ownership, findings
+    return ownership, check_realization_access(ownership, sources, sites)
 
 
 def _rows(

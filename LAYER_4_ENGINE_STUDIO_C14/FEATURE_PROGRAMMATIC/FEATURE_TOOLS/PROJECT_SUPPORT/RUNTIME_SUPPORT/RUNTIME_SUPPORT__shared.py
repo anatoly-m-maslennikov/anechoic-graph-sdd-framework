@@ -1,6 +1,8 @@
 """Project runtime support and diagnostics."""
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure as ExplicitBlockingRuntimeFailure
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure as ExplicitBlockingRuntimeFailure,
+)
 from .operation_error_boundary import (
     FailureRecord as FailureRecord,
     classify_failure as classify_failure,
@@ -14,9 +16,6 @@ from .project_mcp_bootstrap import (
 from .project_runtime import (
     bind_native_runtime as bind_native_runtime,
     repository_root as repository_root,
-)
-from .project_settings_schema import (
-    mcp_tool_blacklist as mcp_tool_blacklist,
 )
 from .runtime_failure_diagnostics import (
     report_failure as report_failure,

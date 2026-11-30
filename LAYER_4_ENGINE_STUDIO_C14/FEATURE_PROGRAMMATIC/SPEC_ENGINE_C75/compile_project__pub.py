@@ -8,7 +8,10 @@ import json
 from pathlib import Path
 import sys
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    discover_native_project,
+    resolve_native_project,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
     mark_startup_timing,
 )
@@ -30,6 +33,22 @@ from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows \
         StructureAdmissionError,
         compile_structure_rows,
     )  # fmt: skip
+
+
+def read_project_structure(root):
+    if not isinstance(root, str):
+        raise ValueError("Expected a Project root")
+    root = Path(root)
+    if not root.is_absolute() or root.resolve() != root:
+        raise ValueError("Expected a canonical Project root")
+    model = load_native_model()
+    selected = discover_native_project(
+        root, manifest_validator=lambda: model.validate_manifest
+    )
+    return {
+        "structure": compile_structure(selected, model),
+        "control_root": selected.control_root.as_posix(),
+    }
 
 
 def _parse_args():

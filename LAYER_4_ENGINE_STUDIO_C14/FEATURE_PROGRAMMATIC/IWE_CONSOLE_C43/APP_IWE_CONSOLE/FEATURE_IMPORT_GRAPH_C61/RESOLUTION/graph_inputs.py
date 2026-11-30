@@ -14,9 +14,9 @@ from dulwich.errors import (
     FileFormatException,
 )
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-    FEATURE_MODEL_VALIDATION.access._package__shared \
-    import check_code_access  # fmt: skip
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    code_access_identity,
+)
 from ._graph_file_inputs import (
     _content_identity,
     _git_inputs,
@@ -293,7 +293,7 @@ def graph_input_signature(root: Path, config: dict) -> str | None:
             _web_inputs(root, sources, items, probe),
             probes,
             lean,
-            _content_identity(Path(check_code_access.__code__.co_filename)),
+            code_access_identity(),
         ]
         if binary := _rust_binary():
             witness.append(_content_identity(binary))

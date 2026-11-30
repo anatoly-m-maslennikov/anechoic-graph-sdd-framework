@@ -6,41 +6,15 @@ from pathlib import Path
 import subprocess
 import sys
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared \
-    import formal_claim_fences  # fmt: skip
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    compile_workflow,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    formal_spec_request,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
-    LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
-    import parse_workflow  # fmt: skip
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _HERE = Path(__file__).resolve().parent
 _OBSERVABLE = {"trigger", "effect", "output"}
 _EVENT_FIELDS = ("kind", "name", "target", "outcome", "detail")
 _TRACE_FIELDS = {"run_id", "component", "action", "sequence", *_EVENT_FIELDS}
-
-
-def load_workflow(path, action=None):
-    fences = list(formal_claim_fences(path.read_text(encoding="utf-8")))
-    if not fences or any(language != "python" for language, _ in fences):
-        raise ValueError("Expected Python workflow Formal Claims")
-    workflows = [parse_workflow(source) for _, source in fences]
-    if len({workflow["component"] for workflow in workflows}) != 1:
-        raise ValueError("Solution workflows must belong to one Component")
-    by_action = {workflow["action"]: workflow for workflow in workflows}
-    if len(by_action) != len(workflows):
-        raise ValueError("Duplicate Solution action")
-    if action is None and len(workflows) == 1:
-        return workflows[0]
-    if action is None:
-        raise ValueError(
-            "Specify --action for a Solution with multiple workflows"
-        )
-    if action not in by_action:
-        raise ValueError(f"Unknown Solution action: {action}")
-    return by_action[action]
 
 
 def _tool(command, payload):
@@ -149,8 +123,12 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
-        workflow = load_workflow(args.solution, args.action)
-        compiled = compile_workflow(workflow["machine"])
+        prepared = formal_spec_request(
+            "prepare_workflow",
+            source=args.solution.read_text(encoding="utf-8"),
+            action=args.action,
+        )
+        workflow, compiled = prepared["workflow"], prepared["compiled"]
         if args.command == "render":
             print(compiled["mermaid"].rstrip())
             return 0
@@ -171,6 +149,7 @@ def main(argv=None):
         ]
     except (
         OSError,
+        RuntimeError,
         ValueError,
         TypeError,
         KeyError,

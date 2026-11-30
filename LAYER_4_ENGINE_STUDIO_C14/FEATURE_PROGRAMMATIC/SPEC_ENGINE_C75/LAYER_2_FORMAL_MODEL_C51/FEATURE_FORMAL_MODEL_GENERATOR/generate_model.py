@@ -7,16 +7,44 @@ import sys
 PROGRAMMATIC = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
-# fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (  # noqa: E402
-    atomic_write,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (  # noqa: E402
+    JsonLineClient,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (  # noqa: E402
-    resolve_project,
+
+_LEGACY_IO = (
+    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION."
+    "legacy_model_io"
 )
-# fmt: on
+
+
+def _legacy_request(request):
+    client = JsonLineClient(_LEGACY_IO, name="Legacy Model IO")
+    try:
+        response = client.request(request)
+    finally:
+        client.close()
+    if not isinstance(response, dict):
+        raise RuntimeError("Invalid legacy Model response")
+    if set(response) == {"error"} and isinstance(response["error"], str):
+        raise ValueError(response["error"])
+    if set(response) != {"result"}:
+        raise RuntimeError("Invalid legacy Model response")
+    result = response["result"]
+    if request["operation"] == "write":
+        if result is not None:
+            raise RuntimeError("Invalid legacy Model response")
+    elif (
+        not isinstance(result, dict)
+        or set(result) != {"root", "control_root", "authority_paths"}
+        or not isinstance(result["root"], str)
+        or not isinstance(result["control_root"], str)
+        or not isinstance(result["authority_paths"], list)
+        or any(not isinstance(path, str) for path in result["authority_paths"])
+    ):
+        raise RuntimeError("Invalid legacy Model response")
+    return result
+
+
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (  # noqa: E402
     read_current_model_carriers,
@@ -31,14 +59,18 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
 
 
 def build_project_model(project_root: Path) -> str:
-    selection = resolve_project(project_root)
+    selection = _legacy_request(
+        {
+            "operation": "select",
+            "project_root": str(project_root.expanduser().absolute()),
+        }
+    )
     authority = {
-        selection.root / unit["authority_path"]
-        for unit in selection.structure["scope_units"]
+        Path(selection["root"]) / path for path in selection["authority_paths"]
     }
     carriers = read_current_model_carriers(
-        selection.control_root,
-        selection.root,
+        Path(selection["control_root"]),
+        Path(selection["root"]),
         include_source=lambda path: path.parent.parent in authority,
     )
     return build_model_class_source(carriers)
@@ -51,7 +83,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         source = build_project_model(args.project_root)
-        atomic_write(args.output.absolute(), source, mode=0o644)
+        _legacy_request(
+            {
+                "operation": "write",
+                "path": str(args.output.absolute()),
+                "source": source,
+            }
+        )
     except (OSError, RuntimeError, TypeError, ValueError) as error:
         print(f"Cannot build Model: {error}", file=sys.stderr)
         return 1

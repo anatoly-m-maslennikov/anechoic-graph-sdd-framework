@@ -4,6 +4,10 @@ from collections import Counter
 import json
 from pathlib import Path
 
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    formal_spec_request,
+)
+
 from .source_inventory.source_inventory__shared import repository_paths
 
 FOLDER_LIMIT_BYTES = 42 * 1024
@@ -12,8 +16,7 @@ SUBFOLDER_LIMIT = 5
 
 
 def _folder_inventory(root: Path, roots: tuple[str, ...]):
-    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-        SOURCE_CAPTURE.source_language import (
+    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.SOURCE_CAPTURE.source_language import (
         _file_language as file_language,
     )
 
@@ -39,7 +42,6 @@ def _folder_inventory(root: Path, roots: tuple[str, ...]):
 
 def _component_folders(root: Path, folders: set[Path]) -> set[Path]:
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-        discover_native_project,
         is_native_control_name,
     )
 
@@ -54,22 +56,11 @@ def _component_folders(root: Path, folders: set[Path]) -> set[Path]:
         parse_structure,
         realization_component_paths,
     )
-    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__shared import (
-        compile_structure,
-    )
-    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-        FEATURE_FORMAL_MODEL_GENERATOR.native._package__shared \
-        import load_native_model  # fmt: skip
 
-    model = load_native_model()
-    selected = discover_native_project(
-        root, manifest_validator=lambda: model.validate_manifest
-    )
-    snapshot = parse_structure(
-        json.dumps(compile_structure(selected, model)).encode()
-    )
+    result = formal_spec_request("read_project_structure", root=str(root))
+    snapshot = parse_structure(json.dumps(result["structure"]).encode())
     realized = realization_component_paths(
-        root, selected.control_root, snapshot, folders
+        root, Path(result["control_root"]), snapshot, folders
     )
     return set(map(Path, realized))
 

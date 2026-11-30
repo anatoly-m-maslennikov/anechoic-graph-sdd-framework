@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 10
-  updated_at: "2026-11-30T05:40:46.500737+00:00"
+  version: 11
+  updated_at: "2026-11-30T08:44:39.010039+00:00"
 ---
 ## Summary
 
@@ -151,6 +151,8 @@ ComponentManifest(
                       'C89',
                       'C90',
                       'C92',
+                      '_package__shared.parse_workflow',
+                      'carriers.content.content__shared.formal_claim_fences',
                       'settings.selection.selection__shared.resolve_native_project',
                       'settings.selection.selection__shared.discover_native_project']},
  'io': {'server': {'compile_project': {
@@ -160,11 +162,22 @@ ComponentManifest(
      'transport': 'cli',
      'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.render_concern_tree__pub',
  },
-                   'formal_verification': {'transport': 'cli',
+                   'formal_verification': {'transport': 'json_lines',
+                        'runner': 'managed_python',
                         'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_runtime',
                         'input': 'one newline-delimited JSON operation and arguments',
                         'output': 'one newline-delimited JSON result or error',
-                        'operations': ['verify_formal_chain', 'read_http_contract', 'generate_framing_cases']}}},
+                        'operations': ['verify_formal_chain', 'read_http_contract',
+                                       'generate_framing_cases', 'prepare_workflow',
+                                       'read_project_structure'],
+                        'operation_fields': {
+                            'prepare_workflow': {'arguments': ['source', 'action'],
+                                                 'result': ['workflow', 'compiled']},
+                            'read_project_structure': {'arguments': ['root'],
+                                                       'result': ['structure', 'control_root']}}}}},
+ 'process': {'runtime': True, 'layer': 3, 'peer_access': 'peer-open',
+             'entry_points': ['compile_project', 'render_concern_tree',
+                              'formal_verification']},
  'state': {'reads': ['compiled runtime assets', 'pinned Project Spec snapshot', 'Current Project Concern sources'], 'writes': ['private staged Model descriptor']}}
 ```
 

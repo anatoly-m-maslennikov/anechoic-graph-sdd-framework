@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 22
-  updated_at: "2026-11-30T05:49:07.290380+00:00"
+  version: 23
+  updated_at: "2026-11-30T09:07:53.926301+00:00"
 ---
 ## Summary
 
@@ -120,7 +120,7 @@ ComponentManifest(
                                'formal_runtime_client.generate_framing_cases',
                                'runtime_contracts.runtime_contracts__shared.lean_string',
                                'source_analysis.code_units__shared.python_code_units',
-                               'runtime_contracts.runtime_contracts__shared.JsonLineClient',
+                               'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                                'formal_runtime_client.read_http_contract',
                                'formal_runtime_client.verify_formal_chain']}},
  'state': {'reads': ['source pin request, pinned implementation and formal inputs'],
@@ -133,7 +133,8 @@ ComponentManifest(
                                                      '[--lean '
                                                      '<executable>]',
                                                      '[--pins <source-pin-request.json>]',
-                                                     '[--component C30|C87|C88|C90]']}}}}
+                                                     '[--component C30|C87|C88|C90]']}},
+        'client': {'formal_verification': {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'}}}}
 ```
 
 ## Component Contract

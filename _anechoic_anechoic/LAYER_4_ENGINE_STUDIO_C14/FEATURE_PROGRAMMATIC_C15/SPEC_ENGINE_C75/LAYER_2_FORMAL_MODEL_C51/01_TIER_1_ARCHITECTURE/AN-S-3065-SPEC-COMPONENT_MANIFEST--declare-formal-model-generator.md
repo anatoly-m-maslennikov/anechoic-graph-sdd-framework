@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 44
-  updated_at: "2026-11-30T06:50:41.317128+00:00"
+  version: 45
+  updated_at: "2026-11-30T08:56:26.981984+00:00"
 ---
-
 ## Summary
 
 Declare FORMAL_MODEL_GENERATOR
@@ -112,7 +111,7 @@ ComponentManifest(
                       'native_manifest_model._NativeModel': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests/sources', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests/typed_fields', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests/ingestion']}},
           'imports': [
                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
-                      'manifest_compiler_CS1.ingestion._package__shared.compile_ingested_cli','PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project', 'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_project', 'carriers.concern.continuant_concern__pub.CONTINUANT_LENS', 'carriers.concern.continuant_concern__pub.continuant_model_subject', 'carriers.concern.continuant_concern__pub.implicit_continuant_node', 'carriers.concern.continuant_concern__pub.model_node_location', 'carriers.concern.continuant_concern__pub.validate_continuant_variant', 'carriers.content.atom_reference__pub.derive_atom_ref', 'carriers.content.carrier_read__pub.parse_carrier', 'model.cardinality__pub.cardinality_bounds', 'model.model_ontology_path__pub.find_ontology_component', 'model.model_ontology_path__pub.is_ontology_model_source', 'model.model_ontology_path__pub.ontology_component_path', 'model.python.dataclass_field_contract__pub.validate_field_contracts', 'model.relation_declaration_catalog__pub.build_relation_declaration_catalog', 'sources.sources__shared.mark_startup_timing', 'structure.components.component_seed_manifest__pub.read_component_seed_manifest', 'structure.components.components__shared.NODE_LINK_PREFIX', 'structure.components.components__shared.parse_typed_manifest_node', 'manifest_compiler_CS1.lean._package__shared.render_atom_header_lean', 'manifest_compiler_CS1.lean._package__shared.verify_model_lean', 'manifest_compiler_CS1.typed._package__shared._endpoints', 'manifest_compiler_CS1.typed._package__shared._field_assignments', 'manifest_compiler_CS1.typed._package__shared._parse_field_body', 'manifest_compiler_CS1.typed._package__shared._reference', 'manifest_compiler_CS1.typed._package__shared._references', 'manifest_compiler_CS1.typed._package__shared._lower_axis', 'manifest_compiler_CS1.typed._package__shared._lower_property_value', 'manifest_compiler_CS1.typed._package__shared.typed_addresses', 'manifest_compiler_CS1.typed._package__shared._model_record', 'manifest_compiler_CS1.typed._package__shared.lower_typed_node',
+                      'manifest_compiler_CS1.ingestion._package__shared.compile_ingested_cli','PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project', 'carriers.concern.continuant_concern__pub.CONTINUANT_LENS', 'carriers.concern.continuant_concern__pub.continuant_model_subject', 'carriers.concern.continuant_concern__pub.implicit_continuant_node', 'carriers.concern.continuant_concern__pub.model_node_location', 'carriers.concern.continuant_concern__pub.validate_continuant_variant', 'carriers.content.atom_reference__pub.derive_atom_ref', 'carriers.content.carrier_read__pub.parse_carrier', 'model.cardinality__pub.cardinality_bounds', 'model.model_ontology_path__pub.find_ontology_component', 'model.model_ontology_path__pub.is_ontology_model_source', 'model.model_ontology_path__pub.ontology_component_path', 'model.python.dataclass_field_contract__pub.validate_field_contracts', 'model.relation_declaration_catalog__pub.build_relation_declaration_catalog', 'sources.sources__shared.mark_startup_timing', 'structure.components.component_seed_manifest__pub.read_component_seed_manifest', 'structure.components.components__shared.NODE_LINK_PREFIX', 'structure.components.components__shared.parse_typed_manifest_node', 'manifest_compiler_CS1.lean._package__shared.render_atom_header_lean', 'manifest_compiler_CS1.lean._package__shared.verify_model_lean', 'manifest_compiler_CS1.typed._package__shared._endpoints', 'manifest_compiler_CS1.typed._package__shared._field_assignments', 'manifest_compiler_CS1.typed._package__shared._parse_field_body', 'manifest_compiler_CS1.typed._package__shared._reference', 'manifest_compiler_CS1.typed._package__shared._references', 'manifest_compiler_CS1.typed._package__shared._lower_axis', 'manifest_compiler_CS1.typed._package__shared._lower_property_value', 'manifest_compiler_CS1.typed._package__shared.typed_addresses', 'manifest_compiler_CS1.typed._package__shared._model_record', 'manifest_compiler_CS1.typed._package__shared.lower_typed_node',
                       'FEATURE_FORMAL_MODEL_GENERATOR__shared._add_unambiguous_addresses',
                       'assembly._manifest_property_selection._merge_overrides',
                       'assembly._manifest_property_selection._property_fields',
@@ -205,8 +204,6 @@ ComponentManifest(
                       'continuant_concern__pub.model_node_location',
                       'continuant_concern__pub.validate_continuant_variant',
                       'ADAPTERS_C30__shared.read_current_model_carriers',
-                      'FEATURE_TOOLS__shared.atomic_write',
-                      'FEATURE_TOOLS__shared.resolve_project',
                       'relation_declaration_catalog__pub.build_relation_declaration_catalog',
                       'ADAPTERS_C30__shared.CEILINGS',
                       'ADAPTERS_C30__shared.ReadContext',
@@ -264,6 +261,7 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.parse_subject',
                       'ADAPTERS_C30__shared.profile_evidence',
                       'settings.selection.selection__shared.resolve_native_project',
+                      'runtime_contracts.runtime_contracts__shared.JsonLineClient',
                       'active_model_sources._lower_active_sources',
                       'model.claims.field_assignments__pub.field_assignments']},
  'io': {'server': {'manifest_compile': {'transport': 'in_process',
@@ -288,7 +286,8 @@ ComponentManifest(
         'client': [{'component': 'C59',
                     'interface': 'previous_image_model_claim_selection'},
                    {'component': 'C93', 'interface': 'compile_project_structure'},
-                   {'component': 'C53', 'interface': 'admitted_model'}]},
+                   {'component': 'C53', 'interface': 'admitted_model'},
+                   {'component': 'C16', 'interface': 'legacy_model_io', 'transport': 'json_lines'}]},
  'state': {'reads': ['selected Project Manifest and its admission pin',
                      'pinned Model rows and the accepted compiled Model',
                      'previous-image claim selection'],

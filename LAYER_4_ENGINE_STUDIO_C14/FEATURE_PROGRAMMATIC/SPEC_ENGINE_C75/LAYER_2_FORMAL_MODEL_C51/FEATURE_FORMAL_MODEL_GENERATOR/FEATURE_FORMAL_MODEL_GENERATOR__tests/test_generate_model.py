@@ -1,5 +1,6 @@
 """Verify Model authority selection and failure before writes."""
 
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -40,6 +41,35 @@ def entity(name, parent=None):
 
 
 class GenerateModelTests(unittest.TestCase):
+    def test_legacy_worker_rejects_invalid_requests_before_write(self):
+        module = (
+            "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT."
+            "PROJECT_SELECTION.legacy_model_io"
+        )
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "model.py"
+            requests = [
+                {"operation": "select", "project_root": directory, "extra": 1},
+                {"operation": "write", "path": str(output), "source": 1},
+            ]
+            result = subprocess.run(
+                [sys.executable, "-B", "-m", module],
+                input="".join(json.dumps(item) + "\n" for item in requests),
+                cwd=REPOSITORY,
+                capture_output=True,
+                text=True,
+                timeout=20,
+                check=True,
+            )
+            self.assertEqual(len(result.stdout.splitlines()), len(requests))
+            self.assertTrue(
+                all(
+                    "error" in json.loads(line)
+                    for line in result.stdout.splitlines()
+                )
+            )
+            self.assertFalse(output.exists())
+
     def test_real_build_errors_report_and_preserve_existing_model(self):
         relation = (
             "from anechoic.formal_claims import declare_relation\n"

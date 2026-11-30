@@ -34,3 +34,36 @@ build and Formal Spec requests.
   behavior. AN-T-4141 verifies the realized call graph and peer policy.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Runtime boundary
+
+AN-S-3395@11 declares C75 as Layer 3, peer-open. C75 compiles
+Model and Structure, projects Concern Trees, and serves Formal
+Spec operations. C53 serves Project admission, Model binding,
+and Code Access through named processes within C75.
+
+Console uses C75 to prepare workflow models and C53 to check
+Code Access. The graph cache includes the checker and client
+identity. Project Tools requests the Structure snapshot through
+C75 while retaining local folder classification.
+
+The standalone Model generator uses C16's legacy selection and
+atomic output process. C30 owns shared MCP blacklist validation.
+The C15 shared Formal Model helpers and runtime clients stay
+available without imports between Runtime implementations.
+
+## Verification
+
+Seven C75 entry modules loaded with foreign implementation
+imports blocked. The Studio production import scan found zero
+implementation imports across C75. Import Ownership passed and
+the published Manifest Code Access scan reported zero denials.
+
+The existing Model subprocess fixture verified compiled, reused,
+fallback, and rejected candidates. C93 passed 21 tests. The
+workflow suite passed 11 tests and 37 subtests with Lean.
+Structure and Component folder results matched in-process results.
+
+AN-S-5015@5 pins AN-S-3065@45 and AN-S-3067@48 for the Model
+ingestion witness. Its exact ANSWERS link was updated in source
+and its predecessor was archived. Workbench confirmed the link.

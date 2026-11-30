@@ -22,9 +22,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     bind_native_runtime,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.RUNTIME_SUPPORT.\
-    RUNTIME_SUPPORT__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     mcp_tool_blacklist,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import ExplicitBlockingRuntimeFailure

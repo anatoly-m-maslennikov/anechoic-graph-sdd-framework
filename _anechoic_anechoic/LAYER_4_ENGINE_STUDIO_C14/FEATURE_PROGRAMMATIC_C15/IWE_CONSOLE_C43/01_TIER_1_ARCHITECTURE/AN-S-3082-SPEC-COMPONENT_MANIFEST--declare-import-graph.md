@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 36
-  updated_at: "2026-11-30T05:45:04.868011+00:00"
+  version: 37
+  updated_at: "2026-11-30T09:03:10.023744+00:00"
 ---
 ## Summary
 
@@ -132,7 +132,6 @@ ComponentManifest(
                                '_package__shared.compile_workflow',
                                '_package__shared.parse_workflow',
                                'structure__shared.build_code_access_ownership',
-                               'FEATURE_MODEL_VALIDATION__shared.check_code_access',
                                'import_graph__shared.capture',
                                'import_graph__shared.code_access_occurrences',
                                'import_graph__shared.compile_workflow',
@@ -200,14 +199,14 @@ ComponentManifest(
                                'structure.structure__shared.realization_component_paths',
                                'carriers.content.content__shared.UniqueSafeLoader',
                                'carriers.content.content__shared.check_yaml_resources',
-                               'access._package__shared.check_code_access',
-                               'carriers.content.content__shared.formal_claim_fences',
                                'realization_graph_cli',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared',
                                'dependency_resolution.Dependencies',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._rust_binary',
                                'rust_source_capture.capture_sources',
                                'SOURCE_CAPTURE.source_language.NATIVE_DEPENDENCY_LANGUAGES',
+                               'runtime_contracts.runtime_contracts__shared.code_access_identity',
+                               'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                                'runtime_contracts.runtime_contracts__shared.check_realization_access',
                                'realization_contracts.realization_sources__shared.is_measurement_input']}},
  'io': {'server': {'build_graph': {'transport': 'cli',
@@ -258,7 +257,9 @@ ComponentManifest(
                     'optional': True,
                     'command': ['node',
                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/scripts/import-graph-scanner.ts'],
-                    'input': 'JSON source batch on stdin'}]},
+                    'input': 'JSON source batch on stdin'},
+                   {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'},
+                   {'component': 'C53', 'interface': 'code_access', 'transport': 'json_lines'}]},
  'state': {'reads': ['admitted Project source inventory',
                      'dependency manifests',
                      'Git ignore metadata',

@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 68
-  updated_at: "2026-11-30T06:49:00.686066+00:00"
+  version: 69
+  updated_at: "2026-11-30T09:09:48.003897+00:00"
 ---
-
 ## Summary
 
 Declare IWE_CONSOLE_BACKEND
@@ -343,8 +342,8 @@ ComponentManifest(
                       'workspace.WorkspaceStore',
                       'FEATURE_TOOLS__shared.resolve_native_project',
                       'FEATURE_TOOLS__shared.rebind_native_selection',
+                      'settings.project.project__shared.mcp_tool_blacklist',
                       'FEATURE_TOOLS__shared.discover_native_project',
-                      'FEATURE_TOOLS__shared.mcp_tool_blacklist',
                       'FEATURE_TOOLS__shared.declared_release_entrypoint',
                       'FEATURE_TOOLS__shared.ExplicitBlockingRuntimeFailure',
                       'FEATURE_TOOLS__pub.ProjectSelectionError',
@@ -570,7 +569,6 @@ ComponentManifest(
                       'PROJECT_SELECTION__shared.resolve_project',
                       'RUNTIME_SUPPORT__shared.ExplicitBlockingRuntimeFailure',
                       'RUNTIME_SUPPORT__shared.FailureRecord',
-                      'RUNTIME_SUPPORT__shared.mcp_tool_blacklist',
                       'RUNTIME_SUPPORT__shared.report_failure',
                       'SOURCE_CAPTURE__shared.ImportSite',
                       'SOURCE_CAPTURE__shared.Source',

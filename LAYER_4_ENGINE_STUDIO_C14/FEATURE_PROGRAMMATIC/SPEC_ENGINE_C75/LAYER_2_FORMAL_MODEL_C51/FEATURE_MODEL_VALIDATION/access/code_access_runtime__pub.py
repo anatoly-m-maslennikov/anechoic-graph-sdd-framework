@@ -1,6 +1,8 @@
 """Check the Project's captured import occurrences over a private stream."""
 
 import json
+from hashlib import sha256
+from pathlib import Path
 import sys
 from types import SimpleNamespace
 
@@ -49,8 +51,26 @@ def _findings(request):
 def main():
     for line in sys.stdin.buffer:
         try:
-            response = {"result": _findings(json.loads(line))}
-        except (ValueError, TypeError, KeyError, AttributeError) as error:
+            request = json.loads(line)
+            if request == {"operation": "identity"}:
+                sources = (
+                    Path(__file__),
+                    Path(check_code_access.__code__.co_filename),
+                )
+                hashes = b"".join(
+                    sha256(path.read_bytes()).digest() for path in sources
+                )
+                result = sha256(hashes).hexdigest()
+            else:
+                result = _findings(request)
+            response = {"result": result}
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            AttributeError,
+        ) as error:
             response = {"error": str(error)}
         print(json.dumps(response), flush=True)
 

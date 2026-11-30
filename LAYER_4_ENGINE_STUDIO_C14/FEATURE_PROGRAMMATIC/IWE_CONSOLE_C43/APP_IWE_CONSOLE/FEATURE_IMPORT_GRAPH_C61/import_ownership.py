@@ -5,9 +5,9 @@ from collections import defaultdict
 from pathlib import Path, PurePosixPath
 import sys
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-    FEATURE_MODEL_VALIDATION.access._package__shared \
-    import check_code_access  # fmt: skip
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    check_realization_access,
+)
 
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture
@@ -100,6 +100,7 @@ def main():
         root = args.project_root.resolve(strict=True)
         sources = capture(root, None)
         _, sites = code_access_occurrences(root, sources, None)
+        entry_problems = check_realization_access(None, sources)
     except (OSError, ValueError, RuntimeError) as error:
         print(f"import ownership: {error}", file=sys.stderr)
         return 1
@@ -115,11 +116,9 @@ def main():
             ),
             file=sys.stderr,
         )
-    for problem in check_code_access(
-        None, sources, (), include_entry_bypasses=True
-    ):
+    for *_, reason in entry_problems:
         failed = True
-        print(problem.reason, file=sys.stderr)
+        print(reason, file=sys.stderr)
     for site, name, (owner, original) in check(sources, sites):
         failed = True
         package = PurePosixPath(owner).parent.as_posix()

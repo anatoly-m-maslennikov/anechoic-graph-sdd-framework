@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 39
-  updated_at: "2026-11-30T06:49:52.984126+00:00"
+  version: 40
+  updated_at: "2026-11-30T09:05:30.104951+00:00"
 ---
-
 ## Summary
 
 Declare PROJECT_TOOLS
@@ -419,7 +418,6 @@ ComponentManifest(
                       'FEATURE_TOOLS__shared.is_native_control_name',
                       'ADAPTERS_C30__shared.parse_structure',
                       'ADAPTERS_C30__shared.realization_component_paths',
-                      'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure',
                       'FEATURE_FORMAL_MODEL_GENERATOR__shared.load_native_model',
                       'functional_history.select_fast',
                       'suite_cli.run_phase',
@@ -512,7 +510,6 @@ ComponentManifest(
                       'header_migration.header_migration__shared.timestamp_fallback',
                       'header_migration.header_migration__shared.admitted',
                       'SOURCE_CAPTURE.source_language._file_language',
-                      'native._package__shared.load_native_model',
                       'carriers.header.header__shared.canonical_native_header',
                       'carriers.header.header__shared.native_carrier_path',
                       'carriers.header.header__shared.native_header_view',
@@ -536,6 +533,7 @@ ComponentManifest(
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.is_native_control_name',
                       'release_image.release_image__shared.image_timeout',
                       'settings.selection.selection__shared.discover_native_project',
+                      'runtime_contracts.runtime_contracts__shared.formal_spec_request',
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient',
                       'settings.selection.selection__shared.is_native_control_name',
                       'language_checks.python_launch_policy',
@@ -545,7 +543,8 @@ ComponentManifest(
                    {'component': 'C59', 'interface': 'state_lint'},
                    {'component': 'C63', 'interface': 'test_packaged_image_identity'},
                    {'component': 'C21', 'interface': 'candidate_test_image_build'},
-                   {'component': 'C21', 'interface': 'candidate_test_image_cleanup'}],
+                   {'component': 'C21', 'interface': 'candidate_test_image_cleanup'},
+                   {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'}],
         'server': {'test_suite': {'transport': 'cli',
                                   'runner': 'uv',
                                   'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py'}}}}

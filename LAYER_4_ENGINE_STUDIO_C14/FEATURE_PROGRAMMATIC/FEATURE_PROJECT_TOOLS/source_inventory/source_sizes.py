@@ -177,6 +177,7 @@ def check(root: Path, *, module_size: bool = True) -> int:
         findings.extend(folder_findings(root, roots))
     except (
         OSError,
+        RuntimeError,
         ValueError,
         SyntaxError,
         subprocess.SubprocessError,

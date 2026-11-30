@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 73
-  updated_at: "2026-11-30T06:48:10.014336+00:00"
+  version: 74
+  updated_at: "2026-11-30T08:53:47.603142+00:00"
 ---
 ## Summary
 
@@ -35,6 +35,7 @@ ComponentManifest(
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.DEFAULT_SETTINGS_NAME': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.INSTANCE_SETTINGS_RELATIVE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
                       'COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared.declaration_source_pins': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/COMPILE_APPLICABLE_METHODOLOGY/COMPILE_APPLICABLE_METHODOLOGY__tests']},
+                      'artifact_metadata.atomic_write': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/PROJECT_SUPPORT/PROJECT_SELECTION']},
                       'FEATURE_TOOLS__pub': 'public',
                       'FEATURE_TOOLS__pub.ProjectSelection': 'public',
                       'FEATURE_TOOLS__pub.ProjectSelectionError': 'public',
@@ -150,7 +151,6 @@ ComponentManifest(
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.deploy_project_mcp_bootstrap': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.emit_failure_diagnostic': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/errors']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.make_technical_logger': {'private': ['C16']},
-                      'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.mcp_tool_blacklist': {'private': ['C16', 'C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations', 'C53']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.operation_error_boundary': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/errors']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.report_failure': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/errors', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/process', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.repository_root': {'private': ['C16',
@@ -529,7 +529,6 @@ ComponentManifest(
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.deploy_project_mcp_bootstrap',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.emit_failure_diagnostic',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.make_technical_logger',
-                      'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.mcp_tool_blacklist',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.operation_error_boundary',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.report_failure',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.repository_root',
@@ -782,12 +781,19 @@ ComponentManifest(
                       'FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared.verify_packaged_dependencies_check',
                       'carriers.header.header__shared.ticket_status_options',
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS',
+                      'settings.project.project__shared.mcp_tool_blacklist',
+                      'artifact_metadata.atomic_write',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
                       'settings.project.native_workflow_definition__pub.NativeDefinitionPin',
                       'settings.project.native_workflow_definition__pub.NativeWorkflowDefinitionError',
                       'settings.project.native_workflow_definition__pub.bind_native_workflow',
                       'settings.project.native_workflow_definition__pub.bind_status_specifications']},
- 'io': {'server': {}},
+ 'io': {'server': {'legacy_model_io': {
+     'transport': 'json_lines', 'runner': 'managed_python',
+     'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.legacy_model_io',
+     'operations': {'select': {'arguments': ['project_root'],
+                               'result': ['root', 'control_root', 'authority_paths']},
+                    'write': {'arguments': ['path', 'source'], 'result': None}}}}},
  'state': {'channels': {},
            'reads': ['admitted Project carriers and declarations',
                      'applicable framework sources'],

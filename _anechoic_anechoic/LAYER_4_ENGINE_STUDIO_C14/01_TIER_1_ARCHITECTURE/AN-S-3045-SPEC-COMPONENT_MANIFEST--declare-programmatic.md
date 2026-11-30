@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 34
-  updated_at: "2026-11-30T06:42:11.389502+00:00"
+  version: 35
+  updated_at: "2026-11-30T08:47:05.195379+00:00"
 ---
-
 ## Summary
 
 Declare PROGRAMMATIC
@@ -176,8 +175,7 @@ ComponentManifest(
                                        'C59',
                                        'CS2',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection',
-                                                                                                 'C74',
-                                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/analysis']},
+                                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/analysis', 'C50']},
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/NATIVE_LIFECYCLE',
                                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services',
                                        'C16',
@@ -189,6 +187,8 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.PROJECT_ADMISSION_MODULE': {'private': ['C21', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP']},
                       'runtime_contracts.runtime_contracts__shared.ProjectBinding': {'private': ['C68', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/peers']},
                       'runtime_contracts.runtime_contracts__shared._selection': {'private': ['C68', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/peers']},
+                      'runtime_contracts.runtime_contracts__shared.code_access_identity': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
+                      'runtime_contracts.runtime_contracts__shared.formal_spec_request': {'private': ['C19', 'C61', 'C74']},
                       'runtime_contracts.runtime_contracts__shared.check_realization_access': {'private': ['C61']},
                       'runtime_contracts.runtime_contracts__shared.lean_string': {'private': ['C74',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/http',

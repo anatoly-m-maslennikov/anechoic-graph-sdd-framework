@@ -2,7 +2,10 @@
 
 from .code_access_client import (
     check_realization_access as check_realization_access,
+    code_access_identity as code_access_identity,
 )
+
+from .formal_spec_client import formal_spec_request as formal_spec_request
 
 from .json_line_client import (
     JsonLineClient as JsonLineClient,
