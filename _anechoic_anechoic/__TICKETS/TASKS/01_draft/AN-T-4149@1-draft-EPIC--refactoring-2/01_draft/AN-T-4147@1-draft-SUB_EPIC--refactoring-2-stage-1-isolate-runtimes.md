@@ -257,4 +257,11 @@ on port `7777`. Workbench SQL returned 56,032 Atoms, including
 50,305 Archived. Studio reported zero ingestion issues. AN-T-4130
 records the exact image, receipt, and pending cleanup.
 
-AN-T-4131 is the next Runtime Task.
+AN-T-4131 verified C18 as a reserved Workflow policy component.
+C63 run `stage1-4131-main` qualified and installed
+`262b3f063780bb070567e502feda448d1a1a41a4` on port `7777`.
+Workbench SQL returned 56,033 Atoms, including 50,306 Archived.
+Studio reported zero ingestion issues. AN-T-4131 records the
+exact image, receipt, and pending cleanup.
+
+AN-T-4132 is the next Runtime Task.

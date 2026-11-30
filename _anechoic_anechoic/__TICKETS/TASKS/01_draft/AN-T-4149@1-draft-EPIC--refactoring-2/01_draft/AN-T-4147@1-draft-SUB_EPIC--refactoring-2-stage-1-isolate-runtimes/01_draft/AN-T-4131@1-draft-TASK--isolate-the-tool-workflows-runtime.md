@@ -51,3 +51,24 @@ native lifecycle interface.
 Two focused tests passed. Native revision promotion archived the
 pinned predecessor. A Ticket cascade retained the completed
 effect and stopped at the first failed Action.
+
+## Local Release
+
+C63 run `stage1-4131-main` qualified
+`262b3f063780bb070567e502feda448d1a1a41a4`. Preflight, Static,
+Dev E2E, and packaged smoke passed on that source. Static required
+Import Ownership and Manifest Code Access. All 123 browser cases
+passed on the first attempt. Packaged smoke reused the Dev E2E
+database.
+
+Image
+`sha256:b28268470a63c6f98c03ce38dcd2191ad8aabba61377351a0ec45405070ff8ab`
+replaced the previous runtime on port `7777`. MCP reached Ready at
+`2026-11-30T08:30:31.753+00:00`. Workbench SQL returned 56,033
+Atoms, including 50,306 Archived. Studio reported zero ingestion
+issues and admitted AN-S-3057@7 as Active.
+
+Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4131-main.md`
+records the gates, source, image, and running container. C63 reported
+`completed_with_cleanup_pending` for retained test images and a
+container with unproven Project ownership.
