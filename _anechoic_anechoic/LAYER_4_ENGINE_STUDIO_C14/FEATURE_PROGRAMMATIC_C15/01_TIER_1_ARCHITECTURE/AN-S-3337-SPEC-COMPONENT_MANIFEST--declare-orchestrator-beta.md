@@ -9,12 +9,17 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 40
-  updated_at: "2026-11-30T06:47:19.512106+00:00"
+  version: 42
+  updated_at: "2026-11-30T10:24:00.952059+00:00"
 ---
 ## Summary
 
 Declare Orchestrator Beta
+
+## Purpose
+
+Coordinate the pinned Beta Project's startup, watched changes, and jobs.
+Own job order, worker lifetime, readiness, and shared Project leases.
 
 ## Component Identity
 
@@ -284,9 +289,18 @@ ComponentManifest(
  'io': {'server': {'project_peer_owner': {'transport': 'cli',
                                           'runner': 'managed_python',
                                           'module': 'ORCHESTRATOR_beta_C68.project_peer_owner',
-                                          'arguments': 'selected Project '
-                                                       'binding and peer '
-                                                       'settings',
+                                          'arguments': ['--socket', '<socket>',
+                                                        '--instance-id', '<instance-id>',
+                                                        '--project-root', '<project-root>',
+                                                        '--control-root', '<control-root>',
+                                                        '--manifest-path', '<manifest-path>',
+                                                        '--manifest-sha256', '<manifest-sha256>',
+                                                        '--project-prefix', '<project-prefix>'],
+                                          'optional_arguments': ['--watch-code',
+                                                                 '--workbench-storage',
+                                                                 '--journal-storage',
+                                                                 '--journal-relative',
+                                                                 '--result-ttl-seconds'],
                                           'readiness': 'peers.ready after '
                                                        'bound peers '
                                                        'start'},
@@ -315,6 +329,7 @@ ComponentManifest(
                                           '--database-socket',
                                           '<kernel-socket>',
                                           'optional --watch-code',
+                                          'optional --skip-archives',
                                           'optional paired '
                                           '--worker-socket and '
                                           '--worker-load-seconds'],
@@ -322,6 +337,7 @@ ComponentManifest(
                                        'POST /jobs/build',
                                        'POST /jobs/abort',
                                        'POST /jobs/lifecycle',
+                                       'POST /jobs/atom-document',
                                        'GET /jobs/worker-runs'],
                             'build_request': ['instance_id',
                                               'root',
@@ -342,8 +358,12 @@ ComponentManifest(
                                                  'and arguments',
                             'lifecycle_result': ['lifecycle',
                                                  'write_state',
-                                                 'projection']}},
-        'client': {'snapshot_worker': {'component': 'C69',
+                                                 'projection'],
+                            'atom_document_request': 'build binding plus ref_id'}},
+        'client': {'project_admission': {'component': 'C53',
+                                           'interface': 'project_admission'},
+                   'snapshot_worker': {'component': 'C69',
+                                       'interface': 'atom_snapshot',
                                        'transport': 'cli',
                                        'parent_env': 'ANECHOIC_BETA_WORKER_PARENT_PID'},
                    'warm_ticket_delta': {'component': 'C69',
@@ -354,14 +374,23 @@ ComponentManifest(
                                         'interface': 'task_lifecycle',
                                         'parent_env': 'ANECHOIC_BETA_WORKER_PARENT_PID'},
                    'database': {'component': 'C71',
+                                'interface': 'database_api',
                                 'transport': 'http',
-                                'routes': ['GET /generation/reuse',
+                                'routes': ['GET /health',
+                                           'GET /generation/reuse',
+                                           'GET /model',
                                            'GET /structure',
                                            'PUT /generation',
                                            'PUT /generation/native',
                                            'PUT /generation/native-delta',
+                                           'PUT /generation/reuse',
+                                           'PUT /generation/compiler',
+                                           'PUT /generation/archive',
+                                           'PUT /ingestion/issues',
                                            'POST /flow/events',
                                            'POST /database']}}},
+ 'process': {'runtime': True, 'layer': 5, 'peer_access': 'peer-closed',
+             'entry_points': ['project_peer_owner', 'shared_peer_owner', 'jobs']},
  'state': {'reads': ['pinned Project binding',
                      'Project source change events',
                      'code and dependency file events when the Graph is '

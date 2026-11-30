@@ -132,9 +132,8 @@ class StartupArchiveCheckpointTests(
                 patch.object(
                     self.jobs, "_run_worker", return_value=result.copy()
                 ) as worker,
-                patch.object(
-                    orchestrator,
-                    "admit_generation",
+                patch(
+                    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.admit_generation",
                     return_value={"generation": "new", "kind": "full"},
                 ),
             ):

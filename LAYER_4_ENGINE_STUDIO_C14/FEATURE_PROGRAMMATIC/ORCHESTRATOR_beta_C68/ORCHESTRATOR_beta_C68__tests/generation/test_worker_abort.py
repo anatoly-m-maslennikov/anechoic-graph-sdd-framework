@@ -170,7 +170,8 @@ class WorkerAbortTests(unittest.TestCase):
                 side_effect=AssertionError("Cold Worker started"),
             ),
             patch(
-                MODULE + ".admit_generation",
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation."
+                "generation.admit_generation",
                 side_effect=admit_generation,
             ) as admit,
         ):

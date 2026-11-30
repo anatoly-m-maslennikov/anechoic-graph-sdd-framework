@@ -169,9 +169,9 @@ class WarmWorkerTests(unittest.TestCase):
             }
             with (
                 patch.object(jobs, "_run_worker", return_value=result),
-                patch.object(
-                    module,
-                    "admit_generation",
+                patch(
+                    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation."
+                    "generation.admit_generation",
                     return_value={
                         "generation": "next",
                         "kind": "native_delta",

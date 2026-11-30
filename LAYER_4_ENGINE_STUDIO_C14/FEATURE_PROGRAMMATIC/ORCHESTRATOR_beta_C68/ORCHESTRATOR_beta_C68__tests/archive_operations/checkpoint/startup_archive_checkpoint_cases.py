@@ -22,9 +22,8 @@ class StartupArchiveCheckpointCases:
             patch.object(
                 self.jobs, "_run_worker", return_value=unchanged
             ) as worker,
-            patch.object(
-                orchestrator,
-                "confirm_reuse",
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.confirm_reuse",
                 return_value={"generation": "old", "kind": "reused"},
             ) as admit,
         ):

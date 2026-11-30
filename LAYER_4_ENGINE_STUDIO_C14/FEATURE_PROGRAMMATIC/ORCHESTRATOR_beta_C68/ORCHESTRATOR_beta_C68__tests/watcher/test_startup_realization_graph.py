@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from ... import ORCHESTRATOR_beta_C68__shared as orchestrator
 
-STARTUP_GRAPH = f"{orchestrator.__package__}.startup_graph"
+STARTUP_GRAPH = f"{orchestrator.__package__}.generation.startup_graph"
 
 
 class StartupRealizationGraphTests(unittest.TestCase):

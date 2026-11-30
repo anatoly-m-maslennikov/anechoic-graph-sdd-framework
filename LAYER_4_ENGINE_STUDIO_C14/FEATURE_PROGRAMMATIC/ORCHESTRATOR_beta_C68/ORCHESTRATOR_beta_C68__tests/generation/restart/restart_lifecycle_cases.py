@@ -124,9 +124,8 @@ class RestartLifecycleCases:
                     patch.object(
                         jobs, "_run_worker", return_value=result.copy()
                     ),
-                    patch.object(
-                        module,
-                        "admit_generation",
+                    patch(
+                        "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.admit_generation",
                         return_value={"generation": "new"},
                     ),
                     patch.object(jobs, "_flow_effect") as effect,
@@ -144,8 +143,9 @@ class RestartLifecycleCases:
             patch.object(
                 jobs, "_run_worker", return_value={"unchanged": True}
             ),
-            patch.object(
-                module, "confirm_reuse", return_value={"generation": "new"}
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.confirm_reuse",
+                return_value={"generation": "new"},
             ),
             patch.object(jobs, "_flow_effect") as effect,
         ):

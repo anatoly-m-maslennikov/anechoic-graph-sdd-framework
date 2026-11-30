@@ -49,7 +49,7 @@ def stop_process(process):
     process.wait()
 
 
-def _healthy(path, pid, deadline):
+def _healthy(path, pid, deadline, stop):
     """Return None when the probe cannot complete and False for a bad reply."""
     try:
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client:
@@ -61,11 +61,16 @@ def _healthy(path, pid, deadline):
             client.sendall(b'{"kind":"health"}\n')
             response = b""
             while b"\n" not in response and len(response) <= 65536:
+                if stop is not None and stop():
+                    return None
                 remaining = remaining_timeout(deadline)
                 if remaining == 0:
                     return None
-                client.settimeout(remaining)
-                chunk = client.recv(4096)
+                client.settimeout(min(remaining or 0.1, 0.1))
+                try:
+                    chunk = client.recv(4096)
+                except TimeoutError:
+                    continue
                 if not chunk:
                     break
                 response += chunk
@@ -79,7 +84,7 @@ def _healthy(path, pid, deadline):
 
 def _ready(worker, path, stop):
     while worker.poll() is None and (stop is None or not stop()):
-        health = _healthy(path, worker.pid, runtime_deadline("probe"))
+        health = _healthy(path, worker.pid, runtime_deadline("probe"), stop)
         if health is not None:
             return health
         sleep(0.05)
