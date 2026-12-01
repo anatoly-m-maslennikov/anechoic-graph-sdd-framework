@@ -449,7 +449,9 @@ class FrozenWireReplay(unittest.TestCase):
                     if not same:
                         differences.append(label)
                 print("C115_WIRE_REPLAY=" + json.dumps({"database_sha256": expected_hash,
-                    "current_wire_sha256": digest(capture_path), "records": records, "staged_rebuild": staged,
+                    "current_wire_sha256": digest(capture_path),
+                    "binary_sha256": digest(Path(os.environ["DB_KERNEL_BETA_BINARY"])),
+                    "records": records, "staged_rebuild": staged,
                     "limits": "sequential replay; connection-local catalog parity not established"},
                     sort_keys=True), flush=True)
             finally:
