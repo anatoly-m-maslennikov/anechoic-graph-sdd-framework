@@ -107,10 +107,26 @@ fn ambiguous_hard_links_and_large_batches_request_reconciliation() {
         ..entry.clone()
     };
     let replacement = BTreeMap::from([("control/b".into(), unrelated)]);
+    let (independent, reconcile) = changes(
+        &BTreeMap::from([("control/a".into(), entry.clone())]),
+        &replacement,
+    );
+    assert!(!reconcile);
+    assert_eq!(
+        independent,
+        vec![
+            json!({"kind":"remove", "paths":["control/a"]}),
+            json!({"kind":"create", "paths":["control/b"]}),
+        ]
+    );
+    let type_changed = Entry {
+        directory: true,
+        ..entry.clone()
+    };
     assert!(
         changes(
             &BTreeMap::from([("control/a".into(), entry.clone())]),
-            &replacement
+            &BTreeMap::from([("control/b".into(), type_changed)]),
         )
         .1
     );

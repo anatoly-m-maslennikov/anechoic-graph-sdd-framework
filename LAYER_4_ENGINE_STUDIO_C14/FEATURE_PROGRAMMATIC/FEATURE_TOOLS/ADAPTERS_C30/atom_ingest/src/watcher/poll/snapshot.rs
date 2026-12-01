@@ -104,8 +104,12 @@ pub(super) fn changes(old: &Snapshot, new: &Snapshot) -> (Vec<Value>, bool) {
     let mut events = Vec::new();
     let mut ambiguous = false;
     for (path, entry) in &removed {
-        if new_ids.contains_key(&entry.id)
-            && (old_ids[&entry.id].len() != 1 || new_ids[&entry.id].len() != 1)
+        if let Some(to) = new_ids.get(&entry.id)
+            && (old_ids[&entry.id].len() != 1
+                || to.len() != 1
+                || added
+                    .get(to[0])
+                    .is_some_and(|next| next.directory != entry.directory))
         {
             ambiguous = true;
         }
@@ -131,7 +135,6 @@ pub(super) fn changes(old: &Snapshot, new: &Snapshot) -> (Vec<Value>, bool) {
     if events.len() + removed.len() + added.len() > 64 {
         return (Vec::new(), true);
     }
-    ambiguous |= !removed.is_empty() && !added.is_empty();
     ambiguous |= added.values().any(|entry| new_ids[&entry.id].len() > 1);
     events.extend(
         removed
