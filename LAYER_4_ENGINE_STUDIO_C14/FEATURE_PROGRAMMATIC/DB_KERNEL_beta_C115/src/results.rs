@@ -38,6 +38,12 @@ struct RunOptions {
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
+struct CheckOptions {
+    #[serde(default)]
+    cursor_position: Option<u64>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct PageOptions {
     #[serde(default = "default_size")]
     page_size: u64,
@@ -202,6 +208,40 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                 Some(result.columns.len() as u64),
             ));
             json!({"result":page.unwrap()})
+        }
+        "check" => {
+            let Ok(options) = serde_json::from_value::<CheckOptions>(env.kwargs) else {
+                return fail("value_error", "Invalid Check options");
+            };
+            let Some(sql) = (env.args.len() == 1)
+                .then(|| env.args[0].as_str())
+                .flatten()
+            else {
+                return fail("value_error", "Invalid Check SQL");
+            };
+            if options.cursor_position.is_some() {
+                return fail("value_error", "Check option is not supported by this Beta");
+            }
+            let id = Uuid::new_v4().simple().to_string();
+            let Ok(conn) = reader(state) else {
+                return fail(
+                    "workbench_unavailable",
+                    "Workbench unavailable; restart required",
+                );
+            };
+            let Ok((columns, row_count)) = conn.retain(sql, &id, None) else {
+                return fail("query_error", "query failed during execution");
+            };
+            if conn
+                .exec(&format!("DROP TABLE workbench_results.query_{id}"))
+                .is_err()
+            {
+                return fail(
+                    "workbench_unavailable",
+                    "Result cleanup failed; restart required",
+                );
+            }
+            json!({"result": {"valid": true, "column_count": columns.len(), "columns": columns, "row_count": row_count}})
         }
         "page" => {
             let Ok(options) = serde_json::from_value::<PageOptions>(env.kwargs) else {

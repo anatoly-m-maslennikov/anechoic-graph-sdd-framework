@@ -127,6 +127,24 @@ class ProcessBoundary(unittest.TestCase):
                     "kwargs": {"page_size": 1, "result_delivery": "inline"},
                 })
                 self.assertEqual((status, body["result"]["rows"]), (200, [[4]]))
+                status, body = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "check",
+                    "args": ["SELECT i FROM facts"], "kwargs": {},
+                })
+                self.assertEqual((status, body), (200, {"result": {"valid": True,
+                    "column_count": 1, "columns": [{"name": "i", "type": "INTEGER",
+                    "has_values": True}], "row_count": 1}}))
+                _, checked = request(socket_path, "/database/read", {
+                    "instance_id": "project-a",
+                    "sql": "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'workbench_results'",
+                })
+                self.assertEqual(checked["result"]["rows"], [[1]])
+                _, rejected_check = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "check",
+                    "args": ["INSERT INTO facts VALUES (9)"], "kwargs": {},
+                })
+                self.assertIn("error", rejected_check)
+                self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
                 failed = [
                     {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
                     {"sql": "INSERT INTO absent VALUES (6)", "parameters": []},
