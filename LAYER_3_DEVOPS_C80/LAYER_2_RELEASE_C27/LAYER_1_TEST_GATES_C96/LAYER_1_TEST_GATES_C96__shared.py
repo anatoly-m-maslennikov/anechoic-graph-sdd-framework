@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, StrictBool
+from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
 
 _CONFIG = Path(__file__).with_name("test_gates.toml")
 PREFLIGHT = "preflight tests"
@@ -34,6 +34,9 @@ class GateSettings(BaseModel):
     static_checks: (
         dict[str, dict[str, Literal["default", "off", "warning", "error"]]]
         | None
+    ) = None
+    storage_import_owners: (
+        dict[Literal["filesystem", "database"], list[StrictStr]] | None
     ) = None
 
 
