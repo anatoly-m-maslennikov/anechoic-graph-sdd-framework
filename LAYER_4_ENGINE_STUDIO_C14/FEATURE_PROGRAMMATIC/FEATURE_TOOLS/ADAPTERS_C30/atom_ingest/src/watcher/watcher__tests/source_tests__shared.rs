@@ -135,7 +135,7 @@ mod coverage {
             let event = arx.recv_timeout(
                 deadline.saturating_duration_since(std::time::Instant::now()),
             )?;
-            if event.paths.iter().any(|path| path == &from || path == &to) {
+            if event.paths.iter().any(|path| path == &to) {
                 break;
             }
         }
