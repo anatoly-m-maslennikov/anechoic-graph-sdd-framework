@@ -46,7 +46,7 @@ class Isolation(unittest.TestCase):
             self.assertNotRegex(path.read_text(errors="replace"), rf"component_id\s*=\s*['\"]{identity}['\"]")
 
     def test_owned_sources_have_no_component_imports(self):
-        standard = {"ast", "hashlib", "http", "json", "os", "pathlib", "re", "shutil", "socket", "subprocess", "tempfile", "threading", "time", "unittest"}
+        standard = {"ast", "base64", "hashlib", "http", "json", "os", "pathlib", "re", "shutil", "socket", "subprocess", "tempfile", "threading", "time", "unittest"}
         for path in COMPONENT.rglob("*.py"):
             for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
                 if isinstance(node, ast.Import):

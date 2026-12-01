@@ -1,4 +1,5 @@
 """Exercise the standalone Beta process with C115-owned fixtures."""
+import base64
 import hashlib
 import http.client
 import json
@@ -387,6 +388,7 @@ class FrozenWireReplay(unittest.TestCase):
                 else:
                     self.fail("wire replay did not become ready")
                 query_id = None
+                staged = None
                 for reference in captured:
                     label = reference["label"]
                     payload = json.loads(json.dumps(reference["request_json"]))
@@ -394,6 +396,46 @@ class FrozenWireReplay(unittest.TestCase):
                         payload["instance_id"] = "frozen"
                     if label == "page" and query_id is not None:
                         payload["args"][0] = query_id
+                    if label == "incremental-rebuild" and os.environ.get("C115_REBUILD_ARTIFACT"):
+                        artifact = Path(os.environ["C115_REBUILD_ARTIFACT"])
+                        stream_path = artifact / "upload-stream.bin"
+                        submission_path = artifact / "submission.json"
+                        manifest = artifact / "sha256.txt"
+                        self.assertEqual(digest(manifest), os.environ["C115_REBUILD_MANIFEST_SHA256"])
+                        for line in manifest.read_text(encoding="utf-8").splitlines():
+                            expected_file_hash, name = line.split("  ", 1)
+                            if name.startswith("source-after-edit/"):
+                                path = Path(name)
+                                self.assertNotIn("..", path.parts)
+                                self.assertEqual(digest(artifact / path), expected_file_hash)
+                        self.assertEqual(digest(stream_path), os.environ["C115_REBUILD_STREAM_SHA256"])
+                        self.assertEqual(digest(submission_path), os.environ["C115_REBUILD_SUBMISSION_SHA256"])
+                        submission = json.loads(submission_path.read_text(encoding="utf-8"))
+                        old_root = str(Path(submission["model_pin"][0]).parent)
+                        new_root = str(root / "source")
+                        shutil.copytree(artifact / "source-after-edit", new_root)
+                        # Rebind fixture paths; keep the original staged bytes untouched.
+                        stream = stream_path.read_bytes().replace(old_root.encode(), new_root.encode())
+                        submission["instance_id"] = "frozen"
+                        submission["model_pin"][0] = submission["model_pin"][0].replace(old_root, new_root, 1)
+                        generation = payload["generation"]
+                        statements = [
+                            {"sql": "CREATE SCHEMA IF NOT EXISTS stg", "parameters": []},
+                            {"sql": "CREATE SCHEMA IF NOT EXISTS ops", "parameters": []},
+                            {"sql": "CREATE TABLE IF NOT EXISTS stg.capture_parts (generation UUID NOT NULL, ordinal BIGINT NOT NULL CHECK (ordinal >= 0), payload BLOB NOT NULL, PRIMARY KEY (generation, ordinal))", "parameters": []},
+                            {"sql": "CREATE TABLE IF NOT EXISTS ops.capture_uploads (generation UUID PRIMARY KEY, part_count BIGINT NOT NULL CHECK (part_count >= 0), submission VARCHAR NOT NULL)", "parameters": []},
+                            {"sql": "INSERT INTO stg.capture_parts VALUES (?::UUID, 0, from_base64(?))",
+                             "parameters": [generation, base64.b64encode(stream).decode("ascii")]},
+                            {"sql": "INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)",
+                             "parameters": [generation, json.dumps(submission, separators=(",", ":"))]},
+                        ]
+                        staged_status, staged_body = request(sock, "/database/write",
+                            {"instance_id": "frozen", "statements": statements}, "disposable-fixture-grant")
+                        staged = {"status": staged_status, "body": staged_body,
+                            "original_stream_sha256": digest(stream_path),
+                            "rebound_stream_sha256": hashlib.sha256(stream).hexdigest()}
+                        self.assertEqual(staged_status, 200, staged_body)
+                        self.assertEqual(staged_body, {"result": {"executed": len(statements)}})
                     start = time.perf_counter_ns()
                     status, body = request(sock, reference["route"], payload,
                         "disposable-fixture-grant" if reference["route"] == "/database/write" else None)
@@ -407,8 +449,8 @@ class FrozenWireReplay(unittest.TestCase):
                     if not same:
                         differences.append(label)
                 print("C115_WIRE_REPLAY=" + json.dumps({"database_sha256": expected_hash,
-                    "current_wire_sha256": digest(capture_path), "records": records,
-                    "limits": "sequential replay; rebuild payload and connection-local graph state not captured"},
+                    "current_wire_sha256": digest(capture_path), "records": records, "staged_rebuild": staged,
+                    "limits": "sequential replay; connection-local catalog parity not established"},
                     sort_keys=True), flush=True)
             finally:
                 process.terminate()
