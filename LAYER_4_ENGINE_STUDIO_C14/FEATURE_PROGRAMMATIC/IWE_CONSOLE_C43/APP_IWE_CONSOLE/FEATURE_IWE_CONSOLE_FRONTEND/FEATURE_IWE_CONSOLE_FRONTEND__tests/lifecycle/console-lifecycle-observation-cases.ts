@@ -90,7 +90,8 @@ export async function specActivate(page: Page, input: Detail, expected: Detail) 
   await dialog.getByRole('combobox', { name:
     'Status' }).selectOption(input.target_status!);
   await dialog.getByRole('button', { name: 'Promote Draft' }).click();
-  await expect(dialog.getByText(`AN-S-1 · ${expected.current_status}`)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'AN-S-1@1', exact: true })).toBeVisible();
+  await expect(dialog.locator('.atom-document header')).toContainText(`· ${expected.current_status}`);
   await expect(dialog.locator(
     '.atom-document .body')).toHaveText(expected.current_body!);
   const writes = calls.filter((entry) => entry.operation === 'atom_lifecycle_change_atom_status');

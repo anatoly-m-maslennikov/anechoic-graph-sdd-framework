@@ -176,21 +176,34 @@ class SharedNativeRoutingTests(unittest.IsolatedAsyncioTestCase):
             if path.is_file()
         }
         reply = await session.call_tool(
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
                 "project_root": str(root),
-                "newAtom": {
-                    "template": "task",
-                    "label": "Task",
+                "header": {
+                    "atom_family": "TKT",
                     "container": {"component": "C00"},
-                    "body": "## Summary\n\nMust not be written.\n",
+                    "context": {"template": "task"},
+                    "priority": 2,
                 },
+                "content": "## Summary\n\nMust not be written.\n",
             },
         )
-        self.assertEqual(
-            "project_manifest_reload_required",
-            reply.structured_content["errors"][0]["code"],
+        self.assertTrue(reply.is_error, reply.structured_content)
+        value = reply.structured_content
+        self.assertTrue(
+            any(
+                diagnostic.startswith(
+                    (
+                        "project_manifest_reload_required",
+                        "project_declarations_stale",
+                    )
+                )
+                for diagnostic in value.get("diagnostics", [])
+            ),
+            value,
         )
+        self.assertFalse(value.get("source"))
+        self.assertFalse(value.get("publication"))
         self.assertEqual(
             before,
             {

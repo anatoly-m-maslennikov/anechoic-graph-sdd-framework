@@ -62,9 +62,7 @@ def compile_tool_registry(
         package = Path(stage) / "package"
         for component in (
             "FEATURE_PROGRAMMATIC",
-            "ARCHITECTURE_ANALYSIS_C73",
-            "MCP_PATCHBAY_C21",
-            "IWE_CONSOLE_C43",
+            "runtime_settings_CS7",
         ):
             relative = Path("LAYER_4_ENGINE_STUDIO_C14") / component
             shutil.copytree(

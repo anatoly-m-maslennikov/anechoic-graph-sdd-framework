@@ -85,7 +85,7 @@ class SharedGatewayTests(GatewayCases, unittest.IsolatedAsyncioTestCase):
                 '"\nhttp_port=8092\n'
             )
         )
-        name = "atom_lifecycle_archive"
+        name = "atom_lifecycle_change_atom_status"
         _Gateway.tools_by_root[str(root)] = [_tool(), _tool(name)]
         gateway = await self._gateway()
         self.assertEqual({"echo", name}, {tool.name for tool in gateway.tools})
@@ -176,7 +176,7 @@ class SharedGatewayTests(GatewayCases, unittest.IsolatedAsyncioTestCase):
     async def test_lifecycle_reuses_selected_project_and_rejects_replaced_root(
         self,
     ):
-        name = "atom_lifecycle_archive"
+        name = "atom_lifecycle_change_atom_status"
         _Gateway.tools_by_root = {
             str(root): [_tool(name)] for root in (*self.roots, self.nested)
         }

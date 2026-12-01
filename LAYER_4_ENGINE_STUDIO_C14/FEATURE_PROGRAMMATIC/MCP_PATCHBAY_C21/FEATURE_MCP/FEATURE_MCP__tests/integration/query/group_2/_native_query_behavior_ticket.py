@@ -1,19 +1,20 @@
 class TicketCases:
     async def _create_ticket(self, client, label, container, summary):
         response = await client.call_tool(
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "task",
-                    "label": label,
+                "header": {
+                    "atom_family": "TKT",
                     "container": container,
-                    "body": f"## Summary\n\n{summary}\n",
-                }
+                    "context": {"template": "task", "label": label},
+                    "priority": 2,
+                },
+                "content": f"## Summary\n\n{summary}\n",
             },
         )
         result = response.structured_content
         self.assertEqual("completed", result["status"], result)
-        return result["savedDraft"]
+        return result["source"]
 
     def _write_ticket_queries(self):
         self._write(
@@ -95,13 +96,10 @@ class TicketCases:
             client, "Epic", {"atom": parent["atom_id"]}, "Child epic"
         )
         promoted = await client.call_tool(
-            "atom_lifecycle_promote_draft",
+            "atom_lifecycle_change_atom_status",
             {
-                "target": {
-                    "ref_id": parent["ref_id"],
-                    "version": parent["version"],
-                },
-                "targetStatus": "backlog",
+                "atom_id": parent["ref_id"],
+                "target_status": "in_queue",
             },
         )
         self.assertEqual(
@@ -110,7 +108,7 @@ class TicketCases:
             promoted.structured_content,
         )
         children = (
-            await query(parent=parent["atom_id"], statuses=["backlog"])
+            await query(parent=parent["atom_id"], statuses=["in_queue"])
         )["rows"]
         self.assertEqual(
             [(child["atom_id"], "task", "Epic")],

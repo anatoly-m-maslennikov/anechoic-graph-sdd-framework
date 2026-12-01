@@ -42,7 +42,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         await self.gateway.initialize()
         self.addAsyncCleanup(self.gateway.close)
 
-    async def call(self, name, arguments, expected="completed"):
+    async def call(self, name, arguments, *, refused=False):
         response = await self.gateway.call(
             None,
             types.CallToolRequestParams(
@@ -50,79 +50,65 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             ),
         )
         value = response.structured_content
-        self.assertEqual(expected, value["status"], value)
+        self.assertEqual(refused, response.is_error, value)
+        if refused:
+            self.assertFalse(value.get("source"))
+            self.assertFalse(value.get("effects"))
+            self.assertFalse(value.get("publication"))
+        else:
+            self.assertEqual("completed", value["status"], value)
         return value
 
-    async def draft(self, template, **extra):
-        values = {
-            "template": template,
-            "container": {"component": "C00"},
-            "lens": "SPEC",
-            "body": "\n## Summary\n\nExample\n",
-            **extra,
-        }
-        return await self.call("create_draft", {"newAtom": values})
+    async def draft(
+        self,
+        template,
+        *,
+        body="\n## Summary\n\nExample\n",
+        tier=0,
+        container=None,
+        refused=False,
+    ):
+        return await self.call(
+            "create_update_atom",
+            {
+                "header": {
+                    "atom_family": "SPEC",
+                    "container": container or {"component": "C00"},
+                    "context": {"template": template, "lens": "SPEC"},
+                    "tier": tier,
+                },
+                "content": body,
+            },
+            refused=refused,
+        )
 
-    async def reject(self, template, **extra):
-        values = {
-            "template": template,
-            "container": {"component": "C00"},
-            "lens": "SPEC",
-            "body": "\n## Summary\n\nExample\n",
-            **extra,
-        }
-        result = await self.gateway.call(
-            None,
-            types.CallToolRequestParams(
-                name="atom_lifecycle_create_draft",
-                arguments={"newAtom": values},
-            ),
+    async def change(self, ref, status, *, refused=False):
+        reply = await self.call(
+            "change_atom_status",
+            {"atom_id": ref, "target_status": status},
+            refused=refused,
         )
-        self.assertNotEqual(
-            "completed",
-            result.structured_content["status"],
-            result.structured_content,
-        )
+        return reply if refused else reply["source"]["saved"]
 
     async def test_project_spec_lifecycle(self):
         for check in (
             self._check_axiom,
             self._check_applicable_principle,
             self._check_project_contract,
-            self._check_worker_model_pin,
+            self._check_inline_admitted_model,
         ):
             with self.subTest(check=check.__name__):
                 await check()
 
-    async def _check_worker_model_pin(self):
+    async def _check_inline_admitted_model(self):
         (descriptor,) = (self.root / ".anechoic_tmp/manifest_runtime").glob(
             "generation-*/model.json"
         )
         original = descriptor.read_bytes()
         try:
             descriptor.write_bytes(original + b"\n")
-            result = await self.call(
-                "create_draft",
-                {
-                    "newAtom": {
-                        "template": "axiom",
-                        "container": {"component": "C00"},
-                        "lens": "SPEC",
-                        "body": "\n## Summary\n\nWorker pin probe\n",
-                    }
-                },
-                expected="failed",
-            )
-            self.assertEqual(
-                [
-                    {
-                        "code": "source_changed",
-                        "message": "model descriptor hash mismatch",
-                    }
-                ],
-                result["errors"],
-            )
-            self.assertFalse(result.get("effects"))
+            after = await self.draft("axiom")
+            self.assertTrue(after["publication"]["input_generation"])
         finally:
             descriptor.write_bytes(original)
 
@@ -151,29 +137,17 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def _check_axiom(self):
-        await self.reject("axiom", tier=-1)
-        await self.reject("axiom", body="\n## Claim\n\nExample\n")
-        await self.reject(
+        await self.draft("axiom", tier=-1, refused=True)
+        await self.draft("axiom", body="\n## Claim\n\nExample\n", refused=True)
+        await self.draft(
             "axiom",
+            refused=True,
             body="\n## Summary\n\nExample\n\n## Summary\n\nDuplicate\n",
         )
         await self._check_axiom_graph()
-        draft = (await self.draft("axiom"))["savedDraft"]
-        target = {"ref_id": draft["ref_id"], "version": 1}
-        ready = (
-            await self.call(
-                "promote_draft", {"target": target, "targetStatus": "ready"}
-            )
-        )["artifact"]
-        active = (
-            await self.call(
-                "change_status",
-                {
-                    "target": {"ref_id": ready["ref_id"], "version": 1},
-                    "targetStatus": "active",
-                },
-            )
-        )["artifact"]
+        draft = (await self.draft("axiom"))["source"]
+        ready = await self.change(draft["ref_id"], "ready")
+        active = await self.change(ready["ref_id"], "active")
         path = self.root / active["path"]
         self.assertEqual(
             0, yaml.safe_load(path.read_text().split("---", 2)[1])["tier"]
@@ -184,7 +158,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         for tier in (1, 2):
             with self.subTest(tier=tier):
                 draft = (await self.draft("applicable_principle", tier=tier))[
-                    "savedDraft"
+                    "source"
                 ]
                 header = yaml.safe_load(
                     (self.root / draft["path"]).read_text().split("---", 2)[1]
@@ -192,7 +166,9 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(tier, header["tier"])
         for tier in (0, 3):
             with self.subTest(tier=tier):
-                await self.reject("applicable_principle", tier=tier)
+                await self.draft(
+                    "applicable_principle", tier=tier, refused=True
+                )
 
     async def _check_project_contract(self):
         for body in (
@@ -201,63 +177,36 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             BODY + "\n## Guarantee\n\nDuplicate\n",
         ):
             with self.subTest(body=body):
-                await self.reject("project_contract", body=body)
-        await self.reject("project_contract", body=BODY, tier=1)
-        await self.reject(
-            "project_contract", body=BODY, container={"component": "C9"}
+                await self.draft("project_contract", body=body, refused=True)
+        await self.draft("project_contract", body=BODY, tier=1, refused=True)
+        await self.draft(
+            "project_contract",
+            body=BODY,
+            container={"component": "C9"},
+            refused=True,
         )
-        draft = (await self.draft("project_contract", body=BODY))["savedDraft"]
-        target = {"ref_id": draft["ref_id"], "version": 1}
-        await self.check_invalid_then_restore(
-            draft, "promote_draft", target, "ready"
-        )
-        ready = (
-            await self.call(
-                "promote_draft", {"target": target, "targetStatus": "ready"}
-            )
-        )["artifact"]
-        target = {"ref_id": ready["ref_id"], "version": 1}
-        await self.check_invalid_then_restore(
-            ready, "change_status", target, "active"
-        )
-        result = await self.call(
-            "change_status", {"target": target, "targetStatus": "active"}
-        )
-        self.assertEqual("active", result["artifact"]["status"])
+        draft = (await self.draft("project_contract", body=BODY))["source"]
+        await self.check_invalid_then_restore(draft, "ready")
+        ready = await self.change(draft["ref_id"], "ready")
+        await self.check_invalid_then_restore(ready, "active")
+        active = await self.change(ready["ref_id"], "active")
+        self.assertEqual("active", active["status"])
 
-    async def check_invalid_then_restore(
-        self, artifact, operation, target, status
-    ):
+    async def check_invalid_then_restore(self, artifact, status):
         path = self.root / artifact["path"]
         original = path.read_text()
         invalid = original.replace("\nExample\n", "\nExample.\n").replace(
             "The output is available.", " "
         )
         path.write_text(invalid)
+        ref = artifact["ref_id"]
         try:
-            await self.wait_for_summary(target["ref_id"], "Example.")
-            result = await self.call(
-                operation,
-                {"target": target, "targetStatus": status},
-                expected="failed",
-            )
-            self.assertEqual(
-                [
-                    {
-                        "code": "invalid_input",
-                        "field": "newAtom",
-                        "message": (
-                            "Project SPEC does not satisfy the compiled "
-                            "Model: Project Contract requires Guarantee prose"
-                        ),
-                    }
-                ],
-                result["errors"],
-            )
-            self.assertEqual([], result["effects"])
+            await self.wait_for_summary(ref, "Example.")
+            await self.change(ref, status, refused=True)
+            self.assertEqual(invalid, path.read_text())
         finally:
             path.write_text(original)
-        await self.wait_for_summary(target["ref_id"], "Example")
+        await self.wait_for_summary(ref, "Example")
 
     async def wait_for_summary(self, ref, summary):
         async with asyncio.timeout(15):

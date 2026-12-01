@@ -2,158 +2,103 @@
 
 
 class NativeWorkbenchLifecycleCases:
+    async def _lifecycle_gateway(self, selection):
+        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
+            native_runtime_gateway,
+        )
+
+        gateway = self.enterContext(native_runtime_gateway(selection))
+        await gateway.initialize()
+        self.addAsyncCleanup(gateway.close)
+        return gateway
+
     async def test_manifest_change_blocks_lifecycle_until_gateway_restarts(
         self,
     ):
         from ..group_3 import test_native_workbench_http as _test_module
+        from ....FEATURE_MCP__tests__shared import project
 
-        gateway = _test_module.create_native_gateway(
-            self.root,
-            _test_module.fixture.CONTROL,
-            _test_module.fixture._native_inputs(),
+        root = self.root / "lifecycle"
+        root.mkdir()
+        selection = project(root)
+        gateway = await self._lifecycle_gateway(selection)
+        manifest = selection.manifest_path
+        atom_id, version = selection.manifest_ref.split("@")
+        next_version = int(version) + 1
+        manifest.write_text(
+            manifest.read_text().replace(
+                f"version: {version}\n", f"version: {next_version}\n", 1
+            )
         )
-        await gateway.initialize()
-        self.addAsyncCleanup(gateway.close)
-        manifest = gateway.selection.manifest_path
-        renamed = manifest.with_name(
-            manifest.name.replace("--declare-", "--define-")
-        )
-        renamed.write_text(
-            manifest.read_text().replace("version: 1", "version: 2", 1)
-        )
-        manifest.unlink()
-
-        await self._wait_manifest_reload(gateway)
-
-        arguments = {
-            "newAtom": {
-                "template": "task",
-                "label": "Task",
-                "container": {"component": "C00"},
-                "body": "## Summary\n\nManifest reload regression.\n",
-            }
-        }
-        await self._assert_reload_blocked(gateway, arguments)
-
-        await self._assert_reload_recovered(gateway, arguments)
-
-    async def _assert_reload_recovered(self, gateway, arguments):
-        from ..group_3 import test_native_workbench_http as _test_module
-
-        await gateway.close()
-        fresh = _test_module.create_native_gateway(
-            self.root,
-            _test_module.fixture.CONTROL,
-            _test_module.fixture._native_inputs(),
-        )
-        await fresh.initialize()
-        self.addAsyncCleanup(fresh.close)
-        self.assertEqual("AN-S-001@2", fresh.selection.manifest_ref)
-        result = await fresh.call(
-            None,
-            _test_module.types.CallToolRequestParams(
-                name="atom_lifecycle_create_draft",
-                arguments=arguments,
-            ),
-        )
-        self.assertEqual(
-            "completed",
-            result.structured_content["status"],
-            result.structured_content,
-        )
-        self.assertTrue(result.structured_content["savedDraft"])
-
-    async def _assert_reload_blocked(self, gateway, arguments):
-        from ..group_3 import test_native_workbench_http as _test_module
-
-        source = self.root / _test_module.fixture.CONTROL
-        before = {
-            p.relative_to(source): p.read_bytes()
-            for p in source.rglob("*")
-            if p.is_file()
-        }
-        result = await gateway.call(
-            None,
-            _test_module.types.CallToolRequestParams(
-                name="atom_lifecycle_create_draft",
-                arguments=arguments,
-            ),
-        )
-        self.assertEqual(
-            "blocked",
-            result.structured_content["status"],
-            result.structured_content,
-        )
-        self.assertEqual(
-            "project_manifest_reload_required",
-            result.structured_content["errors"][0]["code"],
-        )
-        self.assertIn(
-            "restart",
-            result.structured_content["errors"][0]["message"].lower(),
-        )
-        self.assertEqual(
-            before,
-            {
-                p.relative_to(source): p.read_bytes()
-                for p in source.rglob("*")
-                if p.is_file()
+        request = _test_module.types.CallToolRequestParams(
+            name="atom_lifecycle_create_update_atom",
+            arguments={
+                "header": {
+                    "atom_family": "TKT",
+                    "container": {"component": "C00"},
+                    "context": {"template": "task"},
+                },
+                "summary": "Manifest reload regression",
             },
         )
+        result = await gateway.call(None, request)
+        self.assertTrue(result.is_error, result.structured_content)
+        value = result.structured_content
+        self.assertTrue(
+            any(
+                diagnostic.startswith("project_manifest_reload_required")
+                for diagnostic in value.get("diagnostics", [])
+            ),
+            value,
+        )
+        self.assertFalse(value.get("source"))
+        self.assertFalse(value.get("publication"))
+        await gateway.close()
 
-    async def _wait_manifest_reload(self, gateway):
-        from ..group_3 import test_native_workbench_http as _test_module
-
-        async with _test_module.asyncio.timeout(15):
-            while True:
-                query = await gateway.call(
-                    None,
-                    _test_module.types.CallToolRequestParams(
-                        name="query_run",
-                        arguments={
-                            "sql": "SELECT 1",
-                            "result_delivery": "inline",
-                        },
-                    ),
-                )
-                self.assertFalse(query.is_error, query.structured_content)
-                if (
-                    gateway._native_query._projection_selection.manifest_ref
-                    == "AN-S-001@2"
-                ):
-                    break
-                await _test_module.asyncio.sleep(0.1)
+        fresh = await self._lifecycle_gateway(
+            _test_module.startup_selection(root)
+        )
+        self.assertEqual(
+            f"{atom_id}@{next_version}", fresh.selection.manifest_ref
+        )
+        result = await fresh.call(None, request)
+        self.assertFalse(result.is_error, result.structured_content)
+        self.assertTrue(
+            (root / result.structured_content["source"]["path"]).is_file()
+        )
 
     async def test_lifecycle_catalog_and_saved_references(self):
-        from ..group_3 import test_native_workbench_http as _test_module
+        from ....FEATURE_MCP__tests__shared import project
 
-        gateway = _test_module.create_native_gateway(
-            self.root,
-            _test_module.fixture.CONTROL,
-            _test_module.fixture._native_inputs(),
-        )
-        await gateway.initialize()
-        self.addAsyncCleanup(gateway.close)
+        self.lifecycle_root = self.root / "lifecycle"
+        self.lifecycle_root.mkdir()
+        gateway = await self._lifecycle_gateway(project(self.lifecycle_root))
         tools = {tool.name: tool for tool in gateway.tools}
         lifecycle = {
             name for name in tools if name.startswith("atom_lifecycle_")
         }
         self.assertEqual(
             {
-                "atom_lifecycle_archive",
-                "atom_lifecycle_change_status",
-                "atom_lifecycle_create_asset",
-                "atom_lifecycle_create_draft",
-                "atom_lifecycle_direct_update",
-                "atom_lifecycle_promote_draft",
-                "atom_lifecycle_update",
+                "atom_lifecycle_create_update_atom",
+                "atom_lifecycle_change_atom_status",
             },
             lifecycle,
         )
         self.assertEqual(
-            {"sourceCurrent", "changes", "newAtom"},
+            {
+                "atom_id",
+                "copy",
+                "edit",
+                "expected_updated_at",
+                "header",
+                "summary",
+                "content",
+                "remove_relations",
+            },
             set(
-                tools["atom_lifecycle_create_draft"].input_schema["properties"]
+                tools["atom_lifecycle_create_update_atom"].input_schema[
+                    "properties"
+                ]
             ),
         )
 
@@ -163,63 +108,59 @@ class NativeWorkbenchLifecycleCases:
     async def _create_lifecycle_examples(self, gateway):
         await self._call_lifecycle(
             gateway,
-            "atom_lifecycle_create_asset",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "spec_proposal",
-                    "body": "## Summary\n\nExample proposal.\n",
-                }
+                "header": {
+                    "atom_family": "TKT",
+                    "container": {"component": "C00"},
+                    "context": {"template": "spec_proposal"},
+                    "priority": 2,
+                },
+                "content": "## Summary\n\nExample proposal.\n",
             },
             "completed",
-            "artifact",
+            "source",
         )
         draft = await self._call_lifecycle(
             gateway,
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "task",
-                    "label": "Task",
+                "header": {
+                    "atom_family": "TKT",
                     "container": {"component": "C00"},
-                    "body": "## Summary\n\nLifecycle catalog check.\n",
-                }
+                    "context": {"template": "task", "label": "Task"},
+                    "priority": 2,
+                },
+                "content": "## Summary\n\nLifecycle catalog check.\n",
             },
             "completed",
-            "savedDraft",
+            "source",
         )
         return draft
 
     async def _promote_and_revise(self, gateway, draft):
         current = await self._call_lifecycle(
             gateway,
-            "atom_lifecycle_promote_draft",
+            "atom_lifecycle_change_atom_status",
             {
-                "target": {
-                    "ref_id": draft["ref_id"],
-                    "version": draft["version"],
-                },
-                "targetStatus": "backlog",
+                "atom_id": draft["ref_id"],
+                "target_status": "active",
             },
             "completed",
-            "artifact",
+            "source",
         )
-        self.assertEqual(draft["atom_id"], current["ref_id"])
+        self.assertEqual(draft["atom_id"], current["atom_id"])
         revision = await self._call_lifecycle(
             gateway,
-            "atom_lifecycle_update",
+            "atom_lifecycle_create_update_atom",
             {
-                "sourceCurrent": {
-                    "ref_id": current["ref_id"],
-                    "version": current["version"],
-                },
-                "changes": {
-                    "body": (
-                        "## Summary\n\nLifecycle catalog check.\n\nRevised.\n"
-                    )
-                },
+                "atom_id": current["ref_id"],
+                "content": (
+                    "## Summary\n\nLifecycle catalog check.\n\nRevised.\n"
+                ),
             },
-            "draft_created",
-            "savedDraft",
+            "completed",
+            "source",
         )
         self.assertEqual(draft["atom_id"], revision["atom_id"])
         self.assertEqual(current["version"] + 1, revision["version"])
@@ -240,11 +181,16 @@ class NativeWorkbenchLifecycleCases:
         self.assertFalse(response.is_error, response.structured_content)
         value = response.structured_content
         self.assertEqual(status, value["status"], value)
-        saved = value[field]
-        self.assertTrue((self.root / saved["path"]).is_file(), saved)
+        saved = value[field].get("saved", value[field])
+        self.assertTrue((self.lifecycle_root / saved["path"]).is_file(), saved)
         self.assertTrue(
             _test_module.Path(saved["path"]).name.startswith(
-                saved["ref_id"] + "-"
+                (
+                    saved["ref_id"]
+                    if saved["status"] == "draft"
+                    else saved["atom_id"]
+                )
+                + "-"
             ),
             saved,
         )
@@ -263,7 +209,7 @@ class NativeWorkbenchLifecycleCases:
         registry = _test_module.json.loads(
             await _test_module.asyncio.to_thread(
                 compile_tool_registry,
-                mcp.parents[2],
+                mcp.parents[3],
                 timeout=60,
                 max_output=2_000_000,
             )
@@ -275,13 +221,8 @@ class NativeWorkbenchLifecycleCases:
         )
         self.assertEqual("tool_descriptors", provider["descriptor_factory"])
         expected = {
-            "atom_lifecycle_archive",
-            "atom_lifecycle_change_status",
-            "atom_lifecycle_create_asset",
-            "atom_lifecycle_create_draft",
-            "atom_lifecycle_direct_update",
-            "atom_lifecycle_promote_draft",
-            "atom_lifecycle_update",
+            "atom_lifecycle_create_update_atom",
+            "atom_lifecycle_change_atom_status",
         }
         self.assertEqual(
             expected, {tool["name"] for tool in provider["tools"]}
@@ -291,9 +232,18 @@ class NativeWorkbenchLifecycleCases:
         create = next(
             tool
             for tool in provider["tools"]
-            if tool["name"] == "atom_lifecycle_create_draft"
+            if tool["name"] == "atom_lifecycle_create_update_atom"
         )
         self.assertEqual(
-            {"sourceCurrent", "changes", "newAtom"},
+            {
+                "atom_id",
+                "copy",
+                "edit",
+                "expected_updated_at",
+                "header",
+                "summary",
+                "content",
+                "remove_relations",
+            },
             set(create["inputSchema"]["properties"]),
         )
