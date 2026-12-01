@@ -19,12 +19,6 @@ from ..group_2.tool_registry_test_support import _drifting_provider_source
 from ..group_2.tool_registry_test_support import _context_provider_source
 from ..group_2.tool_registry_test_support import _native_gateway
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (
-    generate,
-)  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import (
-    ToolRegistryAssetError,
-)  # noqa: E402
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     ToolRegistryRuntimeError,
     ToolRegistryStaleError,
@@ -38,7 +32,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
     async def test_real_transport_rejects_a_changed_registration_before_invocation(
         self,
     ) -> None:
-        registry_path = generate(self.package)
+        registry_path = self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -80,7 +74,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         self._write_provider(_drifting_provider_source())
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -149,7 +143,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         self._write_provider(_context_provider_source())
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -229,7 +223,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
     async def test_project_blacklist_cannot_reenable_a_global_deny(
         self,
     ) -> None:
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -256,7 +250,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         root = Path(self.temporary.name).resolve()
         with self.assertRaises(ToolRegistryRuntimeError):
             self._registry(root, object())
-        generate(self.package)
+        self.generate_registry()
         self._write_inventory(blacklist=[])
         with self.assertRaises(ToolRegistryRuntimeError):
             self._registry(root, object())
@@ -264,7 +258,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
     async def test_registry_refuses_changed_or_missing_inventory_before_provider_creation(
         self,
     ) -> None:
-        generate(self.package)
+        self.generate_registry()
         active = self._registry(Path(self.temporary.name).resolve(), object())
         inventory = self.feature / "tool_providers.json"
         original = inventory.read_text(encoding="utf-8")
@@ -292,10 +286,9 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         (self.feature / "tool_providers.json").write_text(
             duplicate, encoding="utf-8"
         )
-        with self.assertRaises(ToolRegistryAssetError):
-            generate(self.package)
+        self.refuse_registry()
         self._write_inventory()
-        registry = generate(self.package)
+        registry = self.generate_registry()
         payload = json.loads(registry.read_text(encoding="utf-8"))
         payload["schema_version"] = True
         registry.write_text(json.dumps(payload), encoding="utf-8")
@@ -308,5 +301,4 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             .replace('"schema_version": 1', '"schema_version": true'),
             encoding="utf-8",
         )
-        with self.assertRaises(ToolRegistryAssetError):
-            generate(self.package)
+        self.refuse_registry()

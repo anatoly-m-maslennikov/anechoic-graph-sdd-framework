@@ -5,11 +5,15 @@ from __future__ import annotations
 from ....native_query_test_support import local_gateway
 
 import json
+import os
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
 from unittest.mock import NonCallableMock
 from uuid import uuid4
+
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
 MCP = Path(__file__).resolve().parents[4]
@@ -229,6 +233,46 @@ class ToolRegistryFixture:
         (self.feature / f"{self.module}.py").write_text(
             source, encoding="utf-8"
         )
+
+    def _run_generator(self):
+        return subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+                "FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry",
+                "--package-root",
+                str(self.package),
+            ],
+            cwd=MCP.parents[2],
+            env={
+                **os.environ,
+                "PYTHONPATH": os.pathsep.join(
+                    (str(self.feature), str(MCP.parents[2]))
+                ),
+            },
+            capture_output=True,
+            text=True,
+            timeout=runtime_timeout("work"),
+            check=False,
+        )
+
+    def generate_registry(self, *, warning=None):
+        result = self._run_generator()
+        self.assertEqual(0, result.returncode, result.stderr)
+        if warning is not None:
+            self.assertIn(warning, result.stderr)
+        registry = self.feature / "tool_registry.json"
+        self.assertEqual(
+            registry.resolve(), Path(result.stdout.strip()).resolve()
+        )
+        return registry
+
+    def refuse_registry(self, diagnostic="error:"):
+        result = self._run_generator()
+        self.assertEqual(2, result.returncode, result.stderr)
+        self.assertIn(diagnostic, result.stderr)
 
     def _registry(self, root: Path, gateway: object):
         return load_active_registry(self.feature, root, gateway)
