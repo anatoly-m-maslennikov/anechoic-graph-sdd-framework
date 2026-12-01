@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T14:13:17+00:00'
+  updated_at: '2026-12-01T14:18:27+00:00'
 ---
 ## Summary
 
@@ -23,17 +23,17 @@ Assets. Cover Analysis Report, Work Log, and Spec Proposal alongside
 Work Report. Define the constraints on supplied Draft fields and on
 complete candidates for promotion.
 
-Add the Ontology-owned Occurrent Lifecycle Manifest. The working key is
-`manifest_lifecycle` and the proposed lens is `DOM/OCC`. Define its
-admission and placement rules. Move the allowed transitions from
-AN-S-1604@43 into this Manifest and align them with AN-S-4914@7 and
-admitted Project Config Atoms. Define which Statuses are final.
+Add the Ontology-owned Allowed Transitions and Transition Workflows
+Templates under the proposed `DOM/OCC` lens. Define their admission and
+placement rules. Author the Allowed Transitions Manifest first. Move
+the rules from AN-S-1604@43 into it and align them with AN-S-4914@7 and
+admitted Project Config Atoms. Declare which Statuses are final.
 
 ## Definition of Done
 
 - Continuant schemas define valid states, templates, fields, and
-  constraints. The Occurrent Manifest defines allowed transitions and
-  final Statuses.
+  constraints. Allowed Transitions defines the admitted edges and final
+  Statuses. Transition Workflows can bind domain logic to admitted edges.
 - The Model resolves each Ticket Template to its subtype and
   distinguishes standalone Assets from contained Assets.
 - Archived has no outgoing transition. SPEC Ready and Ticket In Queue

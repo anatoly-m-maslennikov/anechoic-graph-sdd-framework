@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-01T14:13:17+00:00'
+  updated_at: '2026-12-01T14:18:27+00:00'
 ---
 ## Summary
 
@@ -29,22 +29,24 @@ Ontology owns both Continuant and Occurrent Manifests. Continuant
 Manifests define what can exist and the constraints that hold within a
 state. Occurrent Manifests define which changes may occur.
 
-Use Lifecycle Manifest as the working name for the Occurrent Template.
-Use `manifest_lifecycle` as the working Template key. Place these
-Manifests under the proposed `DOM/OCC` lens alongside `DOM/CONT`.
-Define the domain logic for admitted transitions in Occurrent. The
-Tool Solution defines how to apply and verify file effects.
+Use two Ontology-owned Occurrent Templates under the proposed
+`DOM/OCC` lens alongside `DOM/CONT`.
+
+- Allowed Transitions declares allowed Status edges and final Statuses
+  for each applicable scope.
+- Transition Workflows declares the domain logic for allowed edges,
+  including replacement and containment. The Tool Solution defines how
+  to apply and verify file effects.
 
 ## Follow-up delivery order
 
-1. AN-T-4198 · Declare the Continuant schemas and the Occurrent
-   Lifecycle Manifest. Define allowed transitions and final Statuses
-   before designing their effects.
-2. AN-T-4199 · Compile and publish both parts of the Atom lifecycle
-   Model in one Project database generation.
-3. Define the logic for each admitted transition, including replacement
-   and containment. Then make Change Atom Status apply these rules and
-   verify the file effects.
+1. AN-T-4198 · Declare the Continuant schemas and both Occurrent
+   Templates. Author Allowed Transitions first.
+2. AN-T-4199 · Compile and publish the Continuant schemas and Allowed
+   Transitions in one Project database generation.
+3. Author Transition Workflows for those admitted edges. Bind the
+   Workflows in the Project Model, then make Change Atom Status apply
+   their rules and verify the file effects.
 
 Archived is final. The only Status transitions to Draft are SPEC
 Ready → Draft and Ticket In Queue → Draft. Create, Revise, and Copy

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T14:13:17+00:00'
+  updated_at: '2026-12-01T14:18:27+00:00'
 ---
 ## Summary
 
@@ -19,10 +19,12 @@ Compile and publish the Atom lifecycle Model
 ## Work
 
 Start after AN-T-4198. Extend C75 to compile the Continuant schemas,
-Occurrent Lifecycle Manifests, and admitted Project Config Atoms. Publish
+Allowed Transitions Manifests, and admitted Project Config Atoms. Publish
 validation facts, allowed transitions, and final Statuses together in
 one database generation for the selected Project. Give the
-Programmatic L0 Database Read-only Library access to those facts.
+Programmatic L0 Database Read-only Library access to those facts. When
+Transition Workflows are authored, bind them to admitted edges in the
+same Project Model generation.
 
 ## Definition of Done
 
@@ -30,7 +32,8 @@ Programmatic L0 Database Read-only Library access to those facts.
   and promotion validation facts, Template scopes, transition edges,
   and final Statuses. Project Config rules appear only in their own Project.
 - Reject unknown scopes and Statuses, outgoing edges from a final
-  Status, and unsupported returns to Draft before publication.
+  Status, and unsupported returns to Draft before publication. Reject
+  a Transition Workflow that refers to an edge the Model does not admit.
   Failed publication leaves the prior admitted generation readable.
 - Lean and a compiler-to-database check verify that the published rules
   match the admitted Model. Verify two Projects and a generation change.
