@@ -175,6 +175,7 @@ class NativeQueryRebuild:
                 self.selection,
                 self._realization_options,
                 lambda: realization_projection.source_basis(store),
+                lambda: realization_projection.hash_basis(store),
                 force_parse=table in FORCE_PARSE_TARGETS,
             )
             if scope in ("all", "realization")
@@ -221,7 +222,9 @@ class NativeQueryRebuild:
                 )
             prepared = (
                 realization_projection.prepared_graph(
-                    realization_projection.source_basis(store), graph
+                    realization_projection.source_basis(store),
+                    self._received_graph(store, graph),
+                    generation=generation,
                 )
                 if graph is not None
                 else None
@@ -327,7 +330,13 @@ class NativeQueryRebuild:
     ) -> None:
         bindings = None
         if prepared is not None:
-            bindings = realization_projection.publish(store, graph, prepared)
+            bindings = realization_projection.publish(
+                store,
+                graph,
+                prepared,
+                selection=self.selection,
+                model_pin=self._inputs.model_generation,
+            )
         elif scope == "all":
             remove_imports(
                 store._connection,

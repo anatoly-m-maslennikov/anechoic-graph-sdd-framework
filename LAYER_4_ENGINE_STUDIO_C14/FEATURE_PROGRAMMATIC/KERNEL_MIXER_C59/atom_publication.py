@@ -15,6 +15,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
+    GRAPH_PUBLICATION_PATH,
+    GraphPublication,
     REBUILD_PUBLICATION_PATH,
     STARTUP_PUBLICATION_PATH,
     AtomPublication,
@@ -52,6 +54,13 @@ def _require_failure_end(stream, error):
         raise ValueError("Incomplete Atom discovery diagnostic") from error
 
 
+def _read_graph(stream):
+    response = json.loads(stream.readline())
+    if not isinstance(response, dict):
+        raise ValueError("Invalid Realization capture response")
+    return response
+
+
 def _receive_startup(owner, generation, header, stream):
     submission = StartupPublication.model_validate_json(header)
     _check_binding(owner, submission)
@@ -68,15 +77,16 @@ def _receive_startup(owner, generation, header, stream):
     )
     graph = None
     if owner._inputs.realization_options is not None:
-        graph = json.loads(stream.readline())
-        if not isinstance(graph, dict):
-            raise ValueError("Invalid startup Graph facts")
+        graph = _read_graph(stream)
     if stream.readline():
         raise ValueError("Trailing startup publication frames")
 
     def graph_input(store):
+        facts = owner._received_graph(store, graph)
         return realization_projection.prepared_graph(
-            realization_projection.source_basis(store), graph
+            realization_projection.source_basis(store),
+            facts,
+            generation=generation,
         )
 
     with owner._interface_lock:
@@ -116,9 +126,7 @@ def _receive_atoms(owner, generation, header, stream):
 def _receive_rebuild(owner, generation, header, stream):
     submission = RebuildPublication.model_validate_json(header)
     _check_binding(owner, submission)
-    graph = json.loads(stream.readline()) if submission.has_graph else None
-    if submission.has_graph and not isinstance(graph, dict):
-        raise ValueError("Invalid rebuild Graph facts")
+    graph = _read_graph(stream) if submission.has_graph else None
     try:
         capture = (
             read_lifecycle_capture(stream) if submission.has_capture else None
@@ -131,6 +139,16 @@ def _receive_rebuild(owner, generation, header, stream):
     return owner.publish_rebuild(
         submission, graph, capture, generation=generation
     )
+
+
+def _receive_graph(owner, generation, header, stream):
+    submission = GraphPublication.model_validate_json(header)
+    _check_binding(owner, submission)
+    graph = _read_graph(stream)
+    if stream.readline():
+        raise ValueError("Trailing Graph publication frames")
+    with owner._interface_lock:
+        return owner.publish_graph(submission, graph, generation=generation)
 
 
 def _publication_route(path, receive, owner, database, authorized):
@@ -186,4 +204,10 @@ def rebuild_publication_route(owner, database, authorized):
         owner,
         database,
         authorized,
+    )
+
+
+def graph_publication_route(owner, database, authorized):
+    return _publication_route(
+        GRAPH_PUBLICATION_PATH, _receive_graph, owner, database, authorized
     )

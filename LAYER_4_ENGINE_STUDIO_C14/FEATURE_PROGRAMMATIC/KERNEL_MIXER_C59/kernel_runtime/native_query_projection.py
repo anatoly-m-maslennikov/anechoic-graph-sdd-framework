@@ -125,7 +125,13 @@ class NativeQueryProjection:
 
     def _publish_watched_graph(self, store, prepared, structure_changed):
         def publish(graph, capture):
-            bindings = realization_projection.publish(store, graph, prepared)
+            bindings = realization_projection.publish(
+                store,
+                graph,
+                prepared,
+                selection=self.selection,
+                model_pin=self._inputs.model_generation,
+            )
             self._publish_realization_metadata(store, capture, bindings)
             if structure_changed:
                 from .lifecycle_catalog import publish_lifecycle_catalog
@@ -163,12 +169,27 @@ class NativeQueryProjection:
                     self.selection,
                     self._realization_options,
                     lambda: realization_projection.source_basis(store),
+                    lambda: realization_projection.hash_basis(store),
                     changes=batch,
                     structure_changed=self._structure_changed(paths),
                 )
         return {"epoch": self._realization_epoch, "graph": command}
 
-    def publish_graph(self, submission):
+    def _received_graph(self, store, response):
+        if response is None:
+            return None
+        if set(response) == {"result"}:
+            return response["result"]
+        if isinstance(response.get("capture"), dict):
+            with store._lock, self._transaction(store):
+                realization_projection.record_failure(
+                    store._connection, response["capture"]
+                )
+        raise ValueError(
+            response.get("error", "Invalid Realization capture response")
+        )
+
+    def publish_graph(self, submission, response, *, generation=None):
         if (
             submission.instance_id != self.selection.instance_id
             or tuple(submission.model_pin) != self._inputs.model_generation
@@ -181,11 +202,12 @@ class NativeQueryProjection:
         if not submission.events or self._realization_options is None:
             raise ValueError("Graph publication scope is unavailable")
         store = self._owner()
+        result = self._received_graph(store, response)
         paths = self._changed_paths(
             event.model_dump() for event in submission.events
         )
         if self._only_trace_paths(paths):
-            if not isinstance(submission.result, list):
+            if not isinstance(result, list):
                 raise ValueError("Invalid trace publication result")
             connection = store._connection
             with store._lock, self._transaction(store):
@@ -196,16 +218,19 @@ class NativeQueryProjection:
                     self,
                     connection,
                     nodes,
-                    submission.result,
+                    result,
                     replace_package_audit,
                 )
         else:
-            if not isinstance(submission.result, dict):
+            if not isinstance(result, dict):
                 raise ValueError("Invalid graph publication result")
             prepared = realization_projection.prepared_graph(
                 realization_projection.source_basis(store),
-                submission.result,
+                result,
+                generation=generation,
             )
+            if prepared is None:
+                return {"accepted": True, "epoch": self._realization_epoch}
             self._publish_watched_graph(
                 store, prepared, self._structure_changed(paths)
             )

@@ -2,6 +2,8 @@
 
 from pathlib import Path, PurePosixPath
 
+from . import realization_staging
+
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     CALL_SITES,
     SOURCE_RECORDS,
@@ -39,6 +41,7 @@ def graph_command(
     selection,
     options,
     read_previous,
+    read_hashes=None,
     *,
     changes=None,
     force_parse=False,
@@ -59,27 +62,54 @@ def graph_command(
     ):
         return None
     snapshot = selection.structure_snapshot
+    previous = read_previous()
+    hashes = {} if read_hashes is None else read_hashes()
     return {
         "operation": "prepare",
         "control_root": str(selection.control_root),
         "structure_snapshot": str(snapshot) if snapshot else None,
         "options": options,
-        "previous": SOURCE_RECORDS.dump_python(read_previous(), mode="json"),
+        "previous": SOURCE_RECORDS.dump_python(previous, mode="json"),
         "changes": changes,
-        "force_parse": force_parse,
+        "force_parse": force_parse
+        or (
+            changes is None
+            and any(
+                path not in hashes and row.status != "read_error"
+                for path, row in previous.items()
+            )
+        ),
         "rebuild": rebuild,
         "include_measurements": True,
+        "include_capture": True,
+        "previous_hashes": hashes,
     }
 
 
 def source_basis(store):
     with store._lock:
-        return read_import_sources(store._connection)
+        staged = realization_staging.sources(store._connection)
+        return (
+            read_import_sources(store._connection)
+            if staged is None
+            else staged
+        )
+
+
+def hash_basis(store):
+    with store._lock:
+        return realization_staging.hashes(store._connection)
 
 
 def prepare(store, client, selection, options, **scope):
     previous = source_basis(store)
-    command = graph_command(selection, options, lambda: previous, **scope)
+    command = graph_command(
+        selection,
+        options,
+        lambda: previous,
+        lambda: hash_basis(store),
+        **scope,
+    )
     if command is None:
         return None
     operation = command.pop("operation")
@@ -87,18 +117,25 @@ def prepare(store, client, selection, options, **scope):
     return prepared_graph(previous, result)
 
 
-def prepared_graph(previous, result):
+def prepared_graph(previous, result, *, generation=None):
     if result is None:
         return None
-    removed = set(result["removed"])
-    sources = {
-        path: source
-        for path, source in previous.items()
-        if path not in removed
-    }
-    sources.update(
-        SOURCE_RECORDS.validate_python(result["changed"], strict=False)
-    )
+    evidence = result.get("capture")
+    if evidence is None:
+        removed = set(result["removed"])
+        sources = {
+            path: source
+            for path, source in previous.items()
+            if path not in removed
+        }
+        sources.update(
+            SOURCE_RECORDS.validate_python(result["changed"], strict=False)
+        )
+        digests = {}
+    elif evidence["mode"] == "noop":
+        return None
+    else:
+        sources, digests = realization_staging.unpack(previous, evidence)
     calls = result.get("call_sites")
     return (
         previous,
@@ -108,12 +145,36 @@ def prepared_graph(previous, result):
         result["boundaries"],
         CALL_SITES.validate_python(calls) if calls is not None else None,
         result["measurements"],
+        (generation, digests, evidence),
     )
 
 
-def publish(store, graph, prepared):
+def publish(store, graph, prepared, *, selection, model_pin):
     connection = store._connection
-    previous, sources, facts, trace, boundaries, calls, measurements = prepared
+    (
+        previous,
+        sources,
+        facts,
+        trace,
+        boundaries,
+        calls,
+        measurements,
+        capture,
+    ) = prepared
+    generation, digests, evidence = capture
+    if evidence is not None:
+        realization_staging.publish(
+            connection,
+            (
+                generation,
+                selection.instance_id,
+                selection.manifest_sha256,
+                model_pin[1] if model_pin else None,
+            ),
+            sources,
+            digests,
+            evidence,
+        )
     traces, binding_states = trace
     nodes, occurrences, edges, tests, test_keys = facts
     replace_import_sources(connection, sources, previous)
@@ -133,3 +194,7 @@ def publish(store, graph, prepared):
         connection, boundaries, call_sites=calls
     )
     return binding_states, measurements
+
+
+def record_failure(connection, evidence):
+    realization_staging.record_failure(connection, evidence)

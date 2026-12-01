@@ -97,6 +97,7 @@ class NativeQueryStartup:
                 self.selection,
                 options,
                 lambda: realization_projection.source_basis(store),
+                lambda: realization_projection.hash_basis(store),
             )
             if options is not None
             else None,
@@ -199,7 +200,11 @@ class NativeQueryStartup:
                 remove_native_traces(store._connection)
             else:
                 bindings = realization_projection.publish(
-                    store, graph, prepared
+                    store,
+                    graph,
+                    prepared,
+                    selection=self.selection,
+                    model_pin=self._inputs.model_generation,
                 )
             self._publish_realization_metadata(store, capture, bindings)
             publish_lifecycle_catalog(

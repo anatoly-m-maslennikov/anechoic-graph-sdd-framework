@@ -37,6 +37,14 @@ def _capture_frames(operation, header, source):
     raise ValueError("Incomplete Project capture response")
 
 
+def _graph_record(source):
+    while part := source.readline(_PART_BYTES):
+        yield part
+        if part.endswith(b"\n"):
+            return
+    raise ValueError("Incomplete Project Graph capture response")
+
+
 class SourceProviders:
     def __init__(self, args, snapshot):
         self._root = args.project_root
@@ -51,7 +59,7 @@ class SourceProviders:
         self._lock = threading.Lock()
         self._stopping = False
 
-    def graph(self, request):
+    def stage_graph(self, request, writer, generation, *, start):
         if (
             request.get("control_root", f"{self._root}/{self._control}")
             != f"{self._root}/{self._control}"
@@ -59,7 +67,15 @@ class SourceProviders:
             != self._snapshot
         ):
             raise ValueError("Realization Graph Project binding changed")
-        return self._graph.request(request)
+        if request["operation"] == "prepare":
+            request = {**request, "include_capture": True}
+
+        def stage(source):
+            return append_capture(
+                writer, generation, _graph_record(source), start=start
+            )
+
+        return self._graph.request(request, copy_response=stage)
 
     def stage_atoms(self, request, writer, generation, *, start):
         binding = request["binding"]

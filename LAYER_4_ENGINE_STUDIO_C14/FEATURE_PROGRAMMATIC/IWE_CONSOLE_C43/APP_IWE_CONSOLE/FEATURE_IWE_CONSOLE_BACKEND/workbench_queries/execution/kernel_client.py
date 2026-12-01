@@ -48,7 +48,6 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     Orchestrator,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
-    append_capture,
     discard_capture,
     prepare_capture_staging,
     seal_capture,
@@ -57,6 +56,8 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     ATOM_PUBLICATION_PATH,
     DATABASE_OPERATIONS,
     DATABASE_PATH,
+    GRAPH_PUBLICATION_PATH,
+    GraphPublication,
     HEALTH_PATH,
     KERNEL_PROCESS_MODULE,
     LIFECYCLE_REQUEST_PATH,
@@ -91,7 +92,6 @@ _LOG = logging.getLogger(__name__)
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
     "atom_basis",
     "graph_basis",
-    "publish_graph",
     "rebuild_basis",
     "status",
     "source_events",
@@ -150,20 +150,12 @@ class KernelClient:
             STARTUP_PUBLICATION_PATH,
             submission,
             capture=capture,
-            suffix=self._startup_graph_frames(basis["graph"]),
+            graph=basis["graph"],
+            graph_after_atoms=True,
         )
         if result != {"accepted": True}:
             raise WorkbenchUnavailableError("Startup facts were not published")
         self._await_kernel(ready=True)
-
-    def _startup_graph_frames(self, basis):
-        if basis is not None:
-            graph = self._graph_facts(basis)
-            if not isinstance(graph, dict):
-                raise WorkbenchUnavailableError(
-                    "Startup Graph facts unavailable"
-                )
-            yield from _graph_frames(graph)
 
     def _await_kernel(self, *, ready):
         expected = {
@@ -253,18 +245,15 @@ class KernelClient:
         if command is None:
             return
         try:
-            result = self._graph_facts(command)
-            if result is not None:
-                self.write_request(
-                    "publish_graph",
-                    {
-                        "instance_id": self.selection.instance_id,
-                        "model_pin": list(self._model_pin),
-                        "epoch": basis["epoch"],
-                        "events": batch,
-                        "result": result,
-                    },
-                )
+            submission = GraphPublication(
+                instance_id=self.selection.instance_id,
+                model_pin=self._model_pin,
+                epoch=basis["epoch"],
+                events=batch,
+            )
+            self._publish_capture(
+                GRAPH_PUBLICATION_PATH, submission, graph=command
+            )
         except StaleProjectionBasis as error:
             raise WorkbenchUnavailableError(
                 "Graph source basis advanced"
@@ -273,12 +262,6 @@ class KernelClient:
             raise WorkbenchUnavailableError(
                 f"Graph source update pending: {error}"
             ) from error
-
-    def _graph_facts(self, command):
-        response = self._source.graph(command)
-        if "error" in response:
-            raise RuntimeError(response["error"])
-        return response["result"]
 
     def _apply_atom_events(self, batch):
         self._pending_atom_events.update(
@@ -360,18 +343,29 @@ class KernelClient:
         return result
 
     def _publish_capture(
-        self, path, submission, *, capture=None, prefix=(), suffix=()
+        self,
+        path,
+        submission,
+        *,
+        capture=None,
+        graph=None,
+        graph_after_atoms=False,
     ):
         generation = str(uuid4())
         try:
-            count = append_capture(self.sql_writer, generation, prefix)
+            count = 0
+            if graph is not None and not graph_after_atoms:
+                count = self._source.stage_graph(
+                    graph, self.sql_writer, generation, start=count
+                )
             if capture is not None:
                 count = self._source.stage_atoms(
                     capture, self.sql_writer, generation, start=count
                 )
-            count = append_capture(
-                self.sql_writer, generation, suffix, start=count
-            )
+            if graph is not None and graph_after_atoms:
+                count = self._source.stage_graph(
+                    graph, self.sql_writer, generation, start=count
+                )
             seal_capture(
                 self.sql_writer,
                 generation,
@@ -420,10 +414,7 @@ class KernelClient:
         basis = self.write_request(
             "rebuild_basis", target, **self._projection_arguments()
         )
-        graph_command, capture = basis["graph"], basis["capture"]
-        graph = self._graph_facts(graph_command) if graph_command else None
-        if graph_command is not None and not isinstance(graph, dict):
-            raise WorkbenchUnavailableError("Rebuild Graph facts unavailable")
+        graph, capture = basis["graph"], basis["capture"]
         submission = RebuildPublication(
             instance_id=self.selection.instance_id,
             model_pin=self._model_pin,
@@ -435,12 +426,8 @@ class KernelClient:
             has_capture=capture is not None,
         )
 
-        graph_frames = _graph_frames(graph) if graph is not None else ()
         return self._publish_capture(
-            REBUILD_PUBLICATION_PATH,
-            submission,
-            capture=capture,
-            prefix=graph_frames,
+            REBUILD_PUBLICATION_PATH, submission, capture=capture, graph=graph
         )
 
     def write_request(self, operation, *args, **kwargs):
@@ -568,12 +555,6 @@ def _start(selection, socket, write_grant, model_pin, snapshot):
     finally:
         child.close()
     return process, parent
-
-
-def _graph_frames(graph):
-    for chunk in json.JSONEncoder().iterencode(graph):
-        yield chunk.encode()
-    yield b"\n"
 
 
 def _lifecycle_records(lines):

@@ -1,7 +1,7 @@
 """Process contract for the Project-bound Kernel."""
 
 from pathlib import PurePosixPath
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
@@ -22,6 +22,7 @@ STARTUP_PUBLICATION_PATH = "/database/startup-publication"
 DATABASE_PATH = "/database"
 LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 ATOM_PUBLICATION_PATH = "/database/atom-publication"
+GRAPH_PUBLICATION_PATH = "/database/graph-publication"
 REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
@@ -42,7 +43,6 @@ DATABASE_OPERATIONS = (
     "atom_document",
     "atom_basis",
     "graph_basis",
-    "publish_graph",
     "source_events",
 )
 
@@ -125,10 +125,9 @@ class GraphPublication(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     instance_id: str
-    model_pin: list[str]
+    model_pin: tuple[str, str, str]
     epoch: int
     events: list[_SourceEvent]
-    result: dict[str, Any] | list[Any]
 
 
 class RebuildPublication(BaseModel):

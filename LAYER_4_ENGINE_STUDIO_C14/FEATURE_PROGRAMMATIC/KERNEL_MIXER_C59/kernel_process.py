@@ -31,7 +31,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     PROJECT_SELECTION,
     SOURCE_EVENTS,
     AtomBasisRequest,
-    GraphPublication,
     KernelBinding,
     QueryExecutionError,
     StaleProjectionBasis,
@@ -49,6 +48,7 @@ from starlette.routing import Route
 
 from .atom_publication import (
     atom_publication_route,
+    graph_publication_route,
     rebuild_publication_route,
     startup_publication_route,
 )
@@ -174,7 +174,6 @@ def _source_events(value):
 _SOURCE_ARGUMENTS = {
     "source_events": _source_events,
     "graph_basis": _source_events,
-    "publish_graph": GraphPublication.model_validate,
     "complete_lifecycle": None,
     "atom_basis": lambda data: AtomBasisRequest.model_validate_json(
         json.dumps(data)
@@ -376,6 +375,7 @@ def create_app(owner, *, write_grant=None):
             _lifecycle_route(owner, instance_id, authorized),
             startup_publication_route(owner, database_connection, authorized),
             atom_publication_route(owner, database_connection, authorized),
+            graph_publication_route(owner, database_connection, authorized),
             rebuild_publication_route(owner, database_connection, authorized),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),

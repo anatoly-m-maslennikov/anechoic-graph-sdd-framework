@@ -85,7 +85,11 @@ class JsonLineClient:
                         )
                     self._connection.sendall(b"null\n")
                 if copy_response is not None:
-                    return copy_response(self._responses)
+                    try:
+                        return copy_response(self._responses)
+                    except BaseException:
+                        self._stop()
+                        raise
                 response = json.loads(self._responses.readline())
                 if read_stream is not None:
                     response = read_stream(response, self._responses)
