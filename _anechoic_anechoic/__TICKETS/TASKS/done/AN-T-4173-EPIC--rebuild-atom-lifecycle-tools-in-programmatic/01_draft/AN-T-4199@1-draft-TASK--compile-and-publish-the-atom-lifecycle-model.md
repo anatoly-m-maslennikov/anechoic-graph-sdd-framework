@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T14:18:27+00:00'
+  updated_at: '2026-12-01T14:38:29+00:00'
 ---
 ## Summary
 
@@ -26,6 +26,9 @@ Programmatic L0 Database Read-only Library access to those facts. When
 Transition Workflows are authored, bind them to admitted edges in the
 same Project Model generation.
 
+Teach the Formal Model Engine to read and render `>>`, `<<`, `@>`,
+and `<@` with the directions declared in AN-T-4198.
+
 ## Definition of Done
 
 - A read by Project prefix and generation yields the effective Draft
@@ -37,5 +40,9 @@ same Project Model generation.
   Failed publication leaves the prior admitted generation readable.
 - Lean and a compiler-to-database check verify that the published rules
   match the admitted Model. Verify two Projects and a generation change.
+- All four forms compile to their declared Relations and validate
+  their endpoint types. Reversing the endpoints and using the inverse
+  operator gives the same fact. The `Atom@Version` selector remains
+  distinct from the `@>` operator.
 - The cutover plan orders the existing Asset complete-to-done migration
   before admitting a generation that rejects the former Status.
