@@ -33,8 +33,8 @@ MANIFEST = {
 SOLUTION = {
     "path": BASE
     + (
-        "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION--represent-bundled"
-        "-model-classes.md"
+        "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION"
+        "--represent-an-atom-with-atomheader-and-atomcontent.md"
     ),
     "atom_id": "AN-S-5033",
     "version": 3,
