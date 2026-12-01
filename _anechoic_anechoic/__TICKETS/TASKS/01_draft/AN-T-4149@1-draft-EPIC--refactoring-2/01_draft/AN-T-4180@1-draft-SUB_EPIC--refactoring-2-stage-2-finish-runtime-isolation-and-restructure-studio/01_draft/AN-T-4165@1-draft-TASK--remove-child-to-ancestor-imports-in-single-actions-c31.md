@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:57:52.567652+00:00'
+  updated_at: '2026-12-01T07:44:32.648902+00:00'
 ---
 ## Summary
 
@@ -62,3 +62,32 @@ both returned 56,128 Atoms, with zero ingestion issues.
 The runtime retains the 3 GiB memory limit.
 
 Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4165-main.md` records completed delivery.
+
+## Stage 2 verification
+
+C35 runs the Graph Rule tests from the Test Package beside the validator.
+C37 uses the defining projection, view, and contract entries. The
+contract renderer moved to its owning Package. The existing CLI and
+tested outputs are unchanged.
+
+The resolved C31 report went from 14 Test Package occurrences to zero.
+Implementation stayed at zero. All 80 affected cases passed before the
+change. Afterward, 237 C35 and C37 tests and the 24-case Graph Rule runner
+passed. The wider run omitted one unchanged test with a pre-existing
+collection error for the retired Project Tools test support path.
+
+Scoped Import Ownership and Manifest Code Access passed. Active
+AN-S-3076@11 and AN-S-3078@9 grant the exact routes. Source change:
+`8430d996cbfe7b1c65bcaa38a4d4ef3c5ac797ae`.
+
+C63 `an-t-4165-single-action-test-imports` qualified
+`2b90b62d69cf26742bc9671a9ec3fb3f4d65b42c` with 68 Static tests, 123
+browser cases, and 17 packaged smoke tests. Smoke confirmed Rust capture
+and reused the Dev E2E database.
+
+Image
+`sha256:26b26efe96513dc9ebfe6ba6f7453b41f698551d7512d498f805a6830d2bdaab`
+reached Ready on port 7777 in 861.13 s. MCP and SQL reported 56,240
+Atoms, including 50,470 Archived, with zero ingestion issues.
+
+Receipt: `.anechoic_runtime/simple_local_release/reports/an-t-4165-single-action-test-imports.md`.
