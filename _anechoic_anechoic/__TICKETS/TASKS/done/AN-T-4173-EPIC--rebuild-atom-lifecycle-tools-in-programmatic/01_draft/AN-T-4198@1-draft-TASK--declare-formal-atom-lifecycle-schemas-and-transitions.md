@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T17:35:57+00:00'
+  updated_at: '2026-12-01T17:43:15+00:00'
 ---
 ## Summary
 
@@ -27,7 +27,10 @@ Add the Ontology-owned Allowed Transitions and Transition Workflows
 Templates under the proposed `DOM/OCC` lens. Define their admission and
 placement rules. Start with Allowed Transitions AN-S-5256. Use
 Transition Workflows AN-S-5257 for the domain effects. Admit both
-against AN-S-4914@7 and applicable Project Config Atoms.
+against AN-S-4913, AN-S-4914@7, and applicable Project Config Atoms.
+AN-S-5255 owns Carrier encoding and selection. Confirm the declarations
+support both selector modes without making Status-value admission
+equivalent to transition admission.
 
 Declare the two relation shorthand pairs in the Formal Model:
 

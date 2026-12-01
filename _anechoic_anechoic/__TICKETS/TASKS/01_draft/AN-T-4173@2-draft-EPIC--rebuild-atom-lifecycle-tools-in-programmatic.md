@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-01T17:12:39+00:00'
+  updated_at: '2026-12-01T17:43:15+00:00'
 ---
 ## Summary
 
@@ -46,7 +46,9 @@ Use two Ontology-owned Occurrent Templates under the proposed
    Transitions in one Project database generation.
 3. Bind the authored Transition Workflows to those admitted edges.
    Publish schemas, edges, and Workflows together, then qualify both
-   Tools against that generation.
+   Tools against that generation. Use AN-S-1817 and AN-S-1917 for the
+   file, Version, and containment checks. Record the exact Model and
+   Tool revisions with the qualification evidence.
 
 Use AN-S-5250, AN-S-5254, AN-S-5255, AN-S-5256, and AN-S-5257
 for the follow-up. They supersede the earlier proposal's selector,

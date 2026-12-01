@@ -6,10 +6,13 @@ container:
 tier: 3
 context:
   lens: DevOps
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-438@31
 state:
   status: "active"
-  version: 31
-  updated_at: "2026-11-25T20:14:07.781591+00:00"
+  version: 32
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 ## Summary
 
@@ -25,6 +28,6 @@ Project-owned Carrier address segments.
 
 **every** Project-owned Carrier address segment
 
-- **must** use **only** portable automation-safe ASCII letters, digits, underscores, hyphens, **and** dots, with `@` admitted in the Archive and Draft identity markers defined by AN-S-3160,
+- **must** use **only** portable automation-safe ASCII letters, digits, underscores, hyphens, **and** dots, with `@` admitted in the Archive and Draft identity markers defined by AN-S-5255,
 - **must not** contain whitespace, control characters, path separators, shell metacharacters, empty **or** reserved segments, **or** unsafe leading **or** trailing characters,
 - **and** **must** remain sibling-unique under ASCII case folding.

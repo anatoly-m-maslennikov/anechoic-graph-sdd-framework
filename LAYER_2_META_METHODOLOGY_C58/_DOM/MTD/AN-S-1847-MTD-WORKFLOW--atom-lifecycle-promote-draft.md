@@ -7,16 +7,22 @@ tier: 3
 context:
   template: workflow
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1847@4
 state:
   status: active
-  version: 4
-  updated_at: '2026-11-28T09:21:26.937336+00:00'
+  version: 5
+  updated_at: '2026-12-01T17:43:10+00:00'
 ---
 ## Summary
 
 Atom Lifecycle_Promote Draft
 
 ## Claim scope
+
+This is the legacy promotion Workflow. Native promotion uses Change
+Atom Status under AN-S-5254, AN-S-5256, and AN-S-5257.
 
 The invocation domain of [Promote one Atom Draft](CA-O-10005-PROJECT_CONFIGURATION-ACTION--promote-one-atom-draft.md).
 

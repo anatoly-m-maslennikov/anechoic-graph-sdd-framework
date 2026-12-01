@@ -8,8 +8,8 @@ context:
   template: action
 state:
   status: "active"
-  version: 20
-  updated_at: "2026-11-25T21:38:54.838386+00:00"
+  version: 21
+  updated_at: '2026-12-01T17:45:00+00:00'
 ---
 # Summary
 
@@ -17,7 +17,7 @@ Create sealed ANECHOIC Atom carriers
 
 ## Operation
 
-This contract describes the legacy sealed-carrier or Subject-batch route. Native Draft and Current carriers use AN-S-3160 and the lifecycle rules in AN-S-1604. Exact historical carrier references apply when interpreting legacy inputs.
+This contract describes the legacy sealed-carrier or Subject-batch route. Native carriers use AN-S-5255 and Create Update Atom under AN-S-5254. Exact historical carrier references apply when interpreting legacy inputs.
 
 Create Sealed Atom Carriers **means** the reusable Action that creates one explicitly requested logical Atom under CA-R-865 with its admitted new ID, owning Scope Unit, required Type, complete Properties and Sections. Storage realization is private; no additional Atom is created as a hidden batch effect. Identity admission, complete content, initial Version/lifecycle and permission are workflow-owned decisions. A future connector delegation uses D625's explicit `create` request and supplied evidence, not hidden connector decisions; no runnable binding is selected here.
 

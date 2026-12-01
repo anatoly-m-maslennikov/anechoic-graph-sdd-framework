@@ -7,10 +7,13 @@ priority: 2
 context:
   template: task
   label: Epic
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-T-2959@3
 state:
   status: active
-  version: 3
-  updated_at: "2026-11-23T04:15:56.530718+00:00"
+  version: 4
+  updated_at: '2026-12-01T17:46:04+00:00'
 ---
 
 
@@ -34,17 +37,19 @@ The authored Header defines each Atom. The compiled Model validates its Header a
 
 4. Replace full projection rebuilds after lifecycle writes with incremental
    refresh. Verify each transition and report its outcome and duration.
-5. Read lifecycle facts from the admitted Kernel generation through SQL.
-   Let Adapters read only carriers addressed by the operation. Allocate
-   new Atom IDs through the serialized lifecycle lane.
+5. Read lifecycle schemas and rules from the pinned Project Model.
+   Search for revisions in the configured filesystem or database
+   mode. Allocate new Atom IDs from filenames under the write guard.
 6. Bring the slowest supported single-Atom operation below 0.5 seconds.
    Reuse loaded lifecycle code and admitted Model and Structure rules.
    Apply only the carrier changes produced by the operation.
 
 ## Lifecycle transition coverage
 
-Use the active Model and registered lifecycle routes to enumerate every
-allowed source-to-target transition for SPEC, TKT, and PROJECT_CONFIG.
+Use AN-S-5256 and AN-S-5257 to enumerate the admitted direct and
+containment transitions for SPEC and TKT. Verify PROJECT_CONFIG
+separately through its registered routes. AN-T-4198 and AN-T-4199
+track the current native lifecycle Model and Tool qualification.
 Extend the host matrix from AN-T-2966 and the packaged MCP tests from
 AN-T-2963. Cover creation, revision, publication, status change and
 archive wherever declared. Mark declared transitions with no route as
@@ -73,4 +78,6 @@ multiple Atom IDs separately.
 
 ## References
 
-AN-S-3160, AN-S-3176, AN-C-3193, AN-S-3196, AN-S-3199, AN-T-2932.
+AN-S-3160, AN-S-5255, AN-S-3176, AN-C-3193, AN-S-3196, AN-S-3199, AN-T-2932.
+AN-T-4172 records the earlier lifecycle proposal. Follow AN-T-4173
+for the current native lifecycle design.

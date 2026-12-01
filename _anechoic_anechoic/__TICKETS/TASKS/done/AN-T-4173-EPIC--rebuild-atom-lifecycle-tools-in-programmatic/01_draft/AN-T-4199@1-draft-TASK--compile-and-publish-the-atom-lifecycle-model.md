@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T17:37:06+00:00'
+  updated_at: '2026-12-01T17:43:16+00:00'
 ---
 ## Summary
 
@@ -27,7 +27,10 @@ Transition Workflows AN-S-5257 by effective scope and operation.
 Keep any edge-only intermediate generation out of service for the
 direct Tools. Update the Tools to consume the complete generation
 and qualify them in both search modes. Validate the internal Revision
-binding in receipts and Relations under AN-S-5255.
+binding in receipts and Relations under AN-S-5255. Use AN-S-1817
+and AN-S-1917 for the conformance cases. Record the exact Model
+generation, Tool source, and verification receipts. Update the Tool
+source binding to AN-S-5254 only after that source conforms.
 
 Read and render the relation shorthand declared in AN-T-4198.
 

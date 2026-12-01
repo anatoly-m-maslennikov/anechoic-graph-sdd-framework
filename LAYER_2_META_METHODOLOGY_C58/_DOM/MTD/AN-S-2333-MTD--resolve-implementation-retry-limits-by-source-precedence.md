@@ -6,10 +6,13 @@ container:
 tier: 5
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2333@33
 state:
   status: active
-  version: 33
-  updated_at: '2026-11-25T21:00:38.544763+00:00'
+  version: 34
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 ## Summary
 
@@ -19,7 +22,7 @@ Resolve implementation retry limits by source precedence
 
 ### Prose Claim
 
-These cases describe the legacy Plan and Hub retry configuration. A native Atom Header follows AN-S-3160.
+These cases describe the legacy Plan and Hub retry configuration. A native Atom Header follows AN-S-5255.
 
 
 an effective Implementation Retry Limit resolved from direct Operator input, a Plan, the nearest Hub, Framework Instance Settings, **or** Default Settings.

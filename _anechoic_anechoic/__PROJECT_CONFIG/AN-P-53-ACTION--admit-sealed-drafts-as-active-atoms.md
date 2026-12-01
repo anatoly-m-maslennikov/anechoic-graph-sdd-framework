@@ -8,8 +8,8 @@ context:
   template: action
 state:
   status: "active"
-  version: 16
-  updated_at: "2026-11-25T20:25:07.211655+00:00"
+  version: 17
+  updated_at: '2026-12-01T17:45:00+00:00'
 ---
 ## Summary
 
@@ -21,7 +21,7 @@ Admit Sealed Drafts as Active Atoms **means** the reusable Action that accepts o
 
 ## Applicable conditions
 
-This contract describes the legacy sealed-carrier or Subject-batch route. Native Draft and Current carriers use AN-S-3160 and the lifecycle rules in AN-S-1604. Exact historical carrier references apply when interpreting legacy inputs.
+This contract describes the legacy sealed-carrier or Subject-batch route. Native carriers use AN-S-5255 and Change Atom Status under AN-S-5254. Exact historical carrier references apply when interpreting legacy inputs.
 
 - select **`=1`** Draft; handle an explicit ordered list as independent Atom Actions under CA-R-869.
 - actual promotion requires an authorized Project-local MCP delegation with a sealed Initiative action envelope. preview alone grants no apply authority.

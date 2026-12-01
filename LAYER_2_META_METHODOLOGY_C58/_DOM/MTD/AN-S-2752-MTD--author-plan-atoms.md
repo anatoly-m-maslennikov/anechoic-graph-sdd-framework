@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2752@42
 state:
   status: "active"
-  version: 42
-  updated_at: "2026-11-26T14:46:18.904379+00:00"
+  version: 43
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 
 ## Summary
@@ -20,7 +23,7 @@ Author Plan Atoms
 
 ### Prose Claim
 
-For a native Work Report, use the `work_report` Ticket Asset Template and give the report a Summary of its own contribution. Identify the reported Task by its stable ID in IS_WORK_REPORT_FOR. For a report attached to a Task, use the Task as its declared Container. Place an unbound report under Ticket Assets as specified by AN-S-3160. Record actual changes, checks performed, results, and remaining gaps. Update the record as work proceeds.
+For a native Work Report, use the `work_report` Ticket Asset Template and give the report a Summary of its own contribution. Identify the reported Task by its stable ID in IS_WORK_REPORT_FOR. For a report attached to a Task, use the Task as its declared Container. Place an unbound report under Ticket Assets as specified by AN-S-5255. Record actual changes, checks performed, results, and remaining gaps. Update the record as work proceeds.
 
 For a legacy Plan / Work Report, apply the historical AN-S-2598@5. For other legacy Plan Forms, apply the common Plan rules independently of Label:
 

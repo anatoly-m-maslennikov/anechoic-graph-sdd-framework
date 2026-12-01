@@ -7,16 +7,24 @@ tier: 3
 context:
   template: workflow
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1833@4
 state:
   status: "active"
-  version: 4
-  updated_at: "2026-11-25T21:55:25.861060+00:00"
+  version: 5
+  updated_at: '2026-12-01T17:43:10+00:00'
 ---
 ## Summary
 
 Atom Lifecycle_Archive Atom
 
 ## Claim scope
+
+This is the legacy archive Workflow. For native Atoms, use Change Atom
+Status with AN-S-5256 and AN-S-5257. The native Workflow admits Archive
+from nonfinal Statuses and refuses Archive of a Current Epic with
+unfinished Current descendants.
 
 The invocation domain of [Archive one Current Atom](CA-O-10001-PROJECT_CONFIGURATION-ACTION--archive-one-current-atom.md).
 
@@ -36,7 +44,7 @@ This Workflow's Purpose is Runtime; its scheme follows AN-S-1709.
 
 #### Input
 
-One exact Current Atom selector. For a folder-backed parent, the caller first archives all recursively contained latest Atoms through independent one-Atom invocations under AN-S-1616 and CA-D-467. Use AN-S-3160 for native placement and AN-S-1915@33 for historical Plan placement. References outside the Carrier tree and older archived revisions are excluded. Stop at the first failure and report completed effects and remaining targets.
+One exact Current Atom selector. For a folder-backed parent, the caller first archives all recursively contained latest Atoms through independent one-Atom invocations under AN-S-1616 and CA-D-467. Use AN-S-1915@33 for historical Plan placement. References outside the Carrier tree and older archived revisions are excluded. Stop at the first failure and report completed effects and remaining targets.
 
 The `projectContext` input port binds the Project and applicable model.
 

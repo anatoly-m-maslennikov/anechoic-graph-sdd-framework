@@ -6,10 +6,13 @@ container:
 tier: 3
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1805@21
 state:
   status: active
-  version: 21
-  updated_at: '2026-11-25T20:40:58.851983+00:00'
+  version: 22
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 ## Summary
 
@@ -31,7 +34,7 @@ For a legacy Analysis & Advisory carrier, apply CA-D-479. Apply the following pr
 - **when** importing an existing report, preserve its complete original UTF-8 text as quoted Markdown in Results. Quotation is a carrier wrapper, not an edit to the original text. Record its original path, SHA-256 and byte length in Approach so the original bytes can be recovered and checked.
 - identify the original inquiry from its explicit task or question where available; otherwise identify the bounded historical report without inventing a missing execution contract. Preserve all native findings, alternatives, citations, limitations and time-relative statements in the quoted record.
 - distinguish import metadata and its current Revision timestamp from the original report's provenance. Do not infer an original execution timestamp or completed FPF Run merely from a filename or physical file existence.
-- Place a native report under AN-S-3160. For a legacy report, use its applicable Analysis & Advisory placement. Resolve real destination links to the new Carrier while retaining historical Journal, archive and frozen-evidence references unchanged.
+- Place a native report under AN-S-5255. For a legacy report, use its applicable Analysis & Advisory placement. Resolve real destination links to the new Carrier while retaining historical Journal, archive and frozen-evidence references unchanged.
 
 ## Details
 

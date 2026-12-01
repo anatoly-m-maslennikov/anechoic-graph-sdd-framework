@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-11-28T09:23:35.351609+00:00'
+  updated_at: '2026-12-01T17:43:16+00:00'
 ---
 
 ## Summary
@@ -34,9 +34,10 @@ to read it.
 - The YAML Header, Markdown Content, and current carrier formats.
   Summary is the only fixed Content property. Read all other Content
   properties and their constraints from the admitted Model.
-- The Status Groups Draft, Current, and Archived. Ready belongs to
-  the Draft group. Keep the stored Status name `ready` until its
-  rename. Read exact allowed Status values from the admitted Model.
+- Recognize the admitted Status Groups Draft, Current, Complete, and
+  Archived. SPEC Ready belongs to Draft. Ticket Complete qualifies
+  as Current for containment and owner lookup. Read exact Status
+  values and groups from the admitted Model.
 - Ref ID formatting from Atom ID, Version, and the applicable carrier
   marker.
 - Version allocation. Start a new Atom identity at 1. Allocate the
@@ -71,9 +72,11 @@ format version checks are candidates for this review.
 - Align SPEC and Ticket indexing with the revision namespaces in
   AN-S-4913 and AN-S-4914. Keep `ready` in the SPEC Draft namespace.
   Check carrier placement and existing Ref IDs when migrating the index.
-- Keep Active predecessors when finalizing a SPEC as Ready. Archive
-  the same-ID Active predecessor and Active targets of
-  `IS_REPLACEMENT_FOR` at activation, as specified by AN-S-1846.
+- Keep the Active revision when finalizing a SPEC as Ready. At SPEC
+  activation or first Ticket publication, apply the full replacement
+  and Summary checks in AN-S-1846. Use AN-T-4198 and AN-T-4199 for
+  Occurrent Model and Tool delivery. Verify their exact Model pin
+  when the conformance pilot uses lifecycle behavior.
 - Verify the formal uniqueness and containment invariants against
   Studio. Check Status-dependent Ref IDs and Updated At offsets
   against their Model semantics.

@@ -6,10 +6,13 @@ container:
 tier: 3
 context:
   lens: DES
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1961@3
 state:
   status: active
-  version: 3
-  updated_at: "2026-11-27T15:50:51.353081+00:00"
+  version: 4
+  updated_at: '2026-12-01T17:43:10+00:00'
 ---
 ## Summary
 
@@ -19,8 +22,10 @@ Create an independent Draft from an Atom
 
 ### Prose Claim
 
-Create Draft lets the caller choose to copy an existing Atom into a new independent Draft. The source may be Current, Archived or another Draft. Resolve the source using AN-S-3160.
+Create Update Atom can copy an existing Atom into an independent
+Draft. The selector can resolve a source in any Status under AN-S-5255.
 
-Give the copy a new Atom ID and Version 1 at creation. Copy the source and its authored Relations, then apply only the supplied changes. Validate the Relations for the new Atom under the admitted Model. Do not add a replacement relation to the source just because it was copied. Leave the source unchanged. The copy does not supersede it.
-
-The existing successor option retains its identity and Version rules.
+Give the copy a new Atom ID and Version 1 at creation. Copy the source and its authored Relations, then apply only the supplied changes. Validate the Relations for the new Atom under the admitted Model. Copying adds no replacement Relation to the source and leaves it
+intact. Inherited Relations retain their meaning under AN-S-3289 and
+are evaluated on later publication under AN-S-1846. AN-S-5254 governs
+Create, Revise, Copy, and Edit.

@@ -6,10 +6,13 @@ container:
 tier: 4
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1704@35
 state:
   status: "active"
-  version: 35
-  updated_at: "2026-11-25T22:33:47.188409+00:00"
+  version: 36
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 ## Summary
 
@@ -27,7 +30,7 @@ repair of accidental reuse of assigned Project Atom IDs.
 
 1. identify the distinct source Atoms by exact Carrier address, Revision, **and** recorded history. distinguish accidental reuse from legitimate Revisions of the same Atom **and** derived copies of its Carrier.
 2. establish the original valid owner from recorded assignment history. **if** the original owner cannot be established at the effective Confidence Threshold, request an Operator decision for that collision **before** changing its identities **or** references. filename order, discovery order, current filesystem timestamps, **or** the highest Version **must not** select the owner.
-3. preserve the original owner's Atom ID. give **every** later accidental reuse a new unused native Atom ID in its Atom Family under AN-S-3147 and AN-S-3160. this corrects invalid reuse **and** does **not** authorize changing a valid owner's immutable identity.
+3. preserve the original owner's Atom ID. give **every** later accidental reuse a new unused native Atom ID in its Atom Family under AN-S-3147 and AN-S-5254. this corrects invalid reuse **and** does **not** authorize changing a valid owner's immutable identity.
 4. preserve **every** affected Atom's Content, Atom Family, Template, declared Container, and applicability. preserve its immutable prior Revisions **and** recorded history; record the exact predecessor-to-corrected-identity mapping **in** the existing Work Journal **without** rewriting historical Carriers **or** Records.
 5. resolve **every** affected current reference against its intended Atom using the reference's context **and** recorded history. update references **only** **when** their intended targets are established; request an Operator decision for unresolved references. do **not** replace the ambiguous ID indiscriminately.
 6. verify that the repaired active identities resolve uniquely **and** **every** affected current reference still identifies its intended Claim **before** declaring the collision repaired. keep unrelated Claims **and** identities unchanged.

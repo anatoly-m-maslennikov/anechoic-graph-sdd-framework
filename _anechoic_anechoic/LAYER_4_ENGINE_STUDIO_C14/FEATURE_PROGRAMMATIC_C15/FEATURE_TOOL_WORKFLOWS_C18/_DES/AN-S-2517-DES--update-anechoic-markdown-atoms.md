@@ -10,10 +10,13 @@ container:
 tier: 3
 context:
   lens: DES
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2517@53
 state:
   status: active
-  version: 53
-  updated_at: "2026-11-27T17:35:01.150345+00:00"
+  version: 54
+  updated_at: '2026-12-01T17:43:10+00:00'
 ---
 ## Summary
 
@@ -21,7 +24,7 @@ Update ANECHOIC Markdown Atoms
 
 ## Claim
 
-This contract describes the legacy sealed-carrier or Subject-batch route. Native Draft and Current carriers use AN-S-3160 and the lifecycle rules in AN-S-1604. Exact historical carrier references apply when interpreting legacy inputs.
+This contract describes the legacy sealed-carrier or Subject-batch route. Native Draft and Current carriers use AN-S-5255 and the lifecycle rules in AN-S-1604 and AN-S-5254. Exact historical carrier references apply when interpreting legacy inputs.
 
 ### Prose Claim
 

@@ -6,10 +6,13 @@ container:
 tier: 4
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1751@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-25T20:32:21.769241+00:00'
+  version: 4
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 
 ## Summary
@@ -20,7 +23,7 @@ Verify Work Report conformance
 
 ### Prose Claim
 
-For a native Work Report, check the `work_report` Ticket Asset Template, its own Summary, and the Container and placement rules in AN-S-3160. Check that the report records actual changes, checks performed, results, and remaining gaps. Require evidence for the reported checks and results. Check Task Status independently.
+For a native Work Report, check the `work_report` Ticket Asset Template, its own Summary, and the Container and placement rules in AN-S-5255. Check that the report records actual changes, checks performed, results, and remaining gaps. Require evidence for the reported checks and results. Check Task Status independently.
 
 For legacy Plan / Work Report carriers, apply these checks:
 

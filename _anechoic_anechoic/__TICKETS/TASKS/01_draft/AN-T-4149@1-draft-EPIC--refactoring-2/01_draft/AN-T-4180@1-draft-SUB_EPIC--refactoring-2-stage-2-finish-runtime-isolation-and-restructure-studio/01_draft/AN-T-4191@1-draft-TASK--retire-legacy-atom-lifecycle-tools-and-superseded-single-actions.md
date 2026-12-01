@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T10:44:21.926419+00:00'
+  updated_at: '2026-12-01T17:43:16+00:00'
 ---
 ## Summary
 
@@ -27,7 +27,13 @@ Retire legacy Atom lifecycle tools and superseded Single Actions
 - MCP, standalone and shared API Backend, the Console, and the Dev E2E canary use Create Update Atom and Change Atom Status. The private lifecycle mutation route and its C69 and C31 workers are retired.
 - C37 retains its Entity Tree, Contract Graph, and Subject Projections CLI tools under AN-S-2468@20. C35 retains validation and declaration compilation for the existing compiler and test callers.
 - The disposable MCP checks verified the exact owner, Status, and Version of a Task created under a Draft-only Epic in both read modes. A separate check verified a Current Work Log edit kept its path and Version. The replacement test verified a Current predecessor when the same Version also had a Draft.
-- Closure requires AN-T-4188 integration and the C63 receipt for the exact release candidate.
+- The replacement check used the earlier compatibility path. Under
+  AN-S-5255, an unqualified ID and Version shared by a Draft and
+  Current revision returns ambiguity. An internal exact binding
+  can still identify the Current predecessor.
+- Closure requires AN-T-4188 integration and the C63 receipt for the
+  exact release candidate. AN-T-4198 and AN-T-4199 track qualification
+  of the compiled Occurrent Model and the updated Tool semantics.
 
 ## Definition of Done
 

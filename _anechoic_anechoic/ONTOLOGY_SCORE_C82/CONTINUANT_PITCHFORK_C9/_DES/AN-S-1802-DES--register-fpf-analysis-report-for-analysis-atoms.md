@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: DES
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1802@18
 state:
   status: "active"
-  version: 18
-  updated_at: "2026-11-25T23:19:16.092286+00:00"
+  version: 19
+  updated_at: '2026-12-01T17:43:50+00:00'
 ---
 ## Summary
 
@@ -27,5 +30,5 @@ the ANECHOIC Project Configuration **must** register FPF Analysis Report as an a
 
 ## Details
 
-CA-R-1889 defines the registered Form. Apply the native filename grammar under AN-S-3160. The Form remains within Role Analysis & Advisory.
+CA-R-1889 defines the registered Form. Apply the native filename grammar under AN-S-5255. The Form remains within Role Analysis & Advisory.
 

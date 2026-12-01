@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T09:36:07.385437+00:00'
+  updated_at: '2026-12-01T17:43:16+00:00'
 ---
 
 ## Summary
@@ -256,50 +256,33 @@ the C91 Runtime, its launch paths, and its Component declarations.
 
 Both Atom lifecycle Tools directly import the Programmatic L0
 read-only library and the L1 Atom File Reader and Atom File Writer.
-The API Backend passes the Project identity, Kernel endpoint and
-C75 validation binding. The Tools open their adapters and use RO
-for all database access.
+The API Backend passes the active Project prefix as the Project ID.
+The shared entry resolves its Project roots and Kernel connection.
+The Tools open their adapters and use RO for all database access.
 
-The global runtime setting selects file or database mode for Atom
-lookup. Both modes read governing rules and Structure from one
-committed Project generation.
+**Exact lookup.** The global setting selects filesystem or database
+search. Both modes use the AN-S-5255 selectors. In database mode,
+read actual filename, path, Revision binding and digest from the
+Project staging tables in the pinned generation. Require coverage
+and freshness evidence. Return an error when the selected mode
+cannot resolve the request. Verify the source files under the write
+guard. Allocate IDs and Versions from filenames in both modes.
 
-**Exact lookup.** In database mode, look up an Atom within its Project
-by stable ID or by exact ID, Version and Draft qualifier. Return ID,
-Version, Status group and source-relative carrier path. Include
-coverage or generation evidence sufficient to establish a unique
-selection.
+**Validation rules.** C75 compiles the schemas, allowed edges,
+Transition Workflows, Component and placement facts from Manifests
+and Project Config Atoms. Publish them in one Project generation.
+The Tools validate candidates from those facts and may cache schemas
+by Project prefix and generation. See AN-S-5250 and AN-S-5254.
 
-Cover Current/Active, Ready, Draft and Archive where indexed. If
-coverage or freshness is unknown, use File Search and File Reader.
-Re-read the selected Header and Content with the File Reader under
-the write guard. Allocate IDs and Versions and verify writes on disk
-in both modes.
+**Placement.** Publish the canonical SPEC carrier directories,
+Project control root and tier-to-folder rules. Resolve a Ticket
+Container from its actual Current carrier and companion path.
 
-**Validation rules.** Publish Status groups and source-to-target
-transitions by Atom family and Template. Publish the compiled Header,
-Content and authored Relation rules for the applicable Status, plus
-the default schema for a SPEC without a Template.
-
-**Placement.** Publish each admitted Component's canonical SPEC carrier
-directory and the Project control root, prefix and tier-to-folder
-policy. Resolve an Epic companion folder from the actual Current Epic
-carrier path.
-
-**Check before write.** For a new or changed formal declaration, send
-the candidate Header and Content and governing revision or generation
-to C75 for pre-write validation. Use its diagnostics to decide whether
-the write can proceed.
-
-**File effects and publication.** The Tool owns the guarded file
-operation and verifies its source receipt on disk. Give the File
-Writer the exact files in scope. The receipt reports the verified
-effects and changed paths.
-
-The Input Stage handles subsequent indexing. A separate publication
-result confirms queryability. The Orchestrator owns foreground
-Ready and Archive completion. A request to refresh or wait for the
-projection has its own result.
+**File effects and publication.** The Tool verifies the source
+receipt on disk. The receipt identifies each verified effect and
+path. Indexing follows separately. The projection receipt confirms
+queryability. A refresh or wait request has its own result. AN-T-4198
+and AN-T-4199 track delivery of the complete Model and qualification.
 
 ### Storage boundaries
 

@@ -6,10 +6,13 @@ container:
 tier: 6
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1808@36
 state:
   status: active
-  version: 36
-  updated_at: '2026-11-25T21:00:38.977326+00:00'
+  version: 37
+  updated_at: '2026-12-01T17:44:56+00:00'
 ---
 ## Summary
 
@@ -19,7 +22,7 @@ Evaluate retry budget **and** escalation
 
 ### Prose Claim
 
-These cases describe the legacy Plan and Hub retry configuration. A native Atom Header follows AN-S-3160.
+These cases describe the legacy Plan and Hub retry configuration. A native Atom Header follows AN-S-5255.
 
 
 the retry-policy Evaluation.

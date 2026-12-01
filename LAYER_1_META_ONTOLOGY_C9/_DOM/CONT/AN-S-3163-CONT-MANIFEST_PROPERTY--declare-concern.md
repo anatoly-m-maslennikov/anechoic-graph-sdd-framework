@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_property
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3163@6
 state:
   status: "active"
-  version: 6
-  updated_at: "2026-11-26T15:52:33.468603+00:00"
+  version: 7
+  updated_at: '2026-12-01T17:43:50+00:00'
 ---
 
 ## Summary
@@ -25,7 +28,7 @@ Declare Concern
 
 ### Prose Claim
 
-A Concern locator records a Subject with its Path and Relation. Supply all three together. Continuant Declarations require one Concern. SPEC and Project Config use one locator. Tickets use an optional list of locators. AN-S-3160 defines the Carrier representation.
+A Concern locator records a Subject with its Path and Relation. Supply all three together. Continuant Declarations require one Concern. SPEC and Project Config use one locator. Tickets use an optional list of locators. AN-S-5255 defines the Carrier encoding.
 
 ## Formal Manifest
 

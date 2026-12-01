@@ -8,8 +8,8 @@ context:
   template: action
 state:
   status: "active"
-  version: 24
-  updated_at: "2026-11-25T22:24:06.688421+00:00"
+  version: 25
+  updated_at: '2026-12-01T17:45:00+00:00'
 ---
 # Summary
 
@@ -17,18 +17,22 @@ Archive selected active Atoms
 
 ## Operation
 
+This legacy Action uses the Content Role/Type archive rules. For
+native Atoms, use Change Atom Status under AN-S-5254, AN-S-5256,
+and AN-S-5257.
+
 Archive Selected Active Atoms **means** the reusable Action that archives one explicit current logical Atom under its applicable lifecycle model, preserving its identity, Summary, content and recoverable history. This Atom lifecycle Action offers no Atom deletion; file cleanup is separately scoped.
 
 ### Action
 
 1. bind the exact Atom ID and Version, owning Scope Unit, current Status and private source evidence. Resolve its applicable Content Role/Type archival transition and current permission under AN-S-1616 and the historical Role/Type rule AN-S-1590@27. Do not assume a universal Archived value or reinterpret resolved/canceled Concern states as archival meaning.
 2. require one eligible current non-archived Atom and an explicitly allowed archival transition. Reject Draft, already archived, missing, ambiguous or stale targets, unavailable archival models and unsafe or occupied destinations before effects.
-3. derive its private governed history destination under AN-S-3160, preserving ID, Summary, body and unrelated metadata. Preserve exact prior Version N bytes as history, and materialize the archival effect with Archived status, version-qualified identity `ID@N`, and predecessor Version N. Set Updated At to the time of the Status change; a real replacement update is separate, with its Active successor receiving Version N+1 and the actual Project-time Updated At. Never rewrite the preserved N predecessor.
+3. derive its private governed history destination under its admitted legacy archive policy, preserving ID, Summary, body and unrelated metadata. Preserve exact prior Version N bytes as history, and materialize the archival effect with Archived status, version-qualified identity `ID@N`, and predecessor Version N. Set Updated At to the time of the Status change; a real replacement update is separate, with its Active successor receiving Version N+1 and the actual Project-time Updated At. Never rewrite the preserved N predecessor.
 4. execute only through the current admitted Project-local route with exact sealed permission and rechecked source/destination evidence. Safely perform and verify this one Atom's archival effect, retaining its actual result and independently retained Run/effect evidence; a Journal append remains a separate business-provenance attempt.
 5. on failure recover only this Action's verified mutable frontier while preserving earlier successful Atoms and pre-existing history. Retain truthful failed/partial/unknown effects when independent Run/effect evidence is incomplete. A Journal append failure yields a `recording_error` diagnostic and does not downgrade an independently evidenced outcome or block dispatch, completion or recovery.
 6. return the actual archived Atom ID and Version. In replacement 100 -> 200, archival targets and reports 100; it neither reports 200 as the archived target nor automatically changes references from 100 to 200.
 
-For a folder-backed Plan, include its optional matching Directory Carrier in this one Atom's admitted placement map. Derive the Archived Carrier and its companion folder under AN-S-3160. Preserve the declared containment tree. The calling Workflow always composes the recursive Archive of all contained latest Atoms under CA-R-1521, including descendants already Done, without an optional descendant mode. Each selected Atom receives its own independently admitted Action under its qualified model and ordinary safeguards. Complete descendant Actions before a parent relocation would silently move an independent current child; this single-Atom Action neither selects descendants nor reports their changes complete. For a folder-backed Workflow or Step, derive the companion placement from its owning Atom. Retained-history subtrees and non-Atom assets may accompany the matching Directory Carrier byte-for-byte unchanged, without rewriting older Revision metadata or inventing asset Status. Do not independently flatten or rewrite noncanonical legacy `archive/` trees. Referenced Atoms outside containment remain untouched. No per-child human confirmation, optional mode or cross-Atom rollback is added.
+For a folder-backed Plan, include its optional matching Directory Carrier in this one Atom's admitted placement map. Derive the Archived Carrier and its companion folder under its admitted legacy archive policy. Preserve the declared containment tree. The calling Workflow always composes the recursive Archive of all contained latest Atoms under CA-R-1521, including descendants already Done, without an optional descendant mode. Each selected Atom receives its own independently admitted Action under its qualified model and ordinary safeguards. Complete descendant Actions before a parent relocation would silently move an independent current child; this single-Atom Action neither selects descendants nor reports their changes complete. For a folder-backed Workflow or Step, derive the companion placement from its owning Atom. Retained-history subtrees and non-Atom assets may accompany the matching Directory Carrier byte-for-byte unchanged, without rewriting older Revision metadata or inventing asset Status. Do not independently flatten or rewrite noncanonical legacy `archive/` trees. Referenced Atoms outside containment remain untouched. No per-child human confirmation, optional mode or cross-Atom rollback is added.
 
 ### Batch and stop boundary
 

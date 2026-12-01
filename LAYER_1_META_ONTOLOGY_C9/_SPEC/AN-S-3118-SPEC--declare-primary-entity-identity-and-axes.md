@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3118@10
 state:
   status: active
-  version: 10
-  updated_at: '2026-11-26T18:34:31.644797+00:00'
+  version: 11
+  updated_at: '2026-12-01T17:43:50+00:00'
 ---
 
 ## Summary
@@ -20,7 +23,14 @@ Declare Primary Entity identity and axes
 
 ### Prose Claim
 
-Declare Model meaning independently of Engine implementation. Author the Model with three Manifest forms: `manifest_node`, `manifest_property`, and `manifest_relation`. Use a `python anechoic-edsl` block when a declaration needs formal rules. Use Python classes and typed references for declarations and inheritance. Do not repeat declaration wrappers around each class. During migration, legacy `model_manifest` authoring remains valid.
+Declare Model meaning independently of Engine implementation. Author the Continuant Model with `manifest_node`, `manifest_property`,
+and `manifest_relation`. Use a `python anechoic-edsl` block when a declaration needs formal rules. Use Python classes and typed references for declarations and inheritance. Do not repeat declaration wrappers around each class. During migration, legacy `model_manifest` authoring remains valid.
+
+Author Atom Status edges and their effects in the Occurrent Allowed
+Transitions and Transition Workflows Manifests under `DOM/OCC`.
+AN-S-5256 defines allowed edges and final Statuses. AN-S-5257 binds
+effects to admitted edges. AN-S-5255 defines the Carrier format for
+both Manifest kinds.
 
 A simple Node can be declared by its Concern. Use `node(Name, Base, ...)` when the Node needs explicit names or bases, or a class when it needs formal rules. Atom uses `identity = header.atom_id`. Assign inherited values in the class. For the Axiom, `container_type = value(fixed=Project)` fixes the target type. The inherited `IS_CONTAINED_BY` Relation requires one target.
 
@@ -38,7 +48,7 @@ A Relation Manifest declares the outbound endpoint schema and cardinality. Each 
 
 Property paths in identity and derivation rules are relative to the nearest Primary Entity. Nested Properties resolve through their declared bearers. Preserve these bindings and validation rules when migrating a declaration. Compare the compiled Model with its source and report unresolved or duplicate references.
 
-Atom ID belongs directly to the YAML Header. The Model path is `Header.Atom ID`. State owns Status, Version, and Updated At. See AN-S-3160 for the native Header order. Ref ID is computed from Atom ID, Version, and Status. It adds `-draft` for a Draft.
+Atom ID belongs directly to the YAML Header. The Model path is `Header.Atom ID`. State owns Status, Version, and Updated At. See AN-S-5255 for the native Header order. Ref ID is computed from Atom ID, Version, and Status. It adds `-draft` for a Draft.
 
 ## References
 

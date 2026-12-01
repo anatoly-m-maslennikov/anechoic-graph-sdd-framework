@@ -10,10 +10,13 @@ container:
 tier: 3
 context:
   lens: DES
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2407@20
 state:
   status: active
-  version: 20
-  updated_at: "2026-11-27T16:16:01.404965+00:00"
+  version: 21
+  updated_at: '2026-12-01T17:43:10+00:00'
 ---
 ## Summary
 
@@ -21,7 +24,9 @@ Coordinate Atom replacement intent
 
 ## Scope
 
-REPLACE_ATOM's explicit singular or frozen bulk replacement intent, delegated application boundary and truthful result evidence.
+The legacy REPLACE_ATOM Workflow coordinates explicit singular or
+frozen bulk replacement. Direct native lifecycle requests use the
+promotion and replacement rules in AN-S-5254 and AN-S-1846.
 
 ## Claim
 
@@ -36,7 +41,9 @@ REPLACE_ATOM **must** coordinate explicit Atom replacement intent **without** ow
 - default **to** a mutation-free dry run. permit apply **only** through authorized project-local MCP delegation with a sealed Initiative action envelope.
 - a successful delegated effect requires durable COMMIT_TRIGGER intake acknowledgment **before** MCP reports success. an intake acknowledgment is necessary for that handoff **but** is **not** proof that replacement was applied **or** that its authoritative Journal event **and** Run evidence were durably recorded. REPLACE_ATOM does **not** append the Journal, stage files, **or** create a Git Commit.
 - distinguish a prepared sealed description, a deferred delegated request, **and** an actually applied replacement. prepared **or** deferred results **must** state that the archive effect is **not** applied; acceptance, sealing, **or** intake alone **must not** be reported as completed replacement.
-- At the effect boundary, revalidate the exact inputs, destination, and current delegated authority. Confirm predecessor archival with the same Version, then verify successor publication.
+- At the effect boundary, revalidate the exact inputs, destination, and current delegated authority. Confirm the verified predecessor archive result and successor
+  publication. If native Archive required a different Version under
+  AN-S-5254, retain both exact references.
 - Report completed replacement from verified source effects. Preserve each explicit mapping and its actual result. Report a Journal recording failure separately.
 - retain exact actual Workflow/Action Run identities, definition Revisions, input/result/effect references, start **and** truthful terminal/pending evidence **and** actual durable receipts under the reviewed CA-P-1443/CA-P-1451 shared contract. Keep pending Run evidence and report recording failure without replaying a performed replacement. an unpersisted acknowledgment is **not** Journal completion.
 
