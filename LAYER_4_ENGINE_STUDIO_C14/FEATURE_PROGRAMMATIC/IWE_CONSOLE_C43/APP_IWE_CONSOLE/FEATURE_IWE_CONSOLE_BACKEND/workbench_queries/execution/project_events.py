@@ -2,11 +2,18 @@
 
 from dataclasses import replace
 import logging
+from pathlib import PurePosixPath
 import threading
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     rebind_native_selection,
     resolve_native_project,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
+    project_goal_filename,
+)
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    excluded_source_path,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
@@ -45,6 +52,43 @@ def manifest_updated(selection, batch):
     return any(
         path in (row.get("old_path"), row.get("new_path")) for row in batch
     )
+
+
+def partition_source_events(selection, batch):
+    control = PurePosixPath(selection.control_relative)
+    generated = control / "000_ANECHOIC_framework"
+    manifest = selection.manifest_path.relative_to(selection.root).as_posix()
+    snapshot = selection.structure_snapshot
+    snapshot = snapshot.relative_to(selection.root).as_posix() if snapshot else None
+    atoms, realization = [], []
+    for event in batch:
+        paths = [
+            PurePosixPath(path)
+            for path in (event.get("old_path"), event.get("new_path"))
+            if path is not None
+        ]
+        if any(
+            (path.is_relative_to(control) and not path.is_relative_to(generated))
+            or path.as_posix() == manifest
+            or (len(path.parts) == 1 and project_goal_filename(path.name))
+            for path in paths
+        ):
+            atoms.append(event)
+        if any(
+            path.as_posix() in (snapshot, manifest)
+            or (
+                not path.is_relative_to(control)
+                and not excluded_source_path(path.as_posix())
+                and not any(
+                    part in (".ssh", ".aws", ".gnupg", ".env")
+                    or part.startswith(".env.") or part.endswith(".env")
+                    for part in path.parts
+                )
+            )
+            for path in paths
+        ):
+            realization.append(event)
+    return atoms, realization
 
 
 def _send_events(
