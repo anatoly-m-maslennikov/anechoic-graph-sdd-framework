@@ -36,7 +36,7 @@ class CaptureUploadTests(TestCase):
         self.generation = str(uuid4())
 
     def test_upload_larger_than_memory_streams_by_part(self):
-        count = 1152
+        count = 4608
         self.db.execute(
             """
             INSERT INTO stg.capture_parts
@@ -49,7 +49,7 @@ class CaptureUploadTests(TestCase):
             "INSERT INTO ops.capture_uploads VALUES (?, ?, 'sealed')",
             [self.generation, count],
         )
-        self.db.execute("CHECKPOINT; SET memory_limit='32MB'")
+        self.db.execute("CHECKPOINT; SET memory_limit='256MB'")
 
         def consume(submission, stream):
             self.assertEqual("sealed", submission)

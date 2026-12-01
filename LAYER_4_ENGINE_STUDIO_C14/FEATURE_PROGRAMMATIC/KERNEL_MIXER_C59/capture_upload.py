@@ -39,25 +39,17 @@ class _CaptureBytes(RawIOBase):
 
 
 def _ordered_parts(cursor, generation, count):
-    """Keep ordering on metadata and read each BLOB by its pinned row ID."""
     for start in range(0, count, _PAGE_PARTS):
         rows = cursor.execute(
             """
-            SELECT ordinal, rowid FROM stg.capture_parts
+            SELECT ordinal, CASE WHEN octet_length(payload) <= ? THEN payload END
+            FROM stg.capture_parts
             WHERE generation = ?::UUID AND ordinal >= ? AND ordinal < ?
             ORDER BY ordinal
             """,
-            [generation, start, min(start + _PAGE_PARTS, count)],
+            [_PART_BYTES, generation, start, min(start + _PAGE_PARTS, count)],
         ).fetchall()
-        for ordinal, rowid in rows:
-            payload = cursor.execute(
-                """
-                SELECT CASE WHEN octet_length(payload) <= ? THEN payload END
-                FROM stg.capture_parts WHERE rowid = ?
-                """,
-                [_PART_BYTES, rowid],
-            ).fetchone()
-            yield ordinal, payload[0] if payload is not None else None
+        yield from rows
 
 
 def _require_complete(cursor, generation, expected):
