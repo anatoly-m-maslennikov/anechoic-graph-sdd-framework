@@ -106,6 +106,23 @@ class _SourceServer(UnixStreamServer):
                 "The admitted Project changed during startup"
             ) from error
 
+    def startup_graph(self, binding, channel):
+        self.dispatch(
+            {
+                "operation": "prepare",
+                "control_root": str(binding.selection.control_root),
+                "structure_snapshot": self._snapshot,
+                "options": binding.realization_options,
+                "previous": json.loads(channel.readline()),
+                "changes": None,
+                "force_parse": False,
+                "rebuild": False,
+                "include_measurements": True,
+            },
+            channel,
+        )
+        channel.flush()
+
     def _capture_request(self, request, sink):
         with closing(capture_worker(request["operation"])) as worker:
             with self._lock:

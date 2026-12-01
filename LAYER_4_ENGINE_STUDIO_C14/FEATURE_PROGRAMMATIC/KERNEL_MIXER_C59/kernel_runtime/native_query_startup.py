@@ -72,7 +72,9 @@ class NativeQueryStartup:
                 ) from error
             raise
 
-    def start(self, *, local_watcher: bool = True, capture=None) -> None:
+    def start(
+        self, *, local_watcher: bool = True, capture=None, graph_input=None
+    ) -> None:
         store = None
         try:
             runtime = self.selection.parameters.get("runtime", {})
@@ -85,7 +87,11 @@ class NativeQueryStartup:
                 raise ValueError(
                     "Project Manifest runtime.iwe_console must be a mapping"
                 )
-            self._realization_options = self._import_options(workbench)
+            self._realization_options = (
+                self._import_options(workbench)
+                if local_watcher
+                else self._inputs.realization_options
+            )
             if self._realization_options is not None:
                 self._realization_client = (
                     self._source_client
@@ -99,7 +105,9 @@ class NativeQueryStartup:
             store.sync_work_journal(self._root)
             if local_watcher:
                 self._start_local_watcher()
-            self._capture = self._startup_projection(store, capture)
+            self._capture = self._startup_projection(
+                store, capture, graph_input
+            )
             self._start_change_tracking(store, local_watcher)
         except BaseException as error:
             print(f"Native Workbench startup failed: {error}", file=sys.stderr)
@@ -125,12 +133,16 @@ class NativeQueryStartup:
             realization=self._realization_options is not None,
         )
 
-    def _startup_projection(self, store, capture=None):
+    def _startup_projection(self, store, capture, graph_input):
         from .lifecycle_catalog import publish_lifecycle_catalog
 
         prepared = None
         if self._realization_options is not None:
-            prepared = self._prepare_realization(store)
+            prepared = (
+                graph_input(store)
+                if graph_input is not None
+                else self._prepare_realization(store)
+            )
 
         def finish(graph, capture) -> None:
             bindings = None

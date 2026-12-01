@@ -1,8 +1,6 @@
 """Prepare realization options and refresh its published metadata."""
 
-from pathlib import Path, PurePosixPath
-import keyword
-import sys
+from pathlib import PurePosixPath
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     PACKAGE_SUFFIX,
@@ -11,102 +9,19 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 )
 
 
-def import_options(self, workbench: dict):
-    config = workbench.get("import_graph", {})
-    if config is False:
-        return None
-    if not isinstance(config, dict):
-        raise ValueError(
-            "runtime.iwe_console.import_graph must be a mapping or false"
-        )
-    result = []
-    for name, default in (("python_roots", None), ("include", [])):
-        values = config.get(name, default)
-        if name == "python_roots" and name not in config:
-            result.append(None)
-            continue
-        if not isinstance(values, list) or any(
-            not isinstance(value, str) or not value for value in values
-        ):
-            raise ValueError(
-                f"import_graph.{name} must be a list of Project-relative paths"
-            )
-        for value in values:
-            path = Path(value)
-            if (
-                path.is_absolute()
-                or ".." in path.parts
-                or not (self._root / path)
-                .resolve()
-                .is_relative_to(self._root.resolve())
-            ):
-                raise ValueError(
-                    f"import_graph.{name} paths must be inside the Project"
-                )
-            if name == "include" and (
-                path == Path(".") or (self._root / path).is_dir()
-            ):
-                raise ValueError(
-                    "import_graph.include paths must name source files"
-                )
-        result.append(tuple(values))
-    validated = self._image_import_options(config)
-    return result[0], result[1], validated
-
-
-def image_import_options(self, config):
-    image_imports = config.get("python_image_imports", {})
-    if not isinstance(image_imports, dict):
-        raise ValueError("import_graph.python_image_imports must be a mapping")
-    validated = {}
-    for value, modules in image_imports.items():
-        if not isinstance(value, str) or not value:
-            raise ValueError(
-                "import_graph.python_image_imports keys must name Python "
-                "source files"
-            )
-        path = Path(value)
-        if (
-            path.is_absolute()
-            or ".." in path.parts
-            or not (self._root / path)
-            .resolve()
-            .is_relative_to(self._root.resolve())
-        ):
-            raise ValueError(
-                "import_graph.python_image_imports paths must be inside the "
-                "Project"
-            )
-        if (
-            path.as_posix() != value
-            or path.suffix != ".py"
-            or (self._root / path).is_dir()
-        ):
-            raise ValueError(
-                "import_graph.python_image_imports keys must name Python "
-                "source files"
-            )
-        if not _valid_modules(modules):
-            raise ValueError(
-                "import_graph.python_image_imports values must be lists of "
-                "dotted Python module names"
-            )
-        validated[value] = tuple(modules)
-    return validated
-
-
 def publish_metadata(
     self,
     store,
     capture,
-    binding_states,
-    atoms_only,
+    graph_metadata,
     boundary_tables,
-    read_import_paths,
     replace_package_audit,
     replace_component_metrics,
 ):
-    from ...component_metrics import measure_components, refresh_spec_sizes
+    from ...component_metrics import (
+        combine_component_sizes,
+        refresh_spec_sizes,
+    )
 
     connection = store._connection
     if self._realization_options is None:
@@ -121,27 +36,20 @@ def publish_metadata(
     tests = connection.execute(
         "SELECT source_key, target_key FROM main.test_edges"
     ).fetchall()
+    binding_states, sizes = (
+        graph_metadata if graph_metadata is not None else (None, None)
+    )
     replace_package_audit(
         connection, self.selection, capture, nodes, binding_states, tests=tests
     )
-    if atoms_only:
+    if sizes is None:
         measurements = refresh_spec_sizes(
             connection, capture, self.selection.project_prefix
         )
     else:
-        sources = read_import_paths(connection)
-        try:
-            measurements = measure_components(
-                self.selection,
-                capture,
-                sources,
-                nodes,
-                tests,
-                client=self._realization_client,
-            )
-        except (OSError, RuntimeError, ValueError) as error:
-            print(f"Component metrics unavailable: {error}", file=sys.stderr)
-            measurements = []
+        measurements = combine_component_sizes(
+            capture, self.selection.project_prefix, sizes
+        )
     replace_component_metrics(connection, measurements)
 
 
@@ -266,16 +174,4 @@ def _refresh_trace_audit(self, connection, states, replace_package_audit):
         nodes,
         retained,
         tests=tests,
-    )
-
-
-def _valid_modules(modules):
-    return isinstance(modules, list) and all(
-        isinstance(module, str)
-        and bool(module)
-        and all(
-            part.isidentifier() and not keyword.iskeyword(part)
-            for part in module.split(".")
-        )
-        for module in modules
     )

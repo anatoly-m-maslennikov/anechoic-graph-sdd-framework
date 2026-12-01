@@ -48,6 +48,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 )
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
+from . import realization_projection
 from .kernel_query.query_database.query_database__shared import (
     sql_read_route,
     sql_write_route,
@@ -76,6 +77,7 @@ def _inputs(binding, source_socket):
         status_domains=binding.status_domains,
         model_generation=binding.model_pin,
         source_socket=source_socket,
+        realization_options=binding.realization_options,
     )
 
 
@@ -117,16 +119,39 @@ def _admit_kernel_binding(args, binding):
 
 @contextmanager
 def _owner(args, source_socket, binding, capture):
-    if capture.status_domains != binding.status_domains:
-        raise ValueError("Startup capture Status domains differ")
-    owner = NativeQueryOwner(
-        _admit_kernel_binding(args, binding), _inputs(binding, source_socket)
-    )
+    selection = _admit_kernel_binding(args, binding)
+    _verify_startup_capture(selection, binding, capture)
+    owner = NativeQueryOwner(selection, _inputs(binding, source_socket))
     try:
-        owner.start(local_watcher=False, capture=capture)
+        owner.start(
+            local_watcher=False, capture=capture, graph_input=_startup_graph
+        )
         yield owner
     finally:
         _close_owner(owner)
+
+
+def _verify_startup_capture(selection, binding, capture):
+    manifest = selection.manifest_path
+    relative = manifest.relative_to(selection.root).as_posix()
+    if (
+        capture.status_domains != binding.status_domains
+        or str(manifest) not in capture.versions
+        or capture.carrier_hashes.get(relative) != selection.manifest_sha256
+        or any(
+            not Path(path).is_relative_to(selection.root)
+            or ".." in Path(path).parts
+            for path in capture.versions
+        )
+    ):
+        raise ValueError("Startup capture differs from the admitted Project")
+
+
+def _startup_graph(store):
+    with os.fdopen(os.dup(sys.stdin.fileno()), "wb") as outgoing:
+        return realization_projection.receive_initial_graph(
+            store, sys.stdin.buffer, outgoing
+        )
 
 
 def _close_owner(owner):
@@ -387,10 +412,10 @@ def main(argv=None):
     watcher = threading.Thread(
         target=_watch_parent, args=(state, stopped), daemon=True
     )
-    watcher.start()
     with _owner(
         args, socket.with_name(SOURCE_SOCKET_NAME), binding, capture
     ) as owner:
+        watcher.start()
         server = uvicorn.Server(
             uvicorn.Config(
                 create_app(owner, write_grant=write_grant),

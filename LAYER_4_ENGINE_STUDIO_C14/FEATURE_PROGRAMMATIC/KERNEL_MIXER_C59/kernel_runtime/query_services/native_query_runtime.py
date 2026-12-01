@@ -34,6 +34,7 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
     NativeProjectSelection,
+    RealizationOptions,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.journal.journal__shared import (
@@ -60,6 +61,7 @@ class NativeQueryInputs:
     status_domains: dict[str, set[str]] | None = None
     model_generation: tuple[str, str, str] | None = None
     source_socket: Path | None = None
+    realization_options: RealizationOptions | None = None
 
 
 class NativeQueryRuntime(

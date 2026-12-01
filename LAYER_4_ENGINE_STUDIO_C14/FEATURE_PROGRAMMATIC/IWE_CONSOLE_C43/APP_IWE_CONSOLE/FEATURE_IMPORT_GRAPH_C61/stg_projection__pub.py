@@ -77,6 +77,11 @@ def _prepare(root, request):
         import_occurrences=occurrences,
     )
     trace = native_trace_snapshot(root, nodes)
+    sizes = (
+        _measurement_rows(root, control, snapshot, sources, nodes, tests)
+        if request.get("include_measurements")
+        else None
+    )
     for relative, source in sources.items():
         witnesses.setdefault(root / relative, source.signature)
     if any(
@@ -95,7 +100,18 @@ def _prepare(root, request):
         "boundaries": (declarations, access, state),
         "call_sites": call_sites,
         "trace": trace,
-    }
+    } | ({"measurements": sizes} if sizes is not None else {})
+
+
+def _measurement_rows(root, control, snapshot, sources, nodes, tests):
+    if snapshot is not None:
+        try:
+            return measure_realization(
+                root, control, snapshot, set(sources), nodes, tests
+            )
+        except (OSError, RuntimeError, ValueError) as error:
+            print(f"Component metrics unavailable: {error}", file=sys.stderr)
+    return {}
 
 
 def _dispatch(root, request):

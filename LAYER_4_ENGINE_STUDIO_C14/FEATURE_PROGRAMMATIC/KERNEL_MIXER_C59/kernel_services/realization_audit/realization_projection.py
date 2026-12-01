@@ -1,5 +1,6 @@
 """Prepare and publish the native Realization Graph."""
 
+import json
 from pathlib import Path, PurePosixPath
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
@@ -72,7 +73,12 @@ def prepare(
         changes=changes,
         force_parse=force_parse,
         rebuild=rebuild,
+        include_measurements=True,
     )
+    return prepared_graph(previous, result)
+
+
+def prepared_graph(previous, result):
     if result is None:
         return None
     removed = set(result["removed"])
@@ -92,12 +98,26 @@ def prepare(
         result["trace"],
         result["boundaries"],
         CALL_SITES.validate_python(calls) if calls is not None else None,
+        result["measurements"],
     )
 
 
-def publish(store, graph, prepared) -> dict[str, str]:
+def receive_initial_graph(store, incoming, outgoing):
+    with store._lock:
+        previous = read_import_sources(store._connection)
+    outgoing.write(SOURCE_RECORDS.dump_json(previous) + b"\n")
+    outgoing.flush()
+    reply = json.loads(incoming.readline())
+    if "error" in reply:
+        raise RuntimeError(reply["error"])
+    if set(reply) != {"result"} or reply["result"] is None:
+        raise ValueError("Initial Realization Graph is missing")
+    return prepared_graph(previous, reply["result"])
+
+
+def publish(store, graph, prepared):
     connection = store._connection
-    previous, sources, facts, trace, boundaries, calls = prepared
+    previous, sources, facts, trace, boundaries, calls, measurements = prepared
     traces, binding_states = trace
     nodes, occurrences, edges, tests, test_keys = facts
     replace_import_sources(connection, sources, previous)
@@ -116,4 +136,4 @@ def publish(store, graph, prepared) -> dict[str, str]:
     boundary_tables.replace_boundaries(
         connection, boundaries, call_sites=calls
     )
-    return binding_states
+    return binding_states, measurements

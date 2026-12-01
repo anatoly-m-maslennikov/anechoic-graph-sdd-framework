@@ -8,7 +8,6 @@ import sys
 
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
-from ..import_cache import read_import_paths
 from ..native_projection import (
     project_native,
     project_native_delta,
@@ -45,15 +44,13 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
     resolve_native_project,
+    realization_options,
 )
 
 
 class NativeQueryProjection:
     def _import_options(self, workbench: dict):
-        return realization_helpers.import_options(self, workbench)
-
-    def _image_import_options(self, config):
-        return realization_helpers.image_import_options(self, config)
+        return realization_options(self._root, workbench)
 
     def _prepare_realization(
         self,
@@ -76,16 +73,14 @@ class NativeQueryProjection:
         )
 
     def _publish_realization_metadata(
-        self, store, capture, binding_states=None, *, atoms_only=False
+        self, store, capture, graph_metadata=None
     ):
         return realization_helpers.publish_metadata(
             self,
             store,
             capture,
-            binding_states,
-            atoms_only,
+            graph_metadata,
             boundary_tables,
-            read_import_paths,
             replace_package_audit,
             replace_component_metrics,
         )
@@ -249,7 +244,7 @@ class NativeQueryProjection:
                 component_ids=self._component_ids(),
                 selection=selection,
                 before_commit=lambda graph: self._publish_realization_metadata(
-                    store, capture, atoms_only=True
+                    store, capture
                 ),
             ):
                 self._project(store, capture=capture, selection=selection)

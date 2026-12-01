@@ -13,6 +13,7 @@ from pydantic import (
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
+    RealizationOptions,
 )
 
 KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
@@ -51,6 +52,7 @@ class KernelBinding(BaseModel):
     requires_manifest_summary: bool
     ticket_labels: tuple[str, ...]
     status_domains: dict[str, set[str]]
+    realization_options: RealizationOptions | None
 
 
 def _source_path(value):

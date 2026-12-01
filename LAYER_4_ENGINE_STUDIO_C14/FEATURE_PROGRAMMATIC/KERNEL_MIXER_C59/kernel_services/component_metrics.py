@@ -71,9 +71,15 @@ def measure_components(
         nodes=nodes,
         tests=test_edges,
     )
+    return combine_component_sizes(
+        capture, selection.project_prefix, measurement
+    )
+
+
+def combine_component_sizes(capture, prefix, measurement):
     totals = {
         component: [0, 0, 0, *values]
         for component, values in measurement.items()
     }
-    _spec_sizes(capture, selection.project_prefix, totals)
+    _spec_sizes(capture, prefix, totals)
     return [(cid, *values) for cid, values in totals.items()]

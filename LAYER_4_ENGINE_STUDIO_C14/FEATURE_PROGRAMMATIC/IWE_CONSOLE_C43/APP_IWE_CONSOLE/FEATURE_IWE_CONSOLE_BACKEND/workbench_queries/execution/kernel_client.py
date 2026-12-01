@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 from secrets import token_urlsafe
+from socket import socketpair
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -25,6 +26,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     Orchestrator,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    realization_options,
     select_project,
     with_storage_defaults,
 )
@@ -72,7 +74,7 @@ class KernelClient:
         snapshot,
     ):
         self.selection = selection
-        self._process = process
+        self._process, self._bootstrap = process
         self._http = http
         self.database_socket = database_socket
         self.sql_writer = sql_writer
@@ -89,9 +91,12 @@ class KernelClient:
         return self._process.pid
 
     def start(self, binding: KernelBinding, source):
-        self._process.stdin.write(binding.model_dump_json().encode() + b"\n")
-        source.startup_capture(binding, self._process.stdin)
-        self._process.stdin.flush()
+        with self._bootstrap.makefile("rwb") as channel:
+            channel.write(binding.model_dump_json().encode() + b"\n")
+            source.startup_capture(binding, channel)
+            channel.flush()
+            if binding.realization_options is not None:
+                source.startup_graph(binding, channel)
         expected = {
             "ready": True,
             "instance_id": self.selection.instance_id,
@@ -227,7 +232,7 @@ class KernelClient:
         try:
             self._http.close()
         finally:
-            self._process.stdin.close()
+            self._bootstrap.close()
             try:
                 self._process.wait(timeout=runtime_timeout("drain"))
             except subprocess.TimeoutExpired:
@@ -277,9 +282,17 @@ def _start(selection, socket, write_grant, model_pin, snapshot):
         value = getattr(selection, name)
         if value is not None:
             command.extend(["--" + name.replace("_", "-"), value])
-    return subprocess.Popen(
-        command, cwd=root, env=environment, stdin=subprocess.PIPE, stdout=2
-    )
+    parent, child = socketpair()
+    try:
+        process = subprocess.Popen(
+            command, cwd=root, env=environment, stdin=child, stdout=2
+        )
+    except BaseException:
+        parent.close()
+        raise
+    finally:
+        child.close()
+    return process, parent
 
 
 def _lifecycle_records(lines):
@@ -313,6 +326,16 @@ def _kernel_binding(args):
             args.default_workbench_storage,
             args.default_journal_storage,
         )
+        runtime = admitted.parameters.get("runtime", {})
+        workbench = (
+            runtime.get("iwe_console", runtime.get("workbench", {}))
+            if isinstance(runtime, dict)
+            else None
+        )
+        if not isinstance(workbench, dict):
+            raise ValueError(
+                "Project Manifest runtime.iwe_console must be a mapping"
+            )
         binding = KernelBinding(
             selection=admitted,
             model_pin=model.generation_pin,
@@ -325,6 +348,7 @@ def _kernel_binding(args):
             ),
             ticket_labels=model.ticket_labels,
             status_domains=model.status_domains,
+            realization_options=realization_options(admitted.root, workbench),
         )
         yield binding, orchestrator
 
@@ -334,17 +358,11 @@ def kernel_client(args):
     with _kernel_binding(args) as (binding, orchestrator):
         selection = binding.selection
         snapshot = selection.structure_snapshot
-        runtime = selection.parameters.get("runtime", {})
-        workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
         journal = journal_storage(selection.parameters) == "duckdb"
-        if not isinstance(workbench, dict):
-            raise ValueError(
-                "Project Manifest runtime.iwe_console must be a mapping"
-            )
         watcher = watch_project(
             selection,
             snapshot,
-            realization=workbench.get("import_graph") is not False,
+            realization=binding.realization_options is not None,
         )
         thread = None
         try:
