@@ -68,7 +68,9 @@ def _parse(
         print(
             f"import graph: {relative}: parse error: {error}", file=sys.stderr
         )
-        return Source(language, "parse_error", signature)
+        return Source(
+            language, "parse_error", signature, error_message=str(error)
+        )
     visitor = _Imports(image_lines)
     visitor.visit(tree)
     return Source(
