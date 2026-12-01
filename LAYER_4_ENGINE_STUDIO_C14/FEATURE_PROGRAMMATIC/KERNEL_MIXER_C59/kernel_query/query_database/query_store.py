@@ -13,6 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         attach_framework as attach_framework,
     )  # fmt: skip
 
+from . import database_file_adapter
 from ._query_store_access import (
     QueryStoreAccess,
     _create_runtime_tables,
@@ -46,26 +47,9 @@ def _connect(
     journal_path: Path | None = None,
     journal_disk: bool = False,
 ) -> Any:
-    try:
-        import duckdb
-    except ImportError as exc:
-        raise WorkbenchUnavailableError(
-            "DuckDB runtime is unavailable"
-        ) from exc
-    config: dict[str, str | bool | int | float | list[str]] = {
-        "temp_directory": "",
-        "memory_limit": "256MB",
-    }
-    database = ":memory:"
-    if database_path is not None:
-        database_path.parent.mkdir(parents=True, exist_ok=True)
-        spill_directory = database_path.parent / "duckdb-temp"
-        spill_directory.mkdir(exist_ok=True)
-        database = str(database_path)
-        config["temp_directory"] = str(spill_directory)
-    if extension_directory is not None:
-        config["extension_directory"] = str(extension_directory)
-    connection = duckdb.connect(database, config=config)
+    connection = database_file_adapter.open_database(
+        extension_directory, database_path
+    )
     _initialize_connection(
         connection, database_path, journal_path, journal_disk
     )

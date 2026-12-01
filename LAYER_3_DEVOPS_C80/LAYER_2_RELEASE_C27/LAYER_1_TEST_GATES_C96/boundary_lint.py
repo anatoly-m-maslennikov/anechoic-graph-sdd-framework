@@ -7,6 +7,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tomllib
+
+from .static_check_settings import _PATH
 
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_timeout,
@@ -37,7 +40,14 @@ def _request(command, request):
     return response["result"]
 
 
-def _analyze(root, import_component, check_state, require_state, check_calls):
+def _analyze(
+    root,
+    import_component,
+    check_state,
+    require_state,
+    check_calls,
+    storage_import_owners=None,
+):
     inputs = _request(
         (_COMPILER,),
         {
@@ -45,20 +55,27 @@ def _analyze(root, import_component, check_state, require_state, check_calls):
             "arguments": {"root": str(root)},
         },
     )
-    imports, state, *calls = _request(
+    request = {
+        "operation": "lint",
+        "control_root": inputs["control_root"],
+        "structure": json.dumps(inputs["structure"]),
+        "config": inputs["config"],
+        "import_component": import_component,
+        "check_state": check_state,
+        "require_state": require_state,
+        "check_calls": check_calls,
+    }
+    if storage_import_owners is not None:
+        request["storage_import_owners"] = storage_import_owners
+    imports, state, *statuses = _request(
         (_REALIZATION, str(root)),
-        {
-            "operation": "lint",
-            "control_root": inputs["control_root"],
-            "structure": json.dumps(inputs["structure"]),
-            "config": inputs["config"],
-            "import_component": import_component,
-            "check_state": check_state,
-            "require_state": require_state,
-            "check_calls": check_calls,
-        },
+        request,
     )
-    return imports, _report(state), calls[0] if check_calls else 0
+    calls = statuses.pop(0) if check_calls else 0
+    result = (imports, _report(state), calls)
+    return (
+        (*result, statuses[0]) if storage_import_owners is not None else result
+    )
 
 
 def _report(rows):
@@ -118,6 +135,11 @@ def main():
     parser.add_argument(
         "--call-severity", choices=("off", "warning", "error"), default="off"
     )
+    parser.add_argument(
+        "--storage-import-severity",
+        choices=("off", "warning", "error"),
+        default="off",
+    )
     parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
     return _run_lint(args)
@@ -135,17 +157,27 @@ def _run_lint(args):
         )
     missing_state = args.require_state and not check_state
     check_calls = args.call_severity != "off"
-    if not check_state and not args.import_component and not check_calls:
+    check_storage = args.storage_import_severity != "off"
+    if (
+        not check_state
+        and not args.import_component
+        and not check_calls
+        and not check_storage
+    ):
         return 2 if missing_state else 0
     try:
         root = args.project_root.resolve(strict=True)
-        imports, state, calls = _analyze(
+        owners = _storage_owners(root) if check_storage else None
+        result = _analyze(
             root,
             args.import_component,
             check_state,
             args.require_state,
             check_calls,
+            **({"storage_import_owners": owners} if check_storage else {}),
         )
+        imports, state, calls = result[:3]
+        storage = result[3] if check_storage else 0
     except (
         OSError,
         ValueError,
@@ -154,10 +186,33 @@ def _run_lint(args):
     ) as error:
         print(f"boundary lint: {error}", file=sys.stderr)
         return 2
-    return _finish_lint(args, imports, state, missing_state, calls)
+    return _finish_lint(args, imports, state, missing_state, calls, storage)
 
 
-def _finish_lint(args, imports, state, missing_state, calls):
+def _storage_owners(root):
+    try:
+        with (root / _PATH).open("rb") as stream:
+            owners = tomllib.load(stream).get("storage_import_owners", {})
+    except FileNotFoundError:
+        owners = {}
+    if not isinstance(owners, dict) or owners.keys() - {
+        "filesystem",
+        "database",
+    }:
+        raise ValueError("invalid storage_import_owners table")
+    result = {
+        name: owners.get(name, []) for name in ("filesystem", "database")
+    }
+    if any(
+        not isinstance(paths, list)
+        or any(not isinstance(path, str) for path in paths)
+        for paths in result.values()
+    ):
+        raise ValueError("storage_import_owners must contain path lists")
+    return result
+
+
+def _finish_lint(args, imports, state, missing_state, calls, storage=0):
     if args.report:
         outcomes = []
         if args.import_component:
@@ -171,6 +226,10 @@ def _finish_lint(args, imports, state, missing_state, calls):
                     args.state_severity,
                     2 if missing_state else state,
                 )
+            )
+        if args.storage_import_severity != "off":
+            outcomes.append(
+                ("storage_imports", args.storage_import_severity, storage)
             )
         print("ANECHOIC_BOUNDARY_STATUS " + json.dumps(outcomes), flush=True)
     if missing_state or imports > 1:
@@ -187,6 +246,7 @@ def _finish_lint(args, imports, state, missing_state, calls):
             (imports and args.import_severity == "error")
             or (state and args.state_severity == "error")
             or (calls and args.call_severity == "error")
+            or (storage and args.storage_import_severity == "error")
         )
     )
 

@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T09:36:07.385437+00:00'
+  updated_at: '2026-12-01T10:55:42.334883+00:00'
 ---
 
 ## Summary
@@ -303,6 +303,23 @@ projection has its own result.
 
 ### Storage boundaries
 
+Declare two named state channels for Studio storage access. Use the
+existing `boundaries.state.channels` grants `r`, `w`, and `rw`.
+Bind each grant to an exact root at runtime.
+
+| Channel | Root | Authority |
+| --- | --- | --- |
+| `RUNTIME_SCRATCH` | Assigned temporary directory or scratch volume | The owning Component can read and write within its assigned root. |
+| `PROJECT_MOUNT` | The selected Project inside the mounted Projects directory | Declared File and Directory Readers and Source Loaders can read within scope. Declared Writers can apply authorized changes. The Database File Adapter owns access to the live Project database file. |
+
+Deny Project mount access by default. Each grant binds the calling
+Component to the selected Project, an allowed path scope, and the
+operations it can perform there. Before any file effect, verify the
+binding, operation, and resolved path. Refuse traversal or links
+that leave the granted scope, including links into another Project.
+Check the source and destination independently for a copy or move.
+Temporary paths under the Project mount also use `PROJECT_MOUNT`.
+
 Only the DB Server's Database File Adapter opens the live Project
 DuckDB file. Other Components use RO for queries and authorized RW
 operations for writes and transactions. Source Loaders can open
@@ -310,17 +327,15 @@ private, disposable DuckDB files for staging. They publish bounded
 batches to the Project database through RW.
 
 File Reader reads file content and metadata. Directory Reader lists
-directories, walks trees, and resolves filesystem paths against
-approved roots. Only the File and Directory Adapters and declared
-Source Loaders can read files or directories directly. Each Loader
-reads within its declared capture scope.
-
-File Writer and Directory Writer own file and directory changes.
-Other Packages call the applicable adapter through its declared
-interface. The Filewatcher reports changed paths to Source Loaders.
+directories, walks trees, and resolves paths under a bound root.
+File Writer and Directory Writer apply authorized Project changes.
+Other Packages use the declared interfaces for Project file access.
+The Filewatcher reports changed paths to Source Loaders.
 
 Declare the owning Packages, permitted consumers, and operations in
-the applicable Component Manifests.
+the applicable Component Manifests. Static reports storage imports
+outside those scopes. Check filesystem-specific imports and database
+drivers without treating general-purpose system modules as effects.
 
 ### Runtime contracts
 

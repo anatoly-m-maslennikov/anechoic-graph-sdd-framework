@@ -22,6 +22,7 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
 )
 from .stg_boundaries import prepare_boundaries
 from .stg_lint import lint_realization
+from .storage_imports import StorageImportOwners
 from .stg_measurements import measure_realization
 from .trace_bindings import native_trace_snapshot
 
@@ -122,6 +123,13 @@ def _dispatch(root, request):
             request["check_state"],
             request["require_state"],
             check_calls=request.get("check_calls", False),
+            storage_import_owners=(
+                StorageImportOwners.model_validate(
+                    request["storage_import_owners"]
+                )
+                if "storage_import_owners" in request
+                else None
+            ),
         )
     raise ValueError(f"Unknown Realization operation {operation!r}")
 

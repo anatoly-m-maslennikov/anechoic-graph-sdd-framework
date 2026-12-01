@@ -76,6 +76,7 @@ class TypedLintTests(unittest.TestCase):
         self.assertEqual("error", modes["mypy"])
         self.assertEqual("warning", modes["code_access"])
         self.assertEqual("warning", modes["call_boundaries"])
+        self.assertEqual("warning", modes["storage_imports"])
         self.assertEqual("warning", modes["test_package_access"])
         self.assertEqual("error", modes["state_boundaries"])
 
@@ -83,7 +84,10 @@ class TypedLintTests(unittest.TestCase):
         settings = static_checks.static_check_settings
         modes = settings.load(static_checks.FRAMEWORK)
         modes.update(
-            code_access="off", state_boundaries="off", import_ownership="off"
+            code_access="off",
+            state_boundaries="off",
+            import_ownership="off",
+            storage_imports="off",
         )
         with patch.object(static_checks, "_run", return_value=0) as run:
             self.assertEqual(
@@ -95,7 +99,8 @@ class TypedLintTests(unittest.TestCase):
                 ),
             )
         command = run.call_args.args[1]
-        self.assertEqual(command[-2:], ("--call-severity", "warning"))
+        self.assertIn("--call-severity", command)
+        self.assertEqual(command[-2:], ("--storage-import-severity", "off"))
         self.assertNotIn("--import-component", command)
 
     def test_call_denials_follow_the_configured_severity(self):
@@ -123,6 +128,114 @@ class TypedLintTests(unittest.TestCase):
                 self.assertEqual(
                     [["call_boundaries", severity, 1]], json.loads(report)
                 )
+
+    def test_storage_alone_uses_boundary_invocation(self):
+        modes = static_checks.static_check_settings.load(
+            static_checks.FRAMEWORK
+        )
+        modes.update(
+            code_access="off",
+            state_boundaries="off",
+            call_boundaries="off",
+            import_ownership="off",
+        )
+        with patch.object(static_checks, "_run", return_value=0) as run:
+            list(
+                static_checks._boundary_checks(static_checks.FRAMEWORK, modes)
+            )
+        command = run.call_args.args[1]
+        self.assertEqual(
+            command[-2:], ("--storage-import-severity", "warning")
+        )
+        run.reset_mock()
+        modes["storage_imports"] = "off"
+        with patch.object(static_checks, "_run", run):
+            list(
+                static_checks._boundary_checks(static_checks.FRAMEWORK, modes)
+            )
+        run.assert_not_called()
+
+    def test_storage_request_is_optional_and_keeps_existing_shape(self):
+        root = Path(self.enterContext(TemporaryDirectory()))
+        inputs = {"control_root": "control", "structure": {}, "config": {}}
+        with patch.object(
+            boundary_lint, "_request", side_effect=[inputs, [0, []]]
+        ) as request:
+            self.assertEqual(
+                (0, 0, 0),
+                boundary_lint._analyze(root, None, False, False, False),
+            )
+        self.assertNotIn("storage_import_owners", request.call_args.args[1])
+        owners = {"filesystem": ["a"], "database": ["b"]}
+        with patch.object(
+            boundary_lint, "_request", side_effect=[inputs, [0, [], 1, 0]]
+        ) as request:
+            self.assertEqual(
+                (0, 0, 1, 0),
+                boundary_lint._analyze(root, None, False, False, True, owners),
+            )
+        self.assertEqual(
+            owners, request.call_args.args[1]["storage_import_owners"]
+        )
+
+    def test_storage_modes_and_report(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        for severity, expected in (("off", 0), ("warning", 0), ("error", 1)):
+            args = [
+                "boundary_lint",
+                str(root),
+                "--state-severity",
+                "off",
+                "--storage-import-severity",
+                severity,
+                "--report",
+            ]
+            output = StringIO()
+            with (
+                patch("sys.argv", args),
+                patch.object(
+                    boundary_lint, "_analyze", return_value=(0, 0, 0, 1)
+                ) as analyze,
+                redirect_stdout(output),
+            ):
+                self.assertEqual(expected, boundary_lint.main())
+            if severity == "off":
+                analyze.assert_not_called()
+                self.assertEqual("", output.getvalue())
+            else:
+                self.assertEqual(
+                    {"filesystem": [], "database": []},
+                    analyze.call_args.kwargs["storage_import_owners"],
+                )
+                _, report = output.getvalue().split(" ", 1)
+                self.assertEqual(
+                    [["storage_imports", severity, 1]], json.loads(report)
+                )
+                results = []
+                with static_checks.static_check_settings.collect(results):
+                    static_checks._boundary_results(
+                        output.getvalue(), "detail"
+                    )
+                self.assertEqual(
+                    "yellow" if severity == "warning" else "red",
+                    results[0]["result"],
+                )
+                self.assertEqual("detail", results[0]["stderr"])
+
+    def test_storage_owners_read_only_when_requested(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        plan = root / static_checks.static_check_settings._PATH
+        plan.parent.mkdir(parents=True)
+        plan.write_text(
+            '[storage_import_owners]\nfilesystem = ["src/a"]\ndatabase = ["src/b"]\n'
+        )
+        self.assertEqual(
+            {"filesystem": ["src/a"], "database": ["src/b"]},
+            boundary_lint._storage_owners(root),
+        )
+        plan.write_text('[storage_import_owners]\nfilesystem = "bad"\n')
+        with self.assertRaises(ValueError):
+            boundary_lint._storage_owners(root)
 
     def test_lint_reports_denied_and_silent_actions(self):
         rows = [

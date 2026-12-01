@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T09:36:13.383548+00:00'
+  updated_at: '2026-12-01T10:56:04.230852+00:00'
 ---
 ## Summary
 
@@ -23,8 +23,16 @@ Keep DuckDB ownership and SQL execution in the Kernel. Consolidate existing read
 Apply the storage boundaries in AN-T-4148. Only the DB Server's
 Database File Adapter opens the live Project database. Use File
 Reader, File Writer, Directory Reader, and Directory Writer for
-filesystem effects outside the declared Source Loader capture paths.
+Project filesystem operations outside the declared Source Loader
+capture paths.
 Record the owners and permitted consumers in the Component Manifests.
+Add the report-only Static check for filesystem and database imports
+outside the approved owners. Reuse Realization Graph capture.
+Apply separate `RUNTIME_SCRATCH` and `PROJECT_MOUNT` channel grants.
+Verify that scratch access stays in the owner's assigned root.
+Verify that missing or mismatched Project, operation, or path grants
+leave no file effects. Cover links out of scope and a copy or move
+whose source or destination fails the grant check.
 
 ## Definition of Done
 

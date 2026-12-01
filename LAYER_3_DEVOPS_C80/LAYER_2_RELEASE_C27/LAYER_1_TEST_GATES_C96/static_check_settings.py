@@ -29,6 +29,7 @@ _GROUPS = {
         "code_access",
         "call_boundaries",
         "state_boundaries",
+        "storage_imports",
     },
     "python_runtime": {"timeouts", "launches", "bytecode"},
 }

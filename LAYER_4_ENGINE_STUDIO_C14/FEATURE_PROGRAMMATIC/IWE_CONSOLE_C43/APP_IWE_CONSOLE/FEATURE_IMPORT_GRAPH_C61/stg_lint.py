@@ -17,6 +17,7 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture
 from .STATE_ANALYSIS.STATE_ANALYSIS__shared import _read, analyze_state
 from .stg_boundaries import collect_call_sites
 from .stg_call_boundaries import report_call_boundaries
+from .storage_imports import report_storage_imports
 
 
 def lint_realization(
@@ -29,6 +30,7 @@ def lint_realization(
     require_state,
     *,
     check_calls=False,
+    storage_import_owners=None,
 ):
     sources = capture(root, None, tuple(config.get("include", ())))
     folders = {
@@ -60,13 +62,12 @@ def lint_realization(
         if check_state
         else []
     )
-    if not check_calls:
-        return imports, state
-    return (
-        imports,
-        state,
-        _report_calls(root, config, ownership, sources, snapshot),
-    )
+    result = (imports, state)
+    if check_calls:
+        result += (_report_calls(root, config, ownership, sources, snapshot),)
+    if storage_import_owners is not None:
+        result += (report_storage_imports(sources, storage_import_owners),)
+    return result
 
 
 def _report_calls(root, config, ownership, sources, snapshot):

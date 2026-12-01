@@ -253,6 +253,8 @@ def _boundary_scope(modes):
         state,
         "--call-severity",
         modes["call_boundaries"],
+        "--storage-import-severity",
+        modes["storage_imports"],
     )
     if state != "off":
         scope += ("--require-state",)
@@ -289,7 +291,12 @@ def _boundary_checks(root, modes=None):
         print("Static check: import analysis disabled", flush=True)
     if all(
         modes.get(check) == "off"
-        for check in ("code_access", "state_boundaries", "call_boundaries")
+        for check in (
+            "code_access",
+            "state_boundaries",
+            "call_boundaries",
+            "storage_imports",
+        )
     ):
         return
     yield _run(
