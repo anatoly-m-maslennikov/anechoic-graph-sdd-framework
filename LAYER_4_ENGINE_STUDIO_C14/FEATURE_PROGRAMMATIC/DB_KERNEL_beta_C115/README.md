@@ -21,7 +21,8 @@ The test uses only the Python standard library and C115-owned fixtures.
 
 The process supports basic SQL values and typed list and struct parameters
 when DuckDB provides their expected types. Other types return errors. Inline
-Run and Page support JSON matrix and TOON delivery. Grid, cursor selection,
+Run and Page support JSON matrix and TOON delivery. Check supports a single
+SELECT without cursor selection. Grid, cursor selection,
 saved Runs, file delivery, and CSV delivery return errors. Results become eligible for cleanup after one hour when Run or Page is
 called. Configurable TTL and View pins are not implemented.
 
