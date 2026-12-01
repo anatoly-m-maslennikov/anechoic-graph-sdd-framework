@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_node
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2607@25
 state:
   status: "active"
-  version: 25
-  updated_at: '2026-11-28T19:51:22.464181+00:00'
+  version: 26
+  updated_at: '2026-12-01T14:25:30+00:00'
 ---
 
 ## Summary
@@ -28,6 +31,10 @@ primary_entity(name=Atom, parent=Prescribed, identity=header.atom_id)
 ```
 
 ## Semantics
+
+An **Atom Revision** is an instance of an Atom with an Atom ID and a
+Version. An exact reference distinguishes a Draft revision from a
+non-Draft revision that has the same Atom ID and Version.
 
 The authoritative Markdown file stores the Atom revision’s YAML Header and Markdown Content. Use the actual Carrier path and filename to locate that revision. Header.Container determines its containment. Carry the applicable authored properties on the Atom. Resolve other Atoms and governing declarations by reference.
 
