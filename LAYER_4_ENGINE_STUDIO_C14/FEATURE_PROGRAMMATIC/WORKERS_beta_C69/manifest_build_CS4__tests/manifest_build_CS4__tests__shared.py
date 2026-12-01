@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-ENGINE = Path(__file__).resolve().parents[4]
+ENGINE = Path(__file__).resolve().parents[3]
 PROJECT = "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
 MANIFEST = (
     """---

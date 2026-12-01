@@ -7,10 +7,13 @@ tier: 2
 context:
   template: component_seed_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3341@6
 state:
   status: active
-  version: 6
-  updated_at: '2026-11-29T19:27:57.094247+00:00'
+  version: 7
+  updated_at: '2026-12-01T08:57:15.157041+00:00'
 ---
 # Manifest Build
 
@@ -26,12 +29,12 @@ declare_entity(
         component_seed_id='CS4',
         boundaries={
             'code': {'imports': {'only': ['CS7']}, 'exports': {
-                'manifest_build_CS4__shared._COMPILER_SOURCE_DIRECTORIES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
-                'manifest_build_CS4__shared._REVIEWED_CLAIMS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
-                'manifest_build_CS4__shared._compiler_sha256': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
-                'manifest_build_CS4__shared.compile_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
-                'manifest_build_CS4__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
-                'manifest_build_CS4__shared.manifest_input_signature': {'shared': ['C69', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared._COMPILER_SOURCE_DIRECTORIES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared._REVIEWED_CLAIMS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared._compiler_sha256': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared.compile_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
+                'manifest_build_CS4__shared.manifest_input_signature': {'shared': ['C69', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests']},
             }},
             'io': {
                 'server': {'build': {

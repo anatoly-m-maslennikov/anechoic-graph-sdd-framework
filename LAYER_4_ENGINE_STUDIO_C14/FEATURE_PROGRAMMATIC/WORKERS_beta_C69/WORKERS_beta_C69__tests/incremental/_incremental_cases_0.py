@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from . import test_incremental_startup as source
 
 
@@ -101,12 +103,8 @@ class IncrementalCases0:
             "graph_input_signature"
         )
         with (
-            source.patch(
-                signature, side_effect=AssertionError("graph scanned")
-            ),
-            source.patch.dict(
-                source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}
-            ),
+            patch(signature, side_effect=AssertionError("graph scanned")),
+            patch.dict(source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}),
             source.TemporaryDirectory(dir=self.tmp.name) as output,
         ):
             response = source.command_with_fixture(
@@ -158,9 +156,7 @@ class IncrementalCases0:
     def test_timing_reports_compilation_and_checkpoint_reuse(self):
         events = self._events_factory()
 
-        with source.patch.dict(
-            source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}
-        ):
+        with patch.dict(source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}):
             with source.TemporaryDirectory(dir=self.tmp.name) as output:
                 cold = source.command_with_fixture(
                     source.WORKER,
@@ -209,9 +205,7 @@ class IncrementalCases0:
             "foreground": True,
         }
         with (
-            source.patch.dict(
-                source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}
-            ),
+            patch.dict(source.os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}),
             source.TemporaryDirectory(dir=self.tmp.name) as output,
         ):
             response = source.command_with_fixture(

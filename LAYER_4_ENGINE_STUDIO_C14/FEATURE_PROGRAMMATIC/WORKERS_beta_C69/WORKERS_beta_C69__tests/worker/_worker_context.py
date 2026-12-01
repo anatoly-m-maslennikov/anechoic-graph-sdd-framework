@@ -5,7 +5,7 @@ import subprocess
 import sys
 from unittest.mock import patch
 
-from ..WORKERS_beta_C69__tests__shared import command_with_fixture
+from .._worker_fixtures import command_with_fixture
 
 
 WORKER = [

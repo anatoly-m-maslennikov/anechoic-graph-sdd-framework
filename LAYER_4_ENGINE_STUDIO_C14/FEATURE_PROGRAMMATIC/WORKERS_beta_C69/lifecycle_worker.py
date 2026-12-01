@@ -17,10 +17,8 @@ from .manifest_build_CS4.manifest_build_CS4__shared import (
 )
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation__shared import (
     _BuildFailure,
-    _run_job,
-)
-from .WORKERS_beta_C69__shared import (
     _compile,
+    _run_job,
 )
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.refresh__shared import (
     digest,

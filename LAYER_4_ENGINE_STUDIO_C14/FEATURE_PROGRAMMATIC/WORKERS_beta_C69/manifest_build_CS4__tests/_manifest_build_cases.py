@@ -10,7 +10,7 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from ..manifest_build_CS4__shared import compile_generation
+from ..manifest_build_CS4.manifest_build_CS4__shared import compile_generation
 from .manifest_build_CS4__tests__shared import (
     fixture,
     run_worker,

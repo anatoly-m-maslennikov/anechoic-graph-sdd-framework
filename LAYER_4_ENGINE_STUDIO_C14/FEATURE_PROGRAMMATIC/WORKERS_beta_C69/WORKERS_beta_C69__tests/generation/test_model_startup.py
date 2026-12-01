@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from ..WORKERS_beta_C69__tests__shared import generation_fixture
+from .._worker_fixtures import generation_fixture
 
 
 from .model_startup_fixture import COMPONENT_MANIFEST

@@ -48,6 +48,6 @@ unit = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/DATABASE_SERVER_beta_C71__tests__shared.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68__tests/ORCHESTRATOR_beta_C68__tests__shared.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/WORKERS_beta_C69__tests__shared.py",
-    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4/manifest_build_CS4__tests/manifest_build_CS4__tests__shared.py",
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/manifest_build_CS4__tests/manifest_build_CS4__tests__shared.py",
     "LAYER_5_USER_SETUP_C65/RUNTIME_SETUP__tests/RUNTIME_SETUP__tests__shared.py",
 ]

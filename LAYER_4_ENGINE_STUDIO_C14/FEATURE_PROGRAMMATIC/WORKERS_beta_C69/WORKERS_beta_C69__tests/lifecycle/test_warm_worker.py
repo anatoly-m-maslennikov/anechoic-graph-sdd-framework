@@ -11,7 +11,7 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from ..WORKERS_beta_C69__tests__shared import generation_fixture
+from .._worker_fixtures import generation_fixture
 
 
 def exchange(address, request):

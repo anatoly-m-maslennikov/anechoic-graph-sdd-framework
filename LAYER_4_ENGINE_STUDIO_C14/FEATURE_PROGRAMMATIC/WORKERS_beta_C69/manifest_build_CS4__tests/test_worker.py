@@ -3,7 +3,7 @@ import unittest
 from hashlib import sha256
 from unittest.mock import patch
 
-from ..manifest_build_CS4__shared import (
+from ..manifest_build_CS4.manifest_build_CS4__shared import (
     _COMPILER_SOURCE_DIRECTORIES,
     _REVIEWED_CLAIMS,
     _compiler_sha256,

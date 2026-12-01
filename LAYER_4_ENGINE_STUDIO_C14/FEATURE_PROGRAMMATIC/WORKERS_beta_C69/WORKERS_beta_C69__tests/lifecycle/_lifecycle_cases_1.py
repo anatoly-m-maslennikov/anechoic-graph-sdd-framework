@@ -88,13 +88,20 @@ class LifecycleCases1:
         _origin.copy_lifecycle_definitions(control)
         source = (
             _origin.ENGINE.parent / "_anechoic_anechoic/ONTOLOGY_SCORE_C82/"
-            "OCCURRENT_METRONOME_C58/_DOM/MTD"
+            "OCCURRENT_METRONOME_C58"
         )
         installed = control / "LAYER_2_META_METHODOLOGY_C58/_DOM/MTD"
         installed.mkdir(parents=True)
-        for atom in ("AN-S-1928", "AN-S-1834", "AN-S-1831"):
-            (original,) = source.rglob(f"{atom}-MTD-*.md")
-            _origin.shutil.copy2(original, installed / original.name)
+        for ref in ("AN-S-1928@5", "AN-S-1834", "AN-S-1831@2"):
+            (original,) = source.rglob(f"{ref}-MTD-*.md")
+            atom_id, _, _ = ref.partition("@")
+            name = original.name.replace(ref, atom_id, 1)
+            data = original.read_bytes()
+            for status in (b' "archived"', b" archived"):
+                data = data.replace(
+                    b"  status:" + status + b"\n", b"  status: active\n", 1
+                )
+            (installed / name).write_bytes(data)
         return installed
 
     def _assert_status_rejection(self, run, target, installed):

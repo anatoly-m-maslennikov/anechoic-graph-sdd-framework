@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from unittest.mock import patch as patch
 
-from ..WORKERS_beta_C69__tests__shared import (
+from .._worker_fixtures import (
     command_with_fixture as command_with_fixture,
     generation_fixture as generation_fixture,
 )
@@ -102,6 +102,21 @@ def copy_lifecycle_definitions(control):
             )
         ).glob("*.md"):
             shutil.copy2(path, destination / path.name)
+
+    legacy = source / (
+        "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/09_archived/"
+        "AN-S-4914@5-CONT-MANIFEST_PROPERTY--declare-ticket-status-values.md"
+    )
+    installed = (
+        control
+        / "LAYER_1_META_ONTOLOGY_C9/_DOM/CONT"
+        / legacy.name.replace("@5", "")
+    )
+    installed.write_bytes(
+        legacy.read_bytes().replace(
+            b"  status: archived\n", b"  status: active\n", 1
+        )
+    )
 
 
 def ticket_asset_fixture(binding):

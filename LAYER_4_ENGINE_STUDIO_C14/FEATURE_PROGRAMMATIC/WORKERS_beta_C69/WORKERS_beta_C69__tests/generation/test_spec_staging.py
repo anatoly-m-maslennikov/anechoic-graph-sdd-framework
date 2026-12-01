@@ -60,7 +60,7 @@ class SpecStagingTests(unittest.TestCase):
 
     def test_refusal_reuses_staged_rows(self):
         tmp_path = Path(self.enterContext(TemporaryDirectory()))
-        from ... import WORKERS_beta_C69__shared as worker
+        from ...generation.generation__shared import worker_runtime as worker
 
         source = {
             "accepted_model": None,
@@ -96,7 +96,7 @@ class SpecStagingTests(unittest.TestCase):
 
     def test_compiled_model_domains_reach_full_snapshot(self):
         import json
-        from ... import WORKERS_beta_C69__shared as worker
+        from ...generation.generation__shared import worker_runtime as worker
 
         root = "Graph/Node//Artifact//SSOT//Prescribed/Content/Atom"
         declarations = [

@@ -21,15 +21,21 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
 
 WORKER = "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.WORKERS_beta_C69__shared"
 WORKER_SOURCE = (
-    Path(__file__).resolve().parents[2] / "WORKERS_beta_C69__shared.py"
+    Path(__file__).resolve().parents[2] / "generation" / "worker_runtime.py"
 )
 PROFILED_CHILDREN = {
     "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.manifest_build_CS4.manifest_build_CS4__shared",
     "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph",
 }
 CAPTURE_STAGES = {
-    "prepare_generation_snapshot": "capture_prepare",
-    "prepare_generation_snapshot.<locals>.finish": "capture_finish",
+    (
+        "native_snapshot_cli.py",
+        "prepare_generation_snapshot",
+    ): "capture_prepare",
+    (
+        "native_snapshot_prepare.py",
+        "make_finish.<locals>.finish",
+    ): "capture_finish",
 }
 
 
@@ -85,11 +91,10 @@ def capture_timings(stages):
     active = {}
 
     def enter(code, _offset):
-        name = CAPTURE_STAGES.get(code.co_qualname)
         if (
-            name is None
-            or Path(code.co_filename).name != "native_snapshot_cli.py"
-        ):
+            Path(code.co_filename).name,
+            code.co_qualname,
+        ) not in CAPTURE_STAGES:
             return monitor.DISABLE
         active.setdefault(code, []).append(
             (time.perf_counter(), time.process_time())
@@ -97,9 +102,10 @@ def capture_timings(stages):
 
     def leave(code, _offset, _result):
         if active.get(code):
-            stage_time(
-                stages, CAPTURE_STAGES[code.co_qualname], active[code].pop()
-            )
+            name = CAPTURE_STAGES[
+                Path(code.co_filename).name, code.co_qualname
+            ]
+            stage_time(stages, name, active[code].pop())
 
     def returned(code, offset, result):
         if code not in active:

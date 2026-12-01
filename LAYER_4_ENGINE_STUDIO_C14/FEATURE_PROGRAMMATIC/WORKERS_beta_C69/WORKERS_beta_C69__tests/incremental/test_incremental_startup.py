@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from ..WORKERS_beta_C69__tests__shared import (
+from .._worker_fixtures import (
     command_with_fixture,
     generation_fixture,
 )

@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from ._worker_context import WORKER as WORKER, _WorkerFixture as _WorkerFixture
-from ..WORKERS_beta_C69__tests__shared import (
+from .._worker_fixtures import (
     command_with_fixture as command_with_fixture,
     generation_fixture,
 )

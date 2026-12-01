@@ -14,7 +14,7 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.managed_request import (
     _ArchiveCapture,
 )
 
-from ..WORKERS_beta_C69__tests__shared import generation_fixture
+from .._worker_fixtures import generation_fixture
 
 
 WORKER = [

@@ -6,7 +6,7 @@ import sys
 import tempfile
 import unittest
 
-from ..WORKERS_beta_C69__tests__shared import generation_fixture
+from .._worker_fixtures import generation_fixture
 
 
 class GenerationProfilerTests(unittest.TestCase):

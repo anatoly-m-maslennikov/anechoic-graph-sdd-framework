@@ -8,7 +8,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from ..WORKERS_beta_C69__tests__shared import (
+from .._worker_fixtures import (
     generation_fixture,
 )
 from ._worker_context import WORKER, _WorkerFixture

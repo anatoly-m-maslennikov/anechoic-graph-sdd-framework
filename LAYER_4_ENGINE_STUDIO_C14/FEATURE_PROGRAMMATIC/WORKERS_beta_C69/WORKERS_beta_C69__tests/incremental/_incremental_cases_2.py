@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from . import test_incremental_startup as source
 
 
@@ -69,7 +71,7 @@ class IncrementalCases2:
             * 64
             for i in range(2000, 3025)
         }
-        with source.patch(
+        with patch(
             "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30."
             "ADAPTERS_C30__shared.native_carrier_hashes",
             return_value=many,
