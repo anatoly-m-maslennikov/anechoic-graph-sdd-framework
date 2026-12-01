@@ -44,3 +44,10 @@ wall times as JSON. A single sample and concurrent client starts do not prove
 server overlap or a performance difference. This probe alone does not prove
 Project admission, refresh, rollback, full Workbench parity, or full-path
 profiling.
+
+Set `C115_CURRENT_WIRE` and `C115_CURRENT_WIRE_SHA256` with the frozen database
+variables to replay a captured Current wire sequence against a separate copy.
+The replay reports every response and fails if any differ after query-ID
+normalization. It does not recreate source edits, missing publication uploads,
+or connection-local catalogs. A failed comparison is a parity gap, not a
+passing qualification.

@@ -101,16 +101,28 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
         return (200, results::operation(state, body));
     }
     if path == "/database/read" {
+        let binding_error = || {
+            (
+                200,
+                json!({"error":{"code":"query_error","message":"Invalid lifecycle SQL binding"}}),
+            )
+        };
         let Ok(req) = serde_json::from_slice::<ReadRequest>(body) else {
-            return fail();
+            return binding_error();
         };
         if req.instance_id != state.instance {
-            return fail();
+            return binding_error();
         }
         let idx = state.next.fetch_add(1, Ordering::Relaxed) % state.readers.len();
         let Ok(conn) = state.readers[idx].lock() else {
             return fail();
         };
+        if matches!(conn.statement_count(&req.sql), Ok(count) if count > 1) {
+            return (
+                200,
+                json!({"error":{"code":"query_error","message":"public SQL must contain exactly one native SELECT statement"}}),
+            );
+        }
         #[cfg(test)]
         {
             let barrier = state.read_barrier.lock().unwrap().clone();
@@ -120,7 +132,10 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
         }
         return match conn.read(&req.sql) {
             Ok(rows) => (200, json!({"result":{"rows":rows}})),
-            Err(_) => fail(),
+            Err(_) => (
+                200,
+                json!({"error":{"code":"query_error","message":"Lifecycle SQL failed"}}),
+            ),
         };
     }
     if path == "/database/write" {
@@ -157,7 +172,10 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
             }
         }) {
             Ok(()) => (200, json!({"result":{"executed":req.statements.len()}})),
-            Err(_) => fail(),
+            Err(_) => (
+                400,
+                json!({"error":{"code":"query_error","message":"SQL batch failed"}}),
+            ),
         };
     }
     (

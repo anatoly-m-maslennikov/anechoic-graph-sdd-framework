@@ -149,10 +149,12 @@ class ProcessBoundary(unittest.TestCase):
                     {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
                     {"sql": "INSERT INTO absent VALUES (6)", "parameters": []},
                 ]
-                self.assertIn("error", write(failed)[1])
+                self.assertEqual(write(failed), (400, {"error": {"code": "query_error", "message": "SQL batch failed"}}))
                 self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
-                self.assertIn("error", read("SELECT i FROM facts", "project-b")[1])
-                self.assertIn("error", read("INSERT INTO facts VALUES (8); SELECT i FROM facts")[1])
+                self.assertEqual(read("SELECT i FROM facts", "project-b"),
+                    (200, {"error": {"code": "query_error", "message": "Invalid lifecycle SQL binding"}}))
+                self.assertEqual(read("INSERT INTO facts VALUES (8); SELECT i FROM facts"),
+                    (200, {"error": {"code": "query_error", "message": "public SQL must contain exactly one native SELECT statement"}}))
                 self.assertIn("error", read("SELECT * FROM read_csv('/etc/passwd')")[1])
                 self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
                 self.assertEqual(write(statements, token="wrong")[0], 403)
@@ -340,6 +342,79 @@ class FrozenProjectProbe(unittest.TestCase):
                 process.wait(timeout=5)
         self.assertEqual(digest(source), expected)
 
+
+
+class FrozenWireReplay(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("C115_CURRENT_WIRE"), "no Current wire capture supplied")
+    def test_replay_captured_wire_on_private_copy(self):
+        source = Path(os.environ["C115_FROZEN_DB"])
+        capture_path = Path(os.environ["C115_CURRENT_WIRE"])
+        def digest(path):
+            with path.open("rb") as file:
+                return hashlib.file_digest(file, "sha256").hexdigest()
+        expected_hash = os.environ["C115_FROZEN_DB_SHA256"]
+        self.assertEqual(digest(source), expected_hash)
+        self.assertEqual(digest(capture_path), os.environ["C115_CURRENT_WIRE_SHA256"])
+        self.assertFalse(Path(str(source) + ".wal").exists())
+        captured = json.loads(capture_path.read_text(encoding="utf-8"))
+        records = []
+        differences = []
+        current_instance = next(row["request_json"]["instance_id"] for row in captured
+                                if row["label"] == "read-1")
+        def normalize(value):
+            if isinstance(value, dict):
+                return {key: ("<query-id>" if key == "query_id" else normalize(item))
+                        for key, item in value.items()}
+            if isinstance(value, list):
+                return [normalize(item) for item in value]
+            return value
+        with tempfile.TemporaryDirectory(prefix="c115-wire-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            db, sock, grant = root / "project.duckdb", root / "s", root / "grant"
+            shutil.copyfile(source, db)
+            self.assertEqual(digest(db), expected_hash)
+            grant.write_text("disposable-fixture-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            process = subprocess.Popen([os.environ["DB_KERNEL_BETA_BINARY"], str(db), str(sock),
+                "frozen", str(grant), os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+            try:
+                for _ in range(400):
+                    if sock.exists():
+                        break
+                    if process.poll() is not None:
+                        self.fail("wire replay exited before readiness")
+                    time.sleep(0.025)
+                else:
+                    self.fail("wire replay did not become ready")
+                query_id = None
+                for reference in captured:
+                    label = reference["label"]
+                    payload = json.loads(json.dumps(reference["request_json"]))
+                    if payload.get("instance_id") == current_instance:
+                        payload["instance_id"] = "frozen"
+                    if label == "page" and query_id is not None:
+                        payload["args"][0] = query_id
+                    start = time.perf_counter_ns()
+                    status, body = request(sock, reference["route"], payload,
+                        "disposable-fixture-grant" if reference["route"] == "/database/write" else None)
+                    elapsed = time.perf_counter_ns() - start
+                    if label == "run" and "result" in body:
+                        query_id = body["result"].get("query_id")
+                    same = (status == reference["status"] and
+                            normalize(body) == normalize(reference["response_json"]))
+                    records.append({"label": label, "status": status, "body": body,
+                                    "elapsed_ns": elapsed, "same_as_current": same})
+                    if not same:
+                        differences.append(label)
+                print("C115_WIRE_REPLAY=" + json.dumps({"database_sha256": expected_hash,
+                    "current_wire_sha256": digest(capture_path), "records": records,
+                    "limits": "sequential replay; rebuild payload and connection-local graph state not captured"},
+                    sort_keys=True), flush=True)
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+        self.assertEqual(digest(source), expected_hash)
+        self.assertEqual(differences, [], "wire differences: " + ", ".join(differences))
 
 if __name__ == "__main__":
     unittest.main()

@@ -115,6 +115,15 @@ impl Connection {
             Ok(stmt)
         }
     }
+    pub fn statement_count(&self, sql: &str) -> Result<u64> {
+        let mut extracted = ptr::null_mut();
+        let count =
+            unsafe { d::duckdb_extract_statements(self.0, c(sql)?.as_ptr(), &mut extracted) };
+        if !extracted.is_null() {
+            unsafe { d::duckdb_destroy_extracted(&mut extracted) };
+        }
+        Ok(count)
+    }
     pub fn read(&self, sql: &str) -> Result<Vec<Vec<Value>>> {
         self.exec("BEGIN TRANSACTION READ ONLY")?;
         let result = (|| {
