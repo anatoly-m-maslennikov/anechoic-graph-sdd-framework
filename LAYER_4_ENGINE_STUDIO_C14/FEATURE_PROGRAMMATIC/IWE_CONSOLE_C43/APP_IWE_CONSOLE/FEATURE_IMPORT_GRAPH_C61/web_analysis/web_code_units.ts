@@ -18,9 +18,12 @@ type UnitKind = 'class' | 'function' | 'method';
 type Unit = [key: string, module: string, kind: UnitKind, name: string, line:
   number, column: number];
 type Call = [source: string, target: string, line: number, column: number];
+type Site = [path: string, source: string, line: number, column: number,
+  endLine: number, endColumn: number, written: string, transport: string,
+  evidence: string | null];
 
 const input: { sources?: Record<string, string>; imports?: Record<string,
-  ImportSite[]> } =
+  ImportSite[]>; include_sites?: boolean } =
   JSON.parse(fs.readFileSync(0, 'utf8'));
 const sources = input.sources || {};
 const imports = input.imports || {};
@@ -66,7 +69,7 @@ const checker = program.getTypeChecker();
 const aliasChecker = checker as typeof checker & {
   getTypeOnlyAliasDeclaration(symbol: Symbol): Node | undefined;
 };
-const units: Unit[] = [], calls: Call[] = [];
+const units: Unit[] = [], calls: Call[] = [], sites: Site[] = [];
 const nodes = new Map<Node, string>(), symbolUnits = new Map<Symbol,
   string[]>();
 const callableUnits = new Set<string>(), written = new Set<Symbol>();
@@ -161,8 +164,46 @@ function resolvedSymbol(expr: Node) {
     !decoratedOwner
     ? target : null;
 }
+function callName(expr: Node): string {
+  if (ts.isIdentifier(expr)) return expr.text;
+  if (ts.isPropertyAccessExpression(expr)) {
+    const base = callName(expr.expression);
+    return base ? `${base}.${expr.name.text}` : '';
+  }
+  return '';
+}
+function httpRoute(node: Parameters<typeof ts.isCallExpression>[0]) {
+  if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression) ||
+      node.expression.text !== 'fetch' ||
+      checker.getSymbolAtLocation(node.expression)) return undefined;
+  const [url, options] = node.arguments;
+  if (!url || !ts.isStringLiteralLike(url) || !url.text.startsWith('/') ||
+      url.text.startsWith('//')) return null;
+  if (!options) return `GET ${url.text.split('?')[0]}`;
+  if (!ts.isObjectLiteralExpression(options)) return null;
+  if (options.properties.some(property => ts.isSpreadAssignment(property)))
+    return null;
+  const methods = options.properties.filter(property =>
+    property.name && ts.isIdentifier(property.name) &&
+    property.name.text === 'method');
+  if (methods.length === 0) return `GET ${url.text.split('?')[0]}`;
+  if (methods.length !== 1 || !ts.isPropertyAssignment(methods[0]) ||
+      !ts.isStringLiteralLike(methods[0].initializer)) return null;
+  return `${methods[0].initializer.text.toUpperCase()} ${url.text.split('?')[0]}`;
+}
+function appendSite(tree: SourceFile, node: Node, owner?: string) {
+  if (!ts.isCallExpression(node)) return;
+  const file = names.get(tree.fileName)!;
+  const [line, column] = pos(tree, node);
+  const end = tree.getLineAndCharacterOfPosition(node.end);
+  const route = httpRoute(node);
+  sites.push([file, owner || `module:${file}`, line, column, end.line + 1,
+    end.character, route || callName(node.expression) || '<computed>',
+    route === undefined ? 'in_process' : 'http', route ?? null]);
+}
 function scan(tree: SourceFile, node: Node, owner?: string) {
   owner = nodes.get(node) || owner;
+  if (input.include_sites) appendSite(tree, node, owner);
   if (ts.isCallExpression(node) && !node.questionDotToken) {
     const symbol = resolvedSymbol(node.expression);
     const targets = symbol && symbolUnits.get(symbol);
@@ -180,4 +221,4 @@ function scan(tree: SourceFile, node: Node, owner?: string) {
   }
 }
 for (const tree of trees.values()) scan(tree, tree);
-process.stdout.write(JSON.stringify([units, calls]));
+process.stdout.write(JSON.stringify(input.include_sites ? [units, calls, sites] : [units, calls]));

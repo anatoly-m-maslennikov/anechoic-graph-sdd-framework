@@ -164,28 +164,38 @@ def _git_ignored(root: Path, relatives: Iterable[str]) -> set[str]:
         }
 
 
-def _input_files(root: Path, changed: set[str] | None) -> Iterable[Path]:
+def _input_files(
+    root: Path, changed: set[str] | None, observe=None
+) -> Iterable[Path]:
     if changed is None:
-        yield from _iter_files(root)
+        yield from _iter_files(root, observe_directory=observe)
         return
     for relative in changed:
         if excluded_source_path(relative):
             continue
+        if observe is not None:
+            observe((root / relative).parent)
         path = _event_path(root, relative)
         if path is None:
             continue
         if path.is_dir():
             if not excluded_source_path(relative, directory=True):
-                yield from _iter_files(path)
+                yield from _iter_files(path, observe_directory=observe)
         elif path.is_file():
             yield path
 
 
 def _discover(
-    root: Path, include: tuple[str, ...], changed: set[str] | None
+    root: Path,
+    include: tuple[str, ...],
+    changed: set[str] | None,
+    *,
+    observe=None,
 ) -> list[tuple[str, Path, str]]:
     candidates: dict[str, tuple[Path, str]] = {}
-    for path in _input_files(root, changed):
+    for path in _input_files(root, changed, observe):
+        if observe is not None and path.name in _RESOLUTION_INPUTS:
+            observe(path)
         relative = _relative_path(root, path)
         language = _file_language(path)
         if relative is not None and language is not None:
@@ -202,7 +212,7 @@ def _discover(
 
 def _stat_signature(path: Path) -> str:
     try:
-        stat = path.stat()
+        stat = path.lstat()
         value = ":".join(
             str(getattr(stat, field))
             for field in (
@@ -256,6 +266,7 @@ def capture(
     include: tuple[str, ...] = (),
     *,
     changes: list[dict[str, str | None]] | None = None,
+    witnesses: dict[Path, str] | None = None,
 ) -> dict[str, Source]:
     """Capture selected source, reusing an unchanged file's parsed result."""
     root = _root_path(root)
@@ -282,7 +293,14 @@ def capture(
             )
         }
     )
-    discovered = _discover(root, include, changed)
+
+    def observe(path):
+        if path not in witnesses:
+            witnesses[path] = _stat_signature(path)
+
+    discovered = _discover(
+        root, include, changed, observe=None if witnesses is None else observe
+    )
     if binary := _rust_binary():
         from ..rust_source_capture import capture_sources
 

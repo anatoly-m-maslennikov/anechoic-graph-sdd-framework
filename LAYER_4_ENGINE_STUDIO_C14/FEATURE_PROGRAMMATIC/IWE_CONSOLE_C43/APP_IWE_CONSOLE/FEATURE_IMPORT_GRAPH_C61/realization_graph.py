@@ -51,7 +51,7 @@ def _imports(sources, occurrences):
     }
 
 
-def _web_code_units(sources, imports):
+def _web_code_units(sources, imports, *, include_sites=False):
     script = Path(__file__).parent / "web_analysis" / "web_code_units.ts"
     links = {
         path: [
@@ -70,7 +70,13 @@ def _web_code_units(sources, imports):
     try:
         result = subprocess.run(
             ["node", str(script)],
-            input=json.dumps({"sources": sources, "imports": links}),
+            input=json.dumps(
+                {
+                    "sources": sources,
+                    "imports": links,
+                    "include_sites": include_sites,
+                }
+            ),
             text=True,
             capture_output=True,
             timeout=timeout,
@@ -126,14 +132,19 @@ def _call_inputs(sources, read_source):
     return python, web
 
 
-def _call_rows(python, web, occurrences, analysis):
+def _call_rows(python, web, occurrences, analysis, *, include_sites=False):
     imports = _imports(python | web, occurrences)
     units, calls = read_python_code_units(python, imports, analysis=analysis)
+    sites = []
     if web:
-        web_units, web_calls = _web_code_units(web, imports)
+        web_units, web_calls, *raw = _web_code_units(
+            web, imports, include_sites=include_sites
+        )
         units.extend(web_units)
         calls.extend(web_calls)
-    return units, calls
+        if raw:
+            (sites,) = raw
+    return (units, calls, sites) if include_sites else (units, calls)
 
 
 def _derive_rows(

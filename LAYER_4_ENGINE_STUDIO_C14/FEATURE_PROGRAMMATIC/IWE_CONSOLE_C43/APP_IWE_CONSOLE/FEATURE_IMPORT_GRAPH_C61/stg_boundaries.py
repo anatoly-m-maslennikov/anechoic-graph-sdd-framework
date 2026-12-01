@@ -1,5 +1,7 @@
 """Prepare governing declarations and findings for one source snapshot."""
 
+from contextlib import closing
+from functools import cache
 import json
 
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
@@ -10,8 +12,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         build_code_access_ownership,
     )  # fmt: skip
 
+from .analysis.analysis__shared import open_analysis
+from .call_graph import project_call_sites
+from .realization_graph import _call_inputs, _call_rows
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
-from .STATE_ANALYSIS.STATE_ANALYSIS__shared import analyze_state
+from .STATE_ANALYSIS.STATE_ANALYSIS__shared import _read, analyze_state
 
 
 def _json(value):
@@ -27,36 +32,60 @@ def prepare_boundaries(
     python_roots,
     component_paths,
     python_image_imports=None,
+    *,
+    import_occurrences=None,
 ):
     """Build rows from the same captured sources used for the import graph."""
     if snapshot is None:
-        return (
-            [],
-            check_realization_access(None, sources),
-            analyze_state(root, sources, ownership=None),
+        ownership, declarations, occurrences = None, [], ()
+    else:
+        package_nodes = {
+            node[3]: node[0]
+            for node in nodes
+            if node[1] == "package" and node[3]
+        }
+        package_paths, occurrences = code_access_occurrences(
+            root,
+            sources,
+            python_roots,
+            python_image_imports=python_image_imports,
         )
-    package_nodes = {
-        node[3]: node[0] for node in nodes if node[1] == "package" and node[3]
-    }
-    package_paths, occurrences = code_access_occurrences(
-        root,
-        sources,
-        python_roots,
-        python_image_imports=python_image_imports,
+        ownership = build_code_access_ownership(
+            root,
+            control_root,
+            snapshot,
+            package_paths | set(package_nodes) | set(component_paths),
+            allow_unrealized=True,
+        )
+        declarations = _declarations(snapshot, ownership, package_nodes)
+    access = (
+        check_realization_access(None, sources)
+        if ownership is None
+        else check_realization_access(ownership, sources, occurrences)
     )
-    ownership = build_code_access_ownership(
-        root,
-        control_root,
-        snapshot,
-        package_paths | set(package_nodes) | set(component_paths),
-        allow_unrealized=True,
+    if import_occurrences is None:
+        return (
+            declarations,
+            access,
+            analyze_state(root, sources, ownership=ownership),
+        )
+
+    @cache
+    def read_source(path):
+        return _read(root, path, sources[path])
+
+    python, web = _call_inputs(sources, read_source)
+    with closing(open_analysis()) as analysis:
+        units, calls, web_sites = _call_rows(
+            python, web, import_occurrences, analysis, include_sites=True
+        )
+    call_sites = project_call_sites(
+        python, units, calls, ownership, web_sites=web_sites
     )
-    declarations = _declarations(snapshot, ownership, package_nodes)
-    return (
-        declarations,
-        check_realization_access(ownership, sources, occurrences),
-        analyze_state(root, sources, ownership=ownership),
+    state = analyze_state(
+        root, sources, ownership=ownership, read_source=read_source
     )
+    return declarations, access, state, call_sites
 
 
 def _declarations(snapshot, ownership, package_nodes):

@@ -15,7 +15,11 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 )
 
 from .RESOLUTION.RESOLUTION__shared import resolve_realization
-from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture, relevant_change
+from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
+    _stat_signature,
+    capture,
+    relevant_change,
+)
 from .stg_boundaries import prepare_boundaries
 from .stg_lint import lint_realization
 from .stg_measurements import measure_realization
@@ -34,17 +38,21 @@ def _prepare(root, request):
     ):
         return None
     roots, include, images = request["options"]
+    witnesses = {}
     sources = capture(
         root,
         None if request["force_parse"] else previous,
         tuple(include),
         changes=changes,
+        witnesses=witnesses,
     )
     control = Path(request["control_root"])
     snapshot_path = request["structure_snapshot"]
     snapshot, components = None, {".": "C00"}
     if snapshot_path is not None:
-        snapshot = read_structure(Path(snapshot_path))
+        snapshot_file = Path(snapshot_path)
+        witnesses[snapshot_file] = _stat_signature(snapshot_file)
+        snapshot = read_structure(snapshot_file)
         folders = {PurePosixPath(path).parent for path in sources}
         components = realization_component_paths(
             root, control, snapshot, folders
@@ -56,9 +64,24 @@ def _prepare(root, request):
         components=components,
         python_image_imports=images,
     )
-    boundaries = prepare_boundaries(
-        root, control, snapshot, sources, nodes, roots, components, images
+    declarations, access, state, call_sites = prepare_boundaries(
+        root,
+        control,
+        snapshot,
+        sources,
+        nodes,
+        roots,
+        components,
+        images,
+        import_occurrences=occurrences,
     )
+    trace = native_trace_snapshot(root, nodes)
+    for relative, source in sources.items():
+        witnesses.setdefault(root / relative, source.signature)
+    if any(
+        _stat_signature(path) != version for path, version in witnesses.items()
+    ):
+        raise ValueError("Realization Graph inputs changed during preparation")
     changed = {
         path: source
         for path, source in sources.items()
@@ -68,8 +91,9 @@ def _prepare(root, request):
         "changed": SOURCE_RECORDS.dump_python(changed, mode="json"),
         "removed": sorted(previous.keys() - sources.keys()),
         "facts": (nodes, occurrences, edges, tests, sorted(test_keys)),
-        "boundaries": boundaries,
-        "trace": native_trace_snapshot(root, nodes),
+        "boundaries": (declarations, access, state),
+        "call_sites": call_sites,
+        "trace": trace,
     }
 
 

@@ -33,7 +33,7 @@ def _servers(component, path, name):
     )
 
 
-def _declares_client(component, provider, interface):
+def _declares_client(component, provider, interface, transport="in_process"):
     clients = _interfaces(component, "client")
     if isinstance(clients, Mapping):
         declarations = clients.items()
@@ -45,7 +45,7 @@ def _declares_client(component, provider, interface):
         isinstance(client, Mapping)
         and client.get("component") == provider
         and client.get("interface", name) == interface
-        and client.get("transport", "in_process") == "in_process"
+        and client.get("transport", transport) == transport
         for name, client in declarations
     )
 
