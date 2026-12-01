@@ -3,6 +3,7 @@
 from pathlib import Path, PurePosixPath
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    CALL_SITES,
     SOURCE_RECORDS,
     excluded_source_path,
     is_trace_path,
@@ -89,18 +90,21 @@ def prepare(
     sources.update(
         SOURCE_RECORDS.validate_python(result["changed"], strict=False)
     )
+    calls = result.get("call_sites")
     return (
         previous,
         sources,
         result["facts"],
         result["trace"],
         result["boundaries"],
+        CALL_SITES.validate_python(calls) if calls is not None else None,
     )
 
 
 def publish(store, graph, prepared) -> dict[str, str]:
     connection = store._connection
-    previous, sources, facts, (traces, binding_states), boundaries = prepared
+    previous, sources, facts, trace, boundaries, calls = prepared
+    traces, binding_states = trace
     nodes, occurrences, edges, tests, test_keys = facts
     replace_import_sources(connection, sources, previous)
     replace_imports(
@@ -115,5 +119,7 @@ def publish(store, graph, prepared) -> dict[str, str]:
         mark_graph_changed=store.mark_graph_registration_changed,
     )
     replace_native_traces(connection, traces)
-    boundary_tables.replace_boundaries(connection, boundaries)
+    boundary_tables.replace_boundaries(
+        connection, boundaries, call_sites=calls
+    )
     return binding_states

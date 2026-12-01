@@ -1,9 +1,12 @@
 """Source records and path rules shared by the Graph and its consumers."""
 
 from pathlib import PurePosixPath
+from typing import Annotated, Literal
 
 from pydantic import (
     ConfigDict,
+    Field,
+    StrictStr,
     TypeAdapter,
     ValidatorFunctionWrapHandler,
     field_validator,
@@ -53,6 +56,24 @@ class Source:
 
 
 SOURCE_RECORDS = TypeAdapter(dict[str, Source])
+
+type CallSiteRow = tuple[
+    StrictStr,
+    StrictStr,
+    StrictStr | None,
+    StrictStr,
+    Annotated[int, Field(strict=True, ge=1)],
+    Annotated[int, Field(strict=True, ge=0)],
+    StrictStr,
+    Literal["in_process", "cli", "http", "ipc"],
+    Literal["resolved", "unresolved"],
+    StrictStr | None,
+    StrictStr | None,
+    StrictStr | None,
+    StrictStr | None,
+    StrictStr | None,
+]
+CALL_SITES = TypeAdapter(list[CallSiteRow])
 
 
 REALIZATION_PROJECTION_MODULE = (

@@ -14,6 +14,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     remove_boundaries,
     replace_boundaries,
 )
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    CALL_SITES,
+)
 
 from .KERNEL_MIXER_C59__tests__shared import state_finding_row
 
@@ -60,7 +63,84 @@ class StateProjectionTests(TestCase):
             )["tables"],
         )
 
-    def _assert_rebuild_scope(self):
+    def test_call_sites_follow_boundary_publication(self):
+        connection = duckdb.connect(":memory:")
+        self.addCleanup(connection.close)
+        calls = CALL_SITES.validate_python(
+            [
+                [
+                    "call:1",
+                    "unit:a",
+                    "interface:C71.query",
+                    "a.py",
+                    1,
+                    0,
+                    "client.query",
+                    "ipc",
+                    "resolved",
+                    "C59",
+                    "C59",
+                    "C71",
+                    "C71",
+                    "query",
+                ],
+                [
+                    "call:2",
+                    "unit:a",
+                    None,
+                    "a.py",
+                    2,
+                    4,
+                    "callback",
+                    "in_process",
+                    "unresolved",
+                    "C59",
+                    "C59",
+                    None,
+                    None,
+                    None,
+                ],
+            ]
+        )
+        replace_boundaries(connection, ([], [], []), call_sites=calls)
+        self.assertEqual(
+            calls,
+            connection.execute(
+                "SELECT * FROM call_sites ORDER BY occurrence_key"
+            ).fetchall(),
+        )
+        schema = public_schema(
+            connection,
+            NonCallableMock(spec_set=["status_names"], status_names=[]),
+        )
+        self.assertIn("call_sites", schema["tables"])
+        self._assert_rebuild_scope("call_sites")
+
+        connection.execute("BEGIN")
+        replace_boundaries(connection, ([], [], []), call_sites=[])
+        self.assertEqual(
+            0,
+            connection.execute("SELECT count(*) FROM call_sites").fetchone()[
+                0
+            ],
+        )
+        connection.execute("ROLLBACK")
+        self.assertEqual(
+            calls,
+            connection.execute(
+                "SELECT * FROM call_sites ORDER BY occurrence_key"
+            ).fetchall(),
+        )
+        remove_boundaries(connection)
+        self.assertNotIn(
+            "call_sites",
+            public_schema(
+                connection,
+                NonCallableMock(spec_set=["status_names"], status_names=[]),
+            )["tables"],
+        )
+
+    def _assert_rebuild_scope(self, name="state_effect_findings"):
         rebuild = NativeQueryRebuild()
         rebuild._realization_options = ()
         store = NonCallableMock(
@@ -70,13 +150,9 @@ class StateProjectionTests(TestCase):
                 graph=NonCallableMock(spec_set=["tables"], tables={}),
             ),
         )
-        table, scope, dependencies = rebuild._rebuild_scope(
-            store, "state_effect_findings"
-        )
-        self.assertEqual(
-            (table, scope), ("state_effect_findings", "realization")
-        )
-        self.assertIn("state_effect_findings", dependencies)
+        table, scope, dependencies = rebuild._rebuild_scope(store, name)
+        self.assertEqual((table, scope), (name, "realization"))
+        self.assertIn(name, dependencies)
 
     def test_lint_reports_denied_and_silent_actions(self):
         path = "src/effects.py"
