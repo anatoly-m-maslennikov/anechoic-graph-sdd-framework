@@ -9,13 +9,14 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3059@75
   - AN-S-3059@74
   - AN-S-3059@72
   - AN-S-3059@73
 state:
   status: active
-  version: 75
-  updated_at: '2026-12-01T13:30:44.166787+00:00'
+  version: 76
+  updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
 
@@ -659,6 +660,14 @@ ComponentManifest(
                       'DATABASE_READ_WRITE.kernel_write__pub.KernelWrite',
                       'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
+                      'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.GraphPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.STARTUP_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.StartupPublication',
+                      'kernel_http_contract.capture_staging__shared.append_capture',
+                      'kernel_http_contract.capture_staging__shared.seal_capture',
+                      'kernel_http_contract.capture_staging__shared.prepare_capture_staging',
+                      'kernel_http_contract.capture_staging__shared.discard_capture',
                       'kernel_http_contract.kernel_http_contract__shared.AtomPublication',
                       'kernel_http_contract.kernel_http_contract__shared.KernelBinding',
                       'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH',

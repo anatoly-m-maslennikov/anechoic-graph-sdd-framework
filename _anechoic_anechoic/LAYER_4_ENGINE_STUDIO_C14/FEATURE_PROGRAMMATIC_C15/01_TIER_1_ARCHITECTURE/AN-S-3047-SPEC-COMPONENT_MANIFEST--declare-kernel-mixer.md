@@ -9,14 +9,15 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3047@44
   - AN-S-3047@43
   - AN-S-3047@40
   - AN-S-3047@41
   - AN-S-3047@42
 state:
   status: active
-  version: 44
-  updated_at: '2026-12-01T13:30:44.166787+00:00'
+  version: 45
+  updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
 
@@ -485,7 +486,7 @@ ComponentManifest(
                       'query_log.QueryLog': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query/log',
                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/query_services']},
-                      'query_store.QueryStore': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench', 'C45',
+                      'query_store.QueryStore': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench', 'C45',
                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services',
                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/native_projection',
                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',
@@ -677,6 +678,9 @@ ComponentManifest(
                       'kernel_services.realization_audit.realization_audit__shared.native_realization_helpers': {'private': ['C59']},
                       'kernel_services.realization_audit.realization_audit__shared.package_audit': {'private': ['C59']},
                       'kernel_services.realization_audit.realization_audit__shared.spec_trace': {'private': ['C59']},
+                      'kernel_services.realization_audit.realization_projection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
+                      'kernel_services.realization_audit.realization_staging': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
+                      'kernel_runtime.native_query_projection.NativeQueryProjection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_services.realization_audit.realization_audit__shared.realization_projection': {'private': ['C59']},
                       '_package_audit_tables._load_pins': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
                       '_package_audit_tables._pin_issues': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
@@ -1540,6 +1544,17 @@ ComponentManifest(
                       'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
                       'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
                       'kernel_http_contract.kernel_http_contract__shared.AtomPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.GRAPH_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.STARTUP_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.StartupPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.CaptureUpload',
+                      'sources.capture.native_capture_types.AtomDiscoveryError',
+                      'sources.capture.capture_process_client__pub.capture_project',
+                      'sources.capture.capture_process_client__pub.projection_capture_request',
+                      'sources.inventory.source_row__pub.canonical',
+                      'sources.inventory.source_row__pub.canonical_row',
+                      'kernel_services.realization_audit.realization_projection',
+                      'kernel_services.realization_audit.realization_staging',
                       'kernel_http_contract.kernel_http_contract__shared.GraphPublication',
                       'kernel_http_contract.kernel_http_contract__shared.KernelBinding',
                       'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH',

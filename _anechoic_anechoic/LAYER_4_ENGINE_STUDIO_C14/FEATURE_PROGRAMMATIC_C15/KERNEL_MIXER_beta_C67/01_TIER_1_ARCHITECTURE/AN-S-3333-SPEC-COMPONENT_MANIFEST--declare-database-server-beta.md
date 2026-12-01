@@ -9,11 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@45
   - AN-S-3333@44
 state:
   status: active
-  version: 45
-  updated_at: '2026-12-01T06:43:19.944998+00:00'
+  version: 46
+  updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
 
@@ -77,7 +78,7 @@ ComponentManifest(
  'analysis_sql.results.results__shared.QueryResults': {'private': ['C71']},
  'analysis_sql.query.query_schema.public_schema': {'private': ['C71']},
  'analysis_sql.query.query_settings.result_ttl': {'private': ['C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/results/views']},
- 'realization_support.spec_snapshot.route': {'private': ['C71']},
+ 'realization_support.spec_staging': {'private': ['C71']},
  'storage.saved_queries.saved_queries__shared.SAVED_QUERY_OPERATIONS': {'private': ['C71']},
  'storage.saved_queries.saved_queries__shared.SavedQueryJournal': {'private': ['C71']},
  'analysis_sql.query.table_names.sync_query_views': {'private': ['C71',
@@ -455,7 +456,7 @@ ComponentManifest(
  'realization_support.native.native_graph.native_edges',
  'realization_support.native.native_graph.replace_native_graph',
  'realization_support.native.pending_graph.replace_pending_graph',
- 'realization_support.spec_snapshot.route',
+ 'realization_support.spec_staging',
  'server_runtime.http_logging.http_log_config',
  'storage.checkpoint.checkpoint__shared.checkpoint_exists',
  'storage.checkpoint.checkpoint__shared.fold_checkpoint',

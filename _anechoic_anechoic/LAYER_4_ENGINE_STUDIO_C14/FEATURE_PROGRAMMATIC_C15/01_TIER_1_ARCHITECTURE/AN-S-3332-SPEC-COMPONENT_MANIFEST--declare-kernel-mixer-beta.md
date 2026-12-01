@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3332@10
 state:
   status: "active"
-  version: 10
-  updated_at: "2026-12-01T00:40:24.553659+00:00"
+  version: 11
+  updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
 
@@ -72,8 +75,8 @@ ComponentManifest(
                                                'refresh_reuse': 'PUT /generation/reuse',
                                                'publish_archive': 'PUT /generation/archive',
                                                'publish_compiler': 'PUT /generation/compiler',
-                                               'read_spec_snapshot': 'GET /spec-snapshot',
-                                               'publish_spec_snapshot': 'PUT /spec-snapshot',
+                                               'read_spec_snapshot': 'POST /database/read',
+                                               'publish_spec_snapshot': 'POST /database/write',
                                                'flow_events': 'POST '
                                                               '/flow/events',
                                                'admit_native': 'PUT '
@@ -98,6 +101,10 @@ Keep the Database Server and the Model and Structure Hosts within the
 Kernel process. Bind the server to one Project instance. Admit the paired
 artifacts and Project snapshot as one generation; retain the prior generation
 if admission fails.
+
+Seal ordered Spec rows and their generation before Model admission.
+Authorize each bounded write with the selected Project write grant.
+Use the same committed Spec generation to build Model and Structure.
 
 Validate accepted Model descriptor bytes against the C15 binding
 contract. The Spec Engine owns Model compilation and execution.

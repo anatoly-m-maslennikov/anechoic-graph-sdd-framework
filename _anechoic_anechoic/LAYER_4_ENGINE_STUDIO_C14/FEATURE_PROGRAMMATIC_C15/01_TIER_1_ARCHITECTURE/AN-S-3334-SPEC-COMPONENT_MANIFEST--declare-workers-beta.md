@@ -9,11 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@45
   - AN-S-3334@44
 state:
   status: active
-  version: 45
-  updated_at: '2026-12-01T08:56:58.658834+00:00'
+  version: 46
+  updated_at: '2026-12-01T16:33:59.349794+00:00'
 ---
 ## Summary
 
@@ -126,6 +127,8 @@ ComponentManifest(
                                'generation.graph_consistency._graph_consistency',
                                'generation.managed_request._ArchiveCapture',
                                'generation.managed_request._managed_request',
+                               'DATABASE_READ_ONLY.kernel_read__pub.read_spec_page',
+                               'DATABASE_READ_WRITE.kernel_write__pub.stage_spec_batch',
                                'generation.spec_staging._stage_spec_rows',
                                'generation.generation__shared._BuildFailure',
                                'generation.generation__shared._compile_ingested',
