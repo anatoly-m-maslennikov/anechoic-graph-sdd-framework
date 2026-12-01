@@ -304,6 +304,10 @@ example : "task|direct|archived|active" ∉ edges := by decide
         invalid[0]["exact_ref"] = "AN-S-5256@999"
         with self.assertRaisesRegex(ValueError, "invalid Occurrent"):
             split_occ_model_rows(invalid)
+        unknown = deepcopy(rows[0])
+        unknown["metadata"]["context"]["template"] = "manifest_unknown"
+        with self.assertRaisesRegex(ValueError, "unsupported Occurrent"):
+            split_occ_model_rows([unknown])
         draft = deepcopy(rows[0])
         draft["metadata"]["state"]["status"] = "draft"
         self.assertEqual(split_occ_model_rows([draft])[1], [])

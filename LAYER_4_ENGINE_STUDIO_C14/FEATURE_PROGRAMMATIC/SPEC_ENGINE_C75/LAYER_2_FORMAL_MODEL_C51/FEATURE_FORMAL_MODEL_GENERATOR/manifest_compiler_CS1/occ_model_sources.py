@@ -156,7 +156,7 @@ def split_occ_model_rows(rows):
         if not isinstance(state, dict) or state.get("status") != "active":
             continue
         if template not in _TEMPLATES:
-            continue
+            raise ValueError(f"{source}: unsupported Occurrent Model Template")
         identity = header.get("identity", {})
         identifier = identity.get("atom_id") if isinstance(identity, dict) else None
         version = state.get("version")
