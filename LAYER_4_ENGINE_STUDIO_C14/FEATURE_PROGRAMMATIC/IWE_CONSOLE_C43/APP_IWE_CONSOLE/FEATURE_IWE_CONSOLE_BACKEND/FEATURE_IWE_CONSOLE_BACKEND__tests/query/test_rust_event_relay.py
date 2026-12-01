@@ -8,7 +8,6 @@ from queue import Queue
 import sys
 from tempfile import TemporaryDirectory
 from threading import Event, RLock
-from types import SimpleNamespace
 from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
@@ -36,7 +35,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 
 class RustEventRelayTest(TestCase):
     def test_python_capture_finds_watcher_on_path_and_fails_if_absent(self):
-        selection = SimpleNamespace(
+        selection = Mock(
             root=Path("/project"), control_relative=Path("control")
         )
         with (
@@ -83,7 +82,7 @@ class RustEventRelayTest(TestCase):
             ).encode()
 
         send = Mock(return_value=True)
-        with patch.object(rust_module, "mark_startup_timing") as mark:
+        with patch.object(rust_module, "_mark_watcher") as mark:
             self.assertFalse(
                 watcher._accept(payload(False), None, None, send, False)
             )
@@ -96,16 +95,12 @@ class RustEventRelayTest(TestCase):
             self.assertTrue(
                 watcher._accept(payload(True), None, None, send, False)
             )
-            mark.assert_called_once_with(
-                "atom_watcher_ready", loader="rust", mode="poll", pid=123
-            )
+            mark.assert_called_once_with("poll", 123)
 
     def test_kernel_lifecycle_registers_before_open_and_closes_watcher(self):
         order = []
-        selection = SimpleNamespace(structure_snapshot=None, parameters={})
-        binding = SimpleNamespace(
-            selection=selection, realization_options=None
-        )
+        selection = Mock(structure_snapshot=None, parameters={})
+        binding = Mock(selection=selection, realization_options=None)
         stopped = Event()
         native = Mock()
         rust = Mock()
@@ -157,7 +152,7 @@ class RustEventRelayTest(TestCase):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             (root / "control").mkdir()
-            selection = SimpleNamespace(
+            selection = Mock(
                 root=root,
                 control_relative=Path("control"),
                 manifest_path=root / "manifest.md",
@@ -300,11 +295,9 @@ class RustEventRelayTest(TestCase):
                 "time.sleep(60)\n"
             )
             executable.chmod(0o755)
-            selection = SimpleNamespace(
-                root=root, control_relative=Path("control")
-            )
+            selection = Mock(root=root, control_relative=Path("control"))
             received = Queue()
-            client = SimpleNamespace(
+            client = Mock(
                 available=True,
                 source_events=lambda batch, **kw: received.put((batch, kw)),
             )
@@ -357,7 +350,7 @@ class RustEventRelayTest(TestCase):
         client._pending_atom_events = {}
         client._current_selection = None
         client.complete_startup_archive = Mock()
-        client._admitted = SimpleNamespace(
+        client._admitted = Mock(
             root=Path("/project"),
             control_relative=Path("control"),
             manifest_path=Path("/project/manifest.md"),

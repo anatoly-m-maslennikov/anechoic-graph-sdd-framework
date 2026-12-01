@@ -1,5 +1,6 @@
 """Relay one admitted Project's Rust event source to C45."""
 
+from contextlib import suppress
 import json
 import logging
 import os
@@ -7,15 +8,32 @@ from pathlib import PurePosixPath
 import selectors
 import shutil
 import subprocess
+import sys
 import threading
+from time import time_ns
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
-    mark_startup_timing,
-)
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LOG = logging.getLogger(__name__)
 _MAX_LINE = 8 * 1024 * 1024
 _POLL = 0.1
+
+
+def _mark_watcher(mode, pid):
+    if os.environ.get("ANECHOIC_STARTUP_TIMING") != "1" or sys.stderr is None:
+        return
+    record = json.dumps(
+        {
+            "phase": "atom_watcher_ready",
+            "loader": "rust",
+            "mode": mode,
+            "pid": pid,
+            "timestamp_ns": time_ns(),
+        },
+        separators=(",", ":"),
+    )
+    with suppress(OSError, ValueError):
+        print("ANECHOIC_STARTUP_TIMING " + record, file=sys.stderr, flush=True)
 
 
 def _paths(change, control):
@@ -132,7 +150,7 @@ class RustEvents:
             except ProcessLookupError:
                 pass
             try:
-                process.wait(timeout=5)
+                process.wait(timeout=runtime_timeout("shutdown"))
             except subprocess.TimeoutExpired:
                 process.kill()
         process.wait()
@@ -152,7 +170,6 @@ class RustEvents:
                 self._start()
             except OSError as error:
                 _LOG.warning("Rust event source restart failed: %s", error)
-                # Keep retrying; each successful registration requests reconciliation.
                 continue
 
     def _read(self, client, stopped, send):
@@ -191,12 +208,7 @@ class RustEvents:
         ):
             raise OSError("Rust event reconciliation was not accepted")
         if coverage and not covered and self.process.poll() is None:
-            mark_startup_timing(
-                "atom_watcher_ready",
-                loader="rust",
-                mode=backend,
-                pid=self.process.pid,
-            )
+            _mark_watcher(backend, self.process.pid)
         return coverage
 
 
