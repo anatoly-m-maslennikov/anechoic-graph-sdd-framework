@@ -175,6 +175,10 @@ def test_invalid_binding_has_no_pins_and_typed_failure(tmp_path):
     )
     assert traced["bindings"] == result["capture"]["bindings"]
     assert traced["failures"] == failures
+    assert set(traced["examined"]) == {
+        "pkg/pkg__spec_bind.yaml",
+        "pkg/pkg.p.spec_trace.md",
+    }
 
 
 def test_add_edit_rename_directory_move_delete_match_full(

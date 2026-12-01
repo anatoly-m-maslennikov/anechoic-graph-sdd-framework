@@ -179,14 +179,17 @@ def _candidate_traces(
         owner_relative = owner.relative_to(root).as_posix()
         if kind == "package":
             states[owner_relative] = "missing"
-        for sidecar in (canonical, fallback):
-            if sidecar is None:
-                continue
+        sidecars = tuple(
+            path for path in (canonical, fallback) if path is not None
+        )
+        if witnesses is not None:
+            witnesses.update(
+                (path, _stat_signature(path)) for path in sidecars
+            )
+        for sidecar in sidecars:
             relative = sidecar.relative_to(root).as_posix()
             if relative in ignored:
                 continue
-            if witnesses is not None:
-                witnesses.setdefault(sidecar, _stat_signature(sidecar))
             if os.path.lexists(sidecar):
                 pins, status = _capture_sidecar(
                     root, owner, sidecar, kind, failures, bindings, witnesses
