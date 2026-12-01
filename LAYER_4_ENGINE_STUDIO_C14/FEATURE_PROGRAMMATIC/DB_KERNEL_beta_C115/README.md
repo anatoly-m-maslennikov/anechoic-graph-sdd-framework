@@ -60,3 +60,9 @@ readers over the owned UDS to return the previous rows. Two Run/Page requests
 also return that basis while the writer is paused. It then checks commit and
 rollback. The UDS server is in the test process; the probe is not a normal
 launcher or public-gateway test.
+
+Set `C115_TIMING=1` with the frozen database and SQL variables to collect five
+sequential samples on fresh copies. Each sample records two client reads and
+Run, Page, and Check envelopes with per-request wall times. Startup measures
+the subprocess to socket readiness. These samples do not establish full-path
+performance or permit direct startup comparison with a different launcher.
