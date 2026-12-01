@@ -215,7 +215,7 @@ def create_native_gateway(root, control_root, inputs):
 
 def load_native_inputs(selection, *, model=None):
     if model is None:
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\
+        from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.model_host_CS2.\
             model_host_CS2__shared \
             import reviewed_native_model  # fmt: skip
 

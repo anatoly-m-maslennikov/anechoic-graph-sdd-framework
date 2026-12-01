@@ -11,7 +11,7 @@ from typing import Any
 from ..graph_import_projection import add_import_projection
 from ..index_delta import MaterializationDelta
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         canonical,
     )  # fmt: skip
 from .._graph_state import (

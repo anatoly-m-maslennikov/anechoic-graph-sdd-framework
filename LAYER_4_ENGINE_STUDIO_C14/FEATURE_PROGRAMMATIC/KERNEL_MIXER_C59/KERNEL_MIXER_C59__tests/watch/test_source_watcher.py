@@ -12,7 +12,9 @@ import unittest
 from unittest import mock
 
 
-from ...kernel_runtime.watch.watch__shared import SourceWatcher
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
+    SourceWatcher,
+)
 from ._watcher_callback_cases import WatcherCallbackCases
 
 

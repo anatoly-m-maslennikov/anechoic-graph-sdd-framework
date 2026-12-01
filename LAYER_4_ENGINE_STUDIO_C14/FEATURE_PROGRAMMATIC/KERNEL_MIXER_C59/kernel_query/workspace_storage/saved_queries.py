@@ -23,7 +23,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         console_state_path,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (
+    ADAPTERS_C30__pub import (
         open_regular,
     )  # fmt: skip
 from ..._saved_query_record import _SavedQueryRow, _is_uuid7

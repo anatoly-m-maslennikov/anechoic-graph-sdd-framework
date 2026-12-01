@@ -162,7 +162,7 @@ def sync_journal(
             journal_inbox,
         )  # fmt: skip
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-        ADAPTERS_C30__shared import (
+        ADAPTERS_C30__pub import (
             open_regular,
         )  # fmt: skip
 

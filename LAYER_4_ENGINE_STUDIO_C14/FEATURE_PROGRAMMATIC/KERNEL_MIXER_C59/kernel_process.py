@@ -10,7 +10,6 @@ import logging
 import inspect
 import os
 from pathlib import Path
-import re
 import stat
 import sys
 import threading
@@ -25,24 +24,20 @@ import uvicorn
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    rebind_native_selection,
-    resolve_native_project,
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
+    read_structure,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared \
-    import run_manifest_runtime  # fmt: skip
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\
-    model_host_CS2__shared \
-    import reviewed_native_model  # fmt: skip
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
-    Orchestrator,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    open_model_binding,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    select_project as _selection,
 )
 
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
-    WORKER_RUNS_PATH,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
@@ -54,40 +49,7 @@ from .kernel_query.query_database.query_database__shared import (
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
-_HEX = re.compile(r"[0-9a-f]{64}\Z")
 _LOG = logging.getLogger(__name__)
-
-
-def _selection(args, model):
-    root = Path(args.project_root)
-    control = Path(args.control_root)
-    if (
-        not root.is_absolute()
-        or str(root) != args.project_root
-        or root.resolve(strict=True) != root
-        or root.is_symlink()
-        or control.is_absolute()
-        or len(control.parts) != 1
-        or control.as_posix() != args.control_root
-        or _HEX.fullmatch(args.instance_id) is None
-        or _HEX.fullmatch(args.manifest_sha256) is None
-    ):
-        raise ValueError("Invalid Project binding")
-    selection = resolve_native_project(
-        root,
-        args.control_root,
-        validate_manifest=model.validate_manifest,
-        require_atom_state=model.requires_atom_state,
-        require_atom_header=model.requires_atom_header,
-        require_manifest_summary=model.declares_summary("Project Manifest"),
-    )
-    if selection.root != root or selection.control_relative != control:
-        raise ValueError("Project binding changed")
-    if selection.manifest_sha256 != args.manifest_sha256:
-        raise ValueError("Project binding changed")
-    return rebind_native_selection(
-        selection, args.instance_id, host_root=args.host_project_root
-    )
 
 
 def _with_storage_defaults(selection, workbench, journal):
@@ -127,16 +89,31 @@ def _inputs(model):
 
 
 @contextmanager
-def _owner(args, orchestrator):
-    selected = _selection(args, reviewed_native_model())
-    with run_manifest_runtime(selected, orchestrator=orchestrator) as (
-        _,
-        snapshot,
-        model,
+def _owner(args):
+    generation = Path(args.model_generation)
+    snapshot = Path(args.structure_snapshot)
+    expected_parent = (
+        Path(args.project_root) / ".anechoic_tmp/manifest_runtime"
+    )
+    if (
+        not generation.is_absolute()
+        or generation.resolve(strict=True) != generation
+        or generation.parent != expected_parent
+        or snapshot != generation / "structure.json"
+        or snapshot.resolve(strict=True) != snapshot
     ):
+        raise ValueError("Invalid Model generation binding")
+    with open_model_binding(
+        generation, args.model_sha256, args.model_descriptor_sha256
+    ) as model:
         current = _selection(args, model)
-        if current != selected:
-            raise ValueError("Project binding changed")
+        structure = read_structure(snapshot)
+        if (
+            structure.model_sha256 != model.fingerprint
+            or structure.project["sha256"] != current.manifest_sha256
+            or structure.project["ref"] != current.manifest_ref
+        ):
+            raise ValueError("Project or Model binding changed")
         current = _with_storage_defaults(
             current,
             args.default_workbench_storage,
@@ -226,15 +203,6 @@ def _admit(value, instance_id, methods):
     return method, args, kwargs
 
 
-def _worker_runs_route(orchestrator, instance_id):
-    async def worker_runs(request: Request):
-        if request.query_params.getlist("instance_id") != [instance_id]:
-            return _error("value_error", "Invalid Worker Run request binding")
-        return JSONResponse({"result": orchestrator.worker_runs()})
-
-    return Route(WORKER_RUNS_PATH, worker_runs)
-
-
 def _health_route(owner, instance_id):
     async def health(_request):
         return JSONResponse(
@@ -257,7 +225,7 @@ def _database_connection(owner):
             yield store._connection
 
 
-def create_app(owner, orchestrator, *, write_grant=None):
+def create_app(owner, *, write_grant=None):
     methods = _operations(owner)
     instance_id = owner.selection.instance_id
 
@@ -300,16 +268,14 @@ def create_app(owner, orchestrator, *, write_grant=None):
             Route(DATABASE_PATH, database, methods=["POST"]),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
-            _worker_runs_route(orchestrator, instance_id),
         ]
     )
 
 
-def _watch_parent(state, stopped, orchestrator):
+def _watch_parent(state, stopped):
     while os.read(sys.stdin.fileno(), 4096):
         pass
     stopped.set()
-    orchestrator.stop()
     server = state.get("server")
     if server is not None:
         server.should_exit = True
@@ -329,20 +295,23 @@ def main(argv=None):
     parser.add_argument(
         "--default-journal-storage", choices=("files", "duckdb")
     )
+    parser.add_argument("--model-generation", required=True)
+    parser.add_argument("--model-sha256", required=True)
+    parser.add_argument("--model-descriptor-sha256", required=True)
+    parser.add_argument("--structure-snapshot", required=True)
     args = parser.parse_args(argv)
     write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
     state = {}
-    orchestrator = Orchestrator()
     watcher = threading.Thread(
-        target=_watch_parent, args=(state, stopped, orchestrator), daemon=True
+        target=_watch_parent, args=(state, stopped), daemon=True
     )
     watcher.start()
-    with _owner(args, orchestrator) as owner:
+    with _owner(args) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
-                create_app(owner, orchestrator, write_grant=write_grant),
+                create_app(owner, write_grant=write_grant),
                 uds=str(socket),
                 log_level="warning",
                 timeout_graceful_shutdown=runtime_timeout("drain"),

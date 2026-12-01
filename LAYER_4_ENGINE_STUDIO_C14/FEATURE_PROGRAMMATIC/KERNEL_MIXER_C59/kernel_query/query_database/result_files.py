@@ -16,7 +16,7 @@ import toon_format
 from ...result_values import result_value
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (
+    ADAPTERS_C30__pub import (
         validate_directory_components,
     )  # fmt: skip
 

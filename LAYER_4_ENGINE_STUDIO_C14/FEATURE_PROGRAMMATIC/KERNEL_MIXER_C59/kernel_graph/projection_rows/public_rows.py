@@ -12,7 +12,7 @@ from ...content_schema import ContentSchema
 from ...graph_store import build_graph, quote_identifier
 from ...header_columns import HeaderColumn, HeaderSchema, _matches_format
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         canonical,
     )  # fmt: skip
 

@@ -19,14 +19,14 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         project_goal_filename,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture__shared import (
+    sources.capture.capture_process_client__pub import (
         NativeCapture,
+        capture_project,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    settings.project.manifest_pin__pub import (
         NativeManifestChanged,
         check_native_manifest,
-        capture_native,
     )  # fmt: skip
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
@@ -34,7 +34,7 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
     is_trace_path,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (
+    ADAPTERS_C30__pub import (
         CEILINGS,
         ReadContext,
     )  # fmt: skip
@@ -187,7 +187,7 @@ class NativeQueryProjection:
     ) -> tuple[NativeCapture, NativeProjectSelection]:
         selection = self._projection_selection
         try:
-            return capture_native(
+            return capture_project(
                 selection,
                 previous=self._capture,
                 paths=paths,
@@ -214,7 +214,7 @@ class NativeQueryProjection:
             selection = replace(
                 selection, structure_snapshot=self.selection.structure_snapshot
             )
-            return capture_native(
+            return capture_project(
                 selection, domains=self._inputs.status_domains
             ), selection
 
@@ -279,7 +279,7 @@ class NativeQueryProjection:
             if read_only:
                 capture, selection = self._capture_for_projection()
             else:
-                capture = capture_native(
+                capture = capture_project(
                     selection, domains=self._inputs.status_domains
                 )
 

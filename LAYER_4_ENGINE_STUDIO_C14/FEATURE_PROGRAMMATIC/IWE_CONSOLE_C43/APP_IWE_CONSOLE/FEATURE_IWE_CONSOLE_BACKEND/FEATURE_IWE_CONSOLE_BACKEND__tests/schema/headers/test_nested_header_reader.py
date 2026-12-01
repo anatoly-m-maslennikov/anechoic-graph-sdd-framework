@@ -20,7 +20,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__shared import (
     SourceReader,
 )  # noqa: E402
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.watch.watch__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
     SourceWatcher,
 )  # noqa: E402
 

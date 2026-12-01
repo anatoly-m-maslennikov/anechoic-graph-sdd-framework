@@ -11,7 +11,7 @@ from ... import content_schema
 from ...graph_store import GraphState, register_graph
 from ...index_delta import MaterializationDelta
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture__shared import NativeCapture  # fmt: skip
+    sources.capture.capture_process_client__pub import NativeCapture  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.header.header__shared import native_header_view  # fmt: skip
 from ...query_store import QueryStore

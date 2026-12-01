@@ -35,11 +35,11 @@ from .header_column_rules import (
     _selector_metadata,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         json_value as json_value,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         canonical as canonical,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\

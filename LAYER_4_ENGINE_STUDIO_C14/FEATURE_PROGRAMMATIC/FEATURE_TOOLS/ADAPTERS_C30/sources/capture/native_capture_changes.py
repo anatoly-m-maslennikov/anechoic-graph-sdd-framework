@@ -24,13 +24,10 @@ def _changed_scopes(root, control, selection, paths):
     return scopes
 
 
-def _changed_inputs(reader, selection, previous, paths):
+def _changed_paths(reader, selection, previous_paths, paths):
     root, control = selection.root, selection.control_root
     scopes = _changed_scopes(root, control, selection, paths)
     changed, directories = set(), set()
-    previous_paths = {
-        row["source_path"] for row in previous.atoms
-    } | previous.errors.keys()
     for relative in scopes:
         if any(parent in scopes for parent in relative.parents):
             continue
@@ -48,6 +45,16 @@ def _changed_inputs(reader, selection, previous, paths):
                 for item in reader.inventory(path)
                 if item.suffix == ".md"
             )
+    return changed, [root / path for path in sorted(changed - directories)]
+
+
+def _changed_inputs(reader, selection, previous, paths):
+    previous_paths = {
+        row["source_path"] for row in previous.atoms
+    } | previous.errors.keys()
+    changed, input_paths = _changed_paths(
+        reader, selection, previous_paths, paths
+    )
     candidates = {
         row["source_path"]: (row, edge)
         for row, edge in zip(previous.atoms, previous.containment)
@@ -61,7 +68,7 @@ def _changed_inputs(reader, selection, previous, paths):
     return (
         candidates,
         errors,
-        [root / path for path in sorted(changed - directories)],
+        input_paths,
     )
 
 

@@ -9,11 +9,11 @@ from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         canonical,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         json_value,
     )  # fmt: skip
 

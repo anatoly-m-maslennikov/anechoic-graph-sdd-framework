@@ -15,3 +15,5 @@ from .project_selection_paths import (
     _instance_id as _instance_id,
     _project_root as _project_root,
 )
+
+from .project_binding__pub import select_project as select_project

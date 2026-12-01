@@ -10,7 +10,6 @@ from contextlib import (
 from itertools import groupby as groupby
 import os as os
 from threading import Lock as Lock
-from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
@@ -21,6 +20,10 @@ from ...ADAPTERS_C30__pub import (
     open_regular as open_regular,
 )
 
+from ...settings.project.manifest_pin__pub import (
+    NativeManifestChanged as NativeManifestChanged,
+    check_native_manifest as check_native_manifest,
+)
 from ...carriers.content.carrier_read__pub import CarrierError as CarrierError
 from ...carriers.header.native_carrier_placement__pub import (
     ARCHIVE_DIRECTORY as ARCHIVE_DIRECTORY,
@@ -67,33 +70,6 @@ from ...sources.capture.native_capture_readers import (
 
 
 _full_carriers = _native_inventory.full_carriers
-
-
-class NativeManifestChanged(ValueError):
-    """The capture no longer matches its validated Project Manifest."""
-
-
-def check_native_manifest(
-    reader: ReadContext, selection: Any, previous: NativeCapture | None
-) -> bytes | None:
-    try:
-        raw = reader.read(
-            selection.manifest_path,
-            metadata_guard=previous is not None,
-            skip_version=previous.versions.get(str(selection.manifest_path))
-            if previous
-            else None,
-        )
-    except FileNotFoundError as error:
-        raise NativeManifestChanged(
-            "Selected native Project Manifest moved or was removed"
-        ) from error
-    if (
-        raw is not None
-        and sha256(raw).hexdigest() != selection.manifest_sha256
-    ):
-        raise NativeManifestChanged("Selected native Project Manifest changed")
-    return raw
 
 
 def _validate_archive_capture(incremental, defer_archives, archive_roots):

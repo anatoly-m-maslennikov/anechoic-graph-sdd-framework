@@ -60,7 +60,7 @@ class NativeImportGraphTests(
             gateway.selection = gateway._native_query.selection = selected
         with patch(
             (
-                "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.watch."
+                "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch."
                 "source_watcher__pub.NativeObserver"
             ),
             lambda: PollingObserver(timeout=0.05),

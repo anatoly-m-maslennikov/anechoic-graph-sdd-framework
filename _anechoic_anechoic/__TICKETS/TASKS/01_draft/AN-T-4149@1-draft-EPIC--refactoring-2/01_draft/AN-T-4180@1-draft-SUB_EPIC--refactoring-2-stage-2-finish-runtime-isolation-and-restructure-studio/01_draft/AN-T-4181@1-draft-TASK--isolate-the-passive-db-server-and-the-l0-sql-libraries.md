@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T10:56:04.230852+00:00'
+  updated_at: '2026-12-01T11:36:33.926749+00:00'
 ---
 ## Summary
 
@@ -31,8 +31,9 @@ outside the approved owners. Reuse Realization Graph capture.
 Apply separate `RUNTIME_SCRATCH` and `PROJECT_MOUNT` channel grants.
 Verify that scratch access stays in the owner's assigned root.
 Verify that missing or mismatched Project, operation, or path grants
-leave no file effects. Cover links out of scope and a copy or move
-whose source or destination fails the grant check.
+leave no file effects, including Project staging paths and locks.
+Cover links out of scope and a copy or move whose source or
+destination fails the grant check.
 
 ## Definition of Done
 

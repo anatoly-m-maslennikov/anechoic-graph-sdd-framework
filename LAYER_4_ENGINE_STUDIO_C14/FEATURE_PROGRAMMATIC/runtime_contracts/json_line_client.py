@@ -16,8 +16,9 @@ _ENGINE = Path(__file__).resolve().parents[2]
 class JsonLineClient:
     """Use a private socket pair to exchange JSON records with one child."""
 
-    def __init__(self, module, *args, name):
+    def __init__(self, module, *args, name, timeout_name="work"):
         self._name = name
+        self._timeout_name = timeout_name
         self._command = [sys.executable, "-B", "-P", "-m", module, *args]
         self._lock = Lock()
         self._connection = None
@@ -28,7 +29,11 @@ class JsonLineClient:
     def _start(self):
         parent, child = socket.socketpair()
         try:
-            parent.settimeout(runtime_timeout("work"))
+            parent.settimeout(
+                runtime_timeout(self._timeout_name)
+                if self._timeout_name is not None
+                else None
+            )
             env = {
                 **{k: v for k, v in os.environ.items() if k != "PYTHONHOME"},
                 "PYTHONPATH": str(_ENGINE),
@@ -51,7 +56,9 @@ class JsonLineClient:
             process,
         )
 
-    def request(self, request, *, json_default=None, records=None):
+    def request(
+        self, request, *, json_default=None, records=None, read_stream=None
+    ):
         with self._lock:
             if self._closed:
                 raise RuntimeError(f"{self._name} service closed")
@@ -72,12 +79,23 @@ class JsonLineClient:
                         )
                     self._connection.sendall(b"null\n")
                 response = json.loads(self._responses.readline())
+                if read_stream is not None:
+                    response = read_stream(response, self._responses)
+                    self._verify_completion()
             except (OSError, UnicodeError, json.JSONDecodeError) as error:
                 self._stop()
                 raise RuntimeError(
                     f"{self._name} service unavailable"
                 ) from error
             return response
+
+    def _verify_completion(self):
+        if self._responses.read(1) or self._process.wait(
+            timeout=runtime_timeout("shutdown")
+        ):
+            raise RuntimeError(
+                f"{self._name} service returned incomplete data"
+            )
 
     def _stop(self):
         if self._responses is not None:

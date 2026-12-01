@@ -29,7 +29,7 @@ from .manifest_runtime_fixtures import (
 from .manifest_runtime_assertions import ManifestRuntimeAssertions
 
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[7]
 ENGINE = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 PROGRAMMATIC = ENGINE / "FEATURE_PROGRAMMATIC"
 

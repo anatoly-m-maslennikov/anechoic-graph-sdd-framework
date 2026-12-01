@@ -9,7 +9,7 @@ from pathlib import Path
 from ....kernel_runtime.query_services.query_services__shared import (
     RelationRegistry,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
     canonical,
 )
 

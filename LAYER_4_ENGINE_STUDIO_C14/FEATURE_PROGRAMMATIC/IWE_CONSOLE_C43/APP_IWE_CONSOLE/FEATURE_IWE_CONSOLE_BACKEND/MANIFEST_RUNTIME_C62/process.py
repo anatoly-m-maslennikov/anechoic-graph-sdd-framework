@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-_CODE_ROOT = Path(__file__).resolve().parents[4]
+_CODE_ROOT = Path(__file__).resolve().parents[6]
 _ENGINE = _CODE_ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 _PROGRAMMATIC = _ENGINE / "FEATURE_PROGRAMMATIC"
 _BUILDER_PACKAGE = (

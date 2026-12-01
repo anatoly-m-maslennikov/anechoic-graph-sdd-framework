@@ -1,4 +1,4 @@
-"""Start the production Kernel process for boundary tests."""
+"""Start the production Backend and Kernel for boundary tests."""
 
 from contextlib import contextmanager
 import json
@@ -82,7 +82,7 @@ def kernel_process(root, selection, environment, *, digest=None):
         sys.executable,
         "-B",
         "-m",
-        "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process",
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_process",
         "--socket",
         str(socket),
         "--project-root",

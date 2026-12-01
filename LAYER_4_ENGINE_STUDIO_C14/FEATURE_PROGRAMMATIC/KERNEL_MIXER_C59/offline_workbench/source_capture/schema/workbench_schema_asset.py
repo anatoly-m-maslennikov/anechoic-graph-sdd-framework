@@ -40,7 +40,7 @@ from ....kernel_graph.kernel_graph__shared import (
     declared_header_schema,
     infer_header_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
     canonical,
 )
 

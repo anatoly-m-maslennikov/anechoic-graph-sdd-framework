@@ -50,6 +50,9 @@ def _unpack(value):
     }
 
 
+unpack_capture_value = _unpack
+
+
 def lifecycle_capture_records(capture):
     domains = capture.status_domains
     yield (

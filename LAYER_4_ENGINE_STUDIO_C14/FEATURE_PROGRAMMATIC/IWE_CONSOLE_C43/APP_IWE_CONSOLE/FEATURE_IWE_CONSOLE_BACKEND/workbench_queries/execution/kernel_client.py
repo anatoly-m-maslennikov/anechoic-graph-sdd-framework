@@ -13,6 +13,18 @@ from time import sleep
 
 import httpx2
 
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
+    run_manifest_runtime,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.model_host_CS2.model_host_CS2__shared import (
+    reviewed_native_model,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
+    Orchestrator,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    select_project,
+)
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
@@ -21,7 +33,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     DATABASE_PATH,
     HEALTH_PATH,
     KERNEL_PROCESS_MODULE,
-    WORKER_RUNS_PATH,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
@@ -35,12 +46,21 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status"}
 
 
 class KernelClient:
-    def __init__(self, selection, process, http, database_socket, sql_writer):
+    def __init__(
+        self,
+        selection,
+        process,
+        http,
+        database_socket,
+        sql_writer,
+        orchestrator,
+    ):
         self.selection = selection
         self._process = process
         self._http = http
         self.database_socket = database_socket
         self.sql_writer = sql_writer
+        self._orchestrator = orchestrator
         self._interface_lock = threading.RLock()
 
     @property
@@ -99,11 +119,7 @@ class KernelClient:
         return result | {"worker_runs": self.worker_runs()}
 
     def worker_runs(self):
-        return self._call(
-            "GET",
-            WORKER_RUNS_PATH,
-            params={"instance_id": self.selection.instance_id},
-        )
+        return self._orchestrator.worker_runs()
 
     def _call(self, method, path, **kwargs):
         try:
@@ -157,7 +173,7 @@ class KernelClient:
                     self._process.wait()
 
 
-def _start(selection, socket, write_grant):
+def _start(selection, socket, write_grant, model_pin, snapshot):
     engine = Path(__file__).resolve().parents[6]
     root = engine.parent
     paths = (engine,)
@@ -174,6 +190,14 @@ def _start(selection, socket, write_grant):
         KERNEL_PROCESS_MODULE,
         "--socket",
         str(socket),
+        "--model-generation",
+        model_pin[0],
+        "--model-sha256",
+        model_pin[1],
+        "--model-descriptor-sha256",
+        model_pin[2],
+        "--structure-snapshot",
+        str(snapshot),
     ]
     for name in (
         "project_root",
@@ -193,31 +217,50 @@ def _start(selection, socket, write_grant):
 
 
 @contextmanager
-def kernel_client(selection):
-    with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
-        socket = Path(directory).resolve() / "db.sock"
-        write_grant = token_urlsafe(32)
-        with httpx2.Client(
-            transport=httpx2.HTTPTransport(uds=str(socket)),
-            base_url="http://anechoic-kernel",
-            trust_env=False,
-            timeout=None,
-        ) as http:
-            writer = KernelWrite(
-                socket,
-                selection.instance_id,
-                write_grant=write_grant,
-                timeout=runtime_timeout("request"),
-            )
-            client = KernelClient(
-                selection,
-                _start(selection, socket, write_grant),
-                http,
-                socket,
-                writer,
-            )
-            try:
-                client.start()
-                yield client
-            finally:
-                client.close()
+def kernel_client(args):
+    orchestrator = Orchestrator()
+    selection = select_project(args, reviewed_native_model())
+    with run_manifest_runtime(selection, orchestrator=orchestrator) as (
+        _,
+        snapshot,
+        model,
+    ):
+        current = select_project(args, model)
+        if current != selection:
+            raise ValueError("Project binding changed")
+        with TemporaryDirectory(
+            prefix="anechoic-db-", dir="/tmp"
+        ) as directory:
+            socket = Path(directory).resolve() / "db.sock"
+            write_grant = token_urlsafe(32)
+            with httpx2.Client(
+                transport=httpx2.HTTPTransport(uds=str(socket)),
+                base_url="http://anechoic-kernel",
+                trust_env=False,
+                timeout=None,
+            ) as http:
+                writer = KernelWrite(
+                    socket,
+                    selection.instance_id,
+                    write_grant=write_grant,
+                    timeout=runtime_timeout("request"),
+                )
+                client = KernelClient(
+                    args,
+                    _start(
+                        args,
+                        socket,
+                        write_grant,
+                        model.generation_pin,
+                        snapshot,
+                    ),
+                    http,
+                    socket,
+                    writer,
+                    orchestrator,
+                )
+                try:
+                    client.start()
+                    yield client
+                finally:
+                    client.close()

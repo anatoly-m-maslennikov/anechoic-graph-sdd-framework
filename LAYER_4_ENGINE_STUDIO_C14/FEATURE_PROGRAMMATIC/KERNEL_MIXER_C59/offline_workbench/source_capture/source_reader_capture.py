@@ -23,9 +23,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.scope.scope__shar
     ScopeDeclarationError,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import CEILINGS, ReadContext  # fmt: skip
+    ADAPTERS_C30__pub import CEILINGS, ReadContext  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import open_regular  # fmt: skip
+    ADAPTERS_C30__pub import open_regular  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.scope.units.units__shared import (
     read_scope_unit_declarations,
 )

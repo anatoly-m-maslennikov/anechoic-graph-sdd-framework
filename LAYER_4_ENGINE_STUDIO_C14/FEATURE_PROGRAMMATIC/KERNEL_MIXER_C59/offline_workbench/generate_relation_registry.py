@@ -17,7 +17,7 @@ from ..kernel_runtime.query_services.query_services__shared import (
     compile_registry,
     is_registry_declaration,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
     canonical,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.source_reader import (

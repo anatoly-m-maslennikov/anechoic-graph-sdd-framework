@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared
 
 from .manifest_runtime_fixtures import ADMITTED_MODEL_PROBE
 
-ROOT = Path(__file__).resolve().parents[5]
+ROOT = Path(__file__).resolve().parents[7]
 ENGINE = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 
 

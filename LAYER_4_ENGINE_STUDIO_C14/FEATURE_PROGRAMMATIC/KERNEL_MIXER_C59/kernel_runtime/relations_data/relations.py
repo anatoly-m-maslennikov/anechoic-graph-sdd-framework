@@ -30,7 +30,7 @@ from ...relation_registry import (
     compile_relation_registry,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import (
+    sources.inventory.source_row__pub import (
         canonical,
     )  # fmt: skip
 

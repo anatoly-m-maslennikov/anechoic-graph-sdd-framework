@@ -4,7 +4,7 @@ from contextlib import contextmanager
 from types import SimpleNamespace
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.inventory.inventory__shared import json_value  # fmt: skip
+    sources.inventory.source_row__pub import json_value  # fmt: skip
 from .json_line_client import JsonLineClient
 
 _MODEL_RUNTIME = (
