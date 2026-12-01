@@ -74,7 +74,7 @@ class ContinuantModelSourceTests(unittest.TestCase):
         # fmt: off
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.\
             ATOM_LIFECYCLE__shared import InputError
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards import _validate_c9_typed_manifest
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.typed_manifest import _validate_c9_typed_manifest
         # fmt: on
 
         header = _implicit_header()
@@ -176,7 +176,7 @@ class ContinuantModelSourceTests(unittest.TestCase):
         # fmt: off
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.\
             ATOM_LIFECYCLE__shared import InputError
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards import _validate_c9_typed_manifest
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.typed_manifest import _validate_c9_typed_manifest
         # fmt: on
 
         draft = {

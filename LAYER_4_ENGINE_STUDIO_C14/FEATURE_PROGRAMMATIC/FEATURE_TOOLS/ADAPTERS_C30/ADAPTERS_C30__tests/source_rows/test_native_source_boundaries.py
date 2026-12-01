@@ -1,15 +1,6 @@
-from hashlib import sha256
 from pathlib import PurePosixPath
-import os
 import unittest
-from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    ReadContext,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.indexed_lifecycle_capture import (
-    capture_indexed_lifecycle,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
     revalidate_native,
@@ -126,34 +117,6 @@ class NativeSourceBoundaryTests(NativeCaptureFixture, unittest.TestCase):
         self.assertEqual(
             domains, revalidate_native(self.selection, result).status_domains
         )
-        self._check_indexed_domains(valid, domains)
-
-    def _check_indexed_domains(self, valid, domains):
-        descriptor = {
-            "id": "AN-C-1",
-            "ref": "AN-C-1",
-            "_exact_ref": "AN-C-1@1",
-            "source_path": valid.relative_to(self.root).as_posix(),
-            "version": 1,
-            "status": "reviewed",
-            "status_group": "Current",
-            "owner_kind": "Component",
-            "owner_ref": "C0",
-            "read": True,
-        }
-        indexed = capture_indexed_lifecycle(
-            self.selection, [descriptor], {}, domains=domains
-        )
-        self.assertEqual(
-            domains, revalidate_native(self.selection, indexed).status_domains
-        )
-        with self.assertRaisesRegex(ValueError, "identity"):
-            capture_indexed_lifecycle(
-                self.selection,
-                [descriptor | {"status": "unknown"}],
-                {},
-                domains=domains,
-            )
 
     def test_typed_atom_model_requires_declared_status_domains(self):
         bindings = self._status_bindings()
@@ -230,70 +193,3 @@ class NativeSourceBoundaryTests(NativeCaptureFixture, unittest.TestCase):
         self.assertEqual(
             {"AN-S-001", "AN-T-8"}, {row["ref"] for row in updated.atoms}
         )
-
-    def test_indexed_capture_reads_only_addressed_and_detects_drift(self):
-        path = self.write("AN-T-8--task.md", "AN-T-8", "active", 1)
-        other = self.write("AN-T-9--other.md", "AN-T-9", "active", 1)
-        descriptor = {
-            "id": "AN-T-8",
-            "ref": "AN-T-8",
-            "_exact_ref": "AN-T-8@1",
-            "source_path": path.relative_to(self.root).as_posix(),
-            "version": 1,
-            "status": "active",
-            "status_group": "Current",
-            "owner_kind": "Component",
-            "owner_ref": "C0",
-            "read": True,
-        }
-        original = ReadContext.read
-
-        def read(reader, source, **kwargs):
-            self.assertNotEqual(source, other)
-            return original(reader, source, **kwargs)
-
-        with patch.object(ReadContext, "read", read):
-            path.write_text(path.read_text().replace("Example", "Changed"))
-            capture = capture_indexed_lifecycle(
-                self.selection,
-                [descriptor],
-                {"S": "0", "T": "9"},
-                lenses=["SPEC"],
-            )
-            self.assertEqual({"S": 0, "T": 9}, capture.max_numbers)
-            self.assertEqual(
-                sha256(path.read_bytes()).hexdigest(),
-                capture.atoms[0]["_source_sha256"],
-            )
-            with self.assertRaisesRegex(ValueError, "changed"):
-                stale = descriptor | {"version": 2, "_exact_ref": "AN-T-8@2"}
-                capture_indexed_lifecycle(self.selection, [stale], {})
-            with patch.object(
-                ReadContext,
-                "read",
-                side_effect=AssertionError("unexpected content read"),
-            ):
-                self.assertEqual(
-                    capture.atoms,
-                    revalidate_native(self.selection, capture).atoms,
-                )
-            self._check_indexed_drift(path, other, capture)
-
-    def _check_indexed_drift(self, path, other, capture):
-        original_stat = path.stat()
-        path.write_text(path.read_text().replace("Changed", "Another"))
-        os.utime(
-            path, ns=(original_stat.st_atime_ns, original_stat.st_mtime_ns)
-        )
-        with self.assertRaisesRegex(ValueError, "changed"):
-            revalidate_native(self.selection, capture)
-        path.unlink()
-        with self.assertRaisesRegex(ValueError, "missing"):
-            revalidate_native(self.selection, capture)
-        path.symlink_to(other)
-        with self.assertRaisesRegex(ValueError, "missing or changed"):
-            revalidate_native(self.selection, capture)
-
-
-if __name__ == "__main__":
-    unittest.main()

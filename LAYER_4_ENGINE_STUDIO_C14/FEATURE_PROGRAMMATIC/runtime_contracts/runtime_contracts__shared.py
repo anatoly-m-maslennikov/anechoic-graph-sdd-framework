@@ -13,10 +13,6 @@ from .json_line_client import (
 
 from .lean_values import lean_string as lean_string
 
-from .lifecycle_contract import (
-    LIFECYCLE_TOOLS as LIFECYCLE_TOOLS,
-    LIFECYCLE_WORKER as LIFECYCLE_WORKER,
-)
 
 from .model_runtime_client import (
     open_model_binding as open_model_binding,

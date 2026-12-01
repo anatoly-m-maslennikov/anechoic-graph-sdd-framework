@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3057@8
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-12-01T00:16:29.125202+00:00"
+  version: 9
+  updated_at: '2026-12-01T10:24:55.920401+00:00'
 ---
 ## Summary
 
@@ -49,6 +52,4 @@ ComponentManifest(
 #### Guarantee
 
 C18 owns Workflow policy. It has zero process entry points and
-owns zero runtime state in the current Studio release. Call the
-existing native Atom Lifecycle interface under AN-S-3056@73.
-The C31 process executes the admitted operations.
+owns zero runtime state. Use Create Update Atom and Change Atom Status for the admitted Atom lifecycle operations.

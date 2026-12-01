@@ -310,15 +310,6 @@ class StartupCheckpointObservations:
             self.assertEqual(["1"], replay.admissions)
             self.assertEqual("running", jobs.status()["latest"]["state"])
             self.assertTrue(jobs.health()["startup_replay_pending"])
-            request = binding | {
-                "instance_id": "test",
-                "name": "atom_lifecycle_update",
-                "arguments": {},
-            }
-            self.assertEqual(
-                "startup_replay_pending",
-                jobs.lifecycle(request)[1]["error"]["code"],
-            )
             (tickets / "AN-T-3--task.md").touch()
             replay.release[1].set()
             self.assertTrue(replay.started[2].wait(5))

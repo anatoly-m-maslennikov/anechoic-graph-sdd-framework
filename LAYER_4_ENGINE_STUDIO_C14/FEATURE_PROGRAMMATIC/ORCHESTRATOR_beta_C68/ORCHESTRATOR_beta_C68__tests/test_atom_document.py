@@ -7,6 +7,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 
+import duckdb
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
@@ -14,8 +15,76 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.che
     ReuseRecord,
 )
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.server import Server
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.\
-    lifecycle.test_lifecycle_queries import database  # fmt: skip
+
+
+def _create_schema(db):
+    db.execute(
+        "CREATE TABLE ops_ingestion_issues(source VARCHAR, atom_ref "
+        "VARCHAR, relative_path VARCHAR)"
+    )
+    db.execute(
+        "CREATE TABLE generation(id VARCHAR, model VARCHAR, structure VARCHAR)"
+    )
+    db.execute(
+        "CREATE VIEW int_lifecycle_generation AS SELECT * FROM generation"
+    )
+    db.execute(
+        "INSERT INTO generation VALUES (?, ?, ?)",
+        ["g", json.dumps({"ticket_labels": ["TASK"]}), "{}"],
+    )
+    db.execute(
+        "CREATE TABLE atoms(reference VARCHAR, relative_path VARCHAR, "
+        'filename VARCHAR, status_group VARCHAR, "header.state.version" '
+        'BIGINT, "header.state.status" VARCHAR)'
+    )
+    db.execute(
+        "CREATE TABLE native_references(reference VARCHAR, exact_ref VARCHAR)"
+    )
+    db.execute(
+        "CREATE TABLE relations(source_kind VARCHAR, source_ref VARCHAR, "
+        "target_kind VARCHAR, target_ref VARCHAR, relation_type VARCHAR, "
+        "derived BOOLEAN)"
+    )
+
+
+def database():
+    db = duckdb.connect()
+    _create_schema(db)
+    atoms = [
+        ("AN-T-1", "AN-T-1@1", "Current", 1, "active"),
+        ("AN-T-1@2-draft", "AN-T-1@2-draft", "Draft", 2, "draft"),
+        ("AN-T-2", "AN-T-2@1", "Current", 1, "active"),
+        ("AN-T-3", "AN-T-3@1", "Current", 1, "active"),
+        (
+            "AN-S-99999999999999999999",
+            "AN-S-99999999999999999999@1",
+            "Current",
+            1,
+            "ready",
+        ),
+    ]
+    for ref, exact, group, version, status in atoms:
+        db.execute(
+            "INSERT INTO atoms VALUES (?, ?, ?, ?, ?, ?)",
+            [ref, ".", ref + ".md", group, version, status],
+        )
+        db.execute("INSERT INTO native_references VALUES (?, ?)", [ref, exact])
+    for source, target in [
+        ("AN-T-1", "AN-T-2"),
+        ("AN-T-2", "AN-T-3"),
+        ("AN-T-3", "C00"),
+    ]:
+        db.execute(
+            "INSERT INTO relations VALUES (?, ?, ?, ?, ?, false)",
+            [
+                "Atom",
+                source,
+                "Component" if target == "C00" else "Atom",
+                target,
+                "CONTAINED_BY",
+            ],
+        )
+    return db
 
 
 class Kernel(BaseHTTPRequestHandler):

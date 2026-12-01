@@ -253,13 +253,6 @@ def revalidate_native(
     selection: Any, previous: NativeCapture | None
 ) -> NativeCapture:
     """Prove the indexed Atom population against disk before a write."""
-    from ...sources.capture.indexed_lifecycle_capture import (
-        IndexedLifecycleCapture,
-        revalidate_indexed_lifecycle,
-    )
-
-    if isinstance(previous, IndexedLifecycleCapture):
-        return revalidate_indexed_lifecycle(selection, previous)
     if previous is None or previous.errors:
         return capture_native(
             selection,

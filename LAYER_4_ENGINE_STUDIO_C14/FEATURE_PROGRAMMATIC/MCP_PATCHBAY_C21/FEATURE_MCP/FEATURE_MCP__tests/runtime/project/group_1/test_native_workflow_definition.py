@@ -139,7 +139,7 @@ from anechoic.model import ProjectManifest
         )
         return expected_pins, pins_sql, ticket_sql
 
-    def test_status_action_uses_native_specifications(self):
+    def test_projection_uses_native_status_specifications(self):
         from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
             NativeQueryOwner,
         )
@@ -153,7 +153,7 @@ from anechoic.model import ProjectManifest
         ).polling_source_watcher
 
         self._install_status_fixture()
-        path = self._write_status_task()
+        self._write_status_task()
         self.enterContext(polling_source_watcher())
         owner = NativeQueryOwner(self.selection, _native_inputs())
         self.addCleanup(owner.close)
@@ -161,63 +161,6 @@ from anechoic.model import ProjectManifest
         expected_pins, pins_sql, ticket_sql = self._assert_initial_status(
             owner
         )
-        outcome = owner.lifecycle(
-            "atom_lifecycle_change_status",
-            {
-                "target": {"ref_id": "AN-T-4", "version": 3},
-                "targetStatus": "Backlog",
-            },
-        )
-        self.assertEqual("completed", outcome["outcome"], outcome)
-        self.assertFalse(path.exists())
-        self.assertTrue((path.parent / "backlog" / path.name).is_file())
-        self.assertEqual(
-            expected_pins,
-            owner.run(pins_sql, result_delivery="inline")["rows"],
-        )
-        (ticket,) = owner.run(ticket_sql, result_delivery="inline")["rows"]
-        self.assertEqual("AN-T-4@3", ticket[3])
-        self.assertEqual("backlog", ticket[1])
-        self.assertIn("/TASKS/backlog", ticket[0])
-
-    def test_lifecycle_cannot_revise_or_promote_installed_status_pin(self):
-        from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-            NativeQueryOwner,
-        )
-        from ....integration.query.group_1.test_native_query_stdio import (
-            _native_inputs,
-        )
-
-        polling_source_watcher = import_module(
-            "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-            "test_support.test_support__shared"
-        ).polling_source_watcher
-
-        rows = self._install_status_fixture()
-        self.enterContext(polling_source_watcher())
-        owner = NativeQueryOwner(self.selection, _native_inputs())
-        self.addCleanup(owner.close)
-        owner.start()
-        atom_id, _, version = rows[0]["_exact_ref"].partition("@")
-        for name, field, target in (
-            (
-                "atom_lifecycle_update",
-                "sourceCurrent",
-                {"ref_id": atom_id, "version": int(version)},
-            ),
-            (
-                "atom_lifecycle_promote_draft",
-                "target",
-                {"ref_id": f"{atom_id}@2-draft", "version": 2},
-            ),
-        ):
-            with self.subTest(name=name):
-                result = owner.lifecycle(name, {field: target})
-                self.assertEqual("needs_input", result["outcome"])
-                self.assertIn(
-                    "runtime binding",
-                    result["requested_input"][field]["error"],
-                )
 
 
 if __name__ == "__main__":

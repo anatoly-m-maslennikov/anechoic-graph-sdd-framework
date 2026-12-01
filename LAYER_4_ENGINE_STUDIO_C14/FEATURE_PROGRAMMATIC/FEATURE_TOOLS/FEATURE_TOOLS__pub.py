@@ -1,8 +1,5 @@
 """Public Project selection, lifecycle, and runtime operations."""
 
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    LIFECYCLE_TOOLS,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
     NativeProjectSelection,
@@ -40,7 +37,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_
 __all__ = [
     "ExplicitBlockingRuntimeFailure",
     "FailureRecord",
-    "LIFECYCLE_TOOLS",
     "ManifestIdentity",
     "NativeProjectSelection",
     "ProjectSelection",

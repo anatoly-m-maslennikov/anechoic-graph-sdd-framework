@@ -52,7 +52,6 @@ SHARED_EXPORTS = [
     "read_scope_carrier",
     "read_scope_unit_declarations",
     "revalidate_native",
-    "capture_indexed_lifecycle",
     "select_manifest_carriers",
     "validated_journal_root",
     "value_excluding_declared_children",

@@ -1,10 +1,13 @@
 import pytest
 
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub import (
+    create_update_atom,
+)
+
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS__tests.test_create_update_atom import (
     SPEC,
     TICKET,
     _database,
-    create_update_atom,
     project as project,
     _seed,
     CONTROL,

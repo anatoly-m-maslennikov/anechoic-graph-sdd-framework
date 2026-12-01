@@ -24,12 +24,6 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_d
     FenceDiagnostics as FenceDiagnostics,
     report_fence_failure as report_fence_failure,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import (
-    ArchiveCoverage as ArchiveCoverage,
-)
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.poll_coverage.watcher_poll_coverage import (
-    PollingProof as PollingProof,
-)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 

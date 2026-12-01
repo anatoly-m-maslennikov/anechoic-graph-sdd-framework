@@ -9,7 +9,6 @@ from watchdog.observers.polling import PollingObserver
 
 from ...query.group_1 import test_native_query_stdio as fixture
 from ....native_query_test_support import create_native_gateway
-from ..group_2.native_import_graph_cases_1 import ImportGraphCases1
 from ..group_2.native_import_graph_cases_2 import ImportGraphCases2
 from ..group_2.native_import_graph_cases_3 import ImportGraphCases3
 from ..group_1.native_import_graph_cases_4 import ImportGraphCases4
@@ -17,7 +16,6 @@ from ..group_1.native_import_graph_rebuild_cases import ImportGraphRebuildCases
 
 
 class NativeImportGraphTests(
-    ImportGraphCases1,
     ImportGraphCases2,
     ImportGraphCases3,
     ImportGraphCases4,

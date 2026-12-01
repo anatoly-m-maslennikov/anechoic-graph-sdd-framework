@@ -27,14 +27,18 @@ from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
 )
 
 from .CORE.CORE__shared import peer
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
+    invoke as invoke_lifecycle,
+)
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH as CONTRACT_TOOL_PATH,
+)
 from .api import (
-    CONTRACT_TOOL_PATH,
     DIRECT_LIFECYCLE_TOOLS,
     PROJECTION_TOOLS,
     body,
     descriptors,
     execute_core,
-    invoke_lifecycle,
 )
 from .CORE.CORE__shared import JobsHealth, KernelHealth
 from .CORE.CORE__shared import Owner

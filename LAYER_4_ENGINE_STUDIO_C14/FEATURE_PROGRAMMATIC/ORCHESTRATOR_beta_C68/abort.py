@@ -71,8 +71,7 @@ wakeups, at this request."""
             if archive is not None and archive.run_id == request["run_id"]:
                 return self._abort_archive(archive, request)
             if (
-                self.lifecycle_job is not None
-                or self.active is None
+                self.active is None
                 or self.active.run_id != request["run_id"]
                 or self.aborted_run is not None
                 or not self._worker_alive()

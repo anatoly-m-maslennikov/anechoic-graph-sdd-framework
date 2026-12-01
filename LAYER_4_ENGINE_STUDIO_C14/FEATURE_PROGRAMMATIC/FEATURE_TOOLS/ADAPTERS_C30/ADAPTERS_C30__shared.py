@@ -100,9 +100,6 @@ from .settings.project.project_database__pub import (
     console_state_path as console_state_path,
     migrate_project_database as migrate_project_database,
 )
-from .sources.capture.indexed_lifecycle_capture import (
-    capture_indexed_lifecycle as capture_indexed_lifecycle,
-)
 from .settings.project.project_manifest__pub import (
     ProjectSelectionError as ProjectSelectionError,
     active_manifest_carriers as active_manifest_carriers,

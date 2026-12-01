@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4809@14
 state:
   status: "active"
-  version: 14
-  updated_at: "2026-12-01T00:59:04.777712+00:00"
+  version: 15
+  updated_at: '2026-12-01T10:24:55.920401+00:00'
 ---
 ## Summary
 
@@ -185,7 +188,6 @@ ComponentManifest(
                                                'GET /jobs/worker-runs',
                                                'POST /jobs/build',
                                                'POST /jobs/abort',
-                                               'POST /jobs/lifecycle',
                                                'POST /jobs/atom-document']}}},
  'process': {'runtime': True, 'layer': 5, 'peer_access': 'peer-open',
              'entry_points': ['project_api', 'shared_api', 'current_openapi_export']},

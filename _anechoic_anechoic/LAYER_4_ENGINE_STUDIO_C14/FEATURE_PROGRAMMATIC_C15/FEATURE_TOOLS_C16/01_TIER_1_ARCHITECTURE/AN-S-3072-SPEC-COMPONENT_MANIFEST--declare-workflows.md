@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3072@7
 state:
   status: active
-  version: 7
-  updated_at: '2026-11-30T20:16:29.407860+00:00'
+  version: 8
+  updated_at: '2026-12-01T10:24:55.920401+00:00'
 ---
 ## Summary
 
@@ -50,6 +53,4 @@ ComponentManifest(
 #### Guarantee
 
 C33 has zero process entry points and owns zero runtime state.
-Use the declared native Atom Lifecycle interface in AN-S-3056@73
-for its existing operations. The Single Actions Runtime executes
-those operations through the C31 lifecycle worker.
+Use Create Update Atom and Change Atom Status for the admitted Atom lifecycle operations.

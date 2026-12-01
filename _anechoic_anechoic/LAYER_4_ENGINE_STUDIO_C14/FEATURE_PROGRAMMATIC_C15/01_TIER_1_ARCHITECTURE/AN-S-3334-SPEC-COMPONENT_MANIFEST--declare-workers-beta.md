@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3334@44
+  - AN-S-3334@45
 state:
   status: active
-  version: 45
-  updated_at: '2026-12-01T08:56:58.658834+00:00'
+  version: 46
+  updated_at: '2026-12-01T10:21:02.918130+00:00'
 ---
 ## Summary
 
@@ -22,7 +22,7 @@ Declare Workers Beta
 ## Purpose
 
 Build a transient Project snapshot and staged generation for Kernel.
-Run an admitted Ticket lifecycle operation in a short-lived process.
+Capture an admitted Ticket delta through the warm Worker.
 
 ## Component Identity
 
@@ -40,7 +40,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'peer_access': 'peer-closed', 'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+{'code': {'peer_access': 'peer-closed',
+          'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
                       'WORKERS_beta_C69__shared._compile_ingested': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -77,42 +78,41 @@ ComponentManifest(
                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'refresh.native_refresh._ReuseHint': {'private': ['C69']},
                       'refresh.native_refresh._domain_option': {'private': ['C69',
-                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                           ]},
+                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh._reuse_hint': {'private': ['C69',
-                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                        ]},
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh._ticket_delta': {'private': ['C69',
-                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                          ]},
+                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.artifact_inputs': {'private': ['C69',
                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.deferred_incremental': {'private': ['C69',
-                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                                 ]},
+                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.digest': {'private': ['C69',
                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.refresh': {'private': ['C69',
-                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                    ]},
+                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.reusable_graph': {'private': ['C69',
                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.native_refresh.startup_incremental': {'private': ['C69',
-                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
-                                                                                ]},
+                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
                       'refresh.refresh__shared.digest': {'private': ['C69']},
                       'spec_staging._stage_spec_rows': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.worker_compile.REALIZATION_GRAPH_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']},
                       'generation.worker_compile._run_job': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']},
-                                                    'generation.generation__shared._run': {'private': ['C69']},
-                                                    'generation.generation__shared.build': {'private': ['C69']},
-                                                    'generation.generation__shared.build_generation': {'private': ['C69']},
-                                                    'WORKERS_beta_C69__tests._worker_fixtures.generation_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
-                                                    'generation.generation__shared.worker_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
-                                                    'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
-                                                    'generation.generation__shared._compile': {'private': ['C69']},
-                                                   },
+                      'generation.generation__shared._run': {'private': ['C69']},
+                      'generation.generation__shared.build': {'private': ['C69']},
+                      'generation.generation__shared.build_generation': {'private': ['C69']},
+                      'WORKERS_beta_C69__tests._worker_fixtures.generation_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
+                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental',
+                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle',
+                                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
+                      'generation.generation__shared.worker_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
+                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
+                      'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental',
+                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle',
+                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
+                      'generation.generation__shared._compile': {'private': ['C69']}},
           'imports': {'only': ['CS7',
                                'refresh.refresh__shared.digest',
                                'header__shared.status_domains',
@@ -175,24 +175,21 @@ ComponentManifest(
                                'WORKERS_beta_C69__tests._worker_fixtures.generation_fixture',
                                'generation.generation__shared.worker_runtime',
                                'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture',
-                               'generation.generation__shared._compile',
-                              ]}},
+                               'generation.generation__shared._compile']}},
  'io': {'server': {'atom_snapshot': {'transport': 'cli',
                                      'runner': 'managed_python',
-                                     'input': 'JSON Project binding or managed binding and reuse '
-                                              'proof on stdin',
+                                     'input': 'JSON Project binding or managed binding and reuse proof '
+                                              'on stdin',
                                      'managed_parent_env': 'ANECHOIC_BETA_WORKER_PARENT_PID',
                                      'optional_managed_field_sets': [['paths'],
                                                                      ['structure'],
                                                                      ['model_source'],
                                                                      ['batch_full']],
-                                     'output': 'JSON Atom snapshot or paired generation receipt '
-                                               'and Graph, or base generation and native snapshot '
-                                               'with digest on stdout',
+                                     'output': 'JSON Atom snapshot or paired generation receipt and '
+                                               'Graph, or base generation and native snapshot with '
+                                               'digest on stdout',
                                      'optional_refresh_field_sets': [['paths'],
-                                                                     ['graph',
-                                                                      'graph_sha256',
-                                                                      'reuse']],
+                                                                     ['graph', 'graph_sha256', 'reuse']],
                                      'ticket_delta_max_paths': 1024,
                                      'carrier_hashes': 'complete snapshot or present delta paths',
                                      'unchanged_result': ['base_generation', 'unchanged'],
@@ -200,8 +197,7 @@ ComponentManifest(
                                                             'relations',
                                      'arguments': ['optional --generation-dir <empty-directory>'],
                                      'module': 'WORKERS_beta_C69.WORKERS_beta_C69__shared'},
-                   'warm_ticket_delta': {'transport': 'newline-delimited JSON over private Unix '
-                                                      'socket',
+                   'warm_ticket_delta': {'transport': 'newline-delimited JSON over private Unix socket',
                                          'runner': 'managed_python',
                                          'module': 'WORKERS_beta_C69.warm_worker',
                                          'arguments': ['--socket', '<private-runtime-socket>'],
@@ -214,37 +210,8 @@ ComponentManifest(
                                                             'paths'],
                                          'accepted_reply': ['accepted', 'pid when accepted'],
                                          'completion_reply': ['result'],
-                                         'cancel': 'client write-half close'},
-                   'warm_indexed_lifecycle': {'transport': 'newline-delimited JSON over private '
-                                                           'Unix socket',
-                                              'module': 'WORKERS_beta_C69.warm_worker',
-                                              'kind': 'indexed_lifecycle',
-                                              'fields': ['kind', 'start_by', 'request'],
-                                              'request': 'task_lifecycle with indexed_task or '
-                                                         'lifecycle_context',
-                                              'accepted_reply': ['accepted', 'pid when accepted'],
-                                              'completion_reply': ['result'],
-                                              'cancel': 'client write-half close'},
-                   'task_lifecycle': {'transport': 'cli',
-                                      'runner': 'managed_python',
-                                      'module': 'WORKERS_beta_C69.lifecycle_worker',
-                                      'managed_parent_env': 'ANECHOIC_BETA_WORKER_PARENT_PID',
-                                      'input_fields': ['binding',
-                                                       'name',
-                                                       'arguments',
-                                                       'base_generation',
-                                                       'structure_sha256'],
-                                      'optional_inputs': ['indexed_task', 'lifecycle_context'],
-                                      'operations': ['atom_lifecycle_create_draft',
-                                                     'atom_lifecycle_update',
-                                                     'atom_lifecycle_promote_draft',
-                                                     'atom_lifecycle_change_status',
-                                                     'atom_lifecycle_archive',
-                                                     'atom_lifecycle_direct_update',
-                                                     'atom_lifecycle_create_asset'],
-                                      'output': 'native lifecycle outcome and effects on stdout'}},
-        'client': {'task_lifecycle': {'component': 'C31', 'interface': 'task_lifecycle'},
-                   'manifest_build': {'component_seed': 'CS4', 'transport': 'cli'},
+                                         'cancel': 'client write-half close'}},
+        'client': {'manifest_build': {'component_seed': 'CS4', 'transport': 'cli'},
                    'native_snapshot': {'component': 'C30', 'interface': 'native_snapshot'},
                    'realization_graph': {'component': 'C61',
                                          'interface': 'build_beta_graph',
@@ -255,13 +222,13 @@ ComponentManifest(
                                              'interface': 'graph_input_signature',
                                              'arguments': ['--input-signature'],
                                              'transport': 'cli'}}},
- 'process': {'runtime': True, 'layer': 4, 'peer_access': 'peer-closed',
-             'entry_points': ['atom_snapshot', 'task_lifecycle',
-                              'warm_ticket_delta', 'warm_indexed_lifecycle']},
+ 'process': {'runtime': True,
+             'layer': 4,
+             'peer_access': 'peer-closed',
+             'entry_points': ['atom_snapshot', 'warm_ticket_delta']},
  'state': {'reads': ['pinned Project Manifest and native Atom carriers',
                      'admitted Model and Structure and graph input receipts'],
-           'writes': ['private generation staging, snapshots, and receipts',
-                      'verified lifecycle delta and projection error receipts']}}
+           'writes': ['private generation staging, snapshots, and receipts']}}
 ```
 
 ## Component Contract

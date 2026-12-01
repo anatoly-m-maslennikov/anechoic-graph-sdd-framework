@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3053@9
 state:
   status: "active"
-  version: 9
-  updated_at: "2026-12-01T00:14:09.190094+00:00"
+  version: 10
+  updated_at: '2026-12-01T10:24:55.920401+00:00'
 ---
 ## Summary
 
@@ -52,8 +55,7 @@ ComponentManifest(
 
 A connector validates the supplied operation and performs only its
 admitted storage effect. C18 owns target-selection policy and sequencing
-under AN-S-2481@26. C31 exposes the native lifecycle operation under
-AN-S-3071. C17 declares no direct entry point and owns no runtime state.
+under AN-S-2481@26. Create Update Atom and Change Atom Status own Atom lifecycle writes. C17 declares no direct entry point and owns no runtime state.
 
 ```python group
 declare_group_contract(

@@ -121,7 +121,7 @@ def test_node_marker_is_static_and_lowers_to_a_class():
         "ATOM_LIFECYCLE__shared"
     ).InputError
     _validate_c9_typed_manifest = import_module(
-        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards"
+        "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.typed_manifest"
     )._validate_c9_typed_manifest
 
     record = (
