@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T14:38:29+00:00'
+  updated_at: '2026-12-01T15:55:21+00:00'
 ---
 ## Summary
 
@@ -26,8 +26,16 @@ Programmatic L0 Database Read-only Library access to those facts. When
 Transition Workflows are authored, bind them to admitted edges in the
 same Project Model generation.
 
-Teach the Formal Model Engine to read and render `>>`, `<<`, `@>`,
-and `<@` with the directions declared in AN-T-4198.
+Read and render the relation shorthand declared in AN-T-4198.
+
+- `Atom Revision >> Carrier` means has carrier.
+- `Carrier << Atom Revision` means is carrier for.
+- `Atom @> Atom Revision` means has revision.
+- `Atom Revision <@ Atom` means is revision for.
+
+Use AN-S-3160 as the first formal claim that uses this notation. Its
+single claim is `Atom Revision >> Markdown[YAML frontmatter]`.
+AN-S-5255 owns the detailed Carrier encoding and placement rules.
 
 ## Definition of Done
 
@@ -44,5 +52,7 @@ and `<@` with the directions declared in AN-T-4198.
   their endpoint types. Reversing the endpoints and using the inverse
   operator gives the same fact. The `Atom@Version` selector remains
   distinct from the `@>` operator.
+- AN-S-3160 compiles as one claim. The left operand is an Atom Revision.
+  The right operand is a Markdown Carrier with YAML frontmatter.
 - The cutover plan orders the existing Asset complete-to-done migration
   before admitting a generation that rejects the former Status.
