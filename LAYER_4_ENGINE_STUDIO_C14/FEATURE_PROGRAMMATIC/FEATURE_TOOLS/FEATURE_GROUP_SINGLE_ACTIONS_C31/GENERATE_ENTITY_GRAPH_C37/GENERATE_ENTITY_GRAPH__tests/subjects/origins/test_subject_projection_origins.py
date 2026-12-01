@@ -6,12 +6,13 @@ import sys
 import unittest
 
 sys.path.insert(0, str(TOOL := Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.GENERATE_ENTITY_GRAPH__shared import (
-        _rule_groups,
-        build_subject_projection_data,
-        render_primary_projection,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.projection.projection__shared import (
+    _rule_groups,
+    build_subject_projection_data,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.views.views__shared import (
+    render_primary_projection,
+)
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
     GENERATE_ENTITY_GRAPH__tests.subjects.origins.projection_origin_fixtures import (

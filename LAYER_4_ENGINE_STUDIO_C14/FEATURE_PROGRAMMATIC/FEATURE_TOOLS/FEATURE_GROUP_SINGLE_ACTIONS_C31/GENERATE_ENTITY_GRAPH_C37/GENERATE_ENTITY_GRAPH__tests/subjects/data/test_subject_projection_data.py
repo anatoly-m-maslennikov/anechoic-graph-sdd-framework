@@ -5,11 +5,12 @@ import sys
 import unittest
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.GENERATE_ENTITY_GRAPH__shared import (
-        build_subject_projection_data,
-        render_primary_projection,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.projection.projection__shared import (
+    build_subject_projection_data,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.views.views__shared import (
+    render_primary_projection,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
     GENERATE_ENTITY_GRAPH__tests.subjects.data.projection_data_fixtures import (
         inherited_format_carriers,

@@ -11,10 +11,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERAT
     current__shared import (  # noqa: E402
     compose_enhanced_current_graph,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    GENERATE_ENTITY_GRAPH__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.declarations.views.views__shared import (  # noqa: E402
     render_model,
-)  # fmt: skip
+)
 
 
 def carrier(atom_id, subject, address):

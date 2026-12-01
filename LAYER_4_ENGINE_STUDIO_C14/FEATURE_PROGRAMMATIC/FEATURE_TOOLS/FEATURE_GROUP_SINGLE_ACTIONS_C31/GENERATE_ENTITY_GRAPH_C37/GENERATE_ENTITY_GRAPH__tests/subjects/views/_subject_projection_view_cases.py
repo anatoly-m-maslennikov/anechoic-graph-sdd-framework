@@ -1,9 +1,11 @@
 """Subject projection value-format cases."""
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    GENERATE_ENTITY_GRAPH__shared import (
-        build_subject_projection_data, subject_projection_views as views,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.projection.projection__shared import (
+    build_subject_projection_data,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.views.views__shared import (
+    subject_projection_views as views,
+)
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.GENERATE_ENTITY_GRAPH__tests.subjects.views._subject_projection_view_fixtures import (
     carrier,

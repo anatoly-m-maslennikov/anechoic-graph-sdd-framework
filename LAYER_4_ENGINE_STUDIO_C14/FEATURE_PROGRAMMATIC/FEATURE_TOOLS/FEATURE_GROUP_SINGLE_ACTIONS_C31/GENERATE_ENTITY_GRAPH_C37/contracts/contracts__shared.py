@@ -1,5 +1,9 @@
 """Contract target, qualification, binding and relation interface."""
 
+from .contract_graph_render import (
+    _clause as _clause,
+    render_contract_graph as render_contract_graph,
+)
 from .contract_graph_common import _source_ref as _source_ref
 from .contract_graph_targets import (
     _declaration_target as _declaration_target,

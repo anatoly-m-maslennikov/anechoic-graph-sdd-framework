@@ -7,10 +7,10 @@ from typing import Any
 
 import re as re
 
-from .contracts.contracts__shared import (
+from .contract_graph_common import (
     _source_ref,
 )
-from .declarations.views.views__shared import (
+from ..declarations.views.views__shared import (
     primary_tree,
     read_edges,
     read_nodes,

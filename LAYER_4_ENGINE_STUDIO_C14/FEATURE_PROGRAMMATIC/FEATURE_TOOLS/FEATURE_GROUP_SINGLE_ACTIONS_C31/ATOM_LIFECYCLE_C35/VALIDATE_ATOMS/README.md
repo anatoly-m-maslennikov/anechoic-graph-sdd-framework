@@ -23,5 +23,5 @@ environment="$PWD/LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
 UV_PROJECT_ENVIRONMENT="$engine/.venv-dev" PYTHONPATH="$engine" \
   uv run --project "$environment" --locked --no-env-file --no-compile-bytecode --no-default-groups --group dev \
     python -B -m unittest discover \
-  -s LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers/validate_atoms_workers__tests
+  -s LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers__tests
 ```

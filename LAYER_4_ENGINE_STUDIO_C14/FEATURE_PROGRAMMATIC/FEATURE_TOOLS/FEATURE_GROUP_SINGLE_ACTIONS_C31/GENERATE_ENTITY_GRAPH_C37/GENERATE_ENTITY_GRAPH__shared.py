@@ -5,7 +5,7 @@ from .claims.claims__shared import (
     extract_claim_constraints,
 )
 from .contracts.core.core__shared import compose_contract_graph
-from .contract_graph_render import _clause, render_contract_graph
+from .contracts.contracts__shared import _clause, render_contract_graph
 from .subjects.current.current__shared import (
     compose_current_graph,
     compose_enhanced_current_graph,

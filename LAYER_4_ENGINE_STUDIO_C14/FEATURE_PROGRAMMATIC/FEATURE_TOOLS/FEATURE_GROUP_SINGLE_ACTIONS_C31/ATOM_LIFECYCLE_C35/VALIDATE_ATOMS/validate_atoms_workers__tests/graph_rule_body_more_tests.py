@@ -8,7 +8,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LI
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import CEILINGS  # fmt: skip
-from graph_rule_body_test_support import Recorder, WHITELIST
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.VALIDATE_ATOMS.validate_atoms_workers__tests.graph_rule_body_test_support import (
+    Recorder,
+    WHITELIST,
+)
 
 
 class EncodeTrap(str):

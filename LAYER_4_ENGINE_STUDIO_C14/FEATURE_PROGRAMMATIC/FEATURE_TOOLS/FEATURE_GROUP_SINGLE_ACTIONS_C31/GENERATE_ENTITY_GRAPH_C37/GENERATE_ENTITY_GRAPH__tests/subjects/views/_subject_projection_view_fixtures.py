@@ -1,9 +1,8 @@
 """Fixtures for Subject projection views."""
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.\
-    GENERATE_ENTITY_GRAPH__shared import (
-        build_subject_projection_data,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.GENERATE_ENTITY_GRAPH_C37.subjects.projection.projection__shared import (
+    build_subject_projection_data,
+)
 
 
 def carrier(atom_id, subject, body, *, role="Requirement", form="Declaration"):
