@@ -39,7 +39,7 @@ For an offline comparison, provide a quiescent DuckDB file with no `.wal`, its
 SHA-256 in `C115_FROZEN_DB_SHA256`, its path in `C115_FROZEN_DB`, and the
 comparison SELECT in `C115_FROZEN_SQL`. Run the standard-library tests above.
 The owned probe verifies the source and disposable copy before startup and the
-source again after shutdown. It records startup and two Run/Page envelopes and
+source again after shutdown. It records startup, two Run/Page envelopes, Check, and
 wall times as JSON. A single sample and concurrent client starts do not prove
 server overlap or a performance difference. This probe alone does not prove
 Project admission, refresh, rollback, full Workbench parity, or full-path

@@ -325,9 +325,15 @@ class FrozenProjectProbe(unittest.TestCase):
                                   "status": status, "body": body})
                     self.assertEqual(status, 200)
                     self.assertIn("result", body)
+                before = time.perf_counter_ns()
+                status, body = request(sock, "/database", {"instance_id": "frozen",
+                    "operation": "check", "args": [sql], "kwargs": {}})
+                check = {"elapsed_ns": time.perf_counter_ns() - before, "status": status, "body": body}
+                self.assertEqual(status, 200)
+                self.assertIn("result", body)
                 print("C115_FROZEN_EVIDENCE=" + json.dumps({
                     "database_sha256": expected, "binary_sha256": digest(Path(os.environ["DB_KERNEL_BETA_BINARY"])),
-                    "sql": sql, "startup_ns": ready - started, "runs": observations, "pages": pages,
+                    "sql": sql, "startup_ns": ready - started, "runs": observations, "pages": pages, "check": check,
                     "limitations": "one sample; client concurrency does not prove server overlap"}, sort_keys=True), flush=True)
             finally:
                 process.terminate()
