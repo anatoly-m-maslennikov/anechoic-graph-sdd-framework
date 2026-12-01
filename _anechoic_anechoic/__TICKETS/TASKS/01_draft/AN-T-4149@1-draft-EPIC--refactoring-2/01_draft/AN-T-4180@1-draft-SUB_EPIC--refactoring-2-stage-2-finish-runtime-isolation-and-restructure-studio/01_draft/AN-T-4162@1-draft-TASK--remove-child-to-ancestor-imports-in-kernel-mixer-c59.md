@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:57:52.567652+00:00'
+  updated_at: '2026-12-01T06:37:29.130242+00:00'
 ---
 ## Summary
 
@@ -75,3 +75,28 @@ with zero ingestion issues. Import Graph returned 3,357
 Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4162-main.md`
 records the exact gate and image evidence. C63 reported
 `completed_with_cleanup_pending` for older resources.
+
+## Stage 2 verification
+
+The resolved C59 scan went from four Test Package findings to zero.
+Implementation stayed at zero. Kernel tests now use the defining
+entries. The Structure publication case runs in the C62 host Test
+Package. CS3 retains its reader checks.
+
+Code changes are test-only. The scoped commits are `bfb066975d`,
+`b7034cb221` and `8e4aea2726`. All 11 affected tests and seven
+subtests passed. Scoped Import Ownership and Manifest Code Access
+both report zero findings. AN-S-3045@42, AN-S-3047@42 and AN-S-3088@27
+declare the exact import grants.
+
+C63 run `an-t-4162-kernel-test-imports` qualified source
+`84a2ce76d94be6591306154c26276b01c26b3556`. Preflight, 68 Static tests,
+Dev E2E with 123 browser cases, and packaged smoke passed. Packaged
+smoke reused the Dev E2E database and verified Rust capture.
+
+OrbStack installed
+`sha256:9ff23a2677115ad4e718aa6e25273e7dcdee7dc15bde808503ceda7fd91f6d83`
+on 7777. Ready at 866.33 s, with 197.499 s of runtime startup.
+Live MCP and SQL agreed on 56,237 Atoms, including 50,467 Archived,
+with zero ingestion issues. Receipt
+`.anechoic_runtime/simple_local_release/reports/an-t-4162-kernel-test-imports.md`.
