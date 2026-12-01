@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5251@3
+  - AN-S-5251@4
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-01T17:01:41+00:00'
+  version: 5
+  updated_at: '2026-12-01T17:12:37+00:00'
 ---
 ## Summary
 
@@ -55,9 +55,12 @@ and admitted Component and placement facts. Read these facts in both Atom search
 
 In database search mode, resolve the selector against staging data for
 the same Project and pinned Model generation. Return the exact Revision
-binding, actual filename and path, and carrier digest. Report a missing,
-stale, or ambiguous match as an error. The Tool verifies the selected
-carrier on disk before writing.
+binding, actual filename and path, and carrier digest. Return evidence
+that the staging snapshot covers all candidates for the lookup and
+matches the Project source state. A missing or stale snapshot cannot
+prove a match is unique. The Tool uses this evidence to refuse a
+missing, stale, or ambiguous selection and verifies the carrier on
+disk before writing.
 
 Import only this Anechoic Package. Expose no database write or validation
 operation. The Tool owns any schema cache.

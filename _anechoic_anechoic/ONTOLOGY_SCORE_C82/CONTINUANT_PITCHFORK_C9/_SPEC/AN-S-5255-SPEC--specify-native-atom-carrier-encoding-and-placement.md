@@ -8,11 +8,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5255@3
+  - AN-S-5255@4
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-01T17:01:41+00:00'
+  version: 5
+  updated_at: '2026-12-01T17:11:56+00:00'
 ---
 
 ## Summary
@@ -42,8 +42,10 @@ SPEC and TKT use this order:
    `priority`. Use Priority 2 for migrated and new Tickets.
 6. `context` contains `template` first when present, then SPEC `lens`.
    TKT requires `template` and can add a navigation `label`.
-7. `relations` is optional. Each authored Relation contains a list of
-   stable Atom IDs or exact revision references.
+7. `relations` is optional. Each Relation contains a list of targets.
+   Use a stable Atom ID or an exact Revision selector where the
+   Relation permits it. Use the Revision binding below for an exact
+   predecessor recorded by the Tool.
 8. `state` contains `status`, `version`, and `updated_at`, in that order.
    Write Status as a plain YAML scalar, for example `status: active`
    or `status: in_queue`.
@@ -120,7 +122,17 @@ revision is missing or ambiguous. Pin the carrier digest when binding
 a source. A different digest returns a stale-binding error, even if the
 same Status, ID, and Version are now occupied. Use a verified move
 receipt to follow a change of Status or Version. The receipt's source
-binding and digest must match the bound Revision.
+binding and digest must match the bound Revision. Each later receipt
+must start at the preceding destination binding and digest. A broken
+or ambiguous chain returns an error.
+
+Persist a Tool-generated `IS_REPLACEMENT_FOR` target in the successor's
+YAML Header as a mapping with `project_prefix`, `atom_id`, `version`,
+`status`, and `carrier_digest`. Accept existing scalar targets under
+their selector rules. Keep verified move evidence available across
+calls and restarts when a bound predecessor moves. A receipt identifies
+both endpoints and their digests. Apply a verified chain only within
+the bound Project and only when it ends at a uniquely verified carrier.
 
 The receipt supplies the actual filename and path for file readback.
 A public `ID@Version` stays ambiguous when multiple revisions match.
@@ -179,7 +191,10 @@ The Project Config directory holds configuration files. Keep the repository's `L
 
 Store Project Custom Model Manifests in `__PROJECT_CONFIG/CUSTOM_MODEL/` with the Project as Container. Admit Active `manifest_node`, `manifest_property`, and `manifest_relation` Templates there. Admit Allowed Transitions and Transition Workflows Manifests with the `DOM/OCC` lens there when the Project declares rules for its Model. During migration, continue to admit Active `model_manifest` carriers.
 
-A Continuant Node may omit its Formal Manifest when its Concern declares containment and its Subject is a Python identifier. For a Node with no formal rules, use `node(Name)` or `node(Name, Base, ...)` if the Concern alone cannot preserve its Python name or bases. Use a class for additional formal rules. Each other typed Manifest has one `python anechoic-edsl` fence under `## Formal Manifest`. A typed Custom Model declaration may use a Concern to locate its Model subject. Use `## Semantics` for meaning when needed; it is optional. Continuant Declarations use DOM/CONT with Declarative Control Flow. Their Header requires one Concern. Use the declared Subject name and its parent Path in the Model tree. The Relation states how the Subject joins that Path. Exclude Draft and Archived carriers from active Model admission.
+A Continuant Node may omit its Formal Manifest when its Concern declares containment and its Subject is a Python identifier. For a Node with no formal rules, use `node(Name)` or `node(Name, Base, ...)` if the Concern alone cannot preserve its Python name or bases. Use a class for additional formal rules. A typed Continuant Manifest with a formal declaration has one
+`python anechoic-edsl` fence under `## Formal Manifest`. The Allowed
+Transitions and Transition Workflows Manifests each use one `toml`
+fence under that heading. A typed Custom Model declaration may use a Concern to locate its Model subject. Use `## Semantics` for meaning when needed; it is optional. Continuant Declarations use DOM/CONT with Declarative Control Flow. Their Header requires one Concern. Use the declared Subject name and its parent Path in the Model tree. The Relation states how the Subject joins that Path. Exclude Draft and Archived carriers from active Model admission.
 
 Use `node.parts` to name a Node’s canonical subparts or link to another
 declared Node. A key prefixed with `=>` links to the target’s canonical

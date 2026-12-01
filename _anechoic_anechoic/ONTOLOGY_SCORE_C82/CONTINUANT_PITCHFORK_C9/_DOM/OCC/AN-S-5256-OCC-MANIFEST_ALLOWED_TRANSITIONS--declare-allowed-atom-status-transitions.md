@@ -9,11 +9,11 @@ context:
   lens: DOM/OCC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5256@1
+  - AN-S-5256@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T17:01:41+00:00'
+  version: 3
+  updated_at: '2026-12-01T17:11:56+00:00'
 ---
 
 ## Summary
@@ -35,7 +35,10 @@ Ticket Assets from contained Ticket Assets. A Status declaration alone
 adds no transition. The direct Tools admit SPEC and TKT scopes.
 
 Expand common edges and Archive for each admitted scope. Publish one
-row for each distinct edge. Validate the effective set after applying
+row for each distinct edge, including its operation. Only a direct edge
+admits an external Change Atom Status request. The Epic closure
+operation admits descendant moves only within an accepted Epic close.
+Validate the effective set after applying
 Project Config rules. Reject unknown scopes or Statuses, any outgoing
 edge from a final Status, and any incoming edge to Draft beyond the
 two declared returns.

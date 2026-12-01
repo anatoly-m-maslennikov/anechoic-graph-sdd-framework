@@ -13,11 +13,11 @@ context:
   lens: DOM/CONT
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3289@9
+  - AN-S-3289@10
 state:
   status: active
-  version: 10
-  updated_at: '2026-12-01T16:56:36+00:00'
+  version: 11
+  updated_at: '2026-12-01T17:13:11+00:00'
 ---
 
 ## Summary
@@ -27,10 +27,11 @@ Declare IS_REPLACEMENT_FOR
 ## Semantics
 
 This Relation points from a successor to a predecessor. New revision
-Drafts bind the exact predecessor using Project prefix, Atom ID,
-Version, and Status under AN-S-5255. The predecessor can have the
-same Atom ID as the successor. Existing stable Atom ID references
-use the public selector rules. Ambiguity returns an error.
+Drafts persist the exact predecessor binding in the Carrier under
+AN-S-5255. It includes the Project prefix, Atom ID, Version, Status,
+and carrier digest. The predecessor can have the same Atom ID as
+the successor. Existing scalar targets use the public selector rules.
+Reject a missing, stale, ambiguous, or self-referential target.
 One successor can replace several predecessors.
 
 SPEC activation and initial Ticket publication complete the applicable

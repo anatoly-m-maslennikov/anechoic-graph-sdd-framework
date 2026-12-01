@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-01T14:18:27+00:00'
+  updated_at: '2026-12-01T17:12:39+00:00'
 ---
 ## Summary
 
@@ -44,9 +44,14 @@ Use two Ontology-owned Occurrent Templates under the proposed
    Templates. Author Allowed Transitions first.
 2. AN-T-4199 · Compile and publish the Continuant schemas and Allowed
    Transitions in one Project database generation.
-3. Author Transition Workflows for those admitted edges. Bind the
-   Workflows in the Project Model, then make Change Atom Status apply
-   their rules and verify the file effects.
+3. Bind the authored Transition Workflows to those admitted edges.
+   Publish schemas, edges, and Workflows together, then qualify both
+   Tools against that generation.
+
+Use AN-S-5250, AN-S-5254, AN-S-5255, AN-S-5256, and AN-S-5257
+for the follow-up. They supersede the earlier proposal's selector,
+carrier-encoding, and Current containment rules. The earlier proposal
+remains the record of the initial delivery.
 
 Archived is final. The only Status transitions to Draft are SPEC
 Ready → Draft and Ticket In Queue → Draft. Create, Revise, and Copy

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T17:01:42+00:00'
+  updated_at: '2026-12-01T17:14:57+00:00'
 ---
 ## Summary
 
@@ -22,9 +22,11 @@ Start after AN-T-4198. Extend C75 to compile the Continuant schemas,
 Allowed Transitions AN-S-5256, and admitted Project Config Atoms. Publish
 validation facts, allowed transitions, and final Statuses together in
 one database generation for the selected Project. Give the
-Programmatic L0 Database Read-only Library access to those facts. When
-Transition Workflows AN-S-5257 are admitted, bind them to their edges
-in the same Project Model generation. Validate the internal Revision
+Programmatic L0 Database Read-only Library access to those facts. Bind
+Transition Workflows AN-S-5257 by effective scope and operation.
+Keep any edge-only intermediate generation out of service for the
+direct Tools. Update the Tools to consume the complete generation
+and qualify them in both search modes. Validate the internal Revision
 binding in receipts and Relations under AN-S-5255.
 
 Read and render the relation shorthand declared in AN-T-4198.
@@ -49,13 +51,21 @@ AN-S-5255 owns the detailed Carrier encoding and placement rules.
   Failed publication leaves the prior admitted generation readable.
 - Lean and a compiler-to-database check verify that the published rules
   match the admitted Model. Verify two Projects and a generation change.
+- Verify both Tools, both search modes, and exact SQL readback after
+  projection admits the file effects. Cover direct versus closure
+  edges, same-ID companion moves, Epic rekey, preservation of Draft
+  and Archived carriers, and rollback after failed readback.
 - All four forms compile to their declared Relations and validate
   their endpoint types. Reversing the endpoints and using the inverse
   operator gives the same fact. The `Atom@Version` selector remains
   distinct from the `@>` operator.
 - AN-S-3160 compiles as one claim. The left operand is an Atom Revision.
   The right operand is a Markdown Carrier with YAML frontmatter.
-- Reject mixed-generation search facts, stale Revision bindings, and
-  a partial generation that lacks a required Transition Workflow.
+- Reject mixed-generation search facts, stale or incomplete staging
+  coverage, stale Revision bindings, and a partial generation that
+  lacks a required Transition Workflow.
+- A new replacement Draft persists its exact predecessor binding.
+  Verify a predecessor move across calls and after restart, rejection
+  of a reused slot with a different digest, and legacy scalar lookup.
 - The cutover plan orders the existing Asset complete-to-done migration
   before admitting a generation that rejects the former Status.
