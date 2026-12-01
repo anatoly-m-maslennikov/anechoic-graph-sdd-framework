@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 2
-  updated_at: '2026-12-01T13:42:42+00:00'
+  updated_at: '2026-12-01T14:13:17+00:00'
 ---
 ## Summary
 
@@ -23,13 +23,32 @@ Rebuild Atom Lifecycle Tools in Programmatic
 
 Deliver L2 Create Update Atom and L2 Change Atom Status under `PROGRAMMATIC/Artifacts Lifecycle Tools`. Use the two L1 file Adapters and the Programmatic L0 Database Read-only Library. Reserve empty L0 groups for Spec_bind and Component Lifecycle Tools.
 
+## Ontology scope
+
+Ontology owns both Continuant and Occurrent Manifests. Continuant
+Manifests define what can exist and the constraints that hold within a
+state. Occurrent Manifests define which changes may occur.
+
+Use Lifecycle Manifest as the working name for the Occurrent Template.
+Use `manifest_lifecycle` as the working Template key. Place these
+Manifests under the proposed `DOM/OCC` lens alongside `DOM/CONT`.
+Define the domain logic for admitted transitions in Occurrent. The
+Tool Solution defines how to apply and verify file effects.
+
 ## Follow-up delivery order
 
-1. AN-T-4198 · Declare formal Atom lifecycle schemas and transitions.
-2. AN-T-4199 · Compile and publish the Atom lifecycle Model.
+1. AN-T-4198 · Declare the Continuant schemas and the Occurrent
+   Lifecycle Manifest. Define allowed transitions and final Statuses
+   before designing their effects.
+2. AN-T-4199 · Compile and publish both parts of the Atom lifecycle
+   Model in one Project database generation.
+3. Define the logic for each admitted transition, including replacement
+   and containment. Then make Change Atom Status apply these rules and
+   verify the file effects.
 
-Complete these two Tasks before adapting the lifecycle Tools to consume
-the published rules.
+Archived is final. The only Status transitions to Draft are SPEC
+Ready → Draft and Ticket In Queue → Draft. Create, Revise, and Copy
+create Draft revisions through Create Update Atom.
 
 ## Delivery order
 
