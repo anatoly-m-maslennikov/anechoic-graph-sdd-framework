@@ -61,12 +61,22 @@ fn main() -> Result<()> {
             if let Ok(source) = inputs::read(&root, Path::new(relative)) {
                 if language == "python" {
                     if let Some(facts) = facts::extract(&source) {
-                        stage.append(relative, "parsed", facts)?;
+                        stage.append(
+                            relative,
+                            "parsed",
+                            facts,
+                            source.as_bytes(),
+                        )?;
                     }
                 } else if let Some((status, facts)) =
                     parser.extract(language, &source)?
                 {
-                    stage.append(relative, status, facts)?;
+                    stage.append(
+                        relative,
+                        status,
+                        facts,
+                        source.as_bytes(),
+                    )?;
                 }
             }
             line.clear();

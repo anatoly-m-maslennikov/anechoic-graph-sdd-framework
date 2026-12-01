@@ -345,7 +345,12 @@ def capture(
         from ..rust_source_capture import capture_sources
 
         staged = capture_sources(
-            binary, root, discovered, prior, _stat_signature
+            binary,
+            root,
+            discovered,
+            prior,
+            _stat_signature,
+            None if evidence is None else evidence["hashes"],
         )
     else:
         staged = {}
