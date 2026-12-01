@@ -174,7 +174,9 @@ class NativeQueryStartup:
                 )
             self._publish_realization_metadata(store, capture, bindings)
             publish_lifecycle_catalog(
-                store._connection, self._inputs.model_generation, self.selection
+                store._connection,
+                self._inputs.model_generation,
+                self.selection,
             )
 
         return self._project(store, use_retained=True, before_commit=finish)
@@ -236,7 +238,9 @@ class NativeQueryStartup:
                 with store._lock, self._transaction(store):
                     _write_component_seeds(store._connection, self.selection)
                     publish_lifecycle_catalog(
-                        store._connection, self._inputs.model_generation, self.selection
+                        store._connection,
+                        self._inputs.model_generation,
+                        self.selection,
                     )
             except Exception as error:
                 print(f"Structure refresh failed: {error}", file=sys.stderr)

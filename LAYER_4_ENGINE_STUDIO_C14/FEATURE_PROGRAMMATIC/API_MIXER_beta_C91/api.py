@@ -24,7 +24,9 @@ from .CORE.CORE__shared import (
 )
 from .CORE.CORE__shared import atom_document
 from .OPERATIONS import lifecycle_direct
-from runtime_settings_CS7.runtime_settings_CS7__public import atom_lifecycle_routing
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    atom_lifecycle_routing,
+)
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     TOOL_REST_PATH as CONTRACT_TOOL_PATH,
 )
@@ -328,7 +330,9 @@ def create_app(
     return Starlette(
         routes=[
             Route("/health", health_route(readiness, instance, digest)),
-            Route(CONTRACT_TOOL_PATH, catalog_route(tools, blacklist, instance)),
+            Route(
+                CONTRACT_TOOL_PATH, catalog_route(tools, blacklist, instance)
+            ),
             Route(CONTRACT_TOOL_PATH, invoke, methods=["POST"]),
             Route(TOOL_REST_PATH, catalog_route(tools, blacklist, instance)),
             Route(TOOL_REST_PATH, invoke, methods=["POST"]),

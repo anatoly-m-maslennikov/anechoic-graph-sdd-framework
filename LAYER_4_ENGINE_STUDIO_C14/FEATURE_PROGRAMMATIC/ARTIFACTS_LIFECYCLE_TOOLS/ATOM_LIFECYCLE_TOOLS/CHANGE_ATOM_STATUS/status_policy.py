@@ -83,7 +83,9 @@ def _ticket_transitions(source, current):
         return set()
     if is_planning(source.header):
         return {"done", "canceled"}
-    template = re.sub(r"[ -]", "_", source.header["context"]["template"]).lower()
+    template = re.sub(
+        r"[ -]", "_", source.header["context"]["template"]
+    ).lower()
     if template in ASSET_TEMPLATES:
         if "component" in source.header["container"]:
             return {"complete"}

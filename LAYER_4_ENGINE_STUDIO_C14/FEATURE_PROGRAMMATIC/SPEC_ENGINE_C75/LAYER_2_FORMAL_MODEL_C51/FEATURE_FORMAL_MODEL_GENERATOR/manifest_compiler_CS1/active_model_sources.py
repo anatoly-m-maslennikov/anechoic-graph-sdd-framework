@@ -145,7 +145,9 @@ def validate_typed_lifecycle_candidate(declarations, header, body):
     lens = context["lens"].split("/")[-1]
     control = Path("/snapshot")
     path = (
-        control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        control
+        / "ONTOLOGY_SCORE_C82"
+        / "CONTINUANT_PITCHFORK_C9"
         / ("_" + context["lens"])
         / f"{identifier}-{lens}-{template.upper()}--candidate.md"
     )
@@ -159,8 +161,16 @@ def validate_typed_lifecycle_candidate(declarations, header, body):
     typed = []
     node_locations = {}
     _collect_active_source(
-        path, False, {**header, "state": state}, body, control,
-        set(), subjects, records, typed, node_locations,
+        path,
+        False,
+        {**header, "state": state},
+        body,
+        control,
+        set(),
+        subjects,
+        records,
+        typed,
+        node_locations,
     )
     if not typed:
         raise ValueError("The candidate is outside native typed Model sources")

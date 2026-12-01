@@ -257,8 +257,11 @@ class BackendToolAPI:
         }
         return JSONResponse(
             await invoke_lifecycle(
-                name, envelope["arguments"], self._database_socket,
-                binding, selected.instance_id,
+                name,
+                envelope["arguments"],
+                self._database_socket,
+                binding,
+                selected.instance_id,
             )
         )
 

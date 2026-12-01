@@ -27,7 +27,11 @@ def _create(path, parse, write):
     timeouts = fields.pop("timeouts", {})
     lifecycle = fields.pop("atom_lifecycle", {})
     config = parse(
-        {"container": fields, "timeouts": timeouts, "atom_lifecycle": lifecycle}
+        {
+            "container": fields,
+            "timeouts": timeouts,
+            "atom_lifecycle": lifecycle,
+        }
     )
     container = asdict(config)
     container.pop("timeouts")

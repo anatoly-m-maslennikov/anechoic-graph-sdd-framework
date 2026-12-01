@@ -424,8 +424,16 @@ def _routes_7(s, c):
         s.Route(
             "/database/read",
             s.database_route(
-                c.connection, c.instance_id, c.lock, None, None,
-                c.project_root, None, s._read_object, s._error, read_only=True,
+                c.connection,
+                c.instance_id,
+                c.lock,
+                None,
+                None,
+                c.project_root,
+                None,
+                s._read_object,
+                s._error,
+                read_only=True,
             ),
             methods=["POST"],
         ),

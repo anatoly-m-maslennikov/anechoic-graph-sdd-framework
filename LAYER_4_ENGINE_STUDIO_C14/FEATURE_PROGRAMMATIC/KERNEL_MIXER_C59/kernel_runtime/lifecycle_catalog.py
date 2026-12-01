@@ -99,6 +99,7 @@ def select_lifecycle_rows(owner, sql):
             finally:
                 connection.execute("ROLLBACK")
 
+
 def lifecycle_sql_route(owner, instance_id):
     async def database_read(request):
         try:
@@ -115,8 +116,11 @@ def lifecycle_sql_route(owner, instance_id):
             return JSONResponse({"result": {"rows": rows}})
         except (ValueError, QueryExecutionError) as error:
             code, message = "query_error", str(error)
-        except (RuntimeError, WorkbenchUnavailableError):
-            code, message = "workbench_unavailable", "Lifecycle SQL unavailable"
+        except RuntimeError, WorkbenchUnavailableError:
+            code, message = (
+                "workbench_unavailable",
+                "Lifecycle SQL unavailable",
+            )
         except Exception:
             _LOG.exception("Kernel lifecycle SQL failed")
             code, message = "query_error", "Lifecycle SQL failed"

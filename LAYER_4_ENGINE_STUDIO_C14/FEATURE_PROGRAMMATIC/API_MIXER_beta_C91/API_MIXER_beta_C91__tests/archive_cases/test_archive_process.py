@@ -99,7 +99,9 @@ class ArchiveProcessTests(
         return database["pid"], jobs["pid"]
 
     def test_direct_lifecycle_reads_the_published_catalog(self):
-        declarations = Path("ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT")
+        declarations = Path(
+            "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT"
+        )
         copytree(
             ENGINE.parent / "_anechoic_anechoic" / declarations,
             self.control / declarations,

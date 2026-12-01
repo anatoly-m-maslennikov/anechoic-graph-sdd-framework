@@ -158,7 +158,9 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 saved = result["source"]["saved"]
                 self.assertEqual("pending", result["publication"]["state"])
                 self.assertFalse((root / draft["path"]).exists())
-                self.assertIn("status: active", (root / saved["path"]).read_text())
+                self.assertIn(
+                    "status: active", (root / saved["path"]).read_text()
+                )
 
 
 if __name__ == "__main__":

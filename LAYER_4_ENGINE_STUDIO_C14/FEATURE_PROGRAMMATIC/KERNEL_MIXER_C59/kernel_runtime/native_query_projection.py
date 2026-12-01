@@ -127,7 +127,9 @@ class NativeQueryProjection:
                         store, capture, bindings
                     )
                     if structure_changed:
-                        from .lifecycle_catalog import publish_lifecycle_catalog
+                        from .lifecycle_catalog import (
+                            publish_lifecycle_catalog,
+                        )
 
                         publish_lifecycle_catalog(
                             store._connection,

@@ -61,7 +61,9 @@ def _dispatch(request):
 
         return read_project_structure(**arguments)
     if operation == "validate_lifecycle_candidate" and set(arguments) == {
-        "model", "header", "content",
+        "model",
+        "header",
+        "content",
     }:
         from .lifecycle_candidate import validate_lifecycle_candidate
 

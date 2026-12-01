@@ -119,7 +119,9 @@ def _record_component(context, carrier):
     atoms.add(atom)
     if cid in child_dirs:
         directory = child_dirs.pop(cid)
-        components[cid]["spec_directory"] = directory.relative_to(control).as_posix()
+        components[cid]["spec_directory"] = directory.relative_to(
+            control
+        ).as_posix()
         pending.append((directory, cid))
 
 
