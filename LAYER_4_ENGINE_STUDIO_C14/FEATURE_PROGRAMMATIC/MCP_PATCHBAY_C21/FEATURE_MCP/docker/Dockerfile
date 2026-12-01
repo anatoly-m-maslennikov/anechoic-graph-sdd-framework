@@ -30,7 +30,7 @@ COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/a
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src ./src
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/atom-loader/target \
-    cargo build --locked --release --no-default-features \
+    cargo build --locked --release --no-default-features --features event-source \
     && install -s target/release/anechoic-atom-ingest /anechoic-atom-ingest
 
 FROM rust_build AS graph_loader

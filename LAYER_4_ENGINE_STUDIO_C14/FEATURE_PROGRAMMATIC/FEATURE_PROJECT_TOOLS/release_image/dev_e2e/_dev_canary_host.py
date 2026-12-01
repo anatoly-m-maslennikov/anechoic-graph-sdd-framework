@@ -44,7 +44,8 @@ def _build_loader(engine, crate, environment, *options):
 def _configure_loaders(engine, environment):
     if not environment.get("ANECHOIC_ATOM_INGEST"):
         target = _build_loader(
-            engine, _ATOM_CRATE, environment, "--no-default-features"
+            engine, _ATOM_CRATE, environment, "--no-default-features",
+            "--features", "event-source",
         )
         environment["ANECHOIC_ATOM_INGEST"] = str(
             target / "release/anechoic-atom-ingest"
