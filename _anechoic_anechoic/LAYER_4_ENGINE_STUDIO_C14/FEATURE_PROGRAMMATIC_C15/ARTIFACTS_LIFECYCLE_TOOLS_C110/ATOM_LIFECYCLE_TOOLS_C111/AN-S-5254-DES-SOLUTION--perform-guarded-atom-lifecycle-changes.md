@@ -9,13 +9,13 @@ context:
   lens: DES
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5254@4
+  - AN-S-5254@5
   ANSWERS:
   - AN-S-5250@4
 state:
   status: active
-  version: 5
-  updated_at: '2026-12-01T16:55:46+00:00'
+  version: 6
+  updated_at: '2026-12-01T17:01:41+00:00'
 ---
 ## Summary
 
@@ -32,6 +32,9 @@ receipt to that Project. Pin one compiled Model generation. Read its schemas,
 Status transitions, Transition Workflows, and Component and placement
 facts through C112.
 Return an error when the required facts are unavailable.
+Use that same Project and generation for database source lookup. Refuse
+a staging result from another generation. Before applying effects,
+verify the selected carrier against its pinned identity and digest.
 The Tool validates supplied Draft fields using that schema. It allows
 omission of promotion-only fields. For promotion, validate the complete
 candidate Header and Content and check the actual and destination naming
@@ -68,18 +71,23 @@ and path.
 
 Apply only edges admitted by the pinned Allowed Transitions Manifest
 AN-S-5256. Resolve the applicable Transition Workflow under AN-S-5257
-and plan its effects before writing. Apply the selected file effects in
-one recoverable operation. AN-S-1928 applies to the legacy profile.
+and plan its effects before writing. Return an error if either Occurrent
+Manifest is unavailable in the pinned generation. Apply the selected
+file effects in one recoverable operation. AN-S-1928 applies to the legacy
+profile.
 
-Preserve Version and Updated At during an ordinary Status move. Use the
-actual companion path of the owning Ticket. If a Draft still names a
+Preserve Version and Updated At during an ordinary Status move. Select
+a Ticket Container by its unique Current revision, including Complete.
+Use its actual companion path. A Draft-only Epic can own a new Draft
+Task when there is no Current owner. If a Draft still names a
 replaced Epic ID with no Current revision, return an error. The caller
 can edit the Draft's Container to use the new Epic ID and retry.
 
 ### Effects and receipts
 
 Retry an Archive collision at the next free Version, up to 100 Version
-increases. Return both exact references. Report other collisions as
+increases. Return both exact references. Check destination Revision
+references and filenames before writing. Report other collisions as
 errors. Stage related changes together and verify each carrier before
 commit. Restore the original files after a failed write or readback.
 Recover interrupted writes under the next Project guard. Report the

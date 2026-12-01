@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5251@2
+  - AN-S-5251@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T16:56:36+00:00'
+  version: 4
+  updated_at: '2026-12-01T17:01:41+00:00'
 ---
 ## Summary
 
@@ -53,10 +53,11 @@ the Backend-supplied prefix. Return the pinned Model
 generation, compiled schemas, Allowed Transitions, Transition Workflows,
 and admitted Component and placement facts. Read these facts in both Atom search modes.
 
-In database search mode, resolve the selector from the bound Project's
-staging tables. Return the exact revision, actual filename, and actual
-path. Report a missing, stale, or ambiguous result as an error. The Tool
-verifies the selected carrier on disk before writing.
+In database search mode, resolve the selector against staging data for
+the same Project and pinned Model generation. Return the exact Revision
+binding, actual filename and path, and carrier digest. Report a missing,
+stale, or ambiguous match as an error. The Tool verifies the selected
+carrier on disk before writing.
 
 Import only this Anechoic Package. Expose no database write or validation
 operation. The Tool owns any schema cache.

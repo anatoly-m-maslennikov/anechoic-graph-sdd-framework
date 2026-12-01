@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T16:58:47+00:00'
+  updated_at: '2026-12-01T17:01:42+00:00'
 ---
 ## Summary
 
@@ -55,5 +55,7 @@ AN-S-5255 owns the detailed Carrier encoding and placement rules.
   distinct from the `@>` operator.
 - AN-S-3160 compiles as one claim. The left operand is an Atom Revision.
   The right operand is a Markdown Carrier with YAML frontmatter.
+- Reject mixed-generation search facts, stale Revision bindings, and
+  a partial generation that lacks a required Transition Workflow.
 - The cutover plan orders the existing Asset complete-to-done migration
   before admitting a generation that rejects the former Status.

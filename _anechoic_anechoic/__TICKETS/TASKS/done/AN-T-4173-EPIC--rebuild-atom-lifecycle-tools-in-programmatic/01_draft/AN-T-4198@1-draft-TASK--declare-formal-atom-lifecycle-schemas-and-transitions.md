@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T16:58:47+00:00'
+  updated_at: '2026-12-01T17:01:42+00:00'
 ---
 ## Summary
 
@@ -47,6 +47,8 @@ Declare the two relation shorthand pairs in the Formal Model:
   form. The Carrier relation has an Atom Revision endpoint.
 - Archived has no outgoing transition. SPEC Ready and Ticket In Queue
   are the only sources of transitions to Draft.
+- Reject duplicate destination Revision references on returns to Draft.
+  Use the same Project and Atom ID for both Revision Relation endpoints.
 - Lean checks the allowed transitions by subtype, the distinct Current
   Epic closure edges, and refusal of unsupported transitions.
 - Complete groups Done, Canceled, and Resolved. Identify how to migrate

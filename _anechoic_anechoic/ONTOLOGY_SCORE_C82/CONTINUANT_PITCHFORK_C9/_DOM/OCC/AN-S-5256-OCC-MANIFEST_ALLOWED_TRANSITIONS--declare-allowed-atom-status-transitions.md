@@ -7,10 +7,13 @@ tier: 2
 context:
   template: manifest_allowed_transitions
   lens: DOM/OCC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5256@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T16:55:46+00:00'
+  version: 2
+  updated_at: '2026-12-01T17:01:41+00:00'
 ---
 
 ## Summary
@@ -29,7 +32,13 @@ admitted scopes and Statuses.
 Apply common Ticket edges to each admitted Ticket scope. Task includes
 Epic and Sub-Epic. Resolve Issue Templates and distinguish standalone
 Ticket Assets from contained Ticket Assets. A Status declaration alone
-adds no transition. Reject an edge with an unknown scope or Status.
+adds no transition. The direct Tools admit SPEC and TKT scopes.
+
+Expand common edges and Archive for each admitted scope. Publish one
+row for each distinct edge. Validate the effective set after applying
+Project Config rules. Reject unknown scopes or Statuses, any outgoing
+edge from a final Status, and any incoming edge to Draft beyond the
+two declared returns.
 
 Archived is final. Allow Archive from each admitted nonfinal Status.
 Reject outgoing edges from Archived. The only incoming edges to Draft

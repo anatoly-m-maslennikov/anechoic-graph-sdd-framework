@@ -8,11 +8,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5255@2
+  - AN-S-5255@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T16:55:46+00:00'
+  version: 4
+  updated_at: '2026-12-01T17:01:41+00:00'
 ---
 
 ## Summary
@@ -108,15 +108,19 @@ identifies a Draft revision.
 - `ID@Version-draft` selects the single Draft with that ID and Version.
 
 A missing match returns an error. Apply the operation's Status
-preconditions after selecting the revision. Resolve a collision
-before archiving a Draft.
+preconditions after selecting the revision. Use the qualified
+destination reference, as well as the actual filename, to check for
+collisions. Resolve a collision before archiving a Draft.
 
 Internal Relation bindings and receipts identify the selected Revision
 with its Project prefix, Atom ID, Version, and Status. An internal
 binding carries the Status as a discriminator. It does not apply the
 public selector's Status priority. Report an error if the bound
-revision is missing or ambiguous. A verified move receipt can supply
-the destination binding when a Status or Version changes.
+revision is missing or ambiguous. Pin the carrier digest when binding
+a source. A different digest returns a stale-binding error, even if the
+same Status, ID, and Version are now occupied. Use a verified move
+receipt to follow a change of Status or Version. The receipt's source
+binding and digest must match the bound Revision.
 
 The receipt supplies the actual filename and path for file readback.
 A public `ID@Version` stays ambiguous when multiple revisions match.

@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_relation
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5258@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T16:55:46+00:00'
+  version: 2
+  updated_at: '2026-12-01T17:01:41+00:00'
 ---
 
 ## Summary
@@ -26,6 +29,8 @@ Declare IS_REVISION_OF
 An Atom Revision belongs to one Atom with the same Atom ID. Its Version
 belongs to the Revision. The Revision endpoint uses an exact internal
 binding as defined in AN-S-5255. The Atom endpoint uses its stable ID.
+Both endpoints belong to the same Project. Reject a Relation when
+the Revision's Atom ID differs from the target Atom ID.
 
 `Atom Revision <@ Atom` means is revision for.
 `Atom @> Atom Revision` means has revision.
