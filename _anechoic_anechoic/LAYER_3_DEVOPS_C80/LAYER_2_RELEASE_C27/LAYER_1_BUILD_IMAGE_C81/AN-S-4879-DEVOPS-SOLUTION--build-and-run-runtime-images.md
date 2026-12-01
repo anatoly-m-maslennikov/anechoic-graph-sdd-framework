@@ -16,10 +16,11 @@ relations:
   - AN-S-4879@5
   - AN-S-4879@6
   - AN-S-4879@7
+  - AN-S-4879@8
 state:
   status: active
-  version: 8
-  updated_at: '2026-12-01T19:40:36.098558+00:00'
+  version: 9
+  updated_at: '2026-12-01T21:18:05.938360+00:00'
 ---
 
 ## Summary
@@ -49,6 +50,11 @@ report a blocking probe diagnostic to the caller.
 Provide C63 one read-only inspection of the recorded production container.
 Check its immutable image, Project labels, port and mounts once. Return its
 running state without waiting for health or changing container state.
+
+Before removing a verified failed-start container, attach any available
+bounded, sanitized health-probe observations to its durable archive.
+Keep the container if the required archive cannot be saved. If no probe
+observation is available, preserve the normal archive and removal rules.
 
 ### Formal Claim
 
