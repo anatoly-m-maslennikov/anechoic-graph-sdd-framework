@@ -134,9 +134,14 @@ def build_graph(
             "NULL::VARCHAR AS target_kind, NULL::VARCHAR AS target_ref, "
             "NULL::VARCHAR AS relation_type, NULL::BOOLEAN AS derived WHERE FALSE"
         ]
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
+    connection.execute(
+        "CREATE OR REPLACE VIEW mrt.atom_graph_relations AS "
+        + " UNION ALL ".join(sources)
+    )
     connection.execute(
         "CREATE OR REPLACE VIEW main.relations AS "
-        + " UNION ALL ".join(sources)
+        "SELECT * FROM mrt.atom_graph_relations"
     )
     return state
 

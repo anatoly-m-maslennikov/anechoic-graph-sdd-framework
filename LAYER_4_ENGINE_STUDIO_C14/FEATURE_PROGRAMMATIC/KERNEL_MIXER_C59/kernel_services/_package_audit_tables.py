@@ -4,20 +4,31 @@ from collections import defaultdict
 
 
 def create_package_audit(connection):
+    connection.execute("CREATE SCHEMA IF NOT EXISTS int")
     connection.execute(
-        "CREATE TABLE IF NOT EXISTS main.package_audit "
+        "CREATE TABLE IF NOT EXISTS int.package_audit "
         "(package_key VARCHAR, relative_path VARCHAR, has_internal BOOLEAN, "
         "has_public BOOLEAN, has_spec_bind BOOLEAN, binding_status VARCHAR, "
         "all_pins_active BOOLEAN, pin_issues JSON, contract_ref VARCHAR, "
         "contract_covered BOOLEAN)"
     )
     connection.execute(
-        "ALTER TABLE main.package_audit ADD COLUMN IF NOT EXISTS "
+        "ALTER TABLE int.package_audit ADD COLUMN IF NOT EXISTS "
         "test_issue VARCHAR"
     )
     connection.execute(
-        "ALTER TABLE main.package_audit ADD COLUMN IF NOT EXISTS "
+        "ALTER TABLE int.package_audit ADD COLUMN IF NOT EXISTS "
         "component_contracts JSON"
+    )
+
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.package_audit AS "
+        "SELECT * FROM int.package_audit"
+    )
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
+    connection.execute(
+        "CREATE OR REPLACE VIEW mrt.packages AS "
+        "SELECT package_key, relative_path FROM int.package_audit"
     )
 
 

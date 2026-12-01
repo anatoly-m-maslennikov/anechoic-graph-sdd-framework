@@ -140,8 +140,9 @@ def _write_components(connection, rows, selection=None) -> None:
     root = _root_manifest(rows, selection)
     if root is not None:
         manifests.append(root)
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
     connection.execute(
-        """CREATE OR REPLACE TABLE main.components (
+        """CREATE OR REPLACE TABLE mrt.components (
             component_id VARCHAR, name VARCHAR, parent_component_id VARCHAR,
             layer BIGINT, lens_whitelist VARCHAR[], boundaries JSON,
             manifest_ref VARCHAR, manifest_path VARCHAR,
@@ -150,24 +151,29 @@ def _write_components(connection, rows, selection=None) -> None:
     )
     if manifests:
         connection.executemany(
-            "INSERT INTO main.components "
+            "INSERT INTO mrt.components "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             manifests,
         )
+
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.components AS SELECT * FROM mrt.components"
+    )
 
 
 def _write_component_seeds(connection, selection) -> None:
     path = getattr(selection, "structure_snapshot", None)
     seeds = read_structure(path).packages if path is not None else {}
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
     connection.execute(
-        """CREATE OR REPLACE TABLE main.component_seeds (
+        """CREATE OR REPLACE TABLE mrt.component_seeds (
             seed_id VARCHAR, parent_component_id VARCHAR, manifest_ref VARCHAR,
             purpose VARCHAR, has_solution BOOLEAN
         )"""
     )
     if seeds:
         connection.executemany(
-            "INSERT INTO main.component_seeds VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO mrt.component_seeds VALUES (?, ?, ?, ?, ?)",
             [
                 (
                     key,
@@ -179,3 +185,7 @@ def _write_component_seeds(connection, selection) -> None:
                 for key, seed in seeds.items()
             ],
         )
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.component_seeds AS "
+        "SELECT * FROM mrt.component_seeds"
+    )

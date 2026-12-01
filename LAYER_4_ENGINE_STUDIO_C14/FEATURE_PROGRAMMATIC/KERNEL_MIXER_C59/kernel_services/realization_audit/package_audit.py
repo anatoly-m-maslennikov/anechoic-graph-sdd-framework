@@ -296,7 +296,7 @@ def replace_package_audit(
     if binding_states is None:
         binding_states = dict(
             connection.execute(
-                "SELECT relative_path, binding_status FROM main.package_audit"
+                "SELECT relative_path, binding_status FROM int.package_audit"
             ).fetchall()
         )
     packages = [
@@ -327,10 +327,10 @@ def replace_package_audit(
         test_targets,
         markers,
     )
-    connection.execute("DELETE FROM main.package_audit")
+    connection.execute("DELETE FROM int.package_audit")
     if result:
         connection.executemany(
-            "INSERT INTO main.package_audit VALUES (?, ?, ?, ?, ?, ?, ?, "
+            "INSERT INTO int.package_audit VALUES (?, ?, ?, ?, ?, ?, ?, "
             "?, ?, ?, ?, ?)",
             result,
         )
