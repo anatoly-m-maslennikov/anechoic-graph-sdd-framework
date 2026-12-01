@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3045@41
 state:
-  status: "active"
-  version: 41
-  updated_at: "2026-12-01T00:08:48.281369+00:00"
+  status: active
+  version: 42
+  updated_at: '2026-12-01T06:17:41.553034+00:00'
 ---
 ## Summary
 
@@ -348,6 +351,7 @@ ComponentManifest(
                                        'C59',
                                        'C61',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/trace']},
+                      'realization_contracts.realization_sources__shared.CALL_SITES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'realization_contracts.realization_sources__shared.REALIZATION_PROJECTION_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',
                                        'C59',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection']},

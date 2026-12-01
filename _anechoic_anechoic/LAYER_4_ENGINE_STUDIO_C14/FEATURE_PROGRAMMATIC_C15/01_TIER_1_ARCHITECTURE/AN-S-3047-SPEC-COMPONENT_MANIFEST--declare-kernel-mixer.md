@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3047@40
+  - AN-S-3047@41
 state:
   status: active
-  version: 41
-  updated_at: '2026-12-01T05:43:59.098128+00:00'
+  version: 42
+  updated_at: '2026-12-01T06:17:49.234430+00:00'
 ---
 ## Summary
 
@@ -351,6 +352,7 @@ ComponentManifest(
                       'KERNEL_MIXER_C59__shared.resolve_header_rules': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/schema']},
                       'errors.QueryExecutionError': {'private': ['C45',
+                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services',
@@ -686,7 +688,8 @@ ComponentManifest(
                       'import_cache.replace_import_sources': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
                       'import_tables.replace_imports': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
                       'kernel_runtime.kernel_runtime__shared.native_query_projection': {'private': ['C59']},
-                      'kernel_runtime.kernel_runtime__shared.native_query_rebuild': {'private': ['C59']},
+                      'kernel_runtime.lifecycle_catalog.lifecycle_sql_route': {'private': ['C59']},
+                      'kernel_runtime.kernel_runtime__shared.native_query_rebuild': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_runtime.kernel_runtime__shared.native_query_startup': {'private': ['C59']},
                       'kernel_runtime.kernel_runtime__shared.query_log': {'private': ['C59']},
                       'realization_projection': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
@@ -707,7 +710,7 @@ ComponentManifest(
                       'relation_registry._warn_colliding_uses': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/relations_data']},
                       'relation_registry.compile_relation_registry': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime/relations_data']},
                       'kernel_runtime.query_services.query_services__shared.native_query_runtime': {'private': ['C59']},
-                      'kernel_runtime.query_services.query_services__shared.native_service_owner': {'private': ['C59']},
+                      'kernel_runtime.query_services.query_services__shared.native_service_owner': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_runtime.query_services.query_services__shared.relation_declarations': {'private': ['C59']},
                       'kernel_runtime.query_services.query_services__shared.source_selection': {'private': ['C59']},
                       'kernel_runtime.query_services.query_services__shared.relation_registry': {'private': ['C59']},
@@ -802,8 +805,8 @@ ComponentManifest(
                       'kernel_query.workspace_storage.workspace_storage__shared.workspace': {'private': ['C59']},
                       '_saved_query_record._SavedQueryRow': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/workspace_storage']},
                       '_saved_query_record._is_uuid7': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/workspace_storage']},
-                      'kernel_query.query_database.query_database__shared.boundary_tables': {'private': ['C59']},
-                      'kernel_query.query_database.query_database__shared.query_schema': {'private': ['C59']},
+                      'kernel_query.query_database.query_database__shared.boundary_tables': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
+                      'kernel_query.query_database.query_database__shared.query_schema': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_query.query_database.query_database__shared.query_store': {'private': ['C59']},
                       'kernel_query.query_database.query_database__shared._query_store_access': {'private': ['C59']},
                       'kernel_query.query_database.query_database__shared.result_files': {'private': ['C59']},
@@ -1114,6 +1117,7 @@ ComponentManifest(
                       'realization_sources__shared.ImportSite',
                       'realization_sources__shared.Source',
                       'realization_sources__shared.SOURCE_RECORDS',
+                      'realization_sources__shared.CALL_SITES',
                       'realization_sources__shared.REALIZATION_PROJECTION_MODULE',
                       'realization_sources__shared.request_realization',
                       'realization_sources__shared.PACKAGE_SUFFIX',
@@ -1147,6 +1151,7 @@ ComponentManifest(
                       'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared.read_component_seed_manifest',
                       'realization_sources__shared.excluded_source_path',
                       'kernel_runtime.kernel_runtime__shared.native_query_projection',
+                      'kernel_runtime.lifecycle_catalog.lifecycle_sql_route',
                       'kernel_runtime.kernel_runtime__shared.native_query_rebuild',
                       'kernel_runtime.kernel_runtime__shared.native_query_startup',
                       'kernel_runtime.kernel_runtime__shared.query_log',
