@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T11:36:33.926749+00:00'
+  updated_at: '2026-12-01T14:45:09.711888+00:00'
 ---
 ## Summary
 
@@ -39,3 +39,7 @@ destination fails the grant check.
 
 - Verify separate processes, read-only enforcement, Project selection, batch writes and rollback. Test that the Kernel runs with neither source capture nor the Orchestrator imported.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.
+
+## Release evidence
+
+C63 Local Release `an-t-4181-passive-db-r2` completed on source `ed983cf2bd715f46d44ebe2cf390713968371cf8`. Image `sha256:28b6d26a7dc08e47e61321cdc7de002696630af7827853cda3b55d0d100e684a` is healthy on port 7777. Preflight, Static, Dev E2E and packaged smoke passed. The packaged smoke reused the Dev E2E database. Live MCP and SQL returned 56,299 Atoms, including 50,519 Archived, with zero ingestion issues. The release receipt is `.anechoic_runtime/simple_local_release/reports/an-t-4181-passive-db-r2.md`.
