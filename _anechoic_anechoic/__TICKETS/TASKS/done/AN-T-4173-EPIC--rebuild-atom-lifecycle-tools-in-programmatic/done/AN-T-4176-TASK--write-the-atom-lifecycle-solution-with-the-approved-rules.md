@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: "in_queue"
+  status: done
   version: 1
-  updated_at: "2026-11-30T21:33:58.431183+00:00"
+  updated_at: '2026-11-30T21:33:58.431183+00:00'
 ---
 ## Summary
 
@@ -27,3 +27,7 @@ Preserve Version and Updated At on ordinary Status moves. Check the full Header 
 ## Depends on
 
 AN-T-4175
+
+## Completion Evidence
+
+Solution AN-S-5254@1-draft answers AN-S-5250@1-draft and records guarded allocation, selection, replacement, Status changes, containment, readback, and separate publication. AN-S-1604, AN-S-1846, AN-S-1831, and AN-S-3289 record the governing lifecycle changes.

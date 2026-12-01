@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: "in_queue"
+  status: done
   version: 1
-  updated_at: "2026-11-30T21:37:41.632315+00:00"
+  updated_at: '2026-11-30T21:37:41.632315+00:00'
 ---
 ## Summary
 
@@ -27,3 +27,7 @@ Verify all supported operations end to end through the backend and MCP, includin
 ## Depends on
 
 AN-T-4177
+
+## Completion Evidence
+
+Both packaged MCP entry points use the C43 Backend and C59 Kernel. Native MCP stdio verified file receipts in filesystem and database modes. The migration changed 50 Backlog Tickets to In Queue and 339 In Queue Tickets to Active. A repeat had zero effects. AN-T-4172 records the pre-cutover rollback method. Code is in eaa895f40e.

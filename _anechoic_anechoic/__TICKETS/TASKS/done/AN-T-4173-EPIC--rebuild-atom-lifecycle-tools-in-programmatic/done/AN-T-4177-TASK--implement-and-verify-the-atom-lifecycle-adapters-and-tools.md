@@ -8,9 +8,9 @@ context:
   template: task
   label: Task
 state:
-  status: "in_queue"
+  status: done
   version: 1
-  updated_at: "2026-11-30T21:35:50.835523+00:00"
+  updated_at: '2026-11-30T21:35:50.835523+00:00'
 ---
 ## Summary
 
@@ -27,3 +27,7 @@ Record timing on a production-sized Project with the existing lifecycle benchmar
 ## Depends on
 
 AN-T-4176
+
+## Completion Evidence
+
+The direct Tool, native C91, Model catalog, and read-only SQL suite passed 49 tests and four subtests. C75 accepted the admitted native Model declarations and rejected unknown types before a write. AN-T-4172 records the production-sized filesystem timings, including 241 ms for two ID allocations and 73–76 ms for Version lookup.
