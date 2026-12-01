@@ -1,4 +1,4 @@
-"""Persist the current Project's captured Atom facts before admission."""
+"""Commit the Project Atom source scope with its projection."""
 
 from itertools import batched
 from pathlib import Path
@@ -8,6 +8,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_ro
     canonical,
     canonical_row,
 )
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    AtomDiscoveryError,
+)
+
 
 _SCHEMA = (
     "CREATE SCHEMA IF NOT EXISTS src",
@@ -41,6 +46,16 @@ _SCHEMA = (
         parsed_count BIGINT NOT NULL, issue_count BIGINT NOT NULL
     )
     """,
+    "ALTER TABLE ops.source_generations ADD COLUMN IF NOT EXISTS coverage VARCHAR[]",
+    "ALTER TABLE ops.source_generations ADD COLUMN IF NOT EXISTS deferred VARCHAR[]",
+    "ALTER TABLE ops.ingestion_issues_atoms ADD COLUMN IF NOT EXISTS attempted BOOLEAN DEFAULT false",
+    "ALTER TABLE ops.ingestion_issues_atoms ADD COLUMN IF NOT EXISTS stage VARCHAR",
+    """
+    CREATE TABLE IF NOT EXISTS ops.runtime_diagnostics (
+        operation VARCHAR PRIMARY KEY, code VARCHAR NOT NULL,
+        message VARCHAR NOT NULL, observed_at TIMESTAMPTZ NOT NULL
+    )
+    """,
 )
 
 _CARRIER = """
@@ -60,14 +75,17 @@ FROM unnest(?::STRUCT(relative_path VARCHAR, atom_id VARCHAR, exact_ref VARCHAR,
 """
 _ISSUE = """
 INSERT INTO ops.ingestion_issues_atoms
+    (ordinal, relative_path, code, message, atom_ref, related_paths, stage)
 SELECT row.ordinal, row.relative_path, row.code, row.message, row.atom_ref,
-    row.related_paths
+    row.related_paths, row.stage
 FROM unnest(?::STRUCT(ordinal BIGINT, relative_path VARCHAR, code VARCHAR,
-    message VARCHAR, atom_ref VARCHAR, related_paths VARCHAR[])[]) AS rows(row)
+    message VARCHAR, atom_ref VARCHAR, related_paths VARCHAR[], stage VARCHAR)[]) AS rows(row)
 """
 _GENERATION = """
 INSERT OR REPLACE INTO ops.source_generations
-VALUES ('atoms', ?::UUID, ?, ?, ?, ?, ?, ?)
+    (scope, generation, manifest_sha256, model_sha256, capture_mode,
+     carrier_count, parsed_count, issue_count, coverage, deferred)
+VALUES (?, ?::UUID, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 _BATCH_ROWS = 256
 _BATCH_BYTES = 2 * 1024**2
@@ -98,13 +116,18 @@ def _carriers(capture, root):
         Path(path).relative_to(root).as_posix(): version
         for path, version in capture.versions.items()
     }
+    read_errors = {
+        issue["relative_path"]: issue["message"]
+        for issue in capture.ingestion_issues
+        if issue["code"] == "read_error"
+    }
     return {
         path: {
             "relative_path": path,
             "sha256": capture.carrier_hashes.get(path),
             "observed_version": versions.get(path),
             "classified_template": capture.classified_templates.get(path),
-            "read_error": capture.errors.get(path),
+            "read_error": read_errors.get(path),
         }
         for path in versions.keys()
         | capture.carrier_hashes.keys()
@@ -150,7 +173,16 @@ def _replace_paths(connection, table, current, previous):
 
 
 def stage_atoms(
-    connection, capture, selection, *, model_sha256, previous=None
+    connection,
+    capture,
+    selection,
+    *,
+    model_sha256,
+    previous=None,
+    coverage=(),
+    generation=None,
+    archive=False,
+    pending_archives=(),
 ):
     """Write facts and their scope receipt in the caller's transaction."""
     for statement in _SCHEMA:
@@ -171,27 +203,194 @@ def stage_atoms(
         connection, _ATOM, (_atom_row(path, parsed[path]) for path in paths)
     )
 
-    issues = capture.ingestion_issues
-    if previous is None or previous.ingestion_issues != issues:
-        connection.execute("DELETE FROM ops.ingestion_issues_atoms")
-        _write(
-            connection,
-            _ISSUE,
-            (
-                {"ordinal": ordinal, **issue}
-                for ordinal, issue in enumerate(issues)
-            ),
-        )
-
+    issues = [
+        issue | {"ordinal": ordinal, "stage": _issue_stage(issue["code"])}
+        for ordinal, issue in enumerate(capture.ingestion_issues)
+    ]
+    connection.execute(
+        "DELETE FROM ops.ingestion_issues_atoms WHERE NOT attempted"
+    )
+    _write(connection, _ISSUE, issues)
+    connection.execute(
+        """
+        INSERT INTO ops.ingestion_issues_atoms
+            (ordinal, relative_path, code, message, atom_ref, related_paths, stage)
+        SELECT ? + row_number() OVER (ORDER BY relative_path, filename, observed),
+            CASE WHEN relative_path = '.' THEN filename
+                ELSE relative_path || '/' || filename END,
+            issue_category, diagnostic, reference, []::VARCHAR[], 'validation'
+        FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'
+        """,
+        [len(issues)],
+    )
+    issue_count = connection.execute(
+        "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted"
+    ).fetchone()[0]
+    deferred = capture.deferred_archives
+    mode = (
+        "foreground"
+        if deferred is not None
+        else "archive"
+        if archive and previous is not None
+        else "full"
+        if previous is None
+        else "incremental"
+    )
+    paths = sorted(map(str, coverage)) if previous is not None else ["."]
+    identity = [
+        str(generation or uuid4()),
+        selection.manifest_sha256,
+        model_sha256,
+    ]
     connection.execute(
         _GENERATION,
         [
-            str(uuid4()),
-            selection.manifest_sha256,
-            model_sha256,
-            "full" if previous is None else "incremental",
+            "atoms",
+            *identity,
+            mode,
             len(carriers),
             len(parsed),
-            len(issues),
+            issue_count,
+            paths,
+            list(deferred or pending_archives),
         ],
     )
+    if deferred is not None:
+        connection.execute(
+            "DELETE FROM ops.source_generations WHERE scope = 'atoms_archive'"
+        )
+    if previous is None:
+        _scope_receipt(
+            connection,
+            "atoms_foreground",
+            identity,
+            mode,
+            False,
+            paths,
+            list(deferred or ()),
+        )
+    if (previous is None and not deferred) or archive:
+        _scope_receipt(
+            connection, "atoms_archive", identity, mode, True, paths, []
+        )
+    _clear_atom_failures(connection, previous, deferred, paths)
+    connection.execute(
+        "DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'"
+    )
+
+
+def _clear_atom_failures(connection, previous, deferred, paths):
+    if previous is None and not deferred:
+        connection.execute(
+            "DELETE FROM ops.ingestion_issues_atoms WHERE attempted"
+        )
+        return
+    if deferred is not None:
+        connection.execute(
+            "DELETE FROM ops.ingestion_issues_atoms WHERE attempted AND NOT "
+            "list_contains(string_split(relative_path, '/'), '09_archived')"
+        )
+        return
+    connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms AS issue
+        WHERE attempted AND EXISTS (
+            SELECT 1 FROM unnest(?::VARCHAR[]) AS paths(path)
+            WHERE issue.relative_path = path
+                OR starts_with(issue.relative_path, path || '/')
+        )
+        """,
+        [paths],
+    )
+
+
+def _scope_receipt(
+    connection, scope, identity, mode, archive, coverage, deferred
+):
+    counts = []
+    for table in (
+        "src.atom_carriers",
+        "stg.atoms",
+        "ops.ingestion_issues_atoms",
+    ):
+        attempted = " AND NOT attempted" if table.startswith("ops.") else ""
+        counts.append(
+            connection.execute(
+                f"SELECT count(*) FROM {table} WHERE "
+                "list_contains(string_split(relative_path, '/'), '09_archived') = ?"
+                + attempted,
+                [archive],
+            ).fetchone()[0]
+        )
+    connection.execute(
+        _GENERATION, [scope, *identity, mode, *counts, coverage, deferred]
+    )
+
+
+def record_atom_failure(connection, capture, error):
+    """Preserve failed-attempt evidence outside the admitted generation."""
+    connection.execute("BEGIN TRANSACTION")
+    try:
+        for statement in _SCHEMA:
+            connection.execute(statement)
+        issues = [] if capture is None else list(capture.ingestion_issues)
+        if (path := getattr(error, "source_path", None)) is not None:
+            issues.append(
+                {
+                    "relative_path": path,
+                    "code": (
+                        "discovery_error"
+                        if isinstance(error, AtomDiscoveryError)
+                        else "invalid_relation"
+                    ),
+                    "message": str(error),
+                    "atom_ref": None,
+                    "related_paths": [],
+                }
+            )
+        for batch in batched(issues, _BATCH_ROWS):
+            connection.executemany(
+                """
+                INSERT INTO ops.ingestion_issues_atoms
+                    (ordinal, relative_path, code, message, atom_ref, related_paths, stage, attempted)
+                SELECT least(coalesce(min(ordinal), 0), 0) - 1, ?, ?, ?, ?, ?, ?, true
+                FROM ops.ingestion_issues_atoms
+                HAVING NOT EXISTS (
+                    SELECT 1 FROM ops.ingestion_issues_atoms
+                    WHERE attempted AND relative_path = ? AND code = ? AND message = ?
+                )
+                """,
+                [
+                    (
+                        issue["relative_path"] or ".",
+                        issue["code"],
+                        issue["message"],
+                        issue["atom_ref"],
+                        issue["related_paths"],
+                        _issue_stage(issue["code"]),
+                        issue["relative_path"] or ".",
+                        issue["code"],
+                        issue["message"],
+                    )
+                    for issue in batch
+                ],
+            )
+        connection.execute(
+            "INSERT OR REPLACE INTO ops.runtime_diagnostics "
+            "VALUES ('atom_publication', ?, ?, current_timestamp)",
+            [type(error).__name__, str(error)],
+        )
+        connection.execute("COMMIT")
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise
+
+
+def _issue_stage(code):
+    return {
+        "discovery_error": "discovery",
+        "read_error": "read",
+        "parse_error": "parse",
+        "duplicate_revision": "admission",
+        "duplicate_current": "admission",
+    }.get(code, "validation")

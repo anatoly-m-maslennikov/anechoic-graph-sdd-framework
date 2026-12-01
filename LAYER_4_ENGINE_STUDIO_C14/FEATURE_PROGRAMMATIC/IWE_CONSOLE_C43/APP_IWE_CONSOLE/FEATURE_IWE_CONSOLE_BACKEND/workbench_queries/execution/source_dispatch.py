@@ -1,17 +1,16 @@
 """Own the Source Loader and Graph processes for one bound Project."""
 
-import json
-import logging
 import threading
-from contextlib import closing, contextmanager
-from functools import partial
-from socket import socketpair
+from contextlib import closing
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
     capture_worker,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    append_capture,
 )
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     REALIZATION_PROJECTION_MODULE,
@@ -20,23 +19,22 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     JsonLineClient,
 )
 
-_LOG = logging.getLogger(__name__)
-_TERMINATOR = b"null\n"
+_PART_BYTES = 65536
 
 
-class _CaptureRefused(Exception):
-    """The worker sent a complete typed refusal."""
-
-
-def _copy_capture(sink, header, source):
-    sink.write(json.dumps(header).encode() + b"\n")
-    if "error" in header:
-        raise _CaptureRefused()
-    for line in source:
-        if line == _TERMINATOR:
+def _capture_frames(operation, header, source):
+    error = header.get("error")
+    if error and error.get("type") == "NativeManifestChanged":
+        raise NativeManifestChanged(error["message"])
+    if header != {"result": operation}:
+        raise ValueError("Unexpected capture worker response")
+    line_start = True
+    while part := source.readline(_PART_BYTES):
+        yield part
+        if line_start and part == b"null\n":
             return
-        sink.write(line)
-    raise OSError("Incomplete Project capture response")
+        line_start = part.endswith(b"\n")
+    raise ValueError("Incomplete Project capture response")
 
 
 class SourceProviders:
@@ -45,7 +43,9 @@ class SourceProviders:
         self._control = args.control_root
         self._snapshot = str(snapshot)
         self._graph = JsonLineClient(
-            REALIZATION_PROJECTION_MODULE, self._root, name="Realization Graph"
+            REALIZATION_PROJECTION_MODULE,
+            self._root,
+            name="Realization Graph",
         )
         self._capture = None
         self._lock = threading.Lock()
@@ -61,64 +61,33 @@ class SourceProviders:
             raise ValueError("Realization Graph Project binding changed")
         return self._graph.request(request)
 
-    def _write_capture(self, request, sink):
+    def stage_atoms(self, request, writer, generation, *, start):
         binding = request["binding"]
         if (
             binding["root"] != self._root
             or binding["control_root"] != self._control
         ):
             raise ValueError("Source capture Project binding changed")
-        with closing(capture_worker(request["operation"])) as worker:
+        operation = request["operation"]
+
+        def stage(header, source):
+            return append_capture(
+                writer,
+                generation,
+                _capture_frames(operation, header, source),
+                start=start,
+            )
+
+        with closing(capture_worker(operation)) as worker:
             with self._lock:
-                if self._stopping:
-                    raise RuntimeError("Project source service closed")
+                if self._stopping or self._capture is not None:
+                    raise RuntimeError("Project source service unavailable")
                 self._capture = worker
             try:
-                worker.request(
-                    request, read_stream=partial(_copy_capture, sink)
-                )
-                sink.write(_TERMINATOR)
+                return worker.request(request, read_stream=stage)
             finally:
                 with self._lock:
                     self._capture = None
-
-    def _capture_to_channel(self, request, channel):
-        with channel, channel.makefile("wb", buffering=65536) as sink:
-            try:
-                self._write_capture(request, sink)
-            except _CaptureRefused:
-                pass
-            except OSError, RuntimeError, ValueError, TypeError, KeyError:
-                _LOG.exception("Project source capture failed")
-            try:
-                sink.flush()
-            except BrokenPipeError:
-                pass
-
-    @contextmanager
-    def atom_frames(self, request):
-        reader, writer = socketpair()
-        worker = threading.Thread(
-            target=self._capture_to_channel,
-            args=(request, writer),
-            daemon=True,
-        )
-        worker.start()
-        try:
-            with reader.makefile("rb") as stream:
-                line = stream.readline()
-                if not line:
-                    raise ValueError("Capture worker produced no Atom facts")
-                header = json.loads(line)
-                error = header.get("error")
-                if error and error.get("type") == "NativeManifestChanged":
-                    raise NativeManifestChanged(error["message"])
-                if header != {"result": request["operation"]}:
-                    raise ValueError("Unexpected capture worker response")
-                yield iter(partial(stream.read1, 65536), b"")
-        finally:
-            reader.close()
-            worker.join()
 
     def close(self):
         with self._lock:

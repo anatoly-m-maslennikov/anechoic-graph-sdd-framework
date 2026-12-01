@@ -40,6 +40,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
     require_delta_scope,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    AtomDiscoveryError,
     NativeCapture,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -58,7 +59,7 @@ from ..native_projection import (
 )
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
-from .atom_staging import stage_atoms
+from .atom_staging import record_atom_failure, stage_atoms
 
 
 class NativeQueryProjection:
@@ -202,7 +203,8 @@ class NativeQueryProjection:
             if not isinstance(submission.result, dict):
                 raise ValueError("Invalid graph publication result")
             prepared = realization_projection.prepared_graph(
-                realization_projection.source_basis(store), submission.result
+                realization_projection.source_basis(store),
+                submission.result,
             )
             self._publish_watched_graph(
                 store, prepared, self._structure_changed(paths)
@@ -258,6 +260,25 @@ class NativeQueryProjection:
         selection = scope.selection or self._projection_selection
         self._admit_projection_selection(selection)
         same = selection == self._projection_selection
+        if scope.archive:
+            if not self._archive_pending:
+                return {"epoch": self._capture_epoch, "capture": None}
+            if scope.events or scope.full or scope.directories:
+                raise ValueError("Invalid Archive capture scope")
+            paths = (
+                set(map(PurePosixPath, self._archive_pending))
+                if same
+                else None
+            )
+            return {
+                "epoch": self._capture_epoch,
+                "capture": projection_capture_request(
+                    selection,
+                    previous=self._capture if same else None,
+                    paths=paths,
+                    domains=self._inputs.status_domains,
+                ),
+            }
         paths = (
             self._atom_source_paths(
                 (event.model_dump() for event in scope.events),
@@ -276,7 +297,7 @@ class NativeQueryProjection:
             )
         return {"epoch": self._capture_epoch, "capture": request}
 
-    def publish_atoms(self, submission, prepared_capture):
+    def publish_atoms(self, submission, prepared_capture, *, generation=None):
         with self._interface_lock:
             store = self._owner()
             if submission.epoch != self._capture_epoch:
@@ -285,9 +306,26 @@ class NativeQueryProjection:
                 )
             selection = submission.selection or self._projection_selection
             self._admit_projection_selection(selection)
+            if submission.archive and (
+                not self._archive_pending
+                or (
+                    submission.operation == "capture_delta"
+                    and set(submission.paths) != set(self._archive_pending)
+                )
+            ):
+                raise StaleProjectionBasis(
+                    "Archive publication scope has changed"
+                )
+            if isinstance(prepared_capture, AtomDiscoveryError):
+                self._record_atom_failure(store, None, prepared_capture)
+                raise prepared_capture
             domains = self._inputs.status_domains
             if submission.operation == "capture":
                 require_capture_binding(prepared_capture, selection, domains)
+                if prepared_capture.deferred_archives is not None:
+                    raise ValueError(
+                        "Atom refresh requires a complete capture"
+                    )
                 capture = prepared_capture
             else:
                 if selection != self._projection_selection:
@@ -308,7 +346,15 @@ class NativeQueryProjection:
                     domains,
                 )
             self._retain_capture(
-                self._publish_atom_capture(store, capture, selection)
+                self._publish_atom_capture(
+                    store,
+                    capture,
+                    selection,
+                    incremental=submission.operation == "capture_delta",
+                    generation=generation,
+                    coverage=submission.paths,
+                    archive=submission.archive,
+                )
             )
             return {"accepted": True, "epoch": self._capture_epoch}
 
@@ -379,7 +425,8 @@ class NativeQueryProjection:
                     "Project identity changed. Restart required."
                 ) from None
             selection = replace(
-                selection, structure_snapshot=self.selection.structure_snapshot
+                selection,
+                structure_snapshot=self.selection.structure_snapshot,
             )
             return capture_project(
                 selection,
@@ -392,62 +439,106 @@ class NativeQueryProjection:
         paths: set[PurePosixPath] | None,
         selection=None,
     ) -> NativeCapture:
-        capture, selection = self._capture_for_projection(paths, selection)
-        return self._publish_atom_capture(store, capture, selection)
+        try:
+            capture, selection = self._capture_for_projection(paths, selection)
+        except AtomDiscoveryError as error:
+            self._record_atom_failure(store, None, error)
+            raise
+        return self._publish_atom_capture(
+            store,
+            capture,
+            selection,
+            coverage=paths or (),
+            incremental=paths is not None
+            and selection == self._projection_selection,
+        )
 
     def _retain_capture(self, capture):
         self._capture = capture
         self._capture_epoch += 1
 
-    def _stage_atom_capture(self, store, capture, selection, previous=None):
+    def _stage_atom_capture(self, store, capture, selection, **scope):
         model_pin = self._inputs.model_generation
-        if getattr(self, "_atom_stage_unadmitted", False):
-            previous = None
-        self._atom_stage_unadmitted = True
-        with store._lock, self._transaction(store):
-            stage_atoms(
-                store._connection,
-                capture,
-                selection,
-                model_sha256=model_pin[1] if model_pin is not None else None,
-                previous=previous,
-            )
+        stage_atoms(
+            store._connection,
+            capture,
+            selection,
+            model_sha256=model_pin[1] if model_pin is not None else None,
+            **scope,
+        )
 
-    def _publish_atom_capture(self, store, capture, selection):
+    def _publish_atom_capture(
+        self,
+        store,
+        capture,
+        selection,
+        *,
+        incremental=False,
+        coverage=(),
+        generation=None,
+        archive=False,
+    ):
         previous = self._capture
-        self._stage_atom_capture(store, capture, selection, previous)
-        if capture != previous:
-            before = {
-                row["source_path"]: row["_source_sha256"]
-                for row in previous.atoms
-            }
-            after = {
-                row["source_path"]: row["_source_sha256"]
-                for row in capture.atoms
-            }
-            paths = {
-                PurePosixPath(path)
-                for path in before.keys() | after.keys()
-                if before.get(path) != after.get(path)
-            }
-            if not project_native_delta(
-                store,
-                capture,
-                paths=paths,
-                relation_types=self._inputs.relation_types,
-                inverses=self._inputs.inverses,
-                component_ids=self._component_ids(),
-                selection=selection,
-                before_commit=lambda graph: self._publish_realization_metadata(
-                    store, capture
-                ),
-            ):
-                self._project(
-                    store, capture=capture, selection=selection, staged=True
+        scope = {
+            "previous": previous if incremental else None,
+            "coverage": coverage,
+            "generation": generation,
+            "archive": archive,
+            "pending_archives": self._archive_pending
+            if incremental and not archive
+            else (),
+        }
+
+        def finish(graph):
+            self._stage_atom_capture(store, capture, selection, **scope)
+
+        def publish_dependents(graph):
+            self._publish_realization_metadata(store, capture)
+
+        try:
+            if capture == previous and selection == self._projection_selection:
+                with store._lock, self._transaction(store):
+                    finish(None)
+            elif (
+                selection != self._projection_selection
+                or not project_native_delta(
+                    store,
+                    capture,
+                    paths=_projection_paths(previous, capture),
+                    relation_types=self._inputs.relation_types,
+                    inverses=self._inputs.inverses,
+                    component_ids=self._component_ids(),
+                    selection=selection,
+                    before_commit=publish_dependents,
+                    stage_source=finish,
                 )
+            ):
+                return self._project(
+                    store,
+                    capture=capture,
+                    selection=selection,
+                    stage_scope=scope,
+                )
+        except Exception as error:
+            self._record_atom_failure(store, capture, error)
+            raise
         self._projection_selection = selection
-        self._atom_stage_unadmitted = False
+        if archive or not incremental:
+            self._archive_pending = ()
         return capture
+
+    @staticmethod
+    def _record_atom_failure(store, capture, error):
+        # Diagnostics use the owned connection after projection rollback.
+        # Keep the original publication error if storage itself has failed.
+        with store._lock:
+            try:
+                record_atom_failure(store._connection, capture, error)
+            except Exception as diagnostic_error:
+                print(
+                    f"Could not record Atom publication failure: {diagnostic_error}",
+                    file=sys.stderr,
+                )
 
     def _component_ids(self) -> list[str]:
         component_ids = ["C00"]
@@ -469,7 +560,7 @@ class NativeQueryProjection:
         capture: NativeCapture | None = None,
         read_only=False,
         selection=None,
-        staged=False,
+        stage_scope=None,
     ) -> NativeCapture:
         if capture is None:
             from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
@@ -486,29 +577,41 @@ class NativeQueryProjection:
                     domains=self._inputs.status_domains,
                 )
         selection = selection or self.selection
-        if not staged and capture is not self._capture:
-            self._stage_atom_capture(store, capture, selection)
-            staged = True
+        stage = stage_scope is not None or capture is not self._capture
 
         def finish(graph) -> None:
             if before_commit is None:
                 self._publish_realization_metadata(store, capture)
             else:
                 before_commit(graph, capture)
+            if stage:
+                self._stage_atom_capture(
+                    store,
+                    capture,
+                    selection,
+                    **(stage_scope or {}),
+                )
 
-        project_native(
-            store,
-            capture,
-            relation_types=self._inputs.relation_types,
-            component_ids=self._component_ids(),
-            inverses=self._inputs.inverses,
-            selection=selection,
-            use_retained=use_retained,
-            before_commit=finish,
-        )
+        try:
+            project_native(
+                store,
+                capture,
+                relation_types=self._inputs.relation_types,
+                component_ids=self._component_ids(),
+                inverses=self._inputs.inverses,
+                selection=selection,
+                use_retained=use_retained,
+                before_commit=finish,
+            )
+        except Exception as error:
+            if stage and stage_scope is None:
+                self._record_atom_failure(store, capture, error)
+            raise
         self._projection_selection = selection
-        if staged:
-            self._atom_stage_unadmitted = False
+        if stage:
+            scope = stage_scope or {}
+            if scope.get("archive") or scope.get("previous") is None:
+                self._archive_pending = capture.deferred_archives or ()
         return capture
 
     def _only_trace_paths(self, paths):
@@ -520,3 +623,17 @@ class NativeQueryProjection:
             )
             for path in paths
         )
+
+
+def _projection_paths(previous, capture):
+    before = {
+        row["source_path"]: row["_source_sha256"] for row in previous.atoms
+    }
+    after = {
+        row["source_path"]: row["_source_sha256"] for row in capture.atoms
+    }
+    return {
+        PurePosixPath(path)
+        for path in before.keys() | after.keys()
+        if before.get(path) != after.get(path)
+    }

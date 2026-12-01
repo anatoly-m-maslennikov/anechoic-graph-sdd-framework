@@ -92,6 +92,7 @@ class AtomBasisRequest(BaseModel):
     events: list[_SourceEvent]
     directories: set[_SourcePath]
     full: bool = False
+    archive: bool = False
     selection: NativeProjectSelection | None
 
 
@@ -116,6 +117,7 @@ class AtomPublication(BaseModel):
     epoch: int
     operation: Literal["capture", "capture_delta"]
     paths: list[_SourcePath]
+    archive: bool = False
     selection: NativeProjectSelection | None
 
 

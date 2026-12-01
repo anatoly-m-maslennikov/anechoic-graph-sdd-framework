@@ -13,6 +13,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_bas
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
     require_capture_binding,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    AtomDiscoveryError,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     StaleProjectionBasis,
 )
@@ -185,7 +188,7 @@ class NativeQueryRebuild:
             "graph": graph,
         }
 
-    def publish_rebuild(self, submission, graph, capture):
+    def publish_rebuild(self, submission, graph, capture, *, generation=None):
         with self._interface_lock:
             if (
                 submission.atom_epoch != self._capture_epoch
@@ -205,7 +208,14 @@ class NativeQueryRebuild:
                 and self._realization_options is not None
             ):
                 raise ValueError("Unexpected Graph facts for rebuild scope")
+            if isinstance(capture, AtomDiscoveryError):
+                self._record_atom_failure(store, None, capture)
+                raise capture
             if capture is not None:
+                if capture.deferred_archives is not None:
+                    raise ValueError(
+                        "Atom rebuild requires a complete capture"
+                    )
                 require_capture_binding(
                     capture, selection, self._inputs.status_domains
                 )
@@ -220,6 +230,7 @@ class NativeQueryRebuild:
                 submission.target,
                 selection,
                 prepared_facts=(capture, prepared),
+                generation=generation,
             )
             if prepared is not None:
                 self._realization_epoch += 1
@@ -251,7 +262,12 @@ class NativeQueryRebuild:
         }
 
     def _rebuild(
-        self, target: str, selection=None, *, prepared_facts=None
+        self,
+        target: str,
+        selection=None,
+        *,
+        prepared_facts=None,
+        generation=None,
     ) -> dict[str, dict[str, Any]]:
         store = self._owner()
         table, scope, dependent_inputs = self._rebuild_scope(store, target)
@@ -295,6 +311,7 @@ class NativeQueryRebuild:
                         before_commit=rebuild_dependents,
                         capture=capture,
                         read_only=True,
+                        stage_scope={"generation": generation},
                         selection=selection,
                     )
                 )

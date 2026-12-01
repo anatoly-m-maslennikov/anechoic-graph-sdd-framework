@@ -3,7 +3,6 @@
 from base64 import b64encode
 from itertools import batched
 
-
 # The SQL endpoint accepts 256 statements and 16 MiB per request. Limit
 # both the statement count and encoded bytes independently of carrier size.
 _PART_BYTES = 64 * 1024
@@ -76,10 +75,10 @@ def _parts(frames):
         yield b64encode(part).decode("ascii")
 
 
-def stage_capture(writer, generation, submission, frames):
-    """Write unlisted parts, then list the complete upload in one transaction."""
-    count = 0
-    for batch in batched(enumerate(_parts(frames)), _BATCH_PARTS):
+def append_capture(writer, generation, frames, *, start=0):
+    """Append bounded batches while the upload remains unlisted."""
+    count = start
+    for batch in batched(enumerate(_parts(frames), start), _BATCH_PARTS):
         writer.execute(
             [
                 {
@@ -95,6 +94,10 @@ def stage_capture(writer, generation, submission, frames):
             ]
         )
         count += len(batch)
+    return count
+
+
+def seal_capture(writer, generation, submission, count):
     writer.execute(
         [
             {
@@ -103,6 +106,11 @@ def stage_capture(writer, generation, submission, frames):
             }
         ]
     )
+
+
+def stage_capture(writer, generation, submission, frames):
+    count = append_capture(writer, generation, frames)
+    seal_capture(writer, generation, submission, count)
 
 
 def discard_capture(writer, generation):

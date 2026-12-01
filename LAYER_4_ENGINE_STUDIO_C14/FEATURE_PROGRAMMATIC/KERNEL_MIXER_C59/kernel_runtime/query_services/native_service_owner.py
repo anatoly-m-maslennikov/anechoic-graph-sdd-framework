@@ -97,6 +97,16 @@ class NativeQueryOwner(NativeQueryRuntime):
         with self._interface_lock:
             store = self._owner()
             assert self._capture is not None
+            if self._archive_pending:
+                return {
+                    "outcome": "blocked",
+                    "errors": [
+                        {
+                            "code": "archive_incomplete",
+                            "message": "Archived Atom history is incomplete",
+                        }
+                    ],
+                }, None
             previous = (
                 self._capture
                 if self._projection_selection == self.selection

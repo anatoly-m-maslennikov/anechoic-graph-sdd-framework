@@ -98,6 +98,25 @@ class NativeCaptureProcessTests(NativeCaptureFixture, unittest.TestCase):
         )
         self.assert_capture(self.request(archive_roots=[archive]), expected)
 
+    def test_foreground_capture_returns_deferred_archive_roots(self):
+        archived = self.write(
+            "09_archived/AN-S-20@1--old.md", "AN-S-20", "archived", 1
+        )
+        roots = set()
+        expected = capture_native(self.selection, defer_archives=roots)
+        capture = self.assert_capture(
+            self.request(defer_archives=[]),
+            replace(
+                expected,
+                deferred_archives=(
+                    archived.parent.relative_to(self.root).as_posix(),
+                ),
+            ),
+        )
+        self.assertNotIn(
+            archived.relative_to(self.root).as_posix(), capture.carrier_hashes
+        )
+
     def prior(self, capture):
         return {
             "paths": [row["source_path"] for row in capture.atoms]

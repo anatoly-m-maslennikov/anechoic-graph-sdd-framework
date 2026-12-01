@@ -3,9 +3,9 @@
 import base64
 from datetime import date, datetime, time
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
-from .native_capture_types import NativeCapture
+from .native_capture_types import AtomDiscoveryError, NativeCapture
 
 
 _ROWS = ("atoms", "containment", "ingestion_issues")
@@ -64,6 +64,8 @@ def lifecycle_capture_records(capture):
             family: sorted(statuses) for family, statuses in domains.items()
         },
     )
+    if capture.deferred_archives is not None:
+        yield "deferred_archives", capture.deferred_archives
     for field in _ROWS:
         for row in getattr(capture, field):
             yield field, _pack(row)
@@ -74,16 +76,20 @@ def lifecycle_capture_records(capture):
 
 def read_lifecycle_capture(stream):
     field, domains = json.loads(stream.readline())
+    if field == "discovery_error":
+        raise_capture_discovery_error(domains)
     if field != "status_domains":
         raise ValueError("Missing lifecycle capture header")
     rows = {field: [] for field in _ROWS}
     indexes = {field: {} for field in _INDEXES}
+    deferred = None
     for line in stream:
         frame = json.loads(line, object_hook=_unpack)
         if frame is None:
             return NativeCapture(
                 **rows,
                 **indexes,
+                deferred_archives=deferred,
                 status_domains=None
                 if domains is None
                 else {
@@ -92,7 +98,15 @@ def read_lifecycle_capture(stream):
                 },
             )
         field, value = frame
-        if field in rows:
+        if field == "deferred_archives" and deferred is None:
+            if (
+                not isinstance(value, list)
+                or not all(isinstance(path, str) and path for path in value)
+                or len(set(value)) != len(value)
+            ):
+                raise ValueError("Invalid Archive coverage")
+            deferred = tuple(value)
+        elif field in rows:
             rows[field].append(value)
         elif field in indexes:
             key, item = value
@@ -108,6 +122,24 @@ def require_capture_binding(capture, selection, domains):
     manifest = selection.manifest_path
     relative = manifest.relative_to(selection.root).as_posix()
     versions = map(Path, capture.versions)
+    relative_paths = (
+        capture.errors.keys()
+        | capture.carrier_hashes.keys()
+        | capture.classified_templates.keys()
+        | {row["source_path"] for row in capture.atoms}
+        | {
+            issue["relative_path"]
+            for issue in capture.ingestion_issues
+            if issue["relative_path"] is not None
+        }
+    )
+    if any(
+        not _project_path(path)
+        or not PurePosixPath(path).is_relative_to(selection.control_relative)
+        or PurePosixPath(path).name != "09_archived"
+        for path in capture.deferred_archives or ()
+    ) or any(not _project_path(path) for path in relative_paths):
+        raise ValueError("Capture contains an invalid Project-relative path")
     if (
         capture.status_domains != domains
         or str(manifest) not in capture.versions
@@ -118,3 +150,19 @@ def require_capture_binding(capture, selection, domains):
         )
     ):
         raise ValueError("Capture differs from the admitted Project")
+
+
+def _project_path(path):
+    name = PurePosixPath(path)
+    return (
+        not name.is_absolute()
+        and ".." not in name.parts
+        and name.as_posix() == path
+    )
+
+
+def raise_capture_discovery_error(value):
+    path, message = value
+    if not _project_path(path) or not isinstance(message, str):
+        raise ValueError("Invalid Atom discovery diagnostic")
+    raise AtomDiscoveryError(path, message)

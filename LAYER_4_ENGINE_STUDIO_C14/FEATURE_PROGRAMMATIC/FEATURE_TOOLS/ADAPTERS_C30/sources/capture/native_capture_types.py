@@ -3,7 +3,11 @@
 from dataclasses import field
 from typing import Any
 
-from pydantic import ConfigDict, ValidatorFunctionWrapHandler, field_validator
+from pydantic import (
+    ConfigDict,
+    ValidatorFunctionWrapHandler,
+    field_validator,
+)
 from pydantic.dataclasses import dataclass
 
 
@@ -12,6 +16,12 @@ def _preserve_capture_data(
 ) -> Any:
     validate(value)
     return value
+
+
+class AtomDiscoveryError(ValueError):
+    def __init__(self, relative_path, message):
+        super().__init__(message)
+        self.source_path = relative_path
 
 
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))
@@ -33,6 +43,10 @@ class NativeCapture:
     )
     classified_templates: dict[str, str] = field(
         default_factory=dict, compare=False, kw_only=True
+    )
+
+    deferred_archives: tuple[str, ...] | None = field(
+        default=None, compare=False, kw_only=True
     )
 
     _validate_payload = field_validator(

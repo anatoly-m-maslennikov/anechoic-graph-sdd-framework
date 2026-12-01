@@ -10,6 +10,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_c
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_merge__pub import (
     read_capture_delta,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    AtomDiscoveryError,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     REBUILD_PUBLICATION_PATH,
@@ -18,14 +21,13 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     CaptureUpload,
     QueryExecutionError,
     RebuildPublication,
-    StartupPublication,
     StaleProjectionBasis,
+    StartupPublication,
     WorkbenchUnavailableError,
 )
 from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
-
 
 from . import realization_projection
 from .capture_upload import read_capture_upload
@@ -45,10 +47,22 @@ def _check_binding(owner, submission):
         raise ValueError("Publication Project or Model binding differs")
 
 
-def _receive_startup(owner, header, stream):
+def _require_failure_end(stream, error):
+    if stream.readline() != b"null\n":
+        raise ValueError("Incomplete Atom discovery diagnostic") from error
+
+
+def _receive_startup(owner, generation, header, stream):
     submission = StartupPublication.model_validate_json(header)
     _check_binding(owner, submission)
-    capture = read_lifecycle_capture(stream)
+    try:
+        capture = read_lifecycle_capture(stream)
+    except AtomDiscoveryError as error:
+        _require_failure_end(stream, error)
+        with owner._interface_lock:
+            if owner._store is not None and owner._capture is None:
+                owner._record_atom_failure(owner._store, None, error)
+        raise
     require_capture_binding(
         capture, owner.selection, owner._inputs.status_domains
     )
@@ -68,13 +82,20 @@ def _receive_startup(owner, header, stream):
     with owner._interface_lock:
         if owner._store is None or owner._capture is not None:
             raise ValueError("Startup publication is unavailable")
+        if owner._store._initialized and capture.deferred_archives is not None:
+            raise ValueError(
+                "Retained Atom generation requires a complete startup capture"
+            )
         owner.start(
-            local_watcher=False, capture=capture, graph_input=graph_input
+            local_watcher=False,
+            capture=capture,
+            graph_input=graph_input,
+            generation=generation,
         )
     return {"accepted": True}
 
 
-def _receive_atoms(owner, header, stream):
+def _receive_atoms(owner, generation, header, stream):
     submission = AtomPublication.model_validate_json(header)
     _check_binding(owner, submission)
     read = (
@@ -82,24 +103,34 @@ def _receive_atoms(owner, header, stream):
         if submission.operation == "capture_delta"
         else read_lifecycle_capture
     )
-    capture = read(stream)
+    try:
+        capture = read(stream)
+    except AtomDiscoveryError as error:
+        _require_failure_end(stream, error)
+        capture = error
     if stream.readline():
         raise ValueError("Trailing Atom publication frames")
-    return owner.publish_atoms(submission, capture)
+    return owner.publish_atoms(submission, capture, generation=generation)
 
 
-def _receive_rebuild(owner, header, stream):
+def _receive_rebuild(owner, generation, header, stream):
     submission = RebuildPublication.model_validate_json(header)
     _check_binding(owner, submission)
     graph = json.loads(stream.readline()) if submission.has_graph else None
     if submission.has_graph and not isinstance(graph, dict):
         raise ValueError("Invalid rebuild Graph facts")
-    capture = (
-        read_lifecycle_capture(stream) if submission.has_capture else None
-    )
+    try:
+        capture = (
+            read_lifecycle_capture(stream) if submission.has_capture else None
+        )
+    except AtomDiscoveryError as error:
+        _require_failure_end(stream, error)
+        capture = error
     if stream.readline():
         raise ValueError("Trailing rebuild publication frames")
-    return owner.publish_rebuild(submission, graph, capture)
+    return owner.publish_rebuild(
+        submission, graph, capture, generation=generation
+    )
 
 
 def _publication_route(path, receive, owner, database, authorized):
@@ -115,7 +146,9 @@ def _publication_route(path, receive, owner, database, authorized):
                     read_capture_upload,
                     database,
                     str(upload.generation),
-                    lambda header, stream: receive(owner, header, stream),
+                    lambda header, stream: receive(
+                        owner, upload.generation, header, stream
+                    ),
                 )
         except StaleProjectionBasis as error:
             return _error("stale_projection_basis", str(error), 409)
@@ -132,7 +165,11 @@ def _publication_route(path, receive, owner, database, authorized):
 
 def startup_publication_route(owner, database, authorized):
     return _publication_route(
-        STARTUP_PUBLICATION_PATH, _receive_startup, owner, database, authorized
+        STARTUP_PUBLICATION_PATH,
+        _receive_startup,
+        owner,
+        database,
+        authorized,
     )
 
 
@@ -144,5 +181,9 @@ def atom_publication_route(owner, database, authorized):
 
 def rebuild_publication_route(owner, database, authorized):
     return _publication_route(
-        REBUILD_PUBLICATION_PATH, _receive_rebuild, owner, database, authorized
+        REBUILD_PUBLICATION_PATH,
+        _receive_rebuild,
+        owner,
+        database,
+        authorized,
     )

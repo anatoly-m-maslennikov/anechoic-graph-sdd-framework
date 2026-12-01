@@ -69,6 +69,7 @@ def relay_source_events(client, watcher, *, journal):
     stopped = threading.Event()
 
     def relay():
+        client.complete_startup_archive()
         while client.available and not stopped.is_set():
             batch = watcher.changes(timeout=_POLL_SECONDS)
             if batch or journal:

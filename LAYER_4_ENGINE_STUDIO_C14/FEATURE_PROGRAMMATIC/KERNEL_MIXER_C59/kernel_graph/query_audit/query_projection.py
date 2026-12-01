@@ -237,14 +237,21 @@ class ProjectionPublication:
         )
 
     def _projection_failure(self, exc: Exception, transaction: bool) -> None:
-        if (
-            not self._native
-            or self._graph_registration_changed
-            or is_duckdb_internal(exc)
-        ):
+        if not self._native or is_duckdb_internal(exc):
             self._available = False
-        if transaction:
-            self._connection.execute("ROLLBACK")
+        try:
+            if transaction:
+                self._connection.execute("ROLLBACK")
+            if self._graph_registration_changed:
+                if self._available and self._projection is not None:
+                    self._restore_graph_registration()
+                else:
+                    self._available = False
+        except Exception as recovery_error:
+            self._available = False
+            raise WorkbenchUnavailableError(
+                "query store unavailable; graph rollback failed"
+            ) from recovery_error
         print(f"query store refresh failed: {exc}", file=sys.stderr)
         if self._native and self._available:
             raise

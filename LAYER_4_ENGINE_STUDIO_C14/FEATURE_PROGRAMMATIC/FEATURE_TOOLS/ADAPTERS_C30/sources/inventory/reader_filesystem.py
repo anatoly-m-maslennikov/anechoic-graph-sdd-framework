@@ -12,15 +12,23 @@ else:
     _pub = sys.modules["__main__"]
 
 
+class InventoryReadError(OSError):
+    def __init__(self, path, error):
+        super().__init__(str(error))
+        self.path = path
+
+
 class _ReaderFilesystem:
     def _inspect_inventory(self, path, versions):
         self.checkpoint()
         try:
             return path, path.lstat()
-        except OSError:
+        except FileNotFoundError, NotADirectoryError:
             if versions is not None:
                 raise
             return path, None
+        except OSError as error:
+            raise InventoryReadError(path, error) from error
 
     def inventory(
         self,
@@ -68,20 +76,23 @@ class _ReaderFilesystem:
         return [_pub.Path(name) for name in names]
 
     def _inventory_directory(self, path, pending):
-        self.allowed(path)
-        descriptor = _pub.open_regular(path, directory=True)
         try:
-            with _pub.os.scandir(descriptor) as entries:
-                for entry in entries:
-                    self.checkpoint()
-                    if entry.name != ".DS_Store":
-                        pending.append(path / entry.name)
-                    if len(pending) > 1_000_000:
-                        raise _pub.ReadFailure(
-                            "Directory traversal exceeds host ceiling."
-                        )
-        finally:
-            _pub.os.close(descriptor)
+            self.allowed(path)
+            descriptor = _pub.open_regular(path, directory=True)
+            try:
+                with _pub.os.scandir(descriptor) as entries:
+                    for entry in entries:
+                        self.checkpoint()
+                        if entry.name != ".DS_Store":
+                            pending.append(path / entry.name)
+                        if len(pending) > 1_000_000:
+                            raise _pub.ReadFailure(
+                                "Directory traversal exceeds host ceiling."
+                            )
+            finally:
+                _pub.os.close(descriptor)
+        except OSError as error:
+            raise InventoryReadError(path, error) from error
 
     def discover(self, roots: list[str]) -> list[_pub.Path]:
         found = set()

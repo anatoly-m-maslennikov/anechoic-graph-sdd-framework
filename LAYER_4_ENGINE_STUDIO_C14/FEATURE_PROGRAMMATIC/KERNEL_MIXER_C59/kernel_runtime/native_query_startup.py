@@ -90,18 +90,27 @@ class NativeQueryStartup:
     def startup_graph_basis(self):
         store = self._store
         options = self._inputs.realization_options
-        if store is None or self._capture is not None or options is None:
-            raise ValueError("Startup Graph basis is unavailable")
+        if store is None or self._capture is not None:
+            raise ValueError("Startup source basis is unavailable")
         return {
             "graph": realization_projection.graph_command(
                 self.selection,
                 options,
                 lambda: realization_projection.source_basis(store),
             )
+            if options is not None
+            else None,
+            # A restart keeps its admitted Archive until a complete refresh.
+            "defer_archives": not store._initialized,
         }
 
     def start(
-        self, *, local_watcher: bool = True, capture=None, graph_input=None
+        self,
+        *,
+        local_watcher: bool = True,
+        capture=None,
+        graph_input=None,
+        generation=None,
     ) -> None:
         store = self._store
         try:
@@ -133,7 +142,9 @@ class NativeQueryStartup:
             if local_watcher:
                 self._start_local_watcher()
             self._retain_capture(
-                self._startup_projection(store, capture, graph_input)
+                self._startup_projection(
+                    store, capture, graph_input, generation
+                )
             )
             self._start_change_tracking(store, local_watcher)
         except BaseException as error:
@@ -163,7 +174,9 @@ class NativeQueryStartup:
             realization=self._realization_options is not None,
         )
 
-    def _startup_projection(self, store, capture, graph_input):
+    def _startup_projection(
+        self, store, capture, graph_input, generation=None
+    ):
         from .lifecycle_catalog import publish_lifecycle_catalog
 
         prepared = None
@@ -196,7 +209,11 @@ class NativeQueryStartup:
             )
 
         return self._project(
-            store, capture=capture, use_retained=True, before_commit=finish
+            store,
+            capture=capture,
+            use_retained=True,
+            before_commit=finish,
+            stage_scope={"generation": generation},
         )
 
     def _start_change_tracking(self, store, local_watcher):
