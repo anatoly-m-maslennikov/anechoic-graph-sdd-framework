@@ -3,10 +3,14 @@
 from pathlib import Path
 import os
 import shutil
+import stat
 import tempfile
 
 PROJECT_DATABASE = Path(".anechoic_runtime/db/project.duckdb")
 LEGACY_DATABASE = Path(".anechoic_runtime/workbench/projection.duckdb")
+_DIRECTORY_ERROR = (
+    "Project database paths must use the Project runtime directory directly"
+)
 
 
 def console_state_path(root: Path) -> Path:
@@ -30,17 +34,29 @@ def console_state_path(root: Path) -> Path:
     return current
 
 
+def _check_database_files(database: Path) -> None:
+    for path in (database, database.with_name(database.name + ".wal")):
+        if path.resolve() != path:
+            raise ValueError(_DIRECTORY_ERROR)
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+            raise ValueError(_DIRECTORY_ERROR)
+
+
 def migrate_project_database(root: Path) -> Path:
     target = root / PROJECT_DATABASE
     legacy = console_state_path(root) / LEGACY_DATABASE.name
     spill = target.parent / "duckdb-temp"
-    if any(path.resolve() != path for path in (target, legacy, spill)):
-        raise ValueError(
-            (
-                "Project database paths must use the Project runtime "
-                "directory directly"
-            )
-        )
+    for directory in (target.parent, spill):
+        if directory.is_symlink() or (
+            directory.exists() and not directory.is_dir()
+        ):
+            raise ValueError(_DIRECTORY_ERROR)
+    for database in (target, legacy):
+        _check_database_files(database)
     if target.exists() or not legacy.exists():
         return target
     import duckdb
@@ -65,4 +81,5 @@ def migrate_project_database(root: Path) -> Path:
                 pass
         finally:
             os.unlink(temporary)
+    _check_database_files(target)
     return target
