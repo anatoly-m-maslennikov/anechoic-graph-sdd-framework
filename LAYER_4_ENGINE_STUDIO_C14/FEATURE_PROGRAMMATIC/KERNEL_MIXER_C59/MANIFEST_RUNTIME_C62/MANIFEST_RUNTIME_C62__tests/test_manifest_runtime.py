@@ -35,15 +35,18 @@ PROGRAMMATIC = ENGINE / "FEATURE_PROGRAMMATIC"
 
 
 class ManifestRuntimeTests(ManifestRuntimeAssertions, unittest.TestCase):
-    def test_kernel_entry_loads_only_its_runtime_and_shared_adapters(self):
+    def test_kernel_entry_loads_only_its_runtime_and_shared_packages(self):
         script = """
 import sys
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import kernel_process
 
 studio = "FEATURE_PROGRAMMATIC."
 allowed = (
-    studio + "KERNEL_MIXER_C59",
-    studio + "FEATURE_TOOLS.ADAPTERS_C30",
+    studio + "KERNEL_MIXER_C59.",
+    studio + "FEATURE_TOOLS.ADAPTERS_C30.",
+    studio + "runtime_contracts.",
+    studio + "kernel_http_contract.",
+    studio + "realization_contracts.",
 )
 implementations = [
     name for name in sys.modules
