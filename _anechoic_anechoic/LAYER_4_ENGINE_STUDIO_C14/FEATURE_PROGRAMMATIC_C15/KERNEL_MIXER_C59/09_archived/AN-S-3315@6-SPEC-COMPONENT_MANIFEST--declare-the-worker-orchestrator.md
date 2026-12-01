@@ -8,7 +8,7 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
+  status: archived
   version: 6
   updated_at: "2026-11-26T15:52:28.214607+00:00"
 ---

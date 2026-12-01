@@ -8,7 +8,7 @@ context:
   template: component_seed_manifest
   lens: SPEC
 state:
-  status: "active"
+  status: archived
   version: 9
   updated_at: "2026-11-24T21:35:38.331148+00:00"
 ---

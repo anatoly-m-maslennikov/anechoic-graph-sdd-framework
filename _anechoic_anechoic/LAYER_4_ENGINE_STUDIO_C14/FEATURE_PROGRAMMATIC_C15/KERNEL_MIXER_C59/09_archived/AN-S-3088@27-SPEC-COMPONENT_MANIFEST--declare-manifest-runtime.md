@@ -11,7 +11,7 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3088@26
 state:
-  status: active
+  status: archived
   version: 27
   updated_at: '2026-12-01T06:17:59.733506+00:00'
 ---

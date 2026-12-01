@@ -7,10 +7,13 @@ tier: 2
 context:
   template: component_seed_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3090@11
 state:
   status: "active"
-  version: 11
-  updated_at: "2026-11-24T20:16:08.279131+00:00"
+  version: 13
+  updated_at: '2026-12-01T13:02:40.088262+00:00'
 ---
 
 # Model Host
@@ -29,7 +32,7 @@ declare_entity(
             "code": {
                 "imports": [
                     "process.compile_reviewed_model",
-                    "model_runtime_client__shared.open_model_binding",
+                    "runtime_contracts.runtime_contracts__shared.open_model_binding",
                 ],
                 "exports": {
                     "model_host_CS2__shared.open_model_binding": {"private": ["C62"]},
@@ -38,9 +41,8 @@ declare_entity(
                             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP",
                             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests",
                             "C45",
-                            "C59",
-                            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests",
-                            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/model_host_CS2/model_host_CS2__tests",
+                            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests",
+                            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/MANIFEST_RUNTIME_C62/model_host_CS2/model_host_CS2__tests",
                             "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests",
                         ],
                     },
