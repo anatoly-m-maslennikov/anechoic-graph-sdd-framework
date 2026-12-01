@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3076@9
+  - AN-S-3076@10
 state:
   status: active
-  version: 10
-  updated_at: '2026-12-01T05:48:43.020256+00:00'
+  version: 11
+  updated_at: '2026-12-01T07:25:51.473249+00:00'
 ---
 ## Summary
 
@@ -172,8 +173,8 @@ ComponentManifest(
                                                                                                          'C31']},
                       'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.inspect_graph_rule': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37',
                                                                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/GENERATE_ENTITY_GRAPH_C37/declarations']},
-                      'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validate_graph_rule_body': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers/validate_atoms_workers__tests']},
-                      'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validated_graph_rule_payload': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers/validate_atoms_workers__tests']},
+                      'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validate_graph_rule_body': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers__tests']},
+                      'VALIDATE_ATOMS.validate_atoms_workers.validate_atoms_workers__shared.validated_graph_rule_payload': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/VALIDATE_ATOMS/validate_atoms_workers__tests']},
                       'carriers.atom_population.compile_atom_population_model': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35',
                                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
                                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema',
