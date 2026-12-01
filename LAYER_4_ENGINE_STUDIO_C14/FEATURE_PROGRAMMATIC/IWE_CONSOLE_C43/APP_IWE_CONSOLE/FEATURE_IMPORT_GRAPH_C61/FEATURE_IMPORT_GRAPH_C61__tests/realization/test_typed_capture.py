@@ -167,6 +167,14 @@ def test_invalid_binding_has_no_pins_and_typed_failure(tmp_path):
     )
     assert result["trace"][0] == []
     assert result["trace"][1]["pkg"] == "invalid"
+    sidecar = result["capture"]["bindings"]["pkg/pkg__spec_bind.yaml"]
+    assert sidecar["sha256"] == sha256(b"implements: wrong\n").hexdigest()
+    assert sidecar["owner"] == "pkg" and sidecar["pins"] == []
+    traced = projection._trace_capture(
+        tmp_path, [("pkg", "package", None, "pkg", None, None)]
+    )
+    assert traced["bindings"] == result["capture"]["bindings"]
+    assert traced["failures"] == failures
 
 
 def test_add_edit_rename_directory_move_delete_match_full(

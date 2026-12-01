@@ -86,13 +86,23 @@ def publish_traces(self, connection, nodes, result, replace_package_audit):
 
 
 def refresh_traces(self, store, paths, replace_package_audit):
+    from .realization_projection import publish_trace_evidence
+
     connection = store._connection
     with store._lock, self._transaction(store):
         nodes = trace_nodes(connection, self._root, paths)
         result = request_realization(
-            self._realization_client, "traces", nodes=nodes
+            self._realization_client,
+            "traces",
+            nodes=nodes,
+            include_capture=True,
         )
-        publish_traces(self, connection, nodes, result, replace_package_audit)
+        publish_trace_evidence(
+            connection, result, self.selection, self._inputs.model_generation
+        )
+        publish_traces(
+            self, connection, nodes, result["trace"], replace_package_audit
+        )
 
 
 def atom_source_paths(self, batch, project_goal_filename, directories=None):

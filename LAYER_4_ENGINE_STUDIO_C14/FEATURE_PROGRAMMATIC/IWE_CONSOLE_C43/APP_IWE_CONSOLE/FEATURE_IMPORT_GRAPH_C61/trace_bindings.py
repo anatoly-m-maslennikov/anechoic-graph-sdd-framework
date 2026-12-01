@@ -1,5 +1,6 @@
 """Read exact Atom bindings for inventoried realization owners."""
 
+from hashlib import sha256
 from pathlib import Path
 import os
 import re
@@ -83,9 +84,12 @@ def _validated_entries(entries):
     return pins
 
 
-def _read_pins(root, path, sidecar, kind, failures=None):
+def _read_pins(root, path, sidecar, kind, failures=None, observed=None):
     try:
-        content = sidecar.read_text(encoding="utf-8")
+        data = sidecar.read_bytes()
+        if observed is not None:
+            observed["sha256"] = sha256(data).hexdigest()
+        content = data.decode("utf-8")
         entries = (
             _yaml_entries(content)
             if sidecar.name.endswith(PACKAGE_SUFFIX)
@@ -127,10 +131,10 @@ def _read_pins(root, path, sidecar, kind, failures=None):
         return None
 
 
-def _sidecar_pins(root, owner, sidecar, kind, failures):
+def _sidecar_pins(root, owner, sidecar, kind, failures, observed):
     relative = sidecar.relative_to(root).as_posix()
     if _event_path(root, relative) is not None and sidecar.is_file():
-        return _read_pins(root, owner, sidecar, kind, failures)
+        return _read_pins(root, owner, sidecar, kind, failures, observed)
     if failures is not None:
         failures.append(
             {
@@ -143,8 +147,32 @@ def _sidecar_pins(root, owner, sidecar, kind, failures):
     return None
 
 
+def _capture_sidecar(
+    root, owner, sidecar, kind, failures, bindings, witnesses
+):
+    observed = None
+    if bindings is not None:
+        observed = bindings[sidecar.relative_to(root).as_posix()] = {
+            "owner": owner.relative_to(root).as_posix(),
+            "sha256": None,
+            "signature": witnesses[sidecar],
+        }
+    pins = _sidecar_pins(root, owner, sidecar, kind, failures, observed)
+    status = "invalid" if pins is None else ("valid" if pins else "empty")
+    if observed is not None:
+        observed["status"] = status
+        observed["pins"] = [list(pin[2:]) for pin in pins or ()]
+    return pins, status
+
+
 def _candidate_traces(
-    root, candidates, ignored, strict, failures=None, witnesses=None
+    root,
+    candidates,
+    ignored,
+    strict,
+    failures=None,
+    witnesses=None,
+    bindings=None,
 ):
     rows, states = [], {}
     for owner, kind, canonical, fallback in candidates:
@@ -160,25 +188,25 @@ def _candidate_traces(
             if witnesses is not None:
                 witnesses.setdefault(sidecar, _stat_signature(sidecar))
             if os.path.lexists(sidecar):
-                pins = _sidecar_pins(root, owner, sidecar, kind, failures)
+                pins, status = _capture_sidecar(
+                    root, owner, sidecar, kind, failures, bindings, witnesses
+                )
                 rows.extend(pins or [])
                 if strict and pins is None:
                     raise ValueError(f"Invalid spec trace {sidecar}")
                 if kind == "package" and sidecar == canonical:
-                    states[owner_relative] = (
-                        "invalid"
-                        if pins is None
-                        else ("valid" if pins else "empty")
-                    )
+                    states[owner_relative] = status
                 break
     return rows, states
 
 
 def native_trace_snapshot(
-    root, nodes, *, strict=False, failures=None, witnesses=None
+    root, nodes, *, strict=False, failures=None, witnesses=None, bindings=None
 ):
     "Read trace rows and canonical Package binding states from one snapshot."
     root = Path(root).resolve()
+    if bindings is not None and witnesses is None:
+        witnesses = {}
     candidates = []
     for _, kind, _, relative, _, _ in nodes:
         root_package = kind == "package" and relative == "."
@@ -211,7 +239,7 @@ def native_trace_snapshot(
     }
     ignored = _git_ignored(root, paths)
     return _candidate_traces(
-        root, candidates, ignored, strict, failures, witnesses
+        root, candidates, ignored, strict, failures, witnesses, bindings
     )
 
 

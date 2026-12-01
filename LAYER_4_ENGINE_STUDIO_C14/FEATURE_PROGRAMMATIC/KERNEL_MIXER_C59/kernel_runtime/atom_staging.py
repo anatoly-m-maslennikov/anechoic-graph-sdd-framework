@@ -265,24 +265,49 @@ def stage_atoms(
         connection.execute(
             "DELETE FROM ops.source_generations WHERE scope = 'atoms_archive'"
         )
-    if previous is None:
+    live, archived = _scope_coverage(
+        paths, carriers, previous_carriers, archive
+    )
+    if live:
         _scope_receipt(
             connection,
             "atoms_foreground",
             identity,
             mode,
             False,
-            paths,
-            list(deferred or ()),
+            live,
+            list(deferred or pending_archives),
         )
-    if (previous is None and not deferred) or archive:
+    if archived and deferred is None:
         _scope_receipt(
-            connection, "atoms_archive", identity, mode, True, paths, []
+            connection, "atoms_archive", identity, mode, True, archived, []
         )
     _clear_atom_failures(connection, previous, deferred, paths)
     connection.execute(
         "DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'"
     )
+
+
+def _scope_coverage(paths, current, previous, archive):
+    if previous is None:
+        return paths, paths
+    if archive:
+        return [], paths
+    archived_paths = {
+        path
+        for path in current.keys() | previous.keys()
+        if "09_archived" in Path(path).parts
+    }
+    foreground = [
+        path for path in paths if "09_archived" not in Path(path).parts
+    ]
+    archived = [
+        path
+        for path in paths
+        if "09_archived" in Path(path).parts
+        or any(old.startswith(path + "/") for old in archived_paths)
+    ]
+    return foreground, archived
 
 
 def _clear_atom_failures(connection, previous, deferred, paths):

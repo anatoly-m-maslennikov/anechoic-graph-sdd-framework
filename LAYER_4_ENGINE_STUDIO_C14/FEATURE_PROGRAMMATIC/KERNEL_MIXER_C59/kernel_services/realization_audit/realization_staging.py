@@ -30,6 +30,17 @@ def _initialize(connection):
             forwarded STRUCT(source VARCHAR, name VARCHAR, line INTEGER, "column" INTEGER)[] NOT NULL,
             named_uses STRUCT(name VARCHAR, line INTEGER, "column" INTEGER)[] NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS stg.realization_bindings (
+            relative_path VARCHAR PRIMARY KEY, owner_path VARCHAR NOT NULL,
+            signature VARCHAR NOT NULL, sha256 VARCHAR, status VARCHAR NOT NULL,
+            pins STRUCT(section VARCHAR, atom_id VARCHAR, version INTEGER)[] NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ops.realization_binding_generation (
+            scope VARCHAR PRIMARY KEY, generation UUID NOT NULL,
+            instance_id VARCHAR NOT NULL, manifest_sha256 VARCHAR NOT NULL,
+            model_sha256 VARCHAR, coverage VARCHAR[] NOT NULL,
+            binding_count BIGINT NOT NULL, hashes_complete BOOLEAN NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ops.ingestion_issues_realization (
             relative_path VARCHAR NOT NULL, stage VARCHAR NOT NULL,
             code VARCHAR NOT NULL, diagnostic VARCHAR NOT NULL,
@@ -281,4 +292,68 @@ def publish(connection, context, current, digests, evidence):
             issue_count,
             datetime.now(timezone.utc),
         ],
+    )
+
+
+def publish_bindings(
+    connection, context, bindings, *, examined=None, failures=()
+):
+    generation, instance_id, manifest, model = context
+    _initialize(connection)
+    if examined is None:
+        coverage = ["."]
+        connection.execute("DELETE FROM stg.realization_bindings")
+    else:
+        coverage = sorted({_path(path) for path in examined})
+        if set(bindings) - set(coverage):
+            raise ValueError("Realization binding was not examined")
+        connection.execute(
+            "DELETE FROM stg.realization_bindings WHERE relative_path IN "
+            "(SELECT unnest(?::VARCHAR[]))",
+            [coverage],
+        )
+        connection.execute(
+            "DELETE FROM ops.ingestion_issues_realization WHERE "
+            "relative_path IN (SELECT unnest(?::VARCHAR[]))",
+            [coverage],
+        )
+        _issues(connection, failures, False)
+    _write_rows(
+        connection,
+        "INSERT INTO stg.realization_bindings VALUES (?, ?, ?, ?, ?, ?)",
+        (_binding(path, row) for path, row in sorted(bindings.items())),
+    )
+    count, complete = connection.execute(
+        "SELECT count(*), count(*) = count(sha256) FROM stg.realization_bindings"
+    ).fetchone()
+    connection.execute(
+        "INSERT OR REPLACE INTO ops.realization_binding_generation VALUES "
+        "('realization_bindings', ?::UUID, ?, ?, ?, ?, ?, ?)",
+        [
+            str(generation or uuid4()),
+            instance_id,
+            manifest,
+            model,
+            coverage,
+            count,
+            complete,
+        ],
+    )
+
+
+def _binding(path, row):
+    digest = row["sha256"]
+    status = row["status"]
+    if (
+        digest is not None
+        and (not isinstance(digest, str) or _DIGEST.fullmatch(digest) is None)
+    ) or status not in {"valid", "empty", "invalid"}:
+        raise ValueError("Invalid Realization binding evidence")
+    return (
+        _path(path),
+        _path(row["owner"], prefix=True),
+        row["signature"],
+        digest,
+        status,
+        _named_rows(("section", "atom_id", "version"), row["pins"]),
     )

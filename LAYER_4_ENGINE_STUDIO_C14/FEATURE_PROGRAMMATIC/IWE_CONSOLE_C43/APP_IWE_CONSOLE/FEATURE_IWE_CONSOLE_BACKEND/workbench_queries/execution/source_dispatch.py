@@ -67,7 +67,7 @@ class SourceProviders:
             != self._snapshot
         ):
             raise ValueError("Realization Graph Project binding changed")
-        if request["operation"] == "prepare":
+        if request["operation"] in {"prepare", "traces"}:
             request = {**request, "include_capture": True}
 
         def stage(source):

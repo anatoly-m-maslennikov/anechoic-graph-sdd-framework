@@ -163,18 +163,14 @@ def publish(store, graph, prepared, *, selection, model_pin):
     ) = prepared
     generation, digests, evidence = capture
     if evidence is not None:
+        context = _context(generation, selection, model_pin)
         realization_staging.publish(
-            connection,
-            (
-                generation,
-                selection.instance_id,
-                selection.manifest_sha256,
-                model_pin[1] if model_pin else None,
-            ),
-            sources,
-            digests,
-            evidence,
+            connection, context, sources, digests, evidence
         )
+        if "bindings" in evidence:
+            realization_staging.publish_bindings(
+                connection, context, evidence["bindings"]
+            )
     traces, binding_states = trace
     nodes, occurrences, edges, tests, test_keys = facts
     replace_import_sources(connection, sources, previous)
@@ -198,3 +194,24 @@ def publish(store, graph, prepared, *, selection, model_pin):
 
 def record_failure(connection, evidence):
     realization_staging.record_failure(connection, evidence)
+
+
+def _context(generation, selection, model_pin):
+    return (
+        generation,
+        selection.instance_id,
+        selection.manifest_sha256,
+        model_pin[1] if model_pin else None,
+    )
+
+
+def publish_trace_evidence(
+    connection, result, selection, model_pin, generation=None
+):
+    realization_staging.publish_bindings(
+        connection,
+        _context(generation, selection, model_pin),
+        result["bindings"],
+        examined=result["examined"],
+        failures=result["failures"],
+    )

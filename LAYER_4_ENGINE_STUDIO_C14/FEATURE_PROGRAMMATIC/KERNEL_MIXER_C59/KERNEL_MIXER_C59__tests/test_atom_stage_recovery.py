@@ -153,6 +153,8 @@ class AtomStageRecoveryTests(TestCase):
         self._write_atom(first, "First")
         initial = capture_project(selection)
         owner._capture = owner._project(store, capture=initial)
+        receipts = "SELECT scope, generation, coverage FROM ops.source_generations ORDER BY scope"
+        before_scopes = store._connection.execute(receipts).fetchall()
         self._write_atom(second, "Second")
         scope = {PurePosixPath(second.parent.relative_to(selection.root))}
         self.assertEqual(
@@ -168,6 +170,10 @@ class AtomStageRecoveryTests(TestCase):
         owner._capture = owner._publish_atom_capture(
             store, merged, selection, incremental=True, coverage=scope
         )
+        after_scopes = store._connection.execute(receipts).fetchall()
+        self.assertEqual(before_scopes[1], after_scopes[1])
+        self.assertNotEqual(before_scopes[2][1], after_scopes[2][1])
+        self.assertEqual([str(next(iter(scope)))], after_scopes[2][2])
         incremental_rows = self._staged_duplicates()
         self.assertEqual(
             ["First", "Second"],

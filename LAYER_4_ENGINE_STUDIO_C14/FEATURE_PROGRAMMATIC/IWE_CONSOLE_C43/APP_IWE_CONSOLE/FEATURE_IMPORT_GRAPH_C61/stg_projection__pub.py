@@ -125,9 +125,15 @@ def _prepare_capture(root, request, evidence):
         images,
         import_occurrences=occurrences,
     )
+    bindings = {}
     trace = native_trace_snapshot(
-        root, nodes, failures=evidence["failures"], witnesses=witnesses
+        root,
+        nodes,
+        failures=evidence["failures"],
+        witnesses=witnesses,
+        bindings=bindings,
     )
+    evidence["bindings"] = bindings
     for failure in evidence["failures"]:
         if failure["stage"] == "read":
             evidence["coverage"]["incomplete"].append(failure["path"])
@@ -215,12 +221,36 @@ def _measurement_rows(root, control, snapshot, sources, nodes, tests):
     return {}
 
 
+def _trace_capture(root, nodes):
+    failures, bindings, witnesses = [], {}, {}
+    trace = native_trace_snapshot(
+        root,
+        nodes,
+        failures=failures,
+        witnesses=witnesses,
+        bindings=bindings,
+    )
+    if any(
+        _stat_signature(path) != before for path, before in witnesses.items()
+    ):
+        raise ValueError("Realization trace inputs changed during preparation")
+    return {
+        "trace": trace,
+        "bindings": bindings,
+        "failures": failures,
+        "examined": [path.relative_to(root).as_posix() for path in witnesses],
+    }
+
+
 def _dispatch(root, request):
     operation = request["operation"]
     if operation == "prepare":
         return _prepare(root, request)
     if operation == "traces":
-        return native_trace_snapshot(root, request["nodes"])
+        nodes = request["nodes"]
+        if not request.get("include_capture"):
+            return native_trace_snapshot(root, nodes)
+        return _trace_capture(root, nodes)
     if operation == "measure":
         return measure_realization(
             root,

@@ -207,18 +207,25 @@ class NativeQueryProjection:
             event.model_dump() for event in submission.events
         )
         if self._only_trace_paths(paths):
-            if not isinstance(result, list):
+            if not isinstance(result, dict):
                 raise ValueError("Invalid trace publication result")
             connection = store._connection
             with store._lock, self._transaction(store):
                 nodes = realization_helpers.trace_nodes(
                     connection, self._root, paths
                 )
+                realization_projection.publish_trace_evidence(
+                    connection,
+                    result,
+                    self.selection,
+                    self._inputs.model_generation,
+                    generation,
+                )
                 realization_helpers.publish_traces(
                     self,
                     connection,
                     nodes,
-                    result,
+                    result["trace"],
                     replace_package_audit,
                 )
         else:
