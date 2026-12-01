@@ -2,14 +2,11 @@
 
 from unittest.mock import NonCallableMock
 
-from contextlib import redirect_stderr
-from io import StringIO
 from unittest import TestCase
 
 import duckdb
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
     NativeQueryRebuild,
-    _report,
     public_schema,
     remove_boundaries,
     replace_boundaries,
@@ -153,32 +150,3 @@ class StateProjectionTests(TestCase):
         table, scope, dependencies = rebuild._rebuild_scope(store, name)
         self.assertEqual((table, scope), (name, "realization"))
         self.assertIn(name, dependencies)
-
-    def test_lint_reports_denied_and_silent_actions(self):
-        path = "src/effects.py"
-        rows = [
-            state_finding_row(
-                path,
-                "action",
-                1,
-                "deadEnd",
-                witness="REQUEST_CTX",
-                dead_end=True,
-            ),
-            state_finding_row(
-                path,
-                "action",
-                2,
-                "hasEffects",
-                violations=(
-                    '[{"line": 2, "kind": "write", "name": "REQUEST_CTX"}]'
-                ),
-            ),
-            state_finding_row(path, "declared", 3, "declaredNoOp"),
-        ]
-        errors = StringIO()
-        with redirect_stderr(errors):
-            self.assertEqual(1, _report(rows))
-        self.assertIn("silent state action action", errors.getvalue())
-        self.assertIn("state write denied", errors.getvalue())
-        self.assertNotIn("declared", errors.getvalue())

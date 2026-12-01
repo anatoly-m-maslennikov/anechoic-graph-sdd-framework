@@ -248,7 +248,12 @@ def _legacy_boundary_scope(root):
 def _boundary_scope(modes):
     code = modes["code_access"]
     state = modes["state_boundaries"]
-    scope = ("--state-severity", state)
+    scope = (
+        "--state-severity",
+        state,
+        "--call-severity",
+        modes["call_boundaries"],
+    )
     if state != "off":
         scope += ("--require-state",)
     if code != "off":
@@ -282,7 +287,10 @@ def _boundary_checks(root, modes=None):
         )
     else:
         print("Static check: import analysis disabled", flush=True)
-    if modes.get("code_access") == modes.get("state_boundaries") == "off":
+    if all(
+        modes.get(check) == "off"
+        for check in ("code_access", "state_boundaries", "call_boundaries")
+    ):
         return
     yield _run(
         "Manifest boundaries",
@@ -290,11 +298,11 @@ def _boundary_checks(root, modes=None):
             sys.executable,
             "-B",
             "-m",
-            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.state_lint",
+            "LAYER_1_TEST_GATES_C96.boundary_lint",
             str(root.resolve()),
             *scope,
         ),
-        FRAMEWORK,
+        FRAMEWORK / CODE_ROOTS[1],
         120,
     )
 

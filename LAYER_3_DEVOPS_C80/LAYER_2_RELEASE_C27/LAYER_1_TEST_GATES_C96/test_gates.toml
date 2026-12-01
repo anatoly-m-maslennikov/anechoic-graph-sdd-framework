@@ -44,6 +44,7 @@ python_roots = "default"
 import_ownership = "default"
 test_package_access = "default"
 code_access = "default"
+call_boundaries = "default"
 state_boundaries = "error"
 
 [static_checks.python_runtime]

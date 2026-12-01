@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     discover_native_project,
@@ -35,12 +36,18 @@ from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows \
     )  # fmt: skip
 
 
-def read_project_structure(root):
+def _project_root(root):
     if not isinstance(root, str):
         raise ValueError("Expected a Project root")
     root = Path(root)
     if not root.is_absolute() or root.resolve() != root:
         raise ValueError("Expected a canonical Project root")
+
+    return root
+
+
+def read_project_structure(root):
+    root = _project_root(root)
     model = load_native_model()
     selected = discover_native_project(
         root, manifest_validator=lambda: model.validate_manifest
@@ -48,6 +55,37 @@ def read_project_structure(root):
     return {
         "structure": compile_structure(selected, model),
         "control_root": selected.control_root.as_posix(),
+    }
+
+
+def compile_static_structure(root):
+    """Admit Static inputs against the selected Project's compiled Model."""
+    root = _project_root(root)
+    bootstrap = discover_native_project(
+        root, manifest_validator=lambda: load_native_model().validate_manifest
+    )
+    with TemporaryDirectory(prefix="anechoic-static-model-") as stage:
+        generation = Path(stage).resolve()
+        fingerprint = write_model(generation, bootstrap.control_root)
+        digest = sha256((generation / "model.json").read_bytes()).hexdigest()
+        with open_admitted_model(generation, fingerprint, digest) as model:
+            selection = _admit_selection(
+                model,
+                root,
+                bootstrap.control_relative,
+                bootstrap.manifest_sha256,
+            )
+            structure = compile_structure(selection, model)
+    runtime = selection.parameters.get("runtime", {})
+    config = runtime.get("iwe_console", runtime.get("workbench", {})).get(
+        "import_graph", {}
+    )
+    if config is not False and not isinstance(config, dict):
+        raise ValueError("import_graph must be a mapping or false")
+    return {
+        "structure": structure,
+        "control_root": selection.control_root.as_posix(),
+        "config": config or {},
     }
 
 
@@ -180,20 +218,12 @@ def _compile(args):
         raise ValueError("model descriptor hash mismatch")
     fingerprint = json.loads(descriptor)["model_sha256"]
     with open_admitted_model(args.generation, fingerprint, digest) as model:
-        selection = resolve_native_project(
+        selection = _admit_selection(
+            model,
             args.project_root,
             args.control_root,
-            validate_manifest=model.validate_manifest,
-            require_atom_state=model.requires_atom_state,
-            require_atom_header=model.requires_atom_header,
-            require_manifest_summary=model.declares_summary(
-                "Project Manifest"
-            ),
+            args.project_manifest_sha256,
         )
-        if selection.manifest_sha256 != args.project_manifest_sha256:
-            raise ValueError(
-                "Project Manifest changed. Restart to apply its settings."
-            )
         snapshot = compile_structure(selection, model)
         mark_startup_timing("structure_ready", mode="built")
         if args.build_model:
@@ -204,6 +234,22 @@ def _compile(args):
     if args.attest_model:
         snapshot = {"structure": snapshot, "model_descriptor_sha256": digest}
     print(json.dumps(snapshot, separators=(",", ":"), sort_keys=True))
+
+
+def _admit_selection(model, root, control, manifest_sha256):
+    selection = resolve_native_project(
+        root,
+        control,
+        validate_manifest=model.validate_manifest,
+        require_atom_state=model.requires_atom_state,
+        require_atom_header=model.requires_atom_header,
+        require_manifest_summary=model.declares_summary("Project Manifest"),
+    )
+    if selection.manifest_sha256 != manifest_sha256:
+        raise ValueError(
+            "Project Manifest changed. Restart to apply its settings."
+        )
+    return selection
 
 
 def _attest_generation(args, descriptor, model):

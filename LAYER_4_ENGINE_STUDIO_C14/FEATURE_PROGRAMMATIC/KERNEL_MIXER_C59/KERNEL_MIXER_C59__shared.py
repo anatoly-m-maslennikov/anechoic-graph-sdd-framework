@@ -109,7 +109,6 @@ from .spec_trace import (
     remove_native_traces,
     replace_native_traces,
 )
-from .state_lint import _report
 
 __all__ = [
     "ATOM",
@@ -129,7 +128,6 @@ __all__ = [
     "_materialized_atom",
     "_materialized_row",
     "_outgoing_facts",
-    "_report",
     "_schema_from_rules",
     "_scope_facts",
     "_scope_references",

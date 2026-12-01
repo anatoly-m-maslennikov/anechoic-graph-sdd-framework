@@ -56,6 +56,10 @@ def _dispatch(request):
         "action",
     }:
         return prepare_workflow(**arguments)
+    if operation == "compile_static_structure" and set(arguments) == {"root"}:
+        from .compile_project__pub import compile_static_structure
+
+        return compile_static_structure(**arguments)
     if operation == "read_project_structure" and set(arguments) == {"root"}:
         from .compile_project__pub import read_project_structure
 

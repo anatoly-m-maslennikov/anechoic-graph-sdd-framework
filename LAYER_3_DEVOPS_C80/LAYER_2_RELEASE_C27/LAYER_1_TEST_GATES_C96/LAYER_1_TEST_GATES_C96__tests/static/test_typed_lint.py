@@ -9,6 +9,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
+from LAYER_1_TEST_GATES_C96 import boundary_lint
 from LAYER_1_TEST_GATES_C96.gate_suite import (
     static_checks,
 )
@@ -74,8 +75,103 @@ class TypedLintTests(unittest.TestCase):
         self.assertEqual("off", modes["parameters"])
         self.assertEqual("error", modes["mypy"])
         self.assertEqual("warning", modes["code_access"])
+        self.assertEqual("warning", modes["call_boundaries"])
         self.assertEqual("warning", modes["test_package_access"])
         self.assertEqual("error", modes["state_boundaries"])
+
+    def test_call_boundaries_can_run_without_import_or_state_checks(self):
+        settings = static_checks.static_check_settings
+        modes = settings.load(static_checks.FRAMEWORK)
+        modes.update(
+            code_access="off", state_boundaries="off", import_ownership="off"
+        )
+        with patch.object(static_checks, "_run", return_value=0) as run:
+            self.assertEqual(
+                [0, 0],
+                list(
+                    static_checks._boundary_checks(
+                        static_checks.FRAMEWORK, modes
+                    )
+                ),
+            )
+        command = run.call_args.args[1]
+        self.assertEqual(command[-2:], ("--call-severity", "warning"))
+        self.assertNotIn("--import-component", command)
+
+    def test_call_denials_follow_the_configured_severity(self):
+        for severity, expected in (("warning", 0), ("error", 1)):
+            with self.subTest(severity=severity):
+                args = [
+                    "boundary_lint",
+                    str(static_checks.FRAMEWORK),
+                    "--state-severity",
+                    "off",
+                    "--call-severity",
+                    severity,
+                    "--report",
+                ]
+                output = StringIO()
+                with (
+                    patch("sys.argv", args),
+                    patch.object(
+                        boundary_lint, "_analyze", return_value=(0, 0, 1)
+                    ),
+                    redirect_stdout(output),
+                ):
+                    self.assertEqual(expected, boundary_lint.main())
+                _, report = output.getvalue().split(" ", 1)
+                self.assertEqual(
+                    [["call_boundaries", severity, 1]], json.loads(report)
+                )
+
+    def test_lint_reports_denied_and_silent_actions(self):
+        rows = [
+            (
+                "",
+                "src/a.py",
+                "",
+                "action",
+                1,
+                "CTX",
+                "deadEnd",
+                True,
+                "",
+                "[]",
+                "",
+            ),
+            (
+                "",
+                "src/a.py",
+                "",
+                "action",
+                2,
+                "CTX",
+                "hasEffects",
+                False,
+                "",
+                '[{"line": 2, "kind": "write", "name": "CTX"}]',
+                "",
+            ),
+            (
+                "",
+                "src/a.py",
+                "",
+                "declared",
+                3,
+                "CTX",
+                "declaredNoOp",
+                False,
+                "",
+                "[]",
+                "",
+            ),
+        ]
+        errors = StringIO()
+        with redirect_stderr(errors):
+            self.assertEqual(1, boundary_lint._report(rows))
+        self.assertIn("silent state action action", errors.getvalue())
+        self.assertIn("state write denied", errors.getvalue())
+        self.assertNotIn("declared", errors.getvalue())
 
     def make_package(self):
         root = Path(self.enterContext(TemporaryDirectory()))
