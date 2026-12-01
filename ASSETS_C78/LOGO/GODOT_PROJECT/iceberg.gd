@@ -246,7 +246,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var pixel := Vector2(letter_x, letter_surface * 500.0 + depth)
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = -atan(slope) + tilt
-			letter.scale = Vector3.ONE * (1.5 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
+			letter.scale = Vector3.ONE * (1.125 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
 			letter.outline_size = 8 if above_crest else 5
 			letter.outline_modulate = Color(0.09, 0.24, 0.25, ink.a * 0.90)
 			letter.render_priority = 8 if above_crest else 6 - 2 * stack_row
