@@ -1,8 +1,6 @@
 """Immutable compiled placement bindings for lifecycle operations."""
 
 from collections.abc import Mapping
-from contextlib import contextmanager
-from contextvars import ContextVar
 from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import Annotated
@@ -287,24 +285,3 @@ def compile_placement(
     return _compiler.compile_placement(
         rows, requirement_rows, declared_roles, required_statuses
     )
-
-
-_CURRENT = ContextVar("lifecycle_placement", default=None)
-
-
-@contextmanager
-def bind_placement(rules):
-    if not isinstance(rules, PlacementRules):
-        raise ValueError("Compiled placement rules required")
-    token = _CURRENT.set(rules)
-    try:
-        yield rules
-    finally:
-        _CURRENT.reset(token)
-
-
-def active_placement():
-    rules = _CURRENT.get()
-    if rules is None:
-        raise ValueError("Lifecycle placement rules are not bound")
-    return rules

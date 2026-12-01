@@ -13,9 +13,6 @@ from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.test_support__sha
     compile_candidate_schema,
     load_candidate_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.placement.placement_model import (  # noqa: E402
-    active_placement,
-)
 
 
 def carrier(atom_id, role, status, body, subject=None):
@@ -204,10 +201,8 @@ class FormalPlacementTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unsafe placement folder"):
             self.compile()
 
-    def test_missing_placement_cannot_be_used_as_a_model(self):
+    def test_missing_placement_has_no_compiled_rules(self):
         self.assertIsNone(self.compile().placement)
-        with self.assertRaisesRegex(ValueError, "not bound"):
-            active_placement()
 
 
 if __name__ == "__main__":
