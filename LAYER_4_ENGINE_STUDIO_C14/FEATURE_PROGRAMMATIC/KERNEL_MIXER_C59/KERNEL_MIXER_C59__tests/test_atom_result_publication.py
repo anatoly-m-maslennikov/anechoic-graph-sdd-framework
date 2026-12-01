@@ -1,5 +1,6 @@
 """Check retained results when watched Atom facts are published."""
 
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -9,6 +10,17 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_pro
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests import (
     test_atom_stage_recovery as fixture,
 )
+
+
+@contextmanager
+def _transaction(store):
+    store._connection.execute("BEGIN TRANSACTION")
+    try:
+        yield
+        store._connection.execute("COMMIT")
+    except BaseException:
+        store._connection.execute("ROLLBACK")
+        raise
 
 
 class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
@@ -122,3 +134,51 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             ).fetchall(),
         )
         owner._workspaces.replace_result_ids.assert_not_called()
+
+    def test_graph_publication_refreshes_results_and_rolls_back_on_failure(
+        self,
+    ):
+        selection, owner, store = self.selection, self.owner, self.store
+        owner._transaction = _transaction
+        owner._workspaces = SimpleNamespace(replace_result_ids=Mock())
+        owner._capture = owner._project(
+            store, capture=capture_project(selection)
+        )
+        store._connection.execute(
+            "CREATE TABLE main.import_nodes (name VARCHAR)"
+        )
+        result = store.run("SELECT name FROM import_nodes ORDER BY name")
+
+        def publish(*args, **kwargs):
+            store._connection.execute(
+                "INSERT INTO main.import_nodes VALUES ('new')"
+            )
+            return None
+
+        target = (
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime."
+            "native_query_projection.realization_projection.publish"
+        )
+        with patch(target, side_effect=publish):
+            owner._publish_watched_graph(store, {}, False)
+            self.assertEqual(
+                [["new"]], store.page(result["query_id"], 0)["rows"]
+            )
+            original = store.prepare_result_rebuild
+
+            def fail(*args, **kwargs):
+                original(*args, **kwargs)
+                raise ValueError("injected graph result failure")
+
+            with patch.object(
+                store, "prepare_result_rebuild", side_effect=fail
+            ):
+                with self.assertRaisesRegex(
+                    ValueError, "injected graph result"
+                ):
+                    owner._publish_watched_graph(store, {}, False)
+        self.assertEqual([["new"]], store.page(result["query_id"], 0)["rows"])
+        self.assertEqual(
+            [("new",)],
+            store._connection.execute("SELECT * FROM import_nodes").fetchall(),
+        )

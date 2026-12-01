@@ -85,7 +85,7 @@ def publish_traces(self, connection, nodes, result, replace_package_audit):
         _refresh_trace_audit(self, connection, states, replace_package_audit)
 
 
-def refresh_traces(self, store, paths, replace_package_audit):
+def refresh_traces(self, store, paths, replace_package_audit, after_stage):
     from .realization_projection import publish_trace_evidence
 
     connection = store._connection
@@ -103,6 +103,7 @@ def refresh_traces(self, store, paths, replace_package_audit):
         publish_traces(
             self, connection, nodes, result["trace"], replace_package_audit
         )
+        after_stage()
 
 
 def atom_source_paths(self, batch, project_goal_filename, directories=None):
