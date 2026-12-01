@@ -58,6 +58,7 @@ from ..native_projection import (
 )
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
+from .atom_staging import stage_atoms
 
 
 class NativeQueryProjection:
@@ -398,8 +399,20 @@ class NativeQueryProjection:
         self._capture = capture
         self._capture_epoch += 1
 
+    def _stage_atom_capture(self, store, capture, selection, previous=None):
+        model_pin = self._inputs.model_generation
+        with store._lock, self._transaction(store):
+            stage_atoms(
+                store._connection,
+                capture,
+                selection,
+                model_sha256=model_pin[1] if model_pin is not None else None,
+                previous=previous,
+            )
+
     def _publish_atom_capture(self, store, capture, selection):
         previous = self._capture
+        self._stage_atom_capture(store, capture, selection, previous)
         if capture != previous:
             before = {
                 row["source_path"]: row["_source_sha256"]
@@ -426,7 +439,9 @@ class NativeQueryProjection:
                     store, capture
                 ),
             ):
-                self._project(store, capture=capture, selection=selection)
+                self._project(
+                    store, capture=capture, selection=selection, staged=True
+                )
         self._projection_selection = selection
         return capture
 
@@ -450,6 +465,7 @@ class NativeQueryProjection:
         capture: NativeCapture | None = None,
         read_only=False,
         selection=None,
+        staged=False,
     ) -> NativeCapture:
         if capture is None:
             from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
@@ -466,6 +482,8 @@ class NativeQueryProjection:
                     domains=self._inputs.status_domains,
                 )
         selection = selection or self.selection
+        if not staged and capture is not self._capture:
+            self._stage_atom_capture(store, capture, selection)
 
         def finish(graph) -> None:
             if before_commit is None:
