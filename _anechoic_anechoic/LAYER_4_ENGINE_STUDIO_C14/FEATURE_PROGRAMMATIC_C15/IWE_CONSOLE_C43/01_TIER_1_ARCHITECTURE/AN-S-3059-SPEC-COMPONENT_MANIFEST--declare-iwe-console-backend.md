@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3059@77
   - AN-S-3059@76
   - AN-S-3059@75
   - AN-S-3059@74
@@ -16,8 +17,8 @@ relations:
   - AN-S-3059@73
 state:
   status: active
-  version: 77
-  updated_at: '2026-12-01T18:34:53+00:00'
+  version: 78
+  updated_at: '2026-12-01T19:09:21.222066+00:00'
 ---
 ## Summary
 
@@ -651,6 +652,7 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.JsonLineClient',
                       'realization_contracts.realization_sources__shared.PACKAGE_SUFFIX',
                       'realization_contracts.realization_sources__shared.SUFFIX',
+                      'realization_contracts.realization_sources__shared.excluded_source_path',
                       'realization_contracts.realization_sources__shared.is_trace_path',
                       'settings.selection.selection__shared.NativeProjectSelection',
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient',
