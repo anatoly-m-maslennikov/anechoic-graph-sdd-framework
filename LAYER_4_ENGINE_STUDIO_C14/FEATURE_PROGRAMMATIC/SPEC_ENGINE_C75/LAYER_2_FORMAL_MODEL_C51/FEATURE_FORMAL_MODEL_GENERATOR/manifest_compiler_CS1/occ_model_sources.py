@@ -74,12 +74,13 @@ def read_occ_model_sources(control_root, component_root):
             context, state = header.get("context"), header.get("state")
             if not isinstance(context, dict) or not isinstance(state, dict):
                 continue
-            if (
-                state.get("status") != "active"
-                or context.get("template") not in _TEMPLATES
-            ):
+            if state.get("status") != "active":
                 continue
             source = str(path.relative_to(control))
+            if context.get("template") not in _TEMPLATES:
+                if not custom or context.get("lens") == "DOM/OCC":
+                    raise ValueError(f"{source}: unsupported Occurrent Model Template")
+                continue
             identity = header.get("identity", {})
             identifier = identity.get("atom_id") if isinstance(identity, dict) else None
             version = state.get("version")

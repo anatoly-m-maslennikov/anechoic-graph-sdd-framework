@@ -36,6 +36,9 @@ class OccurrentSourceTests(unittest.TestCase):
             path.write_text(original.replace("lens: DOM/OCC", "lens: DOM/CONT"))
             with self.assertRaisesRegex(ValueError, "invalid Occurrent Model source"):
                 read_occ_model_sources(root, component)
+            path.write_text(original.replace("manifest_allowed_transitions", "manifest_unknown"))
+            with self.assertRaisesRegex(ValueError, "unsupported Occurrent"):
+                read_occ_model_sources(root, component)
 
 
 class TransitionAdmissionTests(unittest.TestCase):
