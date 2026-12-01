@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-26T20:51:22.387413+00:00'
+  version: 3
+  updated_at: '2026-11-30T19:54:04.861615+00:00'
 ---
 ## Summary
 
@@ -41,7 +41,7 @@ declare_entity(
 
 ```python
 {
-    'code': {
+    'code': {'peer_access': 'peer-closed',
         'imports': ['C85'],
         'exports': {
             '_package__shared.build_python_framing_cases': {'shared': ['C75']},

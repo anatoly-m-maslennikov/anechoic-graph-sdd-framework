@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 11
-  updated_at: "2026-11-30T04:46:44.733374+00:00"
+  version: 12
+  updated_at: "2026-12-01T00:30:32.256947+00:00"
 ---
-
 ## Summary
 
 Declare CODEX_HOOK
@@ -32,6 +31,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C49',
+    layer=2,
     name='CODEX_HOOK',
     lens_whitelist=['DES'],
 )
@@ -40,7 +40,11 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': []},
+{'process': {'runtime': True,
+             'layer': 2,
+             'peer_access': 'peer-closed',
+             'entry_points': ['pre_tool_use']},
+ 'code': {'peer_access': 'peer-closed', 'imports': {'only': []},
           'exports': {'FEATURE_CODEX_HOOK__shared': None,
                       'FEATURE_CODEX_HOOK__shared.main': None}},
  'io': {'server': {'pre_tool_use': {'transport': 'cli',

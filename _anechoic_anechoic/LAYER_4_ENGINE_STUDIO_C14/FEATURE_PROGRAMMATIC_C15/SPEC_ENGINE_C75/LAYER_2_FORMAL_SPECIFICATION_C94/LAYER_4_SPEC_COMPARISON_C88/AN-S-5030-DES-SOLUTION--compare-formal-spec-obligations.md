@@ -8,13 +8,13 @@ context:
   template: solution
   lens: DES
 relations:
-  ANSWERS: [AN-S-4935@4]
+  ANSWERS:
+  - AN-S-4935@5
 state:
-  status: "active"
-  version: 3
-  updated_at: "2026-11-30T18:09:46.818553+00:00"
+  status: active
+  version: 4
+  updated_at: '2026-12-01T02:58:09.952243+00:00'
 ---
-
 ## Summary
 
 Compare formal spec obligations

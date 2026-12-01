@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 11
-  updated_at: "2026-11-30T08:44:39.010039+00:00"
+  version: 12
+  updated_at: "2026-12-01T00:53:30.877403+00:00"
 ---
 ## Summary
 
@@ -27,6 +27,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C75',
+    layer=3,
     name='SPEC_ENGINE',
     lens_whitelist=['DES', 'SPEC'],
 )
@@ -174,7 +175,11 @@ ComponentManifest(
                             'prepare_workflow': {'arguments': ['source', 'action'],
                                                  'result': ['workflow', 'compiled']},
                             'read_project_structure': {'arguments': ['root'],
-                                                       'result': ['structure', 'control_root']}}}}},
+                                                       'result': ['structure', 'control_root']}}}},
+        'client': [
+            {'component': 'C93', 'interface': 'compile_project_structure'},
+            {'component': 'C93', 'interface': 'compile_pinned_structure'},
+        ]},
  'process': {'runtime': True, 'layer': 3, 'peer_access': 'peer-open',
              'entry_points': ['compile_project', 'render_concern_tree',
                               'formal_verification']},

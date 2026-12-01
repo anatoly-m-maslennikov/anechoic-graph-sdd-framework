@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3060@19
 state:
-  status: "active"
+  status: active
   version: 20
-  updated_at: "2026-12-01T01:50:25.514934+00:00"
+  updated_at: '2026-12-01T02:58:49.024297+00:00'
 ---
 
 ## Summary

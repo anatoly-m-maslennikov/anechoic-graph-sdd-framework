@@ -11,9 +11,9 @@ relations:
   ANSWERS:
   - AN-S-3060@19
 state:
-  status: "archived"
+  status: archived
   version: 11
-  updated_at: "2026-11-30T17:05:35.346907+00:00"
+  updated_at: '2026-11-30T17:05:35.346907+00:00'
 ---
 
 ## Summary

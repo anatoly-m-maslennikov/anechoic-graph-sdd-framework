@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 6
-  updated_at: "2026-11-30T07:39:32.072126+00:00"
+  status: active
+  version: 7
+  updated_at: '2026-11-30T20:16:29.407860+00:00'
 ---
 ## Summary
 
@@ -29,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C33',
+    layer=2,
     name='WORKFLOWS',
     lens_whitelist=[],
 )
@@ -37,7 +38,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [], 'exports': {}},
+{'code': {'peer_access': 'peer-closed', 'imports': [], 'exports': {}},
  'io': {'server': {}},
  'state': {'reads': [], 'writes': []}}
 ```

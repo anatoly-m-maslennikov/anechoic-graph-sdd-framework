@@ -8,11 +8,12 @@ context:
   template: solution
   lens: SWD
 relations:
-  ANSWERS: [AN-S-5016@1]
+  ANSWERS:
+  - AN-S-5016@3
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-26T20:51:22.387413+00:00'
+  version: 2
+  updated_at: '2026-12-01T02:57:29.001136+00:00'
 ---
 ## Summary
 

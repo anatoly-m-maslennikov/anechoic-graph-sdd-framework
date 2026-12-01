@@ -9,13 +9,12 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 11
-  updated_at: "2026-11-30T12:12:24.968338+00:00"
+  version: 12
+  updated_at: "2026-12-01T00:26:46.559195+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3330
 ---
-
 ## Summary
 
 Declare IWE_CONSOLE
@@ -31,6 +30,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C43',
+    layer=6,
     name='IWE_CONSOLE',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
@@ -39,7 +39,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [
+{'code': {'peer_access': 'peer-closed', 'imports': [
                       'settings.project.project_database__pub.console_state_path','project_database__pub.console_state_path'], 'exports': {}},
  'io': {'client': {'workbench': {'component': 'C21',
                                  'interface': 'workbench_http'},

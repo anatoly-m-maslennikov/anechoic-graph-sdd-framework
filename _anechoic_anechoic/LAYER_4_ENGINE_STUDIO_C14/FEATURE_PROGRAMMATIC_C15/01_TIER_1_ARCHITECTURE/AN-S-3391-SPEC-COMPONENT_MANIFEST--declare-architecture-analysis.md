@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 7
-  updated_at: "2026-11-30T05:43:21.787393+00:00"
+  version: 8
+  updated_at: "2026-12-01T00:51:44.857936+00:00"
 ---
 ## Summary
 
@@ -34,6 +34,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C73',
+    layer=3,
     name='Architecture Analysis',
     lens_whitelist=['DES', 'SPEC'],
 )
@@ -42,7 +43,11 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {}, 'imports': ['source_analysis.code_units__shared.python_code_units']},
+{'process': {'runtime': True,
+             'layer': 3,
+             'peer_access': 'peer-open',
+             'entry_points': ['architecture_analysis']},
+ 'code': {'exports': {}, 'imports': ['source_analysis.code_units__shared.python_code_units']},
  'io': {'server': {'architecture_analysis': {'transport': 'cli',
                                              'module': 'FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.analysis_worker',
                                              'input': 'one newline-delimited JSON operation '

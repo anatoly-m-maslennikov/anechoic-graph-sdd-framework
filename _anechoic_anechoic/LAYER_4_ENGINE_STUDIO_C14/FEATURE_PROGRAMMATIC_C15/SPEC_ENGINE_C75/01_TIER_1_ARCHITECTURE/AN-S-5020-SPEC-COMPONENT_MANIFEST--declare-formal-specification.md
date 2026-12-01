@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-27T16:19:44.298791+00:00"
+  version: 7
+  updated_at: '2026-11-30T19:40:46.520159+00:00'
 ---
 ## Summary
 
@@ -36,7 +36,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['C95'], 'exports': {}},
+{'code': {'peer_access': 'peer-closed', 'imports': ['C95'], 'exports': {}},
  'state': {'reads': ['pinned Component Spec rows'], 'writes': []}}
 ```
 

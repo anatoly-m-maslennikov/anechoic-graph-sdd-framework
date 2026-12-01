@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 8
-  updated_at: '2026-11-27T01:04:20.461163+00:00'
+  version: 10
+  updated_at: '2026-11-30T19:38:45.828630+00:00'
 ---
-
 ## Summary
 
 Declare Formal Model
@@ -37,7 +36,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'io': {'server': {}}, 'code': {'imports': [], 'exports': {}}}
+{'io': {'server': {}}, 'code': {'peer_access': 'peer-closed', 'imports': [], 'exports': {}}}
 ```
 
 ## Component Contract

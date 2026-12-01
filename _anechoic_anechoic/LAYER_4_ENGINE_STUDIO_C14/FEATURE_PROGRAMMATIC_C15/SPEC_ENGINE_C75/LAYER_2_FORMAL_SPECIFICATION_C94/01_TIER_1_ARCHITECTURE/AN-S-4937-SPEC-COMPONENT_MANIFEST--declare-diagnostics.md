@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 4
-  updated_at: '2026-11-27T12:22:53.034284+00:00'
+  version: 6
+  updated_at: '2026-11-30T19:50:33.009514+00:00'
 ---
 ## Summary
 
@@ -41,7 +41,7 @@ declare_entity(
 
 ```python
 {
-            'code': {'exports': {
+            'code': {'peer_access': 'peer-closed', 'exports': {
                 '_package__shared.finding': {'shared': ['C75', 'C85', 'C86', 'C88', 'C89']},
                 '_package__shared.verdict': {'shared': ['C86', 'C88', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/trace_facts_impl']},
             }},

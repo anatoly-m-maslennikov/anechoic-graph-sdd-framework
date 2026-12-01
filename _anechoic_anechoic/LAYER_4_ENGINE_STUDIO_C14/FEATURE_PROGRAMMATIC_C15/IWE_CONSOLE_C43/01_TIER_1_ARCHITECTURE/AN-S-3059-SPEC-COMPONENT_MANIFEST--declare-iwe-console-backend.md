@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: "active"
-  version: 71
-  updated_at: "2026-11-30T12:25:37.388743+00:00"
+  status: active
+  version: 72
+  updated_at: '2026-11-30T20:19:40.327814+00:00'
 ---
 ## Summary
 
@@ -165,10 +165,10 @@ ComponentManifest(
                       'FEATURE_IWE_CONSOLE_BACKEND__shared': None},
           'imports': [
                       'tool_http_contract.tool_http_contract__shared.public_tool',
-                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
-                      'test_support.test_support__shared.load_candidate_schema',
-                      'test_support.test_support__shared.compile_candidate_schema',
-                      'test_support._candidate_schema_read.load_candidate_schema',
+                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support',
+                      'test_support.legacy_candidate_schema.test_support__shared.load_candidate_schema',
+                      'test_support.legacy_candidate_schema.test_support__shared.compile_candidate_schema',
+                      'test_support.legacy_candidate_schema._candidate_schema_read.load_candidate_schema',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.ExplicitBlockingRuntimeFailure',
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app',
                       'KERNEL_MIXER_C59__shared.NativeQueryInputs',
