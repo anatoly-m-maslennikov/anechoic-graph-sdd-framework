@@ -51,7 +51,7 @@ PAIRS = {
         ),
         (
             C52 + "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION"
-            "--represent-bundled-model-classes.md",
+            "--represent-an-atom-with-atomheader-and-atomcontent.md",
             "AN-S-5033",
             3,
             "C52",
