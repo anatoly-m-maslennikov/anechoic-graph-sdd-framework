@@ -239,7 +239,7 @@ class KernelClient:
                 if reconcile:
                     self._reconcile_atom_events(batch)
                 elif batch:
-                    self._apply_atom_events(batch)
+                    self._apply_atom_events(batch, retry=True)
                 self.complete_startup_archive()
                 return
             if batch:
@@ -311,7 +311,7 @@ class KernelClient:
                 f"Graph source update pending: {error}"
             ) from error
 
-    def _apply_atom_events(self, batch):
+    def _apply_atom_events(self, batch, *, retry=False):
         self._pending_atom_events.update(
             {
                 (
@@ -340,6 +340,10 @@ class KernelClient:
         except WorkbenchUnavailableError:
             raise
         except (ValueError, RuntimeError) as error:
+            if retry:
+                raise WorkbenchUnavailableError(
+                    "Atom source update pending"
+                ) from error
             _LOG.warning("Atom source update pending: %s", error)
         else:
             self._pending_atom_events.clear()
