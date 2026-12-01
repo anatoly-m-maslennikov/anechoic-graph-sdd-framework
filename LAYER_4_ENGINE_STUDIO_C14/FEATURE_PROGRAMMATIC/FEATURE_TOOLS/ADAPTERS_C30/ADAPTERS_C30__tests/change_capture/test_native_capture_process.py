@@ -1,6 +1,6 @@
 """Check the one-shot carrier capture process and its streamed payload."""
 
-from dataclasses import fields
+from dataclasses import fields, replace
 from io import BytesIO
 import json
 from pathlib import PurePosixPath
@@ -14,6 +14,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__tests.ADAPTER
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
     unpack_capture_value,
     read_lifecycle_capture,
+    require_capture_binding,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
@@ -66,6 +67,25 @@ class NativeCaptureProcessTests(NativeCaptureFixture, unittest.TestCase):
     def test_full_capture_preserves_all_fields(self):
         self.write("AN-T-12--case.md", "AN-T-12", "active", 1)
         self.assert_capture(self.request(), capture_native(self.selection))
+
+    def test_publication_refuses_foreign_capture_metadata(self):
+        capture = self.assert_capture(
+            self.request(), capture_native(self.selection)
+        )
+        require_capture_binding(capture, self.selection, None)
+        outside = self.root.parent / "other" / self.manifest.name
+        foreign = replace(
+            capture,
+            versions={**capture.versions, str(outside): (1, 2, 3, 4)},
+        )
+        for candidate in (
+            foreign,
+            replace(capture, carrier_hashes={}),
+            replace(capture, status_domains={"SPEC": {"active"}}),
+        ):
+            with self.subTest(candidate=candidate):
+                with self.assertRaisesRegex(ValueError, "admitted Project"):
+                    require_capture_binding(candidate, self.selection, None)
 
     def test_archive_scope(self):
         self.write("AN-T-12--current.md", "AN-T-12", "active", 2)

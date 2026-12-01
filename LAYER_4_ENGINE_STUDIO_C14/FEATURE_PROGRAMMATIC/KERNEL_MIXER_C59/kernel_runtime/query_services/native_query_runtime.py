@@ -50,7 +50,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 class NativeQueryInputs:
     """Trusted startup inputs from the compiled native Model."""
 
-    validate_manifest: Callable[[dict[str, object], str], ManifestIdentity]
+    validate_manifest: (
+        Callable[[dict[str, object], str], ManifestIdentity] | None
+    )
     relation_types: frozenset[str]
     inverses: Mapping[str, str]
     extension_directory: Path | None = None

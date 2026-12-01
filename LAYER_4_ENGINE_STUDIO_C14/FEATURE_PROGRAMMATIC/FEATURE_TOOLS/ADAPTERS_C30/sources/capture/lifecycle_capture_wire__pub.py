@@ -3,6 +3,7 @@
 import base64
 from datetime import date, datetime, time
 import json
+from pathlib import Path
 
 from .native_capture_types import NativeCapture
 
@@ -101,3 +102,19 @@ def read_lifecycle_capture(stream):
         else:
             raise ValueError("Invalid lifecycle capture record")
     raise ValueError("Incomplete lifecycle capture")
+
+
+def require_capture_binding(capture, selection, domains):
+    manifest = selection.manifest_path
+    relative = manifest.relative_to(selection.root).as_posix()
+    versions = map(Path, capture.versions)
+    if (
+        capture.status_domains != domains
+        or str(manifest) not in capture.versions
+        or capture.carrier_hashes.get(relative) != selection.manifest_sha256
+        or any(
+            not path.is_relative_to(selection.root) or ".." in path.parts
+            for path in versions
+        )
+    ):
+        raise ValueError("Capture differs from the admitted Project")

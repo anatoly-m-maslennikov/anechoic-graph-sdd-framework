@@ -148,7 +148,9 @@ class NativeQueryProjection:
                 file=sys.stderr,
             )
 
-    def _watch_atom_changes(self, store: QueryStore, batch, pending):
+    def _watch_atom_changes(
+        self, store: QueryStore, batch, pending, selection=None
+    ):
         changed = self._atom_source_paths(batch)
         if changed is not None and not changed:
             return pending
@@ -156,7 +158,9 @@ class NativeQueryProjection:
             None if changed is None or pending is None else pending | changed
         )
         try:
-            self._capture = self._refresh_atom_sources(store, pending)
+            self._capture = self._refresh_atom_sources(
+                store, pending, selection
+            )
         except Exception as error:
             print(f"Native Atom refresh failed: {error}", file=sys.stderr)
             return pending
@@ -177,9 +181,31 @@ class NativeQueryProjection:
             return True
         return False
 
+    def _admit_projection_selection(self, selection):
+        current = self.selection
+        if (
+            selection.root != current.root
+            or selection.control_root != current.control_root
+            or selection.control_relative != current.control_relative
+            or selection.host_root != current.host_root
+            or selection.instance_id != current.instance_id
+            or selection.structure_snapshot != current.structure_snapshot
+            or selection.project_name != current.project_name
+            or selection.project_prefix != current.project_prefix
+            or selection.manifest_ref.partition("@")[0]
+            != current.manifest_ref.partition("@")[0]
+        ):
+            raise ValueError("Project identity changed. Restart required.")
+
     def _capture_for_projection(
-        self, paths=None
+        self, paths=None, selection=None
     ) -> tuple[NativeCapture, NativeProjectSelection]:
+        if selection is not None and selection != self._projection_selection:
+            return capture_project(
+                selection,
+                domains=self._inputs.status_domains,
+                client=self._source_client,
+            ), selection
         selection = self._projection_selection
         try:
             return capture_project(
@@ -190,6 +216,8 @@ class NativeQueryProjection:
                 client=self._source_client,
             ), selection
         except NativeManifestChanged:
+            if self._inputs.validate_manifest is None:
+                raise
             selection = resolve_native_project(
                 self._root,
                 self.selection.control_relative,
@@ -217,10 +245,13 @@ class NativeQueryProjection:
             ), selection
 
     def _refresh_atom_sources(
-        self, store: QueryStore, paths: set[PurePosixPath] | None
+        self,
+        store: QueryStore,
+        paths: set[PurePosixPath] | None,
+        selection=None,
     ) -> NativeCapture:
         previous = self._capture
-        capture, selection = self._capture_for_projection(paths)
+        capture, selection = self._capture_for_projection(paths, selection)
         if capture != previous:
             before = {
                 row["source_path"]: row["_source_sha256"]
@@ -272,16 +303,18 @@ class NativeQueryProjection:
         read_only=False,
         selection=None,
     ) -> NativeCapture:
-        selection = selection or self.selection
         if capture is None:
             if read_only:
-                capture, selection = self._capture_for_projection()
+                capture, selection = self._capture_for_projection(
+                    selection=selection
+                )
             else:
                 capture = capture_project(
-                    selection,
+                    selection or self.selection,
                     domains=self._inputs.status_domains,
                     client=self._source_client,
                 )
+        selection = selection or self.selection
 
         def finish(graph) -> None:
             if before_commit is None:

@@ -148,11 +148,13 @@ class NativeQueryRebuild:
             return table, "observation", {table}
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
 
-    def rebuild(self, target: str) -> dict[str, Any]:
+    def rebuild(self, target: str, *, selection=None) -> dict[str, Any]:
         """Rebuild the selected projection and its dependent tables."""
         with self._interface_lock:
+            if selection is not None:
+                self._admit_projection_selection(selection)
             try:
-                replaced = self._rebuild(target)
+                replaced = self._rebuild(target, selection)
             except Exception as error:
                 print(
                     f"Workbench rebuild failed for {target!r}: {error}",
@@ -167,7 +169,9 @@ class NativeQueryRebuild:
                 },
             }
 
-    def _rebuild(self, target: str) -> dict[str, dict[str, Any]]:
+    def _rebuild(
+        self, target: str, selection=None
+    ) -> dict[str, dict[str, Any]]:
         store = self._owner()
         table, scope, dependent_inputs = self._rebuild_scope(store, target)
         prepared = None
@@ -204,7 +208,10 @@ class NativeQueryRebuild:
 
             if scope in ("all", "atoms"):
                 self._capture = self._project(
-                    store, before_commit=rebuild_dependents, read_only=True
+                    store,
+                    before_commit=rebuild_dependents,
+                    read_only=True,
+                    selection=selection,
                 )
             else:
                 with self._transaction(store):

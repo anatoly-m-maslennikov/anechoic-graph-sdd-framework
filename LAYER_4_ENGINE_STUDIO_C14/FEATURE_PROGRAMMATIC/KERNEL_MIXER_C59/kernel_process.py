@@ -30,17 +30,19 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
     read_structure,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
+    NativeManifestChanged,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
     read_lifecycle_capture,
-)
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    open_model_binding,
+    require_capture_binding,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
+    PROJECT_SELECTION,
     KernelBinding,
     QueryExecutionError,
     SOURCE_EVENTS,
@@ -58,15 +60,10 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 _LOG = logging.getLogger(__name__)
 
 
-def _validate_changed_manifest(pin, fields, component_id):
-    with open_model_binding(*pin) as model:
-        return model.validate_manifest(fields, component_id)
-
-
 def _inputs(binding, source_socket):
     extensions = os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
     return NativeQueryInputs(
-        partial(_validate_changed_manifest, binding.model_pin),
+        None,
         binding.relation_types,
         binding.inverses,
         extension_directory=Path(extensions) if extensions else None,
@@ -120,7 +117,7 @@ def _admit_kernel_binding(args, binding):
 @contextmanager
 def _owner(args, source_socket, binding, capture):
     selection = _admit_kernel_binding(args, binding)
-    _verify_startup_capture(selection, binding, capture)
+    require_capture_binding(capture, selection, binding.status_domains)
     owner = NativeQueryOwner(selection, _inputs(binding, source_socket))
     try:
         owner.start(
@@ -129,22 +126,6 @@ def _owner(args, source_socket, binding, capture):
         yield owner
     finally:
         _close_owner(owner)
-
-
-def _verify_startup_capture(selection, binding, capture):
-    manifest = selection.manifest_path
-    relative = manifest.relative_to(selection.root).as_posix()
-    if (
-        capture.status_domains != binding.status_domains
-        or str(manifest) not in capture.versions
-        or capture.carrier_hashes.get(relative) != selection.manifest_sha256
-        or any(
-            not Path(path).is_relative_to(selection.root)
-            or ".." in Path(path).parts
-            for path in capture.versions
-        )
-    ):
-        raise ValueError("Startup capture differs from the admitted Project")
 
 
 def _startup_graph(store):
@@ -216,7 +197,7 @@ def _admit(value, instance_id, methods, *, authorized=False):
         not isinstance(operation, str)
         or operation not in methods
         or (
-            operation in {"complete_lifecycle", "source_events"}
+            operation in {"complete_lifecycle", "source_events", "rebuild"}
             and not authorized
         )
         or value["instance_id"] != instance_id
@@ -226,9 +207,15 @@ def _admit(value, instance_id, methods, *, authorized=False):
         raise ValueError("Invalid request envelope")
     method = methods[operation]
     if operation == "source_events":
-        if len(args) != 1 or kwargs:
+        if len(args) != 1 or kwargs.keys() - {"selection"}:
             raise ValueError("Invalid source event request")
         args = [SOURCE_EVENTS.validate_python(args[0])]
+    if operation in {"source_events", "rebuild"} and "selection" in kwargs:
+        kwargs = {
+            "selection": PROJECT_SELECTION.validate_json(
+                json.dumps(kwargs["selection"])
+            )
+        }
     try:
         inspect.signature(method).bind(*args, **kwargs)
     except TypeError as error:
@@ -346,7 +333,12 @@ def create_app(owner, *, write_grant=None):
         except ExplicitBlockingRuntimeFailure as error:
             return _error(error.code, str(error))
         except ValueError as error:
-            return _error("value_error", str(error))
+            code = (
+                "manifest_changed"
+                if isinstance(error, NativeManifestChanged)
+                else "value_error"
+            )
+            return _error(code, str(error))
         except QueryExecutionError as error:
             return _error("query_error", str(error))
         except WorkbenchUnavailableError:

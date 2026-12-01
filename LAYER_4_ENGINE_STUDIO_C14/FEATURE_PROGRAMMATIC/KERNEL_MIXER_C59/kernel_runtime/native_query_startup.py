@@ -198,11 +198,13 @@ class NativeQueryStartup:
                         break
                     self._apply_source_events(store, batch)
 
-    def source_events(self, batch):
+    def source_events(self, batch, *, selection=None):
         store = self._owner()
+        if selection is not None:
+            self._admit_projection_selection(selection)
         self._sync_journal(store)
         if batch:
-            self._apply_source_events(store, batch)
+            self._apply_source_events(store, batch, selection)
         return {"accepted": True}
 
     def _sync_journal(self, store):
@@ -215,9 +217,9 @@ class NativeQueryStartup:
                     file=sys.stderr,
                 )
 
-    def _apply_source_events(self, store: QueryStore, batch):
+    def _apply_source_events(self, store: QueryStore, batch, selection=None):
         self._watch_pending = self._watch_atom_changes(
-            store, batch, self._watch_pending
+            store, batch, self._watch_pending, selection
         )
         if not store._available:
             return

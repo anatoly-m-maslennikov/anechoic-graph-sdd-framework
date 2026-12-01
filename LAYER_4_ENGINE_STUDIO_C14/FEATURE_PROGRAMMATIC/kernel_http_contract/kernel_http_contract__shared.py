@@ -55,6 +55,9 @@ class KernelBinding(BaseModel):
     realization_options: RealizationOptions | None
 
 
+PROJECT_SELECTION = TypeAdapter(NativeProjectSelection)
+
+
 def _source_path(value):
     path = PurePosixPath(value)
     if path.is_absolute() or ".." in path.parts or path.as_posix() != value:

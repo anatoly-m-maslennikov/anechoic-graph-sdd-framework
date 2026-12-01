@@ -30,6 +30,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     select_project,
     with_storage_defaults,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
+    NativeManifestChanged,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__shared import (
     journal_storage,
 )
@@ -46,6 +49,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     KERNEL_PROCESS_MODULE,
+    PROJECT_SELECTION,
     KernelBinding,
     QueryExecutionError,
     WorkbenchUnavailableError,
@@ -55,7 +59,11 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
-from .project_events import relay_source_events
+from .project_events import (
+    manifest_updated,
+    relay_source_events,
+    resolve_changed_project,
+)
 from .source_dispatch import source_dispatch
 
 
@@ -90,7 +98,10 @@ class KernelClient:
     def pid(self):
         return self._process.pid
 
-    def start(self, binding: KernelBinding, source):
+    def start(self, binding: KernelBinding, model, source):
+        self._admitted = binding.selection
+        self._current_selection = None
+        self._model = model
         with self._bootstrap.makefile("rwb") as channel:
             channel.write(binding.model_dump_json().encode() + b"\n")
             source.startup_capture(binding, channel)
@@ -170,14 +181,54 @@ class KernelClient:
     def complete_lifecycle(self, outcome):
         return self.write_request("complete_lifecycle", outcome)
 
-    def write_request(self, operation, *args):
+    def source_events(self, batch):
+        with self._interface_lock:
+            if manifest_updated(
+                self._current_selection or self._admitted, batch
+            ):
+                self._refresh_manifest()
+            return self.write_request(
+                "source_events", batch, **self._projection_arguments()
+            )
+
+    def _refresh_manifest(self):
+        try:
+            self._current_selection = resolve_changed_project(
+                self._admitted, self._model
+            )
+        except RuntimeError as error:
+            raise WorkbenchUnavailableError(
+                "Project Manifest validation unavailable"
+            ) from error
+
+    def _projection_arguments(self):
+        fields = {}
+        if self._current_selection is not None:
+            fields["selection"] = PROJECT_SELECTION.dump_python(
+                self._current_selection, mode="json"
+            )
+        return fields
+
+    def rebuild(self, target):
+        with self._interface_lock:
+            try:
+                return self.write_request(
+                    "rebuild", target, **self._projection_arguments()
+                )
+            except NativeManifestChanged:
+                self._refresh_manifest()
+                return self.write_request(
+                    "rebuild", target, **self._projection_arguments()
+                )
+
+    def write_request(self, operation, *args, **kwargs):
         return self._call(
             "POST",
             DATABASE_PATH,
             json={
                 "operation": operation,
                 "args": args,
-                "kwargs": {},
+                "kwargs": kwargs,
                 "instance_id": self.selection.instance_id,
             },
             headers=self._lifecycle_headers(),
@@ -212,6 +263,7 @@ class KernelClient:
                 fault.get("message"), str
             ):
                 errors = {
+                    "manifest_changed": NativeManifestChanged,
                     "value_error": ValueError,
                     "query_error": QueryExecutionError,
                     "workbench_unavailable": WorkbenchUnavailableError,
@@ -350,12 +402,12 @@ def _kernel_binding(args):
             status_domains=model.status_domains,
             realization_options=realization_options(admitted.root, workbench),
         )
-        yield binding, orchestrator
+        yield binding, orchestrator, model
 
 
 @contextmanager
 def kernel_client(args):
-    with _kernel_binding(args) as (binding, orchestrator):
+    with _kernel_binding(args) as (binding, orchestrator, model):
         selection = binding.selection
         snapshot = selection.structure_snapshot
         journal = journal_storage(selection.parameters) == "duckdb"
@@ -366,7 +418,7 @@ def kernel_client(args):
         )
         thread = None
         try:
-            with _open_kernel(args, binding, orchestrator) as client:
+            with _open_kernel(args, binding, model, orchestrator) as client:
                 stopped, thread = relay_source_events(
                     client, watcher, journal=journal
                 )
@@ -381,7 +433,7 @@ def kernel_client(args):
 
 
 @contextmanager
-def _open_kernel(args, binding, orchestrator):
+def _open_kernel(args, binding, model, orchestrator):
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
@@ -419,7 +471,7 @@ def _open_kernel(args, binding, orchestrator):
                 snapshot,
             )
             try:
-                client.start(binding, source)
+                client.start(binding, model, source)
                 yield client
             finally:
                 client.close()
