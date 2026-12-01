@@ -14,6 +14,7 @@ from unittest.mock import Mock, patch
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
     rust_events as rust_module,
+    project_events as project_events_module,
 )
 
 KernelClient = kernel_module.KernelClient
@@ -328,6 +329,27 @@ class RustEventRelayTest(TestCase):
                     thread.join(timeout=7)
                     watcher.close()
                 self.assertFalse(thread.is_alive())
+
+    def test_partition_keeps_rename_pairs_and_excludes_private_paths(self):
+        selection = Mock(
+            root=Path("/project"), control_relative=Path("control"),
+            manifest_path=Path("/project/manifest.md"),
+            structure_snapshot=Path("/project/.anechoic_tmp/structure.json"),
+        )
+        def event(old, new):
+            return {"operation": "move", "old_path": old, "new_path": new}
+        atom = event(None, "control/a.md")
+        source = event(None, "src/a.py")
+        crossed = event("control/a.md", "src/a.py")
+        trace = event(None, "src/a.py.spec_trace.md")
+        snapshot = event(None, ".anechoic_tmp/structure.json")
+        manifest = event(None, "manifest.md")
+        excluded = event(None, "node_modules/lib/a.py")
+        secret = event(None, "src/.env.secret")
+        batch = [atom, source, crossed, trace, snapshot, manifest, excluded, secret]
+        atoms, realization = project_events_module.partition_source_events(selection, batch)
+        self.assertEqual(atoms, [atom, crossed, manifest])
+        self.assertEqual(realization, [source, crossed, trace, snapshot, manifest])
 
     def test_graph_recovery_requests_full_capture_for_empty_batch(self):
         client = KernelClient.__new__(KernelClient)
