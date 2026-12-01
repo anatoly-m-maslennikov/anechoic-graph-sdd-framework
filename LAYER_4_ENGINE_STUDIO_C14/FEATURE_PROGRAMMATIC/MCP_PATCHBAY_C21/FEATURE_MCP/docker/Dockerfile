@@ -71,7 +71,10 @@ RUN /opt/venv/bin/python -B -m compileall -q --invalidation-mode timestamp \
 FROM scratch AS current
 ARG ANECHOIC_RUNTIME_PROFILE=container-prod
 ENV ANECHOIC_RUNTIME_PROFILE=${ANECHOIC_RUNTIME_PROFILE}
-ENV ANECHOIC_RUNTIME_STACK=current
+ARG ANECHOIC_DEFAULT_HTTP_PORT=7777
+LABEL org.anechoic.shared-http-port="${ANECHOIC_DEFAULT_HTTP_PORT}"
+ENV ANECHOIC_RUNTIME_STACK=current \
+    ANECHOIC_DEFAULT_HTTP_PORT=${ANECHOIC_DEFAULT_HTTP_PORT}
 LABEL org.anechoic.runtime.stack=current
 COPY --from=runtime_build / /
 ARG RUNTIME_UID=1000

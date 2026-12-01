@@ -157,6 +157,7 @@ def prepare_image(
     cleanup_runner,
     *,
     provenance=None,
+    build_log_run=None,
 ):
     _verify_package(package, package_identity)
     _verify_package(prepared_product, product_identity)
@@ -168,6 +169,7 @@ def prepare_image(
         project_root=root,
         build_provenance=provenance
         or release_image_provenance(root, selection, cleanup_runner),
+        build_log_run=build_log_run,
     )
     fingerprint = manager.identity(use_packaged_assets=True).fingerprint
     image = manager.resolve(use_packaged_assets=True)

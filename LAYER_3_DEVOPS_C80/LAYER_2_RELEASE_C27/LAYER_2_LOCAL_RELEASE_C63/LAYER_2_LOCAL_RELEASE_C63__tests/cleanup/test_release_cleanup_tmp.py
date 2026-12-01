@@ -10,7 +10,10 @@ from unittest.mock import patch
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
     run_local_release,
 )
-from LAYER_2_LOCAL_RELEASE_C63.release_cleanup_tmp import prune_temporary_files
+from LAYER_2_LOCAL_RELEASE_C63.release_cleanup_tmp import (
+    prune_release_logs,
+    prune_temporary_files,
+)
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__tests.\
     LAYER_2_LOCAL_RELEASE_C63__tests__shared \
     import SimpleReleaseFixture  # fmt: skip
@@ -62,6 +65,26 @@ class TemporaryCleanupTests(unittest.TestCase):
             for path in keep:
                 self.assertTrue(path.is_file(), path)
 
+    def test_archive_ttl_preserves_open_run(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        archive = root / ".anechoic_runtime/logs/local_release"
+        for run in ("expired", "open", "fresh"):
+            path = archive / run / "build.log"
+            path.parent.mkdir(parents=True)
+            path.touch()
+            if run != "fresh":
+                os.utime(path, (10, 10))
+        with patch(
+            "LAYER_2_LOCAL_RELEASE_C63.release_cleanup_tmp.open_artifacts",
+            return_value=[
+                (None, None, (str((archive / "open").relative_to(root)),))
+            ],
+        ):
+            prune_release_logs(root, 30)
+        self.assertFalse((archive / "expired/build.log").exists())
+        self.assertTrue((archive / "open/build.log").is_file())
+        self.assertTrue((archive / "fresh/build.log").is_file())
+
     def test_permission_error_keeps_other_entries_eligible(self):
         with TemporaryDirectory() as directory:
             root = Path(directory).resolve()
@@ -103,6 +126,6 @@ class FinalTemporaryCleanupTests(SimpleReleaseFixture, unittest.TestCase):
         self.assertEqual("completed", result["outcome"], result)
         self.assertFalse(stale.exists())
         self.assertIn(
-            "Removed 1 temporary paths older than 48 hours.",
+            "Removed 1 temporary paths older than 48 hours and 0 archived log paths older than 30 days.",
             (self.root / result["receipt_path"]).read_text(),
         )

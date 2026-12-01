@@ -187,7 +187,7 @@ class PreflightTests(unittest.TestCase):
         self.assertIn("npm ci", stderr.getvalue())
         self.assertIn(str(extensions), stderr.getvalue())
         self.assertIn("playwright-browsers", stderr.getvalue())
-        paths = (self.root / ".anechoic_tmp/test_reports").glob("*.json")
+        paths = (self.root / ".anechoic_tmp/tests/reports").glob("*.json")
         (report_path,) = paths
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(

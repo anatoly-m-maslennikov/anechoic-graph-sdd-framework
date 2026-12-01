@@ -76,6 +76,7 @@ def verify_candidate_image(
                 package,
                 attempt,
                 image,
+                run_id=run_id,
                 skip_archives=skip_archives,
                 **({"checkpoint": checkpoint} if checkpoint else {}),
             )
@@ -98,6 +99,7 @@ def _verify_candidate_image(
     attempt: Path,
     image: str,
     *,
+    run_id: str,
     skip_archives=False,
     checkpoint=None,
 ) -> str:
@@ -134,7 +136,9 @@ def _verify_candidate_image(
     except subprocess.SubprocessError as error:
         raise CanaryError("local-release-canary-command-failed") from error
     finally:
-        _remove_canary_container(root, cidfile, failure=sys.exception())
+        _remove_canary_container(
+            root, cidfile, run_id=run_id, image=image, failure=sys.exception()
+        )
 
 
 def _published_container(root, cidfile):

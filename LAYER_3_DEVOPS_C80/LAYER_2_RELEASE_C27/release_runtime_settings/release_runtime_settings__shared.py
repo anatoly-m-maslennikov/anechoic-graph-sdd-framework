@@ -39,3 +39,27 @@ def runtime_timeout(
     if name not in values:
         raise ValueError(f"Unknown runtime timeout: {name}")
     return values[name]
+
+
+def runtime_retention(project_root: Path) -> dict[str, int]:
+    filename = ".anechoic_global_runtime_settings.toml"
+    parent = project_root.parent
+    mounted = parent if os.path.lexists(parent / filename) else project_root
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            str(_SETTINGS),
+            "retention",
+            str(mounted),
+            "--filename",
+            filename,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode:
+        raise ValueError(result.stderr.strip() or "Invalid retention settings")
+    return json.loads(result.stdout)

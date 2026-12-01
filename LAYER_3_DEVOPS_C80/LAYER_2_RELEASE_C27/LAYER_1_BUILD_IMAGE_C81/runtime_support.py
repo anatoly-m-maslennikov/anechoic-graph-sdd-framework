@@ -203,9 +203,7 @@ def _native_release_sources(selection) -> dict[Path, Path]:
             ):
                 raise ValueError(
                     (
-                        f"{path}"
-                        ": duplicate Current identity or mismatched Spec "
-                        "filename"
+                        f"{path}: duplicate Current identity or mismatched Spec filename"
                     )
                 )
             identities.add(atom_id)
@@ -230,9 +228,7 @@ def _cleanup_staging(root: Path, staging: Path | None) -> str:
         pass
     return (
         (
-            "Retained temporary staging: `"
-            f"{staging.relative_to(root).as_posix()}"
-            "`.\n"
+            f"Retained temporary staging: `{staging.relative_to(root).as_posix()}`.\n"
         )
         if os.path.lexists(staging)
         else ""
@@ -246,6 +242,7 @@ def _image_manager(
     project_root: Path,
     build_provenance: dict[str, str] | None = None,
     source_provider=None,
+    build_log_run=None,
 ):
     return ImageManager(
         source,
@@ -253,4 +250,5 @@ def _image_manager(
         build_temp_root=temporary,
         build_provenance=build_provenance,
         source_provider=source_provider,
+        build_log_run=build_log_run,
     )

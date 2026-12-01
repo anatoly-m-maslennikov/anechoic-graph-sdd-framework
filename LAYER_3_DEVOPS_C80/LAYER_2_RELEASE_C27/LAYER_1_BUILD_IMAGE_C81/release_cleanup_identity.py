@@ -45,6 +45,7 @@ class ContainerState(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     Running: bool
     Status: str
+    ExitCode: int
 
 
 class Container(BaseModel):

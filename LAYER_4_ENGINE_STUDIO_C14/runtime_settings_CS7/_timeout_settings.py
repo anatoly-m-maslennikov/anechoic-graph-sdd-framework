@@ -42,6 +42,13 @@ class AtomLifecycleSettings(BaseModel):
     routing: Literal["direct", "legacy"] = "direct"
 
 
+class RetentionSettings(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+
+    temporary_hours: Annotated[int, Field(gt=0)] = 48
+    release_logs_days: Annotated[int, Field(gt=0)] = 30
+
+
 @dataclass(
     frozen=True,
     config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
@@ -61,11 +68,18 @@ class ContainerStartupSettings:
     log_level: str = "INFO"
     timeouts: TimeoutSettings = DEFAULT_TIMEOUTS
     atom_lifecycle: AtomLifecycleSettings = AtomLifecycleSettings()
+    retention: RetentionSettings = RetentionSettings()
 
 
 def parse_container_settings(
-    document: dict[str, Any],
+    document: dict[str, Any] | None,
+    *,
+    default_http_port: int | None = None,
 ) -> ContainerStartupSettings:
+    if document is None and default_http_port is not None:
+        document = {
+            "container": {"http_port": default_http_port, "mode": "projects"}
+        }
     fields = _container_fields(document)
     timeouts = document.get("timeouts", {})
     if isinstance(timeouts, dict) and "build_timeout_seconds" in fields:
@@ -77,8 +91,12 @@ def parse_container_settings(
     lifecycle = AtomLifecycleSettings.model_validate(
         document.get("atom_lifecycle", {})
     )
+    retention = RetentionSettings.model_validate(document.get("retention", {}))
     settings = ContainerStartupSettings(
-        **fields, timeouts=timeouts, atom_lifecycle=lifecycle
+        **fields,
+        timeouts=timeouts,
+        atom_lifecycle=lifecycle,
+        retention=retention,
     )
     for name, maximum in (
         ("http_port", 65535),
@@ -115,6 +133,7 @@ def _container_fields(document):
         "container",
         "timeouts",
         "atom_lifecycle",
+        "retention",
     }:
         raise ValueError("invalid container settings document")
     version = document.get("schema_version", 1)
@@ -124,6 +143,7 @@ def _container_fields(document):
     names = {field.name for field in fields(ContainerStartupSettings)} - {
         "timeouts",
         "atom_lifecycle",
+        "retention",
     }
     if not isinstance(values, dict) or set(values) - names - {"control_root"}:
         raise ValueError("invalid container settings fields")

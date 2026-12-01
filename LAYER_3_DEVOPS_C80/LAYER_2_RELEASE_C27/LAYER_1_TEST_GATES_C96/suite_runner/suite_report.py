@@ -21,9 +21,9 @@ def suite_report(root, arguments):
         from .functional_history import history_roots
 
         root = history_roots(root)[-1]
-    directory = owned_temporary_root(root, "test_reports")
+    directory = owned_temporary_root(root, "reports")
     run_root = Path(os.environ.pop("ANECHOIC_TEST_RUN_ROOT", str(root)))
-    runs = owned_temporary_root(run_root, "test_runs")
+    runs = owned_temporary_root(run_root, "runs")
     started = datetime.now(timezone.utc)
     clock = monotonic()
     report = {

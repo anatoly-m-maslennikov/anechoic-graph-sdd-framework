@@ -64,9 +64,15 @@ class ContainerFixture(unittest.TestCase):
     def run_docker(self, argv, root):
         self.calls.append(argv)
         self.assertEqual(root, self.root)
-        if argv[1] == "logs":
+        if argv[1] == "logs" or argv[1:3] == ("container", "logs"):
             return subprocess.CompletedProcess(argv, 0, "", self.logs)
         output = self.identifier if argv[1] == "run" else ""
+        if argv[1:3] == ("container", "stop"):
+            self.stop_candidate()
+        if argv[2] == "inspect" and argv[-2] == "{{json .State}}":
+            return subprocess.CompletedProcess(
+                argv, 0, json.dumps(self.row["State"]), ""
+            )
         if argv[2] == "inspect":
             output = json.dumps(
                 self.row if argv[-2] == "{{json .}}" else self.diagnostic_row()

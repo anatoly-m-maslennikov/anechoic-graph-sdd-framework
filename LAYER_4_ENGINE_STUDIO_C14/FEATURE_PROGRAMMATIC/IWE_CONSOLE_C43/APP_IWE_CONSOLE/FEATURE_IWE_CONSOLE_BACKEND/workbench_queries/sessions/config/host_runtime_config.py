@@ -17,8 +17,11 @@ import sys
 import tomllib
 from typing import Any
 
-from runtime_settings_CS7.runtime_settings_CS7__public \
-    import MOUNTED_SETTINGS_NAMES, parse_container_settings  # fmt: skip
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    CONTAINER_SETTINGS_FILENAME,
+    MOUNTED_SETTINGS_NAMES,
+    parse_container_settings,
+)
 from ._host_config_read import _canonical_config_path, _read_config
 
 
@@ -203,12 +206,13 @@ class HostRuntimeConfig:
     source_path: Path
     projects_root: Path
     http_port: int
-    raw_sha256: str
+    raw_sha256: str | None
     max_loaded_projects: int = 2
     single_project: bool = False
     workbench_storage: str = "disk"
     journal_storage: str = "files"
     log_level: str = "INFO"
+    mounted_startup: bool = False
 
     @property
     def shared_runtime_id(self) -> str:
@@ -233,9 +237,48 @@ def _default_path() -> Path:
 
 def load_host_runtime_config(
     path: Path | str | None = None,
+    *,
+    mounted_folder: Path | str | None = None,
 ) -> HostRuntimeConfig:
-    """Load one canonical host config without writing or using a fallback."""
-    source = _canonical_config_path(_default_path() if path is None else path)
+    """Load an explicit legacy carrier or settings for a mounted folder."""
+    if mounted_folder is not None:
+        if path is not None:
+            raise _error("Only one host settings locator is allowed")
+        root = _canonical_directory(
+            mounted_folder, reject_filesystem_root=True
+        )
+        source = root / CONTAINER_SETTINGS_FILENAME
+        try:
+            source.lstat()
+        except FileNotFoundError:
+            try:
+                settings = parse_container_settings(
+                    None,
+                    default_http_port=int(
+                        os.environ["ANECHOIC_DEFAULT_HTTP_PORT"]
+                    ),
+                )
+            except (KeyError, ValueError) as error:
+                raise _error(
+                    "Image startup defaults are unavailable or invalid"
+                ) from error
+            return HostRuntimeConfig(
+                source,
+                root,
+                settings.http_port,
+                None,
+                settings.max_loaded_projects,
+                False,
+                settings.workbench_storage,
+                settings.journal_storage,
+                settings.log_level,
+                mounted_startup=True,
+            )
+        except OSError as error:
+            raise _error("Mounted host settings are unavailable") from error
+    else:
+        source = _default_path() if path is None else path
+    source = _canonical_config_path(source)
     raw = _read_config(source)
     projects_root, http_port, maximum, single, workbench, journal, level = (
         _document(raw, source)
@@ -250,6 +293,7 @@ def load_host_runtime_config(
         workbench,
         journal,
         level,
+        mounted_startup=mounted_folder is not None,
     )
 
 

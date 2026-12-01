@@ -127,7 +127,7 @@ class CanaryRetryTests(unittest.TestCase):
         self.assertEqual(
             calls[-2:],
             [
-                ["docker", "rm", "-f", "-v", "b" * 64],
+                ["docker", "container", "rm", "-v", "b" * 64],
                 ["docker", "image", "rm", tag],
             ],
         )

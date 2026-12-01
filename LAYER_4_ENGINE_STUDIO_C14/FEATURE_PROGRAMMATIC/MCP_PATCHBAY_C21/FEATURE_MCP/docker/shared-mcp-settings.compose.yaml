@@ -1,0 +1,8 @@
+services:
+  shared-mcp:
+    volumes:
+      - type: bind
+        source: ${ANECHOIC_HOST_SETTINGS:?Host runtime settings are required}
+        target: ${ANECHOIC_HOST_SETTINGS:?Host runtime settings are required}
+        read_only: true
+        bind: {create_host_path: false}

@@ -95,7 +95,16 @@ def _mounted_settings(source: str | None) -> ContainerStartupSettings | None:
 
 
 @lru_cache(maxsize=1)
-def _settings_source(source, namespace, project_root) -> str | None:
+def _settings_source(
+    source, namespace, project_root, mounted_root
+) -> str | None:
+    if mounted_root is not None:
+        candidate = Path(mounted_root) / CONTAINER_SETTINGS_FILENAME
+        return (
+            str(candidate)
+            if candidate.exists() or candidate.is_symlink()
+            else None
+        )
     if source:
         return source
     root = "/project" if namespace == "docker" else project_root
@@ -132,6 +141,11 @@ def _runtime_settings():
             os.environ.get("ANECHOIC_HOST_SETTINGS"),
             os.environ.get("ANECHOIC_RUNTIME_NAMESPACE"),
             os.environ.get("ANECHOIC_PROJECT_ROOT"),
+            (
+                os.environ.get("ANECHOIC_PROJECTS_ROOT")
+                if os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+                else None
+            ),
         )
     )
 

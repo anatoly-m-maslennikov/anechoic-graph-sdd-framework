@@ -30,7 +30,11 @@ def parse_arguments(
     argv: list[str] | None, description: str | None
 ) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=description)
-    commands = parser.add_subparsers(required=True)
+    commands = parser.add_subparsers(dest="command", required=True)
+    start = commands.add_parser(
+        "start", help="start the installed runtime for a folder"
+    )
+    start.add_argument("mounted_folder", type=Path)
     install = commands.add_parser(
         "install", help="build and start the local runtime"
     )
@@ -60,6 +64,8 @@ def parse_arguments(
         help="install the Codex integration",
     )
     result = parser.parse_args(argv)
+    if result.command == "start":
+        return result
     if result.init_project and not (result.name and result.prefix):
         parser.error("--init-project requires --name and --prefix")
     if not result.init_project and (result.name or result.prefix):

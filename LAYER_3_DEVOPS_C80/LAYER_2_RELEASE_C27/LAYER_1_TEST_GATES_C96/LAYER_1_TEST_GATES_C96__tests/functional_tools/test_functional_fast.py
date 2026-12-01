@@ -21,7 +21,7 @@ from unittest.mock import NonCallableMock
 class FastSelectionTests(unittest.TestCase):
     @staticmethod
     def _history_fixture(root):
-        reports = root / ".anechoic_tmp/test_reports"
+        reports = root / ".anechoic_tmp/tests/reports"
         reports.mkdir(parents=True)
         now = datetime.now(timezone.utc)
         modules = [
@@ -158,9 +158,9 @@ class FastSelectionTests(unittest.TestCase):
                     1,
                     len(
                         list(
-                            (Path(target) / ".anechoic_tmp/test_reports").glob(
-                                "*.json"
-                            )
+                            (
+                                Path(target) / ".anechoic_tmp/tests/reports"
+                            ).glob("*.json")
                         )
                     ),
                 )

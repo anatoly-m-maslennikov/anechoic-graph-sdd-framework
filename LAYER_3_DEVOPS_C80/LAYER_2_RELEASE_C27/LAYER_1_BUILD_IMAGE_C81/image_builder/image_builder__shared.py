@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -9,6 +10,8 @@ import platform
 import re
 import subprocess
 import tempfile
+
+from ..release_logs import open_release_log
 
 from ._release_image_build import (
     ImageBuild,
@@ -65,8 +68,11 @@ class ImageManager(ImageBuild, ImageInputIdentity):
         timeout: float | None = None,
         executor=None,
         source_provider=None,
+        build_log_run=None,
     ):
         self.source_provider = source_provider
+        self.build_log_run = build_log_run
+        self.build_log_name = None
         self._source_map = {}
         self.source_root = Path(source_root)
         self.project_root = Path(project_root)
@@ -172,10 +178,21 @@ class ImageManager(ImageBuild, ImageInputIdentity):
             env["BUILDX_CONFIG"] = str(buildx)
         return env
 
+    @contextmanager
+    def _image_output(self, build_progress):
+        if build_progress and self.build_log_name is not None:
+            with open_release_log(
+                self.project_root, self.build_log_run, self.build_log_name
+            ) as output:
+                yield output
+        else:
+            with tempfile.TemporaryFile() as output:
+                yield output
+
     def _run(self, args, *, cwd=None, buildx=None, build_progress=False):
         env = self._docker_environment(buildx)
         try:
-            with tempfile.TemporaryFile() as output:
+            with self._image_output(build_progress) as output:
                 run = self.executor or subprocess.run
                 result = run(
                     list(args),

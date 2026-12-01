@@ -120,7 +120,12 @@ class SharedBackend:
 
     def _current_config(self):
         try:
-            current = load_host_runtime_config(self.config.source_path)
+            if self.config.mounted_startup:
+                current = load_host_runtime_config(
+                    mounted_folder=self.config.projects_root
+                )
+            else:
+                current = load_host_runtime_config(self.config.source_path)
         except HostRuntimeConfigError as error:
             raise SharedProjectRefusal("host_configuration_invalid") from error
         if current != self.config:
@@ -318,7 +323,17 @@ def main():
     parser.add_argument("--socket", required=True)
     parser.add_argument("--host-settings")
     args = parser.parse_args()
-    config = load_host_runtime_config(args.host_settings)
+    if os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1":
+        config = load_host_runtime_config(
+            args.host_settings,
+            mounted_folder=os.environ["ANECHOIC_PROJECTS_ROOT"],
+        )
+        if str(config.http_port) != os.environ.get("ANECHOIC_MCP_HTTP_PORT"):
+            raise HostRuntimeConfigError(
+                "Published port differs from mounted settings"
+            )
+    else:
+        config = load_host_runtime_config(args.host_settings)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
     server = uvicorn.Server(

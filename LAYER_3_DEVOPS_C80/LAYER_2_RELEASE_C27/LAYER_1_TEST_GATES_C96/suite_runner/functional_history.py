@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+from itertools import chain
 import os
 from pathlib import Path
 from uuid import uuid4
@@ -35,8 +36,10 @@ def _package(path):
 
 def _reports(root):
     for project in history_roots(root):
-        directory = owned_temporary_root(project, "test_reports")
-        for path in directory.glob("*.json"):
+        directory = owned_temporary_root(project, "reports")
+        legacy = project / ".anechoic_tmp/test_reports"
+        old_reports = () if legacy.is_symlink() else legacy.glob("*.json")
+        for path in chain(directory.glob("*.json"), old_reports):
             try:
                 if path.is_symlink():
                     continue

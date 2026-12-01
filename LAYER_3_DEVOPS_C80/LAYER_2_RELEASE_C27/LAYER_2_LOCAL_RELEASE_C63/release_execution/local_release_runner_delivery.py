@@ -2,6 +2,11 @@
 
 from . import local_release_runner as r
 
+from ..release_cleanup_tmp import prune_release_logs
+from release_runtime_settings.release_runtime_settings__shared import (
+    runtime_retention,
+)
+
 
 class RunnerDelivery:
     def _start_mcp(self):
@@ -32,6 +37,7 @@ class RunnerDelivery:
                 self.cleanup_runner,
                 r.image_labels,
                 self.cleanup_note,
+                run_id=self.run_id,
             )
             existing, self.cleanup_note, self.cleanup_pending = prior
             if existing is not None:
@@ -58,6 +64,7 @@ class RunnerDelivery:
             self.candidate_image,
             self.candidate_fingerprint,
             self.cleanup_runner,
+            run_id=self.run_id,
         )
         if self.prior_image is not None:
             self.cleanup.images.add(self.prior_image)
@@ -123,6 +130,7 @@ class RunnerDelivery:
             self.candidate_fingerprint,
             self.cleanup_runner,
             cleanup=self.cleanup,
+            run_id=self.run_id,
         )
         try:
             self.manager.prune_build_cache()
@@ -176,9 +184,17 @@ class RunnerDelivery:
 
     def _cleanup_temporary(self):
         try:
-            removed, blocked = r.prune_temporary_files(self.root)
+            retention = runtime_retention(self.root)
+            hours = retention["temporary_hours"]
+            days = retention["release_logs_days"]
+            removed, blocked = r.prune_temporary_files(
+                self.root, temporary_hours=hours
+            )
+            expired_logs, blocked_logs = prune_release_logs(self.root, days)
+            blocked.extend(blocked_logs)
             self.cleanup.notes.append(
-                f"Removed {removed} temporary paths older than 48 hours."
+                f"Removed {removed} temporary paths older than {hours} hours and "
+                f"{expired_logs} archived log paths older than {days} days."
             )
             if blocked:
                 self.cleanup.pending = True
@@ -186,6 +202,6 @@ class RunnerDelivery:
                     f"Temporary file cleanup blocked on {len(blocked)} paths. "
                     f"First error: {blocked[0]}"
                 )
-        except OSError, r.LocalReleaseError:
+        except OSError, ValueError, r.LocalReleaseError:
             self.cleanup.pending = True
             self.cleanup.notes.append("Temporary file cleanup failed.")

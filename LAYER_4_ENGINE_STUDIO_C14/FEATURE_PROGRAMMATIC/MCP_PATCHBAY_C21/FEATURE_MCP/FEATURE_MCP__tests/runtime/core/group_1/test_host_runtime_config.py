@@ -8,7 +8,10 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[8]
 TOOLS = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
-MCP = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+MCP = (
+    ROOT
+    / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP"
+)
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     HostRuntimeConfig,
@@ -73,6 +76,26 @@ class HostRuntimeConfigTests(unittest.TestCase):
         )
         self.assertEqual(64, len(config.shared_runtime_id))
         self.assertTrue(config.shared_runtime_id == config.shared_runtime_id)
+
+    def test_mounted_folder_uses_image_defaults_and_refuses_invalid_override(
+        self,
+    ):
+        carrier = self.projects / ".anechoic_global_runtime_settings.toml"
+        with patch.dict(os.environ, {"ANECHOIC_DEFAULT_HTTP_PORT": "17443"}):
+            default = load_host_runtime_config(mounted_folder=self.projects)
+            self.assertEqual(self.projects, default.projects_root)
+            self.assertEqual(17443, default.http_port)
+            self.assertIsNone(default.raw_sha256)
+            self.assertFalse(default.single_project)
+            carrier.write_text("[container]\nhttp_port = 18443\n")
+            override = load_host_runtime_config(mounted_folder=self.projects)
+            self.assertEqual(18443, override.http_port)
+            self.assertEqual(
+                default.shared_runtime_id, override.shared_runtime_id
+            )
+            carrier.write_text("[container]\nhttp_port = false\n")
+            with self.assertRaises(HostRuntimeConfigError):
+                load_host_runtime_config(mounted_folder=self.projects)
 
     def test_loads_mounted_setup_settings(self):
         path = self.projects / ".anechoic_runtime_config.toml"

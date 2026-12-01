@@ -145,7 +145,7 @@ class Journal:
                 "local-release-resume-staging-invalid"
             )
         path = state.Path(value)
-        if path.parent != state._STAGES or not path.name.startswith(
+        if path.parent not in state._STAGES or not path.name.startswith(
             self.run_id + "-"
         ):
             raise state.LocalReleaseError(

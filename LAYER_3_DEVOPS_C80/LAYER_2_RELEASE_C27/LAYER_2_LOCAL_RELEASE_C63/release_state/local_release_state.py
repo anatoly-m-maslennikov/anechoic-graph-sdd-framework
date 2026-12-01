@@ -32,8 +32,15 @@ from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
     _walk_regular_files,
 )
 
+from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    LEGACY_RELEASE_TEMP,
+    RELEASE_LOGS,
+    TEMP_RELEASE_STAGING,
+)
+
+
 _RUNS = Path(".anechoic_runtime/simple_local_release/runs")
-_STAGES = Path(".anechoic_tmp/simple_local_release")
+_STAGES = (TEMP_RELEASE_STAGING, LEGACY_RELEASE_TEMP)
 _OWNED = (*map(Path, _LAYER_NAMES), Path(".agents/skills/ane"))
 _EXCLUDED = frozenset(
     {
@@ -327,7 +334,12 @@ def open_artifacts(root):
                 for proof in data.get("proofs", {}).values()
                 if isinstance(proof, dict) and "report_path" in proof
             )
-            yield data.get("staging"), data.get("image_id"), logs + reports
+            archive = (RELEASE_LOGS / entry.name).as_posix()
+            yield (
+                data.get("staging"),
+                data.get("image_id"),
+                logs + reports + (archive,),
+            )
 
 
 def source_identity(root, runner_root, *, external=True):

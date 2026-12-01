@@ -5,9 +5,14 @@ the retained native Workbench Tool surface.
 
 ## Host settings
 
-Save the settings at `<mounted_folder>/.anechoic_global_runtime_settings.toml`. The
-file's parent is the mounted folder. Supply that folder with
-`--mounted-folder` or pass the file with `--host-settings`.
+Start the installed image with `setup.py start <mounted_folder>`. Supply the
+absolute directory to mount. For this host the directory is
+`/Users/am/Documents/My_Repos`.
+
+The runtime reads the optional
+`<mounted_folder>/.anechoic_global_runtime_settings.toml`. When it is absent,
+the selected image provides the defaults. An invalid override fails startup.
+For an explicit legacy launch, pass the settings path with `--host-settings`.
 
 ```toml
 schema_version = 1
@@ -17,6 +22,10 @@ mode = "projects"
 http_port = 7777
 max_loaded_projects = 2
 log_level = "INFO"
+
+[retention]
+temporary_hours = 48
+release_logs_days = 30
 ```
 
 `mode = "project"` serves the mounted repository. The `projects` mode serves
@@ -32,11 +41,15 @@ direct or development start, set `ANECHOIC_LOG_LEVEL` in the launch environment.
 The level takes effect when a new runtime process starts. If a direct launcher
 reuses a running container, that runtime continues with its original level.
 
-The container has exactly two application bind mounts: the configured host
-Projects root at the same absolute path, read/write, and this host settings file
-at the same absolute path, read-only. There is no `/project` remapping, Docker
-socket, or home-directory volume. This is an application boundary, not
-operating-system or adversarial isolation.
+The folder-only startup binds the mounted root at the same absolute path,
+read/write. The explicit settings launch also binds its selected settings file
+read-only. Project selection and Project storage are scoped in the runtime.
+
+Local Release keeps disposable staging under `.anechoic_tmp/release/staging/`
+and gate logs under `.anechoic_tmp/logs/local_release/`. Test reports and runs
+use `.anechoic_tmp/tests/reports/` and `.anechoic_tmp/tests/runs/`.
+Retained build and container logs use `.anechoic_runtime/logs/local_release/`.
+The two TTLs apply independently. Open-release evidence is protected.
 
 The named volume `anechoic-framework-db` mounts at `/var/lib/anechoic` inside
 the container. The runtime rebuilds its database when the delivered Active
