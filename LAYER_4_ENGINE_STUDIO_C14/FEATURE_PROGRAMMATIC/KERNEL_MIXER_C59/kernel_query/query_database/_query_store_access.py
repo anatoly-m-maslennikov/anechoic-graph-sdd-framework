@@ -49,16 +49,26 @@ class QueryStoreAccess:
             result = runtime.public_schema(
                 self._connection, self._header_schema
             )
-            rows = self._connection.execute(
-                "SELECT column_name, data_type FROM "
-                "information_schema.columns "
-                "WHERE table_catalog = current_database() AND table_schema "
-                "= 'main' "
-                "AND table_name = 'work_journal' ORDER BY ordinal_position"
+            journals = self._connection.execute(
+                "SELECT table_schema FROM information_schema.tables "
+                "WHERE table_catalog = current_database() "
+                "AND table_schema IN ('main', 'ops') "
+                "AND table_name = 'work_journal' "
+                "AND EXISTS (SELECT 1 FROM information_schema.tables "
+                "WHERE table_catalog IN (current_database(), 'journal_store') "
+                "AND table_schema = 'main' AND table_name = 'work_journal' "
+                "AND table_type = 'BASE TABLE')"
             ).fetchall()
-            if rows:
-                result["tables"]["work_journal"] = [
-                    {"name": name, "type": kind} for name, kind in rows
+            for (schema,) in journals:
+                # DuckDB can report unbound columns for cross-catalog views.
+                rows = self._connection.execute(
+                    f"DESCRIBE SELECT * FROM {schema}.work_journal"
+                ).fetchall()
+                key = (
+                    "work_journal" if schema == "main" else "ops.work_journal"
+                )
+                result["tables"][key] = [
+                    {"name": name, "type": kind} for name, kind, *_ in rows
                 ]
             return result
 
