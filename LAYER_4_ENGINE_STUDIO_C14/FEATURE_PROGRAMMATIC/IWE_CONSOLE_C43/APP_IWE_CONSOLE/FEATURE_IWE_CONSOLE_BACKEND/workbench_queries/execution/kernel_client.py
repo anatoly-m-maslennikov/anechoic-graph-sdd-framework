@@ -1,6 +1,7 @@
 """Call the Kernel that owns the selected Project's database."""
 
 from contextlib import contextmanager
+from dataclasses import replace
 from functools import partial
 import json
 import os
@@ -43,6 +44,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     KERNEL_PROCESS_MODULE,
+    KernelBinding,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
@@ -86,7 +88,10 @@ class KernelClient:
     def pid(self):
         return self._process.pid
 
-    def start(self):
+    def start(self, binding: KernelBinding, source):
+        self._process.stdin.write(binding.model_dump_json().encode() + b"\n")
+        source.startup_capture(binding, self._process.stdin)
+        self._process.stdin.flush()
         expected = {
             "ready": True,
             "instance_id": self.selection.instance_id,
@@ -303,26 +308,32 @@ def _kernel_binding(args):
         current = select_project(args, model)
         if current != selection:
             raise ValueError("Project binding changed")
-        yield (
-            with_storage_defaults(
-                current,
-                args.default_workbench_storage,
-                args.default_journal_storage,
-            ),
-            snapshot,
-            model.generation_pin,
-            orchestrator,
+        admitted = with_storage_defaults(
+            replace(current, structure_snapshot=snapshot),
+            args.default_workbench_storage,
+            args.default_journal_storage,
         )
+        binding = KernelBinding(
+            selection=admitted,
+            model_pin=model.generation_pin,
+            relation_types=model.relation_types,
+            inverses=model.inverses,
+            requires_atom_state=model.requires_atom_state,
+            requires_atom_header=model.requires_atom_header,
+            requires_manifest_summary=model.declares_summary(
+                "Project Manifest"
+            ),
+            ticket_labels=model.ticket_labels,
+            status_domains=model.status_domains,
+        )
+        yield binding, orchestrator
 
 
 @contextmanager
 def kernel_client(args):
-    with _kernel_binding(args) as (
-        selection,
-        snapshot,
-        model_pin,
-        orchestrator,
-    ):
+    with _kernel_binding(args) as (binding, orchestrator):
+        selection = binding.selection
+        snapshot = selection.structure_snapshot
         runtime = selection.parameters.get("runtime", {})
         workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
         journal = journal_storage(selection.parameters) == "duckdb"
@@ -337,9 +348,7 @@ def kernel_client(args):
         )
         thread = None
         try:
-            with _open_kernel(
-                args, model_pin, snapshot, orchestrator
-            ) as client:
+            with _open_kernel(args, binding, orchestrator) as client:
                 stopped, thread = relay_source_events(
                     client, watcher, journal=journal
                 )
@@ -354,14 +363,15 @@ def kernel_client(args):
 
 
 @contextmanager
-def _open_kernel(args, model_pin, snapshot, orchestrator):
+def _open_kernel(args, binding, orchestrator):
+    snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
         write_grant = token_urlsafe(32)
         with (
             source_dispatch(
                 socket.with_name(SOURCE_SOCKET_NAME), args, snapshot
-            ),
+            ) as source,
             httpx2.Client(
                 transport=httpx2.HTTPTransport(uds=str(socket)),
                 base_url="http://anechoic-kernel",
@@ -381,7 +391,7 @@ def _open_kernel(args, model_pin, snapshot, orchestrator):
                     args,
                     socket,
                     write_grant,
-                    model_pin,
+                    binding.model_pin,
                     snapshot,
                 ),
                 http,
@@ -391,7 +401,7 @@ def _open_kernel(args, model_pin, snapshot, orchestrator):
                 snapshot,
             )
             try:
-                client.start()
+                client.start(binding, source)
                 yield client
             finally:
                 client.close()

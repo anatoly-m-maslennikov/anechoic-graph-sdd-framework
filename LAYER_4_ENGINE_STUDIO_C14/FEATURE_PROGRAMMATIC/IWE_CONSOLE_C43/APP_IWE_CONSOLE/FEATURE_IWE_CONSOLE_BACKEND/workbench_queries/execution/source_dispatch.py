@@ -8,6 +8,7 @@ from socketserver import StreamRequestHandler, UnixStreamServer
 import threading
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
+    capture_request,
     capture_worker,
 )
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
@@ -96,6 +97,15 @@ class _SourceServer(UnixStreamServer):
         else:
             raise ValueError("Unknown Project source operation")
 
+    def startup_capture(self, binding, sink):
+        request = capture_request(binding.selection, binding.status_domains)
+        try:
+            self.dispatch(request, sink)
+        except _CaptureRefused as error:
+            raise ValueError(
+                "The admitted Project changed during startup"
+            ) from error
+
     def _capture_request(self, request, sink):
         with closing(capture_worker(request["operation"])) as worker:
             with self._lock:
@@ -131,7 +141,7 @@ def source_dispatch(path, args, snapshot):
         )
         thread.start()
         try:
-            yield
+            yield server
         finally:
             server.stop()
             thread.join()

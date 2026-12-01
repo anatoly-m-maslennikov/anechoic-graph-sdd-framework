@@ -72,7 +72,7 @@ class NativeQueryStartup:
                 ) from error
             raise
 
-    def start(self, *, local_watcher: bool = True) -> None:
+    def start(self, *, local_watcher: bool = True, capture=None) -> None:
         store = None
         try:
             runtime = self.selection.parameters.get("runtime", {})
@@ -99,7 +99,7 @@ class NativeQueryStartup:
             store.sync_work_journal(self._root)
             if local_watcher:
                 self._start_local_watcher()
-            self._capture = self._startup_projection(store)
+            self._capture = self._startup_projection(store, capture)
             self._start_change_tracking(store, local_watcher)
         except BaseException as error:
             print(f"Native Workbench startup failed: {error}", file=sys.stderr)
@@ -125,7 +125,7 @@ class NativeQueryStartup:
             realization=self._realization_options is not None,
         )
 
-    def _startup_projection(self, store):
+    def _startup_projection(self, store, capture=None):
         from .lifecycle_catalog import publish_lifecycle_catalog
 
         prepared = None
@@ -153,7 +153,9 @@ class NativeQueryStartup:
                 self.selection,
             )
 
-        return self._project(store, use_retained=True, before_commit=finish)
+        return self._project(
+            store, capture=capture, use_retained=True, before_commit=finish
+        )
 
     def _start_change_tracking(self, store, local_watcher):
         store.sync_change_log(self._change_log, initialize=True)

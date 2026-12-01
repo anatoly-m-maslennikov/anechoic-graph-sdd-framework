@@ -3,7 +3,17 @@
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, TypedDict
 
-from pydantic import AfterValidator, StrictStr, TypeAdapter
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    StrictStr,
+    TypeAdapter,
+)
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+)
 
 KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
@@ -27,6 +37,20 @@ DATABASE_OPERATIONS = (
     "atom_document",
     "source_events",
 )
+
+
+class KernelBinding(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    selection: NativeProjectSelection
+    model_pin: tuple[str, str, str]
+    relation_types: frozenset[str]
+    inverses: dict[str, str]
+    requires_atom_state: bool
+    requires_atom_header: bool
+    requires_manifest_summary: bool
+    ticket_labels: tuple[str, ...]
+    status_domains: dict[str, set[str]]
 
 
 def _source_path(value):

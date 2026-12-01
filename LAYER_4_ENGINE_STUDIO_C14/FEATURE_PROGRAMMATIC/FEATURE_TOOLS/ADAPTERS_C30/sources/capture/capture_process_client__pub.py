@@ -77,6 +77,16 @@ def _delta_allowed(previous, paths):
     )
 
 
+def capture_request(selection, domains):
+    return {
+        "operation": "capture",
+        "binding": _binding(selection),
+        "domains": None
+        if domains is None
+        else {family: sorted(values) for family, values in domains.items()},
+    }
+
+
 def capture_project(
     selection, *, previous=None, paths=None, domains=None, client=None
 ):
@@ -90,13 +100,7 @@ def capture_project(
         raise ValueError(
             "Incremental capture requires the same admitted Status domains"
         )
-    request = {
-        "operation": "capture",
-        "binding": _binding(selection),
-        "domains": None
-        if domains is None
-        else {family: sorted(values) for family, values in domains.items()},
-    }
+    request = capture_request(selection, domains)
     if not _delta_allowed(previous, paths):
         return _capture(request, client)
     request.update(

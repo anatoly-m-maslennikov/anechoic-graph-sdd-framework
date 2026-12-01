@@ -7,7 +7,6 @@ from contextlib import contextmanager
 import json
 from functools import partial
 from secrets import compare_digest
-from dataclasses import replace
 import logging
 import inspect
 import os
@@ -31,19 +30,18 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
     read_structure,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    read_lifecycle_capture,
+)
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     open_model_binding,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    select_project as _selection,
-    with_storage_defaults,
-)
-
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
+    KernelBinding,
     QueryExecutionError,
     SOURCE_EVENTS,
     WorkbenchUnavailableError,
@@ -59,27 +57,32 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 _LOG = logging.getLogger(__name__)
 
 
-def _inputs(model, source_socket):
+def _validate_changed_manifest(pin, fields, component_id):
+    with open_model_binding(*pin) as model:
+        return model.validate_manifest(fields, component_id)
+
+
+def _inputs(binding, source_socket):
     extensions = os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
     return NativeQueryInputs(
-        model.validate_manifest,
-        model.relation_types,
-        model.inverses,
+        partial(_validate_changed_manifest, binding.model_pin),
+        binding.relation_types,
+        binding.inverses,
         extension_directory=Path(extensions) if extensions else None,
-        require_atom_state=model.requires_atom_state,
-        require_atom_header=model.requires_atom_header,
-        ticket_labels=model.ticket_labels,
-        require_manifest_summary=model.declares_summary("Project Manifest"),
-        status_domains=model.status_domains,
-        model_generation=model.generation_pin,
+        require_atom_state=binding.requires_atom_state,
+        require_atom_header=binding.requires_atom_header,
+        ticket_labels=binding.ticket_labels,
+        require_manifest_summary=binding.requires_manifest_summary,
+        status_domains=binding.status_domains,
+        model_generation=binding.model_pin,
         source_socket=source_socket,
     )
 
 
-@contextmanager
-def _owner(args, source_socket):
+def _admit_kernel_binding(args, binding):
     generation = Path(args.model_generation)
     snapshot = Path(args.structure_snapshot)
+    selection = binding.selection
     expected_parent = (
         Path(args.project_root) / ".anechoic_tmp/manifest_runtime"
     )
@@ -89,33 +92,41 @@ def _owner(args, source_socket):
         or generation.parent != expected_parent
         or snapshot != generation / "structure.json"
         or snapshot.resolve(strict=True) != snapshot
+        or selection.structure_snapshot != snapshot
+        or binding.model_pin
+        != (
+            args.model_generation,
+            args.model_sha256,
+            args.model_descriptor_sha256,
+        )
     ):
         raise ValueError("Invalid Model generation binding")
-    with open_model_binding(
-        generation, args.model_sha256, args.model_descriptor_sha256
-    ) as model:
-        current = _selection(args, model)
-        structure = read_structure(snapshot)
-        if (
-            structure.model_sha256 != model.fingerprint
-            or structure.project["sha256"] != current.manifest_sha256
-            or structure.project["ref"] != current.manifest_ref
-        ):
-            raise ValueError("Project or Model binding changed")
-        current = with_storage_defaults(
-            current,
-            args.default_workbench_storage,
-            args.default_journal_storage,
-        )
-        owner = NativeQueryOwner(
-            replace(current, structure_snapshot=snapshot),
-            _inputs(model, source_socket),
-        )
-        try:
-            owner.start(local_watcher=False)
-            yield owner
-        finally:
-            _close_owner(owner)
+    structure = read_structure(snapshot)
+    if (
+        str(selection.root) != args.project_root
+        or str(selection.control_relative) != args.control_root
+        or selection.instance_id != args.instance_id
+        or selection.manifest_sha256 != args.manifest_sha256
+        or structure.model_sha256 != args.model_sha256
+        or structure.project["sha256"] != selection.manifest_sha256
+        or structure.project["ref"] != selection.manifest_ref
+    ):
+        raise ValueError("Project or Model binding changed")
+    return selection
+
+
+@contextmanager
+def _owner(args, source_socket, binding, capture):
+    if capture.status_domains != binding.status_domains:
+        raise ValueError("Startup capture Status domains differ")
+    owner = NativeQueryOwner(
+        _admit_kernel_binding(args, binding), _inputs(binding, source_socket)
+    )
+    try:
+        owner.start(local_watcher=False, capture=capture)
+        yield owner
+    finally:
+        _close_owner(owner)
 
 
 def _close_owner(owner):
@@ -342,6 +353,13 @@ def _watch_parent(state, stopped):
         server.should_exit = True
 
 
+def _startup_data(stream):
+    binding = KernelBinding.model_validate_json(stream.readline())
+    if json.loads(stream.readline()) != {"result": "capture"}:
+        raise ValueError("Invalid startup capture response")
+    return binding, read_lifecycle_capture(stream)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
@@ -363,13 +381,16 @@ def main(argv=None):
     args = parser.parse_args(argv)
     write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
     socket = _socket_path(args.socket)
+    binding, capture = _startup_data(sys.stdin.buffer)
     stopped = threading.Event()
     state = {}
     watcher = threading.Thread(
         target=_watch_parent, args=(state, stopped), daemon=True
     )
     watcher.start()
-    with _owner(args, socket.with_name(SOURCE_SOCKET_NAME)) as owner:
+    with _owner(
+        args, socket.with_name(SOURCE_SOCKET_NAME), binding, capture
+    ) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
                 create_app(owner, write_grant=write_grant),
