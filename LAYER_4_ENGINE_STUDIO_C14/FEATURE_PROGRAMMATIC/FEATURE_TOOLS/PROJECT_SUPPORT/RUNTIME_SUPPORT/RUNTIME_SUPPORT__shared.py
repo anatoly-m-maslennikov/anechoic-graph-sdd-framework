@@ -26,5 +26,6 @@ from .runtime_process_boundary import (
 from .technical_diagnostics import (
     TechnicalDiagnosticLogger as TechnicalDiagnosticLogger,
     make_technical_logger as make_technical_logger,
+    make_unbound_technical_logger as make_unbound_technical_logger,
 )
 from . import runtime_process_boundary as runtime_process_boundary

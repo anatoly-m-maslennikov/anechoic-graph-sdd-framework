@@ -17,6 +17,8 @@ _DIAGNOSTIC_STATE = (
     '"oom_killed":{{json .State.OOMKilled}},'
     '"health":{{if .State.Health}}'
     "{{json .State.Health.Status}}{{else}}null{{end}},"
+    '"health_probes":{{if .State.Health}}'
+    "{{json .State.Health.Log}}{{else}}null{{end}},"
     '"memory_limit_bytes":{{json .HostConfig.Memory}},'
     '"nano_cpus":{{json .HostConfig.NanoCpus}}}'
 )
@@ -33,6 +35,27 @@ _LOG_FIELDS = (
 _ADMISSION = re.compile(
     r"(?m)^Workbench INFO database_edit operation=(\w+) table=projection "
     r"row_count=\d+ elapsed_ms=(\d+(?:\.\d+)?)\b"
+)
+
+
+_TIMESTAMP = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
+)
+_SAFE_PROBE_LINES = frozenset(
+    {
+        "ANECHOIC_HEALTH_HTTP_STARTED",
+        "ANECHOIC_HEALTH_HTTP_CONNECT_FAILED",
+        "ANECHOIC_HEALTH_HTTP_TIMED_OUT",
+        "ANECHOIC_HEALTH_HTTP_RESPONDED",
+        "ANECHOIC_HEALTH_MCP_PROBE",
+        "ANECHOIC_HEALTH_MCP_INITIALIZE_STARTED",
+        "ANECHOIC_HEALTH_MCP_PING_STARTED",
+        "ANECHOIC_HEALTH_MCP_PING_COMPLETED",
+        "RuntimeError: MCP service is not ready",
+        "RuntimeError: ANECHOIC_HEALTH_BLOCKED: runtime degraded",
+        "RuntimeError: ANECHOIC_HEALTH_BLOCKED: MCP initialization or ping failed",
+    }
 )
 
 
@@ -145,12 +168,60 @@ def _safe_log_fields(line):
         "CRITICAL",
     ):
         return None
-    return {
+    fields = {
         key: value
         for key in _LOG_FIELDS
         if isinstance(value := row.get(key), str)
         and re.fullmatch("[A-Za-z][A-Za-z0-9_.-]{0,47}", value)
     }
+
+    if isinstance(
+        timestamp := row.get("timestamp"), str
+    ) and _TIMESTAMP.fullmatch(timestamp):
+        fields["timestamp"] = timestamp
+    elapsed = row.get("elapsed_ms")
+    if type(elapsed) in (int, float) and 0 <= elapsed < 10**12:
+        fields["elapsed_ms"] = round(elapsed, 3)
+    return fields
+
+
+def _safe_health_probes(checks):
+    probes = []
+    for check in checks[-5:] if isinstance(checks, list) else ():
+        if not isinstance(check, dict):
+            continue
+        start, end, code = (
+            check.get(key) for key in ("Start", "End", "ExitCode")
+        )
+        if (
+            not isinstance(start, str)
+            or not _TIMESTAMP.fullmatch(start)
+            or not isinstance(end, str)
+            or not _TIMESTAMP.fullmatch(end)
+            or type(code) is not int
+            or not -1 <= code <= 255
+        ):
+            continue
+        probe = {"Start": start, "End": end, "ExitCode": code}
+        output = check.get("Output")
+        if isinstance(output, str):
+            retained = []
+            size = 0
+            for line in output[:4096].splitlines(keepends=True):
+                marker = line.rstrip("\r\n")
+                if marker not in _SAFE_PROBE_LINES and not re.fullmatch(
+                    r"Health check exceeded timeout \([0-9]{1,3}s\)", marker
+                ):
+                    continue
+                size += len(line)
+                if size > 320:
+                    break
+                retained.append(line)
+            probe["Output"] = "".join(retained)
+            if probe["Output"] != output:
+                probe["output_omitted"] = True
+        probes.append(probe)
+    return probes
 
 
 def _diagnostic_state(docker, container, labels):
@@ -192,7 +263,7 @@ def _diagnostic_state(docker, container, labels):
         "dead",
     ):
         state["status"] = row["status"]
-    return state
+    return state, _safe_health_probes(row.get("health_probes"))
 
 
 def _note_failed_start(failure, docker, container, labels, port):
@@ -204,9 +275,11 @@ def _note_failed_start(failure, docker, container, labels, port):
     if container is not None:
         details["container_id"] = container
         try:
-            state = _diagnostic_state(docker, container, labels)
-            if state is not None:
-                details["state"] = state
+            snapshot = _diagnostic_state(docker, container, labels)
+            if snapshot is not None:
+                details["state"], probes = snapshot
+                if probes:
+                    details["health_probes"] = probes
                 logs = docker(
                     "logs",
                     "--tail",
@@ -231,11 +304,16 @@ def _note_failed_start(failure, docker, container, labels, port):
             RecursionError,
         ):
             details["diagnostics"] = "Docker inspection or logs unavailable"
-    failure.add_note(
-        "Local Release startup diagnostics: "
-        + json.dumps(details, sort_keys=True, separators=(",", ":"))
-    )
-    return "state" in details
+    prefix = "Local Release startup diagnostics: "
+    while True:
+        note = prefix + json.dumps(
+            details, sort_keys=True, separators=(",", ":")
+        )
+        if len(note) <= 4096:
+            break
+        details["recent_events"].pop(0)
+    failure.add_note(note)
+    return details if "state" in details else None
 
 
 def _run_label(run_id):
