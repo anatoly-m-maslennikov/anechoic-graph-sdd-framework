@@ -302,36 +302,37 @@ class KernelClient:
             paths=command.get("paths", []),
             selection=selection,
         )
+        with self._source.atom_frames(command) as frames:
+            result = self._publish_capture(
+                ATOM_PUBLICATION_PATH, submission, frames
+            )
+        if result.get("accepted") is not True:
+            raise WorkbenchUnavailableError("Atom facts were not published")
+        return result
+
+    def _publish_capture(self, path, submission, frames):
         if not self._capture_staging_ready:
             self.sql_writer.execute(capture_staging_schema())
             self._capture_staging_ready = True
         generation = str(uuid4())
         try:
-            with self._source.atom_frames(command) as frames:
-                stage_capture(
-                    self.sql_writer,
-                    generation,
-                    submission.model_dump_json(),
-                    frames,
-                )
-            result = self._call(
+            stage_capture(
+                self.sql_writer,
+                generation,
+                submission.model_dump_json(),
+                frames,
+            )
+            return self._call(
                 "POST",
-                ATOM_PUBLICATION_PATH,
+                path,
                 json={"generation": generation},
                 headers=self._lifecycle_headers(),
             )
-            if result.get("accepted") is not True:
-                raise WorkbenchUnavailableError(
-                    "Atom facts were not published"
-                )
-            return result
         finally:
             try:
                 discard_capture(self.sql_writer, generation)
             except RuntimeError:
-                _LOG.warning(
-                    "Could not discard staged Atom upload %s", generation
-                )
+                _LOG.warning("Could not discard source upload %s", generation)
 
     def _refresh_manifest(self):
         try:
@@ -378,24 +379,27 @@ class KernelClient:
             has_capture=capture is not None,
         )
 
-        def publish(frames):
-            header = (submission.model_dump_json().encode() + b"\n",)
-            if graph is not None:
-                header += (json.dumps(graph).encode() + b"\n",)
-            return self._call(
-                "POST",
-                REBUILD_PUBLICATION_PATH,
-                content=chain(header, frames),
-                headers={
-                    **self._lifecycle_headers(),
-                    "Content-Type": "application/x-ndjson",
-                },
+        graph_frames = (
+            chain(
+                (
+                    chunk.encode()
+                    for chunk in json.JSONEncoder().iterencode(graph)
+                ),
+                (b"\n",),
             )
-
+            if graph is not None
+            else ()
+        )
         if capture is None:
-            return publish(())
+            return self._publish_capture(
+                REBUILD_PUBLICATION_PATH, submission, graph_frames
+            )
         with self._source.atom_frames(capture) as frames:
-            return publish(frames)
+            return self._publish_capture(
+                REBUILD_PUBLICATION_PATH,
+                submission,
+                chain(graph_frames, frames),
+            )
 
     def write_request(self, operation, *args, **kwargs):
         return self._call(

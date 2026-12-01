@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS stg.capture_parts (
     """
 CREATE TABLE IF NOT EXISTS ops.capture_uploads (
     generation UUID PRIMARY KEY,
-    part_count BIGINT NOT NULL CHECK (part_count > 0),
+    part_count BIGINT NOT NULL CHECK (part_count >= 0),
     submission VARCHAR NOT NULL
 )
 """,
@@ -50,11 +50,18 @@ def capture_staging_schema() -> list[dict]:
 
 
 def _parts(frames):
+    part = bytearray()
     for frame in frames:
-        for offset in range(0, len(frame), _PART_BYTES):
-            yield b64encode(frame[offset : offset + _PART_BYTES]).decode(
-                "ascii"
-            )
+        remaining = memoryview(frame)
+        while remaining:
+            length = min(len(remaining), _PART_BYTES - len(part))
+            part.extend(remaining[:length])
+            remaining = remaining[length:]
+            if len(part) == _PART_BYTES:
+                yield b64encode(part).decode("ascii")
+                part.clear()
+    if part:
+        yield b64encode(part).decode("ascii")
 
 
 def stage_capture(writer, generation, submission, frames):

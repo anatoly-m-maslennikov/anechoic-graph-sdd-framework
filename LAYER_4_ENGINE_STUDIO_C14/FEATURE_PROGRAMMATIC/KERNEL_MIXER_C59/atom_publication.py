@@ -27,32 +27,6 @@ from starlette.routing import Route
 from .capture_upload import read_capture_upload
 
 
-class _RequestLines:
-    def __init__(self, request):
-        self._chunks = aiter(request.stream())
-        self._buffer = bytearray()
-        self._offset = 0
-
-    def readline(self):
-        while True:
-            end = self._buffer.find(b"\n", self._offset)
-            if end >= 0:
-                line = bytes(self._buffer[self._offset : end + 1])
-                self._offset = end + 1
-                return line
-            del self._buffer[: self._offset]
-            self._offset = 0
-            chunk = anyio.from_thread.run(anext, self._chunks, b"")
-            if not chunk:
-                if self._buffer:
-                    raise ValueError("Incomplete Atom publication frame")
-                return b""
-            self._buffer.extend(chunk)
-
-    def __iter__(self):
-        return iter(self.readline, b"")
-
-
 def _error(code, message, status):
     return JSONResponse(
         {"error": {"code": code, "message": message}}, status_code=status
@@ -81,8 +55,8 @@ def _receive_atoms(owner, header, stream):
     return owner.publish_atoms(submission, capture)
 
 
-def _receive_rebuild(owner, stream):
-    submission = RebuildPublication.model_validate_json(stream.readline())
+def _receive_rebuild(owner, header, stream):
+    submission = RebuildPublication.model_validate_json(header)
     _check_binding(owner, submission)
     graph = json.loads(stream.readline()) if submission.has_graph else None
     if submission.has_graph and not isinstance(graph, dict):
@@ -95,13 +69,21 @@ def _receive_rebuild(owner, stream):
     return owner.publish_rebuild(submission, graph, capture)
 
 
-def _publication_route(path, receive, authorized):
+def _publication_route(path, receive, owner, database, authorized):
     async def publish(request: Request):
         if not authorized(request):
             return _error("value_error", "Publication grant denied", 403)
         try:
             with anyio.CancelScope(shield=True):
-                result = await receive(request)
+                upload = CaptureUpload.model_validate_json(
+                    await request.body()
+                )
+                result = await anyio.to_thread.run_sync(
+                    read_capture_upload,
+                    database,
+                    str(upload.generation),
+                    lambda header, stream: receive(owner, header, stream),
+                )
         except StaleProjectionBasis as error:
             return _error("stale_projection_basis", str(error), 409)
         except QueryExecutionError as error:
@@ -116,22 +98,12 @@ def _publication_route(path, receive, authorized):
 
 
 def atom_publication_route(owner, database, authorized):
-    async def receive(request):
-        upload = CaptureUpload.model_validate_json(await request.body())
-        return await anyio.to_thread.run_sync(
-            read_capture_upload,
-            database,
-            str(upload.generation),
-            lambda header, stream: _receive_atoms(owner, header, stream),
-        )
-
-    return _publication_route(ATOM_PUBLICATION_PATH, receive, authorized)
+    return _publication_route(
+        ATOM_PUBLICATION_PATH, _receive_atoms, owner, database, authorized
+    )
 
 
-def rebuild_publication_route(owner, authorized):
-    async def receive(request):
-        return await anyio.to_thread.run_sync(
-            _receive_rebuild, owner, _RequestLines(request)
-        )
-
-    return _publication_route(REBUILD_PUBLICATION_PATH, receive, authorized)
+def rebuild_publication_route(owner, database, authorized):
+    return _publication_route(
+        REBUILD_PUBLICATION_PATH, _receive_rebuild, owner, database, authorized
+    )
