@@ -3,8 +3,9 @@
 
 def replace_component_metrics(connection, measurements) -> None:
     """Publish three Spec ratios per Component and Realization denominator."""
+    connection.execute("CREATE SCHEMA IF NOT EXISTS biz")
     connection.execute(
-        """CREATE OR REPLACE TABLE main.component_metrics AS
+        """CREATE OR REPLACE TABLE biz.component_metrics AS
         WITH sizes AS (
             SELECT unnest(?::VARCHAR[]) AS component_id,
                    unnest(?::BIGINT[]) AS spec_full_bytes,
@@ -40,4 +41,8 @@ def replace_component_metrics(connection, measurements) -> None:
         "        ) AS population(denominator, code_bytes, code_lines)\n"
         "        ",
         [[row[index] for row in measurements] for index in range(10)],
+    )
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.component_metrics AS "
+        "SELECT * FROM biz.component_metrics"
     )

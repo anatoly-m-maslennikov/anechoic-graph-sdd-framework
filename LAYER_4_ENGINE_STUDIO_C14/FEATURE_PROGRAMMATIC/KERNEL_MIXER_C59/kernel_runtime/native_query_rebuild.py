@@ -26,7 +26,7 @@ from ..audit_tables import create_tables
 from ..import_cache import clear_import_sources
 from ..import_tables import remove_imports
 from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
-from ..query_store import QueryStore
+from ..query_store import PUBLIC_ROLES, QueryStore
 from ..spec_trace import remove_native_traces
 from ..watcher_change_log import mirror_change_log
 
@@ -73,7 +73,8 @@ QUERY_TABLES = (
     | REALIZATION_TABLES
     | OBSERVATION_TABLES
     | frozenset(AUDIT_TABLES)
-    | {"work_journal"}
+    | {"work_journal", "ops.work_journal"}
+    | PUBLIC_ROLES
 )
 OTHER_AUDIT_TABLES = tuple(
     table for table in AUDIT_TABLES if table != audit_storage.SCHEMA_ISSUES
@@ -121,7 +122,17 @@ class NativeQueryRebuild:
             raise ValueError(
                 "Workbench rebuild target must be a table name or all"
             )
-        table = target.removeprefix("main.")
+        table = {
+            "mrt.components": "components",
+            "mrt.component_seeds": "component_seeds",
+            "biz.component_metrics": "component_metrics",
+            "int.package_audit": "package_audit",
+            "mrt.packages": "package_audit",
+            "mrt.atom_graph_relations": "relations",
+            "mrt.atom_references": "native_references",
+            "int.atom_reference_lookup": "internal.native_exact_refs",
+            "int.spec_bind_entries": "implementation_rmedo",
+        }.get(target, target.removeprefix("main."))
         if table == "all":
             return table, "all", None
         if table == "workbench_results":
@@ -144,7 +155,15 @@ class NativeQueryRebuild:
                 "atoms",
                 atom_tables
                 | set(AUDIT_TABLES)
-                | {"anechoic", "component_metrics", "package_audit"},
+                | {
+                    "anechoic",
+                    "atom_graph_relations",
+                    "atom_reference_lookup",
+                    "atom_references",
+                    "component_metrics",
+                    "package_audit",
+                    "packages",
+                },
             )
         if table == REALIZATION_TARGET or table in REALIZATION_TARGETS:
             if self._realization_options is None:
@@ -152,7 +171,10 @@ class NativeQueryRebuild:
             return (
                 table,
                 "realization",
-                set(REALIZATION_TARGETS | {"anechoic"}),
+                set(
+                    REALIZATION_TARGETS
+                    | {"anechoic", "packages", "spec_bind_entries"}
+                ),
             )
         if table in QUERY_LOG_TABLES:
             return "query_log", "observation", QUERY_LOG_TABLES

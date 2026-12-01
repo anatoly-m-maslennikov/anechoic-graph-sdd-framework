@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         attach_framework as attach_framework,
     )  # fmt: skip
 
-from . import database_file_adapter
+from . import database_file_adapter, query_schema
 from ._query_store_access import (
     QueryStoreAccess,
     _create_runtime_tables,
@@ -39,6 +39,7 @@ from ...journal_table import initialize_journal as initialize_journal
 
 
 create_audit_tables = _audit_tables.create_tables
+PUBLIC_ROLES = query_schema.PUBLIC_ROLES
 
 
 def _connect(
@@ -195,6 +196,7 @@ class QueryStore(
             ):
                 self._connection.execute(f"DROP TABLE IF EXISTS main.{table}")
             self._create_runtime_tables()
+            query_schema.migrate_retained_roles(self._connection)
         except Exception as exc:
             self._connection.close()
             raise WorkbenchUnavailableError(

@@ -25,8 +25,11 @@ def publish_metadata(
 
     connection = store._connection
     if self._realization_options is None:
-        connection.execute("DROP TABLE IF EXISTS main.component_metrics")
-        connection.execute("DROP TABLE IF EXISTS main.package_audit")
+        connection.execute("DROP VIEW IF EXISTS main.component_metrics")
+        connection.execute("DROP VIEW IF EXISTS main.package_audit")
+        connection.execute("DROP VIEW IF EXISTS mrt.packages")
+        connection.execute("DROP TABLE IF EXISTS biz.component_metrics")
+        connection.execute("DROP TABLE IF EXISTS int.package_audit")
         boundary_tables.remove_boundaries(connection)
         return
     nodes = connection.execute(
@@ -71,14 +74,14 @@ def publish_traces(self, connection, nodes, result, replace_package_audit):
     traces, states = result
     for _, kind, _, relative, _, _ in nodes:
         connection.execute(
-            "DELETE FROM main.implementation_rmedo WHERE owner_path = ?",
+            "DELETE FROM int.spec_bind_entries WHERE owner_path = ?",
             [relative],
         )
         if kind == "package":
             states.setdefault(relative, "missing")
     if traces:
         connection.executemany(
-            "INSERT INTO main.implementation_rmedo VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO int.spec_bind_entries VALUES (?, ?, ?, ?, ?)",
             traces,
         )
     if states:
@@ -170,7 +173,7 @@ def _trace_owners(root, paths):
 def _refresh_trace_audit(self, connection, states, replace_package_audit):
     retained = dict(
         connection.execute(
-            "SELECT relative_path, binding_status FROM main.package_audit"
+            "SELECT relative_path, binding_status FROM int.package_audit"
         ).fetchall()
     )
     retained.update(states)
