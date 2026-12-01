@@ -9,7 +9,7 @@ import threading
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from functools import partial
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from secrets import token_urlsafe
 from socket import socketpair
 from tempfile import TemporaryDirectory
@@ -82,10 +82,12 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 
 from .lifecycle_publication import complete_lifecycle
 from .project_events import (
+    _send_events,
     manifest_updated,
     relay_source_events,
     resolve_changed_project,
 )
+from .rust_events import RustEvents, relay_rust_events
 from .source_dispatch import SourceProviders
 
 _LOG = logging.getLogger(__name__)
@@ -231,13 +233,59 @@ class KernelClient:
     def complete_lifecycle(self, outcome):
         return complete_lifecycle(self, outcome)
 
-    def source_events(self, batch):
+    def source_events(self, batch, *, atom_source=False, reconcile=False):
         with self._interface_lock:
+            if atom_source:
+                if reconcile:
+                    self._reconcile_atom_events(batch)
+                elif batch:
+                    self._apply_atom_events(batch)
+                self.complete_startup_archive()
+                return
             if batch:
-                self._apply_atom_events(batch)
+                control = PurePosixPath(self._admitted.control_relative)
+                external = [
+                    event
+                    for event in batch
+                    if any(
+                        raw and not PurePosixPath(raw).is_relative_to(control)
+                        for raw in (
+                            event.get("old_path"),
+                            event.get("new_path"),
+                        )
+                    )
+                ]
+                if external:
+                    self._apply_atom_events(external)
                 self.complete_startup_archive()
                 self._publish_watched_graph(batch)
             return self.write_request("source_events", batch)
+
+    def _reconcile_atom_events(self, batch):
+        self._pending_atom_events.update(
+            {
+                (row["operation"], row["old_path"], row["new_path"]): row
+                for row in batch
+            }
+        )
+        pending = list(self._pending_atom_events.values())
+        try:
+            if manifest_updated(
+                self._current_selection or self._admitted, pending
+            ):
+                self._refresh_manifest()
+            try:
+                self._publish_watched_atoms(pending, full=True)
+            except NativeManifestChanged:
+                self._refresh_manifest()
+                self._publish_watched_atoms(pending, full=True)
+        except WorkbenchUnavailableError:
+            raise
+        except (ValueError, RuntimeError) as error:
+            raise WorkbenchUnavailableError(
+                "Atom reconciliation pending"
+            ) from error
+        self._pending_atom_events.clear()
 
     def _publish_watched_graph(self, batch):
         basis = self.write_request("graph_basis", batch)
@@ -627,12 +675,18 @@ def kernel_client(args):
             realization=binding.realization_options is not None,
         )
         thread = None
+        rust_watcher = None
+        rust_thread = None
         try:
+            rust_watcher = RustEvents(selection)
             with _open_kernel(args, binding, model, orchestrator) as client:
                 stopped, thread = relay_source_events(
                     client, watcher, journal=journal
                 )
                 try:
+                    rust_thread = relay_rust_events(
+                        client, rust_watcher, stopped, _send_events
+                    )
                     yield client
                 finally:
                     stopped.set()
@@ -640,6 +694,10 @@ def kernel_client(args):
             watcher.close()
             if thread is not None:
                 thread.join()
+            if rust_thread is not None:
+                rust_thread.join()
+            if rust_watcher is not None:
+                rust_watcher.close()
 
 
 @contextmanager
