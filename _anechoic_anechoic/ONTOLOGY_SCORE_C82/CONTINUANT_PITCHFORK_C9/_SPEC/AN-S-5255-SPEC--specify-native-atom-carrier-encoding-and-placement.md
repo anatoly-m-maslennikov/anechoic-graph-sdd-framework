@@ -8,11 +8,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5255@4
+  - AN-S-5255@5
 state:
   status: active
-  version: 5
-  updated_at: '2026-12-01T17:11:56+00:00'
+  version: 6
+  updated_at: '2026-12-01T17:37:06+00:00'
 ---
 
 ## Summary
@@ -119,19 +119,22 @@ with its Project prefix, Atom ID, Version, and Status. An internal
 binding carries the Status as a discriminator. It does not apply the
 public selector's Status priority. Report an error if the bound
 revision is missing or ambiguous. Pin the carrier digest when binding
-a source. A different digest returns a stale-binding error, even if the
-same Status, ID, and Version are now occupied. Use a verified move
-receipt to follow a change of Status or Version. The receipt's source
-binding and digest must match the bound Revision. Each later receipt
-must start at the preceding destination binding and digest. A broken
-or ambiguous chain returns an error.
+a source. Accept a different digest only through a verified chain,
+even when the Status, ID, and Version match. Otherwise return a
+stale-binding error. Use verified receipts
+to follow a committed move or in-place edit of that Revision. The
+edit receipt retains the Revision binding and records the before and
+after digests. A receipt's source binding and digest must match the
+bound Revision. Each later receipt must start at the preceding
+destination binding and digest. A broken or ambiguous chain returns
+an error.
 
 Persist a Tool-generated `IS_REPLACEMENT_FOR` target in the successor's
 YAML Header as a mapping with `project_prefix`, `atom_id`, `version`,
 `status`, and `carrier_digest`. Accept existing scalar targets under
-their selector rules. Keep verified move evidence available across
-calls and restarts when a bound predecessor moves. A receipt identifies
-both endpoints and their digests. Apply a verified chain only within
+their selector rules. Keep verified move and edit evidence available
+across calls and restarts. A receipt identifies both endpoints and
+their digests. Apply a verified chain only within
 the bound Project and only when it ends at a uniquely verified carrier.
 
 The receipt supplies the actual filename and path for file readback.

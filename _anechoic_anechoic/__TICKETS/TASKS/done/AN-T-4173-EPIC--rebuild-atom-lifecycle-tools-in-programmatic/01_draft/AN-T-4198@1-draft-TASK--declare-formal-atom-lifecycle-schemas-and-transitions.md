@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T17:01:42+00:00'
+  updated_at: '2026-12-01T17:35:57+00:00'
 ---
 ## Summary
 
@@ -49,7 +49,8 @@ Declare the two relation shorthand pairs in the Formal Model:
   are the only sources of transitions to Draft.
 - Reject duplicate destination Revision references on returns to Draft.
   Use the same Project and Atom ID for both Revision Relation endpoints.
-- Lean checks the allowed transitions by subtype, the distinct Current
-  Epic closure edges, and refusal of unsupported transitions.
+- Lean checks transitions by subtype and the distinct Current Task
+  closure edges, including Tasks with Subtasks and Epics with
+  Sub-Epics. Unsupported transitions are refused.
 - Complete groups Done, Canceled, and Resolved. Identify how to migrate
   the former Asset Status complete before admitting the new generation.

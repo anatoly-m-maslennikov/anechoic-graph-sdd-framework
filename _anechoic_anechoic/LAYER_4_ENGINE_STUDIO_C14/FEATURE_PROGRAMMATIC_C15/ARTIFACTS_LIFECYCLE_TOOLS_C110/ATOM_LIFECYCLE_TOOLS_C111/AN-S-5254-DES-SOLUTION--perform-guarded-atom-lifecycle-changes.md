@@ -9,13 +9,13 @@ context:
   lens: DES
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5254@6
+  - AN-S-5254@7
   ANSWERS:
   - AN-S-5250@4
 state:
   status: active
-  version: 7
-  updated_at: '2026-12-01T17:12:37+00:00'
+  version: 8
+  updated_at: '2026-12-01T17:35:54+00:00'
 ---
 ## Summary
 
@@ -64,9 +64,12 @@ ID at Version 1. Inherit the source's authored fields and Relations
 before applying the requested changes. Edit also requires a source.
 Reject a request that combines Copy and Edit.
 
-Allocate IDs from filenames. For Version allocation, read a matching
-Header only if its filename omits the Version. A Draft edit keeps its ID
-and Version. A Current Asset edit changes Content in place and preserves
+For a new ID, scan filenames in the Project for the requested Atom
+family. Extract their numeric ID suffixes and allocate the maximum
+plus one, starting at 1 if there are no matches. Read no Headers for
+ID allocation. For Version allocation, scan the selected ID across
+all Statuses. Read a matching Header only when its filename omits
+the Version. A Draft edit keeps its ID and Version. A Current Asset edit changes Content in place and preserves
 its Summary, ID, Version, and path. Check the expected Updated At when
 supplied. Initialize Updated At for a new Draft and refresh it only for
 an actual edit. A unique Draft Epic can own a new Draft Task when no

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T17:14:57+00:00'
+  updated_at: '2026-12-01T17:37:06+00:00'
 ---
 ## Summary
 
@@ -53,8 +53,14 @@ AN-S-5255 owns the detailed Carrier encoding and placement rules.
   match the admitted Model. Verify two Projects and a generation change.
 - Verify both Tools, both search modes, and exact SQL readback after
   projection admits the file effects. Cover direct versus closure
-  edges, same-ID companion moves, Epic rekey, preservation of Draft
-  and Archived carriers, and rollback after failed readback.
+  edges, recursive cancellation for Tasks and Epics, same-ID
+  companion moves, Epic rekey, preservation of Draft and Archived
+  carriers, and rollback after failed readback.
+- Verify the Summary comparison with multiple same-ID predecessors
+  and with a selected Archived source. A differing same-ID Summary
+  changes the ID. Different-ID history alone does not.
+- Verify new IDs use the highest filename ID in the selected Project
+  and family plus one, with zero Header reads for ID allocation.
 - All four forms compile to their declared Relations and validate
   their endpoint types. Reversing the endpoints and using the inverse
   operator gives the same fact. The `Atom@Version` selector remains
@@ -65,7 +71,8 @@ AN-S-5255 owns the detailed Carrier encoding and placement rules.
   coverage, stale Revision bindings, and a partial generation that
   lacks a required Transition Workflow.
 - A new replacement Draft persists its exact predecessor binding.
-  Verify a predecessor move across calls and after restart, rejection
-  of a reused slot with a different digest, and legacy scalar lookup.
+  Verify predecessor moves and in-place edits across calls and after
+  restart. Verify rejection of a reused slot with a different digest
+  and resolution of legacy scalar targets.
 - The cutover plan orders the existing Asset complete-to-done migration
   before admitting a generation that rejects the former Status.

@@ -9,11 +9,11 @@ context:
   lens: DOM/OCC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5256@2
+  - AN-S-5256@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T17:11:56+00:00'
+  version: 4
+  updated_at: '2026-12-01T17:35:54+00:00'
 ---
 
 ## Summary
@@ -36,8 +36,9 @@ adds no transition. The direct Tools admit SPEC and TKT scopes.
 
 Expand common edges and Archive for each admitted scope. Publish one
 row for each distinct edge, including its operation. Only a direct edge
-admits an external Change Atom Status request. The Epic closure
-operation admits descendant moves only within an accepted Epic close.
+admits an external Change Atom Status request. The Task closure
+operation admits descendant moves only within an accepted close of
+a Current Task, including an Epic or Sub-Epic.
 Validate the effective set after applying
 Project Config rules. Reject unknown scopes or Statuses, any outgoing
 edge from a final Status, and any incoming edge to Draft beyond the
@@ -78,7 +79,7 @@ active = ["resolved", "canceled"]
 [direct.standalone_ticket_asset]
 active = ["done", "resolved", "canceled"]
 
-[epic_closure.task]
+[task_closure.task]
 in_queue = ["canceled"]
 active = ["canceled"]
 ```

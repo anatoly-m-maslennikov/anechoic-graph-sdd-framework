@@ -8,11 +8,11 @@ context:
   lens: DOM/MTD
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-1604@43
+  - AN-S-1604@44
 state:
   status: active
-  version: 44
-  updated_at: '2026-12-01T16:55:46+00:00'
+  version: 45
+  updated_at: '2026-12-01T17:35:54+00:00'
 ---
 ## Summary
 
@@ -64,8 +64,9 @@ generation. The Tools validate and apply those rules.
 
 A containment operation on a Current Ticket affects only Current
 contained Tickets. Preserve the Draft and archived carriers and their
-links. When a Current Epic closes to Done or Canceled, cancel unfinished
-Current descendant Tasks at every depth. Preserve completed descendants.
+links. When a Current Task closes to Done or Canceled, cancel
+unfinished Current descendant Tasks at every depth, including under
+Epics and Sub-Epics. Preserve the Statuses of Complete descendants.
 When a Current Epic replacement receives a new ID, move and rebind its
 direct Current children and preserve deeper Container links.
 

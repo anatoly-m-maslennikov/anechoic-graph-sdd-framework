@@ -9,11 +9,11 @@ context:
   lens: DOM/OCC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5257@2
+  - AN-S-5257@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T17:11:56+00:00'
+  version: 4
+  updated_at: '2026-12-01T17:35:54+00:00'
 ---
 
 ## Summary
@@ -27,7 +27,7 @@ the domain effects. AN-S-5254 defines how to write the guarded file
 operation, verify its effects, and report the result. Publish one
 effective Workflow per scope, operation, source Status, and target
 Status. Entries in `workflows` bind direct edges. The explicit default
-`move_status` applies to an admitted Epic closure edge and performs
+`move_status` applies to an admitted Task closure edge and performs
 only that descendant's move. The parent Workflow plans the full closure.
 Expand common rules and specific scopes before binding. Epic scope
 includes Epic and Sub-Epic and is more specific than Task and Ticket.
@@ -36,14 +36,14 @@ Reject competing Workflows at the same specificity.
 
 Use an ordinary Status move only when the published Model explicitly
 binds the edge to the default Workflow. Required effects for promotion,
-replacement, and Epic containment must be present before the Tool
+replacement, and Ticket containment must be present before the Tool
 writes. A missing Workflow or required effect returns an error.
 
 On SPEC Draft → Ready, preserve Active and archive the superseded
 Ready revision. On SPEC activation or first Ticket publication,
-archive eligible predecessors under AN-S-1846. A changed Summary
-against the applicable same-ID predecessor requires a new ID at
-Version 1. An inherited historical Relation alone preserves identity.
+resolve and archive predecessors under AN-S-1846. Compare the
+authored Summary with each resolved same-ID predecessor. If any
+differs, start the successor at Version 1 under a new Atom ID.
 
 When an Epic with no prior Current revision first publishes, advance
 eligible Draft descendants under the Model. Limit this effect to Epics
@@ -58,11 +58,12 @@ Ticket with the same ID. When an Epic replacement receives a new ID,
 move the Current descendants and rebind only its direct Current
 children. Preserve deeper Container links. A path move preserves
 Status, Version, and Updated At unless the Workflow changes them.
-When operating on a Current Epic, affect only Current contained
-Tickets. A close cancels unfinished Current descendant Tasks at each
-depth under the closure edges. Preserve Complete, Draft, and Archived
-descendants. Refuse Archive of a Current Epic with unfinished
-Current descendants. Retain the placement and authored Container of
+In Current Ticket containment, affect only Current contained Tickets.
+When any Current Task moves to Done or Canceled, cancel its unfinished
+Current descendant Tasks at every depth under the Task closure edges.
+This applies to Tasks, Subtasks, Epics, and Sub-Epics. Preserve the
+Statuses of Complete descendants. Refuse Archive of a Current Epic
+with unfinished Current descendants. Retain the placement and authored Container of
 Drafts and Archives in all Current containment operations. Preserve
 the companion paths needed by retained carriers. Resolve descendants
 by their authored Container links in the selected search mode. An
@@ -122,7 +123,7 @@ sources = ["in_queue"]
 target = "draft"
 effects = ["move_to_draft", "preserve_archived_predecessors", "return_unfinished_current_descendants_to_draft"]
 
-[workflows.epic.close]
+[workflows.task.close]
 sources = ["active"]
 targets = ["done", "canceled"]
 effects = ["cancel_unfinished_current_descendant_tasks"]
