@@ -59,21 +59,38 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
 
     def test_restart_evidence_refuses_cold_start(self):
         restart = self._restart_module()
+        rust_marker = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}'
         for operation in ("reuse", "replace"):
             line = f"Workbench INFO database_edit operation={operation} table=projection row_count=4"
             with (
                 self.subTest(operation=operation),
                 patch.object(restart.subprocess, "run") as logs,
             ):
-                logs.return_value.stdout = ""
+                logs.return_value.stdout = rust_marker
                 logs.return_value.stderr = line
                 if operation == "reuse":
-                    restart.require_reuse(Path("."), "container")
+                    restart.require_startup_evidence(
+                        Path("."), "container", reused_database=True
+                    )
                 else:
                     with self.assertRaisesRegex(
                         restart.CanaryError, "did-not-reuse"
                     ):
-                        restart.require_reuse(Path("."), "container")
+                        restart.require_startup_evidence(
+                            Path("."), "container", reused_database=True
+                        )
+
+    def test_startup_evidence_rejects_the_python_loader_in_the_image(self):
+        restart = self._restart_module()
+        with patch.object(restart.subprocess, "run") as logs:
+            logs.return_value.stdout = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"python"}'
+            logs.return_value.stderr = ""
+            with self.assertRaisesRegex(
+                restart.CanaryError, "observe the rust"
+            ):
+                restart.require_startup_evidence(
+                    Path("."), "container", reused_database=False
+                )
 
     async def test_scenarios_collect_failures_and_continue_only_unresolved(
         self,
@@ -226,10 +243,12 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
                 harness.parent,
                 (
                     "dev_canary.py",
+                    "_dev_canary_probe.py",
                     "_release_canary.py",
                     "_release_canary_support.py",
                     "_release_canary_mcp.py",
                     "_canary_copy.py",
+                    "_canary_restart.py",
                 ),
             ),
             (frontend, ("package.json", "package-lock.json")),

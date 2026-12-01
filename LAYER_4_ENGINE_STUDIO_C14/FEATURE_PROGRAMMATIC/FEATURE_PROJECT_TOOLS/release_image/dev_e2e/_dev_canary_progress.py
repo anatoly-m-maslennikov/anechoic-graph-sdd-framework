@@ -155,6 +155,7 @@ def _suite_identity(source):
             "_release_canary_support.py",
             "_release_canary_mcp.py",
             "_canary_copy.py",
+            "_canary_restart.py",
         )
     )
     files += [

@@ -24,7 +24,11 @@ from ._release_canary_command import (
 )
 from ._release_canary_mcp import _seed_canary, _staged_inventory
 from ._canary_copy import _copy_tree
-from ._canary_restart import copy_database, require_reuse, restart_checkpoint
+from ._canary_restart import (
+    copy_database,
+    require_startup_evidence,
+    restart_checkpoint,
+)
 from ._release_canary_support import (
     CanaryError,
     _RUNTIME_SETTINGS as _RUNTIME_SETTINGS,
@@ -128,8 +132,9 @@ def _verify_candidate_image(
             if selection.get("seed_ref")
             else None,
         )
-        if checkpoint:
-            require_reuse(root, container)
+        require_startup_evidence(
+            root, container, reused_database=bool(checkpoint)
+        )
         return endpoint
     except subprocess.SubprocessError as error:
         raise CanaryError("local-release-canary-command-failed") from error

@@ -37,6 +37,7 @@ def _test_environment(engine):
         if key not in {"PYTHONHOME", "VIRTUAL_ENV", "PYTHONPATH"}
     }
     env.pop("UV_COMPILE_BYTECODE", None)
+    env.pop("ANECHOIC_ATOM_INGEST", None)
     venv = engine / ".venv-dev"
     env.update(PYTHONPATH=str(engine), UV_PROJECT_ENVIRONMENT=str(venv))
     env["PYTHONPYCACHEPREFIX"] = str(

@@ -36,6 +36,7 @@ def _container_command(
     command += ["-e", "ANECHOIC_FRAMEWORK_DB_ROOT=/var/lib/anechoic"]
     command += ["-e", "ANECHOIC_RUNTIME_NAMESPACE=docker"]
     command += ["-e", "ANECHOIC_RUNTIME_PROFILE=container-prod"]
+    command += ["-e", "ANECHOIC_STARTUP_TIMING=1"]
     command += ["-e", "ANECHOIC_MCP_HTTP_HEALTHCHECK=1"]
     command += ["-e", f"{IMAGE_DEADLINES}={image_deadline_mode(os.environ)}"]
     command += ["-e", f"ANECHOIC_CONTROL_ROOT={selection['control_root']}"]

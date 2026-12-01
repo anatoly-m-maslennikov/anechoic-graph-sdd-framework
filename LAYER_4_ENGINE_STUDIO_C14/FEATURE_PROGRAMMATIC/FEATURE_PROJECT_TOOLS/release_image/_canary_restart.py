@@ -73,7 +73,20 @@ def copy_database(source, project):
     shutil.copyfile(_database(source), target)
 
 
-def require_reuse(root, container):
+def require_loader(lines, expected):
+    prefix = "ANECHOIC_STARTUP_TIMING "
+    for line in lines:
+        if line.startswith(prefix):
+            event = json.loads(line[len(prefix) :])
+            if (
+                event.get("phase") == "atom_loader_started"
+                and event.get("loader") == expected
+            ):
+                return
+    raise CanaryError(f"Canary did not observe the {expected} Atom Loader")
+
+
+def require_startup_evidence(root, container, *, reused_database):
     result = subprocess.run(
         ["docker", "logs", container],
         cwd=root,
@@ -82,9 +95,17 @@ def require_reuse(root, container):
         text=True,
         timeout=image_timeout(30),
     )
+    logs = result.stdout + "\n" + result.stderr
+    if reused_database:
+        _require_reuse(logs)
+    require_loader(logs.splitlines(), "rust")
+    print("Packaged smoke Atom Loader: rust", flush=True)
+
+
+def _require_reuse(logs):
     operations = re.findall(
         r"(?m)^Workbench INFO database_edit operation=(\w+) table=projection ",
-        result.stdout + "\n" + result.stderr,
+        logs,
     )
     if operations != ["reuse"]:
         raise CanaryError(

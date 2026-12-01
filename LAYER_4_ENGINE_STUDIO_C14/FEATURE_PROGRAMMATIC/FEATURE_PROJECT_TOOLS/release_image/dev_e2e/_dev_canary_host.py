@@ -10,6 +10,30 @@ from time import sleep
 from urllib.request import ProxyHandler, build_opener
 
 _HTTP = build_opener(ProxyHandler({}))
+_CRATE = "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest"
+
+
+def _build_loader(engine):
+    target = engine.parent / ".anechoic_tmp/workbench/atom-loader"
+    try:
+        subprocess.run(
+            (
+                "cargo",
+                "build",
+                "--locked",
+                "--release",
+                "--no-default-features",
+                "--target-dir",
+                str(target),
+            ),
+            cwd=engine / _CRATE,
+            check=True,
+        )
+    except FileNotFoundError as error:
+        raise RuntimeError(
+            "Install Rustup and put Cargo on PATH for Dev E2E."
+        ) from error
+    return str(target / "release/anechoic-atom-ingest")
 
 
 def _loopback_port():
@@ -44,6 +68,10 @@ def host_canary(source, project, artifacts):
     )
     environment.pop("ANECHOIC_RUNTIME_NAMESPACE", None)
     environment.setdefault("ANECHOIC_TEST_IMAGE_DEADLINES", "0")
+    loader = environment.get("ANECHOIC_ATOM_INGEST") or _build_loader(engine)
+    environment.update(
+        ANECHOIC_ATOM_INGEST=loader, ANECHOIC_STARTUP_TIMING="1"
+    )
     port = _loopback_port()
     command = [
         sys.executable,

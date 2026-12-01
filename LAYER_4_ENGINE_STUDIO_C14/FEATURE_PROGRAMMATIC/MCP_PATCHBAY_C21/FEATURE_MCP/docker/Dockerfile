@@ -20,6 +20,18 @@ FEATURE_IWE_CONSOLE_FRONTEND \
 RUN npm run build
 
 FROM \
+    rust:1.100.1-slim-bookworm@sha256:\
+e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc \
+    AS atom_loader
+WORKDIR /atom-loader
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/Cargo.* ./
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src ./src
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/atom-loader/target \
+    cargo build --locked --release --no-default-features \
+    && install -s target/release/anechoic-atom-ingest /anechoic-atom-ingest
+
+FROM \
     python:3.14.7-slim@sha256:\
 51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d \
     AS runtime_build
@@ -74,6 +86,8 @@ ENV ANECHOIC_RUNTIME_PROFILE=${ANECHOIC_RUNTIME_PROFILE}
 ENV ANECHOIC_RUNTIME_STACK=current
 LABEL org.anechoic.runtime.stack=current
 COPY --from=runtime_build / /
+COPY --from=atom_loader /anechoic-atom-ingest /usr/local/bin/anechoic-atom-ingest
+ENV ANECHOIC_ATOM_INGEST=/usr/local/bin/anechoic-atom-ingest
 ARG RUNTIME_UID=1000
 ARG RUNTIME_GID=1000
 WORKDIR /workspace

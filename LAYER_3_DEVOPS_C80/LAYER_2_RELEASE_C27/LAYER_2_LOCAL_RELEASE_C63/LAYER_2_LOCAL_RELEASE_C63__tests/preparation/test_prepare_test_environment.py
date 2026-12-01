@@ -53,6 +53,7 @@ class PrepareTestEnvironmentTests(TestCase):
         original_cwd = Path.cwd()
         caller_env = {
             "PATH": "/bin",
+            "ANECHOIC_ATOM_INGEST": "python",
             "VIRTUAL_ENV": "/unrelated",
             "PYTHONHOME": "/unrelated",
             "PYTHONPATH": "/unrelated",
@@ -160,6 +161,7 @@ class PrepareTestEnvironmentTests(TestCase):
             self.assertTrue(
                 env.keys().isdisjoint(
                     {
+                        "ANECHOIC_ATOM_INGEST",
                         "PYTHONHOME",
                         "VIRTUAL_ENV",
                         "UV_WORKING_DIR",

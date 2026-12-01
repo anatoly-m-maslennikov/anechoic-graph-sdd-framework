@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import closing
+import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory, mkdtemp
@@ -152,7 +153,20 @@ def _copy_release_entrypoint(root, project):
 def _run_host_checks(
     source, project, artifacts, selection, run_id, report, drafts, prior
 ):
+    from ._canary_restart import require_loader
+
     with host_canary(source, project, artifacts) as endpoint:
+        loader = (
+            "python"
+            if os.getenv("ANECHOIC_ATOM_INGEST") == "python"
+            else "rust"
+        )
+        with (artifacts / "host-runtime.log").open(
+            encoding="utf-8", errors="replace"
+        ) as log:
+            require_loader(log, loader)
+        report["atom_loader"] = loader
+        print(f"Dev E2E Atom Loader: {loader}", flush=True)
         try:
             report["api"] = check_api(endpoint, project, selection)
             api_failed = False

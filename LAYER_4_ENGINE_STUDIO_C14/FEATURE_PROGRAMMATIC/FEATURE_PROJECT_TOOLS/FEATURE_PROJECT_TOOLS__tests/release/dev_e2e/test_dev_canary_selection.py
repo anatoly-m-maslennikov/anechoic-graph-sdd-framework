@@ -159,9 +159,15 @@ class SelectionTests(unittest.TestCase):
                 )
 
     def _host_overrides(self, progress_fn, exercise):
+        def host(_source, _project, artifacts):
+            (artifacts / "host-runtime.log").write_text(
+                'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}\n'
+            )
+            return nullcontext("http://host")
+
         return dict(
             dev_canary_progress=progress_fn,
-            host_canary=lambda *args: nullcontext("http://host"),
+            host_canary=host,
             check_api=MagicMock(return_value={"status": "passed"}),
             _exercise=MagicMock(side_effect=exercise),
             _check_browser=MagicMock(return_value=False),

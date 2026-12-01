@@ -35,6 +35,7 @@ def _run(request, report):
         skip_archives=request["skip_archives"],
         **options,
     )
+    report["atom_loader"] = "rust"
     return 0
 
 
