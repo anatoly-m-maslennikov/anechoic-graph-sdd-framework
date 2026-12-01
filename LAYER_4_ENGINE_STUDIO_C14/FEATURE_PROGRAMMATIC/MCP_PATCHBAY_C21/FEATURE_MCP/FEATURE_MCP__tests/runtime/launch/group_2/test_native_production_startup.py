@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -68,6 +69,13 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         )
         fixture.RuntimeSelectionTests.manifest(
             self, self.root / ".anechoic_anechoic", component="C00"
+        )
+        declarations = Path(
+            "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT"
+        )
+        copytree(
+            MCP.parents[3] / "_anechoic_anechoic" / declarations,
+            self.root / ".anechoic_anechoic" / declarations,
         )
         self._add_analysis_asset()
         self._add_untyped_asset()

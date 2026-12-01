@@ -1,12 +1,15 @@
+import asyncio
+
+
 class TicketCases:
-    async def _create_ticket(self, client, label, container, summary):
+    async def _create_ticket(self, client, template, container, summary):
         response = await client.call_tool(
             "atom_lifecycle_create_update_atom",
             {
                 "header": {
                     "atom_family": "TKT",
                     "container": container,
-                    "context": {"template": "task", "label": label},
+                    "context": {"template": template},
                     "priority": 2,
                 },
                 "content": f"## Summary\n\n{summary}\n",
@@ -86,31 +89,51 @@ class TicketCases:
             ["AN-T-014"],
             [row[0] for row in (await query(label="CUSTOM-GROUP"))["rows"]],
         )
-        await self._check_ticket_parent(client, query)
 
-    async def _check_ticket_parent(self, client, query):
-        parent = await self._create_ticket(
-            client, "Version", {"component": "C00"}, "Parent version"
-        )
-        child = await self._create_ticket(
-            client, "Epic", {"atom": parent["atom_id"]}, "Child epic"
-        )
-        promoted = await client.call_tool(
-            "atom_lifecycle_change_atom_status",
+    async def test_draft_epic_task_publishes_exact_container(self):
+        root = self.root / "draft-epic-lifecycle"
+        async with self._stdio_session(project_root=root) as client:
+            await client.initialize()
+            epic = await self._create_ticket(
+                client, "epic", {"component": "C00"}, "Draft Epic"
+            )
+            child = await self._create_ticket(
+                client, "task", {"atom": epic["atom_id"]}, "Draft Epic child"
+            )
+            self.assertEqual(
+                (root / epic["path"]).with_suffix("") / "01_draft",
+                (root / child["path"]).parent,
+            )
+            await self._assert_draft_epic_sql(client, epic, child)
+
+    async def _assert_draft_epic_sql(self, client, epic, child):
+        reference = child["ref_id"]
+        async with asyncio.timeout(20):
+            while True:
+                result = await client.call_tool(
+                    "query_run",
+                    {
+                        "sql": f"SELECT reference FROM atoms WHERE reference = '{reference}'",
+                        "result_delivery": "inline",
+                    },
+                )
+                self.assertFalse(result.is_error, result.structured_content)
+                if result.structured_content["rows"] == [[reference]]:
+                    break
+                await asyncio.sleep(0.1)
+        found = await client.call_tool(
+            "query_run",
             {
-                "atom_id": parent["ref_id"],
-                "target_status": "in_queue",
+                "sql": (
+                    'SELECT "header.container.atom", "header.state.status", '
+                    '"header.state.version" FROM atoms '
+                    f"WHERE reference = '{reference}'"
+                ),
+                "result_delivery": "inline",
             },
         )
+        self.assertFalse(found.is_error, found.structured_content)
         self.assertEqual(
-            "completed",
-            promoted.structured_content["status"],
-            promoted.structured_content,
-        )
-        children = (
-            await query(parent=parent["atom_id"], statuses=["in_queue"])
-        )["rows"]
-        self.assertEqual(
-            [(child["atom_id"], "task", "Epic")],
-            [(row[0], row[2], row[5]) for row in children],
+            [[epic["atom_id"], "draft", child["version"]]],
+            found.structured_content["rows"],
         )

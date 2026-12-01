@@ -6,15 +6,31 @@ import sys
 
 class NativeQueryProtocolCases:
     @asynccontextmanager
-    async def _stdio_session(self, *, errlog=sys.stderr):
+    async def _stdio_session(self, *, errlog=sys.stderr, project_root=None):
         from . import test_native_query_stdio as host
 
+        args = self.args
+        if project_root is not None:
+            from ....FEATURE_MCP__tests__shared import CONTROL, project
+
+            project_root.mkdir()
+            project(project_root)
+            args = [
+                "-B",
+                "-P",
+                "-m",
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(project_root),
+                "--control-root",
+                CONTROL,
+            ]
         async with (
-            host.asyncio.timeout(25),
+            host.asyncio.timeout(60 if project_root is not None else 25),
             host.stdio_client(
                 host.StdioServerParameters(
                     command=host.sys.executable,
-                    args=self.args,
+                    args=args,
                     env={
                         "PYTHONPATH": str(host.MCP.parents[2]),
                         "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
@@ -90,22 +106,9 @@ class NativeQueryProtocolCases:
                 )
 
     async def test_ticket_asset_and_spec_draft_archive_tools(self):
-        for number in (11, 12):
-            self._write(
-                (
-                    "01_draft/AN-S-"
-                    f"{number:03d}"
-                    "@1-draft-SPEC-COMPONENT_CONTRACT--fixture.md"
-                ),
-                f"AN-S-{number:03d}",
-                "draft",
-                1,
-                template="component_contract",
-                lens="SPEC",
-                container={"component": "C0"},
-                structure_tier=1,
-            )
-        async with self._stdio_session() as client:
+        async with self._stdio_session(
+            project_root=self.root / "lifecycle-archive"
+        ) as client:
             await client.initialize()
             asset = await client.call_tool(
                 "atom_lifecycle_create_update_atom",
@@ -136,27 +139,32 @@ class NativeQueryProtocolCases:
             await self._check_spec_archive_tools(client)
 
     async def _check_spec_archive_tools(self, client):
-        selection = await client.call_tool(
-            "query_run",
-            {
-                "sql": 'SELECT reference, "header.state.version" FROM atoms '
-                "WHERE reference IN ('AN-S-011@1-draft', 'AN-S-012@1-draft') ORDER BY 1",
-                "result_delivery": "inline",
-            },
-        )
-        targets = selection.structured_content["rows"]
-        self.assertEqual(
-            [["AN-S-011@1-draft", 1], ["AN-S-012@1-draft", 1]], targets
-        )
-        for ref, version in targets:
+        for summary in ("First archive test", "Second archive test"):
+            created = await client.call_tool(
+                "atom_lifecycle_create_update_atom",
+                {
+                    "header": {
+                        "atom_family": "SPEC",
+                        "container": {"component": "C00"},
+                        "context": {"template": "axiom", "lens": "SPEC"},
+                        "tier": 0,
+                    },
+                    "summary": summary,
+                },
+            )
+            self.assertFalse(created.is_error, created.structured_content)
+            draft = created.structured_content["source"]
             archived = await client.call_tool(
                 "atom_lifecycle_change_atom_status",
-                {"atom_id": ref, "target_status": "archived"},
+                {"atom_id": draft["ref_id"], "target_status": "archived"},
             )
             self.assertFalse(archived.is_error, archived.structured_content)
             saved = archived.structured_content["source"]["saved"]
-            self.assertEqual(ref.removesuffix("-draft"), saved["ref_id"])
-            self.assertEqual(version, saved["version"])
+            self.assertEqual(
+                draft["ref_id"].removesuffix("-draft"), saved["ref_id"]
+            )
+            self.assertEqual(draft["version"], saved["version"])
+            self.assertEqual("archived", saved["status"])
 
     async def test_http_queries_native_projection_without_legacy_routes(self):
         from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (

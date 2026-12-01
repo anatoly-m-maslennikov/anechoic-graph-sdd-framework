@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T10:03:51.693101+00:00'
+  version: 2
+  updated_at: '2026-12-01T10:37:31.797999+00:00'
 ---
 
 # Runtime Settings
@@ -46,6 +46,7 @@ declare_entity(
                     'runtime_settings_CS7__public.remaining_timeout': 'public',
                     'runtime_settings_CS7__public.runtime_deadline': 'public',
                     'runtime_settings_CS7__public.runtime_timeout': 'public',
+                    'runtime_settings_CS7__public.atom_lifecycle_read_mode': 'public',
                     'runtime_settings_CS7__public.runtime_timeout_values': 'public',
                     'runtime_settings_CS7__public.DEFAULT_TIMEOUTS': 'public',
                     '_timeout_settings.DEFAULT_TIMEOUTS': {'private': ['C30']},

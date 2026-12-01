@@ -126,7 +126,7 @@ class AtomFileReader:
     def matches_digest(self, path, expected):
         try:
             _, raw = self.read_bytes(path)
-        except (OSError, ValueError):
+        except OSError, ValueError:
             return False
         return sha256(raw).hexdigest() == expected
 

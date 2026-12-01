@@ -1,5 +1,6 @@
 import asyncio
 import json
+from hashlib import sha256
 from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS import (
@@ -38,6 +39,9 @@ def test_direct_backend_tools_write_and_return_independent_receipts(
     control = tmp_path / ".anechoic_fixture"
     control.mkdir()
     queries = []
+    manifest = tmp_path / "manifest"
+    manifest.write_bytes(b"Bound Project Manifest\n")
+    digest = sha256(manifest.read_bytes()).hexdigest()
 
     class Kernel:
         def __init__(self, path, instance, *, timeout):
@@ -59,7 +63,7 @@ def test_direct_backend_tools_write_and_return_independent_receipts(
                                 "fields": None,
                                 "extra": None,
                                 "ref": "AN-S-1@1",
-                                "sha256": "manifest-1",
+                                "sha256": digest,
                             }
                         ]
                     ),
@@ -80,7 +84,8 @@ def test_direct_backend_tools_write_and_return_independent_receipts(
         "root": str(tmp_path),
         "control_root": str(control),
         "project_prefix": "AN",
-        "manifest_sha256": "manifest-1",
+        "manifest_path": manifest.name,
+        "manifest_sha256": digest,
     }
 
     def app(name, arguments):

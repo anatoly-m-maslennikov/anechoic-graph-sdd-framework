@@ -3,12 +3,21 @@
 import os
 import signal
 import threading
+from pathlib import Path
+from shutil import copytree
 
-from ._archive_sources import API, OWNER, write_ticket
+from ._archive_sources import API, ENGINE, OWNER, write_ticket
 
 
 class ArchiveCases2:
     def test_live_write_and_archive_publication(self):
+        declarations = Path(
+            "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT"
+        )
+        copytree(
+            ENGINE.parent / "_anechoic_anechoic" / declarations,
+            self.control / declarations,
+        )
         write_ticket(
             self.tickets / "09_archived",
             "AN-T-2@7-TASK--older.md",

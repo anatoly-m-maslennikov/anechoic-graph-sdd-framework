@@ -33,9 +33,11 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': [],
-          'exports': {'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub.open_project_database': {'private': ['C111']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['C111']}}},
- 'io': {'client': {'lifecycle_catalog': {'component': 'C59', 'interface': 'sql_read'}}}}
+          'exports': {'database_reader__pub.open_project_database': {'private': ['C111']},
+                      'kernel_read__pub.KernelReadError': {'private': ['C111']},
+                      'database_reader__pub.DatabaseReader': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS__tests']},
+                      'database_reader__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS__tests']}}},
+ 'io': {'client': {'lifecycle_catalog': {'component': 'C59', 'interface': 'database_api'}}}}
 ```
 
 ## Component Contract
