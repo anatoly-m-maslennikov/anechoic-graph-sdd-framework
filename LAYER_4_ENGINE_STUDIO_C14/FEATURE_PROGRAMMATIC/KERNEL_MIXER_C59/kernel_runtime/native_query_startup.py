@@ -52,12 +52,6 @@ class NativeQueryStartup:
             key: workbench[key] for key in _STORE_OPTIONS if key in workbench
         }
         path = migrate_project_database(self._root)
-        spill = path.parent / "duckdb-temp"
-        if path.resolve() != path or spill.resolve() != spill:
-            raise ValueError(
-                "Workbench database and spill paths must use the "
-                "Project runtime directory directly"
-            )
         try:
             journal_disk = (
                 self._journal_mode == "duckdb"

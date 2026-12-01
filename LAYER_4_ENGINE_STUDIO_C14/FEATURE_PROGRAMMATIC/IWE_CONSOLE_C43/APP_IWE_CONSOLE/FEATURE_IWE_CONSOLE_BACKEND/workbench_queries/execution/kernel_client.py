@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from functools import partial
 import os
 from pathlib import Path
+from secrets import token_urlsafe
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -24,6 +25,9 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    KernelWrite,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -31,11 +35,12 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status"}
 
 
 class KernelClient:
-    def __init__(self, selection, process, http, database_socket=None):
+    def __init__(self, selection, process, http, database_socket, sql_writer):
         self.selection = selection
         self._process = process
         self._http = http
         self.database_socket = database_socket
+        self.sql_writer = sql_writer
         self._interface_lock = threading.RLock()
 
     @property
@@ -152,13 +157,14 @@ class KernelClient:
                     self._process.wait()
 
 
-def _start(selection, socket):
+def _start(selection, socket, write_grant):
     engine = Path(__file__).resolve().parents[6]
     root = engine.parent
     paths = (engine,)
     environment = {
         **os.environ,
         "PYTHONPATH": os.pathsep.join(map(str, paths)),
+        "ANECHOIC_KERNEL_WRITE_GRANT": write_grant,
     }
     command = [
         sys.executable,
@@ -190,14 +196,25 @@ def _start(selection, socket):
 def kernel_client(selection):
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
+        write_grant = token_urlsafe(32)
         with httpx2.Client(
             transport=httpx2.HTTPTransport(uds=str(socket)),
             base_url="http://anechoic-kernel",
             trust_env=False,
             timeout=None,
         ) as http:
+            writer = KernelWrite(
+                socket,
+                selection.instance_id,
+                write_grant=write_grant,
+                timeout=runtime_timeout("request"),
+            )
             client = KernelClient(
-                selection, _start(selection, socket), http, socket
+                selection,
+                _start(selection, socket, write_grant),
+                http,
+                socket,
+                writer,
             )
             try:
                 client.start()

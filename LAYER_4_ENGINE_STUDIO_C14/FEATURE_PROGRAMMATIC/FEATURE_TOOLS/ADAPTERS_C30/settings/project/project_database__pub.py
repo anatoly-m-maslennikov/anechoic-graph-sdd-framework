@@ -33,7 +33,8 @@ def console_state_path(root: Path) -> Path:
 def migrate_project_database(root: Path) -> Path:
     target = root / PROJECT_DATABASE
     legacy = console_state_path(root) / LEGACY_DATABASE.name
-    if target.resolve() != target or legacy.resolve() != legacy:
+    spill = target.parent / "duckdb-temp"
+    if any(path.resolve() != path for path in (target, legacy, spill)):
         raise ValueError(
             (
                 "Project database paths must use the Project runtime "

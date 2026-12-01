@@ -48,7 +48,10 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 )
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
-from .kernel_runtime.lifecycle_catalog import lifecycle_sql_route
+from .kernel_query.query_database.query_database__shared import (
+    sql_read_route,
+    sql_write_route,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -246,9 +249,20 @@ def _health_route(owner, instance_id):
     return Route(HEALTH_PATH, health)
 
 
-def create_app(owner, orchestrator):
+@contextmanager
+def _database_connection(owner):
+    with owner._interface_lock:
+        store = owner._owner()
+        with store._lock:
+            yield store._connection
+
+
+def create_app(owner, orchestrator, *, write_grant=None):
     methods = _operations(owner)
     instance_id = owner.selection.instance_id
+
+    def database_connection():
+        return _database_connection(owner)
 
     async def database(request: Request):
         try:
@@ -284,7 +298,8 @@ def create_app(owner, orchestrator):
         routes=[
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
-            lifecycle_sql_route(owner, instance_id),
+            sql_read_route(database_connection, instance_id),
+            sql_write_route(database_connection, instance_id, write_grant),
             _worker_runs_route(orchestrator, instance_id),
         ]
     )
@@ -315,6 +330,7 @@ def main(argv=None):
         "--default-journal-storage", choices=("files", "duckdb")
     )
     args = parser.parse_args(argv)
+    write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
     state = {}
@@ -326,7 +342,7 @@ def main(argv=None):
     with _owner(args, orchestrator) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
-                create_app(owner, orchestrator),
+                create_app(owner, orchestrator, write_grant=write_grant),
                 uds=str(socket),
                 log_level="warning",
                 timeout_graceful_shutdown=runtime_timeout("drain"),

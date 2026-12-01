@@ -115,3 +115,22 @@ class ProjectDatabaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
             self.assertFalse(migrate_project_database(root).exists())
+
+    def test_migration_refuses_spill_escape_before_effects(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root = (directory / "project").resolve()
+        external = directory / "external"
+        external.mkdir()
+        target = root / ".anechoic_runtime/db/project.duckdb"
+        target.parent.mkdir(parents=True)
+        (target.parent / "duckdb-temp").symlink_to(
+            external, target_is_directory=True
+        )
+        legacy = root / ".anechoic_runtime/workbench/projection.duckdb"
+        legacy.parent.mkdir()
+        legacy.write_bytes(b"original")
+        with self.assertRaisesRegex(ValueError, "Project runtime directory"):
+            migrate_project_database(root)
+        self.assertFalse(target.exists())
+        self.assertEqual(b"original", legacy.read_bytes())
+        self.assertEqual([], list(external.iterdir()))

@@ -5,29 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from . import query_store as runtime
+from .sql_read import admit_sql_read
 
 
 class QueryStoreAccess:
     def _admit(self, sql: str) -> None:
-        if not isinstance(sql, str):
-            raise ValueError("SQL must be a string")
-        import duckdb
-
-        try:
-            statements = self._connection.extract_statements(sql)
-        except Exception:
-            if runtime.is_one_tokenized_read_query(sql):
-                return
-            raise ValueError(
-                "public SQL must contain one native read query"
-            ) from None
-        if (
-            len(statements) != 1
-            or statements[0].type is not duckdb.StatementType.SELECT
-        ):
-            raise ValueError(
-                "public SQL must contain exactly one native SELECT statement"
-            )
+        admit_sql_read(self._connection, sql)
 
     def _verify_read_only(self, sql: str) -> None:
         """Use read-only planning to reject writable CTEs."""
