@@ -49,7 +49,14 @@ def write_release_log_metadata(root, run_id, log_name, metadata):
 
 
 def archive_container_log(
-    root, run_id, identifier, image_id, exit_code=None, *, runner=None
+    root,
+    run_id,
+    identifier,
+    image_id,
+    exit_code=None,
+    *,
+    runner=None,
+    health_probes=None,
 ):
     if (
         IDENTIFIER.fullmatch(identifier) is None
@@ -102,5 +109,10 @@ def archive_container_log(
             "container_id": identifier,
             "image_id": image_id,
             "exit_code": exit_code,
+            **(
+                {"health_probes": health_probes}
+                if health_probes is not None
+                else {}
+            ),
         },
     )

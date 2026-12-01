@@ -120,7 +120,8 @@ def _discard_failed_start(
             failure.add_note(
                 "Candidate container discovery unavailable or ambiguous."
             )
-    if not _note_failed_start(failure, docker, container, labels, port):
+    diagnostics = _note_failed_start(failure, docker, container, labels, port)
+    if not diagnostics:
         return
     try:
         state = _inspect_container(
@@ -158,9 +159,20 @@ def _discard_failed_start(
             image,
             state.get("ExitCode"),
             runner=runner,
+            health_probes=(
+                diagnostics.get("health_probes")
+                if isinstance(diagnostics, dict)
+                else None
+            ),
         )
         docker("container", "rm", container)
-    except OSError, RuntimeError, ValueError, subprocess.SubprocessError:
+    except (
+        OSError,
+        RuntimeError,
+        TypeError,
+        ValueError,
+        subprocess.SubprocessError,
+    ):
         failure.add_note(
             f"Candidate container {container} retained after log export or cleanup failure."
         )
