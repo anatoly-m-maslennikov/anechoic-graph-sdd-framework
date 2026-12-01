@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3160@40
 state:
   status: active
-  version: 40
-  updated_at: '2026-12-01T00:34:12.517512+00:00'
+  version: 41
+  updated_at: '2026-12-01T14:21:05+00:00'
 ---
 
 ## Summary
@@ -19,6 +22,10 @@ Define the native Atom Carrier format
 ## Claim
 
 The authoritative Atom Carrier stores a YAML Header followed by Markdown Content. Any additional Carrier follows its applicable declaration and represents the same revision.
+
+An **Atom Revision** is the authoritative Atom file whose Header records
+the Atom ID and Version. When a Draft and a non-Draft file have the same
+Atom ID and Version, the exact reference distinguishes them.
 
 Preserve exact IDs, opaque references, authored text, and typed values. The YAML Header carries metadata. Markdown carries Summary and the other Content Properties in their defined sections. Store each property value once at its declared location.
 
