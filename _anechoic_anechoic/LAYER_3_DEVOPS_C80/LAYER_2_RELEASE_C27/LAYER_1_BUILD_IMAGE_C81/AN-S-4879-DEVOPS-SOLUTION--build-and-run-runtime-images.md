@@ -14,10 +14,11 @@ relations:
   - AN-S-4879@3
   - AN-S-4879@4
   - AN-S-4879@5
+  - AN-S-4879@6
 state:
   status: active
-  version: 6
-  updated_at: '2026-12-01T17:43:28.355643+00:00'
+  version: 7
+  updated_at: '2026-12-01T18:40:37.570264+00:00'
 ---
 
 ## Summary
@@ -32,6 +33,11 @@ Prune build cache before a build only to meet the free-space floor in
 AN-S-4733. Apply its cache budget after delivery. Build the interpreter and
 dependency bytecode cache in a stable image layer. Compile Studio source
 separately and copy Framework Version metadata after compilation.
+
+Put standalone runtime image build scratch under the Project-relative
+`.anechoic_tmp/build/runtime_images/` directory. Keep release-owned image build
+scratch under its owning release run's staging directory as specified by
+AN-S-3290.
 
 Record context preparation, space checks, and build duration. Include cache
 hits and export duration when BuildKit reports them.
