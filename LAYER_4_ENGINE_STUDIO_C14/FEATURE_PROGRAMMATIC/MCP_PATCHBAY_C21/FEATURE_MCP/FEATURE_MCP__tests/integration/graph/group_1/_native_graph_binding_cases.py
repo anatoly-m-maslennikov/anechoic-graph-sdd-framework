@@ -220,14 +220,14 @@ class NativeGraphBindingCases:
         asset, spec, body, structure = self._component_ratio_fixture()
         gateway = await self._gateway(structure_snapshot=structure)
 
-        async def ratios():
+        async def ratios(table="component_metrics"):
             response = await gateway.call(
                 None,
                 types.CallToolRequestParams(
                     name="query_run",
                     arguments={
                         "sql": "SELECT denominator, realization_kb, realization_lines, spec_full_kb_ratio, "
-                        "spec_body_kb_ratio, spec_body_lines_ratio FROM component_metrics "
+                        f"spec_body_kb_ratio, spec_body_lines_ratio FROM {table} "
                         "WHERE component_id = 'C1' ORDER BY denominator",
                         "result_delivery": "inline",
                     },
@@ -238,6 +238,7 @@ class NativeGraphBindingCases:
 
         expected = self._expected_component_ratios(spec, body)
         self.assertEqual(expected, await ratios())
+        self.assertEqual(expected, await ratios("biz.component_metrics"))
         asset.unlink()
         async with asyncio.timeout(6):
             while (await ratios())[2] != [
@@ -249,6 +250,7 @@ class NativeGraphBindingCases:
                 None,
             ]:
                 await asyncio.sleep(0.03)
+        self.assertEqual(await ratios(), await ratios("biz.component_metrics"))
 
     def _component_ratio_fixture(self):
         self._source("src/UNIT_C1/main.py", "pass\npass\n")

@@ -302,12 +302,12 @@ def _apply_native_tables(
 ):
     for row in old.values():
         connection.execute(
-            "DELETE FROM internal.native_exact_refs WHERE reference = ?",
+            "DELETE FROM int.atom_reference_lookup WHERE reference = ?",
             [row["ref"]],
         )
     if new:
         connection.executemany(
-            "INSERT INTO internal.native_exact_refs VALUES (?, ?)",
+            "INSERT INTO int.atom_reference_lookup VALUES (?, ?)",
             [(row["ref"], row["_exact_ref"]) for row in new.values()],
         )
     if components_changed:
@@ -319,8 +319,9 @@ def _apply_native_tables(
 
 
 def _write_references(connection, rows) -> None:
+    connection.execute("CREATE SCHEMA IF NOT EXISTS int")
     connection.execute(
-        "CREATE TABLE internal.native_exact_refs AS\n"
+        "CREATE OR REPLACE TABLE int.atom_reference_lookup AS\n"
         "                SELECT unnest(?::VARCHAR[]) AS reference, "
         "unnest(?::VARCHAR[]) AS exact_ref",
         [[row["ref"] for row in rows], [row["_exact_ref"] for row in rows]],
@@ -332,8 +333,13 @@ def _write_references(connection, rows) -> None:
         "                       CASE WHEN status_group = 'Current' "
         "THEN reference END AS stable_ref,\n"
         "                       exact_ref\n"
-        "                FROM main.atoms JOIN internal.native_exact_refs "
+        "                FROM main.atoms JOIN int.atom_reference_lookup "
         "USING (reference)"
+    )
+
+    connection.execute(
+        "CREATE OR REPLACE VIEW mrt.atom_references AS "
+        "SELECT reference, stable_ref, exact_ref FROM main.native_references"
     )
 
 

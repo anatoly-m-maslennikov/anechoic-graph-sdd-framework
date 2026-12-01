@@ -104,6 +104,22 @@ class _MiscImportGraphCases:
         self.assertEqual(
             [], await self._native_rows(gateway, "SELECT * FROM scope_units")
         )
+        for old, qualified, fields in (
+            (
+                "native_references",
+                "mrt.atom_references",
+                "reference, stable_ref, exact_ref",
+            ),
+            ("relations", "mrt.atom_graph_relations", "*"),
+        ):
+            self.assertEqual(
+                await self._native_rows(
+                    gateway, f"SELECT {fields} FROM {old} ORDER BY ALL"
+                ),
+                await self._native_rows(
+                    gateway, f"SELECT {fields} FROM {qualified} ORDER BY ALL"
+                ),
+            )
 
     async def test_native_projection_revision_and_containment_facts_through_mcp(
         self,

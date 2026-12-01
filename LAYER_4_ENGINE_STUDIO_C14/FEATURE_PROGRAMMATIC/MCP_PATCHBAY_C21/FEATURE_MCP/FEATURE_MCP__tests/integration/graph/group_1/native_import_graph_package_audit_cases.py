@@ -72,7 +72,7 @@ class _PackageAuditCases:
 
         return package, marker, spec_source, spec, sidecar, structure, gateway
 
-    async def _package_audit(self, owner, path):
+    async def _package_audit(self, owner, path, table="package_audit"):
         response = await owner.call(
             None,
             types.CallToolRequestParams(
@@ -80,7 +80,7 @@ class _PackageAuditCases:
                 arguments={
                     "sql": "SELECT has_internal, has_public, has_spec_bind, binding_status, "
                     "all_pins_active, list_sort(json_extract_string(pin_issues, '$[*].reason')), "
-                    "contract_ref, contract_covered FROM package_audit "
+                    f"contract_ref, contract_covered FROM {table} "
                     f"WHERE relative_path = '{path}'",
                     "result_delivery": "inline",
                 },
@@ -99,7 +99,27 @@ class _PackageAuditCases:
             None,
             types.CallToolRequestParams(name="query_schema", arguments={}),
         )
-        self.assertIn("package_audit", schema.structured_content["tables"])
+        tables = schema.structured_content["tables"]
+        self.assertIn("package_audit", tables)
+        self.assertIn("mrt.packages", tables)
+        self.assertNotIn("int.package_audit", tables)
+        packages = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT relative_path, count(*) FROM mrt.packages "
+                    f"WHERE relative_path IN ('{package}', '{package}/service_CS1__tests') "
+                    "GROUP BY relative_path ORDER BY relative_path",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
+        self.assertFalse(packages.is_error, packages.structured_content)
+        self.assertEqual(
+            [[package, 1], [f"{package}/service_CS1__tests", 1]],
+            packages.structured_content["rows"],
+        )
         self.assertEqual(
             [
                 False,
@@ -205,16 +225,24 @@ class _PackageAuditCases:
         return expected
 
     async def _assert_rebuild_reopen(
-        self, gateway, audit, structure, expected
+        self, gateway, audit, structure, expected, package
     ):
+        self.assertEqual(
+            expected,
+            await self._package_audit(gateway, package, "int.package_audit"),
+        )
         rebuild = await gateway.call(
             None,
             types.CallToolRequestParams(
-                name="query_rebuild", arguments={"target": "package_audit"}
+                name="query_rebuild", arguments={"target": "mrt.packages"}
             ),
         )
         self.assertFalse(rebuild.is_error, rebuild.structured_content)
         self.assertEqual(expected, await audit())
+        self.assertEqual(
+            expected,
+            await self._package_audit(gateway, package, "int.package_audit"),
+        )
         await gateway.close()
         reopened = await self._gateway(structure_snapshot=structure)
         self.assertEqual(expected, await audit(owner=reopened))
@@ -243,4 +271,6 @@ class _PackageAuditCases:
         expected = await self._assert_spec_refresh(
             spec, spec_source, expect_audit
         )
-        await self._assert_rebuild_reopen(gateway, audit, structure, expected)
+        await self._assert_rebuild_reopen(
+            gateway, audit, structure, expected, package
+        )

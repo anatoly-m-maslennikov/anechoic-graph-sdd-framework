@@ -103,6 +103,44 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
             self.assertEqual(bookmark, loaded)
             self._assert_result_rebuild(reopened, loaded["sql"])
 
+    def test_retained_role_tables_are_moved_on_reopen(self) -> None:
+        roles = {
+            "components": ("mrt.components", "component_id"),
+            "component_seeds": ("mrt.component_seeds", "seed_id"),
+            "component_metrics": ("biz.component_metrics", "component_id"),
+            "package_audit": ("int.package_audit", "package_key"),
+            "implementation_rmedo": ("int.spec_bind_entries", "owner_path"),
+        }
+        with closing(self._open_store()) as old:
+            for name, (_, column) in roles.items():
+                columns = f"{column} VARCHAR"
+                if name == "package_audit":
+                    columns += ", relative_path VARCHAR DEFAULT 'src'"
+                old._connection.execute(
+                    f"CREATE TABLE main.{name} ({columns})"
+                )
+                old._connection.execute(
+                    f"INSERT INTO main.{name} ({column}) VALUES ('retained')"
+                )
+
+        for _ in range(2):
+            with closing(self._open_store()) as reopened:
+                tables = reopened.schema()["tables"]
+                for name, (qualified, column) in roles.items():
+                    readback = reopened.run(
+                        f"SELECT {column} FROM {qualified}"
+                    )
+                    self.assertEqual([["retained"]], readback["rows"])
+                    alias = reopened.run(f"SELECT {column} FROM main.{name}")
+                    self.assertEqual(readback["columns"], alias["columns"])
+                    self.assertEqual(readback["rows"], alias["rows"])
+                    if not qualified.startswith("int."):
+                        self.assertEqual(tables[qualified], tables[name])
+                self.assertEqual(
+                    [["retained", "src"]],
+                    reopened.run("SELECT * FROM mrt.packages")["rows"],
+                )
+
     def _open_store(self, journal_path=None):
         return QueryStore(
             extension_directory=_EXTENSIONS,
@@ -127,6 +165,12 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
             )
             self.assertEqual(objects["columns"], readback["columns"])
             self.assertEqual(_LEGACY_OBJECTS, readback["rows"])
+        self.assertEqual(
+            store.run("SELECT * FROM main.relations ORDER BY ALL")["rows"],
+            store.run("SELECT * FROM mrt.atom_graph_relations ORDER BY ALL")[
+                "rows"
+            ],
+        )
         graph = store.run(_GRAPH_QUERY)
         self.assertEqual([["Scope Unit", "A", "Atom", "A"]], graph["rows"])
         return (
