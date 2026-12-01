@@ -16,7 +16,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
 )
 from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
 from .startup_checkpoint_cases import StartupCheckpointCases
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     PIN,
     _launch_arguments,

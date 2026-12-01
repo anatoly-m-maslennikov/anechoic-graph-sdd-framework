@@ -3,7 +3,7 @@
 from copy import deepcopy
 import unittest
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import _query, _server
+from ..._database_fixture import _query, _server
 from . import test_native_delta as native_delta
 
 base_generation = native_delta.base_generation

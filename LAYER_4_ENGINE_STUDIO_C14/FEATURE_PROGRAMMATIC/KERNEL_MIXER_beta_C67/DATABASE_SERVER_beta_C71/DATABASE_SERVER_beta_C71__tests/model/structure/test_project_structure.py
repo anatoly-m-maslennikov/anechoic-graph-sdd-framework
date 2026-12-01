@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 
 import duckdb
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     PIN,
     _generation,
@@ -166,7 +166,7 @@ class ProjectStructureTest(unittest.TestCase):
 
 class ModelDiagnosticsAdmissionTest(unittest.TestCase):
     def test_diagnostics_are_validated_and_admitted_atomically(self):
-        from ...DATABASE_SERVER_beta_C71__tests__shared import (
+        from ..._database_fixture import (
             _generation,
             _query,
             _server,

@@ -15,7 +15,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
     main_objects,
 )
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     PIN,
     _query,

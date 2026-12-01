@@ -10,7 +10,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
     database_lifespan as database_lifespan,
 )
 from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
-from ...DATABASE_SERVER_beta_C71__tests__shared import PIN
+from ..._database_fixture import PIN
 from .test_startup_checkpoint import _baseline, _delta, _path
 
 

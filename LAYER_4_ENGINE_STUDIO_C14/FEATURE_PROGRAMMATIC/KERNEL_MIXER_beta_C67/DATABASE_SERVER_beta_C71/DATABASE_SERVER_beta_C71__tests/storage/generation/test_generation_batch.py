@@ -14,7 +14,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
     generation_batch as generation_batch,
 )
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import _server
+from ..._database_fixture import _server
 from ...native.atoms.test_native_atoms import _native_generation
 
 

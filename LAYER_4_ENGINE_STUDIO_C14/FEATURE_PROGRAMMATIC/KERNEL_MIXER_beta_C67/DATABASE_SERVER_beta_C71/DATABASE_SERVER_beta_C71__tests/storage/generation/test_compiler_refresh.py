@@ -8,7 +8,7 @@ import unittest
 from starlette.testclient import TestClient
 
 from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
-from ...DATABASE_SERVER_beta_C71__tests__shared import BINDING, PIN
+from ..._database_fixture import BINDING, PIN
 from ...native.atoms.test_native_atoms import _digest
 from ...native.delta.test_native_delta import base_generation, delta, edges
 

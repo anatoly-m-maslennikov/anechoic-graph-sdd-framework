@@ -14,7 +14,7 @@ from .view_results_cases import (
     ResultBudgetTestCases,
     WorkspaceDocumentTestCases,
 )
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     _generation,
     _launch_arguments,

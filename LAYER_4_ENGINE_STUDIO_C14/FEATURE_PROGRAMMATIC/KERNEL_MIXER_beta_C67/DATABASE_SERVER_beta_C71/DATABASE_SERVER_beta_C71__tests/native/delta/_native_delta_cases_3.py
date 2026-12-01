@@ -9,7 +9,7 @@ from unittest.mock import patch
 import duckdb
 import httpx2
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     PIN,
     _query,

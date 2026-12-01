@@ -3,7 +3,7 @@ import unittest
 from copy import deepcopy
 from hashlib import sha256
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import _query, _server
+from ..._database_fixture import _query, _server
 from ...native.atoms.test_native_atoms import _digest, _native_generation
 
 

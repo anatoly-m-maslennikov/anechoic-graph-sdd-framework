@@ -9,7 +9,7 @@ from unittest.mock import patch
 import duckdb
 
 from ....DATABASE_SERVER_beta_C71__shared import open_database
-from ...DATABASE_SERVER_beta_C71__tests__shared import PIN, _launch_arguments
+from ..._database_fixture import PIN, _launch_arguments
 
 
 class QueryEngineSpillTest(unittest.TestCase):

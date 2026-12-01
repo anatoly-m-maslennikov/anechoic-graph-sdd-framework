@@ -4,7 +4,7 @@ from copy import deepcopy
 import unittest
 
 from .database_server_graph_cases import DatabaseServerGraphCases
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     _generation,
     _query,

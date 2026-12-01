@@ -10,7 +10,7 @@ import unittest
 
 import duckdb
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     PIN,
     _generation,

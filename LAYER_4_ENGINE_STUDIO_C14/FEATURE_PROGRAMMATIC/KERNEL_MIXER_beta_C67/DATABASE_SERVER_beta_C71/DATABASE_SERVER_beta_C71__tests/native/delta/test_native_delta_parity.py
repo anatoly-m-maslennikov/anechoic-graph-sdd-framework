@@ -3,7 +3,7 @@
 import unittest
 from copy import deepcopy
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import _query, _server
+from ..._database_fixture import _query, _server
 from ..atoms.test_native_atoms import _digest
 from .test_native_delta import base_generation, delta, edges
 

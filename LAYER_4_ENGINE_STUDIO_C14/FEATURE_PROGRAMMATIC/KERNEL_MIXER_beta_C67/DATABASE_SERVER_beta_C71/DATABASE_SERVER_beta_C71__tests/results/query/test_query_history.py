@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 import unittest
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import (
+from ..._database_fixture import (
     BINDING,
     _generation,
     _query,

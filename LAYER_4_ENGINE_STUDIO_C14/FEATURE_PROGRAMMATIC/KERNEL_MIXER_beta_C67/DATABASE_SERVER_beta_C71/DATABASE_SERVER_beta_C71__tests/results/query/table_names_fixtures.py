@@ -4,7 +4,7 @@ import json
 
 import duckdb
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import PIN
+from ..._database_fixture import PIN
 
 
 def _write_legacy_database(path):

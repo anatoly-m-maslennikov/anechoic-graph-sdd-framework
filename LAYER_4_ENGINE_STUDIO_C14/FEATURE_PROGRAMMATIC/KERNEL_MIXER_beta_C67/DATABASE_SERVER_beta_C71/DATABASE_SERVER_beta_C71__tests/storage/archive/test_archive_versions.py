@@ -6,7 +6,7 @@ import unittest
 
 import duckdb
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import BINDING, _server
+from ..._database_fixture import BINDING, _server
 from .test_archive_generation import _partial
 from ...native.atoms.test_native_atoms import _digest
 from ..checkpoint.test_startup_checkpoint import _baseline, _delta, _path

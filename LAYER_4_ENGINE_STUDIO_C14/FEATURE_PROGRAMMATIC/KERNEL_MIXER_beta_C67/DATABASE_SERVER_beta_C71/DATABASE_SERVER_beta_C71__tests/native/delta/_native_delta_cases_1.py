@@ -6,7 +6,7 @@ import json
 import duckdb
 from starlette.testclient import TestClient
 
-from ...DATABASE_SERVER_beta_C71__tests__shared import PIN, _query, _server
+from ..._database_fixture import PIN, _query, _server
 from ..atoms.test_native_atoms import _digest
 from .test_native_delta import base_generation, delta, edges
 from ....DATABASE_SERVER_beta_C71__shared import create_app
