@@ -1,5 +1,7 @@
 #[path = "events.rs"]
 mod events;
+#[path = "native.rs"]
+mod native;
 #[path = "registration.rs"]
 mod registration;
 #[path = "writes.rs"]

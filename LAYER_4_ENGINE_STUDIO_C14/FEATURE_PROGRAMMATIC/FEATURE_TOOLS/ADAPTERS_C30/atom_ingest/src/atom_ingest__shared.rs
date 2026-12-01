@@ -2,6 +2,9 @@
 mod capture;
 #[path = "carrier/carrier__shared.rs"]
 mod carrier;
+#[cfg(feature = "event-source")]
+#[path = "watcher/source.rs"]
+mod event_source;
 #[cfg(test)]
 mod layout;
 #[cfg(feature = "staging")]
@@ -81,6 +84,25 @@ fn main() -> Result<()> {
     let root = PathBuf::from(arguments.next().ok_or(
         "anechoic-atom-ingest requires a Project root or --studio-capture",
     )?);
+    #[cfg(feature = "event-source")]
+    if root == Path::new("--event-source") {
+        let project = PathBuf::from(
+            arguments
+                .next()
+                .ok_or("event source needs a Project root")?,
+        );
+        let control = PathBuf::from(
+            arguments
+                .next()
+                .ok_or("event source needs a control path")?,
+        );
+        if arguments.next().is_some() {
+            return Err(
+                "event source expects a Project root and control path".into(),
+            );
+        }
+        return event_source::serve(&project, &control);
+    }
     if root == Path::new("--studio-capture") {
         let project =
             PathBuf::from(arguments.next().ok_or(

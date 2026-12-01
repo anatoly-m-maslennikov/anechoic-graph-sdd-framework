@@ -178,3 +178,19 @@ The main libraries are `notify` 9.0.0 (CC0-1.0), `saphyr-parser` 0.4.0
 and [RustPython's parser](https://docs.rs/rustpython-parser/0.4.0/rustpython_parser/)
 read the Manifest block as Markdown and Python syntax. Cargo pins the
 dependencies in the lockfile.
+
+## Event source
+
+Build with `--no-default-features --features event-source` to enable
+`--event-source PROJECT CONTROL`, where PROJECT is the admitted absolute,
+canonical Project root and CONTROL is its selected root-relative directory
+name. This mode does not open a database or select a write grant. One process
+owns one Project registration; hosts can run one per mounted Project.
+
+The process emits newline-delimited JSON. Each batch has `project`, `changes`,
+and `reconcile`. Each change has a `kind` and ordered Project-relative `paths`;
+rename pairs retain their order. The first batch requests reconciliation after
+registration. A true `reconcile` also reports changes that need a full scan,
+queue overflow, notification errors, and watch coverage changes. The host must
+reconcile the Project before treating its view as current. Excluded framework
+and protected paths are omitted. The source does not dispatch loader work.

@@ -2,9 +2,7 @@ use std::io;
 
 use duckdb::Connection;
 
-use notify::{
-    Config, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
-};
+use notify::{EventHandler, RecommendedWatcher, RecursiveMode, Watcher};
 
 use crate::{Result, capture::Capture};
 
@@ -12,13 +10,7 @@ pub(super) fn native_watch(
     capture: &Capture,
     handler: impl EventHandler,
 ) -> notify::Result<RecommendedWatcher> {
-    let mut watcher = RecommendedWatcher::new(
-        handler,
-        Config::default().with_follow_symlinks(false),
-    )?;
-    watcher.watch(&capture.root, RecursiveMode::NonRecursive)?;
-    watcher.watch(&capture.control, RecursiveMode::Recursive)?;
-    Ok(watcher)
+    super::native::native_paths(&capture.root, &capture.control, handler)
 }
 
 pub(super) fn reconcile(
