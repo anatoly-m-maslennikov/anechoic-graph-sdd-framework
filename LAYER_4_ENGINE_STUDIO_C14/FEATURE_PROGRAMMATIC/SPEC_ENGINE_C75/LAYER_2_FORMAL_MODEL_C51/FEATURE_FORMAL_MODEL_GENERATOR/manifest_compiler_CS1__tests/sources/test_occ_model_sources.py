@@ -1,0 +1,253 @@
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_model_sources import (
+    read_occ_model_sources,
+)
+
+
+class OccurrentSourceTests(unittest.TestCase):
+    def test_real_sources_and_rejected_malformed_source(self):
+        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
+        ontology = control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        records = read_occ_model_sources(control, ontology)
+        self.assertEqual(
+            [
+                (Path(source.split("@")[0]).name.split("-")[2], template)
+                for source, template, _ in records
+            ],
+            [
+                ("5256", "manifest_allowed_transitions"),
+                ("5257", "manifest_transition_workflows"),
+            ],
+        )
+        self.assertEqual(records[0][2]["direct"]["spec"]["ready"], ["active", "draft"])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            component = root / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+            shutil.copytree(ontology / "_DOM" / "OCC", component / "_DOM" / "OCC")
+            path = next((component / "_DOM" / "OCC").glob("AN-S-5256-*.md"))
+            original = path.read_text()
+            path.write_text(original.replace("```toml", "```yaml"))
+            with self.assertRaisesRegex(ValueError, "one TOML fence"):
+                read_occ_model_sources(root, component)
+            path.write_text(original.replace("lens: DOM/OCC", "lens: DOM/CONT"))
+            with self.assertRaisesRegex(ValueError, "invalid Occurrent Model source"):
+                read_occ_model_sources(root, component)
+
+
+class TransitionAdmissionTests(unittest.TestCase):
+    def test_real_edges_and_negative_controls(self):
+        from copy import deepcopy
+
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_transitions import (
+            compile_allowed_transitions,
+        )
+
+        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
+        ontology = control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        manifest = read_occ_model_sources(control, ontology)[0][2]
+        scopes = {
+            "spec": ("spec", {"draft", "ready", "active", "archived"}, ()),
+            "task": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                (),
+            ),
+            "epic": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                ("task",),
+            ),
+            "sub_epic": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                ("task", "epic"),
+            ),
+            "issue": (
+                "ticket",
+                {"draft", "in_queue", "active", "resolved", "canceled", "archived"},
+                (),
+            ),
+            "standalone_ticket_asset": (
+                "ticket",
+                {
+                    "draft",
+                    "in_queue",
+                    "active",
+                    "done",
+                    "resolved",
+                    "canceled",
+                    "archived",
+                },
+                (),
+            ),
+        }
+        edges = compile_allowed_transitions(manifest, scopes)
+        self.assertIn(("task", "task_closure", "active", "canceled"), edges)
+        self.assertIn(("task", "direct", "active", "canceled"), edges)
+        self.assertIn(("epic", "task_closure", "in_queue", "canceled"), edges)
+        self.assertIn(("sub_epic", "direct", "active", "done"), edges)
+        self.assertNotIn(("task", "direct", "in_queue", "canceled"), edges)
+        self.assertNotIn(("issue", "direct", "active", "done"), edges)
+        for group, source, target in (
+            ("task", "archived", "active"),
+            ("task", "done", "draft"),
+            ("issue", "active", "unknown"),
+        ):
+            invalid = deepcopy(manifest)
+            invalid["direct"][group][source] = [target]
+            with self.assertRaises(ValueError):
+                compile_allowed_transitions(invalid, scopes)
+
+    def test_lean_checks_direct_and_closure_edges(self):
+        import json
+        import os
+        import shutil
+        import subprocess
+
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_transitions import (
+            compile_allowed_transitions,
+        )
+
+        lean = os.environ.get("LEAN_BIN") or shutil.which("lean")
+        if not lean:
+            self.skipTest("Lean executable is missing")
+        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
+        ontology = control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        manifest = read_occ_model_sources(control, ontology)[0][2]
+        scopes = {
+            "spec": ("spec", {"draft", "ready", "active", "archived"}, ()),
+            "task": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                (),
+            ),
+            "epic": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                ("task",),
+            ),
+            "sub_epic": (
+                "ticket",
+                {"draft", "in_queue", "active", "done", "canceled", "archived"},
+                ("task", "epic"),
+            ),
+            "issue": (
+                "ticket",
+                {"draft", "in_queue", "active", "resolved", "canceled", "archived"},
+                (),
+            ),
+            "standalone_ticket_asset": (
+                "ticket",
+                {
+                    "draft",
+                    "in_queue",
+                    "active",
+                    "done",
+                    "resolved",
+                    "canceled",
+                    "archived",
+                },
+                (),
+            ),
+        }
+        edges = compile_allowed_transitions(manifest, scopes)
+        values = ", ".join(json.dumps("|".join(edge)) for edge in edges)
+        definition = f"def edges : List String := [{values}]\n"
+        good = (
+            definition
+            + """
+example : "task|direct|active|done" ∈ edges := by decide
+example : "task|direct|active|canceled" ∈ edges := by decide
+example : "task|task_closure|in_queue|canceled" ∈ edges := by decide
+example : "epic|task_closure|in_queue|canceled" ∈ edges := by decide
+example : "sub_epic|direct|active|done" ∈ edges := by decide
+example : "task|direct|in_queue|canceled" ∉ edges := by decide
+example : "issue|direct|active|done" ∉ edges := by decide
+example : "task|direct|archived|active" ∉ edges := by decide
+"""
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            proof = Path(directory) / "Transitions.lean"
+            proof.write_text(good)
+            result = subprocess.run(
+                [lean, str(proof)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            proof.write_text(
+                definition
+                + 'example : "task|direct|in_queue|canceled" ∈ edges := by decide\n'
+            )
+            result = subprocess.run(
+                [lean, str(proof)],
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_real_workflows_bind_only_admitted_edges(self):
+        from copy import deepcopy
+
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_transitions import (
+            compile_allowed_transitions,
+        )
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_workflows import (
+            bind_transition_workflows,
+        )
+
+        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
+        ontology = control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        sources = read_occ_model_sources(control, ontology)
+        task_values = {"draft", "in_queue", "active", "done", "canceled", "archived"}
+        scopes = {
+            "spec": ("spec", {"draft", "ready", "active", "archived"}, ()),
+            "task": ("ticket", task_values, ()),
+            "epic": ("ticket", task_values, ("task",)),
+            "sub_epic": ("ticket", task_values, ("task", "epic")),
+            "issue": (
+                "ticket",
+                {"draft", "in_queue", "active", "resolved", "canceled", "archived"},
+                (),
+            ),
+            "standalone_ticket_asset": (
+                "ticket",
+                {
+                    "draft",
+                    "in_queue",
+                    "active",
+                    "done",
+                    "resolved",
+                    "canceled",
+                    "archived",
+                },
+                (),
+            ),
+        }
+        edges = compile_allowed_transitions(sources[0][2], scopes)
+        bound = {
+            edge: (name, effects)
+            for edge, name, effects in bind_transition_workflows(
+                sources[1][2], scopes, edges
+            )
+        }
+        self.assertIn(
+            "advance_eligible_draft_descendants_on_initial_epic_publication",
+            bound[("epic", "direct", "draft", "active")][1],
+        )
+        self.assertEqual(
+            bound[("epic", "task_closure", "active", "canceled")],
+            ("default", ["move_status"]),
+        )
+        invalid = deepcopy(sources[1][2])
+        invalid["workflows"]["task"]["close"]["targets"].append("resolved")
+        with self.assertRaisesRegex(ValueError, "not admitted"):
+            bind_transition_workflows(invalid, scopes, edges)
