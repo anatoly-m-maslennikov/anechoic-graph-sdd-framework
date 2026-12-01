@@ -114,6 +114,7 @@ def _decode(raw, root, control, extra=None):
         changes.append(
             {"operation": operation, "old_path": old, "new_path": new}
         )
+    lost |= reconcile and not changes
     return changes, reconcile, value["watch_backend"], value["coverage"], lost
 
 
