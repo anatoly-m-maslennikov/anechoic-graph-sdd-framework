@@ -143,15 +143,32 @@ class AtomFileReader:
     def companion(self, carrier_path):
         return companion_files(Path(carrier_path).with_suffix(""), self._file)
 
-    def select(self, ref, *, projected_path=None, allocate=False, owner=False):
+    def select(
+        self,
+        ref,
+        *,
+        projected_path=None,
+        allocate=False,
+        owner=False,
+        allow_draft_owner=False,
+    ):
         projected = self._projected_source(ref, projected_path, owner)
         names = self.revision_names(ref.atom_id)
         greatest = 0
         matches = []
+        draft_owners = []
+        can_use_draft = (
+            owner
+            and allow_draft_owner
+            and ref.version is None
+            and "-T-" in ref.atom_id
+        )
         for item in names:
             version = item.ref.version
             if version is not None and item.ref != ref:
                 greatest = max(greatest, version)
+                if can_use_draft and item.ref.draft:
+                    draft_owners.append(item)
                 continue
             if ref.draft and version is None and not allocate:
                 continue
@@ -160,6 +177,9 @@ class AtomFileReader:
             greatest = max(greatest, actual_version)
             if _matches(ref, actual_version, status, owner):
                 matches.append(item)
+        if not matches and draft_owners:
+            matches = draft_owners
+            ref = draft_owners[0].ref
         if len(matches) != 1:
             raise ValueError(
                 f"Expected one carrier for {ref.atom_id}, found {len(matches)}"
