@@ -8,7 +8,8 @@ not implemented.
 The executable takes five positional arguments: database path, socket path,
 Project instance ID, private grant file, and DuckPGQ extension directory. The
 grant file and socket directory must be owned by the process user and deny
-access to group and other users. The socket must not already exist.
+access to group and other users. The socket must not already exist. The checkpoint database must be a direct
+child of that same private directory.
 
 Build against DuckDB 2.0.0 with Rust 1.100.1. Set `DUCKDB_LIB_DIR` to a
 compatible shared library and `CARGO_TARGET_DIR` to private build storage.

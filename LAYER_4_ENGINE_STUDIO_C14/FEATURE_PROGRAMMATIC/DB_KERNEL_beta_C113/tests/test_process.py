@@ -11,8 +11,23 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import KernelWri
 
 
 class ProcessBoundary(unittest.TestCase):
+    def test_unsafe_socket_is_rejected_before_database_open(self):
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            grant = root / "grant"
+            grant.write_text("private-test-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            root.chmod(0o755)
+            database = root / "project.duckdb"
+            result = subprocess.run([
+                os.environ["DB_KERNEL_BETA_BINARY"], str(database), str(root / "s"),
+                "project-a", str(grant), os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+            ], capture_output=True, timeout=5)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(database.exists())
+
     def test_existing_libraries(self):
-        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/tmp") as tmp:
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/private/tmp") as tmp:
             root = Path(tmp)
             socket = root / "s"
             grant = root / "grant"

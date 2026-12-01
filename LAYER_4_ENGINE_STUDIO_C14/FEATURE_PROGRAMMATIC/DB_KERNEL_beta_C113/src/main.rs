@@ -239,6 +239,29 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if grant.is_empty() || args[3].is_empty() {
         return Err("empty Project binding or grant".into());
     }
+    let socket = Path::new(&args[2]);
+    let parent = socket
+        .parent()
+        .ok_or("socket requires a private parent directory")?;
+    let parent_meta = fs::symlink_metadata(parent)?;
+    if !socket.is_absolute()
+        || !parent_meta.is_dir()
+        || parent_meta.mode() & 0o077 != 0
+        || parent_meta.uid() != unsafe { getuid() }
+        || parent.canonicalize()? != parent
+        || fs::symlink_metadata(socket).is_ok()
+    {
+        return Err("socket directory or path is unavailable or unsafe".into());
+    }
+    let db_path = Path::new(&args[1]);
+    if !db_path.is_absolute() || db_path.parent() != Some(parent) || db_path == socket {
+        return Err("checkpoint database must be inside the private socket directory".into());
+    }
+    if let Ok(info) = fs::symlink_metadata(db_path) {
+        if !info.file_type().is_file() || info.uid() != unsafe { getuid() } {
+            return Err("database path must be a regular owned file".into());
+        }
+    }
     let db = Database::open(&args[1], &args[5])?;
     let writer = db.connect()?;
     let r1 = db.connect()?;
@@ -264,17 +287,6 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         #[cfg(test)]
         read_barrier: Mutex::new(None),
     });
-    let socket = Path::new(&args[2]);
-    let parent = socket
-        .parent()
-        .ok_or("socket requires a private parent directory")?;
-    let parent_meta = fs::symlink_metadata(parent)?;
-    if !parent_meta.is_dir()
-        || parent_meta.mode() & 0o077 != 0
-        || parent_meta.uid() != unsafe { getuid() }
-    {
-        return Err("socket directory must be private".into());
-    }
     let listener = UnixListener::bind(socket)?;
     fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
     for stream in listener.incoming() {
