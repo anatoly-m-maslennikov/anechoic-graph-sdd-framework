@@ -9,6 +9,11 @@ from ._archive_sources import API, OWNER, write_ticket
 
 class ArchiveCases2:
     def test_live_write_and_archive_publication(self):
+        settings = self.directory / ".anechoic_global_runtime_settings.toml"
+        settings.write_text(
+            '[container]\nhttp_port = 7777\n[atom_lifecycle]\nrouting = "legacy"\n'
+        )
+        self.env["ANECHOIC_HOST_SETTINGS"] = str(settings)
         write_ticket(
             self.tickets / "09_archived",
             "AN-T-2@7-TASK--older.md",
@@ -112,6 +117,7 @@ class ArchiveCases2:
                 }
             },
         )
+        self.assertIn("result", created, created)
         self.assertEqual(
             "AN-T-100",
             created["result"]["value"].get("savedDraft", {}).get("atom_id"),

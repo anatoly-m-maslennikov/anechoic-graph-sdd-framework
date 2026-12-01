@@ -7,7 +7,7 @@ priority: 2
 context:
   template: spec_proposal
 state:
-  status: in_queue
+  status: active
   version: 1
   updated_at: '2026-11-29T08:31:48.375245+00:00'
 ---

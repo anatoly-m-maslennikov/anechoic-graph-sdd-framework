@@ -7,7 +7,7 @@ priority: 2
 context:
   template: task
 state:
-  status: in_queue
+  status: active
   version: 6
   updated_at: '2026-11-22T11:59:13.546148+00:00'
 ---

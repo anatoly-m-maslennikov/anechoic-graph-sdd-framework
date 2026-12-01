@@ -23,6 +23,11 @@ from .CORE.CORE__shared import (
     WorkerRuns as WorkerRuns,
 )
 from .CORE.CORE__shared import atom_document
+from .OPERATIONS import lifecycle_direct
+from runtime_settings_CS7.runtime_settings_CS7__public import atom_lifecycle_routing
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    TOOL_REST_PATH as CONTRACT_TOOL_PATH,
+)
 from .OPERATIONS.OPERATIONS__shared import (
     lifecycle,
     projection,
@@ -54,6 +59,15 @@ WORKSPACE_TOOLS = frozenset(
 )
 WORKSPACE_TOOLS |= frozenset(view_tools.MODELS)
 LIFECYCLE_TOOLS = frozenset(lifecycle.descriptors())
+DIRECT_LIFECYCLE_TOOLS = frozenset(lifecycle_direct.descriptors())
+
+
+async def invoke_lifecycle(name, arguments, database, jobs, binding, instance):
+    if name in DIRECT_LIFECYCLE_TOOLS or atom_lifecycle_routing() == "direct":
+        return await lifecycle_direct.invoke(
+            name, arguments, database, binding, instance
+        )
+    return await lifecycle.invoke(name, arguments, jobs, binding, instance)
 
 
 def descriptor():
@@ -80,6 +94,7 @@ def descriptors():
     result.update(workspace.descriptors())
     result.update(view_tools.descriptors())
     result.update(lifecycle.descriptors())
+    result.update(lifecycle_direct.descriptors())
     result[atom_document.NAME] = atom_document.descriptor()
     return result
 
@@ -205,9 +220,9 @@ async def _invoke_direct(
         result = await atom_document.invoke(
             data.arguments, jobs, worker_binding, instance
         )
-    elif data.name in LIFECYCLE_TOOLS:
-        result = await lifecycle.invoke(
-            data.name, data.arguments, jobs, worker_binding, instance
+    elif data.name in LIFECYCLE_TOOLS or data.name in DIRECT_LIFECYCLE_TOOLS:
+        result = await invoke_lifecycle(
+            data.name, data.arguments, database, jobs, worker_binding, instance
         )
     elif data.name == "query_schema":
         result = await read_schema(database, instance, data.arguments)
@@ -313,6 +328,8 @@ def create_app(
     return Starlette(
         routes=[
             Route("/health", health_route(readiness, instance, digest)),
+            Route(CONTRACT_TOOL_PATH, catalog_route(tools, blacklist, instance)),
+            Route(CONTRACT_TOOL_PATH, invoke, methods=["POST"]),
             Route(TOOL_REST_PATH, catalog_route(tools, blacklist, instance)),
             Route(TOOL_REST_PATH, invoke, methods=["POST"]),
             Route("/jobs/worker-runs", worker_runs_route(jobs, instance)),

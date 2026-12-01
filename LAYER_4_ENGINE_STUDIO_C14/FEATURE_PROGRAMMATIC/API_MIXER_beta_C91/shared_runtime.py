@@ -21,14 +21,17 @@ from .CORE.CORE__shared import (
 )
 from .API_MIXER_beta_C91__shared import serve, socket_path
 from .CORE.CORE__shared import atom_document
-from .OPERATIONS.OPERATIONS__shared import lifecycle, projection, saved_sql
+from .OPERATIONS.OPERATIONS__shared import projection, saved_sql
 from .CORE.CORE__shared import failure, peer
 from .api import (
+    CONTRACT_TOOL_PATH,
+    DIRECT_LIFECYCLE_TOOLS,
     LIFECYCLE_TOOLS,
     PROJECTION_TOOLS,
     body,
     descriptors,
     execute_core,
+    invoke_lifecycle,
 )
 from .CORE.CORE__shared import JobsHealth, KernelHealth
 from .CORE.CORE__shared import Owner
@@ -226,11 +229,12 @@ class Coordinator:
                 "project_build_unavailable",
                 "The Project projection is unavailable",
             )
-        if name in LIFECYCLE_TOOLS:
+        if name in DIRECT_LIFECYCLE_TOOLS or name in LIFECYCLE_TOOLS:
             bound_binding(selected, lease)
-            return await lifecycle.invoke(
+            return await invoke_lifecycle(
                 name,
                 arguments,
+                lease.database_socket,
                 lease.orchestrator_socket,
                 lease.worker_binding.model_dump(),
                 selected.instance_id,
@@ -301,6 +305,8 @@ def main():
     app = Starlette(
         routes=[
             Route("/health", coordinator.health),
+            Route(CONTRACT_TOOL_PATH, coordinator.catalog),
+            Route(CONTRACT_TOOL_PATH, coordinator.invoke, methods=["POST"]),
             Route(TOOL_REST_PATH, coordinator.catalog),
             Route("/selection", coordinator.selection, methods=["POST"]),
             Route(TOOL_REST_PATH, coordinator.invoke, methods=["POST"]),

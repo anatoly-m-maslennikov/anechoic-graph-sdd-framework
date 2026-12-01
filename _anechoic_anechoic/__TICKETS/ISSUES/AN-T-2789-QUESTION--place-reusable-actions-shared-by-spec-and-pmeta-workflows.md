@@ -7,7 +7,7 @@ priority: 2
 context:
   template: question
 state:
-  status: in_queue
+  status: active
   version: 1
   updated_at: '2026-11-19T09:08:06.137665+00:00'
 ---

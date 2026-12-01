@@ -13,8 +13,8 @@ context:
   lens: DOM/CONT
 state:
   status: active
-  version: 8
-  updated_at: '2026-11-28T09:21:26.937336+00:00'
+  version: 9
+  updated_at: '2026-12-01T00:34:12.517512+00:00'
 ---
 
 ## Summary
@@ -23,14 +23,14 @@ Declare IS_REPLACEMENT_FOR
 
 ## Semantics
 
-This Relation points from a successor to the stable Atom ID of a different
-predecessor. One successor can replace several predecessors. A new
-revision of the same Atom uses its revision history to identify the
-predecessor.
+This Relation points from a successor to a predecessor. New revision
+Drafts use an exact revision reference, which can have the same Atom ID
+as the successor. Existing stable Atom ID references also resolve.
+One successor can replace several predecessors.
 
-For SPEC, a Draft or Ready successor can declare the intended
-replacement. Activation completes the replacement and archives the
-Active predecessor.
+SPEC activation and initial Ticket publication complete the applicable
+replacement. Archive each live predecessor selected by the operation.
+An already Archived predecessor remains in history.
 
 ## Formal Manifest
 
@@ -43,6 +43,6 @@ class Relation3289(Relation):
     name = 'IS_REPLACEMENT_FOR'
     relation.inverse_alias = 'IS_REPLACED_BY'
     relation.source_endpoint = {'level': 'instances', 'entity_paths': (Atom,)}
-    relation.target_endpoint = {'level': 'instances', 'entity_paths': (Atom,), 'reference_form': 'base_atom_id'}
+    relation.target_endpoint = {'level': 'instances', 'entity_paths': (Atom,)}
     relation.forbidden_status_pairs = (('active', 'active'),)
 ```

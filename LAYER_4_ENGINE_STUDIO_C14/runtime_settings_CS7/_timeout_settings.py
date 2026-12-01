@@ -2,7 +2,7 @@
 
 from dataclasses import fields
 import re
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.dataclasses import dataclass
@@ -36,6 +36,12 @@ class TimeoutSettings(BaseModel):
 DEFAULT_TIMEOUTS = TimeoutSettings()
 
 
+class AtomLifecycleSettings(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+    read_mode: Literal["filesystem", "database"] = "filesystem"
+    routing: Literal["direct", "legacy"] = "direct"
+
+
 @dataclass(
     frozen=True,
     config=ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True),
@@ -54,6 +60,7 @@ class ContainerStartupSettings:
     journal_storage: str = "files"
     log_level: str = "INFO"
     timeouts: TimeoutSettings = DEFAULT_TIMEOUTS
+    atom_lifecycle: AtomLifecycleSettings = AtomLifecycleSettings()
 
 
 def parse_container_settings(
@@ -67,7 +74,12 @@ def parse_container_settings(
             **timeouts,
         }
     timeouts = TimeoutSettings.model_validate(timeouts)
-    settings = ContainerStartupSettings(**fields, timeouts=timeouts)
+    lifecycle = AtomLifecycleSettings.model_validate(
+        document.get("atom_lifecycle", {})
+    )
+    settings = ContainerStartupSettings(
+        **fields, timeouts=timeouts, atom_lifecycle=lifecycle
+    )
     for name, maximum in (
         ("http_port", 65535),
         ("build_timeout_seconds", 600),
@@ -102,6 +114,7 @@ def _container_fields(document):
         "schema_version",
         "container",
         "timeouts",
+        "atom_lifecycle",
     }:
         raise ValueError("invalid container settings document")
     version = document.get("schema_version", 1)
@@ -110,6 +123,7 @@ def _container_fields(document):
     values = document.get("container")
     names = {field.name for field in fields(ContainerStartupSettings)} - {
         "timeouts",
+        "atom_lifecycle",
     }
     if not isinstance(values, dict) or set(values) - names - {"control_root"}:
         raise ValueError("invalid container settings fields")

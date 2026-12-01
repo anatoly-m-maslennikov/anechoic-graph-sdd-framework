@@ -7,6 +7,9 @@ import re
 import anyio
 from mcp import types
 
+from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.OPERATIONS.lifecycle_direct import (
+    descriptors as direct_descriptors,
+)
 
 _TOOLS = {
     "atom_lifecycle_create_draft": (
@@ -165,7 +168,7 @@ def create_provider(_root, gateway):
 
 
 def tool_descriptors():
-    return tuple(
+    legacy = tuple(
         types.Tool(
             name=name,
             description=description,
@@ -176,4 +179,8 @@ def tool_descriptors():
             },
         )
         for name, (description, fields) in _TOOLS.items()
+    )
+    return legacy + tuple(
+        types.Tool.model_validate(descriptor)
+        for descriptor in direct_descriptors().values()
     )

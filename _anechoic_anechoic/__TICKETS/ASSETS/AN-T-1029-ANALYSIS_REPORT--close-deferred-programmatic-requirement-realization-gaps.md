@@ -7,7 +7,7 @@ priority: 2
 context:
   template: Analysis Report
 state:
-  status: in_queue
+  status: active
   version: 4
   updated_at: 2026-10-23 03:17:34 +0400
 ---

@@ -8,7 +8,7 @@ context:
   template: task
   label: Epic
 state:
-  status: in_queue
+  status: active
   version: 5
   updated_at: '2026-11-26T09:24:34+00:00'
 ---

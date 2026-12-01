@@ -174,10 +174,13 @@ def database_route(
     saved_queries,
     read_object,
     error,
+    *,
+    read_only=False,
 ):
     async def database(request):
         try:
-            data = await read_object(request, 65536, *_REQUESTS)
+            shapes = (frozenset({"instance_id", "sql"}),) if read_only else _REQUESTS
+            data = await read_object(request, 65536, *shapes)
             if data["instance_id"] != instance_id:
                 return error(
                     "foreign_instance", "Instance does not match", 403
@@ -189,7 +192,7 @@ def database_route(
             with lock:
                 if not _has_generation(connection):
                     return error(*_GENERATION_REQUIRED)
-                if journal_sync is not None and shape is not _PageRequest:
+                if not read_only and journal_sync is not None and shape is not _PageRequest:
                     journal_sync()
                 if issue is not None:
                     return error("invalid_query", issue[1], 400)

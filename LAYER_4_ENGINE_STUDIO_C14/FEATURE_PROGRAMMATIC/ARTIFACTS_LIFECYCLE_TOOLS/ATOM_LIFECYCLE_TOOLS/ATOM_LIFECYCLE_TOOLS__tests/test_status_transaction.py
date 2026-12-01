@@ -1,0 +1,175 @@
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub import (
+    AtomFileWriter,
+)
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.transaction import (
+    TRANSACTION,
+)
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER import (
+    transaction,
+)
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS__tests.test_change_atom_status import (
+    _change,
+    EPIC,
+    project as project,
+    seed,
+    TASK,
+)
+
+
+def test_interrupted_transaction_restores_sources_on_next_guard(tmp_path):
+    source = tmp_path / "source"
+    target = tmp_path / "target"
+    source.write_bytes(b"Origin")
+    code = """
+import os
+from pathlib import Path
+import sys
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter, FileChange
+root = Path(sys.argv[1])
+writer = AtomFileWriter(root)
+with writer.guard():
+    with writer.changes([FileChange(root / 'source', root / 'target')]):
+        os._exit(21)
+"""
+    source_root = next(
+        part
+        for part in Path(__file__).resolve().parents
+        if part.name == "LAYER_4_ENGINE_STUDIO_C14"
+    )
+    exited = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        env={
+            **os.environ,
+            "PYTHONPATH": str(source_root),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+        check=False,
+    )
+    assert exited.returncode == 21
+    assert not source.exists() and target.read_bytes() == b"Origin"
+    with AtomFileWriter(tmp_path).guard():
+        assert source.read_bytes() == b"Origin"
+        assert not target.exists()
+    assert not (tmp_path / TRANSACTION).exists()
+
+
+def test_collision_during_archive_write_retries_after_rollback(
+    project, monkeypatch
+):
+    reader, _, _ = project
+    source = seed(project, "AN-S-1", 1, "draft", "Subject")
+    link = transaction._link
+    attempts = []
+
+    def race(source_dir, source_name, target_dir, target_name):
+        if source_name == "new-0" and target_name.startswith("AN-S-1@1-"):
+            assert not source.exists()
+            attempts.append(target_name)
+            raise FileExistsError("Injected archive collision")
+        return link(source_dir, source_name, target_dir, target_name)
+
+    monkeypatch.setattr(transaction, "_link", race)
+    result = _change(project, "AN-S-1@1-draft", "archived")
+    assert len(attempts) == 1
+    assert result["saved"]["ref_id"] == "AN-S-1@2"
+    assert (reader.root / result["saved"]["path"]).exists()
+
+
+def test_archives_draft_child_under_unpublished_epic(project):
+    reader, _, _ = project
+    epic = seed(project, "AN-T-1", 1, "draft", "Draft Epic", EPIC)
+    child = seed(
+        project,
+        "AN-T-2",
+        1,
+        "draft",
+        "Child task",
+        TASK,
+        owner=("AN-T-1", epic, EPIC),
+    )
+    archived = _change(project, "AN-T-2@1-draft", "archived")["saved"]
+    assert archived["status"] == "archived"
+    assert (reader.root / archived["path"]).parent == epic.with_suffix(
+        ""
+    ) / "09_archived"
+    assert not child.exists() and epic.exists()
+
+
+def test_publishing_epic_checks_child_and_defers_child_replacement(project):
+    epic = seed(project, "AN-T-1", 1, "draft", "Draft Epic", EPIC)
+    owner = ("AN-T-1", epic, EPIC)
+    seed(project, "AN-T-2", 1, "draft", "New child", TASK, owner=owner)
+    old = seed(project, "AN-T-3", 1, "active", "Older Task", TASK)
+    seed(
+        project,
+        "AN-T-4",
+        1,
+        "draft",
+        "Replacement child",
+        TASK,
+        owner=owner,
+        replaces=("AN-T-3@1",),
+    )
+    result = _change(project, "AN-T-1@1-draft", "in_queue")
+    assert {item["atom_id"]: item["status"] for item in result["effects"]} == {
+        "AN-T-1": "in_queue",
+        "AN-T-2": "in_queue",
+        "AN-T-4": "draft",
+    }
+    assert old.exists()
+
+
+def test_archive_allocation_uses_versioned_filenames_without_reading_headers(
+    project,
+):
+    source = seed(project, "AN-S-1", 1, "ready", "Ready subject")
+    archived = source.parent.parent / "09_archived"
+    archived.mkdir()
+    (archived / "AN-S-1@12-DOM--other.md").touch()
+    result = _change(project, "AN-S-1@1", "archived")
+    assert result["saved"]["ref_id"] == "AN-S-1@1"
+    assert not source.exists()
+
+
+def test_archive_retries_stop_after_100_version_increases(
+    project, monkeypatch
+):
+    _, writer, _ = project
+    source = seed(project, "AN-S-1", 1, "draft", "Subject")
+    occupied = writer.occupied
+    checked = []
+
+    def reject_archive(path):
+        path = Path(path)
+        if path.parent.name == "09_archived":
+            checked.append(path)
+            return True
+        return occupied(path)
+
+    monkeypatch.setattr(writer, "occupied", reject_archive)
+    with pytest.raises(FileExistsError, match="retries exhausted"):
+        _change(project, "AN-S-1@1-draft", "archived")
+    assert len(checked) == 101 and source.exists()
+
+
+def test_source_edited_after_staging_is_preserved(project, monkeypatch):
+    _reader, _, _ = project
+    source = seed(project, "AN-S-1", 1, "ready", "Ready subject")
+    edited = source.read_bytes() + b"An edit made during staging.\n"
+    apply = transaction._apply
+
+    def concurrent_edit(*args):
+        source.write_bytes(edited)
+        return apply(*args)
+
+    monkeypatch.setattr(transaction, "_apply", concurrent_edit)
+    with pytest.raises(ValueError, match="Lifecycle source changed"):
+        _change(project, "AN-S-1@1", "archived")
+    assert source.read_bytes() == edited

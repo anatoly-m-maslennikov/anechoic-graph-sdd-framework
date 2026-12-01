@@ -7,7 +7,7 @@ priority: 2
 context:
   template: work_report
 state:
-  status: in_queue
+  status: active
   version: 1
   updated_at: 2026-11-09 05:38:07 +0400
 ---
