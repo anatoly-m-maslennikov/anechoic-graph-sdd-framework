@@ -363,6 +363,7 @@ ComponentManifest(
                       'FEATURE_TOOLS__shared.ExplicitBlockingRuntimeFailure',
                       'FEATURE_TOOLS__pub.ProjectSelectionError',
                       'model_host_CS2__shared.reviewed_native_model',
+                      'model_host_CS2.model_host_CS2__shared.reviewed_native_model',
                       'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime',
                       'ORCHESTRATOR_C66__shared.Orchestrator',
                       'FEATURE_TOOLS__shared.resolve_project',

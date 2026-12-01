@@ -39,7 +39,7 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': {'only': []},
-          'exports': {'ORCHESTRATOR_C66__shared.Orchestrator': {'private': ['C45', 'C62']}}},
+          'exports': {'ORCHESTRATOR_C66__shared.Orchestrator': {'private': ['C45', 'C62', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']}}},
  'io': {'server': {'compiler_worker': {'transport': 'in_process',
                                        'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.run_worker'},
                    'worker_runs': {'transport': 'in_process',
