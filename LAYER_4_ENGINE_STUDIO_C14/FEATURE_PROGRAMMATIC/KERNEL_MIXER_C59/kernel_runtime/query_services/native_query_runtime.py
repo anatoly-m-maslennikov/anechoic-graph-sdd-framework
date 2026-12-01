@@ -82,6 +82,7 @@ class NativeQueryRuntime(
         self._startup_complete = False
         self._capture: NativeCapture | None = None
         self._capture_epoch = 0
+        self._archive_pending: tuple[str, ...] = ()
         self._realization_epoch = 0
         paths = selection.parameters.get("paths", {})
         if not isinstance(paths, dict):
@@ -126,7 +127,10 @@ class NativeQueryRuntime(
         for effect in effects:
             if not isinstance(effect, dict):
                 return None
-            operation, target = effect.get("operation"), effect.get("target")
+            operation, target = (
+                effect.get("operation"),
+                effect.get("target"),
+            )
             if (
                 operation not in ("create", "modify", "remove")
                 or effect.get("state") != "known"
@@ -249,6 +253,9 @@ class NativeQueryRuntime(
             "mode": "live_index",
             "health": {"state": "ready"},
             "indexed_atom_count": len(capture.atoms),
+            "archive_state": "pending"
+            if self._archive_pending
+            else "complete",
             "ingestion_issue_count": len(issues),
             "ingestion_issues": issues[:50],
         }
@@ -268,10 +275,18 @@ class NativeQueryRuntime(
         store = self._owner()
         store.prune_results()
         result = store.page(
-            query_id, offset, page_size=page_size, grid=grid, preview=preview
+            query_id,
+            offset,
+            page_size=page_size,
+            grid=grid,
+            preview=preview,
         )
         return deliver(
-            store, self.selection.root, result, result_delivery, result_format
+            store,
+            self.selection.root,
+            result,
+            result_delivery,
+            result_format,
         )
 
     def check(

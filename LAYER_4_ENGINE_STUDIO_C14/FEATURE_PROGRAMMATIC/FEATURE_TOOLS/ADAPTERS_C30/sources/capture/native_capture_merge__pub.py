@@ -6,7 +6,10 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from .lifecycle_capture_wire__pub import unpack_capture_value
+from .lifecycle_capture_wire__pub import (
+    raise_capture_discovery_error,
+    unpack_capture_value,
+)
 from .native_capture_changes import _unique_revisions
 
 
@@ -36,6 +39,8 @@ def read_capture_delta(stream):
         if frame is None:
             return CaptureDelta.model_validate(indexes | records)
         field, value = frame
+        if field == "discovery_error":
+            raise_capture_discovery_error(value)
         if field in records:
             records[field].append(value)
         elif field in indexes:
@@ -136,7 +141,7 @@ def merge_delta(capture, delta, project_root, manifest, domains):
         issue
         for issue in capture.ingestion_issues
         if issue["relative_path"] in capture.errors
-        and issue["relative_path"] not in addressed
+        and issue["relative_path"] not in replaced
     ]
     issues.extend(delta.issues)
     versions = dict(capture.versions)

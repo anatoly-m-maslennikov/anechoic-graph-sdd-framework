@@ -2,11 +2,13 @@
 
 import json
 import sys
+from dataclasses import replace
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
 from ..inventory.native_carrier_inventory import startup_reader
+from ..inventory.reader_filesystem import InventoryReadError
 from ..inventory.native_source_rows__pub import (
     NativeManifestChanged,
     capture_native,
@@ -108,17 +110,30 @@ def _capture(request, output):
     selection = _selection(request.binding)
     deferred = request.defer_archives
     archives = request.archive_roots
+    deferred_roots = (
+        None
+        if deferred is None
+        else set(_archive_directories(selection, deferred))
+    )
     capture = capture_native(
         selection,
         domains=_domains(request.domains),
         include_content_properties=request.include_content_properties,
-        defer_archives=None
-        if deferred is None
-        else set(_archive_directories(selection, deferred)),
+        defer_archives=deferred_roots,
         archive_roots=None
         if archives is None
         else _archive_directories(selection, archives),
     )
+    if deferred_roots is not None:
+        capture = replace(
+            capture,
+            deferred_archives=tuple(
+                sorted(
+                    root.relative_to(selection.root).as_posix()
+                    for root in deferred_roots
+                )
+            ),
+        )
     output.write('{"result":"capture"}\n')
     for record in lifecycle_capture_records(capture):
         output.write(json.dumps(record) + "\n")
@@ -130,14 +145,22 @@ def run(stream, output):
     if not isinstance(request, dict):
         raise ValueError("Invalid capture request fields")
     operation = request.get("operation")
-    if operation == "check_manifest":
-        _check_manifest(ManifestRequest.model_validate(request), output)
-    elif operation == "capture_delta":
-        _capture_delta(DeltaRequest.model_validate(request), output)
-    elif operation == "capture":
-        _capture(CaptureRequest.model_validate(request), output)
-    else:
-        raise ValueError("Invalid capture operation")
+    try:
+        if operation == "check_manifest":
+            _check_manifest(ManifestRequest.model_validate(request), output)
+        elif operation == "capture_delta":
+            _capture_delta(DeltaRequest.model_validate(request), output)
+        elif operation == "capture":
+            _capture(CaptureRequest.model_validate(request), output)
+        else:
+            raise ValueError("Invalid capture operation")
+    except InventoryReadError as error:
+        path = error.path.relative_to(request["binding"]["root"]).as_posix()
+        output.write(json.dumps({"result": operation}) + "\n")
+        output.write(
+            json.dumps(["discovery_error", [path, str(error)]]) + "\n"
+        )
+        output.write("null\n")
 
 
 def main():

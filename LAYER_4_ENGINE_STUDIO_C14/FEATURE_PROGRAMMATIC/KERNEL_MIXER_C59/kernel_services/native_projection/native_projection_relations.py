@@ -1,7 +1,7 @@
 """Build native relation edges for projection."""
 
-from pathlib import PurePosixPath
 import re
+from pathlib import PurePosixPath
 from typing import Any
 
 from ...kernel_model.audit_ingest.audit_ingest__shared import audit_storage
@@ -79,6 +79,12 @@ def _historical_relation_names(relation_types):
     return historical
 
 
+class AtomRelationError(ValueError):
+    def __init__(self, row, error):
+        super().__init__(str(error))
+        self.source_path = row.get("source_path")
+
+
 def _projected_rows(capture, relation_types, inverse, *, native=False):
     rows = [{**row, "relation_edges_json": []} for row in capture.atoms]
     by_ref = {row["ref"]: row for row in rows}
@@ -115,7 +121,10 @@ def _projected_rows(capture, relation_types, inverse, *, native=False):
     for edge in capture.containment:
         add(dict(edge, relation_type=containment))
     for row in rows:
-        _add_authored_edges(row, relation_types, inverse, historical, add)
+        try:
+            _add_authored_edges(row, relation_types, inverse, historical, add)
+        except ValueError as error:
+            raise AtomRelationError(row, error) from error
     return rows
 
 

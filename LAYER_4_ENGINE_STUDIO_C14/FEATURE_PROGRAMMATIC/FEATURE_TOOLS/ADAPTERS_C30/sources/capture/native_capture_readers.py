@@ -332,7 +332,7 @@ def _record_capture_error(
     errors[relative] = str(error)
     code = (
         "read_error"
-        if isinstance(error, OSError)
+        if isinstance(error, (OSError, LimitReached))
         else (
             "invalid_schema"
             if error.code

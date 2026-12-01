@@ -9,7 +9,6 @@ import threading
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from functools import partial
-from itertools import chain
 from pathlib import Path
 from secrets import token_urlsafe
 from socket import socketpair
@@ -49,9 +48,10 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     Orchestrator,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    append_capture,
     discard_capture,
     prepare_capture_staging,
-    stage_capture,
+    seal_capture,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
@@ -68,14 +68,16 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     KernelBinding,
     QueryExecutionError,
     RebuildPublication,
-    StartupPublication,
     StaleProjectionBasis,
+    StartupPublication,
     WorkbenchUnavailableError,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    runtime_timeout,
+)
 
 from .lifecycle_publication import complete_lifecycle
 from .project_events import (
@@ -118,6 +120,7 @@ class KernelClient:
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
         self._pending_atom_events = {}
+        self._archive_complete = False
 
     @property
     def available(self):
@@ -136,20 +139,19 @@ class KernelClient:
         self._await_kernel(ready=False)
         prepare_capture_staging(self.sql_writer)
         capture = capture_request(binding.selection, binding.status_domains)
+        basis = self.write_request("startup_graph_basis")
+        if basis["defer_archives"]:
+            capture["defer_archives"] = []
         submission = StartupPublication(
-            instance_id=self.selection.instance_id, model_pin=self._model_pin
+            instance_id=self.selection.instance_id,
+            model_pin=self._model_pin,
         )
-        basis = (
-            self.write_request("startup_graph_basis")["graph"]
-            if binding.realization_options is not None
-            else None
+        result = self._publish_capture(
+            STARTUP_PUBLICATION_PATH,
+            submission,
+            capture=capture,
+            suffix=self._startup_graph_frames(basis["graph"]),
         )
-        with self._source.atom_frames(capture) as frames:
-            result = self._publish_capture(
-                STARTUP_PUBLICATION_PATH,
-                submission,
-                chain(frames, self._startup_graph_frames(basis)),
-            )
         if result != {"accepted": True}:
             raise WorkbenchUnavailableError("Startup facts were not published")
         self._await_kernel(ready=True)
@@ -241,6 +243,7 @@ class KernelClient:
         with self._interface_lock:
             if batch:
                 self._apply_atom_events(batch)
+                self.complete_startup_archive()
                 self._publish_watched_graph(batch)
             return self.write_request("source_events", batch)
 
@@ -310,11 +313,27 @@ class KernelClient:
         else:
             self._pending_atom_events.clear()
 
-    def _publish_watched_atoms(self, batch, *, full=False):
+    def complete_startup_archive(self):
+        with self._interface_lock:
+            if self._archive_complete:
+                return
+            try:
+                try:
+                    self._publish_watched_atoms([], archive=True)
+                except NativeManifestChanged:
+                    self._refresh_manifest()
+                    self._publish_watched_atoms([], archive=True)
+            except (ValueError, RuntimeError, OSError) as error:
+                _LOG.warning("Archive source publication pending: %s", error)
+            else:
+                self._archive_complete = True
+
+    def _publish_watched_atoms(self, batch, *, full=False, archive=False):
         selection = self._current_selection
         scope = AtomBasisRequest(
             events=batch,
             full=full,
+            archive=archive,
             directories=changed_project_directories(
                 selection or self._admitted, batch
             ),
@@ -330,24 +349,34 @@ class KernelClient:
             epoch=base["epoch"],
             operation=command["operation"],
             paths=command.get("paths", []),
+            archive=archive,
             selection=selection,
         )
-        with self._source.atom_frames(command) as frames:
-            result = self._publish_capture(
-                ATOM_PUBLICATION_PATH, submission, frames
-            )
+        result = self._publish_capture(
+            ATOM_PUBLICATION_PATH, submission, capture=command
+        )
         if result.get("accepted") is not True:
             raise WorkbenchUnavailableError("Atom facts were not published")
         return result
 
-    def _publish_capture(self, path, submission, frames):
+    def _publish_capture(
+        self, path, submission, *, capture=None, prefix=(), suffix=()
+    ):
         generation = str(uuid4())
         try:
-            stage_capture(
+            count = append_capture(self.sql_writer, generation, prefix)
+            if capture is not None:
+                count = self._source.stage_atoms(
+                    capture, self.sql_writer, generation, start=count
+                )
+            count = append_capture(
+                self.sql_writer, generation, suffix, start=count
+            )
+            seal_capture(
                 self.sql_writer,
                 generation,
                 submission.model_dump_json(),
-                frames,
+                count,
             )
             return self._call(
                 "POST",
@@ -407,16 +436,12 @@ class KernelClient:
         )
 
         graph_frames = _graph_frames(graph) if graph is not None else ()
-        if capture is None:
-            return self._publish_capture(
-                REBUILD_PUBLICATION_PATH, submission, graph_frames
-            )
-        with self._source.atom_frames(capture) as frames:
-            return self._publish_capture(
-                REBUILD_PUBLICATION_PATH,
-                submission,
-                chain(graph_frames, frames),
-            )
+        return self._publish_capture(
+            REBUILD_PUBLICATION_PATH,
+            submission,
+            capture=capture,
+            prefix=graph_frames,
+        )
 
     def write_request(self, operation, *args, **kwargs):
         return self._call(

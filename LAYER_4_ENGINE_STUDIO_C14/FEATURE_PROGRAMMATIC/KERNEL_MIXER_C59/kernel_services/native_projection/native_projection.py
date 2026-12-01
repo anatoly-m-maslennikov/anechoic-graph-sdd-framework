@@ -12,7 +12,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.capture.native_capture_types import NativeCapture  # fmt: skip
 
 from ... import content_schema
-from ...component_projection import _write_component_seeds, _write_components
+from ...component_projection import (
+    _write_component_seeds,
+    _write_components,
+)
 from ...graph_store import GraphState, register_graph
 from ...index_delta import MaterializationDelta
 from ...query_store import QueryStore
@@ -151,6 +154,7 @@ def project_native_delta(
     component_ids: Iterable[str] | None = None,
     selection=None,
     before_commit: Callable[[GraphState], None] | None = None,
+    stage_source: Callable[[GraphState], None] | None = None,
 ) -> bool:
     """Publish touched owners together when their layout permits a delta."""
     if not capture.atoms:
@@ -180,6 +184,7 @@ def project_native_delta(
             frontier,
             selection,
             before_commit,
+            stage_source,
         )
         return not store.schema_changed
 
@@ -215,6 +220,7 @@ def _publish_delta(
     frontier,
     selection,
     before_commit,
+    stage_source,
 ):
     old, new = delta.old_atoms, delta.new_atoms
     source_changed = any(
@@ -241,6 +247,8 @@ def _publish_delta(
             replace_relation_issues(connection, new.values(), old.values())
         if source_changed and before_commit is not None:
             before_commit(graph)
+        if stage_source is not None:
+            stage_source(graph)
 
     store.apply(
         rows,
@@ -278,7 +286,10 @@ def _components_changed(old_changed, new_changed):
     def component_manifest(row):
         return native_header_view(row["header_json"])["context"].get(
             "template"
-        ) in {"component_manifest", "project_manifest"}
+        ) in {
+            "component_manifest",
+            "project_manifest",
+        }
 
     return any(
         component_manifest(row)
