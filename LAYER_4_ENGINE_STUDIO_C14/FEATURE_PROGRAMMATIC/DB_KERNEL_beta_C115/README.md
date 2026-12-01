@@ -52,3 +52,10 @@ normalization. Optional `C115_REBUILD_ARTIFACT` and its manifest, stream, and
 submission SHA-256 variables stage a path-rebound copy of the captured upload.
 Connection-local catalog parity is not established. A failed comparison is a
 parity gap, not a passing qualification.
+
+The ignored Rust test `frozen_project_independent_readers_during_commit_and_rollback`
+uses a disposable copy of `C115_FROZEN_DB`. Verify that file's SHA-256 before
+and after the test. It pauses an uncommitted write and requires two reserved
+readers over the owned UDS to return the previous rows, then checks commit and
+rollback. The UDS server is in the test process; the probe is not a normal
+launcher or public-gateway test.

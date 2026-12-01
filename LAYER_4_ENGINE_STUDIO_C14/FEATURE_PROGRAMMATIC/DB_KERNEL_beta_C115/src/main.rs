@@ -375,6 +375,9 @@ mod tests {
         fixture_at(instance, ":memory:")
     }
     fn fixture_at(instance: &str, database: &str) -> Arc<State> {
+        fixture_base(instance, database, true)
+    }
+    fn fixture_base(instance: &str, database: &str, seed: bool) -> Arc<State> {
         let dir = env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
             .expect("DuckPGQ extension directory required");
         let db = Database::open(database, &dir).unwrap();
@@ -386,8 +389,10 @@ mod tests {
             conn.exec("SET active_grammar_extensions = ['duckpgq']")
                 .unwrap();
         }
-        writer.exec("CREATE TABLE data(i INTEGER)").unwrap();
-        writer.exec("INSERT INTO data VALUES (1)").unwrap();
+        if seed {
+            writer.exec("CREATE TABLE data(i INTEGER)").unwrap();
+            writer.exec("INSERT INTO data VALUES (1)").unwrap();
+        }
         for sql in [
             "SET enable_external_access = false",
             "SET autoinstall_known_extensions = false",
@@ -396,8 +401,10 @@ mod tests {
         ] {
             writer.exec(sql).unwrap();
         }
-        writer.exec("CREATE SCHEMA workbench_results").unwrap();
-        writer.exec("CREATE TABLE query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
+        writer
+            .exec("CREATE SCHEMA IF NOT EXISTS workbench_results")
+            .unwrap();
+        writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
         let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
         let state = Arc::new(State {
             writer: Mutex::new(writer),
@@ -587,6 +594,71 @@ mod tests {
             writer.exec(&format!("SELECT CASE WHEN (SELECT count(*) FROM workbench_results.result_{index} WHERE i = 1) = 1 AND (SELECT count(*) FROM data WHERE i = 2) = 1 THEN 1 ELSE error('wrong result') END")).unwrap();
         }
         drop(writer);
+        drop(state);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    #[ignore = "requires the externally hash-verified frozen fixture"]
+    fn frozen_project_independent_readers_during_commit_and_rollback() {
+        let source = env::var("C115_FROZEN_DB").expect("frozen database required");
+        let root = env::temp_dir().join(format!("ane-db-frozen-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("project.duckdb");
+        fs::copy(&source, &path).unwrap();
+        let state = fixture_base("frozen-overlap", path.to_str().unwrap(), false);
+        let socket = start(Arc::clone(&state));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
+        *state.read_barrier.lock().unwrap() = Some(Arc::new(std::sync::Barrier::new(2)));
+        let writer_socket = socket.path.clone();
+        let writer = thread::spawn(move || {
+            write(
+                &writer_socket,
+                "frozen-overlap",
+                json!([{"sql":"UPDATE atoms SET \"content.summary\" = ? WHERE reference = ?",
+                "parameters":["Candidate", "AN-S-2"]}]),
+                Some("secret"),
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let sql = "SELECT reference, \"content.summary\" FROM atoms ORDER BY reference";
+        let mut readers = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.path.clone();
+            readers.push(thread::spawn(move || read(&socket, "frozen-overlap", sql)));
+        }
+        for reader in readers {
+            assert_eq!(
+                reader.join().unwrap(),
+                (
+                    200,
+                    json!({"result":{"rows":[["AN-S-1","Example"],["AN-S-2","Link"]]}})
+                )
+            );
+        }
+        *state.read_barrier.lock().unwrap() = None;
+        release_tx.send(()).unwrap();
+        assert_eq!(writer.join().unwrap().0, 200);
+        assert_eq!(
+            read(&socket, "frozen-overlap", sql).1["result"]["rows"],
+            json!([["AN-S-1", "Example"], ["AN-S-2", "Candidate"]])
+        );
+        let failed = write(
+            &socket,
+            "frozen-overlap",
+            json!([
+            {"sql":"UPDATE atoms SET \"content.summary\" = ? WHERE reference = ?",
+             "parameters":["Must roll back", "AN-S-2"]},
+            {"sql":"INSERT INTO absent_probe VALUES (1)","parameters":[]}]),
+            Some("secret"),
+        );
+        assert_eq!(failed.0, 400);
+        assert_eq!(
+            read(&socket, "frozen-overlap", sql).1["result"]["rows"],
+            json!([["AN-S-1", "Example"], ["AN-S-2", "Candidate"]])
+        );
+        drop(socket);
         drop(state);
         fs::remove_dir_all(root).unwrap();
     }
