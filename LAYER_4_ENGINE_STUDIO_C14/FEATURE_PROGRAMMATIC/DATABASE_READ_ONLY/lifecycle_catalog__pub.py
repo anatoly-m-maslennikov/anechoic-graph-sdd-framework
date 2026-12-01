@@ -24,6 +24,13 @@ class LifecycleCatalog:
     structure: dict
     components: dict
 
+    def tier_one_directory(self):
+        parameters = self.structure["project"].get("parameters", {})
+        layout = parameters.get("project", {}).get("folder_layout", {})
+        return layout.get("active_spec_by_tier", {}).get(
+            "1", "01_TIER_1_ARCHITECTURE"
+        )
+
 
 def read_catalog(kernel):
     rows = kernel.select(_CATALOG_SQL)

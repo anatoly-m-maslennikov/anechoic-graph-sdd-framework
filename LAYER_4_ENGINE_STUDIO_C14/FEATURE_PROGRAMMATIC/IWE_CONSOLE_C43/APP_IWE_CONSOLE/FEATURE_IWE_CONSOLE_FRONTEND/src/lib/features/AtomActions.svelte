@@ -19,7 +19,7 @@
     $state(0); let error = $state('');
   let busy = $state(false); let reloadNeeded = $state(false); let hidden =
     $state<string[]>([]); let targetStatus =
-      $state(''); let publishedReady = $state('');
+      $state('');
   const key = (r: { type: string; ref_id:
     string }) => `${r.type}\u0000${r.ref_id}`;
   let draft = $derived(document.status.toLowerCase() === 'draft');
@@ -36,7 +36,7 @@
     const next = untrack(() => new DraftSave(
       source, call, () => { revision++; }));
     editor = next; hidden = []; error = '';
-      publishedReady = ''; reloadNeeded = false;
+      reloadNeeded = false;
     targetStatus = untrack(() => options[0] ?? '');
     return () => next.dispose();
   });
@@ -85,24 +85,13 @@
     busy = true; error = '';
     try {
       if (draft && editor && !await editor.flush()) return;
-      const activate = draft && document.ref_id.includes(
-        '-S-') && targetStatus === 'active';
       const result = lifecycleResult(await call(draft ?
         'atom_lifecycle_promote_draft' : 'atom_lifecycle_change_status', {
         target: { ref_id: draft ? document.exact_ref :
           document.ref_id, version: document.version },
-        targetStatus: activate ? 'ready' : targetStatus,
+        targetStatus,
       }));
-      let ref = artifactRef(result);
-      if (activate) {
-        publishedReady = ref;
-        ref = artifactRef(lifecycleResult(await call(
-          'atom_lifecycle_change_status', {
-          target: { ref_id: document.ref_id, version:
-            document.version }, targetStatus: 'active',
-        })));
-      }
-      onChanged(ref);
+      onChanged(artifactRef(result));
     } catch (e) { error = e instanceof Error ?
       e.message : 'Status change failed'; }
     finally { busy = false; }
@@ -110,11 +99,7 @@
 </script>
 
 <section aria-label="Atom lifecycle">
-  {#if publishedReady}
-    <p>Draft published as Ready.</p>
-    <button type="button" disabled={busy}
-      onclick={() => onOpen(publishedReady, 'modal')}>Open Current</button>
-  {:else if draft && view}
+  {#if draft && view}
     <label>Body <textarea value={view.body}
       oninput={(event) => editor?.edit(event.currentTarget.value)}
       disabled={busy || reloadNeeded}></textarea></label>
@@ -148,7 +133,7 @@
     <button type="button" disabled={busy}
       onclick={openDraft}>Edit Draft</button>
   {/if}
-  {#if options.length && !publishedReady}
+  {#if options.length}
     <label>Status <select bind:value={targetStatus}
       disabled={busy || reloadNeeded || !!view?.conflicted}>
       {#each options as status}

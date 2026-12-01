@@ -2,13 +2,37 @@
 
 from datetime import datetime, timezone
 import re
+from pathlib import Path
+
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub import (
+    open_project_database,
+)
 
 from ..ATOM_FILE_READER.atom_file_reader__pub import (
+    AtomFileReader,
     FAMILY_MARKERS,
     enclosing_carrier,
     summary_heading_end,
 )
-from .edit_draft import edit_draft
+from ..ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter
+from .edit_draft import StaleDraft as StaleDraft
+from .edit_draft import edit_draft, prepare_edit, remove_authored_relations
+from .edit_asset import edit_ticket_asset
+
+
+def run_create_update(binding, database_connection, args, *, edit_asset=False):
+    """Open the Project Adapters and return the verified effect and catalog ID."""
+    database, catalog = open_project_database(binding, **database_connection)
+    root = Path(binding["root"])
+    control = Path(binding["control_root"])
+    reader = AtomFileReader(
+        root, binding["project_prefix"], control_root=control
+    )
+    writer = AtomFileWriter(
+        root, control, tier_one=catalog.tier_one_directory()
+    )
+    action = edit_ticket_asset if edit_asset else create_update_atom
+    return action(reader, writer, database, **args), catalog.generation
 
 
 def create_update_atom(
@@ -20,6 +44,7 @@ def create_update_atom(
     copy=False,
     edit=False,
     expected_updated_at=None,
+    remove_relations=(),
     header=None,
     summary=None,
     content=None,
@@ -41,6 +66,7 @@ def create_update_atom(
             reader, database, reference, copy, edit, read_mode
         )
         fields = _draft_fields(changes, source)
+        remove_authored_relations(fields, remove_relations)
         if reference and not copy:
             if not edit:
                 _add_predecessor(fields, source)
@@ -50,7 +76,7 @@ def create_update_atom(
         fields = _identify(fields, draft_id, next_version)
         title, body = _draft_body(source, summary, content)
         if edit:
-            _edit_state(fields, body, source, expected_updated_at)
+            prepare_edit(fields, body, source, expected_updated_at)
         context = fields.get("context", {})
         database.template_validator(
             fields["atom_family"], context.get("template")
@@ -115,25 +141,6 @@ def _validate_selection(reference, copy, edit, expected_updated_at):
         not edit or not isinstance(expected_updated_at, str)
     ):
         raise ValueError("Expected Updated At requires an exact Draft edit")
-
-
-def _edit_state(fields, body, source, expected_updated_at):
-    original = source.header["state"]
-    recorded = original.get("updated_at")
-    if isinstance(recorded, datetime):
-        recorded = recorded.isoformat()
-    if expected_updated_at is not None and recorded != expected_updated_at:
-        raise ValueError("The selected Draft changed after it was read")
-    if (
-        fields | {"state": original} == source.header
-        and body == source.content
-    ):
-        fields["state"] = original
-    else:
-        fields["state"] = {
-            **original,
-            "updated_at": fields["state"]["updated_at"],
-        }
 
 
 def _source(reader, database, reference, copy, edit, read_mode):

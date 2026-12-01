@@ -53,25 +53,23 @@ export function availableStatuses(document: AtomDocumentData): string[] {
   const { ref_id, template, status } = document;
   const spec = ref_id.includes('-S-');
   const ticket = ref_id.includes('-T-');
-  if (ticket && status.toLowerCase() !== 'draft' &&
-    document.ticket_statuses !== undefined) return document.ticket_statuses;
   switch (status.toLowerCase()) {
     case 'draft': return spec ? ['ready',
-      'active'] : ticket ? ['backlog'] : ['active'];
+      'active'] : ticket ? ['in_queue', 'active'] : ['active'];
     case 'ready': return spec ? ['active'] : [];
-    case 'backlog': return ticket ? ['in_queue'] : [];
-    case 'active':
-    case 'in_queue': {
+    case 'in_queue': return ticket ? ['active'] : [];
+    case 'active': {
       if (spec) return ['archived'];
-      const queue = status.toLowerCase() === 'active' ? ['in_queue'] : [];
       if (template === 'task' || template === 'epic') return [
-        ...queue, 'done', 'canceled'];
+        'done', 'canceled'];
       if (['problem', 'question',
         'code_spec_mismatch', 'opportunity'].includes(
-        template ?? '')) return [...queue, 'resolved', 'canceled'];
-      return [];
+        template ?? '')) return ['resolved', 'canceled'];
+      return document.ticket_statuses?.filter((value) => value !== 'backlog') ?? [];
     }
-    default: return [];
+    case 'done':
+    case 'canceled': return ticket && (template === 'task' || template === 'epic') ? ['active'] : [];
+    default: return document.ticket_statuses?.filter((value) => value !== 'backlog') ?? [];
   }
 }
 

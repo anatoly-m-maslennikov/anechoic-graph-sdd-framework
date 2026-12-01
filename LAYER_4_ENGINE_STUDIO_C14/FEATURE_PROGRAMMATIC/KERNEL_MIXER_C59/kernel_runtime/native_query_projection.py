@@ -125,6 +125,14 @@ class NativeQueryProjection:
                     self._publish_realization_metadata(
                         store, capture, bindings
                     )
+                    if structure_changed:
+                        from .lifecycle_catalog import publish_lifecycle_catalog
+
+                        publish_lifecycle_catalog(
+                            store._connection,
+                            self._inputs.model_generation,
+                            self.selection,
+                        )
 
                 if structure_changed:
                     self._project(

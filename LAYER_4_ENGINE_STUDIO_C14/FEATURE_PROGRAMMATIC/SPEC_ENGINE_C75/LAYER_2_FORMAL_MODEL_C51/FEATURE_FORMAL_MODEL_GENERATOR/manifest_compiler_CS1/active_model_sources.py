@@ -137,6 +137,38 @@ def _collect_rows(rows, identifiers, subjects, records, typed, node_locations):
     return custom_found
 
 
+def validate_typed_lifecycle_candidate(declarations, header, body):
+    """Lower one native candidate against the admitted Model declarations."""
+    identifier = header["atom_id"]
+    context = header["context"]
+    template = context["template"]
+    lens = context["lens"].split("/")[-1]
+    control = Path("/snapshot")
+    path = (
+        control / "ONTOLOGY_SCORE_C82" / "CONTINUANT_PITCHFORK_C9"
+        / ("_" + context["lens"])
+        / f"{identifier}-{lens}-{template.upper()}--candidate.md"
+    )
+    records = [
+        tuple(row)
+        for row in declarations
+        if not Path(row[0]).name.startswith(identifier + "-")
+    ]
+    subjects = {subject for _, subject, _ in records}
+    state = {**header["state"], "status": "active"}
+    typed = []
+    node_locations = {}
+    _collect_active_source(
+        path, False, {**header, "state": state}, body, control,
+        set(), subjects, records, typed, node_locations,
+    )
+    if not typed:
+        raise ValueError("The candidate is outside native typed Model sources")
+    _lower_active_sources(
+        records, subjects, typed, has_c9=True, node_locations=node_locations
+    )
+
+
 def compile_active_model_rows(
     rows, *, has_c9, node_locations=None, node_metadata=None
 ):

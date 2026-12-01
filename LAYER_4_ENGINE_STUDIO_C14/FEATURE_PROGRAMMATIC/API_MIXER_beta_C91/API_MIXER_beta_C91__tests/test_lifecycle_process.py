@@ -1,5 +1,6 @@
 "Exercise lifecycle operations through the real API process and HTTP peers."
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -11,10 +12,18 @@ import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler
+from types import SimpleNamespace
 
 from ._lifecycle_format_fixture import check_failures, tool_cases
 
 import httpx2
+
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
+    BackendClient,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.shared_gateway_support import (
+    call_mcp,
+)
 
 
 ENGINE = Path(__file__).resolve().parents[3]
@@ -129,6 +138,12 @@ class LifecycleTest(unittest.TestCase):
             "PYTHONPATH": str(ENGINE),
             "ANECHOIC_LOG_LEVEL": "ERROR",
         }
+        settings = self.root / ".anechoic_global_runtime_settings.toml"
+        settings.write_text(
+            '[container]\nhttp_port = 7777\n[atom_lifecycle]\nrouting = "legacy"\n',
+            encoding="utf-8",
+        )
+        env["ANECHOIC_HOST_SETTINGS"] = str(settings)
         env.pop("ANECHOIC_BETA_DIRECT_MANIFEST", None)
         self.process = subprocess.Popen(
             args,
@@ -186,7 +201,9 @@ class LifecycleTest(unittest.TestCase):
         ).json()["result"]["tools"]
         schema = json.loads(
             (
-                ENGINE / "FEATURE_PROGRAMMATIC" / "API_MIXER_beta_C91"
+                ENGINE
+                / "FEATURE_PROGRAMMATIC"
+                / "API_MIXER_beta_C91"
                 / "query_run.schema.json"
             ).read_text(encoding="utf-8")
         )
@@ -199,7 +216,11 @@ class LifecycleTest(unittest.TestCase):
             ),
         )
         self.assertEqual(
-            set(cases),
+            set(cases)
+            | {
+                "atom_lifecycle_create_update_atom",
+                "atom_lifecycle_change_atom_status",
+            },
             {
                 item["name"]
                 for item in tools
@@ -225,6 +246,74 @@ class LifecycleTest(unittest.TestCase):
             )
             if name == "atom_lifecycle_direct_update":
                 self.assertEqual({"status": "completed"}, value)
+
+    def test_mcp_calls_two_native_tools_through_backend_without_lifecycle_job(
+        self,
+    ):
+        (self.root / "control").mkdir()
+        model = {"bindings": {"declarations": [], "endpoints": {}}}
+        component = {
+            "component_id": "C00",
+            "parent": None,
+            "source_path": None,
+            "fields": None,
+            "extra": None,
+            "sha256": DIGEST,
+            "ref": "AN-S-1@1",
+        }
+        self.servers[0].response = {
+            "result": {
+                "rows": [
+                    [
+                        "generation",
+                        json.dumps(model),
+                        json.dumps({"project": {}}),
+                        json.dumps([component]),
+                    ]
+                ]
+            }
+        }
+        client = BackendClient(
+            SimpleNamespace(instance_id="instance"), None, self.api
+        )
+
+        async def run():
+            created = await call_mcp(
+                client.call_tool,
+                None,
+                "atom_lifecycle_create_update_atom",
+                {
+                    "header": {
+                        "atom_family": "SPEC",
+                        "container": {"component": "C00"},
+                        "tier": 2,
+                        "context": {"lens": "DES"},
+                    },
+                    "summary": "MCP candidate",
+                },
+            )
+            self.assertFalse(created.is_error)
+            draft = created.structured_content["source"]
+            changed = await call_mcp(
+                client.call_tool,
+                None,
+                "atom_lifecycle_change_atom_status",
+                {"atom_id": draft["ref_id"], "target_status": "ready"},
+            )
+            self.assertFalse(changed.is_error)
+            self.assertEqual(
+                changed.structured_content["publication"]["state"], "pending"
+            )
+            return draft, changed.structured_content["source"]["saved"]
+
+        draft, ready = asyncio.run(run())
+        self.assertFalse((self.root / draft["path"]).exists())
+        self.assertIn("status: ready", (self.root / ready["path"]).read_text())
+        self.assertEqual(
+            [path for path, _ in self.servers[0].requests],
+            ["/database/read"] * 2,
+        )
+        self.assertEqual(self.jobs.requests, [])
 
     def test_invalid_inputs_and_project_binding_are_rejected(self):
         for args in (

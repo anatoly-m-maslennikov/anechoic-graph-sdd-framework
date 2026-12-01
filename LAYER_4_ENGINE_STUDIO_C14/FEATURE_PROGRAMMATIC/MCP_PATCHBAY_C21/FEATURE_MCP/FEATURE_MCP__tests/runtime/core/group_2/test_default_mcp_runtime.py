@@ -124,6 +124,42 @@ class DefaultMCPRuntimeTests(unittest.IsolatedAsyncioTestCase):
                     reply.structured_content["rows"],
                 )
 
+    async def test_stdio_lifecycle_uses_the_live_kernel_catalog(self):
+        with tempfile.TemporaryDirectory(dir="/tmp") as directory:
+            root = Path(directory).resolve() / "project"
+            project(root)
+            params = self._stdio_parameters(MCP.parents[2], root)
+            async with (
+                asyncio.timeout(120),
+                stdio_client(params) as streams,
+                ClientSession(*streams) as client,
+            ):
+                await client.initialize()
+                created = await client.call_tool(
+                    "atom_lifecycle_create_update_atom",
+                    {
+                        "header": {
+                            "atom_family": "SPEC",
+                            "container": {"component": "C00"},
+                            "context": {"lens": "DES"},
+                            "tier": 2,
+                        },
+                        "summary": "Verify the native lifecycle contract",
+                    },
+                )
+                self.assertFalse(created.is_error, created)
+                draft = created.structured_content["source"]
+                promoted = await client.call_tool(
+                    "atom_lifecycle_change_atom_status",
+                    {"atom_id": draft["ref_id"], "target_status": "active"},
+                )
+                self.assertFalse(promoted.is_error, promoted)
+                result = promoted.structured_content
+                saved = result["source"]["saved"]
+                self.assertEqual("pending", result["publication"]["state"])
+                self.assertFalse((root / draft["path"]).exists())
+                self.assertIn("status: active", (root / saved["path"]).read_text())
+
 
 if __name__ == "__main__":
     unittest.main()

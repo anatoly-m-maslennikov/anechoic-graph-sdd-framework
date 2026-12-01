@@ -32,17 +32,16 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [],
-          'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub.AtomFileReader': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub.AtomFileWriter': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub.create_update_atom': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CHANGE_ATOM_STATUS.change_atom_status__pub.change_atom_status': {'private': ['C91']}}}}
+{'code': {'imports': ['C112'],
+          'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub.run_create_update': {'private': ['C91']},
+                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub.StaleDraft': {'private': ['C91']},
+                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CHANGE_ATOM_STATUS.change_atom_status__pub.run_change_status': {'private': ['C91']}}}}
 ```
 
 ## Component Contract
 
 Create Update Atom creates, revises, copies, or edits one Draft. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
 
-Atom File Reader searches and reads admitted Project carriers. Atom File Writer stages and applies guarded changes and recovers interrupted moves. These L1 Adapters import only their own Package and declared libraries. The two L2 Tools import only their own Package and the exposed file Adapter entries.
+Atom File Reader searches and reads admitted Project carriers. Atom File Writer stages and applies guarded changes and recovers interrupted moves. These L1 Adapters import only their own Package and declared libraries. Both L2 Tools import the L1 Atom File Reader and Atom File Writer directly.
 
-The Backend supplies the L0 Database Read-only interface. Tools use it to obtain governing facts and perform all durable effects on Project files. A write receipt identifies the verified carriers and paths.
+Both Tools also import the Programmatic L0 Database Read-only Library directly. The Backend supplies the Project and Kernel binding. The Tools read governing facts from the Library and apply all durable effects to Project files. A write receipt identifies the verified carriers and paths.

@@ -142,6 +142,11 @@ def atom_lifecycle_read_mode(*, settings=None):
     return settings.atom_lifecycle.read_mode if settings else "filesystem"
 
 
+def atom_lifecycle_routing():
+    settings = _runtime_settings()
+    return settings.atom_lifecycle.routing if settings else "direct"
+
+
 def runtime_deadline(name: str) -> float | None:
     duration = runtime_timeout(name)
     return None if duration is None else monotonic() + duration

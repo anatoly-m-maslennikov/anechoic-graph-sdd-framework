@@ -150,6 +150,8 @@ class NativeQueryStartup:
         self._store = store
 
     def _startup_projection(self, store):
+        from .lifecycle_catalog import publish_lifecycle_catalog
+
         prepared = None
         if self._realization_options is not None:
             prepared = self._prepare_realization(store)
@@ -169,6 +171,9 @@ class NativeQueryStartup:
                     store, graph, prepared
                 )
             self._publish_realization_metadata(store, capture, bindings)
+            publish_lifecycle_catalog(
+                store._connection, self._inputs.model_generation, self.selection
+            )
 
         return self._project(store, use_retained=True, before_commit=finish)
 
@@ -215,6 +220,8 @@ class NativeQueryStartup:
                     self._watch_realization_changes(store, batch)
 
     def _watch_structure_snapshot(self, store: QueryStore, batch) -> None:
+        from .lifecycle_catalog import publish_lifecycle_catalog
+
         snapshot = self.selection.structure_snapshot
         if snapshot is None:
             return
@@ -226,5 +233,8 @@ class NativeQueryStartup:
             try:
                 with store._lock, self._transaction(store):
                     _write_component_seeds(store._connection, self.selection)
+                    publish_lifecycle_catalog(
+                        store._connection, self._inputs.model_generation, self.selection
+                    )
             except Exception as error:
                 print(f"Structure refresh failed: {error}", file=sys.stderr)

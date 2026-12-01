@@ -30,9 +30,9 @@ L1 has two file Adapters.
 - **Atom File Reader** includes File Search. Find the requested carrier within the admitted Project and return its Header, Content, exact reference, filename, and path. Search and read only the carriers the operation needs.
 - **Atom File Writer** applies guarded file changes and reports the actual effects.
 
-**Database Read-only** is a separate Programmatic L0 Adapter. It reads the Atom projection, current Template schemas, and current Components. The Backend binds it to the Tools as a read-only interface. The Tools use it for all database access.
+**Database Read-only** is a Programmatic L0 Library. Both L2 Tools import it directly and open it for the selected Project. The Library sends Project-scoped SQL requests to the existing Kernel process. The Tools use it for all database access.
 
-Each Adapter imports only from its own Anechoic Package within the repository. Each Tool imports only from its own Package and the public Adapter entries within the repository. The backend passes the Project root, runtime settings, and database connection or read interface to the operation. The import rule for library dependencies is in the review below.
+Each Adapter imports only from its own Anechoic Package within the repository. Each Tool imports only from its own Package and the public Adapter entries within the repository. The Backend passes the Project binding, runtime settings, Kernel endpoint, and C75 validation binding to the operation. The import rule for library dependencies is in the review below.
 
 ### L1 Atom read modes
 
@@ -94,6 +94,8 @@ For every other write error, report an explicit failure. This includes a filenam
 - Rename existing Ticket **In Queue** to **Active**. This is the working stage.
 
 Apply the mapping once from the original Status. Update the Model, transition rules, carrier placement, MCP, Workbench filters, and queries together. Preserve Atom ID, Version, and `updated_at` during migration. Keep existing terminal Status names.
+
+Before cutover, keep the pre-migration carrier snapshot for rollback. To restore legacy routing, restore compatible carriers and the matching Model, then set `[atom_lifecycle] routing = "legacy"` and rebuild the projection. Preserve any writes made after cutover when preparing that restore.
 
 ## Review
 

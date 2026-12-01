@@ -1,33 +1,20 @@
 """Compose the new Atom Tools with the L0 read-only Project catalog."""
 
 import asyncio
-from pathlib import Path
+from functools import partial
+import re
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
-    AtomFileReader,
-)
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub import (
-    AtomFileWriter,
-)
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CHANGE_ATOM_STATUS.change_atom_status__pub import (
-    change_atom_status,
+    run_change_status,
 )
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub import (
-    create_update_atom,
-)
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub import (
-    DatabaseReader,
+    StaleDraft,
+    run_create_update,
 )
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
-    KernelRead,
     KernelReadError,
-)
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.lifecycle_catalog__pub import (
-    component_directory,
-    find_atom_path,
-    read_catalog,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import (
     atom_lifecycle_read_mode,
@@ -36,10 +23,14 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 
 from ..CORE.CORE__shared import failure
 from .lifecycle_formal_client import validate_candidate
-
-
-CREATE = "atom_lifecycle_create_update_atom"
-CHANGE = "atom_lifecycle_change_atom_status"
+from .lifecycle_compat import (
+    CHANGE,
+    CREATE,
+    CREATE_ASSET,
+    EDIT_ASSET,
+    compatibility_receipt,
+    translate,
+)
 
 
 class _Arguments(BaseModel):
@@ -51,6 +42,7 @@ class _Create(_Arguments):
     copy_atom: bool = Field(default=False, alias="copy")
     edit: bool = False
     expected_updated_at: str | None = None
+    remove_relations: list[dict] | None = None
     header: dict | None = None
     summary: str | None = None
     content: str | None = None
@@ -89,75 +81,147 @@ def descriptors():
 
 
 async def invoke(name, arguments, database_socket, binding, instance_id):
+    return await asyncio.to_thread(
+        invoke_sync, name, arguments, database_socket, binding, instance_id
+    )
+
+
+def invoke_sync(name, arguments, database_socket, binding, instance_id):
     if database_socket is None or binding is None:
         return failure(
             "workbench_unavailable", "Admitted Project catalog is unavailable"
         )
+    if name == "atom_lifecycle_archive" and "targets" in arguments:
+        return _archive_many(arguments, database_socket, binding, instance_id)
     try:
-        model = _TOOLS[name][0]
-        args = model.model_validate(arguments).model_dump(
-            exclude_unset=True, by_alias=True
-        )
+        command, args = _request(name, arguments)
     except KeyError, TypeError, ValueError:
         return failure(
             "tool_input_invalid", "Invalid Atom lifecycle arguments"
         )
     try:
-        value = await asyncio.to_thread(
-            _execute, name, args, database_socket, binding, instance_id
-        )
+        value = _execute(command, args, database_socket, binding, instance_id)
     except KernelReadError as error:
         return failure("workbench_unavailable", str(error))
+    except StaleDraft as error:
+        return failure("source_changed", str(error))
     except (TypeError, ValueError, FileExistsError) as error:
         return failure("tool_input_invalid", str(error))
     except (OSError, RuntimeError) as error:
         return failure("lifecycle_write_failed", str(error))
+    if name != command or name in {CREATE_ASSET, EDIT_ASSET}:
+        receipt = compatibility_receipt(name, command, args, value["source"])
+        value = {**receipt, "publication": value["publication"]}
     return {"result": {"value": value, "text": None}}
 
 
-def _execute(name, args, socket, binding, instance):
-    kernel = KernelRead(socket, instance, timeout=runtime_timeout("request"))
-    catalog = read_catalog(kernel)
+def _archive_many(arguments, socket, binding, instance):
+    targets = arguments["targets"]
     if (
-        catalog.components.get("C00", {}).get("sha256")
-        != binding["manifest_sha256"]
+        set(arguments) != {"targets"}
+        or not isinstance(targets, list)
+        or not targets
     ):
-        raise KernelReadError(
-            "Project Manifest changed before the lifecycle check"
+        return failure(
+            "tool_input_invalid", "Supply exact SPEC Draft references"
         )
-    root = Path(binding["root"])
-    control = Path(binding["control_root"])
-    parameters = (
-        catalog.structure["project"].get("parameters", {}).get("project", {})
-    )
-    layout = parameters.get("folder_layout", {}).get("active_spec_by_tier", {})
-    reader = AtomFileReader(root, binding["project_prefix"])
-    writer = AtomFileWriter(
-        root, control, tier_one=layout.get("1", "01_TIER_1_ARCHITECTURE")
-    )
-    database = DatabaseReader(
-        lambda *selection: (
-            lambda header, content: validate_candidate(
-                catalog.model,
-                header,
-                content,
-                timeout=runtime_timeout("lifecycle"),
+    selected = set()
+    for row in targets:
+        if (
+            not isinstance(row, list)
+            or len(row) != 2
+            or not isinstance(row[0], str)
+            or type(row[1]) is not int
+            or row[1] < 1
+            or not re.fullmatch(rf"[A-Z]+-S-[0-9]+@{row[1]}-draft", row[0])
+            or row[0] in selected
+        ):
+            return failure(
+                "tool_input_invalid", "Supply distinct Draft references"
             )
-        ),
-        lambda owner: component_directory(catalog, control, owner),
-        lambda reference: find_atom_path(
-            kernel, catalog.generation, control, reference
-        ),
+        selected.add(row[0])
+    results = []
+    for ref, version in targets:
+        reply = invoke_sync(
+            "atom_lifecycle_archive",
+            {"target": {"ref_id": ref, "version": version}},
+            socket,
+            binding,
+            instance,
+        )
+        value = reply.get("result", {}).get("value")
+        action = value or {"status": "failed", "errors": [reply["error"]]}
+        results.append({"sourceRef": ref, **action})
+    status = (
+        "completed"
+        if all(item["status"] == "completed" for item in results)
+        else "failed"
     )
-    tool = create_update_atom if name == CREATE else change_atom_status
-    receipt = tool(
-        reader, writer, database, read_mode=atom_lifecycle_read_mode(), **args
+    return {
+        "result": {
+            "value": {"status": status, "results": results},
+            "text": None,
+        }
+    }
+
+
+def _request(name, arguments):
+    command, args = (
+        (name, arguments) if name in _TOOLS else translate(name, arguments)
+    )
+    if command in _TOOLS:
+        args = (
+            _TOOLS[command][0]
+            .model_validate(args)
+            .model_dump(exclude_unset=True, by_alias=True)
+        )
+    return command, args
+
+
+def _execute(name, args, socket, binding, instance):
+    database_connection = {
+        "socket": socket,
+        "instance": instance,
+        "timeout": runtime_timeout("request"),
+        "validate": partial(
+            validate_candidate, timeout=runtime_timeout("lifecycle")
+        ),
+    }
+    receipt, generation = _run_tool(
+        name,
+        binding,
+        database_connection,
+        {**args, "read_mode": atom_lifecycle_read_mode()},
     )
     return {
         "status": "completed",
         "source": receipt,
         "publication": {
             "state": "pending",
-            "input_generation": catalog.generation,
+            "input_generation": generation,
         },
     }
+
+
+def _run_tool(name, binding, database_connection, args):
+    if name == CHANGE:
+        return run_change_status(binding, database_connection, args)
+    draft, generation = run_create_update(
+        binding, database_connection, args, edit_asset=name == EDIT_ASSET
+    )
+    if name != CREATE_ASSET:
+        return draft, generation
+    try:
+        return run_change_status(
+            binding,
+            database_connection,
+            {
+                "atom_id": draft["ref_id"],
+                "target_status": "active",
+                "read_mode": args["read_mode"],
+            },
+        )
+    except (RuntimeError, OSError, ValueError) as error:
+        raise RuntimeError(
+            f"Asset Draft {draft['ref_id']} was saved. Publication failed: {error}"
+        ) from error

@@ -1,5 +1,7 @@
 """Status rules for native SPEC and Ticket carriers."""
 
+import re
+
 PUBLISHED_TICKET = {"in_queue", "active"}
 TERMINAL_TICKET = {"done", "canceled", "resolved", "complete"}
 PLANNING_TEMPLATES = {"task", "epic"}
@@ -81,7 +83,7 @@ def _ticket_transitions(source, current):
         return set()
     if is_planning(source.header):
         return {"done", "canceled"}
-    template = source.header.get("context", {}).get("template")
+    template = re.sub(r"[ -]", "_", source.header["context"]["template"]).lower()
     if template in ASSET_TEMPLATES:
         if "component" in source.header["container"]:
             return {"complete"}

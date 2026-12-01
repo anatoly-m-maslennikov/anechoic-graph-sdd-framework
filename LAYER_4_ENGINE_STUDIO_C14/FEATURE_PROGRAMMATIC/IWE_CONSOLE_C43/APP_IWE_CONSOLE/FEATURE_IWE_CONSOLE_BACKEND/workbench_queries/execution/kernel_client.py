@@ -29,10 +29,11 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status"}
 
 
 class KernelClient:
-    def __init__(self, selection, process, http):
+    def __init__(self, selection, process, http, database_socket=None):
         self.selection = selection
         self._process = process
         self._http = http
+        self.database_socket = database_socket
         self._interface_lock = threading.RLock()
 
     @property
@@ -191,7 +192,9 @@ def kernel_client(selection):
             trust_env=False,
             timeout=None,
         ) as http:
-            client = KernelClient(selection, _start(selection, socket), http)
+            client = KernelClient(
+                selection, _start(selection, socket), http, socket
+            )
             try:
                 client.start()
                 yield client

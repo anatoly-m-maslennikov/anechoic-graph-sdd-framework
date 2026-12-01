@@ -4,8 +4,13 @@ import json
 import subprocess
 import sys
 
+from FEATURE_PROGRAMMATIC.runtime_contracts.model_runtime_client import (
+    open_serialized_model_binding,
+)
+
 
 _MODULE = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_runtime"
+_PROJECT_SPEC = {"axiom", "applicable_principle", "project_contract"}
 
 
 def validate_candidate(model, header, content, *, timeout):
@@ -38,3 +43,12 @@ def validate_candidate(model, header, content, *, timeout):
         raise ValueError(result["error"])
     if result != {"result": {"valid": True}}:
         raise RuntimeError("C75 did not confirm candidate validation")
+    template = header["context"].get("template")
+    if template in _PROJECT_SPEC and header["state"]["status"] != "draft":
+        with open_serialized_model_binding(model) as binding:
+            binding.validate_project_spec(
+                template,
+                header,
+                header.get("container", {}).get("component"),
+                content,
+            )

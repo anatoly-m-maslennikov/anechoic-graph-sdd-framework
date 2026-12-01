@@ -9,6 +9,9 @@ from ._archive_sources import API, OWNER, write_ticket
 
 class ArchiveCases2:
     def test_live_write_and_archive_publication(self):
+        settings = self.directory / "settings.toml"
+        settings.write_text('[atom_lifecycle]\nrouting = "legacy"\n')
+        self.env["ANECHOIC_HOST_SETTINGS"] = str(settings)
         write_ticket(
             self.tickets / "09_archived",
             "AN-T-2@7-TASK--older.md",

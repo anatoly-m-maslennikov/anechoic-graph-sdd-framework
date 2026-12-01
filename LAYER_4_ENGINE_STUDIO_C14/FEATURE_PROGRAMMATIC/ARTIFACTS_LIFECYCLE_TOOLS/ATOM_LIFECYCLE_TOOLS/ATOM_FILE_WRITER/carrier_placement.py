@@ -55,6 +55,7 @@ def carrier_destination(
             root, tier_one, header, owner_directory, owner, lens
         )
     else:
+        template = _token(template).lower()
         label = context.get("label") or _default_label(template, owner)
         parts = [_token(label)]
         directory = _ticket_directory(

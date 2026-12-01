@@ -29,7 +29,6 @@ _STATUSES = [
     "active",
     "in_queue",
     "ready",
-    "backlog",
     "draft",
     "done",
     "complete",

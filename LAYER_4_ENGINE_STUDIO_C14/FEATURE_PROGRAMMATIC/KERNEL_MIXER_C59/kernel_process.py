@@ -49,6 +49,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 )
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
+from .kernel_runtime.lifecycle_catalog import lifecycle_sql_route
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
@@ -284,6 +285,7 @@ def create_app(owner, orchestrator):
         routes=[
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
+            lifecycle_sql_route(owner, instance_id),
             _worker_runs_route(orchestrator, instance_id),
         ]
     )

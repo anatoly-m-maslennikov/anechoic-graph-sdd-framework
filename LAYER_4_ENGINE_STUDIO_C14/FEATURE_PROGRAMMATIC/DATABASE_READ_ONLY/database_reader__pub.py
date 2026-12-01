@@ -1,5 +1,14 @@
 """Programmatic L0 Adapter for reading admitted Project facts."""
 
+from pathlib import Path
+
+from .kernel_read__pub import KernelRead, KernelReadError
+from .lifecycle_catalog__pub import (
+    component_directory,
+    find_atom_path,
+    read_catalog,
+)
+
 
 class DatabaseReader:
     def __init__(self, read_template, read_component, find_atom=None):
@@ -26,3 +35,23 @@ class DatabaseReader:
         if self._find_atom is None:
             return None
         return self._find_atom(reference)
+
+
+def open_project_database(binding, *, socket, instance, timeout, validate):
+    kernel = KernelRead(socket, instance, timeout=timeout)
+    catalog = read_catalog(kernel)
+    if (
+        catalog.components.get("C00", {}).get("sha256")
+        != binding["manifest_sha256"]
+    ):
+        raise KernelReadError(
+            "Project Manifest changed before the lifecycle check"
+        )
+    control = Path(binding["control_root"])
+    return DatabaseReader(
+        lambda *_: lambda header, body: validate(catalog.model, header, body),
+        lambda owner: component_directory(catalog, control, owner),
+        lambda reference: find_atom_path(
+            kernel, catalog.generation, control, reference
+        ),
+    ), catalog

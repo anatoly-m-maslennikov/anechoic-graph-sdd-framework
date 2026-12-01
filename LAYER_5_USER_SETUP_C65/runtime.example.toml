@@ -13,6 +13,7 @@ log_level = "INFO"
 
 [atom_lifecycle]
 read_mode = "filesystem"
+routing = "direct"
 
 [timeouts]
 enabled = true

@@ -41,6 +41,14 @@ def validate_lifecycle_candidate(model, header, content):
     _validate_context(declarations, scope, family, header, status)
     _validate_relations(bindings, header.get("relations", {}))
     _validate_content(template, status, content)
+    if template in _TYPED and status != "draft":
+        from .LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.active_model_sources import (
+            validate_typed_lifecycle_candidate,
+        )
+
+        validate_typed_lifecycle_candidate(
+            model["declarations"], header, content
+        )
     return {"valid": True}
 
 
@@ -49,15 +57,20 @@ def _template_scope(declarations, key, template):
         if key == "Specification":
             return None
         raise ValueError("A Ticket requires its admitted Template")
-    alias = "task" if key == "Ticket" and template == "epic" else template
+    if not isinstance(template, str) or not re.fullmatch(
+        r"[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*", template
+    ):
+        raise ValueError("Invalid Template value")
+    token = _token(template)
+    alias = "task" if key == "Ticket" and token == "epic" else token
     matches = []
     for subject, entry in declarations:
         entity = entry["arguments"]
         if f"//{key}//" not in subject:
             continue
-        if subject.endswith(
-            ".Header.Context.Template"
-        ) and alias in entity.get("allowed_values", ()):
+        if subject.endswith(".Header.Context.Template") and alias in map(
+            _token, entity.get("allowed_values", ())
+        ):
             matches.append(subject.removesuffix(".Header.Context.Template"))
         elif (
             ".Header" not in subject
@@ -66,11 +79,33 @@ def _template_scope(declarations, key, template):
         ):
             matches.append(subject)
     scopes = set(matches)
+    if not scopes:
+        return _inherited_template_scope(declarations, key, alias)
     if len(scopes) != 1:
         raise ValueError(
             f"Template {template!r} is missing or ambiguous in the admitted Model"
         )
     return scopes.pop()
+
+
+def _inherited_template_scope(declarations, key, template):
+    suffixes = (
+        (f"//{key}.Header.Context.Template",)
+        if key == "Ticket"
+        else (
+            "/Atom.Header.Context.Template",
+            "//Atom.Header.Context.Template",
+        )
+    )
+    for subject, entry in declarations:
+        if subject.endswith(suffixes):
+            prop = entry["arguments"]
+            values = prop.get("allowed_values")
+            if values is not None and template not in map(_token, values):
+                continue
+            if prop.get("value_format") in {"str", "str | None"}:
+                return subject.removesuffix(".Header.Context.Template")
+    raise ValueError(f"Template {template!r} is missing in the admitted Model")
 
 
 def _token(name):
