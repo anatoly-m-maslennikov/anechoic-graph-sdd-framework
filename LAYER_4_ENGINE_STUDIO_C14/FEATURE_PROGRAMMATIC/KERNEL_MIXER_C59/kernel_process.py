@@ -43,11 +43,13 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     PROJECT_SELECTION,
+    AtomBasisRequest,
     KernelBinding,
     QueryExecutionError,
     SOURCE_EVENTS,
     WorkbenchUnavailableError,
 )
+from .atom_publication import atom_publication_route
 from .native_query_runtime import NativeQueryInputs
 from .native_service_owner import NativeQueryOwner
 from . import realization_projection
@@ -197,7 +199,8 @@ def _admit(value, instance_id, methods, *, authorized=False):
         not isinstance(operation, str)
         or operation not in methods
         or (
-            operation in {"complete_lifecycle", "source_events", "rebuild"}
+            operation
+            in {"atom_basis", "complete_lifecycle", "source_events", "rebuild"}
             and not authorized
         )
         or value["instance_id"] != instance_id
@@ -207,10 +210,14 @@ def _admit(value, instance_id, methods, *, authorized=False):
         raise ValueError("Invalid request envelope")
     method = methods[operation]
     if operation == "source_events":
-        if len(args) != 1 or kwargs.keys() - {"selection"}:
+        if len(args) != 1 or kwargs:
             raise ValueError("Invalid source event request")
         args = [SOURCE_EVENTS.validate_python(args[0])]
-    if operation in {"source_events", "rebuild"} and "selection" in kwargs:
+    if operation == "atom_basis":
+        if len(args) != 1 or kwargs:
+            raise ValueError("Invalid Atom basis request")
+        args = [AtomBasisRequest.model_validate_json(json.dumps(args[0]))]
+    if operation == "rebuild" and "selection" in kwargs:
         kwargs = {
             "selection": PROJECT_SELECTION.validate_json(
                 json.dumps(kwargs["selection"])
@@ -355,6 +362,7 @@ def create_app(owner, *, write_grant=None):
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
             _lifecycle_route(owner, instance_id, authorized),
+            atom_publication_route(owner, authorized),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
         ]

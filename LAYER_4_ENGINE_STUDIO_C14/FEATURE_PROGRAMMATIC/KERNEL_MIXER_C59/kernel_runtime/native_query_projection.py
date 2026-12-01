@@ -21,7 +21,18 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.capture.capture_process_client__pub import (
         NativeCapture,
         capture_project,
+        projection_capture_request,
     )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    require_capture_binding,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_merge__pub import (
+    merge_delta,
+    require_delta_scope,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    StaleProjectionBasis,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.project.manifest_pin__pub import (
         NativeManifestChanged,
@@ -158,18 +169,76 @@ class NativeQueryProjection:
             None if changed is None or pending is None else pending | changed
         )
         try:
-            self._capture = self._refresh_atom_sources(
-                store, pending, selection
+            self._retain_capture(
+                self._refresh_atom_sources(store, pending, selection)
             )
         except Exception as error:
             print(f"Native Atom refresh failed: {error}", file=sys.stderr)
             return pending
         return set()
 
-    def _atom_source_paths(self, batch) -> set[PurePosixPath] | None:
+    def _atom_source_paths(
+        self, batch, directories=None
+    ) -> set[PurePosixPath] | None:
         return realization_helpers.atom_source_paths(
-            self, batch, project_goal_filename
+            self, batch, project_goal_filename, directories
         )
+
+    def atom_basis(self, scope):
+        self._owner()
+        selection = scope.selection or self._projection_selection
+        self._admit_projection_selection(selection)
+        same = selection == self._projection_selection
+        paths = (
+            self._atom_source_paths(scope.events, scope.directories)
+            if same
+            else None
+        )
+        request = None
+        if paths is None or paths:
+            request = projection_capture_request(
+                selection,
+                previous=self._capture if same else None,
+                paths=paths,
+                domains=self._inputs.status_domains,
+            )
+        return {"epoch": self._capture_epoch, "capture": request}
+
+    def publish_atoms(self, submission, prepared_capture):
+        with self._interface_lock:
+            store = self._owner()
+            if submission.epoch != self._capture_epoch:
+                raise StaleProjectionBasis(
+                    "Atom publication basis has changed"
+                )
+            selection = submission.selection or self._projection_selection
+            self._admit_projection_selection(selection)
+            domains = self._inputs.status_domains
+            if submission.operation == "capture":
+                require_capture_binding(prepared_capture, selection, domains)
+                capture = prepared_capture
+            else:
+                if selection != self._projection_selection:
+                    raise StaleProjectionBasis(
+                        "Capture delta requires the same Project Manifest"
+                    )
+                manifest = selection.manifest_path.relative_to(
+                    selection.root
+                ).as_posix()
+                require_delta_scope(
+                    prepared_capture, submission.paths, manifest
+                )
+                capture = merge_delta(
+                    self._capture,
+                    prepared_capture,
+                    selection.root,
+                    selection.manifest_path,
+                    domains,
+                )
+            self._retain_capture(
+                self._publish_atom_capture(store, capture, selection)
+            )
+            return {"accepted": True, "epoch": self._capture_epoch}
 
     def _manifest_needs_reload(self, previous: NativeCapture | None) -> bool:
         reader = ReadContext(
@@ -250,8 +319,15 @@ class NativeQueryProjection:
         paths: set[PurePosixPath] | None,
         selection=None,
     ) -> NativeCapture:
-        previous = self._capture
         capture, selection = self._capture_for_projection(paths, selection)
+        return self._publish_atom_capture(store, capture, selection)
+
+    def _retain_capture(self, capture):
+        self._capture = capture
+        self._capture_epoch += 1
+
+    def _publish_atom_capture(self, store, capture, selection):
+        previous = self._capture
         if capture != previous:
             before = {
                 row["source_path"]: row["_source_sha256"]

@@ -87,8 +87,8 @@ def capture_request(selection, domains):
     }
 
 
-def capture_project(
-    selection, *, previous=None, paths=None, domains=None, client=None
+def projection_capture_request(
+    selection, *, previous=None, paths=None, domains=None
 ):
     if previous is not None and domains is None:
         domains = previous.status_domains
@@ -101,19 +101,30 @@ def capture_project(
             "Incremental capture requires the same admitted Status domains"
         )
     request = capture_request(selection, domains)
-    if not _delta_allowed(previous, paths):
-        return _capture(request, client)
-    request.update(
-        operation="capture_delta",
-        paths=sorted(map(str, paths)),
-        prior=delta_prior(
-            previous, selection.root, selection.manifest_path, paths
-        ),
+    if _delta_allowed(previous, paths):
+        request.update(
+            operation="capture_delta",
+            paths=sorted(map(str, paths)),
+            prior=delta_prior(
+                previous, selection.root, selection.manifest_path, paths
+            ),
+        )
+    return request
+
+
+def capture_project(
+    selection, *, previous=None, paths=None, domains=None, client=None
+):
+    request = projection_capture_request(
+        selection, previous=previous, paths=paths, domains=domains
     )
+    result = _capture(request, client)
+    if request["operation"] == "capture":
+        return result
     return merge_delta(
         previous,
-        _capture(request, client),
+        result,
         selection.root,
         selection.manifest_path,
-        domains,
+        previous.status_domains if domains is None else domains,
     )

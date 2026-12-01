@@ -11,6 +11,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_pro
     capture_request,
     capture_worker,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
+    NativeManifestChanged,
+)
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     REALIZATION_PROJECTION_MODULE,
 )
@@ -26,6 +29,21 @@ _GRAPH = {"prepare", "traces", "measure"}
 
 class _CaptureRefused(Exception):
     """The worker sent a complete typed refusal."""
+
+
+@contextmanager
+def atom_frames(source, request):
+    with source.stream(request) as stream:
+        line = stream.readline()
+        if not line:
+            raise ValueError("Capture worker produced no Atom facts")
+        header = json.loads(line)
+        error = header.get("error")
+        if error and error.get("type") == "NativeManifestChanged":
+            raise NativeManifestChanged(error["message"])
+        if header != {"result": request["operation"]}:
+            raise ValueError("Unexpected capture worker response")
+        yield iter(partial(stream.read1, 65536), b"")
 
 
 def _copy_graph(sink, source):

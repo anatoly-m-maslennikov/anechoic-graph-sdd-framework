@@ -1,6 +1,7 @@
 """Prepare and merge addressed capture facts without opening Project files."""
 
 import json
+from pathlib import PurePosixPath
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
@@ -76,6 +77,44 @@ def delta_prior(capture, project_root, manifest, paths):
             if name in capture.classified_templates
         },
     }
+
+
+def require_delta_scope(delta, paths, manifest):
+    scopes = set(paths)
+    addressed = set(delta.addressed)
+    if set(delta.scopes) != scopes or not scopes:
+        raise ValueError("Capture delta differs from the requested scopes")
+    prefixes = tuple(path + "/" for path in scopes)
+    for name in addressed:
+        path = PurePosixPath(name)
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or path.as_posix() != name
+            or (name not in scopes and not name.startswith(prefixes))
+        ):
+            raise ValueError(
+                "Capture delta contains a path outside its scopes"
+            )
+    changed = (
+        set(delta.reused)
+        | set(delta.removed)
+        | delta.candidates.keys()
+        | delta.errors.keys()
+        | delta.hashes.keys()
+        | delta.classified.keys()
+        | {issue.get("relative_path") for issue in delta.issues}
+    )
+    if (
+        not changed <= addressed
+        or delta.versions.keys() - {manifest} - addressed
+    ):
+        raise ValueError("Capture delta contains an unaddressed change")
+    if any(
+        name != row.get("source_path")
+        for name, (row, _) in delta.candidates.items()
+    ):
+        raise ValueError("Capture delta has inconsistent carrier paths")
 
 
 def merge_delta(capture, delta, project_root, manifest, domains):

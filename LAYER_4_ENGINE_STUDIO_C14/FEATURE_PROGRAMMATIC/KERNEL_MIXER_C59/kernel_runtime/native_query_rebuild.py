@@ -207,11 +207,13 @@ class NativeQueryRebuild:
                 )
 
             if scope in ("all", "atoms"):
-                self._capture = self._project(
-                    store,
-                    before_commit=rebuild_dependents,
-                    read_only=True,
-                    selection=selection,
+                self._retain_capture(
+                    self._project(
+                        store,
+                        before_commit=rebuild_dependents,
+                        read_only=True,
+                        selection=selection,
+                    )
                 )
             else:
                 with self._transaction(store):

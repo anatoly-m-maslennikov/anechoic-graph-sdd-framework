@@ -94,7 +94,7 @@ def refresh_traces(
             )
 
 
-def atom_source_paths(self, batch, project_goal_filename):
+def atom_source_paths(self, batch, project_goal_filename, directories=None):
     control = self.selection.control_relative
     generated = control / "000_ANECHOIC_framework"
     files: set[PurePosixPath] = set()
@@ -118,7 +118,11 @@ def atom_source_paths(self, batch, project_goal_filename):
                 continue
             if (
                 path.suffix == ".md"
-                or (self._root / path).is_dir()
+                or (
+                    (self._root / path).is_dir()
+                    if directories is None
+                    else raw_path in directories
+                )
                 or (
                     key == "old_path"
                     and any(

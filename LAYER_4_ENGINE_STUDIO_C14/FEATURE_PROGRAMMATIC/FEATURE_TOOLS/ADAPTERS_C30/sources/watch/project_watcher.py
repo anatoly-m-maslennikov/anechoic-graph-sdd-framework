@@ -36,3 +36,21 @@ def watch_project(selection, snapshot, *, realization):
     )
     watcher.start()
     return watcher
+
+
+def changed_project_directories(selection, batch):
+    paths = {
+        PurePosixPath(raw)
+        for event in batch
+        for key in ("old_path", "new_path")
+        if (raw := event.get(key)) is not None
+    }
+    return {
+        path.as_posix()
+        for path in paths
+        if path.is_relative_to(selection.control_relative)
+        and ".." not in path.parts
+        and path.suffix != ".md"
+        and (directory := selection.root / path).is_dir()
+        and directory.resolve().is_relative_to(selection.root)
+    }

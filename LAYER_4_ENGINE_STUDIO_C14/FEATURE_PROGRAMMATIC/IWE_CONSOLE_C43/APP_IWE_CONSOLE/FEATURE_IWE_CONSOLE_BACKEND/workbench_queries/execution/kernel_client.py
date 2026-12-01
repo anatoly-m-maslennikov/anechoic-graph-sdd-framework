@@ -3,7 +3,9 @@
 from contextlib import contextmanager
 from dataclasses import replace
 from functools import partial
+from itertools import chain
 import json
+import logging
 import os
 from pathlib import Path
 from secrets import token_urlsafe
@@ -37,21 +39,27 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__s
     journal_storage,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
+    changed_project_directories,
     watch_project,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     SOURCE_SOCKET_NAME,
     ExplicitBlockingRuntimeFailure,
+    SourceSocket,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
+    ATOM_PUBLICATION_PATH,
     DATABASE_PATH,
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     KERNEL_PROCESS_MODULE,
     PROJECT_SELECTION,
     KernelBinding,
+    AtomBasisRequest,
+    AtomPublication,
     QueryExecutionError,
+    StaleProjectionBasis,
     WorkbenchUnavailableError,
 )
 from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
@@ -64,10 +72,15 @@ from .project_events import (
     relay_source_events,
     resolve_changed_project,
 )
-from .source_dispatch import source_dispatch
+from .source_dispatch import atom_frames, source_dispatch
 
 
-_OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status", "source_events"}
+_LOG = logging.getLogger(__name__)
+_OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
+    "atom_basis",
+    "status",
+    "source_events",
+}
 
 
 class KernelClient:
@@ -84,11 +97,15 @@ class KernelClient:
         self.selection = selection
         self._process, self._bootstrap = process
         self._http = http
+        self._source = SourceSocket(
+            database_socket.with_name(SOURCE_SOCKET_NAME)
+        )
         self.database_socket = database_socket
         self.sql_writer = sql_writer
         self._orchestrator = orchestrator
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
+        self._pending_atom_events = {}
 
     @property
     def available(self):
@@ -100,6 +117,7 @@ class KernelClient:
 
     def start(self, binding: KernelBinding, model, source):
         self._admitted = binding.selection
+        self._model_pin = binding.model_pin
         self._current_selection = None
         self._model = model
         with self._bootstrap.makefile("rwb") as channel:
@@ -183,12 +201,75 @@ class KernelClient:
 
     def source_events(self, batch):
         with self._interface_lock:
+            if batch:
+                self._apply_atom_events(batch)
+            return self.write_request("source_events", batch)
+
+    def _apply_atom_events(self, batch):
+        self._pending_atom_events.update(
+            {
+                (
+                    event["operation"],
+                    event["old_path"],
+                    event["new_path"],
+                ): event
+                for event in batch
+            }
+        )
+        pending = list(self._pending_atom_events.values())
+        try:
             if manifest_updated(
-                self._current_selection or self._admitted, batch
+                self._current_selection or self._admitted, pending
             ):
                 self._refresh_manifest()
-            return self.write_request(
-                "source_events", batch, **self._projection_arguments()
+            try:
+                self._publish_watched_atoms(pending)
+            except NativeManifestChanged:
+                self._refresh_manifest()
+                self._publish_watched_atoms(pending)
+        except StaleProjectionBasis as error:
+            raise WorkbenchUnavailableError(
+                "Atom source basis advanced"
+            ) from error
+        except WorkbenchUnavailableError:
+            raise
+        except (ValueError, RuntimeError) as error:
+            _LOG.warning("Atom source update pending: %s", error)
+        else:
+            self._pending_atom_events.clear()
+
+    def _publish_watched_atoms(self, batch):
+        selection = self._current_selection
+        scope = AtomBasisRequest(
+            events=batch,
+            directories=changed_project_directories(
+                selection or self._admitted, batch
+            ),
+            selection=selection,
+        )
+        base = self.write_request("atom_basis", scope.model_dump(mode="json"))
+        command = base["capture"]
+        if command is None:
+            return
+        submission = AtomPublication(
+            instance_id=self.selection.instance_id,
+            model_pin=self._model_pin,
+            epoch=base["epoch"],
+            operation=command["operation"],
+            paths=command.get("paths", []),
+            selection=selection,
+        )
+        with atom_frames(self._source, command) as frames:
+            return self._call(
+                "POST",
+                ATOM_PUBLICATION_PATH,
+                content=chain(
+                    (submission.model_dump_json().encode() + b"\n",), frames
+                ),
+                headers={
+                    **self._lifecycle_headers(),
+                    "Content-Type": "application/x-ndjson",
+                },
             )
 
     def _refresh_manifest(self):
@@ -264,6 +345,7 @@ class KernelClient:
             ):
                 errors = {
                     "manifest_changed": NativeManifestChanged,
+                    "stale_projection_basis": StaleProjectionBasis,
                     "value_error": ValueError,
                     "query_error": QueryExecutionError,
                     "workbench_unavailable": WorkbenchUnavailableError,

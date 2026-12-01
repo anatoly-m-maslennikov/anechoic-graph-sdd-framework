@@ -20,6 +20,7 @@ KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
 DATABASE_PATH = "/database"
 LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
+ATOM_PUBLICATION_PATH = "/database/atom-publication"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -36,6 +37,7 @@ DATABASE_OPERATIONS = (
     "rebuild",
     "complete_lifecycle",
     "atom_document",
+    "atom_basis",
     "source_events",
 )
 
@@ -75,6 +77,29 @@ class _SourceEvent(TypedDict):
 
 
 SOURCE_EVENTS = TypeAdapter(list[_SourceEvent])
+
+
+class AtomBasisRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    events: list[_SourceEvent]
+    directories: set[_SourcePath]
+    selection: NativeProjectSelection | None
+
+
+class AtomPublication(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: str
+    model_pin: tuple[str, str, str]
+    epoch: int
+    operation: Literal["capture", "capture_delta"]
+    paths: list[_SourcePath]
+    selection: NativeProjectSelection | None
+
+
+class StaleProjectionBasis(ValueError):
+    """The caller needs inputs from the latest published generation."""
 
 
 class QueryExecutionError(RuntimeError):

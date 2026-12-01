@@ -86,6 +86,7 @@ class NativeQueryRuntime(
         )
         self._store: QueryStore | None = None
         self._capture: NativeCapture | None = None
+        self._capture_epoch = 0
         paths = selection.parameters.get("paths", {})
         if not isinstance(paths, dict):
             raise ValueError("Project Manifest paths must be a mapping")
@@ -158,9 +159,9 @@ class NativeQueryRuntime(
                 else None
             )
             if paths is None:
-                self._capture = self._project(store)
+                self._retain_capture(self._project(store))
             elif paths:
-                self._capture = self._refresh_atom_sources(store, paths)
+                self._retain_capture(self._refresh_atom_sources(store, paths))
         except Exception:
             self._capture = None
             with store._lock:

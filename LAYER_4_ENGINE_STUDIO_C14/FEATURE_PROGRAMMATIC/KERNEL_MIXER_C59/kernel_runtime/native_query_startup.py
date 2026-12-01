@@ -105,8 +105,8 @@ class NativeQueryStartup:
             store.sync_work_journal(self._root)
             if local_watcher:
                 self._start_local_watcher()
-            self._capture = self._startup_projection(
-                store, capture, graph_input
+            self._retain_capture(
+                self._startup_projection(store, capture, graph_input)
             )
             self._start_change_tracking(store, local_watcher)
         except BaseException as error:
@@ -198,13 +198,11 @@ class NativeQueryStartup:
                         break
                     self._apply_source_events(store, batch)
 
-    def source_events(self, batch, *, selection=None):
+    def source_events(self, batch):
         store = self._owner()
-        if selection is not None:
-            self._admit_projection_selection(selection)
         self._sync_journal(store)
-        if batch:
-            self._apply_source_events(store, batch, selection)
+        if batch and store._available:
+            self._apply_graph_events(store, batch)
         return {"accepted": True}
 
     def _sync_journal(self, store):
@@ -217,12 +215,14 @@ class NativeQueryStartup:
                     file=sys.stderr,
                 )
 
-    def _apply_source_events(self, store: QueryStore, batch, selection=None):
+    def _apply_source_events(self, store: QueryStore, batch):
         self._watch_pending = self._watch_atom_changes(
-            store, batch, self._watch_pending, selection
+            store, batch, self._watch_pending
         )
-        if not store._available:
-            return
+        if store._available:
+            self._apply_graph_events(store, batch)
+
+    def _apply_graph_events(self, store, batch):
         if self._realization_options is None:
             self._watch_structure_snapshot(store, batch)
         else:
