@@ -14,7 +14,12 @@ from ...carriers.content.carrier_syntax__pub import (
 from ...carriers.content.carrier_compat__pub import carrier_read_view
 
 
-__all__ = ["CarrierError", "ParsedCarrier", "parse_carrier"]
+__all__ = [
+    "CarrierError",
+    "ParsedCarrier",
+    "parse_carrier",
+    "validated_carrier_view",
+]
 
 
 @dataclass(frozen=True, config=ConfigDict(strict=True, extra="forbid"))
@@ -38,14 +43,19 @@ class ParsedCarrier:
         return value
 
 
-def parse_carrier(raw: bytes, path: Path) -> ParsedCarrier:
-    text, frontmatter, body, metadata = parse_carrier_syntax(raw, path)
+def validated_carrier_view(metadata: dict[str, Any]) -> dict[str, Any]:
     try:
-        view = carrier_read_view(metadata)
+        return carrier_read_view(metadata)
     except ValueError as error:
         raise CarrierError("CARRIER_ALIAS_CONFLICT", str(error)) from error
     except RuntimeError as error:
         raise CarrierError(
             "CARRIER_INVALID", "Unreadable UTF-8 or malformed frontmatter."
         ) from error
-    return ParsedCarrier(text, frontmatter, body, metadata, view)
+
+
+def parse_carrier(raw: bytes, path: Path) -> ParsedCarrier:
+    text, frontmatter, body, metadata = parse_carrier_syntax(raw, path)
+    return ParsedCarrier(
+        text, frontmatter, body, metadata, validated_carrier_view(metadata)
+    )

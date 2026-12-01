@@ -70,6 +70,11 @@ class StartupReadContext(ReadContext):
             **self._timings,
         )
 
+    def note_loader(self, loader: Literal["python", "rust"]) -> None:
+        mark_startup_timing(
+            "atom_loader_started", mode=self.mode, loader=loader
+        )
+
 
 def startup_reader(
     root: Path, mode: ScanMode | None = None, *, archive: bool = False

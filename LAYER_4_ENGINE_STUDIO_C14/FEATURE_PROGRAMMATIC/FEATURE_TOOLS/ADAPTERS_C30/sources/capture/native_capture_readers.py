@@ -20,6 +20,7 @@ from ...sources.capture.native_capture_hashes import (
     _carrier_groups,
     _carrier_directory,
 )
+from .rust_capture__pub import open_rust_capture, rust_syntax
 
 
 def _read_carrier_bytes(
@@ -52,6 +53,7 @@ def _parse_carrier_locked(
     classified,
     relative,
     parse_lock,
+    syntax=None,
 ):
     with parse_lock or nullcontext():
         classified.pop(relative, None)
@@ -63,6 +65,7 @@ def _parse_carrier_locked(
             include_content_properties,
             domains,
             classified,
+            syntax=syntax,
         )
     return row, edge
 
@@ -129,10 +132,26 @@ def _incremental_carrier_present(reader: ReadContext, path: Path) -> bool:
 _MISSING = object()
 
 
-def _capture_path(path, tree, relative, source, state, options):
+def _capture_path(path, tree, relative, source, state, options, rust_row=None):
     reader, selection, manifest, incremental, _, _ = source
     _, _, _, versions, missing, hashes, classified = state
     directory_fd, include_content_properties, parse_lock, domains = options
+    if rust_row is not None:
+        syntax = rust_syntax(rust_row, reader, path, relative, hashes)
+        row, edge = _parse_carrier_locked(
+            selection,
+            path,
+            tree,
+            None,
+            include_content_properties,
+            domains,
+            classified,
+            relative,
+            parse_lock,
+            syntax,
+        )
+        row["_source_sha256"] = hashes[relative]
+        return row, edge
     if incremental and not _incremental_carrier_present(reader, path):
         missing.append(path)
         versions.pop(str(path), None)
@@ -169,7 +188,17 @@ def _handle_capture_error(error, path, selection, relative, captured, state):
     )
 
 
-def _capture_one(path, source, state, options):
+def _reuse_previous(relative, source, state):
+    _, _, _, _, previous, previous_rows = source
+    candidates, errors, *_ = state
+    old = previous_rows.get(relative)
+    if old is not None:
+        candidates[relative] = old
+    elif relative in previous.errors:
+        errors[relative] = previous.errors[relative]
+
+
+def _capture_one(path, source, state, options, rust_row=None):
     _, selection, _, _, previous, previous_rows = source
     candidates, errors, _, _, _, _, _ = state
     root, control = selection.root, selection.control_root
@@ -183,15 +212,13 @@ def _capture_one(path, source, state, options):
     relative = path.relative_to(root).as_posix()
     captured = None
     try:
-        captured = _capture_path(path, tree, relative, source, state, options)
+        captured = _capture_path(
+            path, tree, relative, source, state, options, rust_row
+        )
         if captured is _MISSING:
             return
         if captured is None:
-            old = previous_rows.get(relative)
-            if old is not None:
-                candidates[relative] = old
-            elif relative in previous.errors:
-                errors[relative] = previous.errors[relative]
+            _reuse_previous(relative, source, state)
             return
         if (
             ARCHIVE_DIRECTORY in PurePosixPath(relative).parts[:-1]
@@ -209,6 +236,48 @@ def _capture_one(path, source, state, options):
         _handle_capture_error(
             error, path, selection, relative, captured, state
         )
+
+
+def _rust_paths(paths, source, state, options):
+    reader, selection, _, incremental, _, _ = source
+    _, _, _, versions, missing, hashes, classified = state
+    installed = selection.control_root / "000_ANECHOIC_framework"
+    for path in paths:
+        if path.is_relative_to(installed):
+            continue
+        if path == selection.manifest_path:
+            _capture_one(path, source, state, options)
+            continue
+        relative = path.relative_to(selection.root).as_posix()
+        try:
+            reader._allowed_lexical(path)
+            if incremental:
+                observed = reader.version(path.lstat())
+                if observed == versions.get(str(path)):
+                    reader.versions[str(path)] = observed
+                    reader.metadata_inputs.add(str(path))
+                    _reuse_previous(relative, source, state)
+                    continue
+        except FileNotFoundError, NotADirectoryError:
+            missing.append(path)
+            versions.pop(str(path), None)
+            hashes.pop(relative, None)
+            classified.pop(relative, None)
+            continue
+        except OSError as error:
+            hashes.pop(relative, None)
+            _handle_capture_error(
+                error, path, selection, relative, None, state
+            )
+            continue
+        yield path
+
+
+def _capture_rust(rust, paths, source, state, options):
+    for path, row in rust.rows(
+        _rust_paths(paths, source, state, options), source[0]
+    ):
+        _capture_one(path, source, state, options, row)
 
 
 def _capture_inputs(
@@ -231,6 +300,7 @@ def _capture_inputs(
     parse_lock=None,
     domains=None,
     classified=None,
+    rust=None,
 ):
     source = (
         reader,
@@ -242,6 +312,14 @@ def _capture_inputs(
     )
     state = (candidates, errors, issues, versions, missing, hashes, classified)
     options = (directory_fd, include_content_properties, parse_lock, domains)
+    if rust is not None:
+        _capture_rust(rust, input_paths, source, state, options)
+        return
+    if incremental:
+        with open_rust_capture(selection.root) as rust:
+            if rust is not None:
+                _capture_rust(rust, input_paths, source, state, options)
+                return
     for path in input_paths:
         _capture_one(path, source, state, options)
 
@@ -294,6 +372,33 @@ def _capture_full_inputs(
     domains,
 ):
     paths = _full_carriers(reader, selection, defer_archives, archive_roots)
+    with open_rust_capture(selection.root) as rust:
+        if isinstance(reader, StartupReadContext):
+            reader.note_loader("rust" if rust is not None else "python")
+        if rust is not None:
+            _capture_inputs(
+                reader,
+                selection,
+                paths,
+                manifest,
+                False,
+                None,
+                {},
+                candidates,
+                errors,
+                issues,
+                {},
+                [],
+                hashes,
+                include_content_properties=include_content_properties,
+                domains=domains,
+                classified=classified,
+                rust=rust,
+            )
+    if rust is not None:
+        if isinstance(reader, StartupReadContext):
+            reader.emit_scan_metrics()
+        return
     parse_lock = Lock()
     for directory, members in _carrier_groups(paths):
         with _carrier_directory(reader, directory) as descriptor:

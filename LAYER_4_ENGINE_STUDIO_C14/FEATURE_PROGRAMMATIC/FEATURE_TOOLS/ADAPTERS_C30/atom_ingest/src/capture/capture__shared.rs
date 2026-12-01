@@ -1,36 +1,50 @@
+#[cfg(feature = "staging")]
 mod authority;
+#[cfg(feature = "staging")]
 #[path = "checkpoint.rs"]
 mod checkpoint;
 #[path = "file_read.rs"]
 mod file_read;
+#[cfg(feature = "staging")]
 #[path = "scan.rs"]
 mod scan;
+#[cfg(feature = "staging")]
 mod scan_directory;
+#[cfg(feature = "staging")]
 #[path = "stage.rs"]
 mod stage;
-#[cfg(test)]
+#[path = "studio/studio__shared.rs"]
+mod studio;
+#[cfg(all(test, feature = "staging"))]
 #[path = "capture__tests/capture_tests__shared.rs"]
 mod tests;
 
+use std::{ffi::OsStr, path::Path};
+#[cfg(feature = "staging")]
 use std::{
-    ffi::OsStr,
     fs::File,
     os::unix::fs::MetadataExt,
-    path::{Component, Path, PathBuf},
+    path::{Component, PathBuf},
 };
 
+#[cfg(feature = "staging")]
 use rustix::fs::{Mode, OFlags, open};
+#[cfg(feature = "staging")]
 use sha2::{Digest, Sha256};
 
+#[cfg(feature = "staging")]
 use crate::{Result, manifest, staging};
 
 use file_read::read_from;
-#[cfg(test)]
+#[cfg(all(test, feature = "staging"))]
 use scan_directory::ScanDirectory;
+pub(crate) use studio::serve_studio;
 
 const MAX_FILE_BYTES: usize = 64 * 1024 * 1024;
+#[cfg(feature = "staging")]
 const ARCHIVE_DIR: &str = "09_archived";
 
+#[cfg(feature = "staging")]
 pub(crate) struct Capture {
     pub(crate) root: PathBuf,
     pub(crate) control: PathBuf,
@@ -41,6 +55,7 @@ pub(crate) struct Capture {
     load_archives: bool,
 }
 
+#[cfg(feature = "staging")]
 impl Capture {
     pub(crate) fn new(
         root: &Path,
@@ -152,6 +167,7 @@ fn protected(path: &Path) -> bool {
     })
 }
 
+#[cfg(feature = "staging")]
 fn one_part(path: &Path) -> bool {
     let mut parts = path.components();
     matches!(parts.next(), Some(Component::Normal(_)))

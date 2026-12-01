@@ -6,7 +6,7 @@ mod batch;
 
 pub(crate) use batch::{Batch, ROW_OVERHEAD_BYTES};
 
-include!(concat!(env!("OUT_DIR"), "/batch_limits.rs"));
+pub(crate) use crate::limits::{BATCH_BYTES, BATCH_ROWS};
 
 pub(crate) fn clear(connection: &Connection) -> duckdb::Result<usize> {
     Ok(connection.execute("DELETE FROM parsed_files", [])?

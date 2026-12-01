@@ -15,6 +15,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_so
     capture_native,
     revalidate_native,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.rust_capture__pub import (
+    RustCapture,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_capture import (
     model_inputs,
 )
@@ -72,7 +75,18 @@ class NativeSourceRowCases:
                 (self.control / "new.md").write_text("new")
             return raw
 
-        with patch.object(ReadContext, "read", read_and_change):
+        original_rows = RustCapture.rows
+
+        def rust_read_and_change(loader, paths, reader, **kwargs):
+            for path, row in original_rows(loader, paths, reader, **kwargs):
+                if path == goal:
+                    (self.control / "new.md").write_text("new")
+                yield path, row
+
+        with (
+            patch.object(ReadContext, "read", read_and_change),
+            patch.object(RustCapture, "rows", rust_read_and_change),
+        ):
             with self.assertRaisesRegex(ValueError, "changed during capture"):
                 native_carrier_hashes(binding)
 

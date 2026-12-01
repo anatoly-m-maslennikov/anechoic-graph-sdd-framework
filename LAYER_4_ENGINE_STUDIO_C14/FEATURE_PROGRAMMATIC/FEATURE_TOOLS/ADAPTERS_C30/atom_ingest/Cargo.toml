@@ -9,20 +9,29 @@ build = "src/build.rs"
 name = "anechoic-atom-ingest"
 path = "src/atom_ingest__shared.rs"
 
+[features]
+default = ["staging"]
+staging = [
+    "dep:caseless", "dep:duckdb", "dep:notify", "dep:pulldown-cmark",
+    "dep:rustpython-parser", "dep:walkdir",
+]
+
 [dependencies]
 base64 = "=0.23.1"
-caseless = "=0.2.2"
+caseless = { version = "=0.2.2", optional = true }
 chrono = { version = "=0.4.45", default-features = false }
-duckdb = "=1.20000.2"
-pulldown-cmark = { version = "=0.13.6", default-features = false }
+duckdb = { version = "=1.20000.2", optional = true }
+pulldown-cmark = { version = "=0.13.6", default-features = false, optional = true }
 regex = "=1.13.2"
-rustpython-parser = { version = "=0.4.0", default-features = false, features = ["num-bigint"] }
+rustpython-parser = { version = "=0.4.0", default-features = false, features = ["num-bigint"], optional = true }
 rustix = { version = "=1.1.6", features = ["fs"] }
-notify = "=9.0.0"
+notify = { version = "=9.0.0", optional = true }
 num-bigint = "=0.4.8"
 saphyr-parser = "=0.4.0"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 sha2 = "=0.10.9"
-walkdir = "=2.5.0"
+walkdir = { version = "=2.5.0", optional = true }
 
 [lints.rust]
 unsafe_code = "forbid"

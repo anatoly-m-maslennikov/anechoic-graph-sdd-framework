@@ -10,6 +10,7 @@ from ...sources.inventory.native_carrier_inventory import (
     full_carriers as _full_carriers,
     startup_reader,
 )
+from .rust_capture__pub import open_rust_capture, record_rust_read
 
 
 def _native_carrier_hashes(
@@ -31,6 +32,41 @@ def _native_carrier_hashes(
     paths = _full_carriers(
         reader, selection, defer_archives=deferred, archive_roots=archive_roots
     )
+    with open_rust_capture(selection.root) as rust:
+        if isinstance(reader, StartupReadContext):
+            reader.note_loader("rust" if rust is not None else "python")
+        if rust is not None:
+            _rust_hashes(rust, paths, selection, reader, manifest, hashes)
+    if rust is None:
+        _python_hashes(paths, selection, reader, manifest, hashes)
+    if isinstance(reader, StartupReadContext):
+        reader.emit_scan_metrics()
+    if not watcher_guarded and reader.currentness()["state"] != "unchanged":
+        raise ValueError("Native Project carriers changed during capture")
+    return hashes
+
+
+def _rust_hashes(rust, paths, selection, reader, manifest, hashes):
+    def selected():
+        for path in paths:
+            if path == selection.manifest_path:
+                hashes[path.relative_to(selection.root).as_posix()] = sha256(
+                    manifest
+                ).hexdigest()
+            else:
+                yield reader._allowed_lexical(path)
+
+    for path, row in rust.rows(selected(), reader, parse=False):
+        record_rust_read(
+            row,
+            reader,
+            path,
+            path.relative_to(selection.root).as_posix(),
+            hashes,
+        )
+
+
+def _python_hashes(paths, selection, reader, manifest, hashes):
     for directory, members in _carrier_groups(paths):
         with _carrier_directory(reader, directory) as descriptor:
             for path in members:
@@ -47,11 +83,6 @@ def _native_carrier_hashes(
                     else sha256(raw).hexdigest()
                 )
                 hashes[path.relative_to(selection.root).as_posix()] = digest
-    if isinstance(reader, StartupReadContext):
-        reader.emit_scan_metrics()
-    if not watcher_guarded and reader.currentness()["state"] != "unchanged":
-        raise ValueError("Native Project carriers changed during capture")
-    return hashes
 
 
 def _carrier_groups(paths):

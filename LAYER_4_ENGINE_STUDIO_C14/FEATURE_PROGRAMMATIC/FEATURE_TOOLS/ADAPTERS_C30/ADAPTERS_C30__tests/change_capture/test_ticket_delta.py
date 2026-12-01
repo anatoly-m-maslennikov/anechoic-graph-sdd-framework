@@ -1,6 +1,7 @@
 """Exercise the guarded capture of changed Ticket paths."""
 
 from hashlib import sha256
+import os
 from os import utime
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -66,7 +67,10 @@ class TicketDeltaTests(TestCase):
             reads.append(target)
             return original(reader, target, **kwargs)
 
-        with patch.object(ReadContext, "read", track):
+        with (
+            patch.dict(os.environ, {"ANECHOIC_ATOM_INGEST": "python"}),
+            patch.object(ReadContext, "read", track),
+        ):
             result = capture_carrier_delta(
                 self.binding,
                 [_PATH],

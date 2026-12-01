@@ -123,7 +123,7 @@ class NativeCaptureTests(
         result = capture_native(self.selection)
         row = next(row for row in result.atoms if row["id"] == "AN-S-2")
         self.assertEqual(
-            ("Current", "AN-S-2", "AN-S-2@2"),
+            ("Current", "AN-S-2@2", "AN-S-2@2"),
             (row["status_group"], row["ref"], row["_exact_ref"]),
         )
         self.assertEqual(2, len(result.errors))
@@ -131,11 +131,11 @@ class NativeCaptureTests(
             all("status" in error for error in result.errors.values())
         )
         self.write("AN-S-2--active.md", "AN-S-2", "active", 3)
-        self.assertTrue(
-            any(
-                "Duplicate" in error
-                for error in capture_native(self.selection).errors.values()
-            )
+        advanced = capture_native(self.selection)
+        self.assertEqual(result.errors, advanced.errors)
+        self.assertEqual(
+            {"AN-S-2", "AN-S-2@2"},
+            {row["ref"] for row in advanced.atoms if row["id"] == "AN-S-2"},
         )
 
     def test_new_folder_names_accept_legacy_headers(self):

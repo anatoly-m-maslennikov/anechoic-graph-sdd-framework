@@ -1,5 +1,6 @@
 #[path = "formats.rs"]
 mod formats;
+#[cfg(feature = "staging")]
 mod iso_datetime;
 #[path = "numbers.rs"]
 mod numbers;
@@ -11,7 +12,9 @@ use num_bigint::BigInt;
 use regex::RegexSet;
 use saphyr_parser::{ScalarStyle, Tag};
 
-use formats::{DATE, TIMESTAMP, Timestamp, binary, timestamp};
+pub(super) use formats::Timestamp;
+use formats::{DATE, TIMESTAMP, binary, timestamp};
+#[cfg(feature = "staging")]
 use iso_datetime::datetime_text;
 use numbers::{float, integer};
 
@@ -106,11 +109,12 @@ pub(super) fn resolve(
         "float" => float(text).map(Scalar::Float).ok_or(invalid),
         "timestamp" => timestamp(text).map(Scalar::Timestamp).ok_or(invalid),
         "binary" => binary(text).map(Scalar::Binary).ok_or(invalid),
-        "merge" => Err("YAML_UNSUPPORTED"),
+        "merge" => Err("YAML_MERGE"),
         _ => Err(invalid),
     }
 }
 
+#[cfg(feature = "staging")]
 impl Scalar {
     pub(super) fn is_datetime(&self) -> bool {
         match self {

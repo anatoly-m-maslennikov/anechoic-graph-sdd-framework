@@ -4,26 +4,38 @@ mod capture;
 mod carrier;
 #[cfg(test)]
 mod layout;
+#[cfg(feature = "staging")]
 #[path = "manifest/manifest__shared.rs"]
 mod manifest;
-#[cfg(test)]
+#[cfg(all(test, feature = "staging"))]
 #[path = "parser__tests/parser_tests__shared.rs"]
 mod parser_tests;
+#[cfg(feature = "staging")]
 #[path = "staging/staging__shared.rs"]
 mod staging;
+#[cfg(feature = "staging")]
 #[path = "watcher/watcher__shared.rs"]
 mod watcher;
 
 use std::{
-    env, fs,
+    env,
     path::{Path, PathBuf},
 };
 
+#[cfg(feature = "staging")]
 use capture::Capture;
+#[cfg(feature = "staging")]
 use duckdb::Connection;
+#[cfg(feature = "staging")]
+use std::{ffi::OsString, fs};
+
+mod limits {
+    include!(concat!(env!("OUT_DIR"), "/batch_limits.rs"));
+}
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+#[cfg(feature = "staging")]
 fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
     let name = requested
         .file_name()
@@ -65,12 +77,35 @@ fn output(root: &Path, requested: &Path, resume: bool) -> Result<PathBuf> {
 }
 
 fn main() -> Result<()> {
+    let mut arguments = env::args_os().skip(1);
+    let root = PathBuf::from(arguments.next().ok_or(
+        "anechoic-atom-ingest requires a Project root or --studio-capture",
+    )?);
+    if root == Path::new("--studio-capture") {
+        let project =
+            PathBuf::from(arguments.next().ok_or(
+                "usage: anechoic-atom-ingest --studio-capture PROJECT",
+            )?);
+        if arguments.next().is_some() {
+            return Err("Studio capture expects one Project root".into());
+        }
+        return capture::serve_studio(&project);
+    }
+    #[cfg(feature = "staging")]
+    return standalone(root, arguments);
+    #[cfg(not(feature = "staging"))]
+    Err("This build only supports --studio-capture PROJECT".into())
+}
+
+#[cfg(feature = "staging")]
+fn standalone(
+    root: PathBuf,
+    mut arguments: impl Iterator<Item = OsString>,
+) -> Result<()> {
     let usage = concat!(
         "usage: anechoic-atom-ingest ",
         "PROJECT MANIFEST OUTPUT_DIR [--watch] [--skip-archives] [--resume]",
     );
-    let mut arguments = env::args_os().skip(1);
-    let root = PathBuf::from(arguments.next().ok_or(usage)?);
     let manifest = PathBuf::from(arguments.next().ok_or(usage)?);
     let destination = PathBuf::from(arguments.next().ok_or(usage)?);
     let mut follow = false;

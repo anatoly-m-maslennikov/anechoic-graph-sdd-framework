@@ -1,8 +1,11 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+#[cfg(feature = "staging")]
 use num_bigint::Sign;
 
-use super::scalar::{Issue, Scalar};
+#[cfg(feature = "staging")]
+use super::scalar::Issue;
+use super::scalar::Scalar;
 
 #[derive(PartialEq)]
 pub(super) enum Value {
@@ -13,6 +16,7 @@ pub(super) enum Value {
     Set(BTreeSet<String>),
 }
 
+#[cfg(feature = "staging")]
 impl Value {
     pub(super) fn get(&self, key: &str) -> Option<&Self> {
         match self {
@@ -162,6 +166,7 @@ impl Value {
     }
 }
 
+#[cfg(feature = "staging")]
 fn alias<'a>(
     values: impl IntoIterator<Item = Option<&'a Value>>,
 ) -> Result<Option<&'a Value>, Issue> {

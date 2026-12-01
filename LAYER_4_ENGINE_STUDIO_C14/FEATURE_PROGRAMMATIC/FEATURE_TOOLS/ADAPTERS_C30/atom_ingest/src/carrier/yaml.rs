@@ -26,14 +26,17 @@ impl<'a> Events<'a> {
             .ok_or("CARRIER_INVALID")?
             .map_err(|error| {
                 if error.info() == "while parsing node, found unknown anchor" {
-                    "YAML_UNSUPPORTED"
+                    "YAML_ALIAS"
                 } else {
                     "CARRIER_INVALID"
                 }
             })?;
         self.count += 1;
-        if matches!(event, Event::Alias(_)) || self.count > MAX_EVENTS {
-            return Err("YAML_UNSUPPORTED");
+        if matches!(event, Event::Alias(_)) {
+            return Err("YAML_ALIAS");
+        }
+        if self.count > MAX_EVENTS {
+            return Err("YAML_LIMIT");
         }
         match event {
             Event::Scalar(_, _, id, _)
@@ -74,11 +77,11 @@ fn value<'a>(
                         let Scalar::Text(key) =
                             scalar::resolve(&text, style, tag.as_deref())?
                         else {
-                            return Err("YAML_INVALID");
+                            return Err("YAML_MAPPING_KEY");
                         };
                         key
                     }
-                    _ => return Err("YAML_INVALID"),
+                    _ => return Err("YAML_MAPPING_KEY"),
                 };
                 if values.contains_key(&key) {
                     return Err("YAML_DUPLICATE_KEY");
@@ -106,7 +109,7 @@ fn value<'a>(
                 }
                 if pairs {
                     if depth + 1 >= MAX_DEPTH {
-                        return Err("YAML_UNSUPPORTED");
+                        return Err("YAML_LIMIT");
                     }
                     if !matches!(child, Event::MappingStart(..)) {
                         return Err("CARRIER_INVALID");
@@ -128,7 +131,7 @@ fn value<'a>(
             }
         }
         Event::MappingStart(..) | Event::SequenceStart(..) => {
-            Err("YAML_UNSUPPORTED")
+            Err("YAML_LIMIT")
         }
         _ => Err("YAML_INVALID"),
     }
@@ -144,7 +147,7 @@ pub(super) fn parse(header: &str) -> Result<Value, Issue> {
     if !matches!(events.next()?, Event::StreamStart)
         || !matches!(events.next()?, Event::DocumentStart(_))
     {
-        return Err("YAML_INVALID");
+        return Err("CARRIER_INVALID");
     }
     let first = events.next()?;
     let parsed = value(first, &mut events, 0)?;
@@ -154,7 +157,7 @@ pub(super) fn parse(header: &str) -> Result<Value, Issue> {
         return Err("CARRIER_INVALID");
     }
     if !matches!(parsed, Value::Mapping(_)) {
-        return Err("YAML_INVALID");
+        return Err("YAML_NOT_MAPPING");
     }
     Ok(parsed)
 }

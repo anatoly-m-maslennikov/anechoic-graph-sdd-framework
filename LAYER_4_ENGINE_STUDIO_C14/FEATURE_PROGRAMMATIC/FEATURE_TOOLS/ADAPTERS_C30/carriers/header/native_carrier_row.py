@@ -11,7 +11,11 @@ from ...carriers.header.native_carrier_placement__pub import (
     PROJECT_CONFIG_DIRECTORY,
     TICKET_DIRECTORY,
 )
-from ...carriers.content.carrier_read__pub import CarrierError, parse_carrier
+from ...carriers.content.carrier_read__pub import (
+    CarrierError,
+    parse_carrier,
+    validated_carrier_view,
+)
 
 
 from ...carriers.header.native_status_domains import (
@@ -81,7 +85,7 @@ def _carrier_identity(normalized, canonical, path, family, prefix, domains):
 
 
 def _make_carrier_rows(
-    path, root, header, raw, include_content_properties, data
+    path, root, header, raw, include_content_properties, data, syntax
 ):
     (
         (atom_id, version, status, context, state),
@@ -99,13 +103,15 @@ def _make_carrier_rows(
         root,
         header,
         view,
-        source_body(raw, path),
+        source_body(raw, path) if syntax is None else syntax[1],
         group,
         include_content_properties=include_content_properties,
     )
-    row["_source_bytes"] = len(raw)
+    row["_source_bytes"] = len(raw) if syntax is None else syntax[2]
     if group == "Current" and match[1] == "S":
-        row["_source_lines"] = len(raw.splitlines())
+        row["_source_lines"] = (
+            len(raw.splitlines()) if syntax is None else syntax[3]
+        )
     row["_exact_ref"] = exact
     if status == "ready":
         row["ref"] = exact
@@ -126,14 +132,18 @@ def _carrier_row(
     root: Path,
     family: str,
     prefix: str,
-    raw: bytes,
+    raw: bytes | None,
     *,
     include_content_properties=True,
     domains=None,
     classified=None,
+    syntax=None,
 ) -> tuple[dict, dict]:
-    carrier = parse_carrier(raw, path)
-    header = carrier.metadata
+    if syntax is None:
+        header = parse_carrier(raw, path).metadata
+    else:
+        header = syntax[0]
+        validated_carrier_view(header)
     _classify_failed_header(path, root, header, classified)
     canonical = "atom_family" in header
     try:
@@ -144,7 +154,7 @@ def _carrier_row(
         normalized, canonical, path, family, prefix, domains
     )
     return _make_carrier_rows(
-        path, root, header, raw, include_content_properties, data
+        path, root, header, raw, include_content_properties, data, syntax
     )
 
 
@@ -173,6 +183,8 @@ def _parse_captured_carrier(
     include_content_properties,
     domains=None,
     classified=None,
+    *,
+    syntax=None,
 ):
     family = {
         "_PMETA": "P",
@@ -193,6 +205,7 @@ def _parse_captured_carrier(
         include_content_properties=include_content_properties,
         domains=domains,
         classified=classified,
+        syntax=syntax,
     )
     if tree is None and path != selection.manifest_path:
         context = native_header_view(row["header_json"])["context"]
