@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3395@12
 state:
-  status: "active"
-  version: 12
-  updated_at: "2026-12-01T00:53:30.877403+00:00"
+  status: active
+  version: 13
+  updated_at: '2026-12-01T05:36:32.200141+00:00'
 ---
 ## Summary
 
@@ -141,6 +144,7 @@ ComponentManifest(
                       'manifest_compiler_CS1__shared.write_model',
                       'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure',
                       'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows',
+                      'LAYER_2_PROJECT_STRUCTURE_C93__shared.audit_runtime_calls',
                       'C95',
                       'C75',
                       'C83',
@@ -170,15 +174,21 @@ ComponentManifest(
                         'output': 'one newline-delimited JSON result or error',
                         'operations': ['verify_formal_chain', 'read_http_contract',
                                        'generate_framing_cases', 'prepare_workflow',
-                                       'read_project_structure'],
+                                       'read_project_structure', 'audit_runtime_calls',
+                                       'compile_static_structure'],
                         'operation_fields': {
                             'prepare_workflow': {'arguments': ['source', 'action'],
                                                  'result': ['workflow', 'compiled']},
                             'read_project_structure': {'arguments': ['root'],
-                                                       'result': ['structure', 'control_root']}}}},
+                                                       'result': ['structure', 'control_root']},
+                            'compile_static_structure': {'arguments': ['root'],
+                                                         'result': ['structure', 'control_root', 'config']},
+                            'audit_runtime_calls': {'arguments': ['components', 'calls'],
+                                                    'result': ['denials']}}}},
         'client': [
             {'component': 'C93', 'interface': 'compile_project_structure'},
             {'component': 'C93', 'interface': 'compile_pinned_structure'},
+            {'component': 'C93', 'interface': 'audit_runtime_calls'},
         ]},
  'process': {'runtime': True, 'layer': 3, 'peer_access': 'peer-open',
              'entry_points': ['compile_project', 'render_concern_tree',

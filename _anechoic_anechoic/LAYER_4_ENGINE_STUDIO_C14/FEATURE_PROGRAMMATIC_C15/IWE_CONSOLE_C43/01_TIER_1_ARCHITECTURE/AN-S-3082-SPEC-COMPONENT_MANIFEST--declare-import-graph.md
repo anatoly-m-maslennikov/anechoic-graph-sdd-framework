@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3082@39
 state:
-  status: "active"
-  version: 39
-  updated_at: "2026-11-30T12:46:04.968902+00:00"
+  status: active
+  version: 40
+  updated_at: '2026-12-01T05:35:43.902012+00:00'
 ---
 ## Summary
 
@@ -224,7 +227,12 @@ ComponentManifest(
                                'web_analysis.web_analysis__shared.web_export_aliases',
                                'web_analysis.web_analysis__shared.web_import_review',
                                'runtime_contracts.runtime_contracts__shared.JsonLineClient']}},
- 'io': {'server': {'build_graph': {'transport': 'cli',
+ 'io': {'server': {'stage_realization': {
+                       'transport': 'json_lines',
+                       'runner': 'managed_python',
+                       'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.stg_projection__pub',
+                       'operations': ['prepare', 'traces', 'measure', 'lint']},
+                   'build_graph': {'transport': 'cli',
                                    'runner': 'managed_python',
                                    'module': 'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph_cli',
                                    'input_fields': ['root', 'config'],

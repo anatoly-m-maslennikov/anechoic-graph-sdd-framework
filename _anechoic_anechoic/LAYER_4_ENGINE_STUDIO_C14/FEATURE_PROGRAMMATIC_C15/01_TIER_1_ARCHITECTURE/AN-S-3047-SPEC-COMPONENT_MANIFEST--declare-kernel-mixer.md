@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3047@40
 state:
-  status: "active"
-  version: 40
-  updated_at: "2026-12-01T00:32:04.266299+00:00"
+  status: active
+  version: 41
+  updated_at: '2026-12-01T05:43:59.098128+00:00'
 ---
 ## Summary
 
@@ -165,7 +168,6 @@ ComponentManifest(
                       'package_audit._audit_rows': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'package_audit._contract_candidates': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'KERNEL_MIXER_C59__shared.NativeQueryRebuild': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
-                      'KERNEL_MIXER_C59__shared._report': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'KERNEL_MIXER_C59__shared.public_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'KERNEL_MIXER_C59__shared.remove_boundaries': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'KERNEL_MIXER_C59__shared.replace_boundaries': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
@@ -1002,7 +1004,6 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.console_state_path',
                       'ADAPTERS_C30__shared.migrate_project_database',
                       'KERNEL_MIXER_C59__shared.NativeQueryRebuild',
-                      'KERNEL_MIXER_C59__shared._report',
                       'KERNEL_MIXER_C59__shared.public_schema',
                       'KERNEL_MIXER_C59__shared.remove_boundaries',
                       'KERNEL_MIXER_C59__shared.replace_boundaries',
@@ -1527,11 +1528,7 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure']},
  'io': {'client': [{'component': 'C50', 'interface': 'manifest_compile'},
                    {'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}],
-        'server': {'state_lint': {'transport': 'cli',
-                                  'runner': 'managed_python',
-                                  'module': 'KERNEL_MIXER_C59.state_lint',
-                                  'arguments': ['<project-root>']},
-                   'previous_image_model_claim_selection': {
+        'server': {'previous_image_model_claim_selection': {
                        'transport': 'cli', 'runner': 'docker',
                        'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py',
                        'entrypoint': '/opt/venv/bin/python',

@@ -9,11 +9,13 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-5213@3
+  - AN-S-5213@5
+  IS_REPLACEMENT_FOR:
+  - AN-S-5215@2
 state:
   status: active
-  version: 2
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  version: 3
+  updated_at: '2026-12-01T05:47:17.498952+00:00'
 ---
 
 ## Summary
