@@ -79,6 +79,26 @@ class TicketSubtypeFixtureTests(unittest.TestCase):
                         body,
                     )
                 )
+            for identifier, name, template in (
+                (900005, "Problem", "problem"),
+                (900006, "Question", "question"),
+                (900007, "CodeSpecMismatch", "code_spec_mismatch"),
+                (900008, "Opportunity", "opportunity"),
+            ):
+                body = (
+                    "from anechoic.formal_claims import value\n"
+                    "from anechoic.model import Issue\n\n"
+                    f"class {name}(Issue):\n    node.template = value(fixed='{template}')"
+                )
+                declarations.append(
+                    (
+                        identifier,
+                        f"Template := {template}",
+                        _TICKET + "//Issue//.Header.Context",
+                        ".",
+                        body,
+                    )
+                )
             for identifier, subject, path, relation, declaration in declarations:
                 (
                     folder / f"AN-S-{identifier}-CONT-MANIFEST_NODE--fixture.md"
@@ -90,7 +110,15 @@ class TicketSubtypeFixtureTests(unittest.TestCase):
             for name in ("Issue", "AnalysisReport", "WorkLog", "SpecProposal"):
                 self.assertIn(name, descriptor["class_modules"])
             bindings = descriptor["bindings"]["declarations"]
-            for value in ("analysis_report", "work_log", "spec_proposal"):
+            for value in (
+                "analysis_report",
+                "work_log",
+                "spec_proposal",
+                "problem",
+                "question",
+                "code_spec_mismatch",
+                "opportunity",
+            ):
                 self.assertTrue(
                     any(
                         value in row[1]["arguments"].get("allowed_values", ())
