@@ -1,10 +1,24 @@
-def read_web_items(root, sources, web, source_class):
+from hashlib import sha256
+
+
+def read_web_items(root, sources, web, source_class, *, hashes=None):
     items = []
     for path, source in sources.items():
         if source.language not in web or source.status != "unsupported":
             continue
         try:
-            text = (root / path).read_text(encoding="utf-8")
+            if hashes is not None:
+                hashes.pop(path, None)
+            if hashes is None:
+                text = (root / path).read_text(encoding="utf-8")
+            else:
+                data = (root / path).read_bytes()
+                hashes[path] = sha256(data).hexdigest()
+                text = (
+                    data.decode("utf-8")
+                    .replace("\r\n", "\n")
+                    .replace("\r", "\n")
+                )
         except OSError as error:
             sources[path] = source_class(
                 source.language,

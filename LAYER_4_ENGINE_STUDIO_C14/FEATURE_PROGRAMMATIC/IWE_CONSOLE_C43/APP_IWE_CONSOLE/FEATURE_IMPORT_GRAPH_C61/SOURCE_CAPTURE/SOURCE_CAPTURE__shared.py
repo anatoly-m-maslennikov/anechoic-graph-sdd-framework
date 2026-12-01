@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import suppress
 from hashlib import sha256
 import os
+import stat
 import sys
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Mapping
@@ -178,10 +179,14 @@ def _input_files(
         path = _event_path(root, relative)
         if path is None:
             continue
-        if path.is_dir():
+        try:
+            mode = path.stat().st_mode
+        except FileNotFoundError:
+            continue
+        if stat.S_ISDIR(mode):
             if not excluded_source_path(relative, directory=True):
                 yield from _iter_files(path, observe_directory=observe)
-        elif path.is_file():
+        elif stat.S_ISREG(mode):
             yield path
 
 
@@ -230,7 +235,11 @@ def _stat_signature(path: Path) -> str:
 
 
 def _scan(
-    relative: str, path: Path, language: str, previous: Source | None
+    relative: str,
+    path: Path,
+    language: str,
+    previous: Source | None,
+    hashes: dict[str, str] | None = None,
 ) -> Source:
     signature = _stat_signature(path)
     if (
@@ -257,6 +266,8 @@ def _scan(
         return Source(
             language, "read_error", signature, error_message=str(error)
         )
+    if hashes is not None and language == "python":
+        hashes[relative] = sha256(data).hexdigest()
     return _parse(relative, language, data, signature)
 
 
@@ -267,6 +278,7 @@ def capture(
     *,
     changes: list[dict[str, str | None]] | None = None,
     witnesses: dict[Path, str] | None = None,
+    evidence: dict | None = None,
 ) -> dict[str, Source]:
     """Capture selected source, reusing an unchanged file's parsed result."""
     root = _root_path(root)
@@ -281,6 +293,11 @@ def capture(
             path
             for path, source in prior.items()
             if source.status == "read_error"
+        )
+    if evidence is not None:
+        evidence["mode"] = "full" if changed is None else "addressed"
+        evidence["coverage"]["complete"] = (
+            ["."] if changed is None else sorted(changed)
         )
     retained = (
         {}
@@ -298,9 +315,32 @@ def capture(
         if path not in witnesses:
             witnesses[path] = _stat_signature(path)
 
-    discovered = _discover(
-        root, include, changed, observe=None if witnesses is None else observe
-    )
+    try:
+        discovered = _discover(
+            root,
+            include,
+            changed,
+            observe=None if witnesses is None else observe,
+        )
+    except OSError as error:
+        if evidence is not None:
+            path = (
+                _relative_path(root, Path(error.filename))
+                if error.filename
+                else "."
+            )
+            path = path or "."
+            evidence["coverage"]["complete"] = []
+            evidence["coverage"]["incomplete"].append(path)
+            evidence["failures"].append(
+                {
+                    "path": path,
+                    "stage": "discovery",
+                    "code": "discovery_error",
+                    "diagnostic": str(error),
+                }
+            )
+        raise
     if binary := _rust_binary():
         from ..rust_source_capture import capture_sources
 
@@ -314,15 +354,54 @@ def capture(
             relative: (
                 staged[relative]
                 if relative in staged
-                else _scan(relative, path, language, prior.get(relative))
+                else _scan(
+                    relative,
+                    path,
+                    language,
+                    prior.get(relative),
+                    None if evidence is None else evidence["hashes"],
+                )
             )
             for relative, path, language in discovered
         }
     )
     from .web_imports import capture_web
 
-    capture_web(root, retained)
+    capture_web(
+        root, retained, hashes=None if evidence is None else evidence["hashes"]
+    )
+    if evidence is not None:
+        _capture_evidence(evidence, retained, prior)
     return retained
+
+
+def _capture_evidence(evidence, retained, prior):
+    for path, source in retained.items():
+        if source.status in ("read_error", "parse_error"):
+            stage = "read" if source.status == "read_error" else "parse"
+            evidence["failures"].append(
+                {
+                    "path": path,
+                    "stage": stage,
+                    "code": source.status,
+                    "diagnostic": source.error_message or source.status,
+                }
+            )
+            if stage == "read":
+                evidence["coverage"]["incomplete"].append(path)
+    evidence["actions"] = {
+        "replaced": sorted(
+            path
+            for path, source in retained.items()
+            if source is not prior.get(path)
+        ),
+        "reused": sorted(
+            path
+            for path, source in retained.items()
+            if source is prior.get(path)
+        ),
+        "removed": sorted(prior.keys() - retained.keys()),
+    }
 
 
 def _changed_paths(changes: list[dict[str, str | None]]) -> set[str]:
