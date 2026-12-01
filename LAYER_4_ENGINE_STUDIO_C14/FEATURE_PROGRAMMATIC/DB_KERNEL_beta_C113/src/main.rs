@@ -1,4 +1,6 @@
 mod database;
+mod results;
+mod values;
 
 unsafe extern "C" {
     fn getuid() -> u32;
@@ -48,10 +50,38 @@ struct State {
     instance: String,
     grant: String,
     _database: Database,
+    results: Mutex<std::collections::HashMap<String, results::Retained>>,
+    log_tx: std::sync::mpsc::SyncSender<LogRecord>,
     #[cfg(test)]
     pause: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
     #[cfg(test)]
     read_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+}
+type LogRecord = (String, String, Option<u64>, Option<u64>);
+fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogRecord>) {
+    let weak = Arc::downgrade(state);
+    thread::spawn(move || {
+        for (sql, outcome, rows, columns) in receiver {
+            let Some(state) = weak.upgrade() else {
+                break;
+            };
+            let statement = SqlStatement {
+                sql:
+                    "INSERT INTO query_log_records VALUES (?, current_timestamp, ?, ?, NULL, ?, ?)"
+                        .into(),
+                parameters: vec![
+                    json!(uuid::Uuid::new_v4().simple().to_string()),
+                    json!(sql),
+                    json!(outcome),
+                    json!(rows),
+                    json!(columns),
+                ],
+            };
+            if let Ok(conn) = state.writer.lock() {
+                let _ = conn.write(&[statement], || {});
+            }
+        }
+    });
 }
 fn equal(a: &[u8], b: &[u8]) -> bool {
     let mut diff = a.len() ^ b.len();
@@ -67,6 +97,9 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
             json!({"error":{"code":"query_error","message":"SQL request failed"}}),
         )
     };
+    if path == "/database" {
+        return (200, results::operation(state, body));
+    }
     if path == "/database/read" {
         let Ok(req) = serde_json::from_slice::<ReadRequest>(body) else {
             return fail();
@@ -257,10 +290,12 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if !db_path.is_absolute() || db_path.parent() != Some(parent) || db_path == socket {
         return Err("checkpoint database must be inside the private socket directory".into());
     }
-    if let Ok(info) = fs::symlink_metadata(db_path) {
-        if !info.file_type().is_file() || info.uid() != unsafe { getuid() } {
+    match fs::symlink_metadata(db_path) {
+        Ok(info) if !info.file_type().is_file() || info.uid() != unsafe { getuid() } => {
             return Err("database path must be a regular owned file".into());
         }
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
     }
     let db = Database::open(&args[1], &args[5])?;
     let writer = db.connect()?;
@@ -274,6 +309,9 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     writer.exec("SET autoinstall_known_extensions = false")?;
     writer.exec("SET autoload_known_extensions = false")?;
     writer.exec("SET lock_configuration = true")?;
+    writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
+    writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)")?;
+    let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
     let state = Arc::new(State {
         writer: Mutex::new(writer),
         readers: vec![Mutex::new(r1), Mutex::new(r2)],
@@ -282,11 +320,14 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         instance: args[3].clone(),
         grant,
         _database: db,
+        results: Mutex::new(std::collections::HashMap::new()),
+        log_tx,
         #[cfg(test)]
         pause: Mutex::new(None),
         #[cfg(test)]
         read_barrier: Mutex::new(None),
     });
+    start_logging(&state, log_rx);
     let listener = UnixListener::bind(socket)?;
     fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
     for stream in listener.incoming() {
@@ -313,9 +354,12 @@ mod tests {
     use std::sync::mpsc;
 
     fn fixture(instance: &str) -> Arc<State> {
+        fixture_at(instance, ":memory:")
+    }
+    fn fixture_at(instance: &str, database: &str) -> Arc<State> {
         let dir = env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
             .expect("DuckPGQ extension directory required");
-        let db = Database::open(":memory:", &dir).unwrap();
+        let db = Database::open(database, &dir).unwrap();
         let writer = db.connect().unwrap();
         let a = db.connect().unwrap();
         let b = db.connect().unwrap();
@@ -334,7 +378,10 @@ mod tests {
         ] {
             writer.exec(sql).unwrap();
         }
-        Arc::new(State {
+        writer.exec("CREATE SCHEMA workbench_results").unwrap();
+        writer.exec("CREATE TABLE query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
+        let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
+        let state = Arc::new(State {
             writer: Mutex::new(writer),
             readers: vec![Mutex::new(a), Mutex::new(b)],
             next: AtomicUsize::new(0),
@@ -342,9 +389,13 @@ mod tests {
             instance: instance.into(),
             grant: "secret".into(),
             _database: db,
+            results: Mutex::new(std::collections::HashMap::new()),
+            log_tx,
             pause: Mutex::new(None),
             read_barrier: Mutex::new(None),
-        })
+        });
+        start_logging(&state, log_rx);
+        state
     }
     fn start(state: Arc<State>) -> String {
         let dir = std::env::temp_dir().join(format!(
@@ -425,6 +476,195 @@ mod tests {
             .unwrap();
     }
     #[test]
+    fn read_snapshot_can_be_materialized_while_writer_is_pending() {
+        let state = fixture("materialization");
+        let writer = state.writer.lock().unwrap();
+        writer.exec("BEGIN TRANSACTION").unwrap();
+        writer.exec("INSERT INTO data VALUES (2)").unwrap();
+        let reader = state.readers[0].lock().unwrap();
+        reader.exec("BEGIN TRANSACTION READ ONLY").unwrap();
+        reader
+            .exec("CREATE TEMP TABLE snapshot_probe AS SELECT i FROM data")
+            .unwrap();
+        reader.exec("COMMIT").unwrap();
+        reader
+            .exec("CREATE TABLE workbench_results.snapshot_probe AS SELECT * FROM snapshot_probe")
+            .unwrap();
+        writer.exec("COMMIT").unwrap();
+        reader.exec("SELECT CASE WHEN (SELECT count(*) FROM workbench_results.snapshot_probe) = 1 AND (SELECT count(*) FROM data) = 2 THEN 1 ELSE error('incomplete snapshot') END").unwrap();
+    }
+    #[test]
+    fn two_readers_materialize_results_during_publication() {
+        let root = std::env::temp_dir().join(format!("ane-db-beta-disk-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("project.duckdb");
+        let state = fixture_at("two-results", path.to_str().unwrap());
+        let writer = state.writer.lock().unwrap();
+        writer.exec("BEGIN TRANSACTION").unwrap();
+        writer.exec("DROP TABLE data").unwrap();
+        writer.exec("CREATE TABLE data(i INTEGER)").unwrap();
+        writer.exec("INSERT INTO data VALUES (2)").unwrap();
+        let barrier = Arc::new(std::sync::Barrier::new(3));
+        let mut threads = Vec::new();
+        for index in 0..2 {
+            let state = Arc::clone(&state);
+            let barrier = Arc::clone(&barrier);
+            threads.push(thread::spawn(move || {
+                let reader = state.readers[index].lock().unwrap();
+                reader.exec("BEGIN TRANSACTION READ ONLY").unwrap();
+                reader
+                    .exec("CREATE TEMP TABLE frozen AS SELECT i FROM data")
+                    .unwrap();
+                reader.exec("COMMIT").unwrap();
+                barrier.wait();
+                reader
+                    .exec(&format!(
+                        "CREATE TABLE workbench_results.result_{index} AS SELECT * FROM frozen"
+                    ))
+                    .unwrap();
+            }));
+        }
+        barrier.wait();
+        for handle in threads {
+            handle.join().unwrap();
+        }
+        writer.exec("COMMIT").unwrap();
+        for index in 0..2 {
+            writer.exec(&format!("SELECT CASE WHEN (SELECT count(*) FROM workbench_results.result_{index} WHERE i = 1) = 1 AND (SELECT count(*) FROM data WHERE i = 2) = 1 THEN 1 ELSE error('wrong result') END")).unwrap();
+        }
+        drop(writer);
+        drop(state);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn workbench_envelope_retains_and_pages_during_writer() {
+        let state = fixture("workbench");
+        state
+            .writer
+            .lock()
+            .unwrap()
+            .exec("INSERT INTO data VALUES (2)")
+            .unwrap();
+        let socket = start(Arc::clone(&state));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
+        let writer_socket = socket.clone();
+        let writer = thread::spawn(move || {
+            write(
+                &writer_socket,
+                "workbench",
+                json!([{"sql":"INSERT INTO data VALUES (3)","parameters":[]}]),
+                Some("secret"),
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let mut runs = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.clone();
+            runs.push(thread::spawn(move || call(&socket, "/database", json!({
+                "instance_id":"workbench", "operation":"run", "args":["SELECT i FROM data ORDER BY i"],
+                "kwargs":{"page_size":1,"cursor_position":null,"save":false,"preview":null,"name":null,"result_delivery":"inline","result_format":"json_matrix"}
+            }), None).1));
+        }
+        let mut ids = Vec::new();
+        for handle in runs {
+            let response = handle.join().unwrap();
+            let result = response
+                .get("result")
+                .expect("Run must return a retained result");
+            assert_eq!(result["rows"], json!([[1]]));
+            assert_eq!(
+                result["columns"],
+                json!([{"name":"i","type":"INTEGER","has_values":true}])
+            );
+            assert_eq!(result["row_count"], json!(2));
+            assert_eq!(result["has_more"], json!(true));
+            ids.push(result["query_id"].as_str().unwrap().to_owned());
+        }
+        assert_ne!(ids[0], ids[1]);
+        let page = |id: &str| {
+            call(&socket, "/database", json!({
+            "instance_id":"workbench", "operation":"page", "args":[id,1],
+            "kwargs":{"page_size":1,"grid":null,"preview":null,"result_delivery":"inline","result_format":"json_matrix"}
+        }), None).1
+        };
+        for id in &ids {
+            assert_eq!(page(id)["result"]["rows"], json!([[2]]));
+        }
+        release_tx.send(()).unwrap();
+        assert_eq!(writer.join().unwrap().0, 200);
+        for id in &ids {
+            assert_eq!(page(id)["result"]["rows"], json!([[2]]));
+        }
+        let mut logged = false;
+        for _ in 0..100 {
+            let response = read(
+                &socket,
+                "workbench",
+                "SELECT count(*) FROM query_log_records WHERE outcome = 'success'",
+            );
+            if response.1["result"]["rows"] == json!([[2]]) {
+                logged = true;
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(logged, "both retained Runs must enqueue logging");
+        let foreign = call(&socket, "/database", json!({"instance_id":"other","operation":"page","args":[ids[0],0],"kwargs":{"result_delivery":"inline"}}), None).1;
+        assert!(foreign.get("error").is_some());
+    }
+    #[test]
+    fn workbench_envelope_rejects_writes_and_keeps_preview_metadata() {
+        let state = fixture("result-options");
+        state
+            .writer
+            .lock()
+            .unwrap()
+            .exec("INSERT INTO data VALUES (2)")
+            .unwrap();
+        let socket = start(state);
+        let run = |sql: &str, preview: Value| {
+            call(
+                &socket,
+                "/database",
+                json!({
+                    "instance_id":"result-options", "operation":"run", "args":[sql],
+                    "kwargs":{"page_size":1,"preview":preview,"result_delivery":"inline"}
+                }),
+                None,
+            )
+            .1
+        };
+        let result = run("SELECT i AS x, i AS x FROM data ORDER BY i", json!(1));
+        assert_eq!(result["result"]["row_count"], json!(1));
+        assert_eq!(result["result"]["rows"], json!([[1, 1]]));
+        assert_eq!(
+            result["result"]["columns"],
+            json!([
+                {"name":"x","type":"INTEGER","has_values":true},
+                {"name":"x","type":"INTEGER","has_values":true}
+            ])
+        );
+        assert!(
+            run(
+                "INSERT INTO data VALUES (8); SELECT i FROM data",
+                Value::Null
+            )
+            .get("error")
+            .is_some()
+        );
+        assert!(
+            run("SELECT 'NaN'::DOUBLE", Value::Null)
+                .get("error")
+                .is_some()
+        );
+        assert_eq!(
+            read(&socket, "result-options", "SELECT i FROM data ORDER BY i").1,
+            json!({"result":{"rows":[[1],[2]]}})
+        );
+    }
+    #[test]
     fn graph_queries_work_on_both_readers() {
         let state = fixture("graph");
         {
@@ -440,6 +680,12 @@ mod tests {
                 .unwrap();
         }
         let socket = start(state);
+        let workbench = call(&socket, "/database", json!({
+            "instance_id":"graph", "operation":"run",
+            "args":["SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) COLUMNS (v.ref))"],
+            "kwargs":{"result_delivery":"inline"}
+        }), None).1;
+        assert_eq!(workbench["result"]["rows"], json!([["AN-S-1"]]));
         for _ in 0..2 {
             let result = read(
                 &socket,

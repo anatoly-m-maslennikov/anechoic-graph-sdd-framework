@@ -2,8 +2,8 @@
 
 This experimental process serves a Project-bound private SQL socket. It is not
 selected by Current Studio. Start it only with a disposable database, socket
-folder, and write grant. C59 Workbench operations and production admission are
-not implemented.
+folder, and write grant. It accepts a limited inline Run and Page through the C59 `/database` envelope.
+Production admission and full Workbench operations are not implemented.
 
 The executable takes five positional arguments: database path, socket path,
 Project instance ID, private grant file, and DuckPGQ extension directory. The
@@ -22,6 +22,13 @@ search path for the library. To run the separate-process test, set
 The checkpoint handles null, booleans, ordinary integer and floating-point
 values, and strings. Unsupported result and parameter types return errors.
 It does not yet implement full SQL type parity, Manifest or Model admission,
-retained Results and paging, generation publication, Graph parity, C59
-operations, startup integration, or release selection. Do not use it for a
+retained Result refresh and pins, all paging options and exports, generation
+publication, Graph parity, all C59 operations, startup integration, or release
+selection. It keeps its Result registry only while the process runs; cleanup
+of orphaned Result tables after an interrupted process is not implemented. Do not use it for a
 live Project. Read transactions pin snapshots only for their own request.
+
+Run and Page currently support inline JSON matrix or TOON delivery only.
+Grid, cursor selection, saved Runs and file or CSV delivery return an error.
+Results expire after one hour; configurable TTL and View pins are not yet
+implemented. A queued log attempt is made before a successful Run is returned.

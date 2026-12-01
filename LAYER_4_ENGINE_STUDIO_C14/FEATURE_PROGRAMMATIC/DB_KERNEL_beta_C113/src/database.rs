@@ -135,7 +135,13 @@ impl Connection {
                                 1 => json!(d::duckdb_value_boolean(r, col, row)),
                                 2..=8 => json!(d::duckdb_value_int64(r, col, row)),
                                 9 => json!(d::duckdb_value_uint64(r, col, row)),
-                                10 | 11 => json!(d::duckdb_value_double(r, col, row)),
+                                10 | 11 => {
+                                    let value = d::duckdb_value_double(r, col, row);
+                                    if !value.is_finite() {
+                                        return Err("query result contains NaN or infinity".into());
+                                    }
+                                    json!(value)
+                                }
                                 17 => {
                                     let p = d::duckdb_value_varchar(r, col, row);
                                     if p.is_null() {
@@ -164,6 +170,119 @@ impl Connection {
             return Err(error());
         }
         result
+    }
+    fn columns(&self, sql: &str) -> Result<Vec<(String, &'static str)>> {
+        let stmt = self.prepare(sql, &[1])?;
+        let count = unsafe { d::duckdb_prepared_statement_column_count(stmt.0) };
+        let mut columns = Vec::new();
+        for index in 0..count {
+            let ptr = unsafe { d::duckdb_prepared_statement_column_name(stmt.0, index) };
+            if ptr.is_null() {
+                return Err(error());
+            }
+            let name = unsafe { CStr::from_ptr(ptr).to_str().map(str::to_owned) };
+            unsafe {
+                d::duckdb_free(ptr.cast_mut().cast());
+            }
+            let kind = match unsafe { d::duckdb_prepared_statement_column_type(stmt.0, index) } {
+                1 => "BOOLEAN",
+                2 => "TINYINT",
+                3 => "SMALLINT",
+                4 => "INTEGER",
+                5 => "BIGINT",
+                6 => "UTINYINT",
+                7 => "USMALLINT",
+                8 => "UINTEGER",
+                9 => "UBIGINT",
+                10 => "FLOAT",
+                11 => "DOUBLE",
+                17 => "VARCHAR",
+                _ => return Err("unsupported result type".into()),
+            };
+            columns.push((name?, kind));
+        }
+        Ok(columns)
+    }
+    pub fn retain(&self, sql: &str, id: &str, preview: Option<u64>) -> Result<(Vec<Value>, u64)> {
+        if id.len() != 32
+            || !id
+                .bytes()
+                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        {
+            return Err(error());
+        }
+        let temp = format!("snapshot_{id}");
+        let table = format!("workbench_results.query_{id}");
+        let ordinal = format!("__workbench_snapshot_{id}");
+        self.exec("BEGIN TRANSACTION READ ONLY")?;
+        let captured = (|| {
+            let columns = self.columns(sql)?;
+            self.exec(&format!("CREATE TEMP TABLE {temp} AS {sql}"))?;
+            Ok(columns)
+        })();
+        let columns = match captured {
+            Ok(columns) => {
+                if self.exec("COMMIT").is_err() {
+                    if self.exec("ROLLBACK").is_err() {
+                        self.1.set(false);
+                    }
+                    return Err(error());
+                }
+                columns
+            }
+            Err(e) => {
+                if self.exec("ROLLBACK").is_err() {
+                    self.1.set(false);
+                }
+                return Err(e);
+            }
+        };
+        let limit = preview.map(|n| format!(" LIMIT {n}")).unwrap_or_default();
+        let saved = self.exec(&format!(
+            "CREATE TABLE {table} AS SELECT row_number() OVER () AS {ordinal}, * FROM {temp}{limit}"
+        ));
+        let cleaned = self.exec(&format!("DROP TABLE {temp}"));
+        saved?;
+        if cleaned.is_err() {
+            let _ = self.exec(&format!("DROP TABLE {table}"));
+            return Err(error());
+        }
+        let metadata = (|| {
+            let stored = self.columns(&format!("SELECT * FROM {table} LIMIT 0"))?;
+            if stored.len() != columns.len() + 1 {
+                return Err(error());
+            }
+            let mut expressions = Vec::new();
+            for ((name, kind), _) in stored.iter().skip(1).zip(&columns) {
+                let quoted = format!("\"{}\"", name.replace('"', "\"\""));
+                let condition = if *kind == "VARCHAR" {
+                    format!("{quoted} IS NOT NULL AND {quoted} != ''")
+                } else {
+                    format!("{quoted} IS NOT NULL")
+                };
+                expressions.push(format!(
+                    "count(*) = 0 OR count(*) FILTER (WHERE {condition}) > 0"
+                ));
+            }
+            let suffix = if expressions.is_empty() {
+                String::new()
+            } else {
+                format!(", {}", expressions.join(", "))
+            };
+            let rows = self.read(&format!("SELECT count(*){suffix} FROM {table}"))?;
+            let row = rows.first().ok_or_else(error)?;
+            let count = row.first().and_then(Value::as_u64).ok_or_else(error)?;
+            let result = columns
+                .iter()
+                .enumerate()
+                .map(|(i, (name, kind))| json!({"name":name,"type":kind,"has_values":row[i+1]}))
+                .collect();
+            Ok((result, count))
+        })();
+        if metadata.is_err() {
+            let _ = self.exec(&format!("DROP TABLE {table}"));
+        }
+        metadata
     }
     pub fn write(
         &self,
@@ -195,7 +314,10 @@ impl Connection {
                                 v.as_ptr().cast(),
                                 v.len() as u64,
                             ),
-                            _ => return Err("unsupported parameter type".into()),
+                            Value::Array(_) | Value::Object(_) => {
+                                crate::values::bind_structured(stmt.0, n, val)?;
+                                0
+                            }
                         };
                         if rc != 0 {
                             return Err(error());

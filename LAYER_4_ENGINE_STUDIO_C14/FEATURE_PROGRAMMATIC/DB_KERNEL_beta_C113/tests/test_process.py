@@ -1,4 +1,5 @@
 """Run the private SQL libraries against a separate disposable Beta process."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -6,8 +7,9 @@ import tempfile
 import time
 import unittest
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import KernelRead, KernelReadError
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import KernelRead, KernelReadError, post_json
 from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import KernelWrite, KernelWriteError
+from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import prepare_capture_staging, stage_capture
 
 
 class ProcessBoundary(unittest.TestCase):
@@ -52,6 +54,23 @@ class ProcessBoundary(unittest.TestCase):
                     {"sql": "INSERT INTO facts VALUES (?)", "parameters": [4]},
                 ]), 2)
                 self.assertEqual(reader.select("SELECT i FROM facts"), [[4]])
+                prepare_capture_staging(writer)
+                generation = "f0c63270-2d2e-4a31-8917-0cac25d7e9aa"
+                stage_capture(writer, generation, "{}", [b"capture frame"])
+                self.assertEqual(reader.select("SELECT ordinal, to_base64(payload) FROM stg.capture_parts"), [[0, "Y2FwdHVyZSBmcmFtZQ=="]])
+                self.assertEqual(reader.select("SELECT part_count, submission FROM ops.capture_uploads"), [[1, "{}"]])
+                status, raw = post_json(socket, 3, "/database", json.dumps({
+                    "instance_id": "project-a", "operation": "run", "args": ["SELECT i FROM facts"],
+                    "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                }), {"Content-Type": "application/json"})
+                result = json.loads(raw)["result"]
+                self.assertEqual(status, 200)
+                self.assertEqual(result["rows"], [[4]])
+                status, raw = post_json(socket, 3, "/database", json.dumps({
+                    "instance_id": "project-a", "operation": "page", "args": [result["query_id"], 0],
+                    "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                }), {"Content-Type": "application/json"})
+                self.assertEqual(json.loads(raw)["result"]["rows"], [[4]])
                 with self.assertRaises(KernelWriteError):
                     writer.execute([
                         {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
