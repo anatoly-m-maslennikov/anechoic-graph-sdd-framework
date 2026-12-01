@@ -57,7 +57,13 @@ class JsonLineClient:
         )
 
     def request(
-        self, request, *, json_default=None, records=None, read_stream=None
+        self,
+        request,
+        *,
+        json_default=None,
+        records=None,
+        read_stream=None,
+        copy_response=None,
     ):
         with self._lock:
             if self._closed:
@@ -78,6 +84,8 @@ class JsonLineClient:
                             json.dumps(record).encode("utf-8") + b"\n"
                         )
                     self._connection.sendall(b"null\n")
+                if copy_response is not None:
+                    return copy_response(self._responses)
                 response = json.loads(self._responses.readline())
                 if read_stream is not None:
                     response = read_stream(response, self._responses)

@@ -29,6 +29,7 @@ from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     JsonLineClient,
+    SourceSocket,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
@@ -58,6 +59,7 @@ class NativeQueryInputs:
     require_manifest_summary: bool = False
     status_domains: dict[str, set[str]] | None = None
     model_generation: tuple[str, str, str] | None = None
+    source_socket: Path | None = None
 
 
 class NativeQueryRuntime(
@@ -73,6 +75,11 @@ class NativeQueryRuntime(
         self._projection_selection = selection
         self._root = selection.root
         self._inputs = inputs
+        self._source_client = (
+            SourceSocket(inputs.source_socket)
+            if inputs.source_socket is not None
+            else None
+        )
         self._store: QueryStore | None = None
         self._capture: NativeCapture | None = None
         paths = selection.parameters.get("paths", {})
@@ -103,7 +110,7 @@ class NativeQueryRuntime(
         self._watch_pending: set[PurePosixPath] | None = set()
         self._watch_thread: threading.Thread | None = None
         self._watch_stop = threading.Event()
-        self._realization_client: JsonLineClient | None = None
+        self._realization_client: JsonLineClient | SourceSocket | None = None
         self._realization_options: (
             tuple[
                 tuple[str, ...] | None,
@@ -285,7 +292,7 @@ class NativeQueryRuntime(
 
     def close(self) -> None:
         self._watch_stop.set()
-        if self._realization_client is not None:
+        if isinstance(self._realization_client, JsonLineClient):
             self._realization_client.close()
         if self._watch_thread is not None:
             self._watch_thread.join()

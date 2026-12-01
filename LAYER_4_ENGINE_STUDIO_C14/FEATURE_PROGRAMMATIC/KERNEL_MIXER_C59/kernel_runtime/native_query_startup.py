@@ -87,10 +87,13 @@ class NativeQueryStartup:
                 )
             self._realization_options = self._import_options(workbench)
             if self._realization_options is not None:
-                self._realization_client = JsonLineClient(
-                    REALIZATION_PROJECTION_MODULE,
-                    str(self._root),
-                    name="Realization Graph",
+                self._realization_client = (
+                    self._source_client
+                    or JsonLineClient(
+                        REALIZATION_PROJECTION_MODULE,
+                        str(self._root),
+                        name="Realization Graph",
+                    )
                 )
             store = self._open_store(workbench)
             store.sync_work_journal(self._root)
@@ -100,7 +103,7 @@ class NativeQueryStartup:
             self._start_change_tracking(store, local_watcher)
         except BaseException as error:
             print(f"Native Workbench startup failed: {error}", file=sys.stderr)
-            if self._realization_client is not None:
+            if isinstance(self._realization_client, JsonLineClient):
                 self._realization_client.close()
                 self._realization_client = None
             if self._watcher is not None:

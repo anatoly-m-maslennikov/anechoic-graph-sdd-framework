@@ -49,18 +49,21 @@ def _response(operation, header, stream):
     )
 
 
-def _capture(request):
+def capture_worker(operation):
+    return JsonLineClient(
+        _MODULE,
+        name="Project capture",
+        timeout_name="work" if operation == "capture_delta" else None,
+    )
+
+
+def _capture(request, client):
     operation = request["operation"]
-    with closing(
-        JsonLineClient(
-            _MODULE,
-            name="Project capture",
-            timeout_name="work" if operation == "capture_delta" else None,
-        )
-    ) as client:
-        return client.request(
-            request, read_stream=partial(_response, operation)
-        )
+    read_stream = partial(_response, operation)
+    if client is not None:
+        return client.request(request, read_stream=read_stream)
+    with closing(capture_worker(operation)) as local:
+        return local.request(request, read_stream=read_stream)
 
 
 def _delta_allowed(previous, paths):
@@ -74,7 +77,9 @@ def _delta_allowed(previous, paths):
     )
 
 
-def capture_project(selection, *, previous=None, paths=None, domains=None):
+def capture_project(
+    selection, *, previous=None, paths=None, domains=None, client=None
+):
     if previous is not None and domains is None:
         domains = previous.status_domains
     if (
@@ -93,7 +98,7 @@ def capture_project(selection, *, previous=None, paths=None, domains=None):
         else {family: sorted(values) for family, values in domains.items()},
     }
     if not _delta_allowed(previous, paths):
-        return _capture(request)
+        return _capture(request, client)
     request.update(
         operation="capture_delta",
         paths=sorted(map(str, paths)),
@@ -103,7 +108,7 @@ def capture_project(selection, *, previous=None, paths=None, domains=None):
     )
     return merge_delta(
         previous,
-        _capture(request),
+        _capture(request, client),
         selection.root,
         selection.manifest_path,
         domains,

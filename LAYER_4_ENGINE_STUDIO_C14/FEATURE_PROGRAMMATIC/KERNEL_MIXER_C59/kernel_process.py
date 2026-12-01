@@ -25,6 +25,7 @@ from starlette.routing import Route
 import uvicorn
 
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    SOURCE_SOCKET_NAME,
     ExplicitBlockingRuntimeFailure,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
@@ -58,7 +59,7 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 _LOG = logging.getLogger(__name__)
 
 
-def _inputs(model):
+def _inputs(model, source_socket):
     extensions = os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
     return NativeQueryInputs(
         model.validate_manifest,
@@ -71,11 +72,12 @@ def _inputs(model):
         require_manifest_summary=model.declares_summary("Project Manifest"),
         status_domains=model.status_domains,
         model_generation=model.generation_pin,
+        source_socket=source_socket,
     )
 
 
 @contextmanager
-def _owner(args):
+def _owner(args, source_socket):
     generation = Path(args.model_generation)
     snapshot = Path(args.structure_snapshot)
     expected_parent = (
@@ -106,7 +108,8 @@ def _owner(args):
             args.default_journal_storage,
         )
         owner = NativeQueryOwner(
-            replace(current, structure_snapshot=snapshot), _inputs(model)
+            replace(current, structure_snapshot=snapshot),
+            _inputs(model, source_socket),
         )
         try:
             owner.start(local_watcher=False)
@@ -366,7 +369,7 @@ def main(argv=None):
         target=_watch_parent, args=(state, stopped), daemon=True
     )
     watcher.start()
-    with _owner(args) as owner:
+    with _owner(args, socket.with_name(SOURCE_SOCKET_NAME)) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
                 create_app(owner, write_grant=write_grant),

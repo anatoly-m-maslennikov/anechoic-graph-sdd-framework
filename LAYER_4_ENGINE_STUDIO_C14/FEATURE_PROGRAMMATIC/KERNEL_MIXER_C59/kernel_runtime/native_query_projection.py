@@ -192,6 +192,7 @@ class NativeQueryProjection:
                 previous=self._capture,
                 paths=paths,
                 domains=self._inputs.status_domains,
+                client=self._source_client,
             ), selection
         except NativeManifestChanged:
             selection = resolve_native_project(
@@ -215,7 +216,9 @@ class NativeQueryProjection:
                 selection, structure_snapshot=self.selection.structure_snapshot
             )
             return capture_project(
-                selection, domains=self._inputs.status_domains
+                selection,
+                domains=self._inputs.status_domains,
+                client=self._source_client,
             ), selection
 
     def _refresh_atom_sources(
@@ -280,7 +283,9 @@ class NativeQueryProjection:
                 capture, selection = self._capture_for_projection()
             else:
                 capture = capture_project(
-                    selection, domains=self._inputs.status_domains
+                    selection,
+                    domains=self._inputs.status_domains,
+                    client=self._source_client,
                 )
 
         def finish(graph) -> None:

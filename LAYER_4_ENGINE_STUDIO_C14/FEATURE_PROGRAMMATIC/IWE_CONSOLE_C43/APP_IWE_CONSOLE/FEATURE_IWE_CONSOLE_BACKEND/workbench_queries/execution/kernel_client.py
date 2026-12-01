@@ -34,6 +34,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared
     watch_project,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    SOURCE_SOCKET_NAME,
     ExplicitBlockingRuntimeFailure,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -51,6 +52,7 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from .project_events import relay_source_events
+from .source_dispatch import source_dispatch
 
 
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status", "source_events"}
@@ -356,12 +358,17 @@ def _open_kernel(args, model_pin, snapshot, orchestrator):
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
         write_grant = token_urlsafe(32)
-        with httpx2.Client(
-            transport=httpx2.HTTPTransport(uds=str(socket)),
-            base_url="http://anechoic-kernel",
-            trust_env=False,
-            timeout=None,
-        ) as http:
+        with (
+            source_dispatch(
+                socket.with_name(SOURCE_SOCKET_NAME), args, snapshot
+            ),
+            httpx2.Client(
+                transport=httpx2.HTTPTransport(uds=str(socket)),
+                base_url="http://anechoic-kernel",
+                trust_env=False,
+                timeout=None,
+            ) as http,
+        ):
             writer = KernelWrite(
                 socket,
                 args.instance_id,

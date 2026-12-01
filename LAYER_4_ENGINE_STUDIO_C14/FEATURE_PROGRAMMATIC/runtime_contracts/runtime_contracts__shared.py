@@ -33,3 +33,7 @@ from .project_admission_client import (
 from .runtime_failure import (
     ExplicitBlockingRuntimeFailure as ExplicitBlockingRuntimeFailure,
 )
+from .source_socket import (
+    SOURCE_SOCKET_NAME as SOURCE_SOCKET_NAME,
+    SourceSocket as SourceSocket,
+)
