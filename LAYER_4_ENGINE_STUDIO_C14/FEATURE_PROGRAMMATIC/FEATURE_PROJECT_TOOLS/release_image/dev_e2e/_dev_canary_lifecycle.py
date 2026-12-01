@@ -27,6 +27,7 @@ async def exercise_lifecycle(run_case, call, selection, drafts):
     await run_case("spec-revisions", _spec, call, prefix)
     await run_case("spec-archive", _archive_spec_draft, call)
     await run_case("ticket-status", _ticket, call, prefix)
+    await run_case("direct-ticket-status", _direct_ticket, call)
     await run_case("work-log", _asset, call, prefix)
 
 
@@ -127,18 +128,22 @@ async def _change_status(call, reference, status):
         targetStatus=status,
     )
     if changed:
-        literal = reference.replace("'", "''")
-        await call(
-            "query_run",
-            case=f"{reference} reads back {status} at Version 1",
-            sql=(
-                'SELECT "header.state.status", "header.state.version" '
-                f"FROM atoms WHERE reference = '{literal}'"
-            ),
-            result_delivery="inline",
-            result_format="json_matrix",
-            expected={"rows": [[status, 1]]},
-        )
+        await _read_ticket_status(call, reference, status)
+
+
+async def _read_ticket_status(call, reference, status):
+    literal = reference.replace("'", "''")
+    await call(
+        "query_run",
+        case=f"{reference} reads back {status} at Version 1",
+        sql=(
+            'SELECT "header.state.status", "header.state.version" '
+            f"FROM atoms WHERE reference = '{literal}'"
+        ),
+        result_delivery="inline",
+        result_format="json_matrix",
+        expected={"rows": [[status, 1]]},
+    )
 
 
 async def _ticket(call, prefix):
@@ -153,8 +158,47 @@ async def _ticket(call, prefix):
         target=_target(ref),
         targetStatus="backlog",
     )
-    reference = published.get("artifact", {}).get("atom_id", f"{prefix}-T-0")
-    await _change_status(call, reference, "in_queue")
+    if published:
+        artifact = published["artifact"]
+        stage = artifact["status"].lower().replace(" ", "_")
+        next_status = {"backlog": "in_queue", "in_queue": "active"}[stage]
+        await _change_status(call, artifact["atom_id"], next_status)
+
+
+async def _direct_ticket(call):
+    created = await call(
+        "atom_lifecycle_create_update_atom",
+        header={
+            "atom_family": "TKT",
+            "container": _CONTAINER,
+            "context": {"template": "task"},
+            "priority": 2,
+        },
+        summary="Dev E2E Canary Direct Task",
+    )
+    if not created:
+        return
+    draft = created["source"]
+    current = draft
+    for status in ("in_queue", "active"):
+        result = await call(
+            "atom_lifecycle_change_atom_status",
+            case=f"Direct Ticket transition to {status}",
+            atom_id=current["ref_id"],
+            target_status=status,
+        )
+        if not result:
+            return
+        current = result["source"]["saved"]
+        if (current["atom_id"], current["version"], current["status"]) != (
+            draft["atom_id"],
+            1,
+            status,
+        ):
+            raise RuntimeError(
+                "Direct Ticket transition returned another revision"
+            )
+        await _read_ticket_status(call, current["atom_id"], status)
 
 
 async def _spec(call, prefix):

@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory, mkdtemp
 from time import monotonic
 from urllib.parse import quote
 
+from ._dev_canary_probe import _Probe
 from .dev_e2e.dev_e2e__shared import (
     check_api,
     dev_canary_progress,
@@ -20,92 +21,6 @@ from .dev_e2e.dev_e2e__shared import (
 )
 
 _RELEASE_ENTRY = Path("LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/release.py")
-
-
-class _Probe:
-    def __init__(self, session, project, tools, report):
-        self.session = session
-        self.project = project
-        self.tools = tools
-        self.report = report
-        self.remaining = set(tools)
-        self.failed = False
-        self.seen = set()
-
-    def record(self, tool, start, error, case=None):
-        entry = {
-            "tool": tool,
-            "elapsed_seconds": round(monotonic() - start, 3),
-            "status": "failed" if error else "passed",
-        }
-        if case:
-            entry["case"] = case
-        if error:
-            entry["error"] = error
-            self.failed = True
-        self.report.append(entry)
-        print(f"Dev E2E Canary {entry}", flush=True)
-
-    async def __call__(
-        self,
-        tool,
-        /,
-        *,
-        expected=None,
-        refused_field=None,
-        case=None,
-        **arguments,
-    ):
-        if tool not in self.tools:
-            return {}
-        self.remaining.discard(tool)
-        self.seen.add(tool)
-        start = monotonic()
-        print(f"Dev E2E Canary calling {tool}", flush=True)
-        result = await self.session.call_tool(
-            tool, {"project_root": str(self.project), **arguments}
-        )
-        data = result.structured_content
-        error = _reply_error(tool, result, data, expected, refused_field)
-        self.record(tool, start, error, case)
-        return {} if error else data
-
-
-def _reply_error(tool, result, data, expected, refused_field):
-    if not isinstance(data, dict) or not data:
-        return "missing structured MCP reply"
-    errors = data.get("errors") or []
-    if refused_field:
-        if (
-            data.get("status") == "failed"
-            and data.get("effects") == []
-            and any(
-                error["code"] == "invalid_input"
-                and error.get("field") == refused_field
-                for error in errors
-            )
-        ):
-            return None
-        return f"expected refusal for {refused_field}"
-    failure = {"failed", "blocked", "needs_input"}
-    if (
-        result.is_error
-        or data.get("status") in failure
-        or data.get("outcome") in failure
-        or data.get("valid") is False
-        or (
-            tool.startswith("atom_lifecycle_")
-            and data.get("status") != "completed"
-        )
-    ):
-        return str(errors or data.get("diagnostics") or "tool action failed")
-    if expected:
-        mismatched = [
-            key for key, value in expected.items() if data.get(key) != value
-        ]
-        if mismatched:
-            return f"unexpected readback for {', '.join(mismatched)}"
-    return None
 
 
 async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
@@ -125,6 +40,7 @@ async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
             probe.remaining.difference_update(saved["tools"])
             return
         probe.failed = False
+        probe.publication_pending = False
         probe.seen.clear()
         try:
             await action(*args, **kwargs)
