@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-from shutil import copytree
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -30,6 +29,7 @@ from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     extension_directory,
 )  # noqa: E402
 from ..group_1 import test_native_startup as fixture
+from ....FEATURE_MCP__tests__shared import CONTROL, project
 
 
 MCP = Path(__file__).resolve().parents[4]
@@ -39,8 +39,7 @@ PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
 class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
     def _add_analysis_asset(self):
         self.asset = self.root / (
-            ".anechoic_anechoic/__TKT/ASSETS/AN-T-009-ANALYSIS_REPORT--verify."
-            "md"
+            f"{CONTROL}/__TICKETS/ASSETS/AN-T-009-ANALYSIS_REPORT--verify.md"
         )
         self.asset.parent.mkdir(parents=True)
         header = {
@@ -65,18 +64,9 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
             self.enterContext(tempfile.TemporaryDirectory())
         ).resolve()
         legacy = fixture.RuntimeSelectionTests.legacy(
-            self, ".anechoic_legacy", declared=".anechoic_anechoic"
+            self, ".anechoic_legacy", declared=CONTROL
         )
-        fixture.RuntimeSelectionTests.manifest(
-            self, self.root / ".anechoic_anechoic", component="C00"
-        )
-        declarations = Path(
-            "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/CONT"
-        )
-        copytree(
-            MCP.parents[3] / "_anechoic_anechoic" / declarations,
-            self.root / ".anechoic_anechoic" / declarations,
-        )
+        self.project = project(self.root)
         self._add_analysis_asset()
         self._add_untyped_asset()
         self.archived_asset = self.asset.parent / (
@@ -96,7 +86,7 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         old.parent.mkdir(parents=True)
         old.write_text("Retained legacy source.\n", encoding="utf-8")
         self.alias_path = (
-            self.root / ".anechoic_anechoic/_migration/native-aliases.json"
+            self.root / f"{CONTROL}/_migration/native-aliases.json"
         )
         self.alias_path.parent.mkdir(parents=True)
         self.alias_path.write_text(
@@ -111,7 +101,7 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
     def _add_untyped_asset(self):
         self.untyped_asset = (
             self.root
-            / ".anechoic_anechoic/001_TICKETS/ASSETS/01_draft"
+            / f"{CONTROL}/__TICKETS/ASSETS/01_draft"
             / "AN-T-010@1-draft-ASSET--legacy.md"
         )
         self.untyped_asset.parent.mkdir(parents=True)
@@ -204,7 +194,7 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         selection = startup_selection(self.root)
         self.assertIsInstance(selection, ProjectBinding)
         self.assertEqual(
-            ("AN-S-001@1", self.root / ".anechoic_anechoic"),
+            (self.project.manifest_ref, self.root / CONTROL),
             (selection.manifest_ref, selection.control_root),
         )
         cache = extension_directory(MCP.parents[2])
