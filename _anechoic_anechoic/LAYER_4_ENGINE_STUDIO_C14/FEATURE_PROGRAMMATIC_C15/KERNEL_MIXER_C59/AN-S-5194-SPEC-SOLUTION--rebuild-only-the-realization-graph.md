@@ -9,13 +9,13 @@ context:
   lens: SPEC
 relations:
   ANSWERS:
-  - AN-S-3047@44
+  - AN-S-3047@45
   IS_REPLACEMENT_FOR:
-  - AN-S-5194@4
+  - AN-S-5194@5
 state:
   status: "active"
-  version: 5
-  updated_at: '2026-12-01T13:34:06.871172+00:00'
+  version: 6
+  updated_at: '2026-12-01T16:36:39.721079+00:00'
 ---
 
 ## Summary
@@ -68,6 +68,6 @@ component_workflow(component='C59', action='rebuild_only_realization_graph', mac
 
 ## Semantics
 
-Receive fresh Graph facts from the Backend. Stage dependent result
-replacements with the Graph transaction. Install the replacement result
-IDs after commit while holding the owner lock.
+Read the sealed Project Graph upload for its exact generation. Commit
+source evidence, Graph rows and dependent result replacements together.
+Install the replacement result IDs after commit while holding the owner lock.
