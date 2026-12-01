@@ -401,6 +401,9 @@ class NativeQueryProjection:
 
     def _stage_atom_capture(self, store, capture, selection, previous=None):
         model_pin = self._inputs.model_generation
+        if getattr(self, "_atom_stage_unadmitted", False):
+            previous = None
+        self._atom_stage_unadmitted = True
         with store._lock, self._transaction(store):
             stage_atoms(
                 store._connection,
@@ -443,6 +446,7 @@ class NativeQueryProjection:
                     store, capture=capture, selection=selection, staged=True
                 )
         self._projection_selection = selection
+        self._atom_stage_unadmitted = False
         return capture
 
     def _component_ids(self) -> list[str]:
@@ -484,6 +488,7 @@ class NativeQueryProjection:
         selection = selection or self.selection
         if not staged and capture is not self._capture:
             self._stage_atom_capture(store, capture, selection)
+            staged = True
 
         def finish(graph) -> None:
             if before_commit is None:
@@ -502,6 +507,8 @@ class NativeQueryProjection:
             before_commit=finish,
         )
         self._projection_selection = selection
+        if staged:
+            self._atom_stage_unadmitted = False
         return capture
 
     def _only_trace_paths(self, paths):
