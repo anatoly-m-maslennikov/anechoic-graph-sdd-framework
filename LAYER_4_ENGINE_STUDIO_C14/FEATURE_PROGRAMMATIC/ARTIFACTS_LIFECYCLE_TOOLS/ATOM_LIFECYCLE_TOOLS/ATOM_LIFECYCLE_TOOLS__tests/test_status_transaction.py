@@ -9,6 +9,10 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FI
     AtomFileWriter,
     FileChange,
 )
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.project_mount_grant import (
+    ProjectWriteDenied,
+    ProjectWriteGrant,
+)
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.transaction import (
     TRANSACTION,
 )
@@ -24,7 +28,10 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_LI
 )
 
 
-def test_interrupted_transaction_restores_sources_on_next_guard(tmp_path):
+@pytest.mark.parametrize("project_grant", [False, True])
+def test_interrupted_transaction_restores_sources_on_next_guard(
+    tmp_path, project_grant
+):
     source = tmp_path / "source"
     target = tmp_path / "target"
     source.write_bytes(b"Origin")
@@ -55,7 +62,33 @@ with writer.guard():
     )
     assert exited.returncode == 21
     assert not source.exists() and target.read_bytes() == b"Origin"
-    with AtomFileWriter(tmp_path).guard():
+    grant = (
+        ProjectWriteGrant(
+            component="C111",
+            channel="PROJECT_MOUNT",
+            root=tmp_path,
+            instance="fixture",
+            manifest_sha256="fixture",
+            operation="change_status",
+            scopes=(tmp_path,),
+        )
+        if project_grant
+        else None
+    )
+    writer = AtomFileWriter(tmp_path, write_grant=grant)
+
+    def denied():
+        raise ProjectWriteDenied("Fixture denial")
+
+    if project_grant:
+        with pytest.raises(ProjectWriteDenied), writer.guard(denied):
+            pytest.fail("A denied request must not enter the write guard")
+        assert not source.exists() and target.read_bytes() == b"Origin"
+
+    def source_before_recovery():
+        source.stat()
+
+    with writer.guard(source_before_recovery):
         assert source.read_bytes() == b"Origin"
         assert not target.exists()
     assert not (tmp_path / TRANSACTION).exists()
