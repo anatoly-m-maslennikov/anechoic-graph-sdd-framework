@@ -251,7 +251,6 @@ def publish(connection, context, current, digests, evidence):
         connection, current, before if before is not None else {}, digests
     )
     complete, incomplete = _coverage(evidence)
-    # Reconcile only inspected paths. Directory read failures protect descendants.
     connection.execute(
         """
         DELETE FROM ops.ingestion_issues_realization issue

@@ -4,9 +4,10 @@ from contextlib import closing
 from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 from unittest import TestCase
 import os
+
+from pydantic import BaseModel
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
     capture_project,
@@ -19,6 +20,24 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projectio
     NativeQueryProjection,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
+
+
+class _Selection(BaseModel):
+    root: Path
+    control_root: Path
+    control_relative: Path
+    structure_snapshot: Path | None = None
+    manifest_path: Path
+    project_prefix: str
+    manifest_ref: str
+    project_name: str
+    manifest_sha256: str
+
+
+class _ModelInputs(BaseModel):
+    model_generation: tuple[str, str, str] | None = None
+    relation_types: set[str]
+    inverses: dict[str, str]
 
 
 class AtomStageRecoveryTests(TestCase):
@@ -39,7 +58,7 @@ class AtomStageRecoveryTests(TestCase):
             "declare_entity(entity_name='Project Manifest', "
             "instance=ProjectManifest(name='Example', prefix='AN'))\n```\n"
         )
-        selection = SimpleNamespace(
+        selection = _Selection(
             root=root,
             control_root=control,
             control_relative=control.relative_to(root),
@@ -57,7 +76,7 @@ class AtomStageRecoveryTests(TestCase):
         owner.selection = selection
         owner._capture = None
         owner._realization_options = None
-        owner._inputs = SimpleNamespace(
+        owner._inputs = _ModelInputs(
             model_generation=None,
             relation_types={"CONTAINED_BY", "CONTAINS"},
             inverses={"CONTAINED_BY": "CONTAINS"},

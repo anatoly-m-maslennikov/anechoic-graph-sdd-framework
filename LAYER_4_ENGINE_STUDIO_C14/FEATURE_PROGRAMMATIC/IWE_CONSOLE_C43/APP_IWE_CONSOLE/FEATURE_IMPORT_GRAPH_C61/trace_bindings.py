@@ -184,7 +184,9 @@ def _candidate_traces(
         )
         if witnesses is not None:
             witnesses.update(
-                (path, _stat_signature(path)) for path in sidecars
+                (path, _stat_signature(path))
+                for path in sidecars
+                if path not in witnesses
             )
         for sidecar in sidecars:
             relative = sidecar.relative_to(root).as_posix()

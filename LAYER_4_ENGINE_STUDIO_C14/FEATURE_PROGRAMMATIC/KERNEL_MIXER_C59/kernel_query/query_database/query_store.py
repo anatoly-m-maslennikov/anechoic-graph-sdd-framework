@@ -285,7 +285,6 @@ class QueryStore(
         return projection, reuse, legacy_reuse
 
     def _restore_graph_registration(self) -> None:
-        # DuckPGQ keeps its registration even when SQL rolls back its tables.
         self._connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         register_graph(self._connection, self._projection.graph)
 

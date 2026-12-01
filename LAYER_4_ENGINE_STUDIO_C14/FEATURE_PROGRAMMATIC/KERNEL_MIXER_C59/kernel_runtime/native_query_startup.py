@@ -101,7 +101,6 @@ class NativeQueryStartup:
             )
             if options is not None
             else None,
-            # A restart keeps its admitted Archive until a complete refresh.
             "defer_archives": not store._initialized,
         }
 

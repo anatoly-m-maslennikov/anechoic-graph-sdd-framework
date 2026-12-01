@@ -36,8 +36,6 @@ class _CaptureBytes(RawIOBase):
 
 
 def read_capture_upload(database, generation, receive):
-    # A duplicate cursor keeps the admitted query connection free while
-    # decoding. Both selects use the same snapshot.
     with database() as connection:
         cursor = connection.cursor()
     with closing(cursor):

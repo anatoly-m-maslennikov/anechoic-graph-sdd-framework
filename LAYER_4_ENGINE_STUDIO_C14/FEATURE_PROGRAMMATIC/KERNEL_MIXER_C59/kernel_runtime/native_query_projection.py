@@ -561,8 +561,6 @@ class NativeQueryProjection:
 
     @staticmethod
     def _record_atom_failure(store, capture, error):
-        # Diagnostics use the owned connection after projection rollback.
-        # Keep the original publication error if storage itself has failed.
         with store._lock:
             try:
                 record_atom_failure(store._connection, capture, error)

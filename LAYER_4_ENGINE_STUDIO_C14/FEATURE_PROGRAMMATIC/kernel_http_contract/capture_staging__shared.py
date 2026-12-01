@@ -3,8 +3,6 @@
 from base64 import b64encode
 from itertools import batched
 
-# The SQL endpoint accepts 256 statements and 16 MiB per request. Limit
-# both the statement count and encoded bytes independently of carrier size.
 _PART_BYTES = 64 * 1024
 _BATCH_PARTS = 32
 _INSERT = """
@@ -49,8 +47,6 @@ def capture_staging_schema() -> list[dict]:
 
 
 def prepare_capture_staging(writer):
-    # The new Kernel has exclusive ownership of this Project database.
-    # Finish setup by retiring transport rows left by the previous process.
     writer.execute(
         capture_staging_schema()
         + [

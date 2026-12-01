@@ -2,11 +2,11 @@
 
 from hashlib import sha256
 from pathlib import Path
-from types import SimpleNamespace
 from uuid import uuid4
 
 import duckdb
 import pytest
+from pydantic import BaseModel
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_services.realization_audit import (
     realization_projection,
@@ -17,6 +17,13 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
     Source,
     SOURCE_RECORDS,
 )
+
+
+class _Selection(BaseModel):
+    root: Path
+    control_root: Path
+    structure_snapshot: Path | None = None
+
 
 _SOURCE = Source(
     "python",
@@ -122,7 +129,7 @@ def test_typed_staging_retains_rows_and_issues_across_failed_admission(
 
 
 def test_legacy_cache_without_hashes_requests_reparse_but_proven_cache_reuses():
-    selection = SimpleNamespace(
+    selection = _Selection(
         root=Path("/project"),
         control_root=Path("/project/control"),
         structure_snapshot=None,
