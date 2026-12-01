@@ -2,9 +2,52 @@
 
 from __future__ import annotations
 
+import sys
 from dataclasses import replace
 from pathlib import PurePosixPath
-import sys
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    ADAPTERS_C30__pub import (
+    CEILINGS,
+    ReadContext,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    carriers.header.header__shared import (
+    project_goal_filename,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.project.manifest_pin__pub import (
+    NativeManifestChanged,
+    check_native_manifest,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    structure.structure__shared import (
+    read_structure,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+    realization_options,
+    resolve_native_project,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
+    projection_capture_request,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    require_capture_binding,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_merge__pub import (
+    merge_delta,
+    require_delta_scope,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    NativeCapture,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    StaleProjectionBasis,
+)
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    is_trace_path,
+)
 
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
@@ -13,50 +56,8 @@ from ..native_projection import (
     project_native_delta,
     replace_component_metrics,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    carriers.header.header__shared import (
-        project_goal_filename,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture_process_client__pub import (
-        NativeCapture,
-        capture_project,
-        projection_capture_request,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
-    require_capture_binding,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_merge__pub import (
-    merge_delta,
-    require_delta_scope,
-)
-from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    StaleProjectionBasis,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.project.manifest_pin__pub import (
-        NativeManifestChanged,
-        check_native_manifest,
-    )  # fmt: skip
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
-    is_trace_path,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__pub import (
-        CEILINGS,
-        ReadContext,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    structure.structure__shared import (
-        read_structure,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    NativeProjectSelection,
-    resolve_native_project,
-    realization_options,
-)
 
 
 class NativeQueryProjection:
@@ -104,55 +105,120 @@ class NativeQueryProjection:
             replace_package_audit,
         )
 
+    @staticmethod
+    def _changed_paths(batch):
+        return {
+            path
+            for change in batch
+            for key in ("old_path", "new_path")
+            if (path := change.get(key)) is not None
+        }
+
+    def _structure_changed(self, paths):
+        snapshot = self.selection.structure_snapshot
+        return (
+            snapshot is not None
+            and snapshot.relative_to(self._root).as_posix() in paths
+        )
+
+    def _publish_watched_graph(self, store, prepared, structure_changed):
+        def publish(graph, capture):
+            bindings = realization_projection.publish(store, graph, prepared)
+            self._publish_realization_metadata(store, capture, bindings)
+            if structure_changed:
+                from .lifecycle_catalog import publish_lifecycle_catalog
+
+                publish_lifecycle_catalog(
+                    store._connection,
+                    self._inputs.model_generation,
+                    self.selection,
+                )
+
+        if structure_changed:
+            self._project(
+                store,
+                capture=self._capture,
+                before_commit=publish,
+                selection=self._projection_selection,
+            )
+        else:
+            with store._lock, self._transaction(store):
+                publish(store._projection.graph, self._capture)
+
+    def graph_basis(self, batch):
+        store = self._owner()
+        command = None
+        if batch and self._realization_options is not None:
+            paths = self._changed_paths(batch)
+            if self._only_trace_paths(paths):
+                with store._lock:
+                    nodes = realization_helpers.trace_nodes(
+                        store._connection, self._root, paths
+                    )
+                command = {"operation": "traces", "nodes": nodes}
+            else:
+                command = realization_projection.graph_command(
+                    self.selection,
+                    self._realization_options,
+                    realization_projection.source_basis(store),
+                    changes=batch,
+                    structure_changed=self._structure_changed(paths),
+                )
+        return {"epoch": self._realization_epoch, "graph": command}
+
+    def publish_graph(self, submission):
+        if (
+            submission.instance_id != self.selection.instance_id
+            or tuple(submission.model_pin) != self._inputs.model_generation
+        ):
+            raise ValueError(
+                "Graph publication Project or Model binding differs"
+            )
+        if submission.epoch != self._realization_epoch:
+            raise StaleProjectionBasis("Graph publication basis has changed")
+        if not submission.events or self._realization_options is None:
+            raise ValueError("Graph publication scope is unavailable")
+        store = self._owner()
+        paths = self._changed_paths(submission.events)
+        if self._only_trace_paths(paths):
+            if not isinstance(submission.result, list):
+                raise ValueError("Invalid trace publication result")
+            connection = store._connection
+            with store._lock, self._transaction(store):
+                nodes = realization_helpers.trace_nodes(
+                    connection, self._root, paths
+                )
+                realization_helpers.publish_traces(
+                    self,
+                    connection,
+                    nodes,
+                    submission.result,
+                    replace_package_audit,
+                )
+        else:
+            if not isinstance(submission.result, dict):
+                raise ValueError("Invalid graph publication result")
+            prepared = realization_projection.prepared_graph(
+                realization_projection.source_basis(store), submission.result
+            )
+            self._publish_watched_graph(
+                store, prepared, self._structure_changed(paths)
+            )
+        self._realization_epoch += 1
+        return {"accepted": True, "epoch": self._realization_epoch}
+
     def _watch_realization_changes(self, store: QueryStore, batch) -> None:
         try:
-            paths = {
-                path
-                for change in batch
-                for key in ("old_path", "new_path")
-                if (path := change.get(key)) is not None
-            }
+            paths = self._changed_paths(batch)
             if self._only_trace_paths(paths):
                 self._refresh_traces(store, paths)
                 return
-            snapshot = self.selection.structure_snapshot
-            structure_changed = (
-                snapshot is not None
-                and snapshot.relative_to(self._root).as_posix() in paths
-            )
+            structure_changed = self._structure_changed(paths)
             prepared = self._prepare_realization(
                 store, changes=batch, structure_changed=structure_changed
             )
             if prepared is not None:
-
-                def publish(graph, capture):
-                    bindings = realization_projection.publish(
-                        store, graph, prepared
-                    )
-                    self._publish_realization_metadata(
-                        store, capture, bindings
-                    )
-                    if structure_changed:
-                        from .lifecycle_catalog import (
-                            publish_lifecycle_catalog,
-                        )
-
-                        publish_lifecycle_catalog(
-                            store._connection,
-                            self._inputs.model_generation,
-                            self.selection,
-                        )
-
-                if structure_changed:
-                    self._project(
-                        store,
-                        capture=self._capture,
-                        before_commit=publish,
-                        selection=self._projection_selection,
-                    )
-                else:
-                    with store._lock, self._transaction(store):
-                        publish(store._projection.graph, self._capture)
+                self._publish_watched_graph(store, prepared, structure_changed)
         except Exception as error:
             print(
                 f"Realization Graph refresh failed. Batch discarded. {error}",
@@ -191,7 +257,7 @@ class NativeQueryProjection:
         same = selection == self._projection_selection
         paths = (
             self._atom_source_paths(scope.events, scope.directories)
-            if same
+            if same and not scope.full
             else None
         )
         request = None
@@ -269,11 +335,14 @@ class NativeQueryProjection:
     def _capture_for_projection(
         self, paths=None, selection=None
     ) -> tuple[NativeCapture, NativeProjectSelection]:
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
+            capture_project,
+        )
+
         if selection is not None and selection != self._projection_selection:
             return capture_project(
                 selection,
                 domains=self._inputs.status_domains,
-                client=self._source_client,
             ), selection
         selection = self._projection_selection
         try:
@@ -282,7 +351,6 @@ class NativeQueryProjection:
                 previous=self._capture,
                 paths=paths,
                 domains=self._inputs.status_domains,
-                client=self._source_client,
             ), selection
         except NativeManifestChanged:
             if self._inputs.validate_manifest is None:
@@ -310,7 +378,6 @@ class NativeQueryProjection:
             return capture_project(
                 selection,
                 domains=self._inputs.status_domains,
-                client=self._source_client,
             ), selection
 
     def _refresh_atom_sources(
@@ -380,6 +447,10 @@ class NativeQueryProjection:
         selection=None,
     ) -> NativeCapture:
         if capture is None:
+            from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
+                capture_project,
+            )
+
             if read_only:
                 capture, selection = self._capture_for_projection(
                     selection=selection
@@ -388,7 +459,6 @@ class NativeQueryProjection:
                 capture = capture_project(
                     selection or self.selection,
                     domains=self._inputs.status_domains,
-                    client=self._source_client,
                 )
         selection = selection or self.selection
 

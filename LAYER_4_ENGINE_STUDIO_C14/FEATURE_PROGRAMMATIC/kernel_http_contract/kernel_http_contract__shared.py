@@ -1,8 +1,12 @@
 """Process contract for the Project-bound Kernel."""
 
 from pathlib import PurePosixPath
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    NativeProjectSelection,
+    RealizationOptions,
+)
 from pydantic import (
     AfterValidator,
     BaseModel,
@@ -11,16 +15,12 @@ from pydantic import (
     TypeAdapter,
 )
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    NativeProjectSelection,
-    RealizationOptions,
-)
-
 KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
 DATABASE_PATH = "/database"
 LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 ATOM_PUBLICATION_PATH = "/database/atom-publication"
+REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -34,10 +34,12 @@ DATABASE_OPERATIONS = (
     "save_view",
     "load",
     "saved_list",
-    "rebuild",
+    "rebuild_basis",
     "complete_lifecycle",
     "atom_document",
     "atom_basis",
+    "graph_basis",
+    "publish_graph",
     "source_events",
 )
 
@@ -84,6 +86,7 @@ class AtomBasisRequest(BaseModel):
 
     events: list[_SourceEvent]
     directories: set[_SourcePath]
+    full: bool = False
     selection: NativeProjectSelection | None
 
 
@@ -96,6 +99,29 @@ class AtomPublication(BaseModel):
     operation: Literal["capture", "capture_delta"]
     paths: list[_SourcePath]
     selection: NativeProjectSelection | None
+
+
+class GraphPublication(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: str
+    model_pin: list[str]
+    epoch: int
+    events: list[_SourceEvent]
+    result: dict[str, Any] | list[Any]
+
+
+class RebuildPublication(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: str
+    model_pin: tuple[str, str, str]
+    atom_epoch: int
+    graph_epoch: int
+    target: str
+    selection: NativeProjectSelection | None
+    has_graph: bool
+    has_capture: bool
 
 
 class StaleProjectionBasis(ValueError):

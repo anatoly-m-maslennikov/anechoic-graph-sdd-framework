@@ -36,11 +36,10 @@ def _measurements_changed(root, changes):
     )
 
 
-def prepare(
-    store,
-    client,
+def graph_command(
     selection,
     options,
+    previous,
     *,
     changes=None,
     force_parse=False,
@@ -60,21 +59,32 @@ def prepare(
         )
     ):
         return None
-    with store._lock:
-        previous = read_import_sources(store._connection)
     snapshot = selection.structure_snapshot
-    result = request_realization(
-        client,
-        "prepare",
-        control_root=str(selection.control_root),
-        structure_snapshot=str(snapshot) if snapshot else None,
-        options=options,
-        previous=SOURCE_RECORDS.dump_python(previous, mode="json"),
-        changes=changes,
-        force_parse=force_parse,
-        rebuild=rebuild,
-        include_measurements=True,
-    )
+    return {
+        "operation": "prepare",
+        "control_root": str(selection.control_root),
+        "structure_snapshot": str(snapshot) if snapshot else None,
+        "options": options,
+        "previous": SOURCE_RECORDS.dump_python(previous, mode="json"),
+        "changes": changes,
+        "force_parse": force_parse,
+        "rebuild": rebuild,
+        "include_measurements": True,
+    }
+
+
+def source_basis(store):
+    with store._lock:
+        return read_import_sources(store._connection)
+
+
+def prepare(store, client, selection, options, **scope):
+    previous = source_basis(store)
+    command = graph_command(selection, options, previous, **scope)
+    if command is None:
+        return None
+    operation = command.pop("operation")
+    result = request_realization(client, operation, **command)
     return prepared_graph(previous, result)
 
 

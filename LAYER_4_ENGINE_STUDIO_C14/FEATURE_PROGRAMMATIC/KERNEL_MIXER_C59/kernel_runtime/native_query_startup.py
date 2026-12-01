@@ -6,21 +6,21 @@ import sys
 import threading
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.project.project__shared import (
-        migrate_project_database,
-    )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.journal.journal__shared import (
-        pending_database_journal,
-    )  # fmt: skip
-
-from .. import realization_projection
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    JsonLineClient,
-)
+    pending_database_journal,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.project.project__shared import (
+    migrate_project_database,
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     REALIZATION_PROJECTION_MODULE,
 )
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    JsonLineClient,
+)
+
+from .. import realization_projection
 from ..component_projection import _write_component_seeds
 from ..errors import WorkbenchUnavailableError
 from ..import_cache import clear_import_sources
@@ -42,8 +42,7 @@ class NativeQueryStartup:
         storage = workbench.get("storage", "disk")
         if storage not in ("disk", "memory"):
             raise ValueError(
-                "Project Manifest runtime.iwe_console.storage "
-                "must be disk or memory"
+                "Project Manifest runtime.iwe_console.storage must be disk or memory"
             )
         options = {
             key: workbench[key] for key in _STORE_OPTIONS if key in workbench
@@ -92,14 +91,21 @@ class NativeQueryStartup:
                 if local_watcher
                 else self._inputs.realization_options
             )
-            if self._realization_options is not None:
-                self._realization_client = (
-                    self._source_client
-                    or JsonLineClient(
-                        REALIZATION_PROJECTION_MODULE,
-                        str(self._root),
-                        name="Realization Graph",
-                    )
+            if self._realization_options is not None and local_watcher:
+                self._realization_client = JsonLineClient(
+                    REALIZATION_PROJECTION_MODULE,
+                    str(self._root),
+                    name="Realization Graph",
+                )
+            if not local_watcher and (
+                capture is None
+                or (
+                    self._realization_options is not None
+                    and graph_input is None
+                )
+            ):
+                raise ValueError(
+                    "The Backend must supply startup source facts"
                 )
             store = self._open_store(workbench)
             store.sync_work_journal(self._root)
@@ -201,8 +207,8 @@ class NativeQueryStartup:
     def source_events(self, batch):
         store = self._owner()
         self._sync_journal(store)
-        if batch and store._available:
-            self._apply_graph_events(store, batch)
+        if batch and store._available and self._realization_options is None:
+            self._watch_structure_snapshot(store, batch)
         return {"accepted": True}
 
     def _sync_journal(self, store):

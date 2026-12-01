@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-from contextlib import contextmanager
-
 import re
+from contextlib import contextmanager
 from pathlib import PurePosixPath
 from typing import Any
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     sources.capture.lifecycle_capture_wire__pub import (
-        lifecycle_capture_records,
-    )  # fmt: skip
+    lifecycle_capture_records,
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     LIFECYCLE_TOOLS,
 )
@@ -137,9 +136,40 @@ class NativeQueryOwner(NativeQueryRuntime):
             )
             return request, records
 
-    def complete_lifecycle(self, outcome):
+    def complete_lifecycle(self, outcome, *, forwarded=False):
         with self._interface_lock:
             store = self._owner()
+            if forwarded:
+                envelope = outcome
+                valid = (
+                    isinstance(envelope, dict)
+                    and set(envelope) == {"outcome", "publication"}
+                    and envelope["publication"]
+                    in ("published", "failed", "not_required")
+                )
+                outcome = envelope["outcome"] if valid else None
+                valid = valid and (
+                    (
+                        outcome is None
+                        and envelope["publication"] == "not_required"
+                    )
+                    or (
+                        isinstance(outcome, dict)
+                        and isinstance(outcome.get("outcome"), str)
+                        and isinstance(outcome.get("effects"), list)
+                        and isinstance(outcome.get("errors"), list)
+                        and (
+                            envelope["publication"] in ("published", "failed")
+                            if outcome["effects"]
+                            else envelope["publication"] == "not_required"
+                        )
+                    )
+                )
+                if not valid:
+                    self._capture = None
+                    with store._lock:
+                        store._available = False
+                    raise ValueError("Invalid lifecycle publication envelope")
             if outcome is None:
                 self._capture = None
                 with store._lock:
@@ -156,7 +186,14 @@ class NativeQueryOwner(NativeQueryRuntime):
                         }
                     ],
                 }
-            self._refresh_lifecycle_outcome(store, outcome)
+            if forwarded:
+                if envelope["publication"] == "failed":
+                    self._capture = None
+                    with store._lock:
+                        store._available = False
+                    self._projection_refresh_failed(outcome)
+            else:
+                self._refresh_lifecycle_outcome(store, outcome)
             return outcome
 
     def _refresh_lifecycle_outcome(self, store, outcome):
@@ -164,13 +201,17 @@ class NativeQueryOwner(NativeQueryRuntime):
             try:
                 self._refresh_after_write(store, outcome["effects"])
             except Exception:
-                outcome["outcome"] = "failed"
-                outcome.setdefault("errors", []).append(
-                    {
-                        "code": "projection_refresh_failed",
-                        "message": (
-                            "Workbench could not refresh after the Atom "
-                            "Lifecycle effect. Restart required."
-                        ),
-                    }
-                )
+                self._projection_refresh_failed(outcome)
+
+    @staticmethod
+    def _projection_refresh_failed(outcome):
+        outcome["outcome"] = "failed"
+        outcome.setdefault("errors", []).append(
+            {
+                "code": "projection_refresh_failed",
+                "message": (
+                    "Workbench could not refresh after the Atom "
+                    "Lifecycle effect. Restart required."
+                ),
+            }
+        )

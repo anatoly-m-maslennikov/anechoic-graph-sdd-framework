@@ -2,20 +2,30 @@
 
 from __future__ import annotations
 
-from contextlib import nullcontext
 import re
 import sys
+from contextlib import nullcontext
 from typing import Any
 
-from ..audit_tables import TABLES as AUDIT_TABLES, create_tables
-from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
+    capture_request,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
+    require_capture_binding,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    StaleProjectionBasis,
+)
+
 from .. import boundary_tables, realization_projection
+from ..audit_tables import TABLES as AUDIT_TABLES
+from ..audit_tables import create_tables
 from ..import_cache import clear_import_sources
 from ..import_tables import remove_imports
+from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
 from ..query_store import QueryStore
 from ..spec_trace import remove_native_traces
 from ..watcher_change_log import mirror_change_log
-
 
 ATOM_TABLES = frozenset(
     {
@@ -93,8 +103,7 @@ class NativeQueryRebuild:
             connection.execute("DELETE FROM main.runtime_diagnostics")
             if store._diagnostic_rows:
                 connection.executemany(
-                    "INSERT INTO main.runtime_diagnostics "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO main.runtime_diagnostics VALUES (?, ?, ?, ?, ?, ?, ?)",
                     store._diagnostic_rows,
                 )
         if target == "all":
@@ -148,6 +157,74 @@ class NativeQueryRebuild:
             return table, "observation", {table}
         raise ValueError(f"Unknown Workbench rebuild target: {target!r}")
 
+    def rebuild_basis(self, target, *, selection=None):
+        store = self._owner()
+        table, scope, _ = self._rebuild_scope(store, target)
+        current = selection or self._projection_selection
+        self._admit_projection_selection(current)
+        capture = (
+            capture_request(current, self._inputs.status_domains)
+            if scope in ("all", "atoms")
+            else None
+        )
+        graph = (
+            realization_projection.graph_command(
+                self.selection,
+                self._realization_options,
+                realization_projection.source_basis(store),
+                force_parse=table in FORCE_PARSE_TARGETS,
+            )
+            if scope in ("all", "realization")
+            and self._realization_options is not None
+            else None
+        )
+        return {
+            "atom_epoch": self._capture_epoch,
+            "graph_epoch": self._realization_epoch,
+            "capture": capture,
+            "graph": graph,
+        }
+
+    def publish_rebuild(self, submission, graph, capture):
+        with self._interface_lock:
+            if (
+                submission.atom_epoch != self._capture_epoch
+                or submission.graph_epoch != self._realization_epoch
+            ):
+                raise StaleProjectionBasis(
+                    "Rebuild publication basis has changed"
+                )
+            store = self._owner()
+            _, scope, _ = self._rebuild_scope(store, submission.target)
+            selection = submission.selection or self._projection_selection
+            self._admit_projection_selection(selection)
+            if (capture is not None) != (scope in ("all", "atoms")):
+                raise ValueError("Unexpected Atom facts for rebuild scope")
+            if (graph is not None) != (
+                scope in ("all", "realization")
+                and self._realization_options is not None
+            ):
+                raise ValueError("Unexpected Graph facts for rebuild scope")
+            if capture is not None:
+                require_capture_binding(
+                    capture, selection, self._inputs.status_domains
+                )
+            prepared = (
+                realization_projection.prepared_graph(
+                    realization_projection.source_basis(store), graph
+                )
+                if graph is not None
+                else None
+            )
+            replaced = self._rebuild(
+                submission.target,
+                selection,
+                prepared_facts=(capture, prepared),
+            )
+            if prepared is not None:
+                self._realization_epoch += 1
+            return self._rebuild_receipt(submission.target, replaced)
+
     def rebuild(self, target: str, *, selection=None) -> dict[str, Any]:
         """Rebuild the selected projection and its dependent tables."""
         with self._interface_lock:
@@ -161,22 +238,27 @@ class NativeQueryRebuild:
                     file=sys.stderr,
                 )
                 raise
-            return {
-                "status": "ready",
-                "target": target,
-                "result_ids": {
-                    old: item["query_id"] for old, item in replaced.items()
-                },
-            }
+            return self._rebuild_receipt(target, replaced)
+
+    @staticmethod
+    def _rebuild_receipt(target, replaced):
+        return {
+            "status": "ready",
+            "target": target,
+            "result_ids": {
+                old: item["query_id"] for old, item in replaced.items()
+            },
+        }
 
     def _rebuild(
-        self, target: str, selection=None
+        self, target: str, selection=None, *, prepared_facts=None
     ) -> dict[str, dict[str, Any]]:
         store = self._owner()
         table, scope, dependent_inputs = self._rebuild_scope(store, target)
-        prepared = None
+        capture, prepared = prepared_facts or (None, None)
         if (
-            scope in ("all", "realization")
+            prepared_facts is None
+            and scope in ("all", "realization")
             and self._realization_options is not None
         ):
             prepared = self._prepare_realization(
@@ -211,6 +293,7 @@ class NativeQueryRebuild:
                     self._project(
                         store,
                         before_commit=rebuild_dependents,
+                        capture=capture,
                         read_only=True,
                         selection=selection,
                     )

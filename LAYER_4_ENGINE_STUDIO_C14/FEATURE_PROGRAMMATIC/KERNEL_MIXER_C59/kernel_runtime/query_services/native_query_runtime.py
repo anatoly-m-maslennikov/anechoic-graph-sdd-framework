@@ -2,22 +2,36 @@
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    settings.journal.journal__shared import (
+    journal_storage,
+    validated_journal_root,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    sources.capture.native_capture_types import (
+    NativeCapture,
+)  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    ManifestIdentity,
+    NativeProjectSelection,
+    RealizationOptions,
+)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    JsonLineClient,
+)
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
-from pathlib import Path, PurePosixPath
-import threading
-from typing import Any
 
 from ...errors import WorkbenchUnavailableError
 from ...native_query_projection import NativeQueryProjection
-from ...native_query_rebuild import NativeQueryRebuild, QUERY_TABLES
+from ...native_query_rebuild import QUERY_TABLES, NativeQueryRebuild
 from ...native_query_startup import NativeQueryStartup
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture_process_client__pub import (
-        NativeCapture,
-    )  # fmt: skip
 from ...query_admission import is_duckdb_internal
 from ...query_log import QueryLog
 from ...query_store import QueryStore
@@ -25,22 +39,8 @@ from ...result_delivery import deliver, validate_delivery
 from ...saved_queries import SavedQueryStore
 from ...service_interface import ServiceInterface
 from ...statements import select_statement
-from ...workspace import WorkspaceStore
 from ...watcher_change_log import WatcherChangeLog
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    JsonLineClient,
-    SourceSocket,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    ManifestIdentity,
-    NativeProjectSelection,
-    RealizationOptions,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    settings.journal.journal__shared import (
-        journal_storage,
-        validated_journal_root,
-    )  # fmt: skip
+from ...workspace import WorkspaceStore
 
 
 @dataclass(
@@ -62,7 +62,6 @@ class NativeQueryInputs:
     require_manifest_summary: bool = False
     status_domains: dict[str, set[str]] | None = None
     model_generation: tuple[str, str, str] | None = None
-    source_socket: Path | None = None
     realization_options: RealizationOptions | None = None
 
 
@@ -79,14 +78,10 @@ class NativeQueryRuntime(
         self._projection_selection = selection
         self._root = selection.root
         self._inputs = inputs
-        self._source_client = (
-            SourceSocket(inputs.source_socket)
-            if inputs.source_socket is not None
-            else None
-        )
         self._store: QueryStore | None = None
         self._capture: NativeCapture | None = None
         self._capture_epoch = 0
+        self._realization_epoch = 0
         paths = selection.parameters.get("paths", {})
         if not isinstance(paths, dict):
             raise ValueError("Project Manifest paths must be a mapping")
@@ -115,7 +110,7 @@ class NativeQueryRuntime(
         self._watch_pending: set[PurePosixPath] | None = set()
         self._watch_thread: threading.Thread | None = None
         self._watch_stop = threading.Event()
-        self._realization_client: JsonLineClient | SourceSocket | None = None
+        self._realization_client: JsonLineClient | None = None
         self._realization_options: (
             tuple[
                 tuple[str, ...] | None,

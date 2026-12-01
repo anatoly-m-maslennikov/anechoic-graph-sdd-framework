@@ -3,33 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
-import json
-from functools import partial
-from secrets import compare_digest
-import logging
 import inspect
+import json
+import logging
 import os
-from pathlib import Path
 import stat
 import sys
 import threading
+from contextlib import contextmanager
+from functools import partial
+from pathlib import Path
+from secrets import compare_digest
 
 import anyio
-from pydantic import BaseModel, ConfigDict, JsonValue
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import JSONResponse, StreamingResponse
-from starlette.routing import Route
 import uvicorn
-
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    SOURCE_SOCKET_NAME,
-    ExplicitBlockingRuntimeFailure,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
-    read_structure,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
 )
@@ -37,32 +24,46 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_c
     read_lifecycle_capture,
     require_capture_binding,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
+    read_structure,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     PROJECT_SELECTION,
+    SOURCE_EVENTS,
     AtomBasisRequest,
+    GraphPublication,
     KernelBinding,
     QueryExecutionError,
-    SOURCE_EVENTS,
+    StaleProjectionBasis,
     WorkbenchUnavailableError,
 )
-from .atom_publication import atom_publication_route
-from .native_query_runtime import NativeQueryInputs
-from .native_service_owner import NativeQueryOwner
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
+)
+from pydantic import BaseModel, ConfigDict, JsonValue
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse, StreamingResponse
+from starlette.routing import Route
+
 from . import realization_projection
+from .atom_publication import atom_publication_route, rebuild_publication_route
 from .kernel_query.query_database.query_database__shared import (
     sql_read_route,
     sql_write_route,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from .native_query_runtime import NativeQueryInputs
+from .native_service_owner import NativeQueryOwner
 
 _LOG = logging.getLogger(__name__)
 
 
-def _inputs(binding, source_socket):
+def _inputs(binding):
     extensions = os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
     return NativeQueryInputs(
         None,
@@ -75,7 +76,6 @@ def _inputs(binding, source_socket):
         require_manifest_summary=binding.requires_manifest_summary,
         status_domains=binding.status_domains,
         model_generation=binding.model_pin,
-        source_socket=source_socket,
         realization_options=binding.realization_options,
     )
 
@@ -117,10 +117,10 @@ def _admit_kernel_binding(args, binding):
 
 
 @contextmanager
-def _owner(args, source_socket, binding, capture):
+def _owner(args, binding, capture):
     selection = _admit_kernel_binding(args, binding)
     require_capture_binding(capture, selection, binding.status_domains)
-    owner = NativeQueryOwner(selection, _inputs(binding, source_socket))
+    owner = NativeQueryOwner(selection, _inputs(binding))
     try:
         owner.start(
             local_watcher=False, capture=capture, graph_input=_startup_graph
@@ -178,8 +178,40 @@ def _error(code, message):
     return JSONResponse({"error": {"code": code, "message": message}})
 
 
+_SOURCE_ARGUMENTS = {
+    "source_events": SOURCE_EVENTS.validate_python,
+    "graph_basis": SOURCE_EVENTS.validate_python,
+    "publish_graph": GraphPublication.model_validate,
+    "complete_lifecycle": None,
+    "atom_basis": lambda data: AtomBasisRequest.model_validate_json(
+        json.dumps(data)
+    ),
+}
+_PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {"rebuild_basis"}
+
+
 def _operations(owner):
-    return {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
+    methods = {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
+    methods["complete_lifecycle"] = partial(
+        owner.complete_lifecycle, forwarded=True
+    )
+    return methods
+
+
+def _request_arguments(operation, args, kwargs):
+    if operation in _SOURCE_ARGUMENTS:
+        if len(args) != 1 or kwargs:
+            raise ValueError("Invalid source request arguments")
+        parse = _SOURCE_ARGUMENTS[operation]
+        if parse is not None:
+            args = [parse(args[0])]
+    if operation == "rebuild_basis" and "selection" in kwargs:
+        kwargs = kwargs | {
+            "selection": PROJECT_SELECTION.validate_json(
+                json.dumps(kwargs["selection"])
+            )
+        }
+    return args, kwargs
 
 
 def _admit(value, instance_id, methods, *, authorized=False):
@@ -198,31 +230,14 @@ def _admit(value, instance_id, methods, *, authorized=False):
     if (
         not isinstance(operation, str)
         or operation not in methods
-        or (
-            operation
-            in {"atom_basis", "complete_lifecycle", "source_events", "rebuild"}
-            and not authorized
-        )
+        or (operation in _PRIVATE_OPERATIONS and not authorized)
         or value["instance_id"] != instance_id
         or not isinstance(args, list)
         or not isinstance(kwargs, dict)
     ):
         raise ValueError("Invalid request envelope")
     method = methods[operation]
-    if operation == "source_events":
-        if len(args) != 1 or kwargs:
-            raise ValueError("Invalid source event request")
-        args = [SOURCE_EVENTS.validate_python(args[0])]
-    if operation == "atom_basis":
-        if len(args) != 1 or kwargs:
-            raise ValueError("Invalid Atom basis request")
-        args = [AtomBasisRequest.model_validate_json(json.dumps(args[0]))]
-    if operation == "rebuild" and "selection" in kwargs:
-        kwargs = {
-            "selection": PROJECT_SELECTION.validate_json(
-                json.dumps(kwargs["selection"])
-            )
-        }
+    args, kwargs = _request_arguments(operation, args, kwargs)
     try:
         inspect.signature(method).bind(*args, **kwargs)
     except TypeError as error:
@@ -340,11 +355,10 @@ def create_app(owner, *, write_grant=None):
         except ExplicitBlockingRuntimeFailure as error:
             return _error(error.code, str(error))
         except ValueError as error:
-            code = (
-                "manifest_changed"
-                if isinstance(error, NativeManifestChanged)
-                else "value_error"
-            )
+            code = {
+                NativeManifestChanged: "manifest_changed",
+                StaleProjectionBasis: "stale_projection_basis",
+            }.get(type(error), "value_error")
             return _error(code, str(error))
         except QueryExecutionError as error:
             return _error("query_error", str(error))
@@ -363,6 +377,7 @@ def create_app(owner, *, write_grant=None):
             Route(DATABASE_PATH, database, methods=["POST"]),
             _lifecycle_route(owner, instance_id, authorized),
             atom_publication_route(owner, authorized),
+            rebuild_publication_route(owner, authorized),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
         ]
@@ -412,9 +427,7 @@ def main(argv=None):
     watcher = threading.Thread(
         target=_watch_parent, args=(state, stopped), daemon=True
     )
-    with _owner(
-        args, socket.with_name(SOURCE_SOCKET_NAME), binding, capture
-    ) as owner:
+    with _owner(args, binding, capture) as owner:
         watcher.start()
         server = uvicorn.Server(
             uvicorn.Config(

@@ -53,45 +53,46 @@ def publish_metadata(
     replace_component_metrics(connection, measurements)
 
 
-def refresh_traces(
-    self,
-    store,
-    paths,
-    replace_package_audit,
-):
-    owners = _trace_owners(self._root, paths)
+def trace_nodes(connection, root, paths):
+    nodes = []
+    for kind, relative in sorted(_trace_owners(root, paths)):
+        nodes.extend(
+            connection.execute(
+                "SELECT node_key, kind, language, relative_path, "
+                "scan_status, package_key FROM main.import_nodes "
+                "WHERE kind = ? AND relative_path = ?",
+                [kind, relative],
+            ).fetchall()
+        )
+    return nodes
+
+
+def publish_traces(self, connection, nodes, result, replace_package_audit):
+    traces, states = result
+    for _, kind, _, relative, _, _ in nodes:
+        connection.execute(
+            "DELETE FROM main.implementation_rmedo WHERE owner_path = ?",
+            [relative],
+        )
+        if kind == "package":
+            states.setdefault(relative, "missing")
+    if traces:
+        connection.executemany(
+            "INSERT INTO main.implementation_rmedo VALUES (?, ?, ?, ?, ?)",
+            traces,
+        )
+    if states:
+        _refresh_trace_audit(self, connection, states, replace_package_audit)
+
+
+def refresh_traces(self, store, paths, replace_package_audit):
     connection = store._connection
     with store._lock, self._transaction(store):
-        nodes = []
-        for kind, relative in owners:
-            nodes.extend(
-                connection.execute(
-                    "SELECT node_key, kind, language, relative_path, "
-                    "scan_status, package_key "
-                    "FROM main.import_nodes WHERE kind = ? AND "
-                    "relative_path = ?",
-                    [kind, relative],
-                ).fetchall()
-            )
-        traces, states = request_realization(
+        nodes = trace_nodes(connection, self._root, paths)
+        result = request_realization(
             self._realization_client, "traces", nodes=nodes
         )
-        for _, kind, _, relative, _, _ in nodes:
-            connection.execute(
-                "DELETE FROM main.implementation_rmedo WHERE owner_path = ?",
-                [relative],
-            )
-            if kind == "package":
-                states.setdefault(relative, "missing")
-        if traces:
-            connection.executemany(
-                "INSERT INTO main.implementation_rmedo VALUES (?, ?, ?, ?, ?)",
-                traces,
-            )
-        if states:
-            _refresh_trace_audit(
-                self, connection, states, replace_package_audit
-            )
+        publish_traces(self, connection, nodes, result, replace_package_audit)
 
 
 def atom_source_paths(self, batch, project_goal_filename, directories=None):

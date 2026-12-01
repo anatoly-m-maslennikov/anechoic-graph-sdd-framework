@@ -1,23 +1,40 @@
 """Call the Kernel that owns the selected Project's database."""
 
-from contextlib import contextmanager
-from dataclasses import replace
-from functools import partial
-from itertools import chain
 import json
 import logging
 import os
+import subprocess
+import sys
+import threading
+from contextlib import closing, contextmanager
+from dataclasses import replace
+from functools import partial
+from itertools import chain
 from pathlib import Path
 from secrets import token_urlsafe
 from socket import socketpair
-import subprocess
-import sys
 from tempfile import TemporaryDirectory
-import threading
 from time import sleep
 
 import httpx2
-
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    KernelWrite,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__shared import (
+    journal_storage,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
+    NativeManifestChanged,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    realization_options,
+    select_project,
+    with_storage_defaults,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
+    changed_project_directories,
+    watch_project,
+)
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
     run_manifest_runtime,
 )
@@ -27,57 +44,42 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
     Orchestrator,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    realization_options,
-    select_project,
-    with_storage_defaults,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
-    NativeManifestChanged,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__shared import (
-    journal_storage,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
-    changed_project_directories,
-    watch_project,
-)
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    SOURCE_SOCKET_NAME,
-    ExplicitBlockingRuntimeFailure,
-    SourceSocket,
-)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    DATABASE_OPERATIONS,
     ATOM_PUBLICATION_PATH,
+    DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
-    LIFECYCLE_REQUEST_PATH,
     KERNEL_PROCESS_MODULE,
+    LIFECYCLE_REQUEST_PATH,
     PROJECT_SELECTION,
-    KernelBinding,
+    REBUILD_PUBLICATION_PATH,
     AtomBasisRequest,
     AtomPublication,
+    KernelBinding,
     QueryExecutionError,
+    RebuildPublication,
     StaleProjectionBasis,
     WorkbenchUnavailableError,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
-    KernelWrite,
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    ExplicitBlockingRuntimeFailure,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
+from .lifecycle_publication import complete_lifecycle
 from .project_events import (
     manifest_updated,
     relay_source_events,
     resolve_changed_project,
 )
-from .source_dispatch import atom_frames, source_dispatch
-
+from .source_dispatch import SourceProviders
 
 _LOG = logging.getLogger(__name__)
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
     "atom_basis",
+    "graph_basis",
+    "publish_graph",
+    "rebuild_basis",
     "status",
     "source_events",
 }
@@ -93,13 +95,12 @@ class KernelClient:
         sql_writer,
         orchestrator,
         snapshot,
+        source,
     ):
         self.selection = selection
         self._process, self._bootstrap = process
         self._http = http
-        self._source = SourceSocket(
-            database_socket.with_name(SOURCE_SOCKET_NAME)
-        )
+        self._source = source
         self.database_socket = database_socket
         self.sql_writer = sql_writer
         self._orchestrator = orchestrator
@@ -115,17 +116,17 @@ class KernelClient:
     def pid(self):
         return self._process.pid
 
-    def start(self, binding: KernelBinding, model, source):
+    def start(self, binding: KernelBinding, model):
         self._admitted = binding.selection
         self._model_pin = binding.model_pin
         self._current_selection = None
         self._model = model
         with self._bootstrap.makefile("rwb") as channel:
             channel.write(binding.model_dump_json().encode() + b"\n")
-            source.startup_capture(binding, channel)
+            self._source.startup_capture(binding, channel)
             channel.flush()
             if binding.realization_options is not None:
-                source.startup_graph(binding, channel)
+                self._source.startup_graph(binding, channel)
         expected = {
             "ready": True,
             "instance_id": self.selection.instance_id,
@@ -197,13 +198,47 @@ class KernelClient:
             )
 
     def complete_lifecycle(self, outcome):
-        return self.write_request("complete_lifecycle", outcome)
+        return complete_lifecycle(self, outcome)
 
     def source_events(self, batch):
         with self._interface_lock:
             if batch:
                 self._apply_atom_events(batch)
+                self._publish_watched_graph(batch)
             return self.write_request("source_events", batch)
+
+    def _publish_watched_graph(self, batch):
+        basis = self.write_request("graph_basis", batch)
+        command = basis["graph"]
+        if command is None:
+            return
+        try:
+            result = self._graph_facts(command)
+            if result is not None:
+                self.write_request(
+                    "publish_graph",
+                    {
+                        "instance_id": self.selection.instance_id,
+                        "model_pin": list(self._model_pin),
+                        "epoch": basis["epoch"],
+                        "events": batch,
+                        "result": result,
+                    },
+                )
+        except StaleProjectionBasis as error:
+            raise WorkbenchUnavailableError(
+                "Graph source basis advanced"
+            ) from error
+        except (OSError, ValueError, RuntimeError) as error:
+            raise WorkbenchUnavailableError(
+                f"Graph source update pending: {error}"
+            ) from error
+
+    def _graph_facts(self, command):
+        response = self._source.graph(command)
+        if "error" in response:
+            raise RuntimeError(response["error"])
+        return response["result"]
 
     def _apply_atom_events(self, batch):
         self._pending_atom_events.update(
@@ -238,10 +273,11 @@ class KernelClient:
         else:
             self._pending_atom_events.clear()
 
-    def _publish_watched_atoms(self, batch):
+    def _publish_watched_atoms(self, batch, *, full=False):
         selection = self._current_selection
         scope = AtomBasisRequest(
             events=batch,
+            full=full,
             directories=changed_project_directories(
                 selection or self._admitted, batch
             ),
@@ -259,8 +295,8 @@ class KernelClient:
             paths=command.get("paths", []),
             selection=selection,
         )
-        with atom_frames(self._source, command) as frames:
-            return self._call(
+        with self._source.atom_frames(command) as frames:
+            result = self._call(
                 "POST",
                 ATOM_PUBLICATION_PATH,
                 content=chain(
@@ -271,6 +307,11 @@ class KernelClient:
                     "Content-Type": "application/x-ndjson",
                 },
             )
+            if result.get("accepted") is not True:
+                raise WorkbenchUnavailableError(
+                    "Atom facts were not published"
+                )
+            return result
 
     def _refresh_manifest(self):
         try:
@@ -293,14 +334,48 @@ class KernelClient:
     def rebuild(self, target):
         with self._interface_lock:
             try:
-                return self.write_request(
-                    "rebuild", target, **self._projection_arguments()
-                )
+                return self._publish_rebuild(target)
             except NativeManifestChanged:
                 self._refresh_manifest()
-                return self.write_request(
-                    "rebuild", target, **self._projection_arguments()
-                )
+                return self._publish_rebuild(target)
+
+    def _publish_rebuild(self, target):
+        basis = self.write_request(
+            "rebuild_basis", target, **self._projection_arguments()
+        )
+        graph_command, capture = basis["graph"], basis["capture"]
+        graph = self._graph_facts(graph_command) if graph_command else None
+        if graph_command is not None and not isinstance(graph, dict):
+            raise WorkbenchUnavailableError("Rebuild Graph facts unavailable")
+        submission = RebuildPublication(
+            instance_id=self.selection.instance_id,
+            model_pin=self._model_pin,
+            atom_epoch=basis["atom_epoch"],
+            graph_epoch=basis["graph_epoch"],
+            target=target,
+            selection=self._current_selection,
+            has_graph=graph is not None,
+            has_capture=capture is not None,
+        )
+
+        def publish(frames):
+            header = (submission.model_dump_json().encode() + b"\n",)
+            if graph is not None:
+                header += (json.dumps(graph).encode() + b"\n",)
+            return self._call(
+                "POST",
+                REBUILD_PUBLICATION_PATH,
+                content=chain(header, frames),
+                headers={
+                    **self._lifecycle_headers(),
+                    "Content-Type": "application/x-ndjson",
+                },
+            )
+
+        if capture is None:
+            return publish(())
+        with self._source.atom_frames(capture) as frames:
+            return publish(frames)
 
     def write_request(self, operation, *args, **kwargs):
         return self._call(
@@ -521,9 +596,7 @@ def _open_kernel(args, binding, model, orchestrator):
         socket = Path(directory).resolve() / "db.sock"
         write_grant = token_urlsafe(32)
         with (
-            source_dispatch(
-                socket.with_name(SOURCE_SOCKET_NAME), args, snapshot
-            ) as source,
+            closing(SourceProviders(args, snapshot)) as source,
             httpx2.Client(
                 transport=httpx2.HTTPTransport(uds=str(socket)),
                 base_url="http://anechoic-kernel",
@@ -551,9 +624,10 @@ def _open_kernel(args, binding, model, orchestrator):
                 writer,
                 orchestrator,
                 snapshot,
+                source,
             )
             try:
-                client.start(binding, model, source)
+                client.start(binding, model)
                 yield client
             finally:
                 client.close()

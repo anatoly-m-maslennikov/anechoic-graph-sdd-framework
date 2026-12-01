@@ -6,22 +6,29 @@ from collections.abc import Callable, Iterable, Mapping, Set
 from hashlib import sha256
 from pathlib import PurePosixPath
 
-from ...component_projection import _write_component_seeds, _write_components
-from ... import content_schema
-from ...graph_store import GraphState, register_graph
-from ...index_delta import MaterializationDelta
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    sources.capture.capture_process_client__pub import NativeCapture  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.header.header__shared import native_header_view  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    sources.capture.native_capture_types import NativeCapture  # fmt: skip
+
+from ... import content_schema
+from ...component_projection import _write_component_seeds, _write_components
+from ...graph_store import GraphState, register_graph
+from ...index_delta import MaterializationDelta
 from ...query_store import QueryStore
 from .native_projection_metrics import (
     replace_component_metrics as replace_component_metrics,
 )
 from .native_projection_relations import (
-    _relation_bindings as _relation_bindings,
     _authored_edges as _authored_edges,
+)
+from .native_projection_relations import (
     _projected_rows as _projected_rows,
+)
+from .native_projection_relations import (
+    _relation_bindings as _relation_bindings,
+)
+from .native_projection_relations import (
     replace_relation_issues,
 )
 
