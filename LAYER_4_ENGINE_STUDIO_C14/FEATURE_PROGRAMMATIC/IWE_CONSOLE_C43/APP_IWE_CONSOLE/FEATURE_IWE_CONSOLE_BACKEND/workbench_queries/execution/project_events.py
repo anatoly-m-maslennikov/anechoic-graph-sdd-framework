@@ -92,14 +92,16 @@ def partition_source_events(selection, batch):
 
 
 def _send_events(
-    client, stopped, batch, *, atom_source=False, reconcile=False
+    client, stopped, batch, *, atom_source=False, reconcile=False,
+    coverage_lost=False
 ):
     first_attempt = True
     while client.available and not stopped.is_set():
         try:
             if atom_source:
                 client.source_events(
-                    batch, atom_source=True, reconcile=reconcile
+                    batch, atom_source=True, reconcile=reconcile,
+                    coverage_lost=coverage_lost
                 )
             else:
                 client.source_events(batch)
@@ -123,9 +125,10 @@ def relay_source_events(client, watcher, *, journal):
     def relay():
         client.complete_startup_archive()
         while client.available and not stopped.is_set():
-            batch = watcher.changes(timeout=_POLL_SECONDS)
-            if batch or journal:
-                _send_events(client, stopped, batch)
+            if stopped.wait(_POLL_SECONDS):
+                break
+            if journal:
+                _send_events(client, stopped, [])
 
     thread = threading.Thread(
         target=relay, name="project-source-events", daemon=True

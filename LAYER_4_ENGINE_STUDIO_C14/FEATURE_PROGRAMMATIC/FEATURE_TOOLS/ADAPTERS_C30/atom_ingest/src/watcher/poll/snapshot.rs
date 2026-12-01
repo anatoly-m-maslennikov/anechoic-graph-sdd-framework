@@ -1,4 +1,5 @@
 use super::{identity, scoped};
+use super::super::source_events::scoped_extra;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -20,23 +21,30 @@ pub(super) fn scan(
     root: &Path,
     control: &Path,
 ) -> io::Result<((u64, u64), Snapshot)> {
+    scan_extra(root, control, None)
+}
+
+pub(super) fn scan_extra(
+    root: &Path, control: &Path, extra: Option<&Path>,
+) -> io::Result<((u64, u64), Snapshot)> {
     let control_id = identity(control)?;
     let mut result = Snapshot::new();
-    let entries = WalkDir::new(control)
+    let entries = WalkDir::new(root)
         .follow_links(false)
         .into_iter()
         .filter_entry(|entry| {
-            entry.path() == control
+            entry.path() == root
+                || extra.is_some_and(|p| p.starts_with(entry.path()))
                 || entry.path().to_str().is_none()
-                || scoped(root, control, entry.path()).is_some()
+                || scoped_extra(root, control, entry.path(), extra).is_some()
         });
     for entry in entries {
         let entry = entry.map_err(io::Error::other)?;
         let path = entry.path();
-        if path == control {
+        if path == root || (extra.is_some_and(|p| p != path && p.starts_with(path)) && scoped_extra(root, control, path, extra).is_none()) {
             continue;
         }
-        let Some(relative) = scoped(root, control, path) else {
+        let Some(relative) = scoped_extra(root, control, path, extra) else {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "non-UTF-8 source path",

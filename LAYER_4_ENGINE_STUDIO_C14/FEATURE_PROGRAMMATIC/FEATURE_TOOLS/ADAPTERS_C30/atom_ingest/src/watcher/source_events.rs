@@ -4,39 +4,52 @@ use notify::{
 };
 use serde_json::json;
 use std::path::{Component, Path};
-pub(super) fn scoped(
-    root: &Path,
-    control: &Path,
-    path: &Path,
+pub(super) fn scoped(root: &Path, control: &Path, path: &Path) -> Option<String> {
+    scoped_extra(root, control, path, None)
+}
+
+pub(super) fn scoped_extra(
+    root: &Path, control: &Path, path: &Path, extra: Option<&Path>,
 ) -> Option<String> {
     let relative = path.strip_prefix(root).ok()?;
-    if !path.starts_with(control)
-        || !relative
-            .components()
-            .all(|c| matches!(c, Component::Normal(_)))
-    {
+    if relative.as_os_str().is_empty()
+        || !relative.components().all(|c| matches!(c, Component::Normal(_))) {
         return None;
     }
-    let below = path.strip_prefix(control).ok()?;
-    if below.starts_with("000_ANECHOIC_framework")
-        || relative.iter().any(|part| {
-            let name = part.to_string_lossy();
-            name == ".env"
-                || name.starts_with(".env.")
-                || name.ends_with(".env")
-                || matches!(name.as_ref(), ".ssh" | ".aws" | ".gnupg")
-        })
-    {
+    if relative.iter().any(|part| {
+        let name = part.to_string_lossy();
+        name == ".env" || name.starts_with(".env.") || name.ends_with(".env")
+            || matches!(name.as_ref(), ".ssh" | ".aws" | ".gnupg")
+    }) {
+        return None;
+    }
+    if path.starts_with(control) {
+        if path.strip_prefix(control).ok()?.starts_with("000_ANECHOIC_framework") {
+            return None;
+        }
+    } else if extra != Some(path) && relative.iter().any(|part| {
+        let name = part.to_string_lossy();
+        let lower = name.to_ascii_lowercase();
+        name.starts_with('.') || name.starts_with("_anechoic_")
+            || matches!(lower.as_str(), "archive" | "archives" | "build" | "coverage"
+                | "dist" | "dist-packages" | "env" | "generated" | "gen" | "history"
+                | "node_modules" | "out" | "migration-evidence" | "site-packages"
+                | "target" | "temp" | "tmp" | "vendor" | "venv" | "__pycache__")
+    }) {
         return None;
     }
     relative.to_str().map(str::to_owned)
 }
 
 pub(super) fn batch(
-    root: &Path,
-    control: &Path,
-    events: impl IntoIterator<Item = Event>,
-    lost: bool,
+    root: &Path, control: &Path, events: impl IntoIterator<Item = Event>, lost: bool,
+) -> serde_json::Value {
+    batch_extra(root, control, None, events, lost)
+}
+
+pub(super) fn batch_extra(
+    root: &Path, control: &Path, extra: Option<&Path>,
+    events: impl IntoIterator<Item = Event>, lost: bool,
 ) -> serde_json::Value {
     let mut changes = Vec::new();
     let mut reconcile = lost;
@@ -56,7 +69,7 @@ pub(super) fn batch(
         let paths: Vec<_> = event
             .paths
             .iter()
-            .filter_map(|p| scoped(root, control, p))
+            .filter_map(|p| scoped_extra(root, control, p, extra))
             .collect();
         if paths.is_empty() {
             continue;

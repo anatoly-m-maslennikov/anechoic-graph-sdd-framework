@@ -4,7 +4,7 @@ from contextlib import suppress
 import json
 import logging
 import os
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import selectors
 import shutil
 import subprocess
@@ -13,6 +13,9 @@ import threading
 from time import time_ns
 
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    excluded_source_path,
+)
 
 _LOG = logging.getLogger(__name__)
 _MAX_LINE = 8 * 1024 * 1024
@@ -36,7 +39,7 @@ def _mark_watcher(mode, pid):
         print("ANECHOIC_STARTUP_TIMING " + record, file=sys.stderr, flush=True)
 
 
-def _paths(change, control):
+def _paths(change, control, extra=None):
     if not isinstance(change, dict) or not isinstance(
         change.get("paths"), list
     ):
@@ -48,17 +51,25 @@ def _paths(change, control):
         if not isinstance(raw_path, str):
             raise ValueError("Invalid Rust event path")
         path = PurePosixPath(raw_path)
+        private = any(
+            part in (".ssh", ".aws", ".gnupg", ".env")
+            or part.startswith(".env.") or part.endswith(".env")
+            for part in path.parts
+        )
         if (
             path.is_absolute()
             or ".." in path.parts
             or path.as_posix() != raw_path
-            or not path.is_relative_to(control)
+            or private
+            or path.is_relative_to(control / "000_ANECHOIC_framework")
+            or (not path.is_relative_to(control) and path != extra
+                and excluded_source_path(raw_path, directory=True))
         ):
             raise ValueError("Rust event escaped its Project")
     return paths
 
 
-def _decode(raw, root, control):
+def _decode(raw, root, control, extra=None):
     value = json.loads(raw)
     if (
         not isinstance(value, dict)
@@ -72,8 +83,12 @@ def _decode(raw, root, control):
         raise ValueError("Invalid Rust event batch")
     changes = []
     reconcile = value["reconcile"]
+    lost = value.get("coverage_lost", reconcile)
+    if type(lost) is not bool:
+        raise ValueError("Invalid Rust coverage state")
+    lost |= not value["coverage"]
     for change in value["changes"]:
-        paths = _paths(change, control)
+        paths = _paths(change, control, extra)
         kind = change.get("kind")
         old = new = None
         if kind == "rename_both" and len(paths) == 2:
@@ -87,16 +102,19 @@ def _decode(raw, root, control):
             operation = "update" if kind == "modify" else "create"
             new = paths[0]
             reconcile |= kind == "rename_to"
+            lost |= kind == "rename_to"
         elif kind in ("remove", "rename_from") and len(paths) == 1:
             operation, old = "remove", paths[0]
             reconcile |= kind == "rename_from"
+            lost |= kind == "rename_from"
         else:
             reconcile = True
+            lost = True
             continue
         changes.append(
             {"operation": operation, "old_path": old, "new_path": new}
         )
-    return changes, reconcile, value["watch_backend"], value["coverage"]
+    return changes, reconcile, value["watch_backend"], value["coverage"], lost
 
 
 class RustEvents:
@@ -112,6 +130,8 @@ class RustEvents:
             raise RuntimeError("Rust Atom event source is unavailable")
         self.root = selection.root
         self.control = PurePosixPath(selection.control_relative)
+        snapshot = selection.structure_snapshot
+        self.extra = snapshot if isinstance(snapshot, Path) else None
         self.process = None
         self._start()
 
@@ -132,6 +152,7 @@ class RustEvents:
                 "--event-source",
                 str(self.root),
                 str(self.control),
+                *([str(self.extra)] if self.extra is not None else []),
             ],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -198,13 +219,16 @@ class RustEvents:
                     raise ValueError("Rust event batch is too large")
 
     def _accept(self, line, client, stopped, send, covered):
-        batch, reconcile, backend, coverage = _decode(
-            line, self.root, self.control
+        batch, reconcile, backend, coverage, lost = _decode(
+            line, self.root, self.control,
+            PurePosixPath(self.extra.relative_to(self.root)) if self.extra else None
         )
+        lost |= not covered
         if not reconcile and (not coverage or not covered):
             raise ValueError("Rust event coverage was not reconciled")
         if not send(
-            client, stopped, batch, atom_source=True, reconcile=reconcile
+            client, stopped, batch, atom_source=True, reconcile=reconcile,
+            coverage_lost=lost
         ):
             raise OSError("Rust event reconciliation was not accepted")
         if coverage and not covered and self.process.poll() is None:

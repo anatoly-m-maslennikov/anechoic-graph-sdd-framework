@@ -96,12 +96,11 @@ fn main() -> Result<()> {
                 .next()
                 .ok_or("event source needs a control path")?,
         );
+        let extra = arguments.next().map(PathBuf::from);
         if arguments.next().is_some() {
-            return Err(
-                "event source expects a Project root and control path".into(),
-            );
+            return Err("event source received too many paths".into());
         }
-        return event_source::serve(&project, &control);
+        return event_source::serve(&project, &control, extra.as_deref());
     }
     if root == Path::new("--studio-capture") {
         let project =

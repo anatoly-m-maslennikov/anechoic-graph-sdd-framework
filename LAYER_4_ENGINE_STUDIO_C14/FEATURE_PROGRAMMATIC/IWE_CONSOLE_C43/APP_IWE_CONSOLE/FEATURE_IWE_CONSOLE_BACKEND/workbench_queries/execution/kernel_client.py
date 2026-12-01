@@ -36,7 +36,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_bas
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
     changed_project_directories,
-    watch_project,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
     run_manifest_runtime,
@@ -84,6 +83,7 @@ from .lifecycle_publication import complete_lifecycle
 from .project_events import (
     _send_events,
     manifest_updated,
+    partition_source_events,
     relay_source_events,
     resolve_changed_project,
 )
@@ -122,6 +122,7 @@ class KernelClient:
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
         self._pending_atom_events = {}
+        self._rust_batch = None
         self._archive_complete = False
 
     @property
@@ -233,32 +234,34 @@ class KernelClient:
     def complete_lifecycle(self, outcome):
         return complete_lifecycle(self, outcome)
 
-    def source_events(self, batch, *, atom_source=False, reconcile=False):
+    def source_events(
+        self, batch, *, atom_source=False, reconcile=False, coverage_lost=False
+    ):
         with self._interface_lock:
             if atom_source:
-                if reconcile:
-                    self._reconcile_atom_events(batch)
-                elif batch:
-                    self._apply_atom_events(batch, retry=True)
+                key = (json.dumps(batch, sort_keys=True), reconcile, coverage_lost)
+                if self._rust_batch is None or self._rust_batch[0] != key:
+                    self._rust_batch = [key, False, False]
+                atoms, graph = partition_source_events(
+                    self._current_selection or self._admitted, batch
+                )
+                if not self._rust_batch[1]:
+                    if coverage_lost or (reconcile and atoms):
+                        self._reconcile_atom_events(atoms)
+                    elif atoms:
+                        self._apply_atom_events(atoms, retry=True)
+                    self._rust_batch[1] = True
                 self.complete_startup_archive()
-                return
-            if batch:
-                control = PurePosixPath(self._admitted.control_relative)
-                external = [
-                    event
-                    for event in batch
-                    if any(
-                        raw and not PurePosixPath(raw).is_relative_to(control)
-                        for raw in (
-                            event.get("old_path"),
-                            event.get("new_path"),
+                if not self._rust_batch[2]:
+                    if graph or coverage_lost:
+                        self._publish_watched_graph(
+                            graph, full=coverage_lost or reconcile
                         )
-                    )
-                ]
-                if external:
-                    self._apply_atom_events(external)
-                self.complete_startup_archive()
-                self._publish_watched_graph(batch)
+                    self._rust_batch[2] = True
+                if batch:
+                    self.write_request("source_events", batch)
+                self._rust_batch = None
+                return
             return self.write_request("source_events", batch)
 
     def _reconcile_atom_events(self, batch):
@@ -676,11 +679,6 @@ def kernel_client(args):
         selection = binding.selection
         snapshot = selection.structure_snapshot
         journal = journal_storage(selection.parameters) == "duckdb"
-        watcher = watch_project(
-            selection,
-            snapshot,
-            realization=binding.realization_options is not None,
-        )
         thread = None
         rust_watcher = None
         rust_thread = None
@@ -688,7 +686,7 @@ def kernel_client(args):
             rust_watcher = RustEvents(selection)
             with _open_kernel(args, binding, model, orchestrator) as client:
                 stopped, thread = relay_source_events(
-                    client, watcher, journal=journal
+                    client, None, journal=journal
                 )
                 try:
                     rust_thread = relay_rust_events(
@@ -697,13 +695,10 @@ def kernel_client(args):
                     yield client
                 finally:
                     stopped.set()
-                    watcher.close()
                     thread.join()
                     if rust_thread is not None:
                         rust_thread.join()
         finally:
-            if thread is None:
-                watcher.close()
             if rust_watcher is not None:
                 rust_watcher.close()
 
