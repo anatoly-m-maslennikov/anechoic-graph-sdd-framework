@@ -11,9 +11,9 @@ relations:
   CONTRIBUTES_TO:
   - AN-S-3380
 state:
-  status: archived
+  status: "archived"
   version: 2
-  updated_at: '2026-11-30T12:38:49.199172+00:00'
+  updated_at: "2026-11-30T12:38:49.199172+00:00"
 ---
 ## Summary
 

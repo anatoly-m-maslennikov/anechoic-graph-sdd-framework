@@ -11,9 +11,9 @@ relations:
   ANSWERS:
   - AN-S-4704@11
 state:
-  status: archived
+  status: "archived"
   version: 3
-  updated_at: '2026-11-30T18:30:13.106427+00:00'
+  updated_at: "2026-11-30T18:30:13.106427+00:00"
 ---
 
 ## Summary
