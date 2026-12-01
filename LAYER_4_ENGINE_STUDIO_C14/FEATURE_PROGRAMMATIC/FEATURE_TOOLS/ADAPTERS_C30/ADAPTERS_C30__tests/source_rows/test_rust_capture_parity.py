@@ -1,5 +1,7 @@
 """Compare Rust-backed C30 reads to the Python capture contract."""
 
+from contextlib import redirect_stderr
+from io import StringIO
 import os
 from pathlib import PurePosixPath
 import shutil
@@ -53,8 +55,21 @@ class RustCaptureParityTests(NativeCaptureFixture, unittest.TestCase):
     def _assert_parity(self, executable, source):
         with patch.dict(os.environ, {"ANECHOIC_ATOM_INGEST": "python"}):
             python = capture_native(self.selection)
-        with patch.dict(os.environ, {"ANECHOIC_ATOM_INGEST": executable}):
+        log = StringIO()
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "ANECHOIC_ATOM_INGEST": executable,
+                    "ANECHOIC_STARTUP_TIMING": "1",
+                },
+            ),
+            redirect_stderr(log),
+        ):
             rust = capture_native(self.selection)
+        self.assertIn(
+            '"loader":"rust","phase":"atom_loader_started"', log.getvalue()
+        )
         self.assertEqual(python, rust)
         source.write_text(_CARRIER + "\nA changed body.\n")
         paths = {PurePosixPath(source.relative_to(self.root))}

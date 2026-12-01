@@ -133,11 +133,11 @@ def _native_carrier_hashes(
     )
 
 
-def _capture_reader(selection, reader, defer_currentness):
+def _capture_reader(selection, reader, defer_currentness, mode):
     if reader is None:
         if defer_currentness:
             raise ValueError("Deferred currentness requires a supplied reader")
-        return ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS))
+        return startup_reader(selection.root, mode)
     return reader
 
 
@@ -212,7 +212,12 @@ def capture_native(
 
     Check the supplied reader before publishing if validation is deferred.
     """
-    reader = _capture_reader(selection, reader, defer_currentness)
+    mode = None
+    if paths is None and archive_roots is None:
+        mode = (
+            "full_capture" if defer_archives is None else "foreground_capture"
+        )
+    reader = _capture_reader(selection, reader, defer_currentness, mode)
     domains = _validated_domains(previous, domains)
     incremental = previous is not None and paths is not None
     _validate_archive_capture(incremental, defer_archives, archive_roots)

@@ -22,7 +22,9 @@ from ...carriers.header.native_carrier_placement__pub import (
 from ..startup_timing import mark_startup_timing, startup_timing_enabled
 
 
-type ScanMode = Literal["foreground_capture", "foreground_hashes"]
+type ScanMode = Literal[
+    "full_capture", "foreground_capture", "foreground_hashes"
+]
 
 
 class StartupReadContext(ReadContext):
