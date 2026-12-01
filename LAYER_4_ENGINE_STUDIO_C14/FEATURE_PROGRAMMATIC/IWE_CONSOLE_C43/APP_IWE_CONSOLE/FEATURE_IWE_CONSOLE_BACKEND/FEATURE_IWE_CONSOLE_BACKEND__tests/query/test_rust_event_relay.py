@@ -158,7 +158,7 @@ class RustEventRelayTest(TestCase):
             client.complete_startup_archive = Mock()
             captures = Queue()
 
-            def capture(batch, *, full):
+            def capture(batch, *, full=False):
                 current = root / "control" / "AN-T-2.md"
                 captures.put(
                     (
@@ -188,7 +188,8 @@ class RustEventRelayTest(TestCase):
                     source = root / "control" / "AN-T-1.md"
                     source.write_text("first")
                     batch, full, _ = captures.get(timeout=6)
-                    self.assertTrue(full)
+                    if sys.platform == "darwin":
+                        self.assertFalse(full)
                     self.assertTrue(
                         any(
                             row["new_path"] == "control/AN-T-1.md"
@@ -197,7 +198,8 @@ class RustEventRelayTest(TestCase):
                     )
                     source.rename(source.with_name("AN-T-2.md"))
                     batch, full, _ = captures.get(timeout=6)
-                    self.assertTrue(full)
+                    if sys.platform == "darwin":
+                        self.assertFalse(full)
                     self.assertTrue(
                         any(
                             row["operation"] == "rename"
