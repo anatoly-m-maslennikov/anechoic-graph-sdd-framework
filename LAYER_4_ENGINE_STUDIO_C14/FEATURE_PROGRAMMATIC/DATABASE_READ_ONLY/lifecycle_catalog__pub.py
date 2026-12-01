@@ -78,6 +78,7 @@ def component_directory(catalog, control_root, component_id):
 
 
 def find_atom_path(kernel, generation, control_root, reference):
+    """Find a carrier by a validated selector in one admitted generation."""
     atom_id = reference.atom_id
     if not _NATIVE_ID.fullmatch(atom_id):
         raise ValueError("Invalid Project Atom selector")
@@ -92,7 +93,6 @@ def find_atom_path(kernel, generation, control_root, reference):
             "-draft" if reference.draft else ""
         )
         condition = f"n.exact_ref = '{exact}'"
-    # The validated selector and fixed status predicate are the only SQL inputs.
     rows = kernel.select(f"""
 SELECT g.id, CASE WHEN a.relative_path = '.' THEN a.filename
                   ELSE a.relative_path || '/' || a.filename END AS source_path

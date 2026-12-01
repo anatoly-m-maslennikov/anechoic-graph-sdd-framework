@@ -44,7 +44,7 @@ with writer.guard():
         if part.name == "LAYER_4_ENGINE_STUDIO_C14"
     )
     exited = subprocess.run(
-        [sys.executable, "-c", code, str(tmp_path)],
+        [sys.executable, "-B", "-c", code, str(tmp_path)],
         env={
             **os.environ,
             "PYTHONPATH": str(source_root),

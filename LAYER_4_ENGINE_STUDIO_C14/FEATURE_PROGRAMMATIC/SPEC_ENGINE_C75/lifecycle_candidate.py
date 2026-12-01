@@ -100,7 +100,7 @@ def _template_scope(declarations, key, template):
 
 
 def _inherited_template_scope(declarations, key, template):
-    # shortcut: use the legacy Ticket forms until C75 publishes subtype rules.
+    """Use the legacy Ticket forms until C75 publishes subtype rules."""
     if (
         key == "Ticket"
         and template not in _LEGACY_TICKET_TEMPLATES

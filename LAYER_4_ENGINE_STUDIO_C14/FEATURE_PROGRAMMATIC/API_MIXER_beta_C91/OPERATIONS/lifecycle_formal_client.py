@@ -27,7 +27,7 @@ def validate_candidate(model, header, content, *, timeout):
     )
     try:
         reply = subprocess.run(
-            [sys.executable, "-m", _MODULE],
+            [sys.executable, "-B", "-m", _MODULE],
             input=request + "\n",
             capture_output=True,
             text=True,

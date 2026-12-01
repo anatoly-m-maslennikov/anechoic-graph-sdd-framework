@@ -83,6 +83,7 @@ def _live_carriers(records):
 
 
 def _child_statuses(parent, transition, candidates):
+    """Plan child transitions. Replacement Drafts publish their effects."""
     if not is_planning(parent):
         return {}
     targets = {}
@@ -94,7 +95,6 @@ def _child_statuses(parent, transition, candidates):
         elif status(child) == "draft" and child.header.get(
             "relations", {}
         ).get("IS_REPLACEMENT_FOR"):
-            # Publication of a replacement Draft owns its complete effect set.
             continue
         elif transition == "in_queue" and status(child) == "draft":
             targets[child.path] = "in_queue"
