@@ -36,6 +36,16 @@ def is_ontology_model_source(relative):
     )
 
 
+def is_ontology_occ_model_source(relative):
+    path = PurePosixPath(relative)
+    component = ontology_component_path(path)
+    return (
+        component is not None
+        and path.suffix == ".md"
+        and path.relative_to(component).parts[:-1] == ("_DOM", "OCC")
+    )
+
+
 def find_ontology_component(control):
     if not control.exists():
         return None

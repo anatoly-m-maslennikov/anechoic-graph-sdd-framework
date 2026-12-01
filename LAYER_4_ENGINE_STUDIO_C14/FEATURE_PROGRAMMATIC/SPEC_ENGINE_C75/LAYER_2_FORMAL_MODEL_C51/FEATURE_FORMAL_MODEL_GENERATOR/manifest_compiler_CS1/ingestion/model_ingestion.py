@@ -20,6 +20,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
 )
 from ..active_model_sources import compile_active_model_rows
 from ..compiler import write_model_records
+from ..occ_model_sources import split_occ_model_rows
 from ._model_ingestion_diagnostics import _diagnose
 
 
@@ -70,8 +71,13 @@ def _inputs_sha256(inputs):
 
 
 def _records(inputs, node_locations, node_metadata):
+    continuant, occurrent = split_occ_model_rows(
+        [row.model_dump() for row in inputs.rows]
+    )
+    if occurrent:
+        raise ValueError("Occurrent Model admission incomplete")
     return compile_active_model_rows(
-        [row.model_dump() for row in inputs.rows],
+        continuant,
         has_c9=inputs.has_c9,
         node_locations=node_locations,
         node_metadata=node_metadata,

@@ -251,3 +251,104 @@ example : "task|direct|archived|active" ∉ edges := by decide
         invalid["workflows"]["task"]["close"]["targets"].append("resolved")
         with self.assertRaisesRegex(ValueError, "not admitted"):
             bind_transition_workflows(invalid, scopes, edges)
+
+    def test_captured_occ_rows_are_separate_and_fail_closed(self):
+        from copy import deepcopy
+        from types import SimpleNamespace
+
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
+            parse_carrier,
+        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_capture import (
+            _model_path,
+        )
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.ingestion.model_ingestion import (
+            ModelInputs,
+            _records,
+        )
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.occ_model_sources import (
+            split_occ_model_rows,
+        )
+
+        control = Path(__file__).resolve().parents[7] / "_anechoic_anechoic"
+        folder = control / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9/_DOM/OCC"
+        rows = []
+        for path in sorted(folder.glob("AN-S-525[67]-*.md")):
+            carrier = parse_carrier(path.read_bytes(), path)
+            source = path.relative_to(control).as_posix()
+            rows.append(
+                {
+                    "source_path": source,
+                    "exact_ref": path.name.split("-")[0]
+                    + "-S-"
+                    + path.name.split("-")[2]
+                    + "@4",
+                    "metadata": carrier.metadata,
+                    "body": carrier.body,
+                }
+            )
+        selection = SimpleNamespace(root=control.parent, control_root=control)
+        for row in rows:
+            self.assertTrue(
+                _model_path(
+                    selection,
+                    (control / row["source_path"])
+                    .relative_to(control.parent)
+                    .as_posix(),
+                )
+            )
+        continuant, occurrent = split_occ_model_rows(rows)
+        self.assertEqual(continuant, [])
+        self.assertEqual(len(occurrent), 2)
+        invalid = deepcopy(rows)
+        invalid[0]["exact_ref"] = "AN-S-5256@999"
+        with self.assertRaisesRegex(ValueError, "invalid Occurrent"):
+            split_occ_model_rows(invalid)
+        draft = deepcopy(rows[0])
+        draft["metadata"]["state"]["status"] = "draft"
+        self.assertEqual(split_occ_model_rows([draft])[1], [])
+        from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.active_model_sources import (
+            compile_active_model_rows,
+        )
+
+        cont_text = """---
+atom_family: SPEC
+atom_id: AN-S-1
+concern:
+  subject: Graph
+  path: Model
+  relation: is_contained_by
+container:
+  component: C9
+tier: 2
+context:
+  lens: DOM/CONT
+  template: manifest_node
+state:
+  status: active
+  version: 1
+  updated_at: 2026-11-20T00:00:00Z
+---
+## Formal Manifest
+
+```python anechoic-edsl
+class Graph:
+    pass
+```
+"""
+        cont_path = Path("META_ONTOLOGY_C9/_DOM/CONT/AN-S-1-CONT--graph.md")
+        cont = parse_carrier(cont_text.encode(), cont_path)
+        cont_row = {
+            "source_path": str(cont_path),
+            "exact_ref": "AN-S-1@1",
+            "metadata": cont.metadata,
+            "body": cont.body,
+        }
+        selected, _ = split_occ_model_rows([cont_row, *rows])
+        self.assertEqual(
+            compile_active_model_rows(selected, has_c9=True),
+            compile_active_model_rows([cont_row], has_c9=True),
+        )
+        inputs = ModelInputs(rows=rows, has_c9=True, issues=[], accepted_model=None)
+        with self.assertRaisesRegex(ValueError, "admission incomplete"):
+            _records(inputs, {}, {})

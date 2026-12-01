@@ -109,3 +109,80 @@ def read_occ_model_sources(control_root, component_root):
     if reader.currentness()["state"] != "unchanged":
         raise ValueError("Occurrent Model source inputs changed during selection")
     return records
+
+
+def split_occ_model_rows(rows):
+    """Validate Occurrent rows from the pinned capture and separate Continuants."""
+    from pathlib import PurePosixPath
+
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__pub import (
+        ontology_component_path,
+    )
+
+    continuant, occurrent, seen_paths, seen_ids = [], [], set(), set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {
+            "source_path",
+            "exact_ref",
+            "metadata",
+            "body",
+        }:
+            raise ValueError("invalid Model source row fields")
+        source = row["source_path"]
+        if not isinstance(source, str):
+            raise ValueError("invalid Model source path")
+        path = PurePosixPath(source)
+        component = ontology_component_path(path)
+        is_occ = (
+            component is not None
+            and path.relative_to(component).parts[:-1] == ("_DOM", "OCC")
+            and path.suffix == ".md"
+        )
+        header = native_header_view(row["metadata"])
+        context, state = header.get("context"), header.get("state")
+        template = context.get("template") if isinstance(context, dict) else None
+        custom = (
+            len(path.parts) == 3
+            and path.parts[0]
+            in {PROJECT_CONFIG_DIRECTORY, "__PROJECT_CONFIG", "002_PROJECT_CONFIG"}
+            and path.parts[1] == CUSTOM_MODEL_DIRECTORY
+        )
+        if not is_occ and not (custom and template in _TEMPLATES):
+            continuant.append(row)
+            continue
+        if source in seen_paths:
+            raise ValueError(f"{source}: duplicate Occurrent source path")
+        seen_paths.add(source)
+        if not isinstance(state, dict) or state.get("status") != "active":
+            continue
+        if template not in _TEMPLATES:
+            continue
+        identity = header.get("identity", {})
+        identifier = identity.get("atom_id") if isinstance(identity, dict) else None
+        version = state.get("version")
+        if (
+            path.is_absolute()
+            or str(path) != source
+            or ".." in path.parts
+            or "\\" in source
+            or context.get("lens") != "DOM/OCC"
+            or context.get("container") != {"component": "C00" if custom else "C9"}
+            or header.get("atom_family") != ("PROJECT_CONFIG" if custom else "SPEC")
+            or not isinstance(identifier, str)
+            or not re.fullmatch(
+                r"[A-Z]+-[CP]-[0-9]+" if custom else r"[A-Z]+-S-[0-9]+", identifier
+            )
+            or not path.name.startswith(identifier + "-")
+            or type(version) is not int
+            or version < 1
+            or row["exact_ref"] != f"{identifier}@{version}"
+            or not isinstance(row["body"], str)
+        ):
+            raise ValueError(f"{source}: invalid Occurrent Model source")
+        if identifier in seen_ids:
+            raise ValueError(f"{source}: duplicate Occurrent Model source ID")
+        seen_ids.add(identifier)
+        occurrent.append(
+            (f"{source}@{version}", template, _manifest(row["body"], source))
+        )
+    return continuant, occurrent

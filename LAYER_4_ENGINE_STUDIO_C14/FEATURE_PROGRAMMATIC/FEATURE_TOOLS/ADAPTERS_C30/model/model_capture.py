@@ -11,6 +11,7 @@ from ..carriers.content.atom_reference__pub import COMPONENT_MANIFEST_FILENAME
 from ..model.model_ontology_path__pub import (
     find_ontology_component,
     is_ontology_model_source,
+    is_ontology_occ_model_source,
 )
 from ..carriers.header.native_carrier_placement__pub import (
     component_manifest_parent,
@@ -39,6 +40,7 @@ def _model_path(selection, path):
         return False
     return (
         is_ontology_model_source(PurePosixPath(*parts))
+        or is_ontology_occ_model_source(PurePosixPath(*parts))
         or (
             len(parts) == 3
             and parts[0] in {"__PROJECT_CONFIG", "002_PROJECT_CONFIG"}
