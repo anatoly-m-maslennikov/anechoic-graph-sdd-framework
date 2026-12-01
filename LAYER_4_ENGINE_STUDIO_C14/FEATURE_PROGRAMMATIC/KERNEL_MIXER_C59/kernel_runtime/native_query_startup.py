@@ -2,14 +2,9 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import threading
-from pathlib import PurePosixPath
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
-    SourceWatcher,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     settings.project.project__shared import (
         migrate_project_database,
@@ -77,39 +72,7 @@ class NativeQueryStartup:
                 ) from error
             raise
 
-    def _start_watcher(self) -> None:
-        poll_bind_mount = (
-            sys.platform == "darwin"
-            or os.environ.get("ANECHOIC_RUNTIME_NAMESPACE") == "docker"
-        )
-        snapshot = self.selection.structure_snapshot
-        if self._realization_options is not None or snapshot is not None:
-            control = self.selection.control_relative
-            self._watcher = SourceWatcher(
-                self._root,
-                self.selection.control_root,
-                implementation_root=self._root,
-                watch_root_files=True,
-                exclude_directory=lambda path: (
-                    realization_projection.exclude_directory(path, control)
-                    if self._realization_options is not None
-                    else not PurePosixPath(path).is_relative_to(control)
-                ),
-                additional_directory=snapshot.parent
-                if snapshot is not None
-                else None,
-                poll_bind_mount=poll_bind_mount,
-            )
-        else:
-            self._watcher = SourceWatcher(
-                self._root,
-                self.selection.control_root,
-                watch_root_files=True,
-                poll_bind_mount=poll_bind_mount,
-            )
-        self._watcher.start()
-
-    def start(self) -> None:
+    def start(self, *, local_watcher: bool = True) -> None:
         store = None
         try:
             runtime = self.selection.parameters.get("runtime", {})
@@ -131,9 +94,10 @@ class NativeQueryStartup:
                 )
             store = self._open_store(workbench)
             store.sync_work_journal(self._root)
-            self._start_watcher()
+            if local_watcher:
+                self._start_local_watcher()
             self._capture = self._startup_projection(store)
-            self._start_change_tracking(store)
+            self._start_change_tracking(store, local_watcher)
         except BaseException as error:
             print(f"Native Workbench startup failed: {error}", file=sys.stderr)
             if self._realization_client is not None:
@@ -146,6 +110,17 @@ class NativeQueryStartup:
                 store.close()
             raise
         self._store = store
+
+    def _start_local_watcher(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
+            watch_project,
+        )
+
+        self._watcher = watch_project(
+            self.selection,
+            self.selection.structure_snapshot,
+            realization=self._realization_options is not None,
+        )
 
     def _startup_projection(self, store):
         from .lifecycle_catalog import publish_lifecycle_catalog
@@ -177,7 +152,7 @@ class NativeQueryStartup:
 
         return self._project(store, use_retained=True, before_commit=finish)
 
-    def _start_change_tracking(self, store):
+    def _start_change_tracking(self, store, local_watcher):
         store.sync_change_log(self._change_log, initialize=True)
         store.record_query_attempts(
             self._query_log.bind(
@@ -185,6 +160,8 @@ class NativeQueryStartup:
             )
         )
         self._workspaces.clear_transient_results()
+        if not local_watcher:
+            return
         self._watch_thread = threading.Thread(
             target=self._watch_sources,
             args=(store,),
@@ -195,29 +172,42 @@ class NativeQueryStartup:
 
     def _watch_sources(self, store: QueryStore) -> None:
         assert self._watcher is not None
-        pending: set[PurePosixPath] | None = set()
         while not self._watch_stop.is_set() and store._available:
             batch = self._watcher.changes(timeout=0.1)
-            if self._journal_mode == "duckdb":
-                try:
-                    store.sync_work_journal(self._root)
-                except Exception as error:
-                    print(
-                        f"Native Work Journal refresh failed: {error}",
-                        file=sys.stderr,
-                    )
-            if not batch:
-                continue
-            with self._interface_lock:
-                if self._watch_stop.is_set() or not store._available:
-                    break
-                pending = self._watch_atom_changes(store, batch, pending)
-                if not store._available:
-                    break
-                if self._realization_options is None:
-                    self._watch_structure_snapshot(store, batch)
-                else:
-                    self._watch_realization_changes(store, batch)
+            self._sync_journal(store)
+            if batch:
+                with self._interface_lock:
+                    if self._watch_stop.is_set() or not store._available:
+                        break
+                    self._apply_source_events(store, batch)
+
+    def source_events(self, batch):
+        store = self._owner()
+        self._sync_journal(store)
+        if batch:
+            self._apply_source_events(store, batch)
+        return {"accepted": True}
+
+    def _sync_journal(self, store):
+        if self._journal_mode == "duckdb":
+            try:
+                store.sync_work_journal(self._root)
+            except Exception as error:
+                print(
+                    f"Native Work Journal refresh failed: {error}",
+                    file=sys.stderr,
+                )
+
+    def _apply_source_events(self, store: QueryStore, batch):
+        self._watch_pending = self._watch_atom_changes(
+            store, batch, self._watch_pending
+        )
+        if not store._available:
+            return
+        if self._realization_options is None:
+            self._watch_structure_snapshot(store, batch)
+        else:
+            self._watch_realization_changes(store, batch)
 
     def _watch_structure_snapshot(self, store: QueryStore, batch) -> None:
         from .lifecycle_catalog import publish_lifecycle_catalog

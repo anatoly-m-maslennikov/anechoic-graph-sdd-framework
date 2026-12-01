@@ -1,6 +1,8 @@
 """Validate and rebind the Project selected for a runtime."""
 
 from pathlib import Path
+from copy import deepcopy
+from dataclasses import replace
 import re
 
 from .native_project_selection import (
@@ -9,6 +11,26 @@ from .native_project_selection import (
 )
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
+
+
+def with_storage_defaults(selection, workbench, journal):
+    if workbench is None and journal is None:
+        return selection
+    parameters = deepcopy(selection.parameters)
+    runtime = parameters.setdefault("runtime", {})
+    if isinstance(runtime, dict):
+        console = (
+            "iwe_console"
+            if "iwe_console" in runtime or "workbench" not in runtime
+            else "workbench"
+        )
+        for name, storage in ((console, workbench), ("journal", journal)):
+            if storage is None:
+                continue
+            section = runtime.setdefault(name, {})
+            if isinstance(section, dict):
+                section.setdefault("storage", storage)
+    return replace(selection, parameters=parameters)
 
 
 def select_project(args, model):

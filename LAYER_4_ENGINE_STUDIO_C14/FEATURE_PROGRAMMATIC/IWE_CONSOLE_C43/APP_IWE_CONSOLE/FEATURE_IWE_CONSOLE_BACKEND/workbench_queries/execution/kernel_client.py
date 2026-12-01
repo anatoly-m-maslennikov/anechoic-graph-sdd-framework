@@ -25,6 +25,13 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     select_project,
+    with_storage_defaults,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__shared import (
+    journal_storage,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
+    watch_project,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
@@ -43,8 +50,10 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
+from .project_events import relay_source_events
 
-_OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status"}
+
+_OPERATIONS = frozenset(DATABASE_OPERATIONS) - {"status", "source_events"}
 
 
 class KernelClient:
@@ -147,12 +156,15 @@ class KernelClient:
             )
 
     def complete_lifecycle(self, outcome):
+        return self.write_request("complete_lifecycle", outcome)
+
+    def write_request(self, operation, *args):
         return self._call(
             "POST",
             DATABASE_PATH,
             json={
-                "operation": "complete_lifecycle",
-                "args": [outcome],
+                "operation": operation,
+                "args": args,
                 "kwargs": {},
                 "instance_id": self.selection.instance_id,
             },
@@ -278,7 +290,7 @@ def _lifecycle_records(lines):
 
 
 @contextmanager
-def kernel_client(args):
+def _kernel_binding(args):
     orchestrator = Orchestrator()
     selection = select_project(args, reviewed_native_model())
     with run_manifest_runtime(selection, orchestrator=orchestrator) as (
@@ -289,40 +301,90 @@ def kernel_client(args):
         current = select_project(args, model)
         if current != selection:
             raise ValueError("Project binding changed")
-        with TemporaryDirectory(
-            prefix="anechoic-db-", dir="/tmp"
-        ) as directory:
-            socket = Path(directory).resolve() / "db.sock"
-            write_grant = token_urlsafe(32)
-            with httpx2.Client(
-                transport=httpx2.HTTPTransport(uds=str(socket)),
-                base_url="http://anechoic-kernel",
-                trust_env=False,
-                timeout=None,
-            ) as http:
-                writer = KernelWrite(
-                    socket,
-                    selection.instance_id,
-                    write_grant=write_grant,
-                    timeout=runtime_timeout("request"),
-                )
-                client = KernelClient(
-                    args,
-                    _start(
-                        args,
-                        socket,
-                        write_grant,
-                        model.generation_pin,
-                        snapshot,
-                    ),
-                    http,
-                    socket,
-                    writer,
-                    orchestrator,
-                    snapshot,
+        yield (
+            with_storage_defaults(
+                current,
+                args.default_workbench_storage,
+                args.default_journal_storage,
+            ),
+            snapshot,
+            model.generation_pin,
+            orchestrator,
+        )
+
+
+@contextmanager
+def kernel_client(args):
+    with _kernel_binding(args) as (
+        selection,
+        snapshot,
+        model_pin,
+        orchestrator,
+    ):
+        runtime = selection.parameters.get("runtime", {})
+        workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
+        journal = journal_storage(selection.parameters) == "duckdb"
+        if not isinstance(workbench, dict):
+            raise ValueError(
+                "Project Manifest runtime.iwe_console must be a mapping"
+            )
+        watcher = watch_project(
+            selection,
+            snapshot,
+            realization=workbench.get("import_graph") is not False,
+        )
+        thread = None
+        try:
+            with _open_kernel(
+                args, model_pin, snapshot, orchestrator
+            ) as client:
+                stopped, thread = relay_source_events(
+                    client, watcher, journal=journal
                 )
                 try:
-                    client.start()
                     yield client
                 finally:
-                    client.close()
+                    stopped.set()
+        finally:
+            watcher.close()
+            if thread is not None:
+                thread.join()
+
+
+@contextmanager
+def _open_kernel(args, model_pin, snapshot, orchestrator):
+    with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
+        socket = Path(directory).resolve() / "db.sock"
+        write_grant = token_urlsafe(32)
+        with httpx2.Client(
+            transport=httpx2.HTTPTransport(uds=str(socket)),
+            base_url="http://anechoic-kernel",
+            trust_env=False,
+            timeout=None,
+        ) as http:
+            writer = KernelWrite(
+                socket,
+                args.instance_id,
+                write_grant=write_grant,
+                timeout=runtime_timeout("request"),
+            )
+            client = KernelClient(
+                args,
+                _start(
+                    args,
+                    socket,
+                    write_grant,
+                    model_pin,
+                    snapshot,
+                ),
+                http,
+                socket,
+                writer,
+                orchestrator,
+                snapshot,
+            )
+            try:
+                client.start()
+                yield client
+            finally:
+                client.close()

@@ -16,4 +16,7 @@ from .project_selection_paths import (
     _project_root as _project_root,
 )
 
-from .project_binding__pub import select_project as select_project
+from .project_binding__pub import (
+    select_project as select_project,
+    with_storage_defaults as with_storage_defaults,
+)

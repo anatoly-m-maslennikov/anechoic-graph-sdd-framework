@@ -7,7 +7,6 @@ from contextlib import contextmanager
 import json
 from functools import partial
 from secrets import compare_digest
-from copy import deepcopy
 from dataclasses import replace
 import logging
 import inspect
@@ -36,6 +35,7 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     select_project as _selection,
+    with_storage_defaults,
 )
 
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -44,6 +44,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     HEALTH_PATH,
     LIFECYCLE_REQUEST_PATH,
     QueryExecutionError,
+    SOURCE_EVENTS,
     WorkbenchUnavailableError,
 )
 from .native_query_runtime import NativeQueryInputs
@@ -55,26 +56,6 @@ from .kernel_query.query_database.query_database__shared import (
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LOG = logging.getLogger(__name__)
-
-
-def _with_storage_defaults(selection, workbench, journal):
-    if workbench is None and journal is None:
-        return selection
-    parameters = deepcopy(selection.parameters)
-    runtime = parameters.setdefault("runtime", {})
-    if isinstance(runtime, dict):
-        console = (
-            "iwe_console"
-            if "iwe_console" in runtime or "workbench" not in runtime
-            else "workbench"
-        )
-        for name, storage in ((console, workbench), ("journal", journal)):
-            if storage is None:
-                continue
-            section = runtime.setdefault(name, {})
-            if isinstance(section, dict):
-                section.setdefault("storage", storage)
-    return replace(selection, parameters=parameters)
 
 
 def _inputs(model):
@@ -119,7 +100,7 @@ def _owner(args):
             or structure.project["ref"] != current.manifest_ref
         ):
             raise ValueError("Project or Model binding changed")
-        current = _with_storage_defaults(
+        current = with_storage_defaults(
             current,
             args.default_workbench_storage,
             args.default_journal_storage,
@@ -128,7 +109,7 @@ def _owner(args):
             replace(current, structure_snapshot=snapshot), _inputs(model)
         )
         try:
-            owner.start()
+            owner.start(local_watcher=False)
             yield owner
         finally:
             _close_owner(owner)
@@ -195,13 +176,20 @@ def _admit(value, instance_id, methods, *, authorized=False):
     if (
         not isinstance(operation, str)
         or operation not in methods
-        or (operation == "complete_lifecycle" and not authorized)
+        or (
+            operation in {"complete_lifecycle", "source_events"}
+            and not authorized
+        )
         or value["instance_id"] != instance_id
         or not isinstance(args, list)
         or not isinstance(kwargs, dict)
     ):
         raise ValueError("Invalid request envelope")
     method = methods[operation]
+    if operation == "source_events":
+        if len(args) != 1 or kwargs:
+            raise ValueError("Invalid source event request")
+        args = [SOURCE_EVENTS.validate_python(args[0])]
     try:
         inspect.signature(method).bind(*args, **kwargs)
     except TypeError as error:

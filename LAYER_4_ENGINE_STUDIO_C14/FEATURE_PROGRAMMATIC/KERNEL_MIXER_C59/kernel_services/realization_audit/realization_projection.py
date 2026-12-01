@@ -16,12 +16,6 @@ from ...import_tables import replace_imports
 from .spec_trace import replace_native_traces
 
 
-def exclude_directory(relative: str, control_relative: Path) -> bool:
-    return not PurePosixPath(relative).is_relative_to(
-        control_relative
-    ) and excluded_source_path(relative, directory=True)
-
-
 def test_asset_change(root: Path, relative: str) -> bool:
     parts = (root.name, *PurePosixPath(relative).parts)
     return any(
