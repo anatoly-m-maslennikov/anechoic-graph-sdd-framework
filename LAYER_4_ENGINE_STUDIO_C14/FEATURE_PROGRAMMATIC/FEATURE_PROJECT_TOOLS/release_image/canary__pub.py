@@ -36,6 +36,7 @@ def _run(request, report):
         **options,
     )
     report["atom_loader"] = "rust"
+    report["atom_watcher"] = {"loader": "rust", "mode": "poll"}
     return 0
 
 

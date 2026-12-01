@@ -39,7 +39,7 @@ pub(super) fn serve(
                 if reconcile || !changes.is_empty() {
                     serde_json::to_writer(
                         &mut output,
-                        &json!({"project": root, "changes": changes, "reconcile": reconcile}),
+                        &json!({"project": root, "changes": changes, "reconcile": reconcile, "watch_backend": "poll", "coverage": true}),
                     )?;
                     writeln!(output)?;
                     output.flush()?;
@@ -50,7 +50,7 @@ pub(super) fn serve(
                 eprintln!("event source coverage lost: {error}");
                 serde_json::to_writer(
                     &mut output,
-                    &json!({"project": root, "changes": [], "reconcile": true}),
+                    &json!({"project": root, "changes": [], "reconcile": true, "watch_backend": "poll", "coverage": false}),
                 )?;
                 writeln!(output)?;
                 output.flush()?;

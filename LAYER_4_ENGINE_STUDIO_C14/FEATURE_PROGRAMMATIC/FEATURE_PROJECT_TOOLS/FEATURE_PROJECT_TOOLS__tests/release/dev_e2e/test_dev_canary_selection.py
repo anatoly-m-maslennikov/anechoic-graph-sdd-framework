@@ -20,6 +20,29 @@ progress = dev_canary_progress.__globals__
 
 
 class SelectionTests(unittest.TestCase):
+    def test_host_build_selects_event_source_feature(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image.dev_e2e import (
+            _dev_canary_host as host,
+        )
+
+        engine = Path("/fixture/engine")
+        target = Path("/fixture/target")
+        environment = {"ANECHOIC_C61_CAPTURE_BIN": "/fixture/graph"}
+        with patch.object(host, "_build_loader", return_value=target) as build:
+            host._configure_loaders(engine, environment)
+        build.assert_called_once_with(
+            engine,
+            host._ATOM_CRATE,
+            environment,
+            "--no-default-features",
+            "--features",
+            "event-source",
+        )
+        self.assertEqual(
+            str(target / "release/anechoic-atom-ingest"),
+            environment["ANECHOIC_ATOM_INGEST"],
+        )
+
     def test_proven_changes_and_unknown_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -160,8 +183,10 @@ class SelectionTests(unittest.TestCase):
 
     def _host_overrides(self, progress_fn, exercise):
         def host(_source, _project, artifacts):
+            mode = "poll" if sys.platform == "darwin" else "native"
             (artifacts / "host-runtime.log").write_text(
                 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}\n'
+                f'ANECHOIC_STARTUP_TIMING {{"phase":"atom_watcher_ready","loader":"rust","mode":"{mode}","pid":123}}\n'
             )
             return nullcontext("http://host")
 

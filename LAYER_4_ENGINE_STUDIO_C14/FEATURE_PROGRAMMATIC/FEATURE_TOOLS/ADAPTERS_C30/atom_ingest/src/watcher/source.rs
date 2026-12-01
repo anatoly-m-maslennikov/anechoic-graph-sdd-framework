@@ -91,7 +91,9 @@ pub(crate) fn serve(root: &Path, control_relative: &Path) -> Result<()> {
     }
     let mut output = io::BufWriter::new(io::stdout().lock());
     // Registration precedes the initial reconciliation so changes cannot be missed.
-    let initial = batch(root, &control, [], true);
+    let mut initial = batch(root, &control, [], true);
+    initial["watch_backend"] = "native".into();
+    initial["coverage"] = true.into();
     serde_json::to_writer(&mut output, &initial)?;
     writeln!(output)?;
     output.flush()?;
@@ -141,12 +143,14 @@ pub(crate) fn serve(root: &Path, control_relative: &Path) -> Result<()> {
             }
             coverage = true;
         }
-        let value = batch(
+        let mut value = batch(
             root,
             &control,
             first.into_iter().chain(rx.try_iter()).take(CAPACITY),
             coverage,
         );
+        value["watch_backend"] = "native".into();
+        value["coverage"] = control_id.is_some().into();
         if value["reconcile"] == true
             || !value["changes"].as_array().is_none_or(Vec::is_empty)
         {

@@ -188,11 +188,13 @@ name. This mode does not open a database or select a write grant. One process
 owns one Project registration; hosts can run one per mounted Project.
 
 The process emits newline-delimited JSON. Each batch has `project`, `changes`,
-and `reconcile`. Each change has a `kind` and ordered Project-relative `paths`;
+`reconcile`, `coverage`, and `watch_backend` (`native` or `poll`). Each change
+has a `kind` and ordered Project-relative `paths`;
 rename pairs retain their order. The first batch requests reconciliation after
 registration. A true `reconcile` also reports changes that need a full scan,
 queue overflow, notification errors, and watch coverage changes. The host must
-reconcile the Project before treating its view as current. Excluded framework
+reconcile the Project before treating its view as current. `coverage` is false
+when the selected control directory cannot be watched or scanned. Excluded framework
 and protected paths are omitted. The source does not dispatch loader work.
 
 On macOS and in the Docker runtime namespace, the event source polls source

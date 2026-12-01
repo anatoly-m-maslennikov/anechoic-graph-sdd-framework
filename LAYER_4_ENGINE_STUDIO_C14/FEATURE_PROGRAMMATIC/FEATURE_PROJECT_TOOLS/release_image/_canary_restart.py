@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import time
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__shared import (
     PROJECT_DATABASE,
@@ -86,20 +87,57 @@ def require_loader(lines, expected):
     raise CanaryError(f"Canary did not observe the {expected} Atom Loader")
 
 
+def require_watcher(lines, mode):
+    prefix = "ANECHOIC_STARTUP_TIMING "
+    for line in lines:
+        if line.startswith(prefix):
+            event = json.loads(line[len(prefix) :])
+            if (
+                event.get("phase") == "atom_watcher_ready"
+                and event.get("loader") == "rust"
+                and event.get("mode") == mode
+                and type(event.get("pid")) is int
+                and event["pid"] > 0
+            ):
+                return
+    raise CanaryError(f"Canary did not observe the {mode} Rust Atom watcher")
+
+
+def wait_for_watcher(read_lines, mode):
+    timeout = image_timeout(30)
+    deadline = None if timeout is None else time.monotonic() + timeout
+    while True:
+        try:
+            require_watcher(read_lines(), mode)
+            return
+        except CanaryError:
+            if deadline is not None and time.monotonic() >= deadline:
+                raise
+            time.sleep(0.2)
+
+
 def require_startup_evidence(root, container, *, reused_database):
-    result = subprocess.run(
-        ["docker", "logs", container],
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=image_timeout(30),
-    )
-    logs = result.stdout + "\n" + result.stderr
+    def read_logs():
+        result = subprocess.run(
+            ["docker", "logs", container],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=image_timeout(30),
+        )
+        return result.stdout + "\n" + result.stderr
+
+    logs = read_logs()
     if reused_database:
         _require_reuse(logs)
     require_loader(logs.splitlines(), "rust")
+    try:
+        require_watcher(logs.splitlines(), "poll")
+    except CanaryError:
+        wait_for_watcher(lambda: read_logs().splitlines(), "poll")
     print("Packaged smoke Atom Loader: rust", flush=True)
+    print("Packaged smoke Atom watcher: rust poll", flush=True)
 
 
 def _require_reuse(logs):

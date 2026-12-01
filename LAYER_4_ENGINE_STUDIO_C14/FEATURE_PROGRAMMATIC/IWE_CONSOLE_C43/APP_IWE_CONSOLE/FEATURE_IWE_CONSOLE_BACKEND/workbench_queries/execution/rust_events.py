@@ -9,6 +9,10 @@ import shutil
 import subprocess
 import threading
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
+    mark_startup_timing,
+)
+
 _LOG = logging.getLogger(__name__)
 _MAX_LINE = 8 * 1024 * 1024
 _POLL = 0.1
@@ -44,6 +48,8 @@ def _decode(raw, root, control):
         or type(value.get("reconcile")) is not bool
         or not isinstance(value.get("changes"), list)
         or len(value["changes"]) > 64
+        or value.get("watch_backend") not in ("native", "poll")
+        or type(value.get("coverage")) is not bool
     ):
         raise ValueError("Invalid Rust event batch")
     changes = []
@@ -72,7 +78,7 @@ def _decode(raw, root, control):
         changes.append(
             {"operation": operation, "old_path": old, "new_path": new}
         )
-    return changes, reconcile
+    return changes, reconcile, value["watch_backend"], value["coverage"]
 
 
 class RustEvents:
@@ -152,7 +158,7 @@ class RustEvents:
         process = self.process
         if process is None:
             raise OSError("Rust event source is unavailable")
-        buffer, ready = bytearray(), False
+        buffer, covered = bytearray(), False
         with selectors.DefaultSelector() as selector:
             selector.register(process.stdout, selectors.EVENT_READ)
             while client.available and not stopped.is_set():
@@ -167,19 +173,30 @@ class RustEvents:
                     buffer = bytearray(rest)
                     if len(line) > _MAX_LINE:
                         raise ValueError("Rust event batch is too large")
-                    batch, reconcile = _decode(line, self.root, self.control)
-                    if not ready and not reconcile:
-                        raise ValueError("Rust event source did not reconcile")
-                    ready = True
-                    send(
-                        client,
-                        stopped,
-                        batch,
-                        atom_source=True,
-                        reconcile=reconcile,
+                    covered = self._accept(
+                        line, client, stopped, send, covered
                     )
                 if len(buffer) > _MAX_LINE:
                     raise ValueError("Rust event batch is too large")
+
+    def _accept(self, line, client, stopped, send, covered):
+        batch, reconcile, backend, coverage = _decode(
+            line, self.root, self.control
+        )
+        if not reconcile and (not coverage or not covered):
+            raise ValueError("Rust event coverage was not reconciled")
+        if not send(
+            client, stopped, batch, atom_source=True, reconcile=reconcile
+        ):
+            raise OSError("Rust event reconciliation was not accepted")
+        if coverage and not covered and self.process.poll() is None:
+            mark_startup_timing(
+                "atom_watcher_ready",
+                loader="rust",
+                mode=backend,
+                pid=self.process.pid,
+            )
+        return coverage
 
 
 def relay_rust_events(client, watcher, stopped, send):

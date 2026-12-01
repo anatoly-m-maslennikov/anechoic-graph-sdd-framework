@@ -59,10 +59,10 @@ def _send_events(
                 )
             else:
                 client.source_events(batch)
-            return
+            return True
         except ValueError as error:
             _LOG.warning("Project source update refused: %s", error)
-            return
+            return False
         except (OSError, WorkbenchUnavailableError) as error:
             if first_attempt:
                 _LOG.warning(
@@ -70,6 +70,7 @@ def _send_events(
                 )
                 first_attempt = False
             stopped.wait(_POLL_SECONDS)
+    return False
 
 
 def relay_source_events(client, watcher, *, journal):

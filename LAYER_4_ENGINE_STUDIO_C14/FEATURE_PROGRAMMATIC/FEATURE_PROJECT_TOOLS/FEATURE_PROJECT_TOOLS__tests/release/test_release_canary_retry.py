@@ -192,7 +192,10 @@ class CanaryRetryTests(unittest.TestCase):
                 self, calls, selection, SETTINGS, argv, **kwargs
             )
             if argv == ready_logs:
-                result.stderr = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}'
+                result.stderr = (
+                    'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}\n'
+                    'ANECHOIC_STARTUP_TIMING {"phase":"atom_watcher_ready","loader":"rust","mode":"poll","pid":123}'
+                )
             return result
 
         with (

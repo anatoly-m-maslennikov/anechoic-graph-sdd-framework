@@ -26,12 +26,50 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     _decode,
     relay_rust_events,
 )
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
+    rust_events as rust_module,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
 )
 
 
 class RustEventRelayTest(TestCase):
+    def test_provenance_waits_for_covered_accepted_reconciliation(self):
+        watcher = RustEvents.__new__(RustEvents)
+        watcher.root, watcher.control = Path("/project"), Path("control")
+        watcher.process = Mock(pid=123)
+        watcher.process.poll.return_value = None
+
+        def payload(coverage):
+            return json.dumps(
+                {
+                    "project": "/project",
+                    "changes": [],
+                    "reconcile": True,
+                    "watch_backend": "poll",
+                    "coverage": coverage,
+                }
+            ).encode()
+
+        send = Mock(return_value=True)
+        with patch.object(rust_module, "mark_startup_timing") as mark:
+            self.assertFalse(
+                watcher._accept(payload(False), None, None, send, False)
+            )
+            mark.assert_not_called()
+            send.return_value = False
+            with self.assertRaises(OSError):
+                watcher._accept(payload(True), None, None, send, False)
+            mark.assert_not_called()
+            send.return_value = True
+            self.assertTrue(
+                watcher._accept(payload(True), None, None, send, False)
+            )
+            mark.assert_called_once_with(
+                "atom_watcher_ready", loader="rust", mode="poll", pid=123
+            )
+
     def test_kernel_lifecycle_registers_before_open_and_closes_watcher(self):
         order = []
         selection = SimpleNamespace(structure_snapshot=None, parameters={})
@@ -169,6 +207,8 @@ class RustEventRelayTest(TestCase):
             {
                 "project": str(root),
                 "reconcile": True,
+                "watch_backend": "poll",
+                "coverage": True,
                 "changes": [
                     {
                         "kind": "rename_both",
@@ -188,6 +228,8 @@ class RustEventRelayTest(TestCase):
                     }
                 ],
                 True,
+                "poll",
+                True,
             ),
         )
         for path in (
@@ -199,6 +241,8 @@ class RustEventRelayTest(TestCase):
             value = {
                 "project": str(root),
                 "reconcile": False,
+                "watch_backend": "poll",
+                "coverage": True,
                 "changes": [{"kind": "create", "paths": [path]}],
             }
             with self.assertRaises(ValueError):
@@ -214,8 +258,8 @@ class RustEventRelayTest(TestCase):
                 f"#!{sys.executable}\n"
                 "import json, os, sys, time\n"
                 f'open({str(evidence)!r}, "w").write(str(os.getenv("ANECHOIC_KERNEL_WRITE_GRANT")))\n'
-                'print(json.dumps({"project":sys.argv[2],"reconcile":True,"changes":[]} ), flush=True)\n'
-                'print(json.dumps({"project":sys.argv[2],"reconcile":False,"changes":[{"kind":"rename_both","paths":["control/a","control/b"]}]}), flush=True)\n'
+                'print(json.dumps({"project":sys.argv[2],"reconcile":True,"coverage":True,"watch_backend":"poll","changes":[]} ), flush=True)\n'
+                'print(json.dumps({"project":sys.argv[2],"reconcile":False,"coverage":True,"watch_backend":"poll","changes":[{"kind":"rename_both","paths":["control/a","control/b"]}]}), flush=True)\n'
                 "time.sleep(60)\n"
             )
             executable.chmod(0o755)

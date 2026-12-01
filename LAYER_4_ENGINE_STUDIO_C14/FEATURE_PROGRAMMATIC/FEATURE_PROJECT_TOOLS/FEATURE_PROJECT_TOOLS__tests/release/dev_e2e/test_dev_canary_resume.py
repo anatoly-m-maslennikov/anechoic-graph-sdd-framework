@@ -59,7 +59,10 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
 
     def test_restart_evidence_refuses_cold_start(self):
         restart = self._restart_module()
-        rust_marker = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}'
+        rust_marker = (
+            'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}\n'
+            'ANECHOIC_STARTUP_TIMING {"phase":"atom_watcher_ready","loader":"rust","mode":"poll","pid":123}'
+        )
         for operation in ("reuse", "replace"):
             line = f"Workbench INFO database_edit operation={operation} table=projection row_count=4"
             with (
@@ -87,6 +90,49 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
             logs.return_value.stderr = ""
             with self.assertRaisesRegex(
                 restart.CanaryError, "observe the rust"
+            ):
+                restart.require_startup_evidence(
+                    Path("."), "container", reused_database=False
+                )
+
+    def test_watcher_evidence_requires_reconciled_rust_poll_process(self):
+        restart = self._restart_module()
+        prefix = "ANECHOIC_STARTUP_TIMING "
+        marker = {
+            "phase": "atom_watcher_ready",
+            "loader": "rust",
+            "mode": "poll",
+            "pid": 123,
+        }
+        restart.require_watcher([prefix + json.dumps(marker)], "poll")
+        for change in (
+            {"loader": "python"},
+            {"mode": "native"},
+            {"pid": 0},
+            {"phase": "atom_loader_started"},
+        ):
+            with (
+                self.subTest(change=change),
+                self.assertRaises(restart.CanaryError),
+            ):
+                restart.require_watcher(
+                    [prefix + json.dumps(marker | change)], "poll"
+                )
+        read = Mock(side_effect=[[], [prefix + json.dumps(marker)]])
+        with patch.object(restart.time, "sleep"):
+            restart.wait_for_watcher(read, "poll")
+        self.assertEqual(read.call_count, 2)
+
+    def test_packaged_startup_rejects_missing_watcher_evidence(self):
+        restart = self._restart_module()
+        with (
+            patch.object(restart.subprocess, "run") as logs,
+            patch.object(restart, "image_timeout", return_value=0),
+        ):
+            logs.return_value.stdout = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}'
+            logs.return_value.stderr = ""
+            with self.assertRaisesRegex(
+                restart.CanaryError, "poll Rust Atom watcher"
             ):
                 restart.require_startup_evidence(
                     Path("."), "container", reused_database=False

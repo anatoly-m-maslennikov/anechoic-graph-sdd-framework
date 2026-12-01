@@ -5,6 +5,7 @@ from contextlib import closing
 import os
 from pathlib import Path
 import shutil
+import sys
 from tempfile import TemporaryDirectory, mkdtemp
 from time import monotonic
 from urllib.parse import quote
@@ -153,7 +154,7 @@ def _copy_release_entrypoint(root, project):
 def _run_host_checks(
     source, project, artifacts, selection, run_id, report, drafts, prior
 ):
-    from ._canary_restart import require_loader
+    from ._canary_restart import require_loader, wait_for_watcher
 
     with host_canary(source, project, artifacts) as endpoint:
         loader = (
@@ -165,7 +166,17 @@ def _run_host_checks(
             encoding="utf-8", errors="replace"
         ) as log:
             require_loader(log, loader)
+        mode = "poll" if sys.platform == "darwin" else "native"
+        wait_for_watcher(
+            lambda: (
+                (artifacts / "host-runtime.log")
+                .read_text(encoding="utf-8", errors="replace")
+                .splitlines()
+            ),
+            mode,
+        )
         report["atom_loader"] = loader
+        report["atom_watcher"] = {"loader": "rust", "mode": mode}
         print(f"Dev E2E Atom Loader: {loader}", flush=True)
         try:
             report["api"] = check_api(endpoint, project, selection)
