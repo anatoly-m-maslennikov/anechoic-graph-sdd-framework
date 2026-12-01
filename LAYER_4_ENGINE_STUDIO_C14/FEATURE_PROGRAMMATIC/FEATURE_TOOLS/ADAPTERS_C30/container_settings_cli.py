@@ -25,9 +25,13 @@ def _create(path, parse, write):
     if not isinstance(fields, dict):
         raise ValueError("invalid container settings fields")
     timeouts = fields.pop("timeouts", {})
-    config = parse({"container": fields, "timeouts": timeouts})
+    lifecycle = fields.pop("atom_lifecycle", {})
+    config = parse(
+        {"container": fields, "timeouts": timeouts, "atom_lifecycle": lifecycle}
+    )
     container = asdict(config)
     container.pop("timeouts")
+    container.pop("atom_lifecycle")
     for key in ("build", "startup", "readiness"):
         container.pop(f"{key}_timeout_seconds")
     content = "schema_version = 1\n\n[container]\n" + "".join(
@@ -38,6 +42,10 @@ def _create(path, parse, write):
     content += "\n[timeouts]\n" + "".join(
         f"{key} = {json.dumps(value)}\n"
         for key, value in config.timeouts.model_dump().items()
+    )
+    content += "\n[atom_lifecycle]\n" + "".join(
+        f"{key} = {json.dumps(value)}\n"
+        for key, value in config.atom_lifecycle.model_dump().items()
     )
     write(path, content, validate=parse, replace_existing=False)
     return config
@@ -82,6 +90,7 @@ def main(argv=None):
         else:
             values = asdict(config)
             values["timeouts"] = config.timeouts.model_dump()
+            values["atom_lifecycle"] = config.atom_lifecycle.model_dump()
             print(json.dumps(values))
     except FileExistsError as error:
         print(str(error), file=sys.stderr)
