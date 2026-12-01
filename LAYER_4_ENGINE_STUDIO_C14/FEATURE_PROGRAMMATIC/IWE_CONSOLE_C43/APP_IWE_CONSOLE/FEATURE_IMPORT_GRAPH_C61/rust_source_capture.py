@@ -19,7 +19,7 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 )
 
 
-def capture_sources(binary, root, discovered, prior, signature):
+def capture_sources(binary, root, discovered, prior, signature, hashes=None):
     reused = {}
     pending = {}
     for relative, path, language in discovered:
@@ -77,7 +77,7 @@ def capture_sources(binary, root, discovered, prior, signature):
         with duckdb.connect(
             str(output), read_only=True, config={"threads": 1}
         ) as connection:
-            staged = _read_stage(connection, pending, signature)
+            staged = _read_stage(connection, pending, signature, hashes)
         reused.update(staged)
         _log_capture(len(staged))
     return reused
@@ -107,7 +107,7 @@ def _utf8_path(path):
         return False
 
 
-def _read_stage(connection, pending, signature):
+def _read_stage(connection, pending, signature, hashes=None):
     sites = defaultdict(list)
     forwarded = defaultdict(list)
     for path, module, name, level, line, col, image in connection.execute(
@@ -124,11 +124,25 @@ def _read_stage(connection, pending, signature):
         forwarded[path].append((bound, name, line, col))
 
     observed = {}
-    for relative, status in connection.execute(
-        "SELECT path, status FROM sources"
+    columns = {
+        row[1]
+        for row in connection.execute(
+            "PRAGMA table_info('sources')"
+        ).fetchall()
+    }
+    digest_column = "sha256" if "sha256" in columns else "NULL"
+    for relative, status, digest in connection.execute(
+        f"SELECT path, status, {digest_column} FROM sources"
     ).fetchall():
         path, before, language = pending[relative]
         if signature(path) == before:
+            if (
+                hashes is not None
+                and isinstance(digest, str)
+                and len(digest) == 64
+                and all(char in "0123456789abcdef" for char in digest)
+            ):
+                hashes[relative] = digest
             observed[relative] = Source(
                 language,
                 status,

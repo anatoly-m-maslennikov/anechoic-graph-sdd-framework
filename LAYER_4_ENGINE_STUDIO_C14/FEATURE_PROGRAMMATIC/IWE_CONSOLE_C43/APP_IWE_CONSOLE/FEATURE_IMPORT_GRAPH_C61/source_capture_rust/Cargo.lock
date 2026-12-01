@@ -45,6 +45,7 @@ name = "anechoic-graph-source-capture"
 version = "0.1.0"
 dependencies = [
  "duckdb",
+ "ring",
  "ruff_python_ast",
  "ruff_python_parser",
  "ruff_text_size",

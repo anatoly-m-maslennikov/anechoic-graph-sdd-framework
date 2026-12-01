@@ -15,7 +15,8 @@ impl<'a> Batch<'a> {
     pub(super) fn new(connection: &'a Connection) -> duckdb::Result<Self> {
         connection.execute_batch(
             "CREATE TABLE sources (
-                 path VARCHAR PRIMARY KEY, status VARCHAR NOT NULL);
+                 path VARCHAR PRIMARY KEY, status VARCHAR NOT NULL,
+                 sha256 VARCHAR NOT NULL);
              CREATE TABLE sites (
                  path VARCHAR NOT NULL, ordinal BIGINT NOT NULL,
                  module VARCHAR NOT NULL, name VARCHAR, level BIGINT NOT NULL,
@@ -39,8 +40,15 @@ impl<'a> Batch<'a> {
         path: &str,
         status: &str,
         facts: Facts,
+        bytes: &[u8],
     ) -> duckdb::Result<()> {
-        self.sources.append_row(params![path, status])?;
+        let digest = ring::digest::digest(&ring::digest::SHA256, bytes);
+        let sha256: String = digest
+            .as_ref()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        self.sources.append_row(params![path, status, sha256])?;
         self.add_row()?;
         for (ordinal, (module, name, level, line, column, image)) in
             facts.imports.iter().enumerate()

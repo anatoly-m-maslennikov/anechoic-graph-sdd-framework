@@ -123,6 +123,7 @@ def test_gitignore_widens_and_binary_is_a_parse_failure(tmp_path, monkeypatch):
 
 
 def test_failed_read_and_drift_are_explicit(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANECHOIC_C61_CAPTURE_BIN", raising=False)
     path = tmp_path / "a.py"
     path.write_text("import os\n")
     read = Path.read_bytes
@@ -215,6 +216,7 @@ def test_add_edit_rename_directory_move_delete_match_full(
 
 
 def test_retries_read_error_before_noop(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANECHOIC_C61_CAPTURE_BIN", raising=False)
     path = tmp_path / "a.py"
     path.write_text("import os\n")
     real_read = Path.read_bytes
@@ -244,3 +246,56 @@ def test_web_scanner_hash_covers_original_bytes(tmp_path):
     assert source["source"]["status"] == "parsed"
     assert source["sha256"] == sha256(data).hexdigest()
     assert any("unresolved" in str(row) for row in result["facts"][1])
+
+
+def test_rust_stage_hash_is_carried_only_from_stable_new_stage(tmp_path):
+    import duckdb
+    from ...rust_source_capture import _read_stage
+
+    source = tmp_path / "a.py"
+    source.write_bytes(b"import os\n")
+    signature = capture_module._stat_signature(source)
+    pending = {"a.py": (source, signature, "python")}
+    digest = sha256(b"import os\n").hexdigest()
+    connection = duckdb.connect(":memory:")
+    connection.execute(
+        "CREATE TABLE sources(path VARCHAR, status VARCHAR, sha256 VARCHAR)"
+    )
+    connection.execute(
+        "CREATE TABLE sites(path VARCHAR, module VARCHAR, name VARCHAR, level BIGINT, line BIGINT, col BIGINT, image BOOLEAN, ordinal BIGINT)"
+    )
+    connection.execute(
+        "CREATE TABLE forwarded(path VARCHAR, bound VARCHAR, name VARCHAR, line BIGINT, col BIGINT, ordinal BIGINT)"
+    )
+    connection.execute(
+        "INSERT INTO sources VALUES ('a.py', 'parsed', ?)", [digest]
+    )
+    hashes = {}
+    result = _read_stage(
+        connection, pending, capture_module._stat_signature, hashes
+    )
+    assert result["a.py"].status == "parsed"
+    assert hashes == {"a.py": digest}
+    source.write_text("import pathlib\n")
+    hashes = {}
+    assert (
+        _read_stage(
+            connection, pending, capture_module._stat_signature, hashes
+        )
+        == {}
+    )
+    assert hashes == {}
+    connection.execute("ALTER TABLE sources DROP COLUMN sha256")
+    pending["a.py"] = (
+        source,
+        capture_module._stat_signature(source),
+        "python",
+    )
+    assert (
+        _read_stage(
+            connection, pending, capture_module._stat_signature, hashes
+        )["a.py"].status
+        == "parsed"
+    )
+    assert hashes == {}
+    connection.close()
