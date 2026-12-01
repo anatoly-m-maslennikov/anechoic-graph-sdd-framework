@@ -1,0 +1,193 @@
+"""Relay one admitted Project's Rust event source to C45."""
+
+import json
+import logging
+import os
+from pathlib import PurePosixPath
+import selectors
+import shutil
+import subprocess
+import threading
+
+_LOG = logging.getLogger(__name__)
+_MAX_LINE = 8 * 1024 * 1024
+_POLL = 0.1
+
+
+def _paths(change, control):
+    if not isinstance(change, dict) or not isinstance(
+        change.get("paths"), list
+    ):
+        raise ValueError("Invalid Rust event")
+    paths = change["paths"]
+    if len(paths) > 16:
+        raise ValueError("Too many Rust event paths")
+    for raw_path in paths:
+        if not isinstance(raw_path, str):
+            raise ValueError("Invalid Rust event path")
+        path = PurePosixPath(raw_path)
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or path.as_posix() != raw_path
+            or not path.is_relative_to(control)
+        ):
+            raise ValueError("Rust event escaped its Project")
+    return paths
+
+
+def _decode(raw, root, control):
+    value = json.loads(raw)
+    if (
+        not isinstance(value, dict)
+        or value.get("project") != str(root)
+        or type(value.get("reconcile")) is not bool
+        or not isinstance(value.get("changes"), list)
+        or len(value["changes"]) > 64
+    ):
+        raise ValueError("Invalid Rust event batch")
+    changes = []
+    reconcile = value["reconcile"]
+    for change in value["changes"]:
+        paths = _paths(change, control)
+        kind = change.get("kind")
+        old = new = None
+        if kind == "rename_both" and len(paths) == 2:
+            old, new = paths
+            operation = (
+                "rename"
+                if PurePosixPath(old).parent == PurePosixPath(new).parent
+                else "move"
+            )
+        elif kind in ("create", "modify", "rename_to") and len(paths) == 1:
+            operation = "update" if kind == "modify" else "create"
+            new = paths[0]
+            reconcile |= kind == "rename_to"
+        elif kind in ("remove", "rename_from") and len(paths) == 1:
+            operation, old = "remove", paths[0]
+            reconcile |= kind == "rename_from"
+        else:
+            reconcile = True
+            continue
+        changes.append(
+            {"operation": operation, "old_path": old, "new_path": new}
+        )
+    return changes, reconcile
+
+
+class RustEvents:
+    def __init__(self, selection):
+        configured = os.environ.get("ANECHOIC_ATOM_INGEST")
+        self.executable = (
+            None
+            if configured == "python"
+            else shutil.which(configured or "anechoic-atom-ingest")
+        )
+        if self.executable is None:
+            raise RuntimeError("Rust Atom event source is unavailable")
+        self.root = selection.root
+        self.control = PurePosixPath(selection.control_relative)
+        self.process = None
+        self._start()
+
+    def _start(self):
+        environment = {
+            name: os.environ[name]
+            for name in (
+                "PATH",
+                "ANECHOIC_RUNTIME_NAMESPACE",
+                "LD_LIBRARY_PATH",
+                "DYLD_LIBRARY_PATH",
+            )
+            if name in os.environ
+        }
+        self.process = subprocess.Popen(
+            [
+                self.executable,
+                "--event-source",
+                str(self.root),
+                str(self.control),
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            env=environment,
+            close_fds=True,
+        )
+
+    def close(self):
+        process = self.process
+        self.process = None
+        if process is None:
+            return
+        if process.poll() is None:
+            try:
+                process.terminate()
+            except ProcessLookupError:
+                pass
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+        process.wait()
+        process.stdout.close()
+
+    def relay(self, client, stopped, send):
+        while client.available and not stopped.is_set():
+            try:
+                self._read(client, stopped, send)
+            except (OSError, ValueError, json.JSONDecodeError) as error:
+                _LOG.warning("Rust event source lost coverage: %s", error)
+            finally:
+                self.close()
+            if stopped.wait(_POLL) or not client.available:
+                break
+            try:
+                self._start()
+            except OSError as error:
+                _LOG.warning("Rust event source restart failed: %s", error)
+                # Keep retrying; each successful registration requests reconciliation.
+                continue
+
+    def _read(self, client, stopped, send):
+        process = self.process
+        if process is None:
+            raise OSError("Rust event source is unavailable")
+        buffer, ready = bytearray(), False
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ)
+            while client.available and not stopped.is_set():
+                if not selector.select(_POLL):
+                    continue
+                chunk = os.read(process.stdout.fileno(), 65536)
+                if not chunk:
+                    raise OSError("Rust event source exited")
+                buffer.extend(chunk)
+                while b"\n" in buffer:
+                    line, _, rest = buffer.partition(b"\n")
+                    buffer = bytearray(rest)
+                    if len(line) > _MAX_LINE:
+                        raise ValueError("Rust event batch is too large")
+                    batch, reconcile = _decode(line, self.root, self.control)
+                    if not ready and not reconcile:
+                        raise ValueError("Rust event source did not reconcile")
+                    ready = True
+                    send(
+                        client,
+                        stopped,
+                        batch,
+                        atom_source=True,
+                        reconcile=reconcile,
+                    )
+                if len(buffer) > _MAX_LINE:
+                    raise ValueError("Rust event batch is too large")
+
+
+def relay_rust_events(client, watcher, stopped, send):
+    thread = threading.Thread(
+        target=watcher.relay,
+        args=(client, stopped, send),
+        name="rust-atom-events",
+        daemon=True,
+    )
+    thread.start()
+    return thread

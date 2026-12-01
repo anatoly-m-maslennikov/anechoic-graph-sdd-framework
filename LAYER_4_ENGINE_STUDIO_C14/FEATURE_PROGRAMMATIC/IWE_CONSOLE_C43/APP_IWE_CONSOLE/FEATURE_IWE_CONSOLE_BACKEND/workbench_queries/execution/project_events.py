@@ -47,11 +47,18 @@ def manifest_updated(selection, batch):
     )
 
 
-def _send_events(client, stopped, batch):
+def _send_events(
+    client, stopped, batch, *, atom_source=False, reconcile=False
+):
     first_attempt = True
     while client.available and not stopped.is_set():
         try:
-            client.source_events(batch)
+            if atom_source:
+                client.source_events(
+                    batch, atom_source=True, reconcile=reconcile
+                )
+            else:
+                client.source_events(batch)
             return
         except ValueError as error:
             _LOG.warning("Project source update refused: %s", error)
