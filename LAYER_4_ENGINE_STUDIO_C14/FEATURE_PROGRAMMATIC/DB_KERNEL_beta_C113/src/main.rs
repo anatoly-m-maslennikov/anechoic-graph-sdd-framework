@@ -425,6 +425,31 @@ mod tests {
             .unwrap();
     }
     #[test]
+    fn graph_queries_work_on_both_readers() {
+        let state = fixture("graph");
+        {
+            let writer = state.writer.lock().unwrap();
+            writer
+                .exec("CREATE TABLE vertices(id INTEGER PRIMARY KEY, ref VARCHAR)")
+                .unwrap();
+            writer
+                .exec("INSERT INTO vertices VALUES (1, 'AN-S-1')")
+                .unwrap();
+            writer
+                .exec("CREATE PROPERTY GRAPH anechoic VERTEX TABLES (vertices LABEL Reference)")
+                .unwrap();
+        }
+        let socket = start(state);
+        for _ in 0..2 {
+            let result = read(
+                &socket,
+                "graph",
+                "SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) COLUMNS (v.ref))",
+            );
+            assert_eq!(result.1, json!({"result":{"rows":[["AN-S-1"]]}}));
+        }
+    }
+    #[test]
     fn socket_readers_writer_isolation_and_rollback() {
         let state = fixture("project-a");
         let socket = start(Arc::clone(&state));
