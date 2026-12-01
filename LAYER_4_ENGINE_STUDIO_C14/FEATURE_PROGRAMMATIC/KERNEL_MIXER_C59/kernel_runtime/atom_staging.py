@@ -46,6 +46,7 @@ _SCHEMA = (
         parsed_count BIGINT NOT NULL, issue_count BIGINT NOT NULL
     )
     """,
+    "ALTER TABLE stg.atoms ADD COLUMN IF NOT EXISTS admitted BOOLEAN DEFAULT true",
     "ALTER TABLE ops.source_generations ADD COLUMN IF NOT EXISTS coverage VARCHAR[]",
     "ALTER TABLE ops.source_generations ADD COLUMN IF NOT EXISTS deferred VARCHAR[]",
     "ALTER TABLE ops.ingestion_issues_atoms ADD COLUMN IF NOT EXISTS attempted BOOLEAN DEFAULT false",
@@ -68,10 +69,11 @@ FROM unnest(?::STRUCT(relative_path VARCHAR, sha256 VARCHAR,
 """
 _ATOM = """
 INSERT INTO stg.atoms
+    (relative_path, atom_id, exact_ref, status_group, parsed, body, containment, admitted)
 SELECT row.relative_path, row.atom_id, row.exact_ref, row.status_group,
-    row.parsed, row.body, row.containment
+    row.parsed, row.body, row.containment, row.admitted
 FROM unnest(?::STRUCT(relative_path VARCHAR, atom_id VARCHAR, exact_ref VARCHAR,
-    status_group VARCHAR, parsed JSON, body BLOB, containment JSON)[]) AS rows(row)
+    status_group VARCHAR, parsed JSON, body BLOB, containment JSON, admitted BOOLEAN)[]) AS rows(row)
 """
 _ISSUE = """
 INSERT INTO ops.ingestion_issues_atoms
@@ -137,13 +139,16 @@ def _carriers(capture, root):
 
 def _parsed(capture):
     return {
-        row["source_path"]: (row, edge)
+        row["source_path"]: (row, edge, True)
         for row, edge in zip(capture.atoms, capture.containment, strict=True)
+    } | {
+        path: (row, edge, False)
+        for path, (row, edge) in capture.rejected_duplicates.items()
     }
 
 
 def _atom_row(path, value):
-    row, edge = value
+    row, edge, admitted = value
     return {
         "relative_path": path,
         "atom_id": row["id"],
@@ -152,6 +157,7 @@ def _atom_row(path, value):
         "parsed": canonical_row(row),
         "body": row["_content_bytes"],
         "containment": canonical(edge),
+        "admitted": admitted,
     }
 
 
