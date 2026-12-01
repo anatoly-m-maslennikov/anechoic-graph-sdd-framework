@@ -60,6 +60,15 @@ def _dispatch(request):
         from .compile_project__pub import read_project_structure
 
         return read_project_structure(**arguments)
+    if operation == "audit_runtime_calls" and set(arguments) == {
+        "components",
+        "calls",
+    }:
+        from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__shared import (
+            audit_runtime_calls,
+        )
+
+        return audit_runtime_calls(**arguments)
     if operation == "validate_lifecycle_candidate" and set(arguments) == {
         "model",
         "header",

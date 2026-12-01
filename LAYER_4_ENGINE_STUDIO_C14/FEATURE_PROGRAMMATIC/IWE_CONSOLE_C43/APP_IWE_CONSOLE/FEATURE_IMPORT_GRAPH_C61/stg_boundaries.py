@@ -74,18 +74,24 @@ def prepare_boundaries(
     def read_source(path):
         return _read(root, path, sources[path])
 
-    python, web = _call_inputs(sources, read_source)
-    with closing(open_analysis()) as analysis:
-        units, calls, web_sites = _call_rows(
-            python, web, import_occurrences, analysis, include_sites=True
-        )
-    call_sites = project_call_sites(
-        python, units, calls, ownership, web_sites=web_sites
+    call_sites = collect_call_sites(
+        sources, import_occurrences, ownership, read_source
     )
     state = analyze_state(
         root, sources, ownership=ownership, read_source=read_source
     )
     return declarations, access, state, call_sites
+
+
+def collect_call_sites(sources, occurrences, ownership, read_source):
+    python, web = _call_inputs(sources, read_source)
+    with closing(open_analysis()) as analysis:
+        units, calls, web_sites = _call_rows(
+            python, web, occurrences, analysis, include_sites=True
+        )
+    return project_call_sites(
+        python, units, calls, ownership, web_sites=web_sites
+    )
 
 
 def _declarations(snapshot, ownership, package_nodes):

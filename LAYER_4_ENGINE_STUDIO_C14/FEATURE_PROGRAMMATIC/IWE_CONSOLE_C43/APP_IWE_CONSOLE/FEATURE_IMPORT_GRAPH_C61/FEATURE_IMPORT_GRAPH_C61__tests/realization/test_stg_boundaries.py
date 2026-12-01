@@ -92,11 +92,56 @@ class BoundaryPreparationTests(TestCase):
         self.assertEqual([0, [], 0], json.loads(allowed.stdout)["result"])
         self.assertIn("1 allowed, 0 denied", allowed.stderr)
 
-    def _call_lint(self, root, clients):
+    def test_runtime_cli_uses_same_rank_policy_and_reports_dynamic_sites(self):
+        root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        caller, provider = "caller_C1/run.py", "provider_C2/api.py"
+        (root / caller).parent.mkdir()
+        (root / provider).parent.mkdir()
+        (root / caller).write_text(
+            "import subprocess\n"
+            "def run(callback):\n"
+            "    subprocess.run(['python', '-m', 'provider_C2.api'])\n"
+            "    callback()\n"
+        )
+        (root / provider).write_text("pass\n")
+        client = {"component": "C2", "interface": "inspect"}
+        structure = {
+            "C1": self._component(
+                "caller",
+                {"client": [client]},
+                layer=2,
+                peer_access="peer-closed",
+            ),
+            "C2": self._component(
+                "provider",
+                {
+                    "server": {
+                        "inspect": {
+                            "transport": "cli",
+                            "module": "provider_C2.api",
+                        }
+                    }
+                },
+                layer=2,
+            ),
+        }
+        denied = self._call_lint(root, [], components=structure)
+        self.assertEqual([0, [], 1], json.loads(denied.stdout)["result"])
+        self.assertIn(
+            f"{caller}:3:5: sibling Runtime call rank", denied.stderr
+        )
+        self.assertIn("1 unresolved (1 in_process)", denied.stderr)
+        structure["C2"]["fields"]["boundaries"]["process"]["layer"] = 1
+        allowed = self._call_lint(root, [], components=structure)
+        self.assertEqual([0, [], 0], json.loads(allowed.stdout)["result"])
+        self.assertIn("1 allowed, 0 denied", allowed.stderr)
+
+    def _call_lint(self, root, clients, *, components=None):
         structure = {
             "model_sha256": "model",
             "project": {"ref": "project", "sha256": "source"},
-            "components": {
+            "components": components
+            or {
                 "C1": self._component("caller", {"client": clients}),
                 "C2": self._component(
                     "provider",
@@ -131,11 +176,14 @@ class BoundaryPreparationTests(TestCase):
         )
 
     @staticmethod
-    def _component(name, io):
+    def _component(name, io, **process):
+        boundaries = {"io": io}
+        if process:
+            boundaries["process"] = {"runtime": True, **process}
         return {
             "parent": "C00",
             "ref": name,
             "sha256": "source",
             "source_path": name + ".md",
-            "fields": {"name": name, "boundaries": {"io": io}},
+            "fields": {"name": name, "boundaries": boundaries},
         }

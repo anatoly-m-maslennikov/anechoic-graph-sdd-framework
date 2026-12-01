@@ -1,6 +1,5 @@
 """Check authored boundary declarations against a captured source inventory."""
 
-from contextlib import closing
 from pathlib import PurePosixPath
 import sys
 
@@ -16,8 +15,7 @@ from .RESOLUTION.code_access_occurrences import code_access_occurrences
 from .RESOLUTION.RESOLUTION__shared import resolve_realization
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture
 from .STATE_ANALYSIS.STATE_ANALYSIS__shared import _read, analyze_state
-from .analysis.analysis__shared import open_analysis
-from .realization_graph import _call_inputs, _call_rows
+from .stg_boundaries import collect_call_sites
 from .stg_call_boundaries import report_call_boundaries
 
 
@@ -64,10 +62,14 @@ def lint_realization(
     )
     if not check_calls:
         return imports, state
-    return imports, state, _report_calls(root, config, ownership, sources)
+    return (
+        imports,
+        state,
+        _report_calls(root, config, ownership, sources, snapshot),
+    )
 
 
-def _report_calls(root, config, ownership, sources):
+def _report_calls(root, config, ownership, sources, snapshot):
     roots = config.get("python_roots")
     _, occurrences, *_ = resolve_realization(
         root,
@@ -75,12 +77,13 @@ def _report_calls(root, config, ownership, sources):
         tuple(roots) if roots is not None else None,
         python_image_imports=config.get("python_image_imports"),
     )
-    python, web = _call_inputs(
-        sources, lambda path: _read(root, path, sources[path])
+    sites = collect_call_sites(
+        sources,
+        occurrences,
+        ownership,
+        lambda path: _read(root, path, sources[path]),
     )
-    with closing(open_analysis()) as analysis:
-        units, calls = _call_rows(python, web, occurrences, analysis)
-    return report_call_boundaries(ownership, units, calls)
+    return report_call_boundaries(snapshot.components, sites)
 
 
 def _report_imports(ownership, sources, occurrences, component):
@@ -120,8 +123,7 @@ def _report_imports(ownership, sources, occurrences, component):
         ):
             continue
         print(
-            f"{path}:{line}:{column + 1}: import {status}: {written} ({reason}"
-            ")",
+            f"{path}:{line}:{column + 1}: import {status}: {written} ({reason})",
             file=sys.stderr,
         )
         failed |= status in {"denied", "undeclared_bypass"}
