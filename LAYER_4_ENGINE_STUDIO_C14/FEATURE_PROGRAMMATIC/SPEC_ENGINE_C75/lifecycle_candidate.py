@@ -6,6 +6,10 @@ import re
 
 from markdown_it import MarkdownIt
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
+    native_ticket_asset,
+)
+
 
 _FAMILY = {"SPEC": ("S", "Specification"), "TKT": ("T", "Ticket")}
 _STATUS_FALLBACK = {
@@ -22,6 +26,13 @@ _STATUS_FALLBACK = {
     },
 }
 _TYPED = {"manifest_node", "manifest_property", "manifest_relation"}
+_LEGACY_TICKET_TEMPLATES = {
+    "task",
+    "problem",
+    "question",
+    "code_spec_mismatch",
+    "opportunity",
+}
 
 
 def validate_lifecycle_candidate(model, header, content):
@@ -89,6 +100,15 @@ def _template_scope(declarations, key, template):
 
 
 def _inherited_template_scope(declarations, key, template):
+    # shortcut: use the legacy Ticket forms until C75 publishes subtype rules.
+    if (
+        key == "Ticket"
+        and template not in _LEGACY_TICKET_TEMPLATES
+        and not native_ticket_asset(template)
+    ):
+        raise ValueError(
+            f"Template {template!r} is missing in the admitted Model"
+        )
     suffixes = (
         (f"//{key}.Header.Context.Template",)
         if key == "Ticket"
