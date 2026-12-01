@@ -39,7 +39,7 @@ def _measurements_changed(root, changes):
 def graph_command(
     selection,
     options,
-    previous,
+    read_previous,
     *,
     changes=None,
     force_parse=False,
@@ -65,7 +65,7 @@ def graph_command(
         "control_root": str(selection.control_root),
         "structure_snapshot": str(snapshot) if snapshot else None,
         "options": options,
-        "previous": SOURCE_RECORDS.dump_python(previous, mode="json"),
+        "previous": SOURCE_RECORDS.dump_python(read_previous(), mode="json"),
         "changes": changes,
         "force_parse": force_parse,
         "rebuild": rebuild,
@@ -80,7 +80,7 @@ def source_basis(store):
 
 def prepare(store, client, selection, options, **scope):
     previous = source_basis(store)
-    command = graph_command(selection, options, previous, **scope)
+    command = graph_command(selection, options, lambda: previous, **scope)
     if command is None:
         return None
     operation = command.pop("operation")

@@ -171,7 +171,7 @@ class NativeQueryRebuild:
             realization_projection.graph_command(
                 self.selection,
                 self._realization_options,
-                realization_projection.source_basis(store),
+                lambda: realization_projection.source_basis(store),
                 force_parse=table in FORCE_PARSE_TARGETS,
             )
             if scope in ("all", "realization")

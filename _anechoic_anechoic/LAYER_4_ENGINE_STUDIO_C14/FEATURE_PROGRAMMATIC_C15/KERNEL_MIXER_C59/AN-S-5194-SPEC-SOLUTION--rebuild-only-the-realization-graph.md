@@ -9,11 +9,13 @@ context:
   lens: SPEC
 relations:
   ANSWERS:
-  - AN-S-3047@37
+  - AN-S-3047@44
+  IS_REPLACEMENT_FOR:
+  - AN-S-5194@4
 state:
   status: "active"
-  version: 4
-  updated_at: "2026-11-30T03:52:00.350427+00:00"
+  version: 5
+  updated_at: '2026-12-01T13:34:06.871172+00:00'
 ---
 
 ## Summary
@@ -66,6 +68,6 @@ component_workflow(component='C59', action='rebuild_only_realization_graph', mac
 
 ## Semantics
 
-Prepare Graph facts from fresh source reads. Stage dependent result
+Receive fresh Graph facts from the Backend. Stage dependent result
 replacements with the Graph transaction. Install the replacement result
 IDs after commit while holding the owner lock.

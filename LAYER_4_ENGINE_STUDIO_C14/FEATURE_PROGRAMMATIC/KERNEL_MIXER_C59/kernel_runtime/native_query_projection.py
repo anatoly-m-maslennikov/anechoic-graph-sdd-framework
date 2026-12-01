@@ -160,7 +160,7 @@ class NativeQueryProjection:
                 command = realization_projection.graph_command(
                     self.selection,
                     self._realization_options,
-                    realization_projection.source_basis(store),
+                    lambda: realization_projection.source_basis(store),
                     changes=batch,
                     structure_changed=self._structure_changed(paths),
                 )

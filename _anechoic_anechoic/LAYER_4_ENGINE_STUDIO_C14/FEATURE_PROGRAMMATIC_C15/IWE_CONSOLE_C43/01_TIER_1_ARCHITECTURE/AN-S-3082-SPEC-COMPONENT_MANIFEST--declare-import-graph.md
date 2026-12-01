@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3082@41
   - AN-S-3082@39
   - AN-S-3082@40
 state:
   status: active
-  version: 41
-  updated_at: '2026-12-01T10:19:13.131375+00:00'
+  version: 42
+  updated_at: '2026-12-01T13:30:44.166787+00:00'
 ---
 ## Summary
 
@@ -323,12 +324,13 @@ ComponentManifest(
                    {'component': 'C73',
                     'interface': 'architecture_analysis',
                     'transport': 'json_lines'}]},
- 'state': {'reads': ['admitted Project source inventory',
+ 'state': {'channels': {'RUNTIME_SCRATCH': 'rw', 'PROJECT_MOUNT': 'r'},
+           'reads': ['admitted Project source inventory',
                      'dependency manifests',
                      'Git ignore metadata',
                      'installed Python distribution metadata',
                      'Graph analyzer and C73 source files for input signature'],
-           'writes': []}}
+           'writes': ['disposable Rust capture stage in the assigned Runtime scratch']}}
 ```
 
 ## Component Contract

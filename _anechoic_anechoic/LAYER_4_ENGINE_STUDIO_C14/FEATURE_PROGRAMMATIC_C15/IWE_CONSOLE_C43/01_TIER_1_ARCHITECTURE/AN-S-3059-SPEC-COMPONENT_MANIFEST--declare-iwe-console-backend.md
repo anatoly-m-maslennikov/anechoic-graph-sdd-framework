@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3059@74
   - AN-S-3059@72
   - AN-S-3059@73
 state:
   status: active
-  version: 74
-  updated_at: '2026-12-01T10:17:49.334479+00:00'
+  version: 75
+  updated_at: '2026-12-01T13:30:44.166787+00:00'
 ---
 ## Summary
 
@@ -169,7 +170,9 @@ ComponentManifest(
                       'shared_backend_process': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_3']},
                       'shared_backend_process.create_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_3']},
                       'workbench_operations.WorkbenchOperations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
-                      'FEATURE_IWE_CONSOLE_BACKEND__shared': None},
+                      'FEATURE_IWE_CONSOLE_BACKEND__shared': None,
+                      'workbench_queries.execution.lifecycle_publication.complete_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.providers._package__shared.dispatch_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']}},
           'imports': [
                       'tool_http_contract.tool_http_contract__shared.public_tool',
                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support',
@@ -653,48 +656,66 @@ ComponentManifest(
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors',
                       'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke',
                       'runtime_settings_CS7__public.atom_lifecycle_routing',
+                      'DATABASE_READ_WRITE.kernel_write__pub.KernelWrite',
+                      'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
+                      'kernel_http_contract.kernel_http_contract__shared.AtomPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.KernelBinding',
+                      'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.PROJECT_SELECTION',
+                      'kernel_http_contract.kernel_http_contract__shared.REBUILD_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.StaleProjectionBasis',
+                      'realization_contracts.realization_sources__shared.REALIZATION_PROJECTION_MODULE',
+                      'runtime_contracts.runtime_contracts__shared.LIFECYCLE_WORKER',
+                      'settings.journal.journal__shared.journal_storage',
+                      'settings.project.manifest_pin__pub.NativeManifestChanged',
+                      'settings.selection.selection__shared.realization_options',
+                      'settings.selection.selection__shared.rebind_native_selection',
+                      'settings.selection.selection__shared.resolve_native_project',
+                      'settings.selection.selection__shared.select_project',
+                      'settings.selection.selection__shared.with_storage_defaults',
+                      'sources.capture.capture_basis__pub.capture_request',
+                      'sources.capture.capture_process_client__pub.capture_worker',
+                      'sources.watch.watch__shared.changed_project_directories',
+                      'sources.watch.watch__shared.watch_project',
+                      'workbench_queries.execution.lifecycle_publication.complete_lifecycle',
+                      'sources.watch.watch__shared.SourceWatcher',
+                      'workbench_queries.providers._package__shared.dispatch_lifecycle',
                      ]},
- 'io': {'server': {'generate_tool_registry': {
-                        'transport': 'cli',
-                        'runner': 'managed_python',
-                        'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry',
-                        'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/generate_tool_registry.py',
-                        'arguments': ['--package-root', '<private-package-root>'],
-                        'output': 'generated registry path on stdout or CLI error on stderr'},
+ 'io': {'server': {'generate_tool_registry': {'transport': 'cli',
+                                              'runner': 'managed_python',
+                                              'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry',
+                                              'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/generate_tool_registry.py',
+                                              'arguments': ['--package-root',
+                                                            '<private-package-root>'],
+                                              'output': 'generated registry path on stdout or '
+                                                        'CLI error on stderr'},
                    'project_admission': {'transport': 'stdio',
                                          'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission',
-                                         'protocol': 'newline-delimited '
-                                                     'JSON',
+                                         'protocol': 'newline-delimited JSON',
                                          'request_fields': ['project_root',
                                                             'control_root',
                                                             'instance_id',
                                                             'host_root'],
-                                         'response_fields': ['result or '
-                                                             'error'],
+                                         'response_fields': ['result or error'],
                                          'result_policy_fields': ['tool_blacklist',
                                                                   'release_workflows_enabled']},
                    'read_host_settings': {'transport': 'cli',
                                           'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.host_runtime_config',
-                                          'arguments': ['[--host-settings '
-                                                        '<path>]'],
-                                          'response': 'validated host '
-                                                      'settings as JSON'},
+                                          'arguments': ['[--host-settings <path>]'],
+                                          'response': 'validated host settings as JSON'},
                    'shared_tool_coordinator': {'transport': 'http',
-                                               'socket': 'private Unix '
-                                                         'socket',
+                                               'socket': 'private Unix socket',
                                                'startup': {'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.shared_backend_process',
                                                            'arguments': ['--socket',
                                                                          '<socket>',
                                                                          '[--host-settings '
                                                                          '<path>]']},
-                                               'routes': {'status': 'GET '
-                                                                    '/health',
-                                                          'selection': 'POST '
-                                                                       '/selection',
-                                                          'catalog': 'GET '
-                                                                     '/',
-                                                          'invoke': 'POST '
-                                                                    '/'},
+                                               'routes': {'status': 'GET /health',
+                                                          'selection': 'POST /selection',
+                                                          'catalog': 'GET /',
+                                                          'invoke': 'POST /'},
                                                'selection_fields': ['project_root'],
                                                'tool_failure_fields': ['code',
                                                                        'message',
@@ -706,13 +727,9 @@ ComponentManifest(
                                                                   'public_base_url']},
                    'tool_api': {'transport': 'http',
                                 'socket': 'private Unix socket',
-                                'routes': {'catalog': 'GET /',
-                                           'invoke': 'POST /'},
-                                'catalog_binding': 'instance_id query '
-                                                   'parameter',
-                                'failure_fields': ['code',
-                                                   'message',
-                                                   'tool_result'],
+                                'routes': {'catalog': 'GET /', 'invoke': 'POST /'},
+                                'catalog_binding': 'instance_id query parameter',
+                                'failure_fields': ['code', 'message', 'tool_result'],
                                 'request_fields': ['name',
                                                    'arguments',
                                                    'instance_id',
@@ -739,28 +756,41 @@ ComponentManifest(
                                                                '[--default-journal-storage '
                                                                '<files|duckdb>]']},
                                      'routes': {'health': 'GET /health',
-                                                'operation': 'POST '
-                                                             '/workbench',
-                                                'worker_runs': 'GET '
-                                                               '/jobs/worker-runs'},
-                                     'operations': ['workbench',
-                                                    'lifecycle',
-                                                    'release_command'],
+                                                'operation': 'POST /workbench',
+                                                'worker_runs': 'GET /jobs/worker-runs'},
+                                     'operations': ['workbench', 'lifecycle', 'release_command'],
                                      'request_fields': ['operation',
                                                         'name',
                                                         'arguments',
                                                         'instance_id',
-                                                        'session_id']}},
+                                                        'session_id']},
+                   'capture_sources': {'transport': 'json_lines',
+                                       'runner': 'managed_python',
+                                       'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_process',
+                                       'operations': ['capture', 'capture_delta']}},
         'client': [{'component': 'C59', 'interface': 'database_api'},
                    {'component': 'C66', 'interface': 'worker_runs'},
-                   {'component': 'C62', 'interface': 'run_manifest_runtime'}]},
- 'state': {'reads': ['host settings',
+                   {'component': 'C62', 'interface': 'run_manifest_runtime'},
+                   {'component': 'C45',
+                    'interface': 'capture_sources',
+                    'transport': 'json_lines'},
+                   {'component': 'C61',
+                    'interface': 'stage_realization',
+                    'transport': 'json_lines'}]},
+ 'state': {'channels': {'RUNTIME_SCRATCH': 'rw', 'PROJECT_MOUNT': 'r'},
+           'reads': ['host settings',
                      'installed Tool registry',
                      'Project Manifest',
                      'Project Config',
                      'Project binding',
-                     'Kernel results']}}
+                     'Kernel results',
+                     'Project watcher events and prepared Source Loader facts'],
+           'writes': ['Project-bound sockets and process state under Runtime scratch']}}
 ```
+
+C45 starts the declared source providers and lifecycle workers for the
+selected Project. It submits prepared facts and explicit rebuilds to C59
+through the authenticated Project database interface.
 
 ## Component Contract
 

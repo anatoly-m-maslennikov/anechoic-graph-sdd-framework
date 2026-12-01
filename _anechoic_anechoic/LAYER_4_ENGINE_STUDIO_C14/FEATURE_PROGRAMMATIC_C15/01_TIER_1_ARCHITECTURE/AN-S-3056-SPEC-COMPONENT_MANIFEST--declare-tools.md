@@ -9,11 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3056@77
   - AN-S-3056@76
 state:
   status: active
-  version: 77
-  updated_at: '2026-12-01T08:04:34.077974+00:00'
+  version: 78
+  updated_at: '2026-12-01T13:30:44.166787+00:00'
 ---
 ## Summary
 

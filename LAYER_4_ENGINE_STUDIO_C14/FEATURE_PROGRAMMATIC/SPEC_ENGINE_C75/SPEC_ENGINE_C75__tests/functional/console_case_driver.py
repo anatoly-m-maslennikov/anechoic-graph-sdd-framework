@@ -105,7 +105,7 @@ def pinned_rebuild_claims(root):
         "path": base + "01_TIER_1_ARCHITECTURE/"
         "AN-S-3047-SPEC-COMPONENT_MANIFEST--declare-kernel-mixer.md",
         "atom_id": "AN-S-3047",
-        "version": 37,
+        "version": 44,
         "status": "active",
         "container_component": "C15",
     }
@@ -113,7 +113,7 @@ def pinned_rebuild_claims(root):
         "path": base + "KERNEL_MIXER_C59/"
         "AN-S-5194-SPEC-SOLUTION--rebuild-only-the-realization-graph.md",
         "atom_id": "AN-S-5194",
-        "version": 4,
+        "version": 5,
         "status": "active",
         "container_component": "C59",
     }

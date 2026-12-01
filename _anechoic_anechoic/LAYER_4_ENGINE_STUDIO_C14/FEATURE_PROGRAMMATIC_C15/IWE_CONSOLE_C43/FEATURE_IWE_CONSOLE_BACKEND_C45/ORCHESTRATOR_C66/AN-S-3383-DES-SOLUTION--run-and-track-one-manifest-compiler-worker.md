@@ -47,7 +47,7 @@ component_workflow(
             }},
             'starting': {'on': {
                 'compiler_process_started': {'target': 'running', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C50'}}},
+                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C75'}}},
                 'launch_failure_recorded': {'target': 'raise_launch_error', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'outcome': 'failed', 'target': 'C66'}}},
                 'worker_request_rejected': {'target': 'reported', 'guard': {'type': 'matchesTrace', 'params':
@@ -67,7 +67,7 @@ component_workflow(
             }},
             'kill_for_timeout': {'on': {
                 'compiler_process_killed': {'target': 'record_timeout', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C50'}}},
+                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C75'}}},
             }},
             'record_timeout': {'on': {
                 'terminal_run_recorded': {'target': 'raise_timeout', 'guard': {'type': 'matchesTrace', 'params':
@@ -79,7 +79,7 @@ component_workflow(
             }},
             'kill_for_stop': {'on': {
                 'compiler_process_killed': {'target': 'record_stop', 'guard': {'type': 'matchesTrace', 'params':
-                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C50'}}},
+                    {'kind': 'effect', 'outcome': 'succeeded', 'target': 'C75'}}},
             }},
             'record_stop': {'on': {
                 'terminal_run_recorded': {'target': 'return_stopped_result', 'guard': {'type': 'matchesTrace', 'params':

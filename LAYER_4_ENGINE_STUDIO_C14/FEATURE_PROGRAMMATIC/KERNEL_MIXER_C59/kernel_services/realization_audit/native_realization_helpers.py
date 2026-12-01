@@ -18,7 +18,7 @@ def publish_metadata(
     replace_package_audit,
     replace_component_metrics,
 ):
-    from ...component_metrics import (
+    from ..component_metrics import (
         combine_component_sizes,
         refresh_spec_sizes,
     )

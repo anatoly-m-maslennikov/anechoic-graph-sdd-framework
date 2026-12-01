@@ -9,13 +9,14 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3047@43
   - AN-S-3047@40
   - AN-S-3047@41
   - AN-S-3047@42
 state:
   status: active
-  version: 43
-  updated_at: '2026-12-01T08:04:31.276765+00:00'
+  version: 44
+  updated_at: '2026-12-01T13:30:44.166787+00:00'
 ---
 ## Summary
 
@@ -808,7 +809,8 @@ ComponentManifest(
                       '_saved_query_record._is_uuid7': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/workspace_storage']},
                       'kernel_query.query_database.query_database__shared.boundary_tables': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_query.query_database.query_database__shared.query_schema': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
-                      'kernel_query.query_database.query_database__shared.query_store': {'private': ['C59']},
+                      'kernel_query.query_database.query_database__shared.query_store': {'private': ['C59',
+                                                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests']},
                       'kernel_query.query_database.query_database__shared._query_store_access': {'private': ['C59']},
                       'kernel_query.query_database.query_database__shared.result_files': {'private': ['C59']},
                       'kernel_query.query_database.query_database__shared.result_delivery': {'private': ['C59']},
@@ -825,7 +827,11 @@ ComponentManifest(
                       'query_observability.QueryObservability': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
                       'query_results.QueryResults': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
                       'query_results._Result': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
-                      'journal_table.initialize_journal': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']}},
+                      'journal_table.initialize_journal': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
+                      'kernel_query.query_database.query_database__shared.sql_read_route': {'private': ['C59']},
+                      'kernel_query.query_database.query_database__shared.sql_write_route': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'C59']},
+                      'kernel_services.component_metrics.combine_component_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
+                      'kernel_services.component_metrics.refresh_spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']}},
           'imports': [
                       'offline_workbench.native_model_selector','_graph_state.Edge',
                       '_graph_state.GraphState',
@@ -1528,14 +1534,51 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.JsonLineClient',
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_TOOLS',
                       'runtime_contracts.runtime_contracts__shared.LIFECYCLE_WORKER',
-                      'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure']},
- 'io': {'client': [{'component': 'C50', 'interface': 'manifest_compile'},
-                   {'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}],
-        'server': {'previous_image_model_claim_selection': {
-                       'transport': 'cli', 'runner': 'docker',
-                       'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py',
-                       'entrypoint': '/opt/venv/bin/python',
-                       'arguments': ['/selector.py', '/model']},
+                      'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
+                      'ADAPTERS_C30__pub.CEILINGS',
+                      'ADAPTERS_C30__pub.ReadContext',
+                      'kernel_http_contract.kernel_http_contract__shared.ATOM_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.AtomBasisRequest',
+                      'kernel_http_contract.kernel_http_contract__shared.AtomPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.GraphPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.KernelBinding',
+                      'kernel_http_contract.kernel_http_contract__shared.LIFECYCLE_REQUEST_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.PROJECT_SELECTION',
+                      'kernel_http_contract.kernel_http_contract__shared.REBUILD_PUBLICATION_PATH',
+                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication',
+                      'kernel_http_contract.kernel_http_contract__shared.SOURCE_EVENTS',
+                      'kernel_http_contract.kernel_http_contract__shared.StaleProjectionBasis',
+                      'settings.project.manifest_pin__pub.NativeManifestChanged',
+                      'settings.project.manifest_pin__pub.check_native_manifest',
+                      'settings.selection.selection__shared.RealizationOptions',
+                      'settings.selection.selection__shared.realization_options',
+                      'sources.capture.capture_basis__pub.capture_request',
+                      'sources.capture.capture_basis__pub.projection_capture_request',
+                      'sources.capture.capture_process_client__pub.capture_project',
+                      'sources.capture.lifecycle_capture_wire__pub.read_lifecycle_capture',
+                      'sources.capture.lifecycle_capture_wire__pub.require_capture_binding',
+                      'sources.capture.native_capture_merge__pub.merge_delta',
+                      'sources.capture.native_capture_merge__pub.read_capture_delta',
+                      'sources.capture.native_capture_merge__pub.require_delta_scope',
+                      'sources.capture.native_capture_types.NativeCapture',
+                      'ADAPTERS_C30__pub.LimitReached',
+                      'ADAPTERS_C30__pub.open_regular',
+                      'ADAPTERS_C30__pub.validate_directory_components',
+                      'kernel_query.query_database.query_database__shared.sql_read_route',
+                      'kernel_query.query_database.query_database__shared.sql_write_route',
+                      'kernel_services.component_metrics.combine_component_sizes',
+                      'sources.inventory.source_row__pub.canonical',
+                      'sources.inventory.source_row__pub.json_value',
+                      'sources.watch.watch__shared.SourceWatcher',
+                      'sources.watch.watch__shared.watch_project',
+                      'kernel_services.component_metrics.refresh_spec_sizes']},
+ 'io': {'client': [{'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}],
+        'server': {'previous_image_model_claim_selection': {'transport': 'cli',
+                                                            'runner': 'docker',
+                                                            'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py',
+                                                            'entrypoint': '/opt/venv/bin/python',
+                                                            'arguments': ['/selector.py',
+                                                                          '/model']},
                    'database_api': {'transport': 'http',
                                     'socket': 'private Unix socket',
                                     'module': 'LAYER_4_ENGINE_STUDIO_C14.FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process',
@@ -1549,15 +1592,38 @@ ComponentManifest(
                                                   '<instance-id>',
                                                   '--manifest-sha256',
                                                   '<manifest-sha256>',
+                                                  '--model-generation',
+                                                  '<generation>',
+                                                  '--model-sha256',
+                                                  '<model-fingerprint>',
+                                                  '--model-descriptor-sha256',
+                                                  '<descriptor-digest>',
+                                                  '--structure-snapshot',
+                                                  '<snapshot>',
                                                   '[--host-project-root <host-project-root>]',
                                                   '[--default-workbench-storage <disk|memory>]',
                                                   '[--default-journal-storage <files|duckdb>]'],
                                     'routes': {'health': 'GET /health',
-                                               'operation': 'POST /database'}}}},
- 'state': {'reads': ['Project Manifest', 'Project carriers', 'accepted Model and Structure'],
-           'writes': ['Workbench database and projection',
-                      'result tables and pins',
-                      'query and change logs']}}
+                                               'operation': 'POST /database',
+                                               'select': 'POST /database/read',
+                                               'transaction': 'POST /database/write',
+                                               'lifecycle_request': 'POST '
+                                                                    '/database/lifecycle-request',
+                                               'atom_publication': 'POST '
+                                                                   '/database/atom-publication',
+                                               'rebuild_publication': 'POST '
+                                                                      '/database/rebuild-publication'},
+                                    'authorized_operations': ['atom_basis',
+                                                              'graph_basis',
+                                                              'publish_graph',
+                                                              'source_events',
+                                                              'rebuild_basis',
+                                                              'complete_lifecycle']}}},
+ 'state': {'channels': {'RUNTIME_SCRATCH': 'rw', 'PROJECT_MOUNT': 'rw'},
+           'reads': ['admitted Model and Structure snapshots',
+                     'retained Atom document and Journal reads through C30'],
+           'writes': ['Project database, WAL and result state through the Database File Adapter',
+                      'Kernel result delivery and operation logs in their assigned storage roots']}}
 ```
 
 ## Component Contract
@@ -1569,6 +1635,10 @@ ComponentManifest(
 Admit one Project instance and its Manifest revision before opening
 the Workbench database. Keep the connection, projection transactions,
 and result snapshots in the Kernel process.
+
+Accept Project-, Model-, and basis-bound Atom and Graph facts from C45.
+The Backend owns source capture, Graph collection, and lifecycle dispatch.
+Publish complete facts and dependent results in the owning transaction.
 
 Execute the admitted database operations for that Project over the
 declared private API. Reject calls for a different instance. Preserve
