@@ -96,6 +96,13 @@ class AtomBasisRequest(BaseModel):
     selection: NativeProjectSelection | None
 
 
+class GraphBasisRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    events: list[_SourceEvent]
+    full: bool = False
+
+
 class CaptureUpload(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -128,6 +135,7 @@ class GraphPublication(BaseModel):
     model_pin: tuple[str, str, str]
     epoch: int
     events: list[_SourceEvent]
+    full: bool = False
 
 
 class RebuildPublication(BaseModel):

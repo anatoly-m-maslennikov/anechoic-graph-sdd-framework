@@ -287,8 +287,10 @@ class KernelClient:
             ) from error
         self._pending_atom_events.clear()
 
-    def _publish_watched_graph(self, batch):
-        basis = self.write_request("graph_basis", batch)
+    def _publish_watched_graph(self, batch, *, full=False):
+        basis = self.write_request(
+            "graph_basis", {"events": batch, "full": full}
+        )
         command = basis["graph"]
         if command is None:
             return
@@ -298,6 +300,7 @@ class KernelClient:
                 model_pin=self._model_pin,
                 epoch=basis["epoch"],
                 events=batch,
+                full=full,
             )
             self._publish_capture(
                 GRAPH_PUBLICATION_PATH, submission, graph=command

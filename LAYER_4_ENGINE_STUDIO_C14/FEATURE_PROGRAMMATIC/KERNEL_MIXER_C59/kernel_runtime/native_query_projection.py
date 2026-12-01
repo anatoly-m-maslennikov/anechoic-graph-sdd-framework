@@ -153,12 +153,13 @@ class NativeQueryProjection:
             with store._lock, self._transaction(store):
                 publish(store._projection.graph, self._capture)
 
-    def graph_basis(self, batch):
+    def graph_basis(self, scope):
         store = self._owner()
+        batch = [event.model_dump() for event in scope.events]
         command = None
-        if batch and self._realization_options is not None:
+        if (batch or scope.full) and self._realization_options is not None:
             paths = self._changed_paths(batch)
-            if self._only_trace_paths(paths):
+            if not scope.full and self._only_trace_paths(paths):
                 with store._lock:
                     nodes = realization_helpers.trace_nodes(
                         store._connection, self._root, paths
@@ -170,8 +171,10 @@ class NativeQueryProjection:
                     self._realization_options,
                     lambda: realization_projection.source_basis(store),
                     lambda: realization_projection.hash_basis(store),
-                    changes=batch,
-                    structure_changed=self._structure_changed(paths),
+                    changes=None if scope.full else batch,
+                    structure_changed=(
+                        scope.full or self._structure_changed(paths)
+                    ),
                 )
         return {"epoch": self._realization_epoch, "graph": command}
 
@@ -199,14 +202,17 @@ class NativeQueryProjection:
             )
         if submission.epoch != self._realization_epoch:
             raise StaleProjectionBasis("Graph publication basis has changed")
-        if not submission.events or self._realization_options is None:
+        if (
+            (not submission.events and not submission.full)
+            or self._realization_options is None
+        ):
             raise ValueError("Graph publication scope is unavailable")
         store = self._owner()
         result = self._received_graph(store, response)
         paths = self._changed_paths(
             event.model_dump() for event in submission.events
         )
-        if self._only_trace_paths(paths):
+        if not submission.full and self._only_trace_paths(paths):
             if not isinstance(result, dict):
                 raise ValueError("Invalid trace publication result")
             connection = store._connection
@@ -239,7 +245,8 @@ class NativeQueryProjection:
             if prepared is None:
                 return {"accepted": True, "epoch": self._realization_epoch}
             self._publish_watched_graph(
-                store, prepared, self._structure_changed(paths)
+                store, prepared,
+                submission.full or self._structure_changed(paths),
             )
         self._realization_epoch += 1
         return {"accepted": True, "epoch": self._realization_epoch}

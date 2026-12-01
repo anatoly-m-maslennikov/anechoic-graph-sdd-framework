@@ -329,6 +329,22 @@ class RustEventRelayTest(TestCase):
                     watcher.close()
                 self.assertFalse(thread.is_alive())
 
+    def test_graph_recovery_requests_full_capture_for_empty_batch(self):
+        client = KernelClient.__new__(KernelClient)
+        client.selection = Mock(instance_id="project-a")
+        client._model_pin = ("one", "two", "three")
+        client.write_request = Mock(
+            return_value={"graph": {"operation": "prepare"}, "epoch": 7}
+        )
+        client._publish_capture = Mock()
+        client._publish_watched_graph([], full=True)
+        client.write_request.assert_called_once_with(
+            "graph_basis", {"events": [], "full": True}
+        )
+        submission = client._publish_capture.call_args.args[1]
+        self.assertTrue(submission.full)
+        self.assertEqual(submission.events, [])
+
     def test_c45_reconciliation_retries_and_project_events_keep_graph(self):
         client = KernelClient.__new__(KernelClient)
         client._interface_lock = RLock()
