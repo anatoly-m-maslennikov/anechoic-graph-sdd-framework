@@ -277,6 +277,9 @@ class RustEventRelayTest(TestCase):
         self.assertTrue(reconcile)
         self.assertTrue(lost)
         self.assertEqual(batch[0]["old_path"], "src/a.py")
+        value = json.loads(raw)
+        value["changes"] = []
+        self.assertTrue(_decode(json.dumps(value), Path("/project"), Path("control"))[-1])
 
     def test_real_subprocess_restart_relays_and_has_no_write_grant(self):
         with TemporaryDirectory() as directory:
