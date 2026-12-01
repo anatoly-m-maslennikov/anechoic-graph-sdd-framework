@@ -229,12 +229,16 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var twist := 0.62 if spray else 0.24
 			var tilt := rng.randf_range(-twist, twist)
 			# Keep the random sequence stable while thinning each cluster.
-			if (sample + index) % 2 != 0:
+			if (sample + index) % 4 != 0:
 				continue
 			letter_count += 1
 			var above_crest := letter_count % 5 == 0
-			depth = -clampf(absf(depth), 4.0, 12.0) if above_crest else absf(depth)
-			var letter_x := x + drift
+			var stack_row := floori(float(index) / FOAM_DENSITY)
+			if above_crest:
+				depth = -clampf(absf(depth), 4.0, 12.0)
+			else:
+				depth = 1.0 + 4.6 * stack_row + 0.34 * absf(depth)
+			var letter_x := x + clampf(drift, -2.4, 2.4) + 1.5 * (stack_row % 2)
 			var letter_surface := waterline.sample_baked(letter_x / 500.0)
 			var slope := 250.0 * (
 				waterline.sample_baked((letter_x + 1.0) / 500.0)
@@ -243,8 +247,10 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
 			letter.rotation.z = -atan(slope) + tilt
 			letter.scale = Vector3.ONE * (1.5 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
-			letter.outline_size = 8 if above_crest else 4
+			letter.outline_size = 8 if above_crest else 5
 			letter.outline_modulate = Color(0.09, 0.24, 0.25, ink.a * 0.90)
+			letter.render_priority = 8 if above_crest else 6 - 2 * stack_row
+			letter.outline_render_priority = letter.render_priority - 1
 
 func _water_label(font: Font, copy: String, pixel: Vector2, size: int, ink: Color) -> Label3D:
 	var label := Label3D.new()
