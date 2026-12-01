@@ -87,7 +87,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysi
     result_ttl,
 )
 from .realization_projection import has_table, prepare, restore_property_graph
-from .realization_support.spec_snapshot import route as spec_snapshot_route
+from .realization_support import spec_staging
 
 from .storage.saved_queries.saved_queries__shared import (
     SAVED_QUERY_OPERATIONS,
@@ -110,7 +110,7 @@ from .storage.journal.journal__shared import (
 
 
 unix_socket = unix_socket
-spec_snapshot_route = spec_snapshot_route
+spec_staging = spec_staging
 
 _HEX = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -183,6 +183,7 @@ def open_database(
     try:
         connection.execute("BEGIN TRANSACTION")
         ingestion_issues.initialize(connection)
+        spec_staging.initialize(connection)
         if database_path is None:
             initialize_checkpoint(connection)
         connection.execute("COMMIT")

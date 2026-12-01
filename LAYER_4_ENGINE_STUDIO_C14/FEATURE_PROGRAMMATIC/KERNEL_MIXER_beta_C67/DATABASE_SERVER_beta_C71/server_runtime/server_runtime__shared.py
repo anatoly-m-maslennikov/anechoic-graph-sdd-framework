@@ -262,8 +262,8 @@ def _routes_0(s, c):
 def _routes_1(s, c):
     return [
         s.Route(
-            "/spec-snapshot",
-            s.spec_snapshot_route(
+            "/database/write",
+            s.spec_staging.write_route(
                 c.connection,
                 c.instance_id,
                 c.manifest_sha256,
@@ -271,7 +271,7 @@ def _routes_1(s, c):
                 s._read_object,
                 s._error,
             ),
-            methods=["GET", "PUT"],
+            methods=["POST"],
         ),
         s.Route(
             "/ingestion/issues",
@@ -434,6 +434,9 @@ def _routes_7(s, c):
                 s._read_object,
                 s._error,
                 read_only=True,
+                read_spec=s.spec_staging.reader(
+                    c.connection, c.manifest_sha256, s._error
+                ),
             ),
             methods=["POST"],
         ),

@@ -100,22 +100,41 @@ def project(root):
 
 class Kernel(BaseHTTPRequestHandler):
     def do_GET(self):
-        if self.path.startswith("/spec-snapshot?"):
-            self.reply(200, {"result": self.server.spec_snapshot})
-            return
         self.reply(409 if self.path.startswith("/model?") else 404, {})
+
+    def do_POST(self):
+        payload = json.loads(
+            self.rfile.read(int(self.headers["Content-Length"]))
+        )
+        if self.path == "/database/read":
+            if payload["spec_generation"] is None:
+                result = {"basis": None, "generation": None}
+            else:
+                result = {
+                    "rows": [
+                        self.server.spec_rows[position]
+                        for position in sorted(self.server.spec_rows)
+                        if position >= payload["position"]
+                    ]
+                }
+        elif self.path == "/database/write":
+            operation = payload["operation"]
+            if operation == "begin":
+                self.server.spec_rows = {}
+            elif operation == "append":
+                for position, _, _, content in payload["parts"]:
+                    prior = self.server.spec_rows.get(position, "")
+                    self.server.spec_rows[position] = prior + content
+            result = {"generation": payload["generation"]}
+        else:
+            self.reply(404, {})
+            return
+        self.reply(200, {"result": result})
 
     def do_PUT(self):
         payload = json.loads(
             self.rfile.read(int(self.headers["Content-Length"]))
         )
-        if self.path == "/spec-snapshot":
-            self.server.spec_snapshot = {
-                "snapshot_id": "test-snapshot",
-                "rows": payload["rows"],
-            }
-            self.reply(200, {"result": {"snapshot_id": "test-snapshot"}})
-            return
         if self.path == "/ingestion/issues":
             self.send_response(200)
             self.send_header("Content-Length", "0")

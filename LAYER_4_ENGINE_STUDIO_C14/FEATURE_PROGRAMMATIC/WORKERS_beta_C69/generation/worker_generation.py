@@ -7,6 +7,8 @@ import tempfile
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
+from .spec_staging import _spec_basis
+
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import (
     _write_generation_batches,
 )
@@ -102,6 +104,12 @@ def _prepare_generation(binding, output, options):
     foreground = options.foreground
     model_source = options.model_source
     archive_versions = {}
+    database = (
+        model_source.get("spec_database") if model_source is not None else None
+    )
+    spec_basis = (
+        _spec_basis(binding, database) if database is not None else None
+    )
     captured = prepare_generation_snapshot(
         binding,
         include_hashes=True,
@@ -120,6 +128,8 @@ def _prepare_generation(binding, output, options):
     )
     config, finish_snapshot = captured[:2]
     model_inputs = captured[2] if model_source is not None else None
+    if spec_basis is not None:
+        model_inputs = {**model_inputs, "spec_basis": spec_basis}
     control = Path(binding["root"]) / binding["control_root"]
     if output == control or control in output.parents:
         raise ValueError(

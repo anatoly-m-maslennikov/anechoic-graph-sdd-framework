@@ -33,7 +33,8 @@ class SpecStagingTests(unittest.TestCase):
                     "body": "old",
                 }
             ],
-            "spec_rows": [staged],
+            "spec_rows": [{**staged, "body": "old"}],
+            "spec_basis": {"basis": None, "generation": None},
             "manifest_path": "manifest.md",
         }
         with patch(
@@ -45,18 +46,35 @@ class SpecStagingTests(unittest.TestCase):
                 inputs,
                 {"socket": "/tmp/spec.sock", "instance_id": "instance"},
             )
-        assert result["snapshot_id"] == "snap"
+        generation = result["snapshot_id"]
         assert result["rows"][0]["body"] == "from db"
         assert result["rows"][0]["metadata"] == {"db": True}
-        assert calls[0][1] == {
-            "instance_id": "instance",
-            "manifest_sha256": "b" * 64,
-            "rows": [staged],
-        }
-        assert calls[1][1] == {
-            "instance_id": "instance",
-            "snapshot_id": "snap",
-        }
+        assert calls[0] == (
+            "/database/write",
+            {
+                "instance_id": "instance",
+                "manifest_sha256": "b" * 64,
+                "generation": generation,
+                "operation": "begin",
+                "basis": inputs["spec_basis"],
+                "count": 1,
+            },
+        )
+        assert [payload["operation"] for _, payload in calls[:3]] == [
+            "begin",
+            "append",
+            "seal",
+        ]
+        assert calls[3] == (
+            "/database/read",
+            {
+                "instance_id": "instance",
+                "manifest_sha256": "b" * 64,
+                "spec_generation": generation,
+                "position": 0,
+                "offset": 0,
+            },
+        )
 
     def test_refusal_reuses_staged_rows(self):
         tmp_path = Path(self.enterContext(TemporaryDirectory()))

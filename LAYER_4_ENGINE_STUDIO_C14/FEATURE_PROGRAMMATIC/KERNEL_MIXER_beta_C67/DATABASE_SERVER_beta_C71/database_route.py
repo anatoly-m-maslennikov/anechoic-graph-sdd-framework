@@ -150,6 +150,11 @@ def _result(connection, queries, data, root, saved_queries):
     return result
 
 
+_SPEC_READ = frozenset(
+    {"instance_id", "manifest_sha256", "spec_generation", "position", "offset"}
+)
+
+
 _GENERATION_REQUIRED = (
     "generation_required",
     "Generation admission required",
@@ -164,6 +169,38 @@ def _has_generation(connection):
     )
 
 
+def _run_bound_query(
+    connection,
+    lock,
+    queries,
+    journal_sync,
+    project_root,
+    saved_queries,
+    error,
+    read_only,
+    data,
+):
+    shape = _REQUESTS[frozenset(data)]
+    admitted, issue = _admit(shape, data)
+    if issue is not None and issue[0] in _SAVE_FIELDS:
+        return error("invalid_query", issue[1], 400)
+    with lock:
+        if not _has_generation(connection):
+            return error(*_GENERATION_REQUIRED)
+        if (
+            not read_only
+            and journal_sync is not None
+            and shape is not _PageRequest
+        ):
+            journal_sync()
+        if issue is not None:
+            return error("invalid_query", issue[1], 400)
+        result = _result(
+            connection, queries, admitted, project_root, saved_queries
+        )
+    return JSONResponse({"result": result})
+
+
 def database_route(
     connection,
     instance_id,
@@ -176,11 +213,12 @@ def database_route(
     error,
     *,
     read_only=False,
+    read_spec=None,
 ):
     async def database(request):
         try:
             shapes = (
-                (frozenset({"instance_id", "sql"}),)
+                (frozenset({"instance_id", "sql"}), _SPEC_READ)
                 if read_only
                 else _REQUESTS
             )
@@ -189,25 +227,20 @@ def database_route(
                 return error(
                     "foreign_instance", "Instance does not match", 403
                 )
-            shape = _REQUESTS[frozenset(data)]
-            admitted, issue = _admit(shape, data)
-            if issue is not None and issue[0] in _SAVE_FIELDS:
-                return error("invalid_query", issue[1], 400)
-            with lock:
-                if not _has_generation(connection):
-                    return error(*_GENERATION_REQUIRED)
-                if (
-                    not read_only
-                    and journal_sync is not None
-                    and shape is not _PageRequest
-                ):
-                    journal_sync()
-                if issue is not None:
-                    return error("invalid_query", issue[1], 400)
-                result = _result(
-                    connection, queries, admitted, project_root, saved_queries
-                )
-            return JSONResponse({"result": result})
+            if data.keys() == _SPEC_READ:
+                with lock:
+                    return read_spec(data)
+            return _run_bound_query(
+                connection,
+                lock,
+                queries,
+                journal_sync,
+                project_root,
+                saved_queries,
+                error,
+                read_only,
+                data,
+            )
         except ProjectGraphPending as exc:
             return error("project_graph_pending", str(exc), 409)
         except (ValueError, TypeError, duckdb.Error) as exc:

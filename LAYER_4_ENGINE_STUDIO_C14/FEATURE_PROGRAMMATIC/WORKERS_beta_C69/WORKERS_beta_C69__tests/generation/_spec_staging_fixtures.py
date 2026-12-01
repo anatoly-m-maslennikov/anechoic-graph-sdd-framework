@@ -10,8 +10,7 @@ def staging_client(calls, staged):
         def __init__(self, value):
             self.value = value
 
-        def raise_for_status(self):
-            pass
+        status_code = 200
 
         def json(self):
             return {"result": self.value}
@@ -26,13 +25,12 @@ def staging_client(calls, staged):
         def __exit__(self, *args):
             pass
 
-        def put(self, path, json):
-            calls.append((path, json))
-            return Response({"snapshot_id": "snap"})
-
-        def get(self, path, params):
-            calls.append((path, params))
-            return Response({"snapshot_id": "snap", "rows": [staged]})
+        def post(self, path, content, headers):
+            payload = json.loads(content)
+            calls.append((path, payload))
+            if path == "/database/write":
+                return Response({"generation": payload["generation"]})
+            return Response({"rows": [json.dumps(staged)]})
 
     return Client
 
