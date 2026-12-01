@@ -9,11 +9,11 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-3060@19
+  - AN-S-3060@20
 state:
   status: "active"
-  version: 11
-  updated_at: "2026-11-30T17:05:35.346907+00:00"
+  version: 12
+  updated_at: "2026-12-01T01:50:25.514934+00:00"
 ---
 
 ## Summary
@@ -897,8 +897,8 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                                            'removed_type': 'IS_SOLUTION_FOR',
                                                                            'removed_ref': 'AN-S-1',
                                                                            'authored_only': True,
-                                                                           'publish_status': 'backlog',
-                                                                           'current_status': 'in_queue',
+                                                                           'publish_status': 'in_queue',
+                                                                           'current_status': 'active',
                                                                            'summary_updates_in_place': True,
                                                                            'reopens_existing': True}}}}},
             'task_edit_output': {'on': {'returned': {'to': 'done',
@@ -949,7 +949,7 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                          'expect': {'kind': 'effect',
                                                                     'target': 'C46.lifecycle_observation',
                                                                     'outcome': 'observed',
-                                                                    'detail': {'publish_status': 'ready',
+                                                                    'detail': {'publish_status': 'active',
                                                                                'current_status': 'active',
                                                                                'current_body': '## '
                                                                                                'Summary\n'

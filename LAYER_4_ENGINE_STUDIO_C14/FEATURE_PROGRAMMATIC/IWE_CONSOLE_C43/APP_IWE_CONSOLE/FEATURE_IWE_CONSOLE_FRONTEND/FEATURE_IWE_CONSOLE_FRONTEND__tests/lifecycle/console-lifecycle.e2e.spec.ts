@@ -49,7 +49,7 @@ async function currentDraft(page: Page, scenario: Case, highestVersion: number) 
 
 async function configuredStatus(page: Page, input: Detail, expected: Detail) {
   const { calls } = await lifecycleFixture(page,
-    input.family, false, input.ticket_statuses);
+    input.family, false, input.ticket_statuses, { initialStatus: 'awaiting_triage' });
   await page.goto(process.env.WORKBENCH_E2E_URL!);
   await page.getByRole('grid').getByRole('button',
     { name: 'AN-T-1', exact: true }).click();

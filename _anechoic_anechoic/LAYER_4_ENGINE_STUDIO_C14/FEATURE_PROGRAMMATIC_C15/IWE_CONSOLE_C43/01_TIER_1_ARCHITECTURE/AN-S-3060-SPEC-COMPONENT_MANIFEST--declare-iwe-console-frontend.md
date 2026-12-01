@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 19
-  updated_at: "2026-11-30T16:43:18.942072+00:00"
+  version: 20
+  updated_at: "2026-12-01T01:50:25.514934+00:00"
 ---
 
 ## Summary
@@ -512,8 +512,8 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                  'removed_type': 'IS_SOLUTION_FOR',
                                  'removed_ref': 'AN-S-1',
                                  'authored_only': True,
-                                 'publish_status': 'backlog',
-                                 'current_status': 'in_queue',
+                                 'publish_status': 'in_queue',
+                                 'current_status': 'active',
                                  'summary_updates_in_place': True,
                                  'reopens_existing': True}),)},
  'configured_status': {'must_effect': (('C46.lifecycle_observation',
@@ -547,7 +547,7 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                         'error': 'fixture stop'}),)},
  'spec_activate': {'must_effect': (('C46.lifecycle_observation',
                                     'observed',
-                                    {'publish_status': 'ready',
+                                    {'publish_status': 'active',
                                      'current_status': 'active',
                                      'current_body': '## Summary\n\nCreated\n\nUpdated\n'}),)}})
 ```

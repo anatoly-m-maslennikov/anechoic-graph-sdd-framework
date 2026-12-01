@@ -150,6 +150,7 @@ def _suite_identity(source):
         harness.parent / name
         for name in (
             "dev_canary.py",
+            "_dev_canary_probe.py",
             "_release_canary.py",
             "_release_canary_support.py",
             "_release_canary_mcp.py",

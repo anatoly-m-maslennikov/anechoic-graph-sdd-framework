@@ -75,7 +75,8 @@ export async function principleCreate(page: Page, input: Detail, expected: Detai
 }
 
 export async function specActivate(page: Page, input: Detail, expected: Detail) {
-  const { calls } = await lifecycleFixture(page, input.family);
+  const { calls } = await lifecycleFixture(page, input.family, true, undefined,
+    { publishStatus: expected.publish_status });
   await page.goto(process.env.WORKBENCH_E2E_URL!);
   await page.getByText('Create Atom', { exact: true }).click();
   await page.locator('form').getByLabel(
@@ -88,7 +89,7 @@ export async function specActivate(page: Page, input: Detail, expected: Detail) 
   await dialog.getByRole('combobox', { name:
     'Status' }).selectOption(input.target_status!);
   await dialog.getByRole('button', { name: 'Promote Draft' }).click();
-  await expect(dialog.getByText('AN-S-1 · active')).toBeVisible();
+  await expect(dialog.getByText(`AN-S-1 · ${expected.current_status}`)).toBeVisible();
   await expect(dialog.locator(
     '.atom-document .body')).toHaveText(expected.current_body!);
   const writes = calls.filter((entry) => entry.operation.includes(
@@ -96,7 +97,6 @@ export async function specActivate(page: Page, input: Detail, expected: Detail) 
   expect(writes.map((entry) => [entry.operation,
     entry.arguments.targetStatus])).toEqual([
     ['atom_lifecycle_promote_draft', expected.publish_status],
-    ['atom_lifecycle_change_status', expected.current_status],
   ]);
 }
 

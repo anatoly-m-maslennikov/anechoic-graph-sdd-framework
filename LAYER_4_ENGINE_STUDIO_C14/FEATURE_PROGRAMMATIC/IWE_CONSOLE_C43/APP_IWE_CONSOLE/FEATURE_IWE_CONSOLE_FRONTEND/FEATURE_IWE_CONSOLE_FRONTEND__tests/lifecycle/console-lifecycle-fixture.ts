@@ -29,16 +29,17 @@ function lifecycleTable(ref: string, inline?: boolean) {
 }
 
 function lifecycleDocuments(family: string, hasDraft:
-  boolean, highest: number, ticketStatuses?: string[]) {
+  boolean, highest: number, ticketStatuses: string[] | undefined,
+  statuses: { initialStatus?: string; publishStatus?: string }) {
   const stable = `AN-${family}-1`;
   const draftVersion = hasDraft ? 1 : highest + 1;
   const exact = `${stable}@${draftVersion}-draft`;
-  const publishStatus = family === 'S' ? 'ready' : 'backlog';
+  const publishStatus = statuses.publishStatus ?? (family === 'S' ? 'ready' : 'in_queue');
   let body = '## Summary\n\nCreated\n'; let stamp = 'one';
-    let removed = false; let currentStatus = publishStatus;
+  let removed = false; let currentStatus = statuses.initialStatus ?? publishStatus;
   const history = [
     { ref_id: stable, version: 1, status:
-      publishStatus, filename: 'current.md' },
+      currentStatus, filename: 'current.md' },
     ...(highest > 1 ? [{ ref_id: `${stable}@${highest}`, version:
       highest, status: 'archived', filename: 'archived.md' }] : []),
     { ref_id: exact, version: draftVersion,
@@ -76,9 +77,9 @@ function lifecycleDocuments(family: string, hasDraft:
 
 function lifecycleState(family: string, hasDraft: boolean,
   ticketStatuses: string[] | undefined,
-  options: { inline?: boolean; highestVersion?: number }) {
+  options: { inline?: boolean; highestVersion?: number; initialStatus?: string; publishStatus?: string }) {
   const docs = lifecycleDocuments(family, hasDraft,
-    options.highestVersion ?? 1, ticketStatuses);
+    options.highestVersion ?? 1, ticketStatuses, options);
   const { stable, exact, draftVersion, publishStatus } = docs;
   const table = lifecycleTable(
     options.inline ? exact : stable, options.inline);
@@ -101,7 +102,8 @@ export async function lifecycleFixture(page: Page,
   family = 'T', hasDraft = true, ticketStatuses?: string[],
   options: { inline?: boolean; refuseSave?: boolean;
     refuseSecondSave?: boolean; waitForFirstSave?: Promise<void>;
-    refuseCreate?: boolean; highestVersion?: number } = {}) {
+    refuseCreate?: boolean; highestVersion?: number;
+    initialStatus?: string; publishStatus?: string } = {}) {
   const calls: { operation: string; arguments: any; reply: any }[] = [];
   const { docs, stable, exact, draftVersion, publishStatus, table } =
     lifecycleState(family, hasDraft, ticketStatuses, options);
@@ -130,10 +132,14 @@ export async function lifecycleFixture(page: Page,
         : { status: 'completed', savedDraft: { ref_id:
           exact, version: draftVersion } }; break;
       case 'atom_lifecycle_update': result = await save(args); break;
-      case 'atom_lifecycle_promote_draft': expect(args.targetStatus).toBe(publishStatus);
+      case 'atom_lifecycle_promote_draft':
+        expect(args.targetStatus).toBe(publishStatus);
+        docs.changeStatus(publishStatus);
         result = { status: 'completed', artifact: { ref_id: stable } }; break;
-      case 'atom_lifecycle_change_status': expect(args.targetStatus).toBe(ticketStatuses ? ticketStatuses[1] : family === 'S' ? 'active' :
-        'in_queue'); docs.changeStatus(args.targetStatus as string); result = { status: 'completed', artifact: { ref_id: stable } }; break;
+      case 'atom_lifecycle_change_status':
+        expect(args.targetStatus).toBe(ticketStatuses?.[1] ?? 'active');
+        docs.changeStatus(args.targetStatus as string);
+        result = { status: 'completed', artifact: { ref_id: stable } }; break;
       case 'query_log_list': result = { items: [] }; break;
       default: return route.fallback();
     }

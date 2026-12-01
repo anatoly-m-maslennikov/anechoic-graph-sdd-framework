@@ -23,7 +23,7 @@ def pinned_console_claims(root):
             "declare-iwe-console-frontend.md"
         ),
         "atom_id": "AN-S-3060",
-        "version": 19,
+        "version": 20,
         "status": "active",
         "container_component": "C43",
     }
@@ -33,7 +33,7 @@ def pinned_console_claims(root):
             "AN-S-3372-DES-SOLUTION--run-the-current-view-in-the-browser.md"
         ),
         "atom_id": "AN-S-3372",
-        "version": 11,
+        "version": 12,
         "status": "active",
         "container_component": "C46",
     }
