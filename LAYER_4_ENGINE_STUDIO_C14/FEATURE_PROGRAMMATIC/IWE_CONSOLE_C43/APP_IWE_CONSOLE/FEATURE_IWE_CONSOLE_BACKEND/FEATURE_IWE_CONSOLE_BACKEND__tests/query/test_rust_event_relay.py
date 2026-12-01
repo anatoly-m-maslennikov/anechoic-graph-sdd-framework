@@ -518,6 +518,15 @@ class RustEventRelayTest(TestCase):
         self.assertEqual(client._publish_watched_graph.call_count, 2)
         client._publish_watched_graph.reset_mock(side_effect=True)
         client._apply_atom_events.reset_mock()
+        atom_removed = {"operation": "remove", "old_path": "control/old.md", "new_path": None}
+        atom_added = {"operation": "create", "old_path": None, "new_path": "control/new.md"}
+        source_removed = {"operation": "remove", "old_path": "src/old.py", "new_path": None}
+        source_added = {"operation": "create", "old_path": None, "new_path": "src/new.py"}
+        client.source_events([atom_removed, atom_added, source_removed, source_added], atom_source=True)
+        client._apply_atom_events.assert_called_once_with([atom_removed, atom_added], retry=True)
+        client._publish_watched_graph.assert_called_once_with([source_removed, source_added], full=False)
+        client._publish_watched_graph.reset_mock()
+        client._apply_atom_events.reset_mock()
         crossed = {"operation": "move", "old_path": "control/a.md", "new_path": "src/a.py"}
         client.source_events([crossed], atom_source=True)
         client._apply_atom_events.assert_called_once_with([crossed], retry=True)
