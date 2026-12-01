@@ -690,12 +690,13 @@ def kernel_client(args):
                     yield client
                 finally:
                     stopped.set()
+                    watcher.close()
+                    thread.join()
+                    if rust_thread is not None:
+                        rust_thread.join()
         finally:
-            watcher.close()
-            if thread is not None:
-                thread.join()
-            if rust_thread is not None:
-                rust_thread.join()
+            if thread is None:
+                watcher.close()
             if rust_watcher is not None:
                 rust_watcher.close()
 

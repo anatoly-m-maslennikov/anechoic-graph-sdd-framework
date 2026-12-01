@@ -42,6 +42,8 @@ class RustEventRelayTest(TestCase):
         native = Mock()
         rust = Mock()
         project_thread, rust_thread = Mock(), Mock()
+        native.close.side_effect = lambda: order.append("close watcher")
+        rust_thread.join.side_effect = lambda: order.append("join Rust relay")
 
         @contextmanager
         def binding_context(_args):
@@ -51,6 +53,7 @@ class RustEventRelayTest(TestCase):
         def open_context(*_args):
             order.append("open")
             yield object()
+            order.append("close kernel")
 
         def register(_selection):
             order.append("register")
@@ -74,6 +77,9 @@ class RustEventRelayTest(TestCase):
         rust.close.assert_called_once()
         project_thread.join.assert_called_once()
         rust_thread.join.assert_called_once()
+        self.assertLess(
+            order.index("join Rust relay"), order.index("close kernel")
+        )
 
     @skipUnless(
         os.environ.get("ANECHOIC_TEST_RUST_EVENT_SOURCE"),
