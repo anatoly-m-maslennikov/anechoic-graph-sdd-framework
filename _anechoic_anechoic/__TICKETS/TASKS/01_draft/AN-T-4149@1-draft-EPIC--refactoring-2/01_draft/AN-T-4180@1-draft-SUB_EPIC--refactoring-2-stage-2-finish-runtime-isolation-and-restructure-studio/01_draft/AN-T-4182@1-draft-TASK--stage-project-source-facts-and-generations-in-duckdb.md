@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T01:03:33.559353+00:00'
+  updated_at: '2026-12-01T09:36:20.209556+00:00'
 ---
 ## Summary
 
@@ -19,6 +19,10 @@ Stage Project source facts and generations in DuckDB
 ## Work
 
 Load Atom and Realization Graph source facts through RW in bounded batches. Store carrier paths and hashes, parsed rows and capture issues. Publish each completed staging scope and its generation and coverage together. Replace returned snapshots and the Beta Spec snapshot round trip with Project-scoped SQL reads.
+
+Source Loaders can read their declared capture scope directly and
+open disposable private DuckDB files for staging. Publish Project
+rows only through RW.
 
 ## Definition of Done
 

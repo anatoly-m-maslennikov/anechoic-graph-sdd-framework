@@ -9,7 +9,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T01:23:52.137908+00:00'
+  updated_at: '2026-12-01T09:36:07.385437+00:00'
 ---
 
 ## Summary
@@ -300,6 +300,27 @@ The Input Stage handles subsequent indexing. A separate publication
 result confirms queryability. The Orchestrator owns foreground
 Ready and Archive completion. A request to refresh or wait for the
 projection has its own result.
+
+### Storage boundaries
+
+Only the DB Server's Database File Adapter opens the live Project
+DuckDB file. Other Components use RO for queries and authorized RW
+operations for writes and transactions. Source Loaders can open
+private, disposable DuckDB files for staging. They publish bounded
+batches to the Project database through RW.
+
+File Reader reads file content and metadata. Directory Reader lists
+directories, walks trees, and resolves filesystem paths against
+approved roots. Only the File and Directory Adapters and declared
+Source Loaders can read files or directories directly. Each Loader
+reads within its declared capture scope.
+
+File Writer and Directory Writer own file and directory changes.
+Other Packages call the applicable adapter through its declared
+interface. The Filewatcher reports changed paths to Source Loaders.
+
+Declare the owning Packages, permitted consumers, and operations in
+the applicable Component Manifests.
 
 ### Runtime contracts
 

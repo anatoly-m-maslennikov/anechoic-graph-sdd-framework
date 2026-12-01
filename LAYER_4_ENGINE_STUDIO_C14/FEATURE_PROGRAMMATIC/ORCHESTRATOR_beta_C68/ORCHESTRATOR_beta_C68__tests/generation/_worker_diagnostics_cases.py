@@ -7,10 +7,13 @@ import tempfile
 from unittest.mock import patch
 
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    CurrentnessRetry,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.ORCHESTRATOR_beta_C68__tests__shared import (
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests._orchestrator_fixture import (
     RunFixture,
 )
 
@@ -25,9 +28,7 @@ class WorkerDiagnosticsCases:
                 "manifest_sha256": "a" * 64,
                 "project_prefix": "AN",
             }
-            jobs = module.GenerationJobs(
-                "test", binding, directory + "/kernel.sock"
-            )
+            jobs = GenerationJobs("test", binding, directory + "/kernel.sock")
             stderr = StringIO()
             with (
                 patch.object(subprocess, "Popen") as popen,
@@ -81,9 +82,7 @@ class WorkerDiagnosticsCases:
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        jobs = module.GenerationJobs(
-            "test", binding, directory + "/kernel.sock"
-        )
+        jobs = GenerationJobs("test", binding, directory + "/kernel.sock")
         lines = timing_lines + (["Original error"] if error else []) + [graph]
         process.communicate.return_value = (
             "{}",
@@ -175,9 +174,7 @@ class WorkerDiagnosticsCases:
                 "manifest_sha256": "a" * 64,
                 "project_prefix": "AN",
             }
-            jobs = module.GenerationJobs(
-                "test", binding, directory + "/kernel.sock"
-            )
+            jobs = GenerationJobs("test", binding, directory + "/kernel.sock")
             jobs.startup_capture = True
             message = (
                 "Project source or dependency inputs changed during capture "
@@ -214,7 +211,7 @@ class WorkerDiagnosticsCases:
         self.assertEqual("failed", outcome["state"])
         self.assertIn(message, outcome["message"])
         self.assertNotIn("retrying", outcome)
-        retry = module.CurrentnessRetry()
+        retry = CurrentnessRetry()
         retry.observe(outcome)
         self.assertIsNone(retry.due)
         popen.assert_called_once()
@@ -281,9 +278,7 @@ class WorkerDiagnosticsCases:
                 "manifest_sha256": "a" * 64,
                 "project_prefix": "AN",
             }
-            jobs = module.GenerationJobs(
-                "test", binding, directory + "/kernel.sock"
-            )
+            jobs = GenerationJobs("test", binding, directory + "/kernel.sock")
             jobs.active = RunFixture(
                 state="running", started_at=0, run_id="a" * 32
             )

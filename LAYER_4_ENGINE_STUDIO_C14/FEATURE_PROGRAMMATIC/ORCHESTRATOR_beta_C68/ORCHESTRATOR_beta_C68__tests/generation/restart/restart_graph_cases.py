@@ -5,8 +5,11 @@ from pathlib import Path
 import subprocess
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationBaseChanged,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
+    read_reuse,
 )
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_checkpoint_test_support import (
     _reuse_connection,
@@ -76,12 +79,8 @@ class RestartGraphCases:
             "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation.UnixConnection",
             Connection,
         ):
-            self.assertIsNone(
-                module.read_reuse("socket", "test", scope="foreground")
-            )
-            self.assertIsNone(
-                module.read_reuse("socket", "test", scope="foreground")
-            )
+            self.assertIsNone(read_reuse("socket", "test", scope="foreground"))
+            self.assertIsNone(read_reuse("socket", "test", scope="foreground"))
         self.assertEqual(
             ["/generation/reuse?instance_id=test&scope=foreground"] * 2, calls
         )
@@ -253,5 +252,5 @@ class RestartGraphCases:
             ),
             patch.object(jobs, "_run_worker", return_value=result),
         ):
-            with self.assertRaises(module.GenerationBaseChanged):
+            with self.assertRaises(GenerationBaseChanged):
                 jobs._attempt_generation(None, reuse)

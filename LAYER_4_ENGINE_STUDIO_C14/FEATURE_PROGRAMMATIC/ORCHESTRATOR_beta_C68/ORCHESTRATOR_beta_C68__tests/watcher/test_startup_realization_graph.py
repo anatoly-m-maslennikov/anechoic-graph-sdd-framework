@@ -7,9 +7,22 @@ from threading import Event
 import unittest
 from unittest.mock import Mock, patch
 
-from ... import ORCHESTRATOR_beta_C68__shared as orchestrator
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_jobs import (
+    ARCHIVE_RECONCILIATION,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    CurrentnessRetry,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.checkpoint__shared import (
+    ReuseRecord,
+)
 
-STARTUP_GRAPH = f"{orchestrator.__package__}.generation.startup_graph"
+STARTUP_GRAPH = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.startup_graph"
+)
 
 
 class StartupRealizationGraphTests(unittest.TestCase):
@@ -22,12 +35,12 @@ class StartupRealizationGraphTests(unittest.TestCase):
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        self.jobs = orchestrator.GenerationJobs("test", binding, "socket")
+        self.jobs = GenerationJobs("test", binding, "socket")
         self.jobs.watcher = Mock()
         self.jobs.watcher.foreground_events.return_value = 0
         self.jobs.watcher.replay_fence.return_value = True
         self.jobs.live_generation = "core"
-        self.jobs.generation_reuse = orchestrator.ReuseRecord(
+        self.jobs.generation_reuse = ReuseRecord(
             base_generation="core",
             inputs={"graph": "pending"},
             endpoints={},
@@ -188,12 +201,12 @@ class StartupRealizationGraphTests(unittest.TestCase):
     def test_graph_requeues_concurrent_source_changes(self):
         jobs = self.jobs
         jobs.archive_reconciliation_pending = True
-        event = {"event_type": orchestrator.ARCHIVE_RECONCILIATION}
+        event = {"event_type": ARCHIVE_RECONCILIATION}
         with patch.object(
             jobs, "_generate", return_value={"state": "succeeded"}
         ):
             jobs._run_queued_generation(
-                orchestrator.CurrentnessRetry(),
+                CurrentnessRetry(),
                 Mock(target="realization_graph"),
                 [event],
                 False,
@@ -207,12 +220,12 @@ class StartupRealizationGraphTests(unittest.TestCase):
         jobs = self.jobs
         jobs.archive_reconciliation_pending = True
         job = Mock(target="all")
-        event = {"event_type": orchestrator.ARCHIVE_RECONCILIATION}
+        event = {"event_type": ARCHIVE_RECONCILIATION}
         with patch.object(
             jobs, "_generate", return_value={"state": "succeeded"}
         ) as generate:
             jobs._run_queued_generation(
-                orchestrator.CurrentnessRetry(), job, [event], False
+                CurrentnessRetry(), job, [event], False
             )
         self.assertFalse(jobs.archive_reconciliation_pending)
         generate.assert_called_once_with("all", changes=())
@@ -227,14 +240,14 @@ class StartupRealizationGraphTests(unittest.TestCase):
             self.jobs, "_generate", return_value={"state": "failed"}
         ):
             self.jobs._run_queued_generation(
-                orchestrator.CurrentnessRetry(), Mock(target="all"), [], False
+                CurrentnessRetry(), Mock(target="all"), [], False
             )
         self.assertTrue(self.jobs.archive_reconciliation_pending)
 
     def test_reconciliation_marker_clears_when_event_is_handled(self):
         jobs = self.jobs
         jobs.archive_reconciliation_pending = True
-        event = {"event_type": orchestrator.ARCHIVE_RECONCILIATION}
+        event = {"event_type": ARCHIVE_RECONCILIATION}
         with patch.object(
             jobs, "_attempt_generation", return_value={}
         ) as attempt:

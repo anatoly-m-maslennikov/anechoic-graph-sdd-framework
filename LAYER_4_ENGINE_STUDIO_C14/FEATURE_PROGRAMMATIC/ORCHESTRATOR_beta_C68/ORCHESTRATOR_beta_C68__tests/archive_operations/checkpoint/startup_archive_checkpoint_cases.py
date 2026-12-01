@@ -1,7 +1,9 @@
 from unittest.mock import Mock, patch
 
-from .... import ORCHESTRATOR_beta_C68__shared as orchestrator
-from ...ORCHESTRATOR_beta_C68__tests__shared import RunFixture
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
+    CurrentnessRetry,
+)
+from ..._orchestrator_fixture import RunFixture
 
 
 class StartupArchiveCheckpointCases:
@@ -28,7 +30,7 @@ class StartupArchiveCheckpointCases:
             ) as admit,
         ):
             self.jobs._run_queued_generation(
-                orchestrator.CurrentnessRetry(), None, [], True
+                CurrentnessRetry(), None, [], True
             )
         read.assert_called_once_with("socket", "test")
         self.assertEqual(self.reuse, worker.call_args.args[1])

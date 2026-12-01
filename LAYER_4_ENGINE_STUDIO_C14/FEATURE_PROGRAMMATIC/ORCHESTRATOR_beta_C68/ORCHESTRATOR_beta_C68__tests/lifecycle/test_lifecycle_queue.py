@@ -16,7 +16,7 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import (
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.lifecycle.lifecycle_queue_watch_cases import (
     LifecycleQueueWatchCases,
 )
-from ..ORCHESTRATOR_beta_C68__tests__shared import (
+from .._orchestrator_fixture import (
     Kernel,
     kernel_server,
     lifecycle_job,

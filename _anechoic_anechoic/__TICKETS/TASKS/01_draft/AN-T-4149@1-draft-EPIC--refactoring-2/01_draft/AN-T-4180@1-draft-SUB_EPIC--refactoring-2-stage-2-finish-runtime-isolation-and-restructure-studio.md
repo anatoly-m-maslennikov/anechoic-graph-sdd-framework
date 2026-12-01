@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T01:23:52.137908+00:00'
+  updated_at: '2026-12-01T09:15:06.086778+00:00'
 ---
 ## Summary
 
@@ -52,8 +52,9 @@ Implement the target runtime and database changes in this order.
 6. AN-T-4186 · Separate Realization Graph building from Console and Code Analysis
 7. AN-T-4187 · Unify Studio API routing and retire API Mixer Beta
 8. AN-T-4188 · Retire the superseded Model and Concern Tree command entries
-9. AN-T-4189 · Qualify shared Projects through real Studio interfaces
-10. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
+9. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
+10. AN-T-4189 · Qualify shared Projects through real Studio interfaces
+11. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
 
 AN-T-4173 owns the direct Atom lifecycle Tools. Use its L0 RO and L1
 File Reader and Writer libraries. AN-T-3463 owns the wider DuckDB

@@ -13,7 +13,7 @@ import unittest
 from hashlib import sha256
 from pathlib import Path
 
-from ..ORCHESTRATOR_beta_C68__tests__shared import (
+from .._orchestrator_fixture import (
     ENGINE,
     project,
     request_json,

@@ -22,7 +22,7 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations.archive_opera
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
     WorkerIngestionFailure,
 )
-from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture, project_jobs
+from .._orchestrator_fixture import RunFixture, project_jobs
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations._archive_reconciliation_cases import (
     ArchiveReconciliationCases,
 )

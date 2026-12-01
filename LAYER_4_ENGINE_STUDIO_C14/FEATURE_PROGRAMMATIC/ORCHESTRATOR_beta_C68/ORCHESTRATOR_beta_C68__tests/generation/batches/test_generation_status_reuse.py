@@ -3,11 +3,11 @@
 import unittest
 from unittest.mock import NonCallableMock, patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as orchestrator,
-)
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
     GenerationJobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.checkpoint__shared import (
+    ReuseRecord,
 )
 
 
@@ -40,7 +40,7 @@ def _generation(binding, witness, domains, prior, admitted_base):
     jobs = GenerationJobs("test", binding, "/tmp/kernel.sock")
     jobs.startup_replay = False
     result = {"snapshot": {}, "reuse": witness.copy()}
-    accepted = orchestrator.ReuseRecord(
+    accepted = ReuseRecord(
         **witness,
         base_generation=admitted_base,
         status_domains=domains,
@@ -194,7 +194,7 @@ class GenerationStatusReuseTest(unittest.TestCase):
         }
         jobs = GenerationJobs("test", binding, "/tmp/kernel.sock")
         jobs.startup_replay = False
-        jobs.generation_reuse = orchestrator.ReuseRecord(
+        jobs.generation_reuse = ReuseRecord(
             base_generation="new",
             inputs={},
             graph_config=None,

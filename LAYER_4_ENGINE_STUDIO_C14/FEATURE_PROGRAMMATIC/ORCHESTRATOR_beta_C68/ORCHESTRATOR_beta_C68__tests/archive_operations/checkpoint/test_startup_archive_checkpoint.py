@@ -12,8 +12,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from .... import ORCHESTRATOR_beta_C68__shared as orchestrator
-from ...ORCHESTRATOR_beta_C68__tests__shared import kernel_server
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    DeltaRequiresReconciliation,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.checkpoint__shared import (
+    ReuseRecord,
+)
+from ..._orchestrator_fixture import kernel_server
 
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.archive_operations.checkpoint._startup_checkpoint_observations import (
@@ -36,7 +44,7 @@ class StartupArchiveCheckpointTests(
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        self.jobs = orchestrator.GenerationJobs("test", binding, "socket")
+        self.jobs = GenerationJobs("test", binding, "socket")
         self.jobs.startup_capture = True
         self.jobs.watcher = Mock()
         self.jobs.watcher.archive_roots.return_value = ()
@@ -68,7 +76,7 @@ class StartupArchiveCheckpointTests(
         )
         result = {"unchanged": True}
         self.jobs.watcher.watch_archives.return_value = True
-        record = orchestrator.ReuseRecord.model_validate(
+        record = ReuseRecord.model_validate(
             self.reuse | {"checkpoint_scope": "archive"}
         )
         with (
@@ -183,7 +191,7 @@ class StartupArchiveCheckpointTests(
                 self.jobs,
                 "_attempt_generation",
                 side_effect=[
-                    orchestrator.DeltaRequiresReconciliation(),
+                    DeltaRequiresReconciliation(),
                     outcome,
                 ],
             ) as attempt,

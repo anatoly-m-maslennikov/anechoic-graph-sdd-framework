@@ -13,10 +13,16 @@ from unittest.mock import patch
 from pydantic import ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import FIELDS
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.ORCHESTRATOR_beta_C68__tests__shared import (
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import Jobs
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.server import Server
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
+    ticket_delta_paths,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests._orchestrator_fixture import (
     project,
 )
 
@@ -48,7 +54,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
     def test_http_and_real_worker_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             path = str(Path(directory) / "server.sock")
-            server = module.Server(path, "test")
+            server = Server(path, "test")
             thread = threading.Thread(target=server.serve_forever)
             thread.start()
             self.addCleanup(thread.join)
@@ -71,7 +77,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
                 409, call("GET", "/jobs/worker-runs?instance_id=other")[0]
             )
             self.assertEqual(400, call("POST", "/jobs/build", "{}")[0])
-            binding = {key: "bad" for key in module.FIELDS}
+            binding = {key: "bad" for key in FIELDS}
             binding["instance_id"] = "test"
             status, result = call("POST", "/jobs/build", json.dumps(binding))
             self.assertEqual(502, status)
@@ -82,7 +88,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
             self.assertEqual("failed", result["result"]["latest"]["state"])
 
     def test_health_reports_lifecycle_between_admission_and_completion(self):
-        jobs = module.GenerationJobs(
+        jobs = GenerationJobs(
             "test",
             {
                 "root": "/tmp",
@@ -113,7 +119,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
                 "manifest_sha256": sha256(manifest.read_bytes()).hexdigest(),
                 "project_prefix": "AN",
             }
-            jobs = module.Jobs("test")
+            jobs = Jobs("test")
             status, result = jobs.build(binding)
             self.assertEqual(200, status, result)
             self.assertEqual(
@@ -123,8 +129,8 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
             self.assertEqual("succeeded", jobs.status()["latest"]["state"])
 
     def test_single_active_build_and_timeout(self):
-        jobs = module.Jobs("test")
-        request = {key: "x" for key in module.FIELDS}
+        jobs = Jobs("test")
+        request = {key: "x" for key in FIELDS}
         request["instance_id"] = "test"
         started, release = threading.Event(), threading.Event()
 
@@ -176,7 +182,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
         old = control / "__TICKETS" / "AN-T-1--original.md"
         new = control / "001_TICKETS" / "AN-T-1--next.md"
 
-        classify = module.ticket_delta_paths
+        classify = ticket_delta_paths
         expected = sorted(
             [
                 old.relative_to(root).as_posix(),
@@ -227,9 +233,7 @@ class OrchestratorTests(WorkerDiagnosticsCases, unittest.TestCase):
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        jobs = module.GenerationJobs(
-            "test", binding, str(root / "kernel.sock")
-        )
+        jobs = GenerationJobs("test", binding, str(root / "kernel.sock"))
         path = "_anechoic_fixture/__TKT/AN-T-1--task.md"
         reuse = {"base_generation": "old"}
         result = {
