@@ -1,0 +1,154 @@
+"""Keep existing SQL and Result identities through a Project database reopen."""
+
+import json
+import unittest
+from contextlib import closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query.query_store_test_support import (
+    QueryStore,
+    QueryStoreFixture,
+    extension_directory,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.saved_queries import SavedQueryStore
+
+_EXTENSIONS = extension_directory(Path(__file__).resolve().parents[8])
+_LEGACY_OBJECTS = [
+    [".", "package", None],
+    ["src", "package", "."],
+    ["src/module.py", "module", "src"],
+]
+_LEGACY_QUERY = (
+    'SELECT path, kind, container_path FROM "main"."implementation_objects" '
+    "ORDER BY path"
+)
+_GRAPH_QUERY = (
+    "FROM GRAPH_TABLE (anechoic "
+    "MATCH (a:Reference)-[e:OWNS]->(b:Reference) "
+    "COLUMNS (a.kind AS source_kind, a.ref AS source_ref, "
+    "b.kind AS target_kind, b.ref AS target_ref))"
+)
+
+
+class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
+    def setUp(self) -> None:
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.database = Path(temporary.name).resolve() / "project.duckdb"
+
+    def tearDown(self) -> None:
+        pass
+
+    def test_old_file_keeps_legacy_reads_and_stable_result_table(self) -> None:
+        bookmark = {
+            "saved_query_id": "01940000-0002-7000-8000-000000000003",
+            "kind": "query",
+            "sql": _LEGACY_QUERY,
+            "saved_at": "2026-12-01T00:00:00+00:00",
+        }
+        with closing(self._open_store()) as old:
+            old.replace(
+                [self.atom("A")],
+                [
+                    self.scope(
+                        "A",
+                        [self.edge("Scope Unit", "A", "Atom", "A", "OWNS")],
+                    )
+                ],
+            )
+            old._connection.execute(
+                "CREATE TABLE main.implementation_objects "
+                "(path VARCHAR PRIMARY KEY, kind VARCHAR, container_path VARCHAR)"
+            )
+            old._connection.executemany(
+                "INSERT INTO main.implementation_objects VALUES (?, ?, ?)",
+                _LEGACY_OBJECTS,
+            )
+            old._connection.execute(
+                "CREATE TABLE main.work_journal "
+                "(record_id VARCHAR PRIMARY KEY, position BIGINT NOT NULL, "
+                "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, "
+                "event JSON NOT NULL)"
+            )
+            old._connection.execute(
+                "INSERT INTO main.work_journal VALUES (?, ?, ?, ?, ?)",
+                [
+                    "saved",
+                    7,
+                    "workbench-saved-items",
+                    "2026-12-01",
+                    json.dumps(bookmark),
+                ],
+            )
+            expected_journal = old.run("SELECT * FROM main.work_journal")[
+                "rows"
+            ]
+            expected = self._legacy_readback(old)
+
+        with closing(self._open_store(self.database)) as reopened:
+            self.assertEqual(expected, self._legacy_readback(reopened))
+            for name in ("main.work_journal", '"ops"."work_journal"'):
+                self.assertEqual(
+                    expected_journal,
+                    reopened.run(f"SELECT * FROM {name}")["rows"],
+                )
+            bookmarks = SavedQueryStore(
+                self.database.parent,
+                journal_root="journal",
+                journal_mode="duckdb",
+                read_journal_events=reopened.work_journal_events,
+            )
+            loaded = bookmarks.load(bookmark["saved_query_id"])
+            self.assertEqual(bookmark, loaded)
+            self._assert_result_rebuild(reopened, loaded["sql"])
+
+    def _open_store(self, journal_path=None):
+        return QueryStore(
+            extension_directory=_EXTENSIONS,
+            database_path=self.database,
+            native=True,
+            journal_path=journal_path,
+            journal_disk=journal_path is not None,
+        )
+
+    def _legacy_readback(self, store):
+        scope = store.run("SELECT * FROM scope_units")
+        self.assertEqual(1, scope["row_count"])
+        for name in ("main.scope_units", '"main"."scope_units"'):
+            readback = store.run(f"SELECT * FROM {name}")
+            self.assertEqual(scope["columns"], readback["columns"])
+            self.assertEqual(scope["rows"], readback["rows"])
+        objects = store.run(_LEGACY_QUERY)
+        self.assertEqual(_LEGACY_OBJECTS, objects["rows"])
+        for name in ("implementation_objects", "main.implementation_objects"):
+            readback = store.run(
+                f"SELECT path, kind, container_path FROM {name} ORDER BY path"
+            )
+            self.assertEqual(objects["columns"], readback["columns"])
+            self.assertEqual(_LEGACY_OBJECTS, readback["rows"])
+        graph = store.run(_GRAPH_QUERY)
+        self.assertEqual([["Scope Unit", "A", "Atom", "A"]], graph["rows"])
+        return (
+            scope["columns"],
+            scope["rows"],
+            objects["columns"],
+            graph["rows"],
+        )
+
+    def _assert_result_rebuild(self, store, sql):
+        initial = store.run(sql, page_size=1)
+        result_id = initial["query_id"]
+        selector = f"workbench_results.query_{result_id}"
+        self.assertEqual(_LEGACY_OBJECTS[:1], initial["rows"])
+        self.assertEqual(
+            _LEGACY_OBJECTS[1:2],
+            store.page(result_id, offset=1, page_size=1)["rows"],
+        )
+        store._connection.execute("BEGIN")
+        staged = store.prepare_result_rebuild(selector)
+        store._connection.execute("COMMIT")
+        new_id = store.commit_result_rebuild(staged)[result_id]["query_id"]
+        self.assertNotEqual(result_id, new_id)
+        self.assertEqual(new_id, store.resolve_result_selector(selector))
+        self.assertEqual(_LEGACY_OBJECTS, store.page(new_id, 0)["rows"])
