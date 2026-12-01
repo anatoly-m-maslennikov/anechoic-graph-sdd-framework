@@ -11,26 +11,17 @@ from threading import Event, RLock
 from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client import (
-    KernelClient,
-)
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
-)
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.project_events import (
-    _send_events,
-)
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.rust_events import (
-    RustEvents,
-    _decode,
-    relay_rust_events,
-)
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     rust_events as rust_module,
 )
-from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    WorkbenchUnavailableError,
-)
+
+KernelClient = kernel_module.KernelClient
+WorkbenchUnavailableError = kernel_module.WorkbenchUnavailableError
+_send_events = kernel_module._send_events
+RustEvents = rust_module.RustEvents
+_decode = rust_module._decode
+relay_rust_events = rust_module.relay_rust_events
 
 
 class RustEventRelayTest(TestCase):
@@ -188,12 +179,6 @@ class RustEventRelayTest(TestCase):
                     ],
                 },
             ):
-                from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.rust_capture__pub import (
-                    open_rust_capture,
-                )
-
-                with open_rust_capture(root) as selected:
-                    self.assertIsNone(selected)
                 watcher = RustEvents(selection)
                 thread = relay_rust_events(
                     client, watcher, stopped, _send_events

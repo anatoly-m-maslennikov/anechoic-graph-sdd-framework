@@ -9,14 +9,15 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3059@76
   - AN-S-3059@75
   - AN-S-3059@74
   - AN-S-3059@72
   - AN-S-3059@73
 state:
   status: active
-  version: 76
-  updated_at: '2026-12-01T16:33:59.349794+00:00'
+  version: 77
+  updated_at: '2026-12-01T18:34:53+00:00'
 ---
 ## Summary
 
@@ -172,6 +173,8 @@ ComponentManifest(
                       'shared_backend_process.create_app': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/shared/group_3']},
                       'workbench_operations.WorkbenchOperations': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'FEATURE_IWE_CONSOLE_BACKEND__shared': None,
+                      'workbench_queries.execution.kernel_client': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'workbench_queries.execution.rust_events': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'workbench_queries.execution.lifecycle_publication.complete_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'workbench_queries.providers._package__shared.dispatch_lifecycle': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']}},
           'imports': [
@@ -688,6 +691,8 @@ ComponentManifest(
                       'sources.capture.capture_process_client__pub.capture_worker',
                       'sources.watch.watch__shared.changed_project_directories',
                       'sources.watch.watch__shared.watch_project',
+                      'workbench_queries.execution.kernel_client',
+                      'workbench_queries.execution.rust_events',
                       'workbench_queries.execution.lifecycle_publication.complete_lifecycle',
                       'sources.watch.watch__shared.SourceWatcher',
                       'workbench_queries.providers._package__shared.dispatch_lifecycle',
