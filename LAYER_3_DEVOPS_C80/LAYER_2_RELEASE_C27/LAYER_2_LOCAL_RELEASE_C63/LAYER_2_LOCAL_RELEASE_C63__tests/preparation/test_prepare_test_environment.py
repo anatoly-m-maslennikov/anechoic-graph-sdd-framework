@@ -54,6 +54,7 @@ class PrepareTestEnvironmentTests(TestCase):
         caller_env = {
             "PATH": "/bin",
             "ANECHOIC_ATOM_INGEST": "python",
+            "ANECHOIC_ATOM_WATCHER": "/unrelated-watcher",
             "ANECHOIC_C61_CAPTURE_BIN": "/unrelated",
             "VIRTUAL_ENV": "/unrelated",
             "PYTHONHOME": "/unrelated",
@@ -163,6 +164,7 @@ class PrepareTestEnvironmentTests(TestCase):
                 env.keys().isdisjoint(
                     {
                         "ANECHOIC_ATOM_INGEST",
+                        "ANECHOIC_ATOM_WATCHER",
                         "ANECHOIC_C61_CAPTURE_BIN",
                         "PYTHONHOME",
                         "VIRTUAL_ENV",

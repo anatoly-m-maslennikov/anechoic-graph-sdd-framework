@@ -38,6 +38,7 @@ def _test_environment(engine):
     }
     env.pop("UV_COMPILE_BYTECODE", None)
     env.pop("ANECHOIC_ATOM_INGEST", None)
+    env.pop("ANECHOIC_ATOM_WATCHER", None)
     env.pop("ANECHOIC_C61_CAPTURE_BIN", None)
     venv = engine / ".venv-dev"
     env.update(PYTHONPATH=str(engine), UV_PROJECT_ENVIRONMENT=str(venv))
