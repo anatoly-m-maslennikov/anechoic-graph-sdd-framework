@@ -11,7 +11,7 @@ path = "src/atom_ingest__shared.rs"
 
 [features]
 default = ["staging"]
-event-source = ["dep:notify"]
+event-source = ["dep:notify", "dep:walkdir"]
 staging = [
     "event-source", "dep:caseless", "dep:duckdb", "dep:pulldown-cmark",
     "dep:rustpython-parser", "dep:walkdir",

@@ -194,3 +194,9 @@ registration. A true `reconcile` also reports changes that need a full scan,
 queue overflow, notification errors, and watch coverage changes. The host must
 reconcile the Project before treating its view as current. Excluded framework
 and protected paths are omitted. The source does not dispatch loader work.
+
+On macOS and in the Docker runtime namespace, the event source polls source
+metadata once per second for bind-mount compatibility. It pairs moves when
+the file identity is unique in both scans. Ambiguous changes, coverage loss,
+and batches over 64 changes request reconciliation. Changes that begin and end
+between scans can be coalesced; the host reconciles the current Project state.

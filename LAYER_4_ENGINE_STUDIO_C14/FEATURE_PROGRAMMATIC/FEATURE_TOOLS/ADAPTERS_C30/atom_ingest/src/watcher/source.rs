@@ -1,6 +1,8 @@
 //! Project-bound notifications for a host that owns reconciliation and dispatch.
 #[path = "native.rs"]
 mod native;
+#[path = "poll/poll__shared.rs"]
+mod poll;
 #[path = "source_events.rs"]
 mod source_events;
 use source_events::batch;
@@ -71,6 +73,12 @@ pub(crate) fn serve(root: &Path, control_relative: &Path) -> Result<()> {
     let control = root.join(control_relative);
     let root_id = identity(root)?;
     let mut control_id = Some(identity(&control)?);
+    if cfg!(target_os = "macos")
+        || std::env::var_os("ANECHOIC_RUNTIME_NAMESPACE").as_deref()
+            == Some(std::ffi::OsStr::new("docker"))
+    {
+        return poll::serve(root, &control, root_id);
+    }
     let (tx, rx) = sync_channel::<Event>(CAPACITY);
     let lost = Arc::new(AtomicBool::new(false));
     let callback_lost = Arc::clone(&lost);

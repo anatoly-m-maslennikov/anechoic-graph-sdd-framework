@@ -1,0 +1,105 @@
+use super::*;
+use std::{
+    fs,
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+#[test]
+fn snapshots_pair_moves_and_report_changes_without_cross_project_paths()
+-> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!(
+        "poll-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_nanos()
+    ));
+    let a = dir.join("a");
+    let b = dir.join("b");
+    let ac = a.join("control");
+    let bc = b.join("control");
+    fs::create_dir_all(ac.join("one"))?;
+    fs::create_dir_all(ac.join("two"))?;
+    fs::create_dir_all(&bc)?;
+    fs::create_dir_all(ac.join("000_ANECHOIC_framework"))?;
+    let empty_a = scan(&a, &ac)?.1;
+    let empty_b = scan(&b, &bc)?.1;
+    let first = ac.join("one/AN-T-1.md");
+    fs::write(&first, "first")?;
+    fs::write(ac.join("000_ANECHOIC_framework/AN-T-9.md"), "excluded")?;
+    std::os::unix::fs::symlink(&bc, ac.join("linked-project"))?;
+    let created = scan(&a, &ac)?.1;
+    let (events, reconcile) = changes(&empty_a, &created);
+    assert!(reconcile);
+    assert!(
+        events.iter().any(|e| e["kind"] == "create"
+            && e["paths"][0] == "control/one/AN-T-1.md")
+    );
+    assert!(events.iter().all(|e| !e.to_string().contains("AN-T-9")));
+    assert!(
+        events
+            .iter()
+            .all(|e| !e.to_string().contains("linked-project"))
+    );
+    assert_eq!(changes(&empty_b, &scan(&b, &bc)?.1), (Vec::new(), false));
+    fs::write(&first, "changed content")?;
+    let edited = scan(&a, &ac)?.1;
+    assert!(
+        changes(&created, &edited)
+            .0
+            .iter()
+            .any(|e| e["kind"] == "modify")
+    );
+    let moved = ac.join("two/AN-T-2.md");
+    fs::rename(&first, &moved)?;
+    let renamed = scan(&a, &ac)?.1;
+    assert!(
+        changes(&edited, &renamed).0.iter().any(|e| e["kind"]
+            == "rename_both"
+            && e["paths"]
+                == json!(["control/one/AN-T-1.md", "control/two/AN-T-2.md"]))
+    );
+    fs::rename(ac.join("two"), ac.join("three"))?;
+    let directory_move = scan(&a, &ac)?.1;
+    assert!(changes(&renamed, &directory_move).0.iter().any(|e| {
+        e["kind"] == "rename_both"
+            && e["paths"] == json!(["control/two", "control/three"])
+    }));
+    fs::remove_file(ac.join("three/AN-T-2.md"))?;
+    let deleted = scan(&a, &ac)?.1;
+    assert!(
+        changes(&directory_move, &deleted)
+            .0
+            .iter()
+            .any(|e| e["kind"] == "remove")
+    );
+    fs::remove_dir_all(&ac)?;
+    assert!(scan(&a, &ac).is_err());
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}
+
+#[test]
+fn ambiguous_hard_links_and_large_batches_request_reconciliation() {
+    let entry = Entry {
+        id: (1, 2),
+        version: (0, 0, 0, 0, 0),
+        directory: false,
+    };
+    let old = BTreeMap::from([
+        ("control/a".into(), entry.clone()),
+        ("control/link".into(), entry.clone()),
+    ]);
+    let new = BTreeMap::from([
+        ("control/b".into(), entry.clone()),
+        ("control/link".into(), entry.clone()),
+    ]);
+    let (events, reconcile) = changes(&old, &new);
+    assert!(reconcile);
+    assert!(events.iter().all(|e| e["kind"] != "rename_both"));
+    let many = (0..65)
+        .map(|n| (format!("control/{n}"), entry.clone()))
+        .collect();
+    assert_eq!(changes(&Snapshot::new(), &many), (Vec::new(), true));
+}
