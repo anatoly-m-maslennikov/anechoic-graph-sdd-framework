@@ -28,3 +28,23 @@ rows only through RW.
 
 - Verify the same source inventory, parsed data and diagnostics on full and incremental loads. Report foreground Ready and Archive completion separately. Verify offline changes and watcher add, edit, rename, move and delete.
 - C63 Local Release succeeds for the exact candidate. Record the source identity and Release receipt in this Task.
+
+## Release evidence
+
+C63 Local Release `an-t-4182-source-staging` completed on source
+`18091397949e8fc55900518b7cacc44461fd919c` and delivered version
+`0.4.4.78`. Image
+`sha256:bbe40e7665f2f4c571cb7404dbd62b3e3baa0f791bb7f76afee3ef9d866ecdab`
+is healthy on port 7777. The release receipt is
+`.anechoic_runtime/simple_local_release/reports/an-t-4182-source-staging.md`
+with SHA-256 `bf7727f50c59734aced902c8d69c36284a3b9c57c4220fad09d2025cf1e5ea37`.
+
+Preflight, Static, Dev E2E and packaged smoke passed. Packaged smoke
+reused the Dev E2E database and confirmed the Rust Atom Loader.
+
+MCP reported Ready after 543.773 seconds of runtime startup. Delivery
+also verified Archive completion. Live SQL returned 56,315 Atoms,
+including 50,534 Archived, with zero ingestion issues.
+
+The mounted live Project still uses older governing revisions.
+Reconciliation of those revisions requires separate approval.
