@@ -48,6 +48,7 @@ profiling.
 Set `C115_CURRENT_WIRE` and `C115_CURRENT_WIRE_SHA256` with the frozen database
 variables to replay a captured Current wire sequence against a separate copy.
 The replay reports every response and fails if any differ after query-ID
-normalization. It does not recreate source edits, missing publication uploads,
-or connection-local catalogs. A failed comparison is a parity gap, not a
-passing qualification.
+normalization. Optional `C115_REBUILD_ARTIFACT` and its manifest, stream, and
+submission SHA-256 variables stage a path-rebound copy of the captured upload.
+Connection-local catalog parity is not established. A failed comparison is a
+parity gap, not a passing qualification.
