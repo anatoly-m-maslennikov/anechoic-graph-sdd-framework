@@ -102,7 +102,13 @@ pub(super) fn changes(old: &Snapshot, new: &Snapshot) -> (Vec<Value>, bool) {
         new_ids.entry(entry.id).or_default().push(path);
     }
     let mut events = Vec::new();
+    let mut ambiguous = false;
     for (path, entry) in &removed {
+        if new_ids.contains_key(&entry.id)
+            && (old_ids[&entry.id].len() != 1 || new_ids[&entry.id].len() != 1)
+        {
+            ambiguous = true;
+        }
         if let (Some(from), Some(to)) =
             (old_ids.get(&entry.id), new_ids.get(&entry.id))
             && from.len() == 1
@@ -125,6 +131,8 @@ pub(super) fn changes(old: &Snapshot, new: &Snapshot) -> (Vec<Value>, bool) {
     if events.len() + removed.len() + added.len() > 64 {
         return (Vec::new(), true);
     }
+    ambiguous |= !removed.is_empty() && !added.is_empty();
+    ambiguous |= added.values().any(|entry| new_ids[&entry.id].len() > 1);
     events.extend(
         removed
             .keys()
@@ -136,16 +144,26 @@ pub(super) fn changes(old: &Snapshot, new: &Snapshot) -> (Vec<Value>, bool) {
             .map(|path| json!({"kind":"create", "paths":[path]})),
     );
     for (path, entry) in new {
-        if old.get(path).is_some_and(|prior| prior != entry) {
+        if let Some(prior) = old.get(path)
+            && (prior.directory != entry.directory
+                || (entry.directory && prior.id != entry.id))
+        {
+            ambiguous = true;
+        }
+        if old.get(path).is_some_and(|prior| prior != entry)
+            && !entry.directory
+        {
+            ambiguous |= old
+                .get(path)
+                .is_some_and(|prior| old_ids[&prior.id].len() > 1)
+                || new_ids[&entry.id].len() > 1;
             events.push(json!({"kind":"modify", "paths":[path]}));
             if events.len() > 64 {
                 return (Vec::new(), true);
             }
         }
     }
-    // A full reconciliation covers coalesced poll changes and hard-link writes.
-    let changed = !events.is_empty();
-    (events, changed)
+    (events, ambiguous)
 }
 
 #[cfg(test)]
