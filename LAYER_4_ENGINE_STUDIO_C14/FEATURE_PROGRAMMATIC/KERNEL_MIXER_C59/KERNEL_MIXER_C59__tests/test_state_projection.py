@@ -5,12 +5,11 @@ from unittest.mock import NonCallableMock
 from unittest import TestCase
 
 import duckdb
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    NativeQueryRebuild,
-    public_schema,
-    remove_boundaries,
-    replace_boundaries,
+from ..kernel_query.query_database.query_database__shared import (
+    boundary_tables,
+    query_schema,
 )
+from ..kernel_runtime.kernel_runtime__shared import native_query_rebuild
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     CALL_SITES,
 )
@@ -26,7 +25,7 @@ class StateProjectionTests(TestCase):
             "src/a.py", "<module>", 1, "unresolved", detail="Lean unavailable"
         )
         connection.execute("BEGIN")
-        replace_boundaries(connection, ([], [], [row]))
+        boundary_tables.replace_boundaries(connection, ([], [], [row]))
         connection.execute("COMMIT")
         self.assertEqual(
             [row],
@@ -34,7 +33,7 @@ class StateProjectionTests(TestCase):
                 "SELECT * FROM state_effect_findings"
             ).fetchall(),
         )
-        schema = public_schema(
+        schema = query_schema.public_schema(
             connection,
             NonCallableMock(spec_set=["status_names"], status_names=[]),
         )
@@ -43,7 +42,7 @@ class StateProjectionTests(TestCase):
         self._assert_rebuild_scope()
 
         connection.execute("BEGIN")
-        replace_boundaries(connection, ([], [], []))
+        boundary_tables.replace_boundaries(connection, ([], [], []))
         connection.execute("ROLLBACK")
         self.assertEqual(
             [row],
@@ -51,10 +50,10 @@ class StateProjectionTests(TestCase):
                 "SELECT * FROM state_effect_findings"
             ).fetchall(),
         )
-        remove_boundaries(connection)
+        boundary_tables.remove_boundaries(connection)
         self.assertNotIn(
             "state_effect_findings",
-            public_schema(
+            query_schema.public_schema(
                 connection,
                 NonCallableMock(spec_set=["status_names"], status_names=[]),
             )["tables"],
@@ -99,14 +98,16 @@ class StateProjectionTests(TestCase):
                 ],
             ]
         )
-        replace_boundaries(connection, ([], [], []), call_sites=calls)
+        boundary_tables.replace_boundaries(
+            connection, ([], [], []), call_sites=calls
+        )
         self.assertEqual(
             calls,
             connection.execute(
                 "SELECT * FROM call_sites ORDER BY occurrence_key"
             ).fetchall(),
         )
-        schema = public_schema(
+        schema = query_schema.public_schema(
             connection,
             NonCallableMock(spec_set=["status_names"], status_names=[]),
         )
@@ -114,7 +115,9 @@ class StateProjectionTests(TestCase):
         self._assert_rebuild_scope("call_sites")
 
         connection.execute("BEGIN")
-        replace_boundaries(connection, ([], [], []), call_sites=[])
+        boundary_tables.replace_boundaries(
+            connection, ([], [], []), call_sites=[]
+        )
         self.assertEqual(
             0,
             connection.execute("SELECT count(*) FROM call_sites").fetchone()[
@@ -128,17 +131,17 @@ class StateProjectionTests(TestCase):
                 "SELECT * FROM call_sites ORDER BY occurrence_key"
             ).fetchall(),
         )
-        remove_boundaries(connection)
+        boundary_tables.remove_boundaries(connection)
         self.assertNotIn(
             "call_sites",
-            public_schema(
+            query_schema.public_schema(
                 connection,
                 NonCallableMock(spec_set=["status_names"], status_names=[]),
             )["tables"],
         )
 
     def _assert_rebuild_scope(self, name="state_effect_findings"):
-        rebuild = NativeQueryRebuild()
+        rebuild = native_query_rebuild.NativeQueryRebuild()
         rebuild._realization_options = ()
         store = NonCallableMock(
             spec_set=["_projection"],

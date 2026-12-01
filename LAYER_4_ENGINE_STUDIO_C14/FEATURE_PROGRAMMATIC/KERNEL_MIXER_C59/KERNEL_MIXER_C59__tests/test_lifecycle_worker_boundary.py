@@ -8,8 +8,8 @@ from threading import RLock
 from unittest import TestCase
 from unittest.mock import NonCallableMock, patch
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
-    NativeQueryOwner,
+from ..kernel_runtime.query_services.query_services__shared import (
+    native_service_owner,
 )
 
 
@@ -42,17 +42,19 @@ class LifecycleWorkerBoundaryTest(TestCase):
         )
         with (
             patch(
-                f"{NativeQueryOwner.__module__}._worker_outcome",
+                f"{native_service_owner.NativeQueryOwner.__module__}._worker_outcome",
                 side_effect=RuntimeError("worker disconnected"),
             ) as worker,
             redirect_stderr(StringIO()),
         ):
-            outcome = NativeQueryOwner._run_lifecycle_worker(
-                owner,
-                store,
-                "atom_lifecycle_create_draft",
-                {"newAtom": {"template": "axiom", "lens": "SPEC"}},
-                reuse_capture=True,
+            outcome = (
+                native_service_owner.NativeQueryOwner._run_lifecycle_worker(
+                    owner,
+                    store,
+                    "atom_lifecycle_create_draft",
+                    {"newAtom": {"template": "axiom", "lens": "SPEC"}},
+                    reuse_capture=True,
+                )
             )
         worker.assert_called_once()
         request, records = worker.call_args.args
