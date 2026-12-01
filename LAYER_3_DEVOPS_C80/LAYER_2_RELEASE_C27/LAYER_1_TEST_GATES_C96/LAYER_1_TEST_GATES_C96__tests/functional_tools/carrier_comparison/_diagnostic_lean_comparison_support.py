@@ -6,9 +6,11 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 from tempfile import TemporaryDirectory
 
-ROOT = Path(__file__).resolve().parents[7]
+ROOT = Path(__file__).resolve().parents[6]
 STUDIO = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 FORMAL = Path("SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94")
 CARRIERS = (
@@ -76,7 +78,7 @@ def _compare(pins, source, root, request_path, *, export_sha256=None):
         cwd=STUDIO,
         capture_output=True,
         text=True,
-        timeout=2000,
+        timeout=runtime_timeout("build"),
         check=False,
     )
     return result.returncode, json.loads(result.stdout)

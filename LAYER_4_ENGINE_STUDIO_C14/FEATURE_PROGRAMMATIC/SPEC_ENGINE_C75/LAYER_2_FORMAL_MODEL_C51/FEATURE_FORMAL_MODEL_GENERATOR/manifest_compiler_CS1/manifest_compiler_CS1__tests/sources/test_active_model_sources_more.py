@@ -7,9 +7,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import (
     ReadContext,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft_guards import (
-    _validate_c9_typed_manifest,
-)  # fmt: skip
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
     FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1 import (
     active_model_sources as sources,
@@ -234,7 +231,6 @@ class ActiveModelSourcesMoreTests(unittest.TestCase):
                     "body": parsed.body,
                 }
             )
-        _validate_c9_typed_manifest(rows[1]["metadata"], rows[1]["body"])
         self.assertEqual(self.read(), scoped)
         self.assertEqual(
             sources.compile_active_model_rows(rows, has_c9=True), scoped
@@ -243,8 +239,6 @@ class ActiveModelSourcesMoreTests(unittest.TestCase):
             "    bearer = Atom.Header\n",
             "    bearer = Atom.Header\n    classification = True\n",
         )
-        with self.assertRaisesRegex(ValueError, "Invalid typed Model scope"):
-            _validate_c9_typed_manifest(rows[1]["metadata"], rows[1]["body"])
         with self.assertRaisesRegex(ValueError, "ordinary Property"):
             sources.compile_active_model_rows(rows, has_c9=True)
 

@@ -8,7 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[7]
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+
+ROOT = Path(__file__).resolve().parents[6]
 STUDIO = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 COMPONENT = Path(
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/"
@@ -104,7 +106,7 @@ def _compare(root, request):
         cwd=STUDIO,
         capture_output=True,
         text=True,
-        timeout=2100,
+        timeout=runtime_timeout("build"),
         check=False,
     )
     return result.returncode, json.loads(result.stdout)
