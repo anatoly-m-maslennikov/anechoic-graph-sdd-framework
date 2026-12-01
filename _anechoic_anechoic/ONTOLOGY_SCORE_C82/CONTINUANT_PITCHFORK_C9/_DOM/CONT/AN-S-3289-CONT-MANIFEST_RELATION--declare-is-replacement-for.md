@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_relation
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3289@9
 state:
   status: active
-  version: 9
-  updated_at: '2026-12-01T00:34:12.517512+00:00'
+  version: 10
+  updated_at: '2026-12-01T16:56:36+00:00'
 ---
 
 ## Summary
@@ -24,8 +27,10 @@ Declare IS_REPLACEMENT_FOR
 ## Semantics
 
 This Relation points from a successor to a predecessor. New revision
-Drafts use an exact revision reference, which can have the same Atom ID
-as the successor. Existing stable Atom ID references also resolve.
+Drafts bind the exact predecessor using Project prefix, Atom ID,
+Version, and Status under AN-S-5255. The predecessor can have the
+same Atom ID as the successor. Existing stable Atom ID references
+use the public selector rules. Ambiguity returns an error.
 One successor can replace several predecessors.
 
 SPEC activation and initial Ticket publication complete the applicable

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T14:38:29+00:00'
+  updated_at: '2026-12-01T16:58:47+00:00'
 ---
 ## Summary
 
@@ -25,9 +25,9 @@ complete candidates for promotion.
 
 Add the Ontology-owned Allowed Transitions and Transition Workflows
 Templates under the proposed `DOM/OCC` lens. Define their admission and
-placement rules. Author the Allowed Transitions Manifest first. Move
-the rules from AN-S-1604@43 into it and align them with AN-S-4914@7 and
-admitted Project Config Atoms. Declare which Statuses are final.
+placement rules. Start with Allowed Transitions AN-S-5256. Use
+Transition Workflows AN-S-5257 for the domain effects. Admit both
+against AN-S-4914@7 and applicable Project Config Atoms.
 
 Declare the two relation shorthand pairs in the Formal Model:
 

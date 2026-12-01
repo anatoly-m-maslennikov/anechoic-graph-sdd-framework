@@ -8,11 +8,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5255@1
+  - AN-S-5255@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T16:30:03+00:00'
+  version: 3
+  updated_at: '2026-12-01T16:55:46+00:00'
 ---
 
 ## Summary
@@ -111,6 +111,19 @@ A missing match returns an error. Apply the operation's Status
 preconditions after selecting the revision. Resolve a collision
 before archiving a Draft.
 
+Internal Relation bindings and receipts identify the selected Revision
+with its Project prefix, Atom ID, Version, and Status. An internal
+binding carries the Status as a discriminator. It does not apply the
+public selector's Status priority. Report an error if the bound
+revision is missing or ambiguous. A verified move receipt can supply
+the destination binding when a Status or Version changes.
+
+The receipt supplies the actual filename and path for file readback.
+A public `ID@Version` stays ambiguous when multiple revisions match.
+A legacy Relation that carries only this selector returns an ambiguity
+error in that case. Preserve authored references when Archive changes
+Version and return the before and after bindings.
+
 Use `ID` for a Current filename marker, `ID@Version` for an Archive,
 and `ID@Version-draft` for a Draft. Follow it with the
 family-specific Lens and Template or navigation Label tokens in uppercase, followed by
@@ -160,7 +173,7 @@ The Project Config directory holds configuration files. Keep the repository's `L
 - **Project Workflows.** Local Release and Public Release, with their
   Steps and Actions.
 
-Store Project Custom Model Manifests in `__PROJECT_CONFIG/CUSTOM_MODEL/` with the Project as Container. Admit Active `manifest_node`, `manifest_property`, and `manifest_relation` Templates there. During migration, continue to admit Active `model_manifest` carriers.
+Store Project Custom Model Manifests in `__PROJECT_CONFIG/CUSTOM_MODEL/` with the Project as Container. Admit Active `manifest_node`, `manifest_property`, and `manifest_relation` Templates there. Admit Allowed Transitions and Transition Workflows Manifests with the `DOM/OCC` lens there when the Project declares rules for its Model. During migration, continue to admit Active `model_manifest` carriers.
 
 A Continuant Node may omit its Formal Manifest when its Concern declares containment and its Subject is a Python identifier. For a Node with no formal rules, use `node(Name)` or `node(Name, Base, ...)` if the Concern alone cannot preserve its Python name or bases. Use a class for additional formal rules. Each other typed Manifest has one `python anechoic-edsl` fence under `## Formal Manifest`. A typed Custom Model declaration may use a Concern to locate its Model subject. Use `## Semantics` for meaning when needed; it is optional. Continuant Declarations use DOM/CONT with Declarative Control Flow. Their Header requires one Concern. Use the declared Subject name and its parent Path in the Model tree. The Relation states how the Subject joins that Path. Exclude Draft and Archived carriers from active Model admission.
 

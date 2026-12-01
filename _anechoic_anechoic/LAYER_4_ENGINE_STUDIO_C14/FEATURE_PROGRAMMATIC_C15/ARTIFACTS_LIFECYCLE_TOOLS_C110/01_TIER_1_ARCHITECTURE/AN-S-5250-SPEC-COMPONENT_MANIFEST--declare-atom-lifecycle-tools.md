@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5250@2
+  - AN-S-5250@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T16:30:03+00:00'
+  version: 4
+  updated_at: '2026-12-01T16:56:36+00:00'
 ---
 ## Summary
 
@@ -88,8 +88,9 @@ search to that Version in any Status. Return an ambiguity error when
 the selector leaves more than one match.
 
 Each successful call returns the saved exact reference, filename, and
-path after readback. Status changes report verified effects. If Archive
-needs a different Version, return both exact references. Publication
+path after readback, with the internal Revision binding under AN-S-5255.
+Status changes report verified effects. If Archive needs a different
+Version, return both references and their internal bindings. Publication
 starts pending and is confirmed separately by the projection.
 
 ## Responsibility Boundaries
@@ -108,9 +109,9 @@ access outside that Package within Anechoic. Each Adapter imports only
 its own Anechoic Package. Declared third-party libraries and the Python
 standard library are permitted.
 
-The Formal Model Engine compiles schemas and transition rules from
-Manifests and Project Config Atoms and publishes one generation to the
-database. The Tools use the pinned Project generation for validation and
+The Formal Model Engine compiles schemas, Allowed Transitions, and
+Transition Workflows from Manifests and Project Config Atoms. It
+publishes them together in one database generation. The Tools use the pinned Project generation for validation and
 may cache its schemas by Project prefix and generation. The Tools require no
 Formal Model Engine call during an operation.
 

@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_relation
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2691@22
 state:
   status: "active"
-  version: 22
-  updated_at: "2026-11-26T14:46:18.747397+00:00"
+  version: 23
+  updated_at: '2026-12-01T16:55:46+00:00'
 ---
 ## Summary
 
@@ -22,7 +25,10 @@ Declare CARRIES_SSOT_FOR
 
 ## Semantics
 
-The Carrier holds the authoritative representation of the Artifact. Use the Carrier location declared for the Artifact kind. For an Atom, bind the file to the exact revision identified by its Header.
+The Carrier holds the authoritative representation of the Artifact. Use the Carrier location declared for the Artifact kind. For an Atom, bind the Carrier to the exact Atom Revision using AN-S-5255.
+
+`Atom Revision >> Carrier` means has carrier.
+`Carrier << Atom Revision` means is carrier for.
 
 ## Formal Manifest
 

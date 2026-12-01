@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T15:55:21+00:00'
+  updated_at: '2026-12-01T16:58:47+00:00'
 ---
 ## Summary
 
@@ -19,12 +19,13 @@ Compile and publish the Atom lifecycle Model
 ## Work
 
 Start after AN-T-4198. Extend C75 to compile the Continuant schemas,
-Allowed Transitions Manifests, and admitted Project Config Atoms. Publish
+Allowed Transitions AN-S-5256, and admitted Project Config Atoms. Publish
 validation facts, allowed transitions, and final Statuses together in
 one database generation for the selected Project. Give the
 Programmatic L0 Database Read-only Library access to those facts. When
-Transition Workflows are authored, bind them to admitted edges in the
-same Project Model generation.
+Transition Workflows AN-S-5257 are admitted, bind them to their edges
+in the same Project Model generation. Validate the internal Revision
+binding in receipts and Relations under AN-S-5255.
 
 Read and render the relation shorthand declared in AN-T-4198.
 

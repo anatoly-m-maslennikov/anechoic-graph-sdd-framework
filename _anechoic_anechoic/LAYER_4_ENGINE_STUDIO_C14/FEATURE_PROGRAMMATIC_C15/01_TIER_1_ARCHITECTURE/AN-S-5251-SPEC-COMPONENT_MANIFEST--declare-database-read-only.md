@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5251@1
+  - AN-S-5251@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T13:15:41+00:00'
+  version: 3
+  updated_at: '2026-12-01T16:56:36+00:00'
 ---
 ## Summary
 
@@ -50,8 +50,8 @@ ComponentManifest(
 Provide an in-process read-only Library imported by both Tools. Send
 Project-scoped SQL reads to the Kernel for the Project identified by
 the Backend-supplied prefix. Return the pinned Model
-generation, compiled schemas and transition rules, and admitted Component
-and placement facts. Read these facts in both Atom search modes.
+generation, compiled schemas, Allowed Transitions, Transition Workflows,
+and admitted Component and placement facts. Read these facts in both Atom search modes.
 
 In database search mode, resolve the selector from the bound Project's
 staging tables. Return the exact revision, actual filename, and actual

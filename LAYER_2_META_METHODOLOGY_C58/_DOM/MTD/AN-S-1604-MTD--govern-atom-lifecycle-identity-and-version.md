@@ -8,11 +8,11 @@ context:
   lens: DOM/MTD
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-1604@42
+  - AN-S-1604@43
 state:
   status: active
-  version: 43
-  updated_at: '2026-12-01T13:30:36+00:00'
+  version: 44
+  updated_at: '2026-12-01T16:55:46+00:00'
 ---
 ## Summary
 
@@ -38,10 +38,12 @@ edit. Apply the Summary rule in AN-S-1846 at publication.
 Validate supplied Draft fields against the pinned Project Model. A Draft
 may omit promotion-only fields. Check the complete candidate and carrier
 before promotion. A SPEC Draft can become Ready or Active. A Ready
-revision can become Active. Ready may coexist with one Active revision.
+revision can become Active or return to Draft. Ready may coexist with
+one Active revision.
 
 A Ticket Draft can first become In Queue or Active. In Queue can advance
-to Active. First publication replaces the prior Current revision. The
+to Active or return to Draft. First publication replaces the prior
+Current revision. The
 Complete Status Group contains Done, Canceled, and Resolved. Its revisions
 remain Current for selection and containment. Tasks finish Done or
 Canceled. Issues finish Resolved or Canceled. Standalone Assets can
@@ -51,54 +53,12 @@ finish Done, Resolved, or Canceled. Migrate Asset Status `complete` to
 Allow Archive from any non-Archived Status. A Current Epic with an
 unfinished Current descendant returns an error before any move.
 
-## Compiled transition rules
+## Model authority
 
-The Formal Model Engine compiles the default rules below and the admitted
-Project Config Atom rules into one generation. Publish a row for each
-allowed edge with the Atom family, Template scope, operation, source
-Status, and target Status. The operations are direct Status change and
-Current Epic closure. Resolve all scopes before publishing. A Project
-Config Atom can supply rules for admitted scopes and Statuses. Reject a
-rule with an unknown scope or Status. A Status declaration alone adds
-no transition.
-
-Use the Task scope for Task, Epic, and Sub-Epic Tickets. Use the Issue
-scope for declared Issue Templates. Distinguish standalone Ticket Assets
-from Assets that have an Atom Container when selecting the scope.
-Apply the Ticket publication edges to each admitted Ticket scope. Treat
-Archive as a direct edge from any admitted Status other than Archived
-and apply the separate containment preconditions below. An edge absent
-from the compiled rules is refused.
-
-```toml
-[direct.spec]
-draft = ["ready", "active"]
-ready = ["active"]
-
-[direct.ticket]
-draft = ["in_queue", "active"]
-in_queue = ["active"]
-
-[direct.task]
-active = ["done", "canceled"]
-done = ["active"]
-canceled = ["active"]
-
-[direct.issue]
-active = ["resolved", "canceled"]
-
-[direct.standalone_ticket_asset]
-active = ["done", "resolved", "canceled"]
-
-[epic_closure.task]
-in_queue = ["canceled"]
-active = ["canceled"]
-```
-
-Epic closure applies the closure edges only to Current descendant Tasks.
-It preserves Complete descendants. For Project-added nonterminal Task
-Statuses, the compiled Model must admit the closure edge to Canceled
-before the Tool can close an Epic with such a descendant.
+AN-S-5256 owns allowed transitions and final Statuses under Ontology.
+AN-S-5257 owns the Workflow effects for admitted transitions. The
+Formal Model Engine publishes the applicable rules in one Project
+generation. The Tools validate and apply those rules.
 
 ## Planning Ticket containment
 

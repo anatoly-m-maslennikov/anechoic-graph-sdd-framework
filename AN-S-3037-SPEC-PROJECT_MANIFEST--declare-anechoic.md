@@ -7,10 +7,13 @@ tier: -1
 context:
   template: project_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3037@25
 state:
   status: "active"
-  version: 25
-  updated_at: '2026-11-30T09:49:39+00:00'
+  version: 26
+  updated_at: '2026-12-01T16:55:46+00:00'
 ---
 
 ## Summary
@@ -29,7 +32,7 @@ from anechoic.model import ComponentManifest
 ComponentManifest(
     name='Anechoic',
     lens_whitelist=[
-        'DES', 'DOM/CONT', 'DOM/ONT', 'DOM/MTD',
+        'DES', 'DOM/CONT', 'DOM/OCC', 'DOM/ONT', 'DOM/MTD',
         'DevOps', 'QA', 'SPEC', 'SWD',
     ],
     prefix='AN',

@@ -9,9 +9,11 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-11-26T15:52:25.074433+00:00"
+  version: 9
+  updated_at: '2026-12-01T16:55:46+00:00'
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3040@8
   CONTRIBUTES_TO:
   - AN-S-3328
 ---
@@ -29,6 +31,6 @@ ComponentManifest(
     component_id='C9',
     name='Continuant Pitchfork',
     layer=1,
-    lens_whitelist=['DES', 'DES/DOM', 'DOM/CONT', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
+    lens_whitelist=['DES', 'DES/DOM', 'DOM/CONT', 'DOM/OCC', 'DOM/ONT', 'DevOps', 'QA', 'SWD'],
 )
 ```
