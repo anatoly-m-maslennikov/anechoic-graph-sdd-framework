@@ -32,6 +32,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     select_project,
     with_storage_defaults,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
+    capture_request,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
     changed_project_directories,
     watch_project,
@@ -46,8 +49,8 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     Orchestrator,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
-    capture_staging_schema,
     discard_capture,
+    prepare_capture_staging,
     stage_capture,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -59,11 +62,13 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     LIFECYCLE_REQUEST_PATH,
     PROJECT_SELECTION,
     REBUILD_PUBLICATION_PATH,
+    STARTUP_PUBLICATION_PATH,
     AtomBasisRequest,
     AtomPublication,
     KernelBinding,
     QueryExecutionError,
     RebuildPublication,
+    StartupPublication,
     StaleProjectionBasis,
     WorkbenchUnavailableError,
 )
@@ -113,7 +118,6 @@ class KernelClient:
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
         self._pending_atom_events = {}
-        self._capture_staging_ready = False
 
     @property
     def available(self):
@@ -128,14 +132,40 @@ class KernelClient:
         self._model_pin = binding.model_pin
         self._current_selection = None
         self._model = model
-        with self._bootstrap.makefile("rwb") as channel:
-            channel.write(binding.model_dump_json().encode() + b"\n")
-            self._source.startup_capture(binding, channel)
-            channel.flush()
-            if binding.realization_options is not None:
-                self._source.startup_graph(binding, channel)
+        self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
+        self._await_kernel(ready=False)
+        prepare_capture_staging(self.sql_writer)
+        capture = capture_request(binding.selection, binding.status_domains)
+        submission = StartupPublication(
+            instance_id=self.selection.instance_id, model_pin=self._model_pin
+        )
+        basis = (
+            self.write_request("startup_graph_basis")["graph"]
+            if binding.realization_options is not None
+            else None
+        )
+        with self._source.atom_frames(capture) as frames:
+            result = self._publish_capture(
+                STARTUP_PUBLICATION_PATH,
+                submission,
+                chain(frames, self._startup_graph_frames(basis)),
+            )
+        if result != {"accepted": True}:
+            raise WorkbenchUnavailableError("Startup facts were not published")
+        self._await_kernel(ready=True)
+
+    def _startup_graph_frames(self, basis):
+        if basis is not None:
+            graph = self._graph_facts(basis)
+            if not isinstance(graph, dict):
+                raise WorkbenchUnavailableError(
+                    "Startup Graph facts unavailable"
+                )
+            yield from _graph_frames(graph)
+
+    def _await_kernel(self, *, ready):
         expected = {
-            "ready": True,
+            "ready": ready,
             "instance_id": self.selection.instance_id,
             "manifest_sha256": self.selection.manifest_sha256,
             "pid": self._process.pid,
@@ -311,9 +341,6 @@ class KernelClient:
         return result
 
     def _publish_capture(self, path, submission, frames):
-        if not self._capture_staging_ready:
-            self.sql_writer.execute(capture_staging_schema())
-            self._capture_staging_ready = True
         generation = str(uuid4())
         try:
             stage_capture(
@@ -379,17 +406,7 @@ class KernelClient:
             has_capture=capture is not None,
         )
 
-        graph_frames = (
-            chain(
-                (
-                    chunk.encode()
-                    for chunk in json.JSONEncoder().iterencode(graph)
-                ),
-                (b"\n",),
-            )
-            if graph is not None
-            else ()
-        )
+        graph_frames = _graph_frames(graph) if graph is not None else ()
         if capture is None:
             return self._publish_capture(
                 REBUILD_PUBLICATION_PATH, submission, graph_frames
@@ -526,6 +543,12 @@ def _start(selection, socket, write_grant, model_pin, snapshot):
     finally:
         child.close()
     return process, parent
+
+
+def _graph_frames(graph):
+    for chunk in json.JSONEncoder().iterencode(graph):
+        yield chunk.encode()
+    yield b"\n"
 
 
 def _lifecycle_records(lines):

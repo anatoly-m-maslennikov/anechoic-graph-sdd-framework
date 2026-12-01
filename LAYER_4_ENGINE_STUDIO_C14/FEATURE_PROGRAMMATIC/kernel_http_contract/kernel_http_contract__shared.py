@@ -18,6 +18,7 @@ from pydantic import (
 
 KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
+STARTUP_PUBLICATION_PATH = "/database/startup-publication"
 DATABASE_PATH = "/database"
 LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 ATOM_PUBLICATION_PATH = "/database/atom-publication"
@@ -27,6 +28,7 @@ DELIVERY_MODES = ("file", "inline", "auto")
 
 DATABASE_OPERATIONS = (
     "status",
+    "startup_graph_basis",
     "interface_call",
     "run",
     "check",
@@ -97,6 +99,13 @@ class CaptureUpload(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     generation: UUID
+
+
+class StartupPublication(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: str
+    model_pin: tuple[str, str, str]
 
 
 class AtomPublication(BaseModel):

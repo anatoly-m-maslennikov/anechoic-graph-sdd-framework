@@ -71,21 +71,41 @@ class NativeQueryStartup:
                 ) from error
             raise
 
+    def _workbench_options(self):
+        runtime = self.selection.parameters.get("runtime", {})
+        workbench = (
+            runtime.get("iwe_console", runtime.get("workbench", {}))
+            if isinstance(runtime, dict)
+            else None
+        )
+        if not isinstance(workbench, dict):
+            raise ValueError(
+                "Project Manifest runtime.iwe_console must be a mapping"
+            )
+        return workbench
+
+    def prepare_database(self):
+        self._store = self._open_store(self._workbench_options())
+
+    def startup_graph_basis(self):
+        store = self._store
+        options = self._inputs.realization_options
+        if store is None or self._capture is not None or options is None:
+            raise ValueError("Startup Graph basis is unavailable")
+        return {
+            "graph": realization_projection.graph_command(
+                self.selection,
+                options,
+                lambda: realization_projection.source_basis(store),
+            )
+        }
+
     def start(
         self, *, local_watcher: bool = True, capture=None, graph_input=None
     ) -> None:
-        store = None
+        store = self._store
         try:
-            runtime = self.selection.parameters.get("runtime", {})
-            workbench = (
-                runtime.get("iwe_console", runtime.get("workbench", {}))
-                if isinstance(runtime, dict)
-                else None
-            )
-            if not isinstance(workbench, dict):
-                raise ValueError(
-                    "Project Manifest runtime.iwe_console must be a mapping"
-                )
+            workbench = self._workbench_options()
             self._realization_options = (
                 self._import_options(workbench)
                 if local_watcher
@@ -107,7 +127,8 @@ class NativeQueryStartup:
                 raise ValueError(
                     "The Backend must supply startup source facts"
                 )
-            store = self._open_store(workbench)
+            if store is None:
+                store = self._open_store(workbench)
             store.sync_work_journal(self._root)
             if local_watcher:
                 self._start_local_watcher()
@@ -123,10 +144,13 @@ class NativeQueryStartup:
             if self._watcher is not None:
                 self._watcher.close()
                 self._watcher = None
+            self._store = None
+            self._capture = None
             if store is not None:
                 store.close()
             raise
         self._store = store
+        self._startup_complete = True
 
     def _start_local_watcher(self):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (

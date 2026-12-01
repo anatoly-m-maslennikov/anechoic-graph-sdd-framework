@@ -79,6 +79,7 @@ class NativeQueryRuntime(
         self._root = selection.root
         self._inputs = inputs
         self._store: QueryStore | None = None
+        self._startup_complete = False
         self._capture: NativeCapture | None = None
         self._capture_epoch = 0
         self._realization_epoch = 0

@@ -10,9 +10,6 @@ from socket import socketpair
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
-    capture_request,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
     capture_worker,
 )
@@ -42,14 +39,6 @@ def _copy_capture(sink, header, source):
     raise OSError("Incomplete Project capture response")
 
 
-def _copy_graph(sink, source):
-    while data := source.readline(65536):
-        sink.write(data)
-        if data.endswith(b"\n"):
-            return
-    raise OSError("Incomplete Realization Graph response")
-
-
 class SourceProviders:
     def __init__(self, args, snapshot):
         self._root = args.project_root
@@ -62,7 +51,7 @@ class SourceProviders:
         self._lock = threading.Lock()
         self._stopping = False
 
-    def graph(self, request, *, copy_response=None):
+    def graph(self, request):
         if (
             request.get("control_root", f"{self._root}/{self._control}")
             != f"{self._root}/{self._control}"
@@ -70,33 +59,7 @@ class SourceProviders:
             != self._snapshot
         ):
             raise ValueError("Realization Graph Project binding changed")
-        return self._graph.request(request, copy_response=copy_response)
-
-    def startup_capture(self, binding, sink):
-        request = capture_request(binding.selection, binding.status_domains)
-        try:
-            self._write_capture(request, sink)
-        except _CaptureRefused as error:
-            raise ValueError(
-                "The admitted Project changed during startup"
-            ) from error
-
-    def startup_graph(self, binding, channel):
-        self.graph(
-            {
-                "operation": "prepare",
-                "control_root": str(binding.selection.control_root),
-                "structure_snapshot": self._snapshot,
-                "options": binding.realization_options,
-                "previous": json.loads(channel.readline()),
-                "changes": None,
-                "force_parse": False,
-                "rebuild": False,
-                "include_measurements": True,
-            },
-            copy_response=partial(_copy_graph, channel),
-        )
-        channel.flush()
+        return self._graph.request(request)
 
     def _write_capture(self, request, sink):
         binding = request["binding"]

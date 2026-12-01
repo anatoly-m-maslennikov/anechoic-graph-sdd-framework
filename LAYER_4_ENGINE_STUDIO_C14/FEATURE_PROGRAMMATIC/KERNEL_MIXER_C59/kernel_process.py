@@ -20,10 +20,6 @@ import uvicorn
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.manifest_pin__pub import (
     NativeManifestChanged,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
-    read_lifecycle_capture,
-    require_capture_binding,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.structure__shared import (
     read_structure,
 )
@@ -51,8 +47,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 
-from . import realization_projection
-from .atom_publication import atom_publication_route, rebuild_publication_route
+from .atom_publication import (
+    atom_publication_route,
+    rebuild_publication_route,
+    startup_publication_route,
+)
 from .kernel_query.query_database.query_database__shared import (
     sql_read_route,
     sql_write_route,
@@ -117,24 +116,14 @@ def _admit_kernel_binding(args, binding):
 
 
 @contextmanager
-def _owner(args, binding, capture):
+def _owner(args, binding):
     selection = _admit_kernel_binding(args, binding)
-    require_capture_binding(capture, selection, binding.status_domains)
     owner = NativeQueryOwner(selection, _inputs(binding))
     try:
-        owner.start(
-            local_watcher=False, capture=capture, graph_input=_startup_graph
-        )
+        owner.prepare_database()
         yield owner
     finally:
         _close_owner(owner)
-
-
-def _startup_graph(store):
-    with os.fdopen(os.dup(sys.stdin.fileno()), "wb") as outgoing:
-        return realization_projection.receive_initial_graph(
-            store, sys.stdin.buffer, outgoing
-        )
 
 
 def _close_owner(owner):
@@ -191,7 +180,10 @@ _SOURCE_ARGUMENTS = {
         json.dumps(data)
     ),
 }
-_PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {"rebuild_basis"}
+_PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {
+    "rebuild_basis",
+    "startup_graph_basis",
+}
 
 
 def _operations(owner):
@@ -253,7 +245,7 @@ def _health_route(owner, instance_id):
     async def health(_request):
         return JSONResponse(
             {
-                "ready": True,
+                "ready": owner._startup_complete,
                 "instance_id": instance_id,
                 "manifest_sha256": owner.selection.manifest_sha256,
                 "pid": os.getpid(),
@@ -266,7 +258,9 @@ def _health_route(owner, instance_id):
 @contextmanager
 def _database_connection(owner):
     with owner._interface_lock:
-        store = owner._owner()
+        store = owner._store
+        if store is None or not store._available:
+            raise WorkbenchUnavailableError("Project database unavailable")
         with store._lock:
             yield store._connection
 
@@ -380,6 +374,7 @@ def create_app(owner, *, write_grant=None):
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
             _lifecycle_route(owner, instance_id, authorized),
+            startup_publication_route(owner, database_connection, authorized),
             atom_publication_route(owner, database_connection, authorized),
             rebuild_publication_route(owner, database_connection, authorized),
             sql_read_route(database_connection, instance_id),
@@ -388,20 +383,10 @@ def create_app(owner, *, write_grant=None):
     )
 
 
-def _watch_parent(state, stopped):
+def _watch_parent(server):
     while os.read(sys.stdin.fileno(), 4096):
         pass
-    stopped.set()
-    server = state.get("server")
-    if server is not None:
-        server.should_exit = True
-
-
-def _startup_data(stream):
-    binding = KernelBinding.model_validate_json(stream.readline())
-    if json.loads(stream.readline()) != {"result": "capture"}:
-        raise ValueError("Invalid startup capture response")
-    return binding, read_lifecycle_capture(stream)
+    server.should_exit = True
 
 
 def main(argv=None):
@@ -425,14 +410,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     write_grant = os.environ.pop("ANECHOIC_KERNEL_WRITE_GRANT", None)
     socket = _socket_path(args.socket)
-    binding, capture = _startup_data(sys.stdin.buffer)
-    stopped = threading.Event()
-    state = {}
-    watcher = threading.Thread(
-        target=_watch_parent, args=(state, stopped), daemon=True
-    )
-    with _owner(args, binding, capture) as owner:
-        watcher.start()
+    binding = KernelBinding.model_validate_json(sys.stdin.buffer.readline())
+    with _owner(args, binding) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
                 create_app(owner, write_grant=write_grant),
@@ -441,9 +420,10 @@ def main(argv=None):
                 timeout_graceful_shutdown=runtime_timeout("drain"),
             )
         )
-        state["server"] = server
-        if not stopped.is_set():
-            server.run()
+        threading.Thread(
+            target=_watch_parent, args=(server,), daemon=True
+        ).start()
+        server.run()
 
 
 if __name__ == "__main__":

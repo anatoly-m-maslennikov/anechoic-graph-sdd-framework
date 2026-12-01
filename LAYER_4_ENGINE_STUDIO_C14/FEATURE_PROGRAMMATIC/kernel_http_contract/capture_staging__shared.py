@@ -49,6 +49,18 @@ def capture_staging_schema() -> list[dict]:
     return [{"sql": statement, "parameters": []} for statement in _CREATE]
 
 
+def prepare_capture_staging(writer):
+    # The new Kernel has exclusive ownership of this Project database.
+    # Finish setup by retiring transport rows left by the previous process.
+    writer.execute(
+        capture_staging_schema()
+        + [
+            {"sql": "DELETE FROM ops.capture_uploads", "parameters": []},
+            {"sql": "DELETE FROM stg.capture_parts", "parameters": []},
+        ]
+    )
+
+
 def _parts(frames):
     part = bytearray()
     for frame in frames:

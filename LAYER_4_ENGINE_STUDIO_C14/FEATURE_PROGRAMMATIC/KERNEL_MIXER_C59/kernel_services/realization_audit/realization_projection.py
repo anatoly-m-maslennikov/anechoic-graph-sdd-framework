@@ -1,6 +1,5 @@
 """Prepare and publish the native Realization Graph."""
 
-import json
 from pathlib import Path, PurePosixPath
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
@@ -110,19 +109,6 @@ def prepared_graph(previous, result):
         CALL_SITES.validate_python(calls) if calls is not None else None,
         result["measurements"],
     )
-
-
-def receive_initial_graph(store, incoming, outgoing):
-    with store._lock:
-        previous = read_import_sources(store._connection)
-    outgoing.write(SOURCE_RECORDS.dump_json(previous) + b"\n")
-    outgoing.flush()
-    reply = json.loads(incoming.readline())
-    if "error" in reply:
-        raise RuntimeError(reply["error"])
-    if set(reply) != {"result"} or reply["result"] is None:
-        raise ValueError("Initial Realization Graph is missing")
-    return prepared_graph(previous, reply["result"])
 
 
 def publish(store, graph, prepared):

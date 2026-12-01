@@ -1,10 +1,11 @@
-"""Receive complete Atom facts before acquiring the publication lock."""
+"""Publish complete Project source uploads."""
 
 import json
 
 import anyio
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.lifecycle_capture_wire__pub import (
     read_lifecycle_capture,
+    require_capture_binding,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_merge__pub import (
     read_capture_delta,
@@ -12,10 +13,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     REBUILD_PUBLICATION_PATH,
+    STARTUP_PUBLICATION_PATH,
     AtomPublication,
     CaptureUpload,
     QueryExecutionError,
     RebuildPublication,
+    StartupPublication,
     StaleProjectionBasis,
     WorkbenchUnavailableError,
 )
@@ -24,6 +27,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 
+from . import realization_projection
 from .capture_upload import read_capture_upload
 
 
@@ -39,6 +43,35 @@ def _check_binding(owner, submission):
         or submission.model_pin != owner._inputs.model_generation
     ):
         raise ValueError("Publication Project or Model binding differs")
+
+
+def _receive_startup(owner, header, stream):
+    submission = StartupPublication.model_validate_json(header)
+    _check_binding(owner, submission)
+    capture = read_lifecycle_capture(stream)
+    require_capture_binding(
+        capture, owner.selection, owner._inputs.status_domains
+    )
+    graph = None
+    if owner._inputs.realization_options is not None:
+        graph = json.loads(stream.readline())
+        if not isinstance(graph, dict):
+            raise ValueError("Invalid startup Graph facts")
+    if stream.readline():
+        raise ValueError("Trailing startup publication frames")
+
+    def graph_input(store):
+        return realization_projection.prepared_graph(
+            realization_projection.source_basis(store), graph
+        )
+
+    with owner._interface_lock:
+        if owner._store is None or owner._capture is not None:
+            raise ValueError("Startup publication is unavailable")
+        owner.start(
+            local_watcher=False, capture=capture, graph_input=graph_input
+        )
+    return {"accepted": True}
 
 
 def _receive_atoms(owner, header, stream):
@@ -95,6 +128,12 @@ def _publication_route(path, receive, owner, database, authorized):
         return JSONResponse({"result": result})
 
     return Route(path, publish, methods=["POST"])
+
+
+def startup_publication_route(owner, database, authorized):
+    return _publication_route(
+        STARTUP_PUBLICATION_PATH, _receive_startup, owner, database, authorized
+    )
 
 
 def atom_publication_route(owner, database, authorized):
