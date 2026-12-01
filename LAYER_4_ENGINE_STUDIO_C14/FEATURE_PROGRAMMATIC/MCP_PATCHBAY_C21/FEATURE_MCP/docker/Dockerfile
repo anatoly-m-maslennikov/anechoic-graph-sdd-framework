@@ -22,7 +22,9 @@ RUN npm run build
 FROM \
     rust:1.100.1-slim-bookworm@sha256:\
 e7e97f5b70b6b2ddad4aa07a235d2cf56863618ea254483aebf9e93fbac6f3bc \
-    AS atom_loader
+    AS rust_build
+
+FROM rust_build AS atom_loader
 WORKDIR /atom-loader
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/Cargo.* ./
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src ./src
@@ -30,6 +32,17 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/atom-loader/target \
     cargo build --locked --release --no-default-features \
     && install -s target/release/anechoic-atom-ingest /anechoic-atom-ingest
+
+FROM rust_build AS graph_loader
+ARG TARGETARCH
+WORKDIR /graph-loader
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust/Cargo.* ./
+COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust/src ./src
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=anechoic-c61-target-${TARGETARCH},target=/graph-loader/target \
+    DUCKDB_DOWNLOAD_LIB=1 cargo build --locked --release \
+    && install -s target/release/anechoic-graph-source-capture /anechoic-graph-source-capture \
+    && install -m644 target/duckdb-download/*/v2.0.0/libduckdb.so /libduckdb.so
 
 FROM \
     python:3.14.7-slim@sha256:\
@@ -87,7 +100,10 @@ ENV ANECHOIC_RUNTIME_STACK=current
 LABEL org.anechoic.runtime.stack=current
 COPY --from=runtime_build / /
 COPY --from=atom_loader /anechoic-atom-ingest /usr/local/bin/anechoic-atom-ingest
-ENV ANECHOIC_ATOM_INGEST=/usr/local/bin/anechoic-atom-ingest
+COPY --from=graph_loader /anechoic-graph-source-capture /usr/local/bin/anechoic-graph-source-capture
+COPY --from=graph_loader /libduckdb.so /usr/local/lib/libduckdb.so
+ENV ANECHOIC_ATOM_INGEST=/usr/local/bin/anechoic-atom-ingest \
+    ANECHOIC_C61_CAPTURE_BIN=/usr/local/bin/anechoic-graph-source-capture
 ARG RUNTIME_UID=1000
 ARG RUNTIME_GID=1000
 WORKDIR /workspace
@@ -108,7 +124,7 @@ COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane \
 COPY --from=workbench_frontend /frontend/dist \
      ./LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/\
 FEATURE_IWE_CONSOLE_FRONTEND/dist
-RUN mkdir -p /var/lib/anechoic /workspace/.anechoic_install \
+RUN /sbin/ldconfig && mkdir -p /var/lib/anechoic /workspace/.anechoic_install \
     /workspace/.anechoic_tmp /workspace/tmp /workspace/.anechoic_anechoic \
     && chmod -R a+rX /workspace/LAYER_1_META_ONTOLOGY_C9 \
     /workspace/LAYER_2_META_METHODOLOGY_C58 \

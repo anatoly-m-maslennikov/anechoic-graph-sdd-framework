@@ -10,10 +10,14 @@ from time import sleep
 from urllib.request import ProxyHandler, build_opener
 
 _HTTP = build_opener(ProxyHandler({}))
-_CRATE = "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest"
+_ATOM_CRATE = "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest"
+_GRAPH_CRATE = (
+    "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+    "FEATURE_IMPORT_GRAPH_C61/source_capture_rust"
+)
 
 
-def _build_loader(engine):
+def _build_loader(engine, crate, environment, *options):
     target = engine.parent / ".anechoic_tmp/workbench/atom-loader"
     try:
         subprocess.run(
@@ -22,18 +26,48 @@ def _build_loader(engine):
                 "build",
                 "--locked",
                 "--release",
-                "--no-default-features",
+                *options,
                 "--target-dir",
                 str(target),
             ),
-            cwd=engine / _CRATE,
+            cwd=engine / crate,
+            env=environment,
             check=True,
         )
     except FileNotFoundError as error:
         raise RuntimeError(
             "Install Rustup and put Cargo on PATH for Dev E2E."
         ) from error
-    return str(target / "release/anechoic-atom-ingest")
+    return target
+
+
+def _configure_loaders(engine, environment):
+    if not environment.get("ANECHOIC_ATOM_INGEST"):
+        target = _build_loader(
+            engine, _ATOM_CRATE, environment, "--no-default-features"
+        )
+        environment["ANECHOIC_ATOM_INGEST"] = str(
+            target / "release/anechoic-atom-ingest"
+        )
+    if not environment.get("ANECHOIC_C61_CAPTURE_BIN"):
+        build_env = environment | {"DUCKDB_DOWNLOAD_LIB": "1"}
+        build_env.pop("DUCKDB_LIB_DIR", None)
+        target = _build_loader(engine, _GRAPH_CRATE, build_env)
+        darwin = sys.platform == "darwin"
+        library_name = "libduckdb.dylib" if darwin else "libduckdb.so"
+        libraries = list(
+            target.glob(f"duckdb-download/*/v2.0.0/{library_name}")
+        )
+        if len(libraries) != 1:
+            raise RuntimeError(
+                "The locked Graph Loader DuckDB library is unavailable"
+            )
+        library_env = "DYLD_LIBRARY_PATH" if darwin else "LD_LIBRARY_PATH"
+        environment[library_env] = str(libraries[0].parent)
+        environment["ANECHOIC_C61_CAPTURE_BIN"] = str(
+            target / "release/anechoic-graph-source-capture"
+        )
+    environment["ANECHOIC_STARTUP_TIMING"] = "1"
 
 
 def _loopback_port():
@@ -68,10 +102,7 @@ def host_canary(source, project, artifacts):
     )
     environment.pop("ANECHOIC_RUNTIME_NAMESPACE", None)
     environment.setdefault("ANECHOIC_TEST_IMAGE_DEADLINES", "0")
-    loader = environment.get("ANECHOIC_ATOM_INGEST") or _build_loader(engine)
-    environment.update(
-        ANECHOIC_ATOM_INGEST=loader, ANECHOIC_STARTUP_TIMING="1"
-    )
+    _configure_loaders(engine, environment)
     port = _loopback_port()
     command = [
         sys.executable,

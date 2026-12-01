@@ -1,7 +1,7 @@
 # Local Release
 
 Run from the Project that owns the production port. Put Rustup's Cargo on
-`PATH` for the host Atom Loader build.
+`PATH` for the host Atom and Graph loader builds.
 
 ```sh
 ./LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_local
