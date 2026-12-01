@@ -1,9 +1,10 @@
 """Read the admitted lifecycle facts through a pinned Kernel generation."""
 
-from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
+
+from pydantic.dataclasses import dataclass
 
 
 _CATALOG_SQL = """

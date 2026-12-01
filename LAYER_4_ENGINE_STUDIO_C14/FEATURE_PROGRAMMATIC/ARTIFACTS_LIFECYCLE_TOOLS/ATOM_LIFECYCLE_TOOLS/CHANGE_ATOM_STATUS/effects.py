@@ -1,7 +1,8 @@
 """Describe file moves and produce receipts from verified files."""
 
-from dataclasses import dataclass
 from pathlib import Path
+
+from pydantic.dataclasses import dataclass
 
 from ..ATOM_FILE_WRITER.atom_file_writer__pub import FileChange
 from .status_policy import exact_reference

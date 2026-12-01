@@ -1,13 +1,14 @@
 """Stage carrier moves and roll them back if verification cannot commit."""
 
 from contextlib import contextmanager
-from dataclasses import dataclass
 from hashlib import file_digest
 from pathlib import Path
 import json
 import os
 import stat
 from uuid import uuid4
+
+from pydantic.dataclasses import dataclass
 
 
 TRANSACTION = Path(".anechoic_tmp", "atom_lifecycle", "transaction")

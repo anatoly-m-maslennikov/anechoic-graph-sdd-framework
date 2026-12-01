@@ -1,10 +1,11 @@
 """Read exact native Atom revisions and allocate from carrier filenames."""
 
-from collections import namedtuple
 from hashlib import sha256
 from pathlib import Path
 import os
 import re
+
+from pydantic.dataclasses import dataclass
 
 from .carrier_identity import checked_identity as _identity
 from .carrier_summary import summary_heading_end as summary_heading_end
@@ -17,10 +18,28 @@ from .carrier_yaml import parse_carrier
 from .file_access import read_project_bytes
 
 
+@dataclass(frozen=True)
+class AtomReference:
+    atom_id: str
+    version: int | None
+    draft: bool
+
+
+@dataclass(frozen=True)
+class CarrierName:
+    path: Path
+    ref: AtomReference
+
+
+@dataclass(frozen=True)
+class Carrier:
+    header: dict
+    content: str
+    path: Path
+    digest: str
+
+
 FAMILY_MARKERS = {"SPEC": "S", "TKT": "T"}
-AtomReference = namedtuple("AtomReference", "atom_id version draft")
-CarrierName = namedtuple("CarrierName", "path ref")
-Carrier = namedtuple("Carrier", "header content path digest")
 _IGNORED = {
     ".anechoic_archive",
     ".anechoic_install",
