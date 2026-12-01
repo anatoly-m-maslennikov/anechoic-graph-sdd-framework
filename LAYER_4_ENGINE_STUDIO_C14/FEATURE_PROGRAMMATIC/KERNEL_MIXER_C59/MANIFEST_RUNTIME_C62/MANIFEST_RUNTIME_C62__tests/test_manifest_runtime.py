@@ -42,16 +42,16 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import kernel_process
 
 studio = "FEATURE_PROGRAMMATIC."
 allowed = (
-    studio + "KERNEL_MIXER_C59.",
-    studio + "FEATURE_TOOLS.ADAPTERS_C30.",
-    studio + "runtime_contracts.",
-    studio + "kernel_http_contract.",
-    studio + "realization_contracts.",
+    studio + "KERNEL_MIXER_C59",
+    studio + "FEATURE_TOOLS.ADAPTERS_C30",
+    studio + "runtime_contracts",
+    studio + "kernel_http_contract",
+    studio + "realization_contracts",
 )
 implementations = [
     name for name in sys.modules
     if name.startswith(studio) and name.count(".") > 1
-    and not name.startswith(allowed)
+    and not any(name == root or name.startswith(root + ".") for root in allowed)
 ]
 assert not implementations, implementations
 """
