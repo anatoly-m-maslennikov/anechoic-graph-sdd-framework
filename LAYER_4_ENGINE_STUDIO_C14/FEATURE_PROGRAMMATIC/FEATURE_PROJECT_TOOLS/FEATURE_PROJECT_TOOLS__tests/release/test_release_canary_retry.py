@@ -3,7 +3,6 @@
 import io
 import json
 from hashlib import sha256
-from functools import partial
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -186,6 +185,16 @@ class CanaryRetryTests(unittest.TestCase):
         calls = []
         health = io.BytesIO(b'{"state": "ready"}')
         image = "sha256:" + "c" * 64
+        ready_logs = ["docker", "logs", "b" * 64]
+
+        def run(argv, **kwargs):
+            result = retry_run(
+                self, calls, selection, SETTINGS, argv, **kwargs
+            )
+            if argv == ready_logs:
+                result.stderr = 'ANECHOIC_STARTUP_TIMING {"phase":"atom_loader_started","loader":"rust"}'
+            return result
+
         with (
             patch.dict(
                 release_canary.os.environ,
@@ -194,9 +203,7 @@ class CanaryRetryTests(unittest.TestCase):
             patch.object(
                 release_canary.subprocess,
                 "run",
-                side_effect=partial(
-                    retry_run, self, calls, selection, SETTINGS
-                ),
+                side_effect=run,
             ),
             patch.object(release_canary._HTTP, "open", return_value=health),
             patch.object(
@@ -209,7 +216,14 @@ class CanaryRetryTests(unittest.TestCase):
             self.assertEqual(54321, probe.call_args.args[0])
             self.assertIsNone(probe.call_args.args[1])
             self.assertTrue(probe.call_args.kwargs["query_enabled"])
-        self.assertEqual(not ready, any(argv[1] == "logs" for argv in calls))
+        log_command = (
+            ready_logs
+            if ready
+            else ["docker", "logs", "--tail", "60", "b" * 64]
+        )
+        self.assertEqual(
+            [log_command], [argv for argv in calls if argv[1] == "logs"]
+        )
         tag, attempt = self._assert_candidate_cleanup(
             root, staging, image, calls, deadline_mode
         )
