@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import patch
 
 import pytest
 
@@ -39,6 +40,7 @@ def test_interrupted_transaction_restores_sources_on_next_guard(
 import os
 from pathlib import Path
 import sys
+from unittest.mock import patch
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter, FileChange
 root = Path(sys.argv[1])
 writer = AtomFileWriter(root)
@@ -92,6 +94,38 @@ with writer.guard():
         assert source.read_bytes() == b"Origin"
         assert not target.exists()
     assert not (tmp_path / TRANSACTION).exists()
+
+
+def test_project_write_lock_refuses_a_link_to_another_project(tmp_path):
+    root = tmp_path / "project"
+    lock = root / TRANSACTION.parent / "write.lock"
+    lock.parent.mkdir(parents=True)
+    foreign = tmp_path / "other-project" / "write.lock"
+    foreign.parent.mkdir()
+    foreign.write_bytes(b"other Project")
+    lock.hardlink_to(foreign)
+    grant = ProjectWriteGrant(
+        component="C111",
+        channel="PROJECT_MOUNT",
+        root=root,
+        instance="fixture",
+        manifest_sha256="fixture",
+        operation="change_status",
+        scopes=(root,),
+    )
+    writer = AtomFileWriter(root, write_grant=grant)
+    with patch("fcntl.flock") as lock_file:
+        with (
+            pytest.raises(ProjectWriteDenied, match="one link"),
+            writer.guard(lambda: None),
+        ):
+            pytest.fail("A linked lock must not enter the write guard")
+    lock_file.assert_not_called()
+    assert list(lock.parent.iterdir()) == [lock]
+    assert foreign.read_bytes() == b"other Project"
+    lock.unlink()
+    with writer.guard(lambda: None):
+        assert lock.stat().st_nlink == 1
 
 
 def test_collision_during_archive_write_retries_after_rollback(

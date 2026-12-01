@@ -81,9 +81,10 @@ class AtomFileWriter:
         with self._directory(_TEMP_ROOT) as directory:
             fd = _open_lock(directory)
             try:
-                if not stat.S_ISREG(os.fstat(fd).st_mode):
-                    raise ValueError(
-                        "Atom lifecycle lock must be a regular file"
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                    raise ProjectWriteDenied(
+                        "Atom lifecycle lock must be a regular file with one link"
                     )
                 fcntl.flock(fd, fcntl.LOCK_EX)
                 recover_pending(self)
