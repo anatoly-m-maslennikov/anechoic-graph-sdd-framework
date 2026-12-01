@@ -1,10 +1,14 @@
 """Bridge selected sources to a private Rust DuckDB staging file."""
 
-import json
-import subprocess
 from collections import defaultdict
+from contextlib import suppress
+import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory, TemporaryFile
+from time import time_ns
 
 import duckdb
 
@@ -50,19 +54,39 @@ def capture_sources(binary, root, discovered, prior, signature):
             [binary, root, output],
             stdin=paths,
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
             check=False,
+            text=True,
         )
         if process.returncode:
             raise RuntimeError(
                 "C61 Rust source capture failed with status "
-                f"{process.returncode}"
+                f"{process.returncode}: {process.stderr.strip()}"
             )
         with duckdb.connect(
             str(output), read_only=True, config={"threads": 1}
         ) as connection:
-            reused.update(_read_stage(connection, pending, signature))
+            staged = _read_stage(connection, pending, signature)
+        reused.update(staged)
+        _log_capture(len(staged))
     return reused
+
+
+def _log_capture(staged_count):
+    if not staged_count or os.getenv("ANECHOIC_STARTUP_TIMING") != "1":
+        return
+    record = {
+        "phase": "realization_loader_staged",
+        "loader": "rust",
+        "source_count": staged_count,
+        "timestamp_ns": time_ns(),
+    }
+    with suppress(OSError, ValueError):
+        print(
+            f"ANECHOIC_STARTUP_TIMING {json.dumps(record)}",
+            file=sys.stderr,
+            flush=True,
+        )
 
 
 def _utf8_path(path):

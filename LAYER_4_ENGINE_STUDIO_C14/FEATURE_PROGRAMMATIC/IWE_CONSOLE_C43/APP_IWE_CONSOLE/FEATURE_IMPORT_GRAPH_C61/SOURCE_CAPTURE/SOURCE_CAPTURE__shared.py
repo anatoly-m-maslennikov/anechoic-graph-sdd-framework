@@ -46,14 +46,20 @@ _RUST_CAPTURE = "ANECHOIC_C61_CAPTURE_BIN"
 
 
 def _rust_binary() -> Path | None:
-    if sys.version_info[:2] == (3, 14) and (
-        binary := os.getenv(_RUST_CAPTURE)
+    if not (binary := os.getenv(_RUST_CAPTURE)):
+        return None
+    if sys.version_info[:2] != (3, 14):
+        raise ValueError("C61 Rust source capture requires Python 3.14")
+    path = Path(binary)
+    if (
+        not path.is_absolute()
+        or not path.is_file()
+        or not os.access(path, os.X_OK)
     ):
-        path = Path(binary)
-        if not path.is_absolute():
-            raise ValueError("C61 Rust source capture binary must be absolute")
-        return path
-    return None
+        raise ValueError(
+            "C61 Rust source capture requires an absolute executable"
+        )
+    return path
 
 
 def _root_path(root: Path) -> Path:

@@ -64,6 +64,19 @@ class RustCaptureTests(unittest.TestCase):
             moved.name, self.compare(renamed, [{"old_path": moved.name}])
         )
 
+    def test_reports_the_actual_staged_source(self):
+        (self.root / "main.py").write_text("import pathlib\n")
+        with (
+            patch.dict(os.environ, {"ANECHOIC_STARTUP_TIMING": "1"}),
+            redirect_stderr(StringIO()) as diagnostics,
+        ):
+            self.compare()
+        self.assertIn(
+            '"phase": "realization_loader_staged"', diagnostics.getvalue()
+        )
+        self.assertIn('"loader": "rust"', diagnostics.getvalue())
+        self.assertIn('"source_count": 1', diagnostics.getvalue())
+
     def test_retains_python_read_failures(self):
         broken = self.root / "unreadable.py"
         broken.write_bytes(b"# coding: latin-1\n")
