@@ -3,13 +3,13 @@
   import AtomLink from './AtomLink.svelte';
   import { atomTextParts, type AtomDocumentData,
     type AtomDestination } from './console_document';
-  import { artifactRef, availableStatuses, DraftSave,
-    lifecycleResult } from './console_lifecycle';
+  import { availableStatuses, DraftSave,
+    lifecycleResult, type LifecycleResult } from './console_lifecycle';
   let { document, call, load, onChanged, onReload, onOpen, register }: {
     document: AtomDocumentData; call: (name: string,
       args: Record<string, unknown>) => Promise<unknown>;
     load: (ref: string) => Promise<AtomDocumentData>;
-      onChanged: (ref: string) => void;
+      onChanged: (result: LifecycleResult, status: string) => Promise<void>;
     onReload: (document: AtomDocumentData) => void;
     onOpen: (ref: string, destination: AtomDestination) => void;
     register?: (flush: () => Promise<boolean>,
@@ -73,10 +73,10 @@
       const existing = document.history.find((entry) =>
         entry.status.toLowerCase() === 'draft');
       if (existing) onOpen((await load(existing.ref_id)).exact_ref, 'modal');
-      else onOpen(artifactRef(lifecycleResult(
+      else await onChanged(lifecycleResult(
         await call('atom_lifecycle_create_draft', {
         sourceCurrent: { ref_id: document.ref_id, version: document.version },
-      }))), 'modal');
+      })), 'draft');
     } catch (e) { error = e instanceof Error ?
       e.message : 'Could not open Draft'; }
     finally { busy = false; }
@@ -91,7 +91,7 @@
           document.ref_id, version: document.version },
         targetStatus,
       }));
-      onChanged(artifactRef(result));
+      await onChanged(result, targetStatus);
     } catch (e) { error = e instanceof Error ?
       e.message : 'Status change failed'; }
     finally { busy = false; }

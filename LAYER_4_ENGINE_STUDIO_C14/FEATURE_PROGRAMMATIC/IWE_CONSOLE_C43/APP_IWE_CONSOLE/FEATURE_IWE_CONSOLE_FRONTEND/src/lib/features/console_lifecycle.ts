@@ -4,8 +4,9 @@ import { WorkbenchRequestError } from '../request_contract';
 type Call = (name: string, args: Record<string, unknown>) => Promise<unknown>;
 type Relation = { type: string; ref_id: string };
 
-type Artifact = { ref_id?: string; updated_at?: string };
-type LifecycleResult = { artifact?: Artifact; savedDraft?: Artifact };
+type Artifact = { ref_id?: string; updated_at?: string; version?: number };
+export type LifecycleResult = { artifact?: Artifact; savedDraft?: Artifact;
+  publicationPending?: boolean };
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(
@@ -18,7 +19,8 @@ function artifact(value: unknown): Artifact | undefined {
     typeof item.updated_at !== 'string') return undefined;
   return { ...(typeof item.ref_id === 'string' ? { ref_id: item.ref_id } : {}),
     ...(typeof item.updated_at === 'string' ?
-      { updated_at: item.updated_at } : {}) };
+      { updated_at: item.updated_at } : {}),
+    ...(typeof item.version === 'number' ? { version: item.version } : {}) };
 }
 
 export function lifecycleResult(value: unknown): LifecycleResult {
@@ -39,7 +41,9 @@ export function lifecycleResult(value: unknown): LifecycleResult {
       typeof code === 'string' ? code : undefined);
   }
   return { artifact: artifact(result.artifact),
-    savedDraft: artifact(result.savedDraft) };
+    savedDraft: artifact(result.savedDraft),
+    ...(record(result.publication).state === 'pending' ?
+      { publicationPending: true } : {}) };
 }
 
 export function artifactRef(result: LifecycleResult): string {

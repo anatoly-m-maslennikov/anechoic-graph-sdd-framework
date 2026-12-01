@@ -54,7 +54,7 @@
               <option value="structure">Structure</option>
             </select></label>
             {#if ready}<CreateAtom call={nav.call}
-              onCreated={(ref) => nav.open(ref, 'modal')} />{/if}
+              onCreated={(result) => nav.changed(result, 'draft')} />{/if}
           </div>
         {/key}
       {/if}

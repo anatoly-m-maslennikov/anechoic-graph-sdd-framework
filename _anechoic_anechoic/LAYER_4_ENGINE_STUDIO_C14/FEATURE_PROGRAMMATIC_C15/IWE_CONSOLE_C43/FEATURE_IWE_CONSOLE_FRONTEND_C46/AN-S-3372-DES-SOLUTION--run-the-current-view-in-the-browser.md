@@ -22,6 +22,10 @@ Run the current View in the browser
 
 ## Claim
 
+For a pending publication, wait for the returned Atom reference, Status,
+and Version before displaying the document. Keep a pending Draft reference
+when its document closes so that reopening the Current Atom reuses the Draft.
+
 ### Formal Claim
 
 ```python

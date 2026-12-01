@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { artifactRef, lifecycleResult } from './console_lifecycle';
+  import { lifecycleResult, type LifecycleResult } from './console_lifecycle';
   let { call, onCreated }: { call: (name: string, args: Record<string,
     unknown>) => Promise<unknown>; onCreated:
-      (ref: string) => void } = $props();
+      (result: LifecycleResult) => Promise<void> } = $props();
   let template = $state('task'); let lens =
     $state('SPEC'); let tier = $state('2');
   let open = $state(false);
@@ -20,9 +20,8 @@
               ...(template === 'applicable_principle' ?
                 { tier: Number(tier) } : {}), body },
       }));
-      const ref = artifactRef(result);
+      await onCreated(result);
       open = false;
-      onCreated(ref);
     } catch (e) { error = e instanceof Error ? e.message : 'Creation failed'; }
     finally { busy = false; }
   }
