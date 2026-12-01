@@ -22,13 +22,6 @@ from ..group_2.tool_registry_test_support import (
 from ..group_2.tool_registry_test_support import _schema_provider_source
 from ..group_2.tool_registry_test_support import _native_gateway
 
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (
-    generate,
-)  # noqa: E402
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.tool_registry_assets import (
-    ToolRegistryAssetError,
-)  # noqa: E402
-
 
 MCP = Path(__file__).resolve().parents[4]
 
@@ -38,7 +31,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         registry = json.loads(
-            generate(self.package).read_text(encoding="utf-8")
+            self.generate_registry().read_text(encoding="utf-8")
         )
         self.assertEqual(["demo"], registry["public_tools"])
         self.assertEqual(
@@ -51,8 +44,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         (self.feature / "tool_providers.json").write_text(
             '{"schema_version": 1}', encoding="utf-8"
         )
-        with self.assertRaises(ToolRegistryAssetError):
-            generate(self.package)
+        self.refuse_registry()
         self.assertFalse((self.feature / "tool_registry.json").exists())
 
     def test_generator_refuses_an_invalid_registered_tool_schema(self) -> None:
@@ -66,24 +58,14 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
                 'schema = {"type": "not-a-json-schema-type"}',
             )
         )
-        with self.assertRaises(ToolRegistryAssetError):
-            generate(self.package)
+        self.refuse_registry()
         self.assertFalse((self.feature / "tool_registry.json").exists())
 
     async def test_real_transport_quarantines_one_invalid_installed_descriptor(
         self,
     ) -> None:
         self._write_provider(_mixed_descriptor_provider_source())
-        with self.assertLogs(
-            (
-                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
-                "OLE.FEATURE_IWE_CONSOLE_BACK"
-                "END.generate_tool_registry"
-            ),
-            level="WARNING",
-        ) as generated:
-            generate(self.package)
-        self.assertIn("broken", generated.output[0])
+        self.generate_registry(warning="broken")
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -133,8 +115,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
                 'name="broken"', 'name="demo"'
             )
         )
-        with self.assertRaises(ToolRegistryAssetError):
-            generate(self.package)
+        self.refuse_registry()
         self.assertFalse((self.feature / "tool_registry.json").exists())
 
     async def test_invalid_only_provider_does_not_block_an_independent_provider(
@@ -168,15 +149,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             }
         )
         inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
-        with self.assertLogs(
-            (
-                "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
-                "OLE.FEATURE_IWE_CONSOLE_BACK"
-                "END.generate_tool_registry"
-            ),
-            level="WARNING",
-        ):
-            generate(self.package)
+        self.generate_registry(warning="WARNING")
         with self.assertLogs(
             (
                 "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONS"
@@ -215,14 +188,13 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             }
         )
         inventory_path.write_text(json.dumps(inventory), encoding="utf-8")
-        with self.assertRaisesRegex(ToolRegistryAssetError, "name-duplicates"):
-            generate(self.package)
+        self.refuse_registry("name-duplicates")
         self.assertFalse((self.feature / "tool_registry.json").exists())
 
     async def test_real_transport_dispatches_added_provider_and_denies_global_name(
         self,
     ) -> None:
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -288,7 +260,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
             )
         )
         self._write_provider(source)
-        registry_path = generate(self.package)
+        registry_path = self.generate_registry()
         installed = json.loads(registry_path.read_text(encoding="utf-8"))
         descriptor = next(
             t

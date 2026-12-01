@@ -23,9 +23,6 @@ from .tool_registry_test_support import _partial_provider_source
 from .tool_registry_test_support import _native_gateway
 
 MCP = Path(__file__).resolve().parents[4]
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry import (  # noqa: E402
-    generate,
-)
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     shared_project_catalog,
 )
@@ -36,7 +33,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 
 class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
     def test_runtime_refuses_generated_descriptor_drift(self) -> None:
-        registry_path = generate(self.package)
+        registry_path = self.generate_registry()
         payload = json.loads(registry_path.read_text(encoding="utf-8"))
         payload["providers"][0]["tools"][0]["description"] = "stale"
         registry_path.write_text(json.dumps(payload), encoding="utf-8")
@@ -47,7 +44,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         self._write_provider(_lifecycle_provider_source())
-        registry_path = generate(self.package)
+        registry_path = self.generate_registry()
         payload = json.loads(registry_path.read_text(encoding="utf-8"))
         payload["public_tools"] = []
         registry_path.write_text(json.dumps(payload), encoding="utf-8")
@@ -56,7 +53,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         module = sys.modules[self.module]
         self.assertEqual((0, 0), (module.created, module.closed))
 
-        generate(self.package)
+        self.generate_registry()
         active = self._registry(Path(self.temporary.name).resolve(), object())
         self.assertEqual((0, 0), (module.created, module.closed))
         self.assertEqual({"ok": True}, await active.call("demo", {}))
@@ -67,7 +64,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
 
     async def test_invalid_partial_provider_is_closed(self) -> None:
         self._write_provider(_partial_provider_source())
-        generate(self.package)
+        self.generate_registry()
         active = self._registry(Path(self.temporary.name).resolve(), object())
         with self.assertRaises(ToolRegistryRuntimeError):
             await active.call("demo", {})
@@ -78,7 +75,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         self._write_provider(_schema_provider_source())
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):
@@ -123,7 +120,7 @@ class ToolRegistryTests(ToolRegistryFixture, unittest.IsolatedAsyncioTestCase):
         self,
     ) -> None:
         self._write_provider(_saved_id_provider_source())
-        generate(self.package)
+        self.generate_registry()
         root = Path(self.temporary.name).resolve()
 
         def registry_loader(_asset: Path, selected: Path, gateway: object):

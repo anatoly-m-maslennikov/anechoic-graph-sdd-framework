@@ -1,6 +1,5 @@
 "Exercise lifecycle operations through the real API process and HTTP peers."
 
-import asyncio
 import json
 import os
 from pathlib import Path
@@ -12,19 +11,10 @@ import threading
 import time
 import unittest
 from http.server import BaseHTTPRequestHandler
-from types import SimpleNamespace
 
 from ._lifecycle_format_fixture import check_failures, tool_cases
 
 import httpx2
-
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
-    BackendClient,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.shared_gateway_support import (
-    call_mcp,
-)
-
 
 ENGINE = Path(__file__).resolve().parents[3]
 DIGEST = "a" * 64
@@ -247,7 +237,7 @@ class LifecycleTest(unittest.TestCase):
             if name == "atom_lifecycle_direct_update":
                 self.assertEqual({"status": "completed"}, value)
 
-    def test_mcp_calls_two_native_tools_through_backend_without_lifecycle_job(
+    def test_backend_runs_two_native_tools_without_lifecycle_job(
         self,
     ):
         (self.root / "control").mkdir()
@@ -273,40 +263,25 @@ class LifecycleTest(unittest.TestCase):
                 ]
             }
         }
-        client = BackendClient(
-            SimpleNamespace(instance_id="instance"), None, self.api
-        )
-
-        async def run():
-            created = await call_mcp(
-                client.call_tool,
-                None,
-                "atom_lifecycle_create_update_atom",
-                {
-                    "header": {
-                        "atom_family": "SPEC",
-                        "container": {"component": "C00"},
-                        "tier": 2,
-                        "context": {"lens": "DES"},
-                    },
-                    "summary": "MCP candidate",
+        created = self.call(
+            "atom_lifecycle_create_update_atom",
+            {
+                "header": {
+                    "atom_family": "SPEC",
+                    "container": {"component": "C00"},
+                    "tier": 2,
+                    "context": {"lens": "DES"},
                 },
-            )
-            self.assertFalse(created.is_error)
-            draft = created.structured_content["source"]
-            changed = await call_mcp(
-                client.call_tool,
-                None,
-                "atom_lifecycle_change_atom_status",
-                {"atom_id": draft["ref_id"], "target_status": "ready"},
-            )
-            self.assertFalse(changed.is_error)
-            self.assertEqual(
-                changed.structured_content["publication"]["state"], "pending"
-            )
-            return draft, changed.structured_content["source"]["saved"]
-
-        draft, ready = asyncio.run(run())
+                "summary": "API candidate",
+            },
+        )["result"]["value"]
+        draft = created["source"]
+        changed = self.call(
+            "atom_lifecycle_change_atom_status",
+            {"atom_id": draft["ref_id"], "target_status": "ready"},
+        )["result"]["value"]
+        self.assertEqual(changed["publication"]["state"], "pending")
+        ready = changed["source"]["saved"]
         self.assertFalse((self.root / draft["path"]).exists())
         self.assertIn("status: ready", (self.root / ready["path"]).read_text())
         self.assertEqual(
