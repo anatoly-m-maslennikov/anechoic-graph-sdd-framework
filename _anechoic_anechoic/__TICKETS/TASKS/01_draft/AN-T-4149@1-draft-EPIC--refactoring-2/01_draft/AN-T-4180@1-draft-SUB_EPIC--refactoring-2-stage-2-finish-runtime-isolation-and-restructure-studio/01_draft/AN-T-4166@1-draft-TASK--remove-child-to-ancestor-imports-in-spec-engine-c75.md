@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:57:52.567652+00:00'
+  updated_at: '2026-12-01T08:48:52.290425+00:00'
 ---
 ## Summary
 
@@ -61,3 +61,30 @@ live index. Studio reported zero ingestion issues.
 
 Receipt `.anechoic_runtime/simple_local_release/reports/stage1-4166-main.md`
 records the exact source, image, and completed delivery.
+
+## Stage 2 verification
+
+The 57 resolved C75 Test Package ancestor imports fell to zero.
+Implementation stayed at zero. Tests use the defining formal operations
+and existing Model, Structure, and verification Package entries.
+The C75 process entry remains unchanged.
+
+Scoped Import Ownership and Manifest Code Access passed. The sealed
+source includes 21 exact Manifest revisions, including AN-S-3089@12,
+and ten rebound Solutions. The Lean and dependent-pin packs passed 54
+cases and 76 subtests. CLI reachability passed 3 cases and 6 subtests.
+Two existing C50 diagnostic assertions reproduced identical baseline
+failures. CS1 required guarded publication to retain its legal title
+format and preserve its Archive.
+
+C63 `an-t-4166-spec-engine-test-imports` qualified
+`383fa51a3afff86c9f1df013e26a966272a523fa` with 68 Static tests, 123
+browser cases, and 17 packaged smoke tests. Smoke confirmed Rust capture
+and reused the Dev E2E database.
+
+Image
+`sha256:cd4d2514c1aa2363fc80538132a7dd8c03c64e14238a51f81ae03a78dc61d930`
+reached Ready on port 7777 in 931.795 s. MCP and SQL reported 56,271
+Atoms, including 50,501 Archived, with zero ingestion issues.
+
+Receipt: `.anechoic_runtime/simple_local_release/reports/an-t-4166-spec-engine-test-imports.md`.
