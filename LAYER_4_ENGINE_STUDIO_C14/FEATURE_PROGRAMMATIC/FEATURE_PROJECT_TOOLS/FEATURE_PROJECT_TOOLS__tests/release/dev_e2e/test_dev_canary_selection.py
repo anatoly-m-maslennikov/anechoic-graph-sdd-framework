@@ -43,6 +43,33 @@ class SelectionTests(unittest.TestCase):
             environment["ANECHOIC_ATOM_INGEST"],
         )
 
+    def test_python_capture_still_builds_a_separate_rust_watcher(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image.dev_e2e import (
+            _dev_canary_host as host,
+        )
+
+        engine = Path("/fixture/engine")
+        target = Path("/fixture/target")
+        environment = {
+            "ANECHOIC_ATOM_INGEST": "python",
+            "ANECHOIC_C61_CAPTURE_BIN": "/fixture/graph",
+        }
+        with patch.object(host, "_build_loader", return_value=target) as build:
+            host._configure_loaders(engine, environment)
+        build.assert_called_once_with(
+            engine,
+            host._ATOM_CRATE,
+            environment,
+            "--no-default-features",
+            "--features",
+            "event-source",
+        )
+        self.assertEqual("python", environment["ANECHOIC_ATOM_INGEST"])
+        self.assertEqual(
+            str(target / "release/anechoic-atom-ingest"),
+            environment["ANECHOIC_ATOM_WATCHER"],
+        )
+
     def test_proven_changes_and_unknown_baseline(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

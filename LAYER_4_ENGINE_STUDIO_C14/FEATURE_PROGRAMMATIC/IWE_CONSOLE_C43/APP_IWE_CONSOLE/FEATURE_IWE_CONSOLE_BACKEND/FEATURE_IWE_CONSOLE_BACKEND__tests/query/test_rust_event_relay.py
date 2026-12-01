@@ -35,6 +35,36 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 
 
 class RustEventRelayTest(TestCase):
+    def test_python_capture_finds_watcher_on_path_and_fails_if_absent(self):
+        selection = SimpleNamespace(
+            root=Path("/project"), control_relative=Path("control")
+        )
+        with (
+            patch.dict(
+                os.environ,
+                {"ANECHOIC_ATOM_INGEST": "python", "PATH": "/bin"},
+                clear=True,
+            ),
+            patch.object(
+                rust_module.shutil,
+                "which",
+                return_value="/bin/anechoic-atom-ingest",
+            ) as find,
+            patch.object(RustEvents, "_start"),
+        ):
+            watcher = RustEvents(selection)
+            self.assertEqual(watcher.executable, "/bin/anechoic-atom-ingest")
+            find.assert_called_once_with("anechoic-atom-ingest")
+        with patch.dict(
+            os.environ,
+            {"ANECHOIC_ATOM_INGEST": "python", "PATH": ""},
+            clear=True,
+        ):
+            with self.assertRaisesRegex(
+                RuntimeError, "event source is unavailable"
+            ):
+                RustEvents(selection)
+
     def test_provenance_waits_for_covered_accepted_reconciliation(self):
         watcher = RustEvents.__new__(RustEvents)
         watcher.root, watcher.control = Path("/project"), Path("control")
@@ -157,11 +187,18 @@ class RustEventRelayTest(TestCase):
             with patch.dict(
                 os.environ,
                 {
-                    "ANECHOIC_ATOM_INGEST": os.environ[
+                    "ANECHOIC_ATOM_INGEST": "python",
+                    "ANECHOIC_ATOM_WATCHER": os.environ[
                         "ANECHOIC_TEST_RUST_EVENT_SOURCE"
-                    ]
+                    ],
                 },
             ):
+                from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.rust_capture__pub import (
+                    open_rust_capture,
+                )
+
+                with open_rust_capture(root) as selected:
+                    self.assertIsNone(selected)
                 watcher = RustEvents(selection)
                 thread = relay_rust_events(
                     client, watcher, stopped, _send_events

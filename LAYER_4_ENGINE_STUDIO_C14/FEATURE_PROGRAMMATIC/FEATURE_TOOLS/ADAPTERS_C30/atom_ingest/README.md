@@ -187,6 +187,12 @@ canonical Project root and CONTROL is its selected root-relative directory
 name. This mode does not open a database or select a write grant. One process
 owns one Project registration; hosts can run one per mounted Project.
 
+Studio uses `ANECHOIC_ATOM_INGEST` for Rust capture and the watcher by default.
+For the host-only Python capture comparison, set `ANECHOIC_ATOM_INGEST=python`.
+The Rust watcher then uses `ANECHOIC_ATOM_WATCHER` or finds
+`anechoic-atom-ingest` on PATH. Dev E2E builds and configures the watcher if
+the comparison did not supply one. A missing watcher stops Project startup.
+
 The process emits newline-delimited JSON. Each batch has `project`, `changes`,
 `reconcile`, `coverage`, and `watch_backend` (`native` or `poll`). Each change
 has a `kind` and ordered Project-relative `paths`;

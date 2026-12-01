@@ -42,14 +42,24 @@ def _build_loader(engine, crate, environment, *options):
 
 
 def _configure_loaders(engine, environment):
-    if not environment.get("ANECHOIC_ATOM_INGEST"):
+    capture = environment.get("ANECHOIC_ATOM_INGEST")
+    if not capture or (
+        capture == "python" and not environment.get("ANECHOIC_ATOM_WATCHER")
+    ):
         target = _build_loader(
-            engine, _ATOM_CRATE, environment, "--no-default-features",
-            "--features", "event-source",
+            engine,
+            _ATOM_CRATE,
+            environment,
+            "--no-default-features",
+            "--features",
+            "event-source",
         )
-        environment["ANECHOIC_ATOM_INGEST"] = str(
-            target / "release/anechoic-atom-ingest"
+        key = (
+            "ANECHOIC_ATOM_WATCHER"
+            if capture == "python"
+            else "ANECHOIC_ATOM_INGEST"
         )
+        environment[key] = str(target / "release/anechoic-atom-ingest")
     if not environment.get("ANECHOIC_C61_CAPTURE_BIN"):
         build_env = environment | {"DUCKDB_DOWNLOAD_LIB": "1"}
         build_env.pop("DUCKDB_LIB_DIR", None)

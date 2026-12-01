@@ -84,10 +84,11 @@ def _decode(raw, root, control):
 class RustEvents:
     def __init__(self, selection):
         configured = os.environ.get("ANECHOIC_ATOM_INGEST")
-        self.executable = (
-            None
-            if configured == "python"
-            else shutil.which(configured or "anechoic-atom-ingest")
+        watcher = os.environ.get("ANECHOIC_ATOM_WATCHER")
+        self.executable = shutil.which(
+            watcher
+            or (configured if configured != "python" else None)
+            or "anechoic-atom-ingest"
         )
         if self.executable is None:
             raise RuntimeError("Rust Atom event source is unavailable")
