@@ -70,10 +70,17 @@ def initialize_journal(
             else "journal_store"
         ],
     ).fetchone()
-    if exists and not same_database:
+    if not exists:
+        return
+    if not same_database:
         connection.execute(
-            f"CREATE VIEW main.work_journal AS SELECT * FROM {table}"
+            f"CREATE OR REPLACE VIEW main.work_journal AS SELECT * FROM {table}"
         )
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
+    connection.execute(
+        "CREATE OR REPLACE VIEW ops.work_journal AS "
+        "SELECT * FROM main.work_journal"
+    )
 
 
 def _published_records(directory: int):

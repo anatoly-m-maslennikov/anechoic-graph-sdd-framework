@@ -70,7 +70,11 @@ class JournalTableTest(unittest.TestCase):
             [[1]],
             store.run("SELECT count(*) FROM main.work_journal")["rows"],
         )
-        self.assertIn("work_journal", store.schema()["tables"])
+        tables = store.schema()["tables"]
+        self.assertEqual(tables["work_journal"], tables["ops.work_journal"])
+        self.assertEqual(
+            [[1]], store.run("SELECT count(*) FROM ops.work_journal")["rows"]
+        )
         with self.assertRaises(ValueError):
             store.run("DELETE FROM main.work_journal")
         store.replace([], [])
@@ -129,13 +133,28 @@ class JournalTableTest(unittest.TestCase):
             )
         finally:
             history.close()
-        restarted = self.store(database, database)
+        for projection in (database, root / "attached.duckdb"):
+            for _ in range(2):
+                restarted = self.store(projection, database)
+                try:
+                    self.assertEqual(
+                        [record["event"]], restarted.work_journal_events("a")
+                    )
+                    self.assertEqual(
+                        [[1]],
+                        restarted.run("SELECT count(*) FROM ops.work_journal")[
+                            "rows"
+                        ],
+                    )
+                finally:
+                    restarted.close()
+        detached = self.store(root / "attached.duckdb", None)
         try:
-            self.assertEqual(
-                [record["event"]], restarted.work_journal_events("a")
-            )
+            tables = detached.schema()["tables"]
+            self.assertNotIn("work_journal", tables)
+            self.assertNotIn("ops.work_journal", tables)
         finally:
-            restarted.close()
+            detached.close()
 
     def test_unselected_journal_does_not_create_database_or_consume_inbox(
         self,
@@ -153,7 +172,9 @@ class JournalTableTest(unittest.TestCase):
                 self.assertEqual([], store.work_journal_events("a"))
                 self.assertFalse(database.exists())
                 self.assertTrue(record.exists())
-                self.assertNotIn("work_journal", store.schema()["tables"])
+                tables = store.schema()["tables"]
+                self.assertNotIn("work_journal", tables)
+                self.assertNotIn("ops.work_journal", tables)
             finally:
                 store.close()
 
