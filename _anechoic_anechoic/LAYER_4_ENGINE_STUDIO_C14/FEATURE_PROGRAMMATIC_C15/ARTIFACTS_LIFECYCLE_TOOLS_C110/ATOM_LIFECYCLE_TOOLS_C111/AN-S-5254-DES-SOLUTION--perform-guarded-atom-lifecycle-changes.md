@@ -8,12 +8,14 @@ context:
   template: solution
   lens: DES
 relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5254@1
   ANSWERS:
-  - AN-S-5250@1
+  - AN-S-5250@2
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T00:14:00+00:00'
+  version: 2
+  updated_at: '2026-12-01T13:15:41+00:00'
 ---
 ## Summary
 
@@ -21,18 +23,75 @@ Perform guarded Atom lifecycle changes
 
 ## Claim
 
-### Prose Claim
+### Model and source selection
 
-Apply the rules in AN-T-4172. Get current Template schemas, transitions, and Structure from a pinned Project catalog through the Programmatic L0 Database Read-only Adapter. Database mode can resolve a source from indexed facts. Read its actual Header and Content under the write guard. Use file lookup if the projection cannot establish the exact revision.
+Use the active Project binding supplied by the Backend. Scope every
+lookup, cache entry, file effect, and receipt to that Project. Pin one
+compiled Model generation for the Project. Read its schemas,
+Status transitions, and Component and placement facts through C112.
+Return an error when the required facts are unavailable.
+The Tool validates supplied Draft fields using that schema. It allows
+omission of promotion-only fields. For promotion, validate the complete
+candidate Header and Content and check the actual and destination naming
+and placement.
 
-Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next free Version above the highest existing Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. An edit requires an exact Draft reference and keeps its ID and Version. A Current Ticket Asset edit requires its exact reference and keeps its Summary, path, ID, and Version. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
+Read the global `atom_lifecycle.read_mode` setting. Use `filesystem`
+by default. Use `database` to search the database. Database search uses the actual carrier filename and path in
+Project staging tables. Open that carrier directly. Return an error when
+the selected mode cannot establish one matching revision or when the
+carrier no longer matches. An exact non-Draft reference selects a
+non-Draft revision. An exact Draft reference selects a Draft. A bare ID
+with a Version returns an error if both forms exist.
 
-Use filenames to allocate IDs and Versions. Read Headers only when a matching filename omits its Version. Hold the Project write guard across selection, allocation, publication, and readback.
+### Create Update Atom
 
-Apply a Status transition only when the Project Model admits it. Preserve Version and Updated At on ordinary Status moves. Validate the Header and filename before publication. On publication, archive the eligible predecessors, including an existing Active or Current revision of the same ID. A Summary change can allocate a new ID at Version 1. A historical replacement does not cause an identity change by itself.
+Under the Project write guard, allocate a fresh ID at Version 1 for
+Create. Revise under the same ID and use the highest occupied Version
+plus one. Add the exact source to IS_REPLACEMENT_FOR. Give a Copy its own
+ID at Version 1. Inherit authored Relations and apply requested changes.
 
-Use an Epic's actual companion folder for Tasks. If the Epic has no Current revision, a unique Draft may own a new Draft Task. Reject direct Epic archival while its tree has a nonterminal descendant. On Done or Canceled, cancel unfinished descendant Tasks at every depth. When replacement gives an Epic a new ID, move the children and update their direct Container references.
+Allocate IDs from filenames. For Version allocation, read a matching
+Header only if its filename omits the Version. A Draft edit keeps its ID
+and Version. A Current Asset edit changes Content in place and preserves
+its Summary, ID, Version, and path. Check the expected Updated At when
+supplied. Initialize Updated At for a new Draft and refresh it only for
+an actual edit. Read back and compare Header, Content, filename, and path.
 
-Retry Archive filename conflicts at the next free Version, up to 100 Version increases. Return both references. Report other collisions explicitly. Stage related writes and companion moves together. Verify changed carriers before committing. Restore the original files after a failed write or readback. Recover interrupted writes under the next Project guard.
+### Change Atom Status
 
-The Backend routes lifecycle requests directly to the Tools. C75 validates a candidate formal declaration before its file write. A source receipt confirms saved files. A publication receipt separately confirms that the projection can answer queries for those files.
+Apply only transitions admitted by the pinned Model. Preserve Version and
+Updated At during an ordinary Status move. Follow AN-S-1846 for
+replacement. SPEC Ready preserves Active and archives a superseded Ready
+revision. SPEC activation and first Ticket publication archive eligible
+predecessors. A changed Summary against the applicable same-ID
+predecessor requires a new ID at Version 1. An inherited historical
+Relation alone does not change identity.
+
+Use the actual companion path of the owning Ticket. A unique Draft Epic
+may own a new Draft Task when no Current Epic exists. When a Draft Epic
+first becomes Current, advance eligible Draft descendants under the
+Model. Preserve replacement Drafts for separate publication.
+
+A containment operation on a Current Ticket moves or changes only
+Current contained Tickets. Preserve the paths and Container links of
+Draft and archived carriers. When a Draft Task is promoted separately,
+resolve the Current owner again and use its actual companion path.
+Current selection includes In Queue, Active, and the Complete Status
+Group. Closing an Epic cancels unfinished Current descendant Tasks at
+every depth. Archive refuses before writing if a Current Epic has an
+unfinished Current descendant. When a Current Epic gets a new ID,
+rebind only its direct Current children and preserve deeper links.
+
+Tasks finish Done or Canceled. Issues finish Resolved or Canceled.
+Standalone Ticket Assets can finish Done, Resolved, or Canceled.
+Migrate the former Asset Status `complete` to `done` while preserving ID,
+Version and Updated At. Update the Header and carrier placement together.
+
+### Effects and receipts
+
+Retry an Archive collision at the next free Version, up to 100 Version
+increases. Return both exact references. Report other collisions as
+errors. Stage related changes together and verify each carrier before
+commit. Restore the original files after a failed write or readback.
+Recover interrupted writes under the next Project guard. Report the
+verified source result separately from projection publication.

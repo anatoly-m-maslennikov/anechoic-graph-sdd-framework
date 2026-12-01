@@ -11,10 +11,13 @@ tier: 2
 context:
   template: manifest_property
   lens: DOM/CONT
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-2125@13
 state:
   status: active
-  version: 13
-  updated_at: "2026-11-28T11:00:50.522707+00:00"
+  version: 14
+  updated_at: '2026-12-01T13:15:41+00:00'
 ---
 ## Summary
 
@@ -23,7 +26,7 @@ Declare Atom.Status
 ## Semantics
 
 Status records an Atom revision's lifecycle state. The base Property
-defines Current, Draft, and Archived. Every family inherits `draft` in
+defines Current, Complete, Draft, and Archived. Every family inherits `draft` in
 Draft and `archived` in Archived. A family declares only its additional
 Status memberships. The effective membership map supplies the allowed values.
 
@@ -47,6 +50,6 @@ class Property2125(Property):
     property.cardinality = 1
     property.value.cardinality = 1
     property.value.format = str
-    property.value.group_names = ('Current', 'Draft', 'Archived')
+    property.value.group_names = ('Current', 'Complete', 'Draft', 'Archived')
     property.value.groups = {'draft': 'Draft', 'archived': 'Archived'}
 ```

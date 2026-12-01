@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1604@41
 state:
   status: active
-  version: 41
-  updated_at: '2026-12-01T00:34:12.517512+00:00'
+  version: 42
+  updated_at: '2026-12-01T13:15:41+00:00'
 ---
 ## Summary
 
@@ -32,23 +35,33 @@ edit. Apply the Summary rule in AN-S-1846 at publication.
 
 ## Status transitions
 
-A SPEC Draft can become Ready or Active. A Ready revision can become
-Active. One Ready revision can coexist with the Active revision. Check
-the complete applicable requirements before publication.
+Validate supplied Draft fields against the pinned Project Model. A Draft
+may omit promotion-only fields. Check the complete candidate and carrier
+before promotion. A SPEC Draft can become Ready or Active. A Ready
+revision can become Active. Ready may coexist with one Active revision.
 
-A Ticket Draft can first become In Queue or Active. A queued Ticket can
-become Active. Both publication paths replace the prior Current revision.
-Planning Tasks finish Done or Canceled. Issues finish Resolved or
-Canceled. A standalone Asset can become Complete.
+A Ticket Draft can first become In Queue or Active. In Queue can advance
+to Active. First publication replaces the prior Current revision. The
+Complete Status Group contains Done, Canceled, and Resolved. Its revisions
+remain Current for selection and containment. Tasks finish Done or
+Canceled. Issues finish Resolved or Canceled. Standalone Assets can
+finish Done, Resolved, or Canceled. Migrate Asset Status `complete` to
+`done` while preserving ID, Version, and Updated At.
 
-Allow Archive from any non-Archived Status. An Epic with a nonterminal
-descendant returns an error before any move.
+Allow Archive from any non-Archived Status. A Current Epic with an
+unfinished Current descendant returns an error before any move.
 
 ## Planning Ticket containment
 
-Keep contained Files with their owning Carrier. Promote admitted lower
-Status Tasks with their parent. Keep replacement Drafts for their own
-publication. When an Epic closes to Done or Canceled, cancel unfinished
-descendant Tasks at every depth, including Draft-only Tasks. Preserve
-Done and Canceled Tasks and their historical revisions. If an Epic
-replacement receives a new ID, rebind its direct children.
+A containment operation on a Current Ticket affects only Current
+contained Tickets. Preserve the Draft and archived carriers and their
+links. When a Current Epic closes to Done or Canceled, cancel unfinished
+Current descendant Tasks at every depth. Preserve completed descendants.
+When a Current Epic replacement receives a new ID, move and rebind its
+direct Current children and preserve deeper Container links.
+
+A unique Draft Epic can own a new Draft Task if no Current Epic exists.
+On first publication of a Draft Epic, advance eligible Draft
+descendants under the Model. Preserve replacement Drafts for separate
+publication. When a Draft Task publishes separately, place it under
+the Current owner's actual companion path.

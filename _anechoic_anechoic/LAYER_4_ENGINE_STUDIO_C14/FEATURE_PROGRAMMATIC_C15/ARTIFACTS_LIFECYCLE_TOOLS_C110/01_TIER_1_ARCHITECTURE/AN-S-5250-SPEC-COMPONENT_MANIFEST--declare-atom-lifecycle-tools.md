@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5250@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T00:14:00+00:00'
+  version: 2
+  updated_at: '2026-12-01T13:15:41+00:00'
 ---
 ## Summary
 
@@ -34,9 +37,7 @@ ComponentManifest(
 ```python
 {'code': {'imports': ['C112',
                       'CS7',
-                      'tool_http_contract.tool_http_contract__shared.tool_failure',
-                      'runtime_contracts.model_runtime_client',
-                      'runtime_contracts.model_runtime_client.open_serialized_model_binding'],
+                      'tool_http_contract.tool_http_contract__shared.tool_failure'],
           'exports': {'atom_lifecycle_tools__shared.invoke': {'private': ['C45',
                                                                           'C91',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARTIFACTS_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS/ATOM_LIFECYCLE_TOOLS__tests',
@@ -73,10 +74,44 @@ ComponentManifest(
 
 ## Component Contract
 
-Provide one Tool dispatch entry for the Current and Beta Backend. It owns direct request admission and the C75 validation call.
+Create Update Atom accepts authored Header fields, Summary, Content, and
+Relation changes. An empty ID creates a Draft. An ID selects a source
+for revision or copy. An exact Draft reference allows an in-place edit.
+An exact Current Ticket Asset reference allows an in-place Content edit.
+A caller can supply the expected Updated At for either edit.
 
-Create Update Atom creates, revises, copies, or edits one Draft. It also edits a Current Ticket Asset's Content in place when the caller supplies the exact revision. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
+Change Atom Status accepts a reference, an optional Version, and a target
+Status. A bare SPEC ID selects Active. A bare Ticket ID selects the unique
+Current revision, including a revision in the Complete Status Group.
+An exact reference distinguishes Draft from non-Draft. A bare ID and
+Version that match both return an ambiguity error.
 
-Atom File Reader searches and reads admitted Project carriers. Atom File Writer stages and applies guarded changes and recovers interrupted moves. These L1 Adapters import only their own Package and declared libraries. Both L2 Tools import the L1 Atom File Reader and Atom File Writer directly.
+Each successful call returns the saved exact reference, filename, and
+path after readback. Status changes report verified effects. If Archive
+needs a different Version, return both exact references. Publication
+starts pending and is confirmed separately by the projection.
 
-Both Tools also import the Programmatic L0 Database Read-only Library directly. The Backend supplies the Project and Kernel binding. The Tools read governing facts from the Library and apply all durable effects to Project files. A write receipt identifies the verified carriers and paths.
+## Responsibility Boundaries
+
+The Backend selects the active Project for each request and passes its
+binding and Kernel connection through the shared entry to the Tool.
+The binding identifies the Project and its filesystem roots. The Tool
+uses that binding for the full operation and returns an error when it
+is missing or invalid. The shared entry owns the public input and result
+envelopes and uses the global runtime settings.
+
+Each Tool owns validation. Each Tool imports its own Package and uses
+only the File Reader, File Writer, and Database Read-only Adapter for
+access outside that Package within Anechoic. Each Adapter imports only
+its own Anechoic Package. Declared third-party libraries and the Python
+standard library are permitted.
+
+The Formal Model Engine compiles schemas and transition rules from
+Manifests and Project Config Atoms and publishes one generation to the
+database. The Tools use the pinned Project generation for validation and
+may cache its schemas by Project and generation. The Tools require no
+Formal Model Engine call during an operation.
+
+The File Reader owns file lookup and readback. The File Writer owns the
+Project write guard, guarded changes, and interrupted-write recovery.
+The Tools send no database writes.

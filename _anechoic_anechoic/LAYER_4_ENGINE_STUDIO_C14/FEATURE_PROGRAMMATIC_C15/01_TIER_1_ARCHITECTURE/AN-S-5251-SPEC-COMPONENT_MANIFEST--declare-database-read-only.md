@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5251@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T00:14:00+00:00'
+  version: 2
+  updated_at: '2026-12-01T13:15:41+00:00'
 ---
 ## Summary
 
@@ -44,10 +47,16 @@ ComponentManifest(
 
 ## Component Contract
 
-Provide an in-process Library imported by both Atom Lifecycle Tools. Send read-only
-SQL requests to the existing Kernel process. For one admitted Project,
-return one governing catalog generation for validation and placement.
-Provide exact Atom lookup when published coverage can establish a
-unique revision. The caller decides when to fall back to the filesystem.
+Provide an in-process read-only Library imported by both Tools. Send
+Project-scoped SQL reads to the Kernel using the active Project binding
+supplied by the Backend through the Tool. Return the pinned Model
+generation, compiled schemas and transition rules, and admitted Component
+and placement facts. Read these facts in both Atom search modes.
 
-Import no Programmatic Package. Expose no database write operation.
+In database search mode, resolve the selector from the bound Project's
+staging tables. Return the exact revision, actual filename, and actual
+path. Report a missing, stale, or ambiguous result as an error. The Tool
+verifies the selected carrier on disk before writing.
+
+Import only this Anechoic Package. Expose no database write or validation
+operation. The Tool owns any schema cache.
