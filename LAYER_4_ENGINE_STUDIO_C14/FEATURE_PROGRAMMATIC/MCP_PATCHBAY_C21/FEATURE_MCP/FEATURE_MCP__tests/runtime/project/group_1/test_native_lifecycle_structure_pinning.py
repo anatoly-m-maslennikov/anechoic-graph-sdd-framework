@@ -1,5 +1,9 @@
 """Pin the Structure snapshot before lifecycle selects captured rows."""
 
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.providers._package__shared import (
+    dispatch_lifecycle,
+)
+
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -170,7 +174,8 @@ class NativeLifecycleStructurePinningTests(unittest.TestCase):
         owner._store = SimpleNamespace(_available=True)
         owner._capture = captured
         with patch.object(owner, "_refresh_after_write"):
-            output = owner.lifecycle(
+            output = dispatch_lifecycle(
+                owner,
                 "atom_lifecycle_create_draft",
                 {
                     "sourceCurrent": {"ref_id": "AN-S-4", "version": 1},

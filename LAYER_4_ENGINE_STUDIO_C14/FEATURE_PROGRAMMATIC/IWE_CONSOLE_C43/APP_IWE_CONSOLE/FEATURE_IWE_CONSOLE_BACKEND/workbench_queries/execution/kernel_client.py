@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from functools import partial
+import json
 import os
 from pathlib import Path
 from secrets import token_urlsafe
@@ -32,6 +33,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
+    LIFECYCLE_REQUEST_PATH,
     KERNEL_PROCESS_MODULE,
     QueryExecutionError,
     WorkbenchUnavailableError,
@@ -54,6 +56,7 @@ class KernelClient:
         database_socket,
         sql_writer,
         orchestrator,
+        snapshot,
     ):
         self.selection = selection
         self._process = process
@@ -61,6 +64,7 @@ class KernelClient:
         self.database_socket = database_socket
         self.sql_writer = sql_writer
         self._orchestrator = orchestrator
+        self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
 
     @property
@@ -110,6 +114,49 @@ class KernelClient:
                 "kwargs": kwargs,
                 "instance_id": self.selection.instance_id,
             },
+        )
+
+    def _lifecycle_headers(self):
+        return {"Authorization": f"Bearer {self.sql_writer.write_grant}"}
+
+    @contextmanager
+    def lifecycle_request(self, name, arguments):
+        with self._http.stream(
+            "POST",
+            LIFECYCLE_REQUEST_PATH,
+            json={
+                "instance_id": self.selection.instance_id,
+                "name": name,
+                "arguments": arguments,
+            },
+            headers=self._lifecycle_headers(),
+        ) as response:
+            response.raise_for_status()
+            lines = iter(response.iter_lines())
+            header = json.loads(next(lines, "null"))
+            if not isinstance(header, dict) or "result" not in header:
+                fault = (
+                    header.get("error", {}) if isinstance(header, dict) else {}
+                )
+                raise WorkbenchUnavailableError(
+                    fault.get("message", "Lifecycle request unavailable")
+                )
+            yield (
+                header["result"],
+                _lifecycle_records(lines) if header["records"] else None,
+            )
+
+    def complete_lifecycle(self, outcome):
+        return self._call(
+            "POST",
+            DATABASE_PATH,
+            json={
+                "operation": "complete_lifecycle",
+                "args": [outcome],
+                "kwargs": {},
+                "instance_id": self.selection.instance_id,
+            },
+            headers=self._lifecycle_headers(),
         )
 
     def status(self, *, include_health: bool = False):
@@ -216,6 +263,20 @@ def _start(selection, socket, write_grant, model_pin, snapshot):
     )
 
 
+def _lifecycle_records(lines):
+    try:
+        for line in lines:
+            record = json.loads(line)
+            if record is None:
+                return
+            yield record
+    except httpx2.HTTPError as error:
+        raise WorkbenchUnavailableError(
+            "Lifecycle capture interrupted"
+        ) from error
+    raise ValueError("Incomplete lifecycle capture")
+
+
 @contextmanager
 def kernel_client(args):
     orchestrator = Orchestrator()
@@ -258,6 +319,7 @@ def kernel_client(args):
                     socket,
                     writer,
                     orchestrator,
+                    snapshot,
                 )
                 try:
                     client.start()

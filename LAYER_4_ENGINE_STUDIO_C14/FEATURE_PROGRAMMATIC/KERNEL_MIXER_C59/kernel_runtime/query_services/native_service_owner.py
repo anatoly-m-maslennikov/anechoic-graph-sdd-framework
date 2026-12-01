@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from contextlib import closing
+from contextlib import contextmanager
+
 import re
 from pathlib import PurePosixPath
-import sys
 from typing import Any
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
@@ -13,11 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         lifecycle_capture_records,
     )  # fmt: skip
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    JsonLineClient,
-)
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     LIFECYCLE_TOOLS,
-    LIFECYCLE_WORKER,
 )
 
 from ...atom_document import atom_document
@@ -49,7 +45,6 @@ def _project_spec_number(selection, store, capture):
 
 
 def _worker_request(selection, inputs, name, arguments, number, reuse_capture):
-    snapshot = selection.structure_snapshot
     return {
         "binding": {
             "root": str(selection.root),
@@ -63,9 +58,7 @@ def _worker_request(selection, inputs, name, arguments, number, reuse_capture):
         "name": name,
         "arguments": arguments,
         "retained_capture": {
-            "structure": snapshot.read_bytes().decode("utf-8")
-            if snapshot
-            else None,
+            "structure": None,
             "manifest_ref": selection.manifest_ref,
             "parameters": selection.parameters,
             "model": None,
@@ -75,24 +68,6 @@ def _worker_request(selection, inputs, name, arguments, number, reuse_capture):
             "reuse_capture": reuse_capture,
         },
     }
-
-
-def _worker_outcome(request, records):
-    with closing(
-        JsonLineClient(LIFECYCLE_WORKER, "--json-lines", name="Atom Lifecycle")
-    ) as client:
-        response = client.request(request, records=records)
-    if isinstance(response, dict) and isinstance(response.get("error"), str):
-        raise RuntimeError(response["error"])
-    result = response.get("result") if isinstance(response, dict) else None
-    if (
-        not isinstance(result, dict)
-        or not isinstance(result.get("outcome"), str)
-        or not isinstance(result.get("effects"), list)
-        or not isinstance(result.get("errors"), list)
-    ):
-        raise RuntimeError("Atom Lifecycle returned no valid outcome")
-    return result
 
 
 class NativeQueryOwner(NativeQueryRuntime):
@@ -109,9 +84,15 @@ class NativeQueryOwner(NativeQueryRuntime):
                 )
             return atom_document(self._root, store, self._capture, ref_id)
 
-    def lifecycle(
-        self, name: str, arguments: dict[str, Any]
-    ) -> dict[str, Any]:
+    @property
+    def lifecycle_snapshot(self):
+        return self.selection.structure_snapshot
+
+    @contextmanager
+    def lifecycle_request(self, name, arguments):
+        yield self.prepare_lifecycle(name, arguments)
+
+    def prepare_lifecycle(self, name: str, arguments: dict[str, Any]):
         if name not in LIFECYCLE_TOOLS:
             raise ValueError("The native Atom Lifecycle Tool is unavailable")
         with self._interface_lock:
@@ -135,65 +116,48 @@ class NativeQueryOwner(NativeQueryRuntime):
                             ),
                         }
                     ],
-                }
-            outcome = self._run_lifecycle_worker(
-                store, name, arguments, reuse_capture=previous is not None
+                }, None
+            number = (
+                _project_spec_number(self.selection, store, self._capture)
+                if _new_project_spec(name, arguments)
+                else None
             )
-            self._refresh_lifecycle_outcome(store, outcome)
-            return outcome
-
-    def _run_lifecycle_worker(self, store, name, arguments, *, reuse_capture):
-        number = (
-            _project_spec_number(self.selection, store, self._capture)
-            if _new_project_spec(name, arguments)
-            else None
-        )
-        try:
             request = _worker_request(
                 self.selection,
                 self._inputs,
                 name,
                 arguments,
                 number,
-                reuse_capture,
+                previous is not None,
             )
-        except OSError, UnicodeError:
-            return {
-                "outcome": "failed",
-                "errors": [
-                    {
-                        "code": "source_changed",
-                        "message": "Structure snapshot is unavailable or invalid.",
-                    }
-                ],
-            }
-        try:
             records = (
                 lifecycle_capture_records(self._capture)
                 if number is None
                 else None
             )
-            return _worker_outcome(request, records)
-        except (OSError, RuntimeError, TypeError, ValueError) as error:
-            print(
-                f"Atom Lifecycle response unavailable: {error}",
-                file=sys.stderr,
-            )
-            self._capture = None
-            with store._lock:
-                store._available = False
-            return {
-                "outcome": "failed",
-                "errors": [
-                    {
-                        "code": "effect_uncertain",
-                        "message": (
-                            "Atom Lifecycle could not confirm the write outcome. "
-                            "Restart required."
-                        ),
-                    }
-                ],
-            }
+            return request, records
+
+    def complete_lifecycle(self, outcome):
+        with self._interface_lock:
+            store = self._owner()
+            if outcome is None:
+                self._capture = None
+                with store._lock:
+                    store._available = False
+                return {
+                    "outcome": "failed",
+                    "errors": [
+                        {
+                            "code": "effect_uncertain",
+                            "message": (
+                                "Atom Lifecycle could not confirm the write outcome. "
+                                "Restart required."
+                            ),
+                        }
+                    ],
+                }
+            self._refresh_lifecycle_outcome(store, outcome)
+            return outcome
 
     def _refresh_lifecycle_outcome(self, store, outcome):
         if outcome.get("effects"):

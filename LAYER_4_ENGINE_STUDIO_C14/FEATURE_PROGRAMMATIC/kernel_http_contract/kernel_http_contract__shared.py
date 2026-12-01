@@ -3,6 +3,7 @@
 KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
 DATABASE_PATH = "/database"
+LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -17,7 +18,7 @@ DATABASE_OPERATIONS = (
     "load",
     "saved_list",
     "rebuild",
-    "lifecycle",
+    "complete_lifecycle",
     "atom_document",
 )
 

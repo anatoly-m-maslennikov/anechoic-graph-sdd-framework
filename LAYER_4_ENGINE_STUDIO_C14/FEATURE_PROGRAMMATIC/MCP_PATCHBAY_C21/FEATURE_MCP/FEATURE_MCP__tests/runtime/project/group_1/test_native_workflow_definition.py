@@ -1,5 +1,9 @@
 """Exercise installed status pins through the native Workbench owner."""
 
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.providers._package__shared import (
+    dispatch_lifecycle,
+)
+
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -67,8 +71,7 @@ from anechoic.model import ProjectManifest
         control = ".anechoic_anechoic"
         ontology = Path(control) / "LAYER_2_META_METHODOLOGY_C58/_DOM/MTD"
         source = STUDIO.parent / (
-            "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58"
-            "/_DOM/MTD"
+            "_anechoic_anechoic/ONTOLOGY_SCORE_C82/OCCURRENT_METRONOME_C58/_DOM/MTD"
         )
         refs = ("AN-S-1928@5", "AN-S-1834@1", "AN-S-1831@2")
         rows = []
@@ -148,8 +151,7 @@ from anechoic.model import ProjectManifest
         )
 
         polling_source_watcher = import_module(
-            "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-            "test_support.test_support__shared"
+            "FEATURE_PROGRAMMATIC.test_support.smalltest_support__pub"
         ).polling_source_watcher
 
         self._install_status_fixture()
@@ -161,7 +163,8 @@ from anechoic.model import ProjectManifest
         expected_pins, pins_sql, ticket_sql = self._assert_initial_status(
             owner
         )
-        outcome = owner.lifecycle(
+        outcome = dispatch_lifecycle(
+            owner,
             "atom_lifecycle_change_status",
             {
                 "target": {"ref_id": "AN-T-4", "version": 3},
@@ -189,8 +192,7 @@ from anechoic.model import ProjectManifest
         )
 
         polling_source_watcher = import_module(
-            "FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS."
-            "test_support.test_support__shared"
+            "FEATURE_PROGRAMMATIC.test_support.smalltest_support__pub"
         ).polling_source_watcher
 
         rows = self._install_status_fixture()
@@ -212,7 +214,7 @@ from anechoic.model import ProjectManifest
             ),
         ):
             with self.subTest(name=name):
-                result = owner.lifecycle(name, {field: target})
+                result = dispatch_lifecycle(owner, name, {field: target})
                 self.assertEqual("needs_input", result["outcome"])
                 self.assertIn(
                     "runtime binding",

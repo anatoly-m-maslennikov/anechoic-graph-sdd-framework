@@ -1,5 +1,9 @@
 """Exercise the Import Graph through the native Workbench routes."""
 
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.providers._package__shared import (
+    dispatch_lifecycle,
+)
+
 import os
 from unittest.mock import patch
 
@@ -54,21 +58,22 @@ Existing task
 
 class ImportGraphCases1(NativeGraphWatcherCases):
     def _check_revision(self, owner, store, draft):
-        revised = owner.lifecycle(
+        revised = dispatch_lifecycle(
+            owner,
             "atom_lifecycle_update",
             {
                 "sourceCurrent": {"ref_id": draft["atom_id"], "version": 1},
                 "changes": {
                     "body": (
-                        "## Summary\n\nIncremental lifecycle "
-                        "refresh.\n\nRevised.\n"
+                        "## Summary\n\nIncremental lifecycle refresh.\n\nRevised.\n"
                     )
                 },
             },
         )
         self.assertFalse(revised["errors"], revised)
         revision = revised["savedDraft"]
-        published = owner.lifecycle(
+        published = dispatch_lifecycle(
+            owner,
             "atom_lifecycle_promote_draft",
             {
                 "target": {
@@ -95,8 +100,7 @@ class ImportGraphCases1(NativeGraphWatcherCases):
     ):
         unrelated = self._source(
             (
-                f"{fixture.CONTROL}"
-                "/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
+                f"{fixture.CONTROL}/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
             ),
             _CARRIER_1,
         )
@@ -111,7 +115,8 @@ class ImportGraphCases1(NativeGraphWatcherCases):
                 side_effect=AssertionError("full projection"),
             ),
         ):
-            created = owner.lifecycle(
+            created = dispatch_lifecycle(
+                owner,
                 "atom_lifecycle_create_draft",
                 {
                     "newAtom": {
@@ -148,7 +153,8 @@ class ImportGraphCases1(NativeGraphWatcherCases):
             return read(reader, path, **kwargs)
 
         with patch.object(ReadContext, "read", record_read):
-            promoted = owner.lifecycle(
+            promoted = dispatch_lifecycle(
+                owner,
                 "atom_lifecycle_promote_draft",
                 {
                     "target": {
@@ -178,8 +184,7 @@ class ImportGraphCases1(NativeGraphWatcherCases):
         carrier = _CARRIER_2
         self._source(
             (
-                f"{fixture.CONTROL}"
-                "/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
+                f"{fixture.CONTROL}/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
             ),
             carrier,
         )
@@ -192,7 +197,8 @@ class ImportGraphCases1(NativeGraphWatcherCases):
         gateway = await self._gateway(enabled=False)
         owner = gateway._native_query
         with owner._interface_lock:
-            result = owner.lifecycle(
+            result = dispatch_lifecycle(
+                owner,
                 "atom_lifecycle_update",
                 {
                     "sourceCurrent": {"ref_id": "AN-T-010", "version": 1},
@@ -214,7 +220,8 @@ class ImportGraphCases1(NativeGraphWatcherCases):
         os.utime(duplicate, ns=(before.st_atime_ns, before.st_mtime_ns))
         self.assertEqual(duplicate.stat().st_size, before.st_size)
         self.assertEqual(duplicate.stat().st_mtime_ns, before.st_mtime_ns)
-        promoted = owner.lifecycle(
+        promoted = dispatch_lifecycle(
+            owner,
             "atom_lifecycle_promote_draft",
             {
                 "target": {

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+import json
+from functools import partial
+from secrets import compare_digest
 from copy import deepcopy
 from dataclasses import replace
 import logging
@@ -15,9 +18,10 @@ import sys
 import threading
 
 import anyio
+from pydantic import BaseModel, ConfigDict, JsonValue
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 import uvicorn
 
@@ -38,6 +42,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     DATABASE_OPERATIONS,
     DATABASE_PATH,
     HEALTH_PATH,
+    LIFECYCLE_REQUEST_PATH,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
@@ -174,7 +179,7 @@ def _operations(owner):
     return {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
 
 
-def _admit(value, instance_id, methods):
+def _admit(value, instance_id, methods, *, authorized=False):
     if not isinstance(value, dict) or set(value) != {
         "operation",
         "args",
@@ -190,6 +195,7 @@ def _admit(value, instance_id, methods):
     if (
         not isinstance(operation, str)
         or operation not in methods
+        or (operation == "complete_lifecycle" and not authorized)
         or value["instance_id"] != instance_id
         or not isinstance(args, list)
         or not isinstance(kwargs, dict)
@@ -225,6 +231,64 @@ def _database_connection(owner):
             yield store._connection
 
 
+class _LifecycleRequest(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    instance_id: str
+    name: str
+    arguments: dict[str, JsonValue]
+
+
+def _lifecycle_stream(header, records):
+    yield (
+        json.dumps({"result": header, "records": records is not None}).encode()
+        + b"\n"
+    )
+    if records is None:
+        return
+    chunk = bytearray()
+    for record in records:
+        line = json.dumps(record).encode() + b"\n"
+        if chunk and len(chunk) + len(line) > 65536:
+            yield bytes(chunk)
+            chunk.clear()
+        chunk.extend(line)
+    yield bytes(chunk) + b"null\n"
+
+
+def _lifecycle_route(owner, instance_id, authorized):
+    async def lifecycle_request(request: Request):
+        if not authorized(request):
+            return _error("value_error", "Lifecycle grant denied")
+        try:
+            value = _LifecycleRequest.model_validate(await request.json())
+            if value.instance_id != instance_id:
+                raise ValueError("Invalid lifecycle Project binding")
+            header, records = await anyio.to_thread.run_sync(
+                owner.prepare_lifecycle, value.name, value.arguments
+            )
+        except ValueError as error:
+            return _error("value_error", str(error))
+        except WorkbenchUnavailableError as error:
+            return _error("workbench_unavailable", str(error))
+
+        return StreamingResponse(
+            _lifecycle_stream(header, records),
+            media_type="application/x-ndjson",
+        )
+
+    return Route(LIFECYCLE_REQUEST_PATH, lifecycle_request, methods=["POST"])
+
+
+def _authorized(write_grant, request):
+    expected = f"Bearer {write_grant}".encode()
+    headers = request.headers.getlist("authorization")
+    return (
+        write_grant
+        and len(headers) == 1
+        and compare_digest(headers[0].encode(), expected)
+    )
+
+
 def create_app(owner, *, write_grant=None):
     methods = _operations(owner)
     instance_id = owner.selection.instance_id
@@ -232,10 +296,15 @@ def create_app(owner, *, write_grant=None):
     def database_connection():
         return _database_connection(owner)
 
+    authorized = partial(_authorized, write_grant)
+
     async def database(request: Request):
         try:
             method, args, kwargs = _admit(
-                await request.json(), instance_id, methods
+                await request.json(),
+                instance_id,
+                methods,
+                authorized=authorized(request),
             )
 
             def call():
@@ -266,6 +335,7 @@ def create_app(owner, *, write_grant=None):
         routes=[
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
+            _lifecycle_route(owner, instance_id, authorized),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
         ]

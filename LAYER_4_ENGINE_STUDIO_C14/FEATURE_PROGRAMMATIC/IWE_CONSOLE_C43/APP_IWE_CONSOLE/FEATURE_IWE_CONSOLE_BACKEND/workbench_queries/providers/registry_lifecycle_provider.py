@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 import re
 
 import anyio
@@ -10,6 +11,8 @@ from mcp import types
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as direct_descriptors,
 )
+
+from .lifecycle_dispatch import dispatch_lifecycle
 
 _TOOLS = {
     "atom_lifecycle_create_draft": (
@@ -87,7 +90,7 @@ def _result(value):
 
 class NativeLifecycleProvider:
     def __init__(self, owner):
-        self.owner = owner
+        self.lifecycle = partial(dispatch_lifecycle, owner)
 
     async def call(self, name, arguments):
         with anyio.CancelScope(shield=True):
@@ -96,7 +99,7 @@ class NativeLifecycleProvider:
                     self._archive_targets, arguments
                 )
             value = await anyio.to_thread.run_sync(
-                self.owner.lifecycle, name, arguments
+                self.lifecycle, name, arguments
             )
         response = _result(value)
         if response["status"] == "completed":
@@ -141,7 +144,7 @@ class NativeLifecycleProvider:
             }
         outcomes = []
         for ref, version in rows:
-            value = self.owner.lifecycle(
+            value = self.lifecycle(
                 "atom_lifecycle_archive",
                 {"target": {"ref_id": ref, "version": version}},
             )
