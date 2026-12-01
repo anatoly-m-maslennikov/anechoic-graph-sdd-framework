@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:57:52.567652+00:00'
+  updated_at: '2026-12-01T05:22:11.308809+00:00'
 ---
 
 ## Summary
@@ -37,3 +37,21 @@ evidence. Keep dynamic and ambiguous targets unresolved.
   sites. Call evidence resolves to the admitted Runtime Model.
 - C63 Local Release succeeds on the exact Studio candidate. Record
   the candidate identity and Local Release receipt in this Task.
+
+## Verification
+
+- The frozen Project's watcher staged one changed source. Its seven SQL
+  graph tables matched a full rebuild. The evidence includes a resolved
+  C73 IPC endpoint and an unresolved callback.
+- Python and Rust matched all 123,080 call-site rows, 2,642 shared-language
+  Source records, and their import occurrences. Rust adds coverage for
+  native languages that were unsupported in the Python lane.
+- C63 Local Release `an-t-4140-rust-realization` qualified source
+  `8705706a6dcf246f5125584b8601c8dbf0de2a68` and image
+  `sha256:a9080d8231f6f7e8c8e495b1a7db942fabb9614960c4aefec48f73f4c6b8724b`.
+  Static, 123 browser cases, and packaged smoke passed. Production is
+  Ready on port 7777 and reused its database.
+- Live Workbench returned 56 parsed Rust Modules and 116,280 call sites,
+  including 11,752 resolved and 104,528 unresolved. The SQL contract
+  is AN-S-5171@3. Receipt:
+  `.anechoic_runtime/simple_local_release/reports/an-t-4140-rust-realization.md`.
