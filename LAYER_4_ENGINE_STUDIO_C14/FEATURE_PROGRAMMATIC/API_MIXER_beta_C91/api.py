@@ -29,16 +29,12 @@ from .CORE.CORE__shared import (
 from .CORE.CORE__shared import atom_document
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
-    invoke as invoke_direct_lifecycle,
-)
-from runtime_settings_CS7.runtime_settings_CS7__public import (
-    atom_lifecycle_routing,
+    invoke as invoke_lifecycle,
 )
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     TOOL_REST_PATH as CONTRACT_TOOL_PATH,
 )
 from .OPERATIONS.OPERATIONS__shared import (
-    lifecycle,
     projection,
     saved_sql,
     view_tools,
@@ -67,16 +63,7 @@ WORKSPACE_TOOLS = frozenset(
     }
 )
 WORKSPACE_TOOLS |= frozenset(view_tools.MODELS)
-LIFECYCLE_TOOLS = frozenset(lifecycle.descriptors())
 DIRECT_LIFECYCLE_TOOLS = frozenset(lifecycle_descriptors())
-
-
-async def invoke_lifecycle(name, arguments, database, jobs, binding, instance):
-    if name in DIRECT_LIFECYCLE_TOOLS or atom_lifecycle_routing() == "direct":
-        return await invoke_direct_lifecycle(
-            name, arguments, database, binding, instance
-        )
-    return await lifecycle.invoke(name, arguments, jobs, binding, instance)
 
 
 def descriptor():
@@ -102,7 +89,6 @@ def descriptors():
     result.update(saved_sql.descriptors())
     result.update(workspace.descriptors())
     result.update(view_tools.descriptors())
-    result.update(lifecycle.descriptors())
     result.update(lifecycle_descriptors())
     result[atom_document.NAME] = atom_document.descriptor()
     return result
@@ -229,9 +215,9 @@ async def _invoke_direct(
         result = await atom_document.invoke(
             data.arguments, jobs, worker_binding, instance
         )
-    elif data.name in LIFECYCLE_TOOLS or data.name in DIRECT_LIFECYCLE_TOOLS:
+    elif data.name in DIRECT_LIFECYCLE_TOOLS:
         result = await invoke_lifecycle(
-            data.name, data.arguments, database, jobs, worker_binding, instance
+            data.name, data.arguments, database, worker_binding, instance
         )
     elif data.name == "query_schema":
         result = await read_schema(database, instance, data.arguments)

@@ -56,7 +56,7 @@ async def _run_scenarios(probe, selection, run_id, drafts, prior, report):
         }
 
     await exercise_queries(run_case, probe, selection, run_id)
-    await exercise_lifecycle(run_case, probe, selection, drafts)
+    await exercise_lifecycle(run_case, probe, drafts)
     await run_case("abort", probe, "workbench_abort")
     if report.get("suite_selection", {}).get("console") == "unchanged":
         await run_case(

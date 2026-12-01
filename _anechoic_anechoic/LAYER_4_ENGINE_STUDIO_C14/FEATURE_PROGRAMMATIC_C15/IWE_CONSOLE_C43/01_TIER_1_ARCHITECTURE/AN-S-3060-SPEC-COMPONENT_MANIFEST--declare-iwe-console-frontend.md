@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3060@19
+  - AN-S-3060@20
 state:
   status: active
-  version: 20
-  updated_at: '2026-12-01T02:58:49.024297+00:00'
+  version: 21
+  updated_at: '2026-12-01T09:54:57.482653+00:00'
 ---
 
 ## Summary
@@ -523,13 +523,13 @@ declare_trace_contract(action='observe_atom_lifecycle', cases={'task_edit': {'mu
                                         'observed',
                                         {'current_status': 'waiting_review'}),)},
  'current_draft': {
-     'must_effect': (('C21.atom_lifecycle_create_draft', 'requested'),
-                     ('C21.atom_lifecycle_create_draft', 'succeeded'),
+     'must_effect': (('C21.atom_lifecycle_create_update_atom', 'requested'),
+                     ('C21.atom_lifecycle_create_update_atom', 'succeeded'),
                      ('C21.iwe_console_atom_document', 'requested'),
                      ('C46.lifecycle_observation', 'observed')),
      'must_precede': (
-         (('C21.atom_lifecycle_create_draft', 'requested'), ('C21.atom_lifecycle_create_draft', 'succeeded')),
-         (('C21.atom_lifecycle_create_draft', 'succeeded'), ('C21.iwe_console_atom_document', 'requested')),
+         (('C21.atom_lifecycle_create_update_atom', 'requested'), ('C21.atom_lifecycle_create_update_atom', 'succeeded')),
+         (('C21.atom_lifecycle_create_update_atom', 'succeeded'), ('C21.iwe_console_atom_document', 'requested')),
          (('C21.iwe_console_atom_document', 'requested'), ('C46.lifecycle_observation', 'observed')),
      ),
      'same_values': (
@@ -565,15 +565,15 @@ save succeeds. If either save is refused, keep the editor and the newer edits.
 
 ```python trace
 declare_trace_contract(action='guard_draft_editor', effects={
-    'save': ('C21.atom_lifecycle_update', 'requested'),
-    'saved': ('C21.atom_lifecycle_update', 'succeeded'),
-    'failed': ('C21.atom_lifecycle_update', 'failed'),
-    'pending_save': ('C21.atom_lifecycle_update', 'requested', {'phase': 'pending'}),
-    'pending_saved': ('C21.atom_lifecycle_update', 'succeeded', {'phase': 'pending'}),
-    'pending_failed': ('C21.atom_lifecycle_update', 'failed', {'phase': 'pending'}),
-    'latest_save': ('C21.atom_lifecycle_update', 'requested', {'phase': 'latest'}),
-    'latest_saved': ('C21.atom_lifecycle_update', 'succeeded', {'phase': 'latest'}),
-    'latest_failed': ('C21.atom_lifecycle_update', 'failed', {'phase': 'latest'}),
+    'save': ('C21.atom_lifecycle_create_update_atom', 'requested'),
+    'saved': ('C21.atom_lifecycle_create_update_atom', 'succeeded'),
+    'failed': ('C21.atom_lifecycle_create_update_atom', 'failed'),
+    'pending_save': ('C21.atom_lifecycle_create_update_atom', 'requested', {'phase': 'pending'}),
+    'pending_saved': ('C21.atom_lifecycle_create_update_atom', 'succeeded', {'phase': 'pending'}),
+    'pending_failed': ('C21.atom_lifecycle_create_update_atom', 'failed', {'phase': 'pending'}),
+    'latest_save': ('C21.atom_lifecycle_create_update_atom', 'requested', {'phase': 'latest'}),
+    'latest_saved': ('C21.atom_lifecycle_create_update_atom', 'succeeded', {'phase': 'latest'}),
+    'latest_failed': ('C21.atom_lifecycle_create_update_atom', 'failed', {'phase': 'latest'}),
     'unmounted': ('C46.draft_editor', 'unmounted'),
     'clean_unmount': ('C46.draft_editor', 'unmounted', {'dirty': False}),
     'retained': ('C46.draft_editor', 'retained', {'dirty': True}),

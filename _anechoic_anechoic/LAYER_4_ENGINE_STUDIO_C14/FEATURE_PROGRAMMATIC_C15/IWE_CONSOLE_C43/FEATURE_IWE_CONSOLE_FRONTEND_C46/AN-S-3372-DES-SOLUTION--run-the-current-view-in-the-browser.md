@@ -9,13 +9,13 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-3060@20
+  - AN-S-3060@21
   IS_REPLACEMENT_FOR:
-  - AN-S-3372@11
+  - AN-S-3372@12
 state:
   status: active
-  version: 12
-  updated_at: '2026-12-01T02:58:55.419097+00:00'
+  version: 13
+  updated_at: '2026-12-01T09:54:57.482653+00:00'
 ---
 
 ## Summary
@@ -919,11 +919,11 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                               'expect': {'kind': 'output',
                                                                          'outcome': 'configured_status'}}}},
             'request_current_draft': {'on': {'create_requested': {'to': 'await_draft_receipt',
-                'expect': {'kind': 'effect', 'target': 'C21.atom_lifecycle_create_draft',
+                'expect': {'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom',
                            'outcome': 'requested',
                            'same_as': {'ref_id': 'current_ref', 'version': 'current_version'}}}}},
             'await_draft_receipt': {'on': {'draft_returned': {'to': 'open_returned_draft',
-                'expect': {'kind': 'effect', 'target': 'C21.atom_lifecycle_create_draft',
+                'expect': {'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom',
                            'outcome': 'succeeded', 'bind': {'returned_draft': 'ref_id'}}}}},
             'open_returned_draft': {'on': {'document_requested': {'to': 'current_draft_effect',
                 'expect': {'kind': 'effect', 'target': 'C21.iwe_console_atom_document',
@@ -976,7 +976,7 @@ component_workflow(component='C46', action='guard_draft_editor', machine={
             'kind': 'trigger', 'target': 'C46.draft_editor', 'detail': {'dirty': True},
             'bind': {'dirty_draft': 'draft_ref', 'pending_edits': 'changes'}}},
         'save_requested': {'to': 'already_saving', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'requested',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'requested',
             'bind': {'dirty_draft': 'ref_id', 'pending_edits': 'changes'}}},
         'start_pending_save': {'to': 'starting_pending', 'expect': {
             'kind': 'trigger', 'target': 'C46.draft_editor', 'detail': {'pending_save': True}}},
@@ -985,7 +985,7 @@ component_workflow(component='C46', action='guard_draft_editor', machine={
             'bind': {'rename_id': 'view_id', 'requested_name': 'name', 'active_id': 'active_view_id'}}}}},
     'guarding': {'on': {
         'save_requested': {'to': 'await_save', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'requested',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'requested',
             'same_as': {'ref_id': 'dirty_draft', 'changes': 'pending_edits'}}},
         'discard_confirmed': {'to': 'removing_discarded', 'expect': {
             'kind': 'trigger', 'target': 'C46.draft_editor', 'outcome': 'discard_confirmed',
@@ -995,10 +995,10 @@ component_workflow(component='C46', action='guard_draft_editor', machine={
         'same_as': {'draft_ref': 'dirty_draft', 'changes': 'pending_edits'}}}}},
     'await_save': {'on': {
         'save_succeeded': {'to': 'removing_saved', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'succeeded',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'succeeded',
             'same_as': {'ref_id': 'dirty_draft'}}},
         'save_refused': {'to': 'keeping', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'failed'}}}},
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'failed'}}}},
     'removing_saved': {'on': {'editor_unmounted': {'to': 'saved', 'expect': {
         'kind': 'effect', 'target': 'C46.draft_editor', 'outcome': 'unmounted',
         'detail': {'dirty': False}, 'same_as': {'draft_ref': 'dirty_draft'}}}}},
@@ -1009,7 +1009,7 @@ component_workflow(component='C46', action='guard_draft_editor', machine={
         'kind': 'effect', 'target': 'C46.draft_editor', 'outcome': 'retained', 'detail': {'dirty': True},
         'same_as': {'draft_ref': 'dirty_draft', 'changes': 'pending_edits'}}}}},
     'starting_pending': {'on': {'pending_save_requested': {'to': 'pending_in_progress', 'expect': {
-        'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'requested',
+        'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'requested',
         'detail': {'phase': 'pending'}, 'bind': {'dirty_draft': 'ref_id'}}}}},
     'pending_in_progress': {'on': {'leave_dirty': {'to': 'await_pending', 'expect': {
         'kind': 'trigger', 'target': 'C46.draft_editor',
@@ -1017,23 +1017,23 @@ component_workflow(component='C46', action='guard_draft_editor', machine={
         'same_as': {'draft_ref': 'dirty_draft'}, 'bind': {'pending_edits': 'changes'}}}}},
     'await_pending': {'on': {
         'pending_save_succeeded': {'to': 'saving_latest', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'succeeded',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'succeeded',
             'detail': {'phase': 'pending'}, 'same_as': {'ref_id': 'dirty_draft'},
             'bind': {'pending_timestamp': 'updated_at'}}},
         'pending_save_failed': {'to': 'keeping_after_pending', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'failed',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'failed',
             'detail': {'phase': 'pending'}}}}},
     'saving_latest': {'on': {'save_requested': {'to': 'await_latest', 'expect': {
-        'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'requested',
+        'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'requested',
         'detail': {'phase': 'latest'}, 'same_as': {'ref_id': 'dirty_draft',
                                                  'changes': 'pending_edits',
                                                  'expectedUpdatedAt': 'pending_timestamp'}}}}},
     'await_latest': {'on': {
         'save_succeeded': {'to': 'removing_after_pending', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'succeeded',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'succeeded',
             'detail': {'phase': 'latest'}, 'same_as': {'ref_id': 'dirty_draft'}}},
         'save_refused': {'to': 'keeping_after_latest', 'expect': {
-            'kind': 'effect', 'target': 'C21.atom_lifecycle_update', 'outcome': 'failed',
+            'kind': 'effect', 'target': 'C21.atom_lifecycle_create_update_atom', 'outcome': 'failed',
             'detail': {'phase': 'latest'}}}}},
     'removing_after_pending': {'on': {'editor_unmounted': {'to': 'saved_after_pending', 'expect': {
         'kind': 'effect', 'target': 'C46.draft_editor', 'outcome': 'unmounted',

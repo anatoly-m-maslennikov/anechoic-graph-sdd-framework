@@ -154,8 +154,12 @@ class SharedRuntimeTest(SharedRuntimeFixture, unittest.TestCase):
         ).json()["result"]
         owner.binding["instance_id"] = "c" * 64
         result = self.call(
-            "atom_lifecycle_archive",
-            {"project_root": root, "target": {"ref_id": "AN-S-1@1"}},
+            "atom_lifecycle_change_atom_status",
+            {
+                "project_root": root,
+                "atom_id": "AN-S-1@1",
+                "target_status": "archived",
+            },
             headers={"X-Anechoic-Project-Instance": selected["instance_id"]},
         )
         self.assertEqual("project_declarations_stale", result["error"]["code"])
@@ -262,8 +266,12 @@ class SharedRuntimeTest(SharedRuntimeFixture, unittest.TestCase):
     def test_lifecycle_refuses_foreign_lease_before_write(self):
         self.servers[0].lease["worker_binding"]["project_prefix"] = "OTHER"
         result = self.call(
-            "atom_lifecycle_archive",
-            {"project_root": str(self.path), "target": {"ref": "AN-S-1"}},
+            "atom_lifecycle_change_atom_status",
+            {
+                "project_root": str(self.path),
+                "atom_id": "AN-S-1",
+                "target_status": "archived",
+            },
         )
         self.assertEqual("project_declarations_stale", result["error"]["code"])
         self.assertEqual([], self.servers[2].requests)

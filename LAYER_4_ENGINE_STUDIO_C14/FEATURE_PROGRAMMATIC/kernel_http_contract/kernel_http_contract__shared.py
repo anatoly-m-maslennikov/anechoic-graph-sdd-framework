@@ -17,7 +17,6 @@ DATABASE_OPERATIONS = (
     "load",
     "saved_list",
     "rebuild",
-    "lifecycle",
     "atom_document",
 )
 

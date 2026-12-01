@@ -6,19 +6,24 @@
   let template = $state('task'); let lens =
     $state('SPEC'); let tier = $state('2');
   let open = $state(false);
-  let component = $state(''); let body = $state('## Summary\n\n');
+  let owner = $state(''); let body = $state('## Summary\n\n');
     let busy = $state(false); let error = $state('');
   async function create() {
     busy = true; error = '';
     try {
+      const ticket = template === 'task' || template === 'epic';
+      const container = owner.trim();
       const result = lifecycleResult(await call(
-        'atom_lifecycle_create_draft', {
-        newAtom: template === 'task' || template === 'epic'
-          ? { template, container: { component: component.trim() }, body }
-          : { template, container: { component: 'C00' },
-            lens: template === 'axiom' ? 'SPEC' : lens.trim(),
-              ...(template === 'applicable_principle' ?
-                { tier: Number(tier) } : {}), body },
+        'atom_lifecycle_create_update_atom', {
+        header: ticket
+          ? { atom_family: 'TKT', context: { template },
+              container: container.includes('-T-')
+                ? { atom: container } : { component: container } }
+          : { atom_family: 'SPEC', container: { component: 'C00' },
+              context: { template, lens: template === 'axiom'
+                ? 'SPEC' : lens.trim() },
+              tier: template === 'applicable_principle' ? Number(tier) : 0 },
+        content: body,
       }));
       await onCreated(result);
       open = false;
@@ -36,8 +41,8 @@
     <option value="project_contract">Project Contract</option>
   </select></label>
   {#if template === 'task' || template === 'epic'}
-    <label>Component <input bind:value={component}
-      placeholder="C00" required disabled={busy} /></label>
+    <label>Container <input bind:value={owner}
+      placeholder="C00 or Ticket ID" required disabled={busy} /></label>
   {:else}
     <span>Container: C00</span>
     {#if template !== 'axiom'}<label>Lens <input

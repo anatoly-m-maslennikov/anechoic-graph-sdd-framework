@@ -20,13 +20,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
-    descriptors as lifecycle_descriptors,
-    invoke as invoke_lifecycle,
-)
-from runtime_settings_CS7.runtime_settings_CS7__public import (
-    atom_lifecycle_routing,
-)
 
 from ...project_admission import pinned_project, project_tool_policy
 from ...tool_registry_runtime import (
@@ -39,7 +32,6 @@ from ...tool_registry_runtime import (
 
 
 _RELEASE = frozenset({"local_release_command", "public_release_command"})
-_DIRECT_LIFECYCLE = lifecycle_descriptors()
 _CSV = frozenset({"query_template", "query_run", "query_page"})
 _FIELDS = {
     "name",
@@ -135,7 +127,6 @@ class BackendToolAPI:
         self._methods = methods
         self._lock = asyncio.Lock()
         self._registry = None
-        self._database_socket = getattr(owner, "database_socket", None)
 
     def _load(self):
         try:
@@ -237,46 +228,15 @@ class BackendToolAPI:
             raise ValueError("Invalid Tool request envelope")
         return value
 
-    def _routes_lifecycle_directly(self, name):
-        return self._database_socket is not None and (
-            name in _DIRECT_LIFECYCLE
-            or (
-                name.startswith("atom_lifecycle_")
-                and atom_lifecycle_routing() == "direct"
-            )
-        )
-
-    async def _direct_lifecycle(self, name, envelope):
-        _context(envelope, self._selection)
-        selected = self._selection
-        binding = {
-            "root": str(selected.root),
-            "control_root": str(selected.control_root),
-            "project_prefix": selected.project_prefix,
-            "manifest_sha256": selected.manifest_sha256,
-        }
-        return JSONResponse(
-            await invoke_lifecycle(
-                name,
-                envelope["arguments"],
-                self._database_socket,
-                binding,
-                selected.instance_id,
-            )
-        )
-
     async def invoke(self, request):
         try:
             envelope = self._admit(await request.json())
             registry = await self._active()
             registry.ensure_current()
             name = envelope["name"]
-            direct = self._routes_lifecycle_directly(name)
             if name in self._blacklist or not registry.permits(name):
                 return _failure("tool_unavailable", "Unknown Tool")
             with anyio.CancelScope(shield=True):
-                if direct:
-                    return await self._direct_lifecycle(name, envelope)
                 value = await registry.call(
                     name,
                     envelope["arguments"],

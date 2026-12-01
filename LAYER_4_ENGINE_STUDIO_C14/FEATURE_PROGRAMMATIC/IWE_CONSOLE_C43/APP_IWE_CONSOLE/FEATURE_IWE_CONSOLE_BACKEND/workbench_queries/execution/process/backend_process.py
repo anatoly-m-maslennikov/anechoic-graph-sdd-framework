@@ -65,7 +65,6 @@ def _operations(owner):
     )
     return {
         "workbench": workbench.call,
-        "lifecycle": owner.lifecycle,
         "release_command": partial(_pinned_release_command, owner.selection),
     }
 

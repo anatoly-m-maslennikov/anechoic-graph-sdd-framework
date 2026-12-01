@@ -30,7 +30,6 @@ from .CORE.CORE__shared import peer
 from .api import (
     CONTRACT_TOOL_PATH,
     DIRECT_LIFECYCLE_TOOLS,
-    LIFECYCLE_TOOLS,
     PROJECTION_TOOLS,
     body,
     descriptors,
@@ -233,13 +232,12 @@ class Coordinator:
                 "project_build_unavailable",
                 "The Project projection is unavailable",
             )
-        if name in DIRECT_LIFECYCLE_TOOLS or name in LIFECYCLE_TOOLS:
+        if name in DIRECT_LIFECYCLE_TOOLS:
             bound_binding(selected, lease)
             return await invoke_lifecycle(
                 name,
                 arguments,
                 lease.database_socket,
-                lease.orchestrator_socket,
                 lease.worker_binding.model_dump(),
                 selected.instance_id,
             )

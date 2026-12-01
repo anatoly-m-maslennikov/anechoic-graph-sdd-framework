@@ -39,7 +39,7 @@ DEFAULT_TIMEOUTS = TimeoutSettings()
 class AtomLifecycleSettings(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
     read_mode: Literal["filesystem", "database"] = "filesystem"
-    routing: Literal["direct", "legacy"] = "direct"
+    routing: Literal["direct"] = "direct"
 
 
 @dataclass(

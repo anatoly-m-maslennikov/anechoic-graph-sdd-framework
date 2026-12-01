@@ -49,7 +49,7 @@ test('HTTP preserves partial saves and lifecycle failures inside Tool results',
     globalThis.fetch = async () => Response.json({
       result: { value: blocked, text: null }, project,
     });
-    const value = await caller.call('atom_lifecycle_update', {});
+    const value = await caller.call('atom_lifecycle_create_update_atom', {});
     assert.deepEqual(value, blocked);
     assert.throws(() => lifecycleResult(value), {
       message: 'The source changed.', code: 'source_changed',

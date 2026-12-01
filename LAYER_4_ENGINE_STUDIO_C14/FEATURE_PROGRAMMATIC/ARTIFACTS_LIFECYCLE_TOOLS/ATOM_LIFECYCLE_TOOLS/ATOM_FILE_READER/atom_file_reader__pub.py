@@ -123,6 +123,13 @@ class AtomFileReader:
     def read_bytes(self, path, *, header_only=False):
         return read_project_bytes(self.root, path, header_only=header_only)
 
+    def matches_digest(self, path, expected):
+        try:
+            _, raw = self.read_bytes(path)
+        except (OSError, ValueError):
+            return False
+        return sha256(raw).hexdigest() == expected
+
     def ticket_paths(self, control_root):
         for path, match in self._matching_names(f"{self.prefix}-T-"):
             if match[2] is None and Path(path).is_relative_to(control_root):

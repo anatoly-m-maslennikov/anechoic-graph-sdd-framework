@@ -13,7 +13,7 @@ export async function taskEdit(page: Page, input: Detail, expected: Detail) {
   const { calls, exact } = await lifecycleFixture(page, input.family);
   await page.goto(process.env.WORKBENCH_E2E_URL!);
   await page.getByText('Create Atom', { exact: true }).click();
-  await page.getByPlaceholder('C00').fill('C00');
+  await page.getByPlaceholder('C00 or Ticket ID').fill('C00');
   await page.getByLabel('Body', { exact: true }).first().fill('## Summary\n\nCreated\n');
   await page.getByRole('button', { name: 'Create Draft' }).click();
   const dialog = page.getByRole('dialog', { name: 'Atom document' });
@@ -28,31 +28,31 @@ export async function taskEdit(page: Page, input: Detail, expected: Detail) {
     await expect(dialog.getByRole('button', { name: /Remove (?:DERIVED|INCOMING|CONTAINED_BY)/ })).toHaveCount(0);
   }
   await page.waitForTimeout((expected.autosave_seconds! - 1) * 1000);
-  expect(calls.filter((c) => c.operation === 'atom_lifecycle_update')).toHaveLength(0);
+  expect(calls.filter((c) => c.operation === 'atom_lifecycle_create_update_atom' && c.arguments.edit)).toHaveLength(0);
   await expect.poll(() => calls.filter((c) =>
-    c.operation === 'atom_lifecycle_update').length, { timeout: 8000 }).toBe(1);
-  const update = calls.find((c) => c.operation === 'atom_lifecycle_update')!.arguments;
-  expect(update).toEqual({ target: { ref_id: exact, version: 1 }, expectedUpdatedAt: 'one',
-    changes: { body: '## Summary\n\nCreated\n\nEdited\n', removeRelations:
-      [{ type: expected.removed_type, ref_id: expected.removed_ref }] } });
+    c.operation === 'atom_lifecycle_create_update_atom' && c.arguments.edit).length, { timeout: 8000 }).toBe(1);
+  const update = calls.find((c) => c.operation === 'atom_lifecycle_create_update_atom' && c.arguments.edit)!.arguments;
+  expect(update).toEqual({ atom_id: exact, edit: true, expected_updated_at: 'one',
+    content: '## Summary\n\nCreated\n\nEdited\n', remove_relations:
+      [{ type: expected.removed_type, ref_id: expected.removed_ref }] });
   await expect(dialog.getByText('Saved', { exact: true })).toBeVisible();
   await editor.fill('## Summary\n\nCreated\n\nFinal edit\n');
   await dialog.getByRole('button', { name: 'Promote Draft' }).click();
-  await expect.poll(() => calls.some(call => call.operation === 'atom_lifecycle_promote_draft')).toBe(true);
-  expect(calls.find((c) => c.operation === 'atom_lifecycle_promote_draft')?.arguments.targetStatus).toBe(expected.publish_status);
-  const mutations = calls.filter((c) => ['atom_lifecycle_update',
-    'atom_lifecycle_promote_draft'].includes(c.operation));
-  expect(mutations.map((c) => c.operation)).toEqual(['atom_lifecycle_update',
-    'atom_lifecycle_update', 'atom_lifecycle_promote_draft']);
-  expect(mutations[1].arguments).toMatchObject({ expectedUpdatedAt:
-    'two', changes: { body: '## Summary\n\nCreated\n\nFinal edit\n' } });
+  await expect.poll(() => calls.some(call => call.operation === 'atom_lifecycle_change_atom_status')).toBe(true);
+  expect(calls.find((c) => c.operation === 'atom_lifecycle_change_atom_status')?.arguments.target_status).toBe(expected.publish_status);
+  const mutations = calls.filter((c) => (c.operation === 'atom_lifecycle_create_update_atom' && c.arguments.edit) ||
+    c.operation === 'atom_lifecycle_change_atom_status');
+  expect(mutations.map((c) => c.operation)).toEqual(['atom_lifecycle_create_update_atom',
+    'atom_lifecycle_create_update_atom', 'atom_lifecycle_change_atom_status']);
+  expect(mutations[1].arguments).toMatchObject({ expected_updated_at:
+    'two', content: '## Summary\n\nCreated\n\nFinal edit\n' });
   await expect(dialog.getByRole('button', { name: 'Edit Draft' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Change status' }).click();
-  await expect.poll(() => calls.some((c) => c.operation === 'atom_lifecycle_change_status')).toBe(true);
-  expect(calls.find((c) => c.operation === 'atom_lifecycle_change_status')?.arguments.targetStatus).toBe(expected.current_status);
+  await expect.poll(() => calls.some((c) => c.operation === 'atom_lifecycle_change_atom_status' && c.arguments.atom_id !== exact)).toBe(true);
+  expect(calls.find((c) => c.operation === 'atom_lifecycle_change_atom_status' && c.arguments.atom_id !== exact)?.arguments.target_status).toBe(expected.current_status);
   await dialog.getByRole('button', { name: 'Edit Draft' }).click();
   await expect(dialog.getByRole('button', { name: 'Promote Draft' })).toBeVisible();
-  expect(calls.filter((c) => c.operation === 'atom_lifecycle_create_draft')).toHaveLength(expected.reopens_existing ? 1 : 2);
+  expect(calls.filter((c) => c.operation === 'atom_lifecycle_create_update_atom' && !c.arguments.edit)).toHaveLength(expected.reopens_existing ? 1 : 2);
 }
 
 export async function principleCreate(page: Page, input: Detail, expected: Detail) {
@@ -69,9 +69,10 @@ export async function principleCreate(page: Page, input: Detail, expected: Detai
   await page.getByRole('button', { name: 'Create Draft' }).click();
   await expect(page.getByRole('alert')).toContainText(expected.error!);
   expect(calls.find(call =>
-    call.operation === 'atom_lifecycle_create_draft')?.arguments).toEqual({
-    newAtom: { template: expected.template, container: { component: expected.component },
-      lens: expected.lens, tier: expected.tier, body: '## Summary\n\nPrinciple\n' } });
+    call.operation === 'atom_lifecycle_create_update_atom')?.arguments).toEqual({
+    header: { atom_family: 'SPEC', container: { component: expected.component },
+      context: { template: expected.template, lens: expected.lens }, tier: expected.tier },
+    content: '## Summary\n\nPrinciple\n' });
 }
 
 export async function specActivate(page: Page, input: Detail, expected: Detail) {
@@ -92,11 +93,10 @@ export async function specActivate(page: Page, input: Detail, expected: Detail) 
   await expect(dialog.getByText(`AN-S-1 · ${expected.current_status}`)).toBeVisible();
   await expect(dialog.locator(
     '.atom-document .body')).toHaveText(expected.current_body!);
-  const writes = calls.filter((entry) => entry.operation.includes(
-    'promote_draft') || entry.operation.includes('change_status'));
+  const writes = calls.filter((entry) => entry.operation === 'atom_lifecycle_change_atom_status');
   expect(writes.map((entry) => [entry.operation,
-    entry.arguments.targetStatus])).toEqual([
-    ['atom_lifecycle_promote_draft', expected.publish_status],
+    entry.arguments.target_status])).toEqual([
+    ['atom_lifecycle_change_atom_status', expected.publish_status],
   ]);
 }
 

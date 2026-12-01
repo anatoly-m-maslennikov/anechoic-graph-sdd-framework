@@ -7,13 +7,15 @@ class ArchiveCases3:
     def check_post_archive_write(self, client):
         allowed = self.call(
             client,
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "task",
+                "header": {
+                    "atom_family": "TKT",
+                    "context": {"template": "task"},
                     "container": {"component": "C00"},
-                    "body": "## Summary\n\nCreate a Task after Archive\n",
-                }
+                    "priority": 2,
+                },
+                "summary": "Create a Task after Archive",
             },
         )
         self.assertNotEqual(

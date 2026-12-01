@@ -5,7 +5,7 @@ type Call = (name: string, args: Record<string, unknown>) => Promise<unknown>;
 type Relation = { type: string; ref_id: string };
 
 type Artifact = { ref_id?: string; updated_at?: string; version?: number };
-export type LifecycleResult = { artifact?: Artifact; savedDraft?: Artifact;
+export type LifecycleResult = { saved?: Artifact;
   publicationPending?: boolean };
 
 function record(value: unknown): Record<string, unknown> {
@@ -40,14 +40,14 @@ export function lifecycleResult(value: unknown): LifecycleResult {
     throw new WorkbenchRequestError(errors || 'Lifecycle request failed',
       typeof code === 'string' ? code : undefined);
   }
-  return { artifact: artifact(result.artifact),
-    savedDraft: artifact(result.savedDraft),
+  const source = record(result.source);
+  return { saved: artifact(source.saved ?? source),
     ...(record(result.publication).state === 'pending' ?
       { publicationPending: true } : {}) };
 }
 
 export function artifactRef(result: LifecycleResult): string {
-  const item = result.savedDraft || result.artifact;
+  const item = result.saved;
   if (!item?.ref_id) throw new Error(
     'Lifecycle response has no Atom reference');
   return item.ref_id;
@@ -120,18 +120,16 @@ export class DraftSave {
     this.error = ''; this.saving = true; this.notify();
     this.pending = (async () => {
       try {
-        const changes: Record<string, unknown> = {};
-        if (body !== this.savedBody) changes.body = body;
-        if (removed.length) changes.removeRelations = removed;
         const result = lifecycleResult(
-          await this.call('atom_lifecycle_update', {
-          target: { ref_id: this.document.exact_ref,
-            version: this.document.version }, changes,
-          ...(this.updatedAt ? { expectedUpdatedAt: this.updatedAt } : {}),
+          await this.call('atom_lifecycle_create_update_atom', {
+          atom_id: this.document.exact_ref, edit: true,
+          ...(body !== this.savedBody ? { content: body } : {}),
+          ...(removed.length ? { remove_relations: removed } : {}),
+          ...(this.updatedAt ? { expected_updated_at: this.updatedAt } : {}),
         }));
-        if (!result.artifact?.updated_at) throw new Error(
+        if (!result.saved?.updated_at) throw new Error(
           'Save response has no updated timestamp');
-        this.updatedAt = result.artifact.updated_at;
+        this.updatedAt = result.saved.updated_at;
         this.savedBody = body;
         this.removed = this.removed.filter((r) => !removed.some((
           saved) => saved.type === r.type && saved.ref_id === r.ref_id));
