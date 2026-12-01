@@ -7,13 +7,15 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
-state:
-  status: "active"
-  version: 81
-  updated_at: "2026-12-01T00:25:34.381329+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
+  IS_REPLACEMENT_FOR:
+  - AN-S-3044@81
+state:
+  status: active
+  version: 82
+  updated_at: '2026-12-01T05:48:21.788442+00:00'
 ---
 ## Summary
 
@@ -724,7 +726,6 @@ ComponentManifest(
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.resolve_host_project',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.shared_project_catalog',
-                               'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry.generate',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session.ToolProtocolError',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_lifecycle_provider.LIFECYCLE_TOOL_NAMES',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_workbench_provider.WorkbenchProvider',
@@ -817,7 +818,6 @@ ComponentManifest(
                                'project_tool_session.ToolProtocolError',
                                'shared_backend_process',
                                'shared_backend_process.create_app',
-                               'generate_tool_registry.generate',
                                'registry_lifecycle_provider.LIFECYCLE_TOOL_NAMES',
                                'registry_lifecycle_provider.NativeLifecycleProvider',
                                'registry_lifecycle_provider.tool_descriptors',
@@ -909,6 +909,8 @@ ComponentManifest(
                    {'component': 'C45',
                     'interface': 'shared_tool_coordinator'},
                    {'component': 'C45', 'interface': 'workbench_api'},
+                   {'component': 'C45', 'interface': 'generate_tool_registry',
+                    'stage': 'image registry staging and Test Package fixtures'},
                    {'component': 'C30', 'interface': 'guarded_read'},
                    {'component': 'C50',
                     'interface': 'image_model_stage'}]},
