@@ -7,6 +7,32 @@ from typing import Any
 from . import query_results as runtime
 
 
+def _graph_query(sql: str) -> bool:
+    import duckdb
+
+    raw = sql.encode("utf-8")
+    tokens = duckdb.tokenize(sql)
+    words = [
+        (
+            raw[
+                position : tokens[index + 1][0]
+                if index + 1 < len(tokens)
+                else len(raw)
+            ].strip(),
+            kind,
+        )
+        for index, (position, kind) in enumerate(tokens)
+        if kind != duckdb.token_type.comment
+    ]
+    return any(
+        kind == duckdb.token_type.identifier
+        and word.lower() == b"graph_table"
+        and index + 1 < len(words)
+        and words[index + 1][0] == b"("
+        for index, (word, kind) in enumerate(words)
+    )
+
+
 class ResultLifecycle:
     def resolve_result_selector(self, selector: str) -> str:
         """Resolve a current result ID or its stable physical table ID."""
@@ -88,18 +114,21 @@ class ResultLifecycle:
         return new_id, result
 
     def commit_result_rebuild(
-        self, staged: dict[str, tuple[str, runtime._Result]]
+        self,
+        staged: dict[str, tuple[str, runtime._Result]],
+        *,
+        preserve_ids=False,
     ) -> dict[str, dict[str, Any]]:
         """Publish staged bookkeeping only after the caller commits SQL."""
         self._results = {
-            (staged[key][0] if key in staged else key): (
+            (staged[key][0] if key in staged and not preserve_ids else key): (
                 staged[key][1] if key in staged else value
             )
             for key, value in self._results.items()
         }
         return {
             old_id: {
-                "query_id": new_id,
+                "query_id": old_id if preserve_ids else new_id,
                 "row_count": result.row_count,
                 "column_count": len(result.columns),
             }
@@ -204,7 +233,7 @@ class ResultLifecycle:
                     name.lower()
                     for name in self._connection.get_table_names(sql)
                 )
-                unknown = False
+                unknown = _graph_query(sql)
             except Exception:
                 dependencies = frozenset(
                     name.lower()

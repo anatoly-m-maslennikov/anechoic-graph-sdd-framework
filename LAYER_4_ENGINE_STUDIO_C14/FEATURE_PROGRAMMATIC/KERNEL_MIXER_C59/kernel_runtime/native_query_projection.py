@@ -54,12 +54,12 @@ from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
 from ..native_projection import (
     project_native,
-    project_native_delta,
     replace_component_metrics,
 )
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
 from .atom_staging import record_atom_failure, stage_atoms
+from .atom_result_publication import publish_atom_capture
 
 
 class NativeQueryProjection:
@@ -510,54 +510,18 @@ class NativeQueryProjection:
         generation=None,
         archive=False,
     ):
-        previous = self._capture
-        scope = {
-            "previous": previous if incremental else None,
-            "coverage": coverage,
-            "generation": generation,
-            "archive": archive,
-            "pending_archives": self._archive_pending
-            if incremental and not archive
-            else (),
-        }
-
-        def finish(graph):
-            self._stage_atom_capture(store, capture, selection, **scope)
-
-        def publish_dependents(graph):
-            self._publish_realization_metadata(store, capture)
-
-        try:
-            if capture == previous and selection == self._projection_selection:
-                with store._lock, self._transaction(store):
-                    finish(None)
-            elif (
-                selection != self._projection_selection
-                or not project_native_delta(
-                    store,
-                    capture,
-                    paths=_projection_paths(previous, capture),
-                    relation_types=self._inputs.relation_types,
-                    inverses=self._inputs.inverses,
-                    component_ids=self._component_ids(),
-                    selection=selection,
-                    before_commit=publish_dependents,
-                    stage_source=finish,
-                )
-            ):
-                return self._project(
-                    store,
-                    capture=capture,
-                    selection=selection,
-                    stage_scope=scope,
-                )
-        except Exception as error:
-            self._record_atom_failure(store, capture, error)
-            raise
-        self._projection_selection = selection
-        if archive or not incremental:
-            self._archive_pending = ()
-        return capture
+        return publish_atom_capture(
+            self,
+            store,
+            capture,
+            selection,
+            {
+                "incremental": incremental,
+                "coverage": coverage,
+                "generation": generation,
+                "archive": archive,
+            },
+        )
 
     @staticmethod
     def _record_atom_failure(store, capture, error):
@@ -591,7 +555,9 @@ class NativeQueryProjection:
         read_only=False,
         selection=None,
         stage_scope=None,
+        after_stage=None,
     ) -> NativeCapture:
+        after_stage = after_stage or (lambda: None)
         if capture is None:
             from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
                 capture_project,
@@ -621,6 +587,7 @@ class NativeQueryProjection:
                     selection,
                     **(stage_scope or {}),
                 )
+            after_stage()
 
         try:
             project_native(
@@ -653,17 +620,3 @@ class NativeQueryProjection:
             )
             for path in paths
         )
-
-
-def _projection_paths(previous, capture):
-    before = {
-        row["source_path"]: row["_source_sha256"] for row in previous.atoms
-    }
-    after = {
-        row["source_path"]: row["_source_sha256"] for row in capture.atoms
-    }
-    return {
-        PurePosixPath(path)
-        for path in before.keys() | after.keys()
-        if before.get(path) != after.get(path)
-    }

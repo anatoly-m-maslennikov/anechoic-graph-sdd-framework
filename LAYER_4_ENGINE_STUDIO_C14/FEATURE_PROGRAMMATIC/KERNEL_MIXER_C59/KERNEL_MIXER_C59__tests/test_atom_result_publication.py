@@ -1,0 +1,124 @@
+"""Check retained results when watched Atom facts are published."""
+
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
+    capture_project,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests import (
+    test_atom_stage_recovery as fixture,
+)
+
+
+class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
+    test_failed_replacement_restores_sources_projection_and_graph = None
+    test_rejected_duplicates_are_staged_through_edits_and_offline_removal = (
+        None
+    )
+
+    def test_atom_publication_refreshes_affected_results_atomically(self):
+        selection, owner, store = self.selection, self.owner, self.store
+        owner._workspaces = SimpleNamespace(replace_result_ids=Mock())
+        owner._capture = owner._project(
+            store, capture=capture_project(selection)
+        )
+        atom = store.run(
+            "SELECT reference FROM atoms WHERE reference = 'AN-S-3'"
+        )
+        carrier = store.run(
+            "SELECT relative_path FROM src.atom_carriers "
+            "WHERE relative_path LIKE '%AN-S-3--new.md'"
+        )
+        graph = store.run(
+            "SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) "
+            "COLUMNS (v.ref)) WHERE ref = 'AN-S-3'"
+        )
+        generation = store.run(
+            "SELECT generation::VARCHAR FROM ops.source_generations "
+            "WHERE scope = 'atoms'"
+        )
+        unaffected = store.run("SELECT 'GRAPH_TABLE' AS value")
+        alias = store.run("SELECT 42 AS graph_table")
+        self._write_atom(
+            selection.control_root / "AN-S-3--new.md", "New", atom_id="AN-S-3"
+        )
+        updated = capture_project(selection)
+        owner._capture = owner._publish_atom_capture(store, updated, selection)
+        self.assertEqual(
+            atom["query_id"], store.resolve_result_selector(atom["query_id"])
+        )
+        self.assertEqual(
+            graph["query_id"], store.resolve_result_selector(graph["query_id"])
+        )
+        self.assertEqual(
+            [["AN-S-3"]],
+            store.page(store.resolve_result_selector(atom["query_id"]), 0)[
+                "rows"
+            ],
+        )
+        self.assertEqual(
+            1,
+            len(
+                store.page(
+                    store.resolve_result_selector(carrier["query_id"]), 0
+                )["rows"]
+            ),
+        )
+        self.assertEqual(
+            [["AN-S-3"]],
+            store.page(store.resolve_result_selector(graph["query_id"]), 0)[
+                "rows"
+            ],
+        )
+        refreshed_generation = store.resolve_result_selector(
+            generation["query_id"]
+        )
+        self.assertNotEqual(
+            generation["rows"], store.page(refreshed_generation, 0)["rows"]
+        )
+        self.assertEqual(
+            unaffected["query_id"],
+            store.resolve_result_selector(unaffected["query_id"]),
+        )
+        self.assertEqual(
+            [["GRAPH_TABLE"]], store.page(unaffected["query_id"], 0)["rows"]
+        )
+        self.assertEqual(
+            alias["query_id"], store.resolve_result_selector(alias["query_id"])
+        )
+        self.assertEqual([[42]], store.page(alias["query_id"], 0)["rows"])
+        owner._workspaces.replace_result_ids.assert_called_once()
+
+    def test_atom_result_refresh_failure_rolls_back(self):
+        selection, owner, store = self.selection, self.owner, self.store
+        owner._workspaces = SimpleNamespace(replace_result_ids=Mock())
+        owner._capture = owner._project(
+            store, capture=capture_project(selection)
+        )
+        result = store.run(
+            "SELECT reference FROM atoms WHERE reference = 'AN-S-3'"
+        )
+        self._write_atom(
+            selection.control_root / "AN-S-3--new.md", "New", atom_id="AN-S-3"
+        )
+        updated = capture_project(selection)
+        original = store.prepare_result_rebuild
+
+        def fail(*args, **kwargs):
+            original(*args, **kwargs)
+            raise ValueError("injected result refresh failure")
+
+        with patch.object(store, "prepare_result_rebuild", side_effect=fail):
+            with self.assertRaisesRegex(
+                ValueError, "injected result refresh failure"
+            ):
+                owner._publish_atom_capture(store, updated, selection)
+        self.assertEqual([], store.page(result["query_id"], 0)["rows"])
+        self.assertEqual(
+            [],
+            store._connection.execute(
+                "SELECT reference FROM atoms WHERE reference = 'AN-S-3'"
+            ).fetchall(),
+        )
+        owner._workspaces.replace_result_ids.assert_not_called()
