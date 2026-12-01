@@ -114,7 +114,6 @@ class SourceProviders:
                 worker.request(
                     request, read_stream=partial(_copy_capture, sink)
                 )
-                # The single-shot Worker already terminated successfully.
                 sink.write(_TERMINATOR)
             finally:
                 with self._lock:
@@ -135,7 +134,6 @@ class SourceProviders:
 
     @contextmanager
     def atom_frames(self, request):
-        # Forward frames with backpressure until the Worker confirms completion.
         reader, writer = socketpair()
         worker = threading.Thread(
             target=self._capture_to_channel,

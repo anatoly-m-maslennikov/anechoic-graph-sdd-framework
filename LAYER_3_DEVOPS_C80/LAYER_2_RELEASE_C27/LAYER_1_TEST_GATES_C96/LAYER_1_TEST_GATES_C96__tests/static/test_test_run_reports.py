@@ -129,6 +129,7 @@ class TestRunReportTests(unittest.TestCase):
         log = (run / "tests/suite_coverage.log").read_text()
         self.assertIn("functional_mode must be full or fast", log)
         self.assertIn("expected one boolean switch for image-tests", log)
+        self.assertNotIn("unknown setting storage_import_owners", log)
 
     def assert_timeout(self, severity, color, exit_code, warnings, errors):
         self.write(

@@ -179,7 +179,9 @@ class NativeQueryProjection:
         if not submission.events or self._realization_options is None:
             raise ValueError("Graph publication scope is unavailable")
         store = self._owner()
-        paths = self._changed_paths(submission.events)
+        paths = self._changed_paths(
+            event.model_dump() for event in submission.events
+        )
         if self._only_trace_paths(paths):
             if not isinstance(submission.result, list):
                 raise ValueError("Invalid trace publication result")
@@ -256,7 +258,10 @@ class NativeQueryProjection:
         self._admit_projection_selection(selection)
         same = selection == self._projection_selection
         paths = (
-            self._atom_source_paths(scope.events, scope.directories)
+            self._atom_source_paths(
+                (event.model_dump() for event in scope.events),
+                scope.directories,
+            )
             if same and not scope.full
             else None
         )

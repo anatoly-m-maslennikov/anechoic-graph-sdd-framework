@@ -178,9 +178,13 @@ def _error(code, message):
     return JSONResponse({"error": {"code": code, "message": message}})
 
 
+def _source_events(value):
+    return SOURCE_EVENTS.dump_python(SOURCE_EVENTS.validate_python(value))
+
+
 _SOURCE_ARGUMENTS = {
-    "source_events": SOURCE_EVENTS.validate_python,
-    "graph_basis": SOURCE_EVENTS.validate_python,
+    "source_events": _source_events,
+    "graph_basis": _source_events,
     "publish_graph": GraphPublication.model_validate,
     "complete_lifecycle": None,
     "atom_basis": lambda data: AtomBasisRequest.model_validate_json(

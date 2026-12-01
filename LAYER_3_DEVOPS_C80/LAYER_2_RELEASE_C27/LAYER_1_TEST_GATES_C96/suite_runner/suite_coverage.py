@@ -28,7 +28,13 @@ def _read(path):
 def _switch_findings(root):
     plan = _read(root / _SWITCHES)
     for key in sorted(
-        plan.keys() - {"functional_mode", "suites", "static_checks"}
+        plan.keys()
+        - {
+            "functional_mode",
+            "suites",
+            "static_checks",
+            "storage_import_owners",
+        }
     ):
         yield f"{_SWITCHES}: unknown setting {key}"
     if plan.get("functional_mode") not in ("full", "fast"):

@@ -75,7 +75,6 @@ class AtomFileWriter:
             except ProjectWriteDenied:
                 raise
             except FileNotFoundError, ValueError:
-                # A pending move can hide inputs until its recorded paths recover.
                 if not pending:
                     raise
         with self._directory(_TEMP_ROOT) as directory:

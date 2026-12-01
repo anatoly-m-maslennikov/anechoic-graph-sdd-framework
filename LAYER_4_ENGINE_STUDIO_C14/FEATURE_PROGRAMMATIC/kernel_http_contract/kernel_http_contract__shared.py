@@ -1,7 +1,7 @@
 """Process contract for the Project-bound Kernel."""
 
 from pathlib import PurePosixPath
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
@@ -72,7 +72,9 @@ def _source_path(value):
 type _SourcePath = Annotated[StrictStr, AfterValidator(_source_path)]
 
 
-class _SourceEvent(TypedDict):
+class _SourceEvent(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
     operation: Literal["create", "update", "remove", "rename", "move"]
     old_path: _SourcePath | None
     new_path: _SourcePath | None
