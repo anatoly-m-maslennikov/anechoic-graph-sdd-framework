@@ -45,7 +45,9 @@ def main():
     try:
         status = _run(json.loads(request_path.read_text()), report)
     except Exception as error:
-        report["error"] = str(error)
+        report["error"] = "\n".join(
+            (str(error), *getattr(error, "__notes__", ()))
+        )
         status = 1
     with reply_path.open("x", encoding="utf-8") as stream:
         json.dump({"status": status, "report": report}, stream)

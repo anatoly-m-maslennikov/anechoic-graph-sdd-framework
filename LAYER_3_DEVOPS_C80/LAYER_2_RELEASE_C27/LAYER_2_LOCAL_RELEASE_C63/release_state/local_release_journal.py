@@ -2,6 +2,10 @@
 
 import re
 
+from release_runtime_settings.release_runtime_settings__shared import (
+    retention_settings_root,
+)
+
 from . import local_release_state as state
 from LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared import (
     gate_plan,
@@ -24,6 +28,7 @@ class Journal:
         source_binding=None,
         started_at=None,
         functional_suite=None,
+        discover_mounted_runtime=False,
     ):
         self.root = root
         self.run_id = run_id
@@ -39,6 +44,7 @@ class Journal:
                 source_binding,
                 started_at,
                 functional_suite,
+                discover_mounted_runtime,
             )
 
     def _resume(self, selection, source_binding):
@@ -61,7 +67,13 @@ class Journal:
             )
 
     def _create(
-        self, selection, options, source_binding, started_at, functional_suite
+        self,
+        selection,
+        options,
+        source_binding,
+        started_at,
+        functional_suite,
+        discover_mounted_runtime,
     ):
         if self.path.exists():
             raise state.LocalReleaseError("local-release-run-id-exists")
@@ -73,6 +85,11 @@ class Journal:
             "options": options,
             "source_binding": source_binding,
             "docker_context": state.os.environ.get("DOCKER_CONTEXT"),
+            "retention_root": str(
+                retention_settings_root(
+                    self.root, discover=discover_mounted_runtime
+                )
+            ),
             "done": [],
             "working": None,
             "logs": {},
@@ -145,7 +162,7 @@ class Journal:
                 "local-release-resume-staging-invalid"
             )
         path = state.Path(value)
-        if path.parent != state._STAGES or not path.name.startswith(
+        if path.parent not in state._STAGES or not path.name.startswith(
             self.run_id + "-"
         ):
             raise state.LocalReleaseError(

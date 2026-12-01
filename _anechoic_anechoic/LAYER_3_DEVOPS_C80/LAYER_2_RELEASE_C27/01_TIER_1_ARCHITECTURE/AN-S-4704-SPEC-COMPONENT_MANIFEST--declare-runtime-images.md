@@ -7,10 +7,15 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4704@11
+  - AN-S-4704@12
+  - AN-S-4704@13
 state:
-  status: "active"
-  version: 11
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 14
+  updated_at: '2026-12-01T14:14:50.412211+00:00'
 ---
 
 ## Summary
@@ -46,6 +51,11 @@ ComponentManifest(
                                'image_builder.image_builder__shared',
                                'image_builder.image_builder__shared.ImageManager',
                                'image_builder.image_builder__shared.ready_predecessor',
+                               'image_builder._release_image_receipt.read_ready_images',
+                               'image_builder._release_image_receipt.ready_local_release_image',
+                               'release_logs.archive_container_log',
+                               'release_logs.open_release_log',
+                               'release_logs.write_release_log_metadata',
                                'image_identity.image_identity__shared',
                                'image_identity.image_identity__shared.LICENSE_INPUTS',
                                'image_identity.image_identity__shared.ENGINE',
@@ -68,6 +78,17 @@ ComponentManifest(
                                'release_inputs',
                                'runtime_build']},
           'exports': {'image_container.image_container__shared': {'private': ['parent']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.archive_container_log': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.LEGACY_RELEASE_TEMP': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.read_ready_images': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.RELEASE_LOGS': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_LOGS': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_environment']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_STAGING': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
+                      'image_builder._release_image_receipt.read_ready_images': {'private': ['C81']},
+                      'image_builder._release_image_receipt.ready_local_release_image': {'private': ['C81']},
+                      'release_logs.archive_container_log': {'private': ['C81', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/image_container']},
+                      'release_logs.open_release_log': {'private': ['C81', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/image_builder']},
+                      'release_logs.write_release_log_metadata': {'private': ['C81', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_BUILD_IMAGE_C81/image_builder']},
                       'image_container.image_container__shared.find_release_container': {'private': ['parent',
                                                                                                      'C63',
                                                                                                      'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution']},
@@ -335,9 +356,15 @@ Use the Release CLI in AN-S-3038. `build-image --project-root <root> --run-id <i
 builds from the selected checkout. It returns the immutable image ID, input
 fingerprint, and version. It performs no release or installation.
 
-`run-image --image <sha256:id>` prepares the shared MCP launch for an exact
-image. Use `--host-settings <path>` to select host settings. Without `--apply`,
-it returns the launch plan with no container changes.
+`run-image --mounted-folder <path>` prepares the normal shared runtime launch.
+The mounted Projects folder is the single required startup input. Read the
+optional `.anechoic_global_runtime_settings.toml` at its root. The selected
+image supplies omitted values. Refuse invalid settings before startup.
+
+Resolve the selected image to an immutable ID and use that image for both
+port defaults and launch. Use `--image <sha256:id> --host-settings <path>`
+for explicit launch with a settings path. Without `--apply`, return the
+launch plan with no container changes.
 
 With `--apply`, launch through Engine Studio and wait for readiness. The JSON
 result identifies the image and readiness outcome. Use `--verify-mcp` with

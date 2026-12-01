@@ -16,6 +16,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared impor
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.\
     shared_support.shared_support__shared import (  # noqa: E402
     direct_log_level,
+    load_host_runtime_settings,
 )  # fmt: skip
 
 RUNTIME_MODES = frozenset({"mcp", "mcp-http", "shared-mcp"})
@@ -42,17 +43,20 @@ def _process_failure(mode, error):
 
 def _shared_mcp_command():
     settings = os.environ.get("ANECHOIC_HOST_SETTINGS")
-    if not settings:
+    mounted = os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+    if mounted:
+        if settings or not os.environ.get("ANECHOIC_PROJECTS_ROOT"):
+            raise ExplicitStartupFailure("shared_host_settings_invalid")
+    elif not settings:
         raise ExplicitStartupFailure("shared_host_settings_unavailable")
-    return [
+    command = [
         sys.executable,
         "-B",
         "-P",
         "-m",
         "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
-        "--host-settings",
-        settings,
     ]
+    return command + (["--host-settings", settings] if settings else [])
 
 
 def _project_mcp_command(mode):
@@ -91,10 +95,29 @@ def _exec_service(mode):
         **{k: v for k, v in os.environ.items() if k != "PYTHONHOME"},
         "PYTHONPATH": str(ENGINE),
     }
+    mounted_folder = (
+        os.environ["ANECHOIC_PROJECTS_ROOT"]
+        if mode == "shared-mcp"
+        and os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+        else None
+    )
     try:
-        environment["ANECHOIC_LOG_LEVEL"] = direct_log_level()
-    except ValueError as error:
-        raise ExplicitStartupFailure("invalid_log_level") from error
+        if mounted_folder is None:
+            environment["ANECHOIC_LOG_LEVEL"] = direct_log_level()
+        else:
+            settings = load_host_runtime_settings(
+                None, base=ENGINE, mounted_folder=mounted_folder
+            )
+            environment["ANECHOIC_LOG_LEVEL"] = (
+                settings.log_level if settings is not None else "INFO"
+            )
+    except (OSError, ValueError) as error:
+        code = (
+            "shared_host_settings_invalid"
+            if mounted_folder is not None
+            else "invalid_log_level"
+        )
+        raise ExplicitStartupFailure(code) from error
     try:
         os.execve(sys.executable, command, environment)
     except OSError as error:

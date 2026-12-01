@@ -9,7 +9,9 @@ import sys
 
 def _arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("read", "create", "timeouts"))
+    parser.add_argument(
+        "action", choices=("read", "create", "timeouts", "retention")
+    )
     parser.add_argument("mounted_root", type=Path, nargs="?")
     parser.add_argument("--filename")
     args = parser.parse_args(argv)
@@ -24,18 +26,14 @@ def _create(path, parse, write):
     fields = json.loads(sys.stdin.read(4097))
     if not isinstance(fields, dict):
         raise ValueError("invalid container settings fields")
-    timeouts = fields.pop("timeouts", {})
-    lifecycle = fields.pop("atom_lifecycle", {})
-    config = parse(
-        {
-            "container": fields,
-            "timeouts": timeouts,
-            "atom_lifecycle": lifecycle,
-        }
-    )
+    sections = {
+        name: fields.pop(name, {})
+        for name in ("timeouts", "atom_lifecycle", "retention")
+    }
+    config = parse({"container": fields, **sections})
     container = asdict(config)
-    container.pop("timeouts")
-    container.pop("atom_lifecycle")
+    for name in sections:
+        container.pop(name)
     for key in ("build", "startup", "readiness"):
         container.pop(f"{key}_timeout_seconds")
     content = "schema_version = 1\n\n[container]\n" + "".join(
@@ -43,14 +41,11 @@ def _create(path, parse, write):
         for key, value in container.items()
         if value is not None
     )
-    content += "\n[timeouts]\n" + "".join(
-        f"{key} = {json.dumps(value)}\n"
-        for key, value in config.timeouts.model_dump().items()
-    )
-    content += "\n[atom_lifecycle]\n" + "".join(
-        f"{key} = {json.dumps(value)}\n"
-        for key, value in config.atom_lifecycle.model_dump().items()
-    )
+    for name in sections:
+        content += f"\n[{name}]\n" + "".join(
+            f"{key} = {json.dumps(value)}\n"
+            for key, value in getattr(config, name).model_dump().items()
+        )
     write(path, content, validate=parse, replace_existing=False)
     return config
 
@@ -74,12 +69,30 @@ def main(argv=None):
 
     try:
         config = (
-            read_container_settings(args.mounted_root, filename=args.filename)
+            read_container_settings(
+                args.mounted_root,
+                filename=args.filename,
+                use_image_defaults=args.action in {"retention", "timeouts"},
+            )
             if args.mounted_root is not None
             else None
         )
         if args.action == "timeouts":
+            if config is None and args.filename is not None:
+                config = parse_container_settings(
+                    None, use_image_defaults=True
+                )
             print(json.dumps(runtime_timeout_values(config)))
+            return 0
+        if args.action == "retention":
+            values = (
+                config.retention
+                if config is not None
+                else parse_container_settings(
+                    None, default_http_port=7777
+                ).retention
+            )
+            print(json.dumps(values.model_dump()))
             return 0
         if args.action == "create":
             if config is not None:
@@ -93,8 +106,8 @@ def main(argv=None):
             print("null")
         else:
             values = asdict(config)
-            values["timeouts"] = config.timeouts.model_dump()
-            values["atom_lifecycle"] = config.atom_lifecycle.model_dump()
+            for name in ("timeouts", "atom_lifecycle", "retention"):
+                values[name] = getattr(config, name).model_dump()
             print(json.dumps(values))
     except FileExistsError as error:
         print(str(error), file=sys.stderr)

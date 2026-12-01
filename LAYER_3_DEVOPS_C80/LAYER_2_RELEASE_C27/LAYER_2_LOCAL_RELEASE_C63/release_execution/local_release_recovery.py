@@ -61,6 +61,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             source_binding=self._source_binding(),
             started_at=self.release_started_at,
             functional_suite=self.requested_functional_suite,
+            discover_mounted_runtime=self.default_runner,
         )
         self._select_functional_suite()
         self._bind_target()
@@ -75,6 +76,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
         else:
             self.head = None
         self._select_previous()
+        self._prune_before_gates()
         for phase in release_phases(self.journal.data):
             if (
                 phase == DEV_CANARY

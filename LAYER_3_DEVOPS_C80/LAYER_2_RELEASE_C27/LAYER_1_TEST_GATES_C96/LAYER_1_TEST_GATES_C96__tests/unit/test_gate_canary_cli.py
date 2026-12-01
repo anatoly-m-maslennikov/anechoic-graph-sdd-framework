@@ -69,7 +69,7 @@ class CanaryCLITests(unittest.TestCase):
             "ANECHOIC_CANARY_ENDPOINT http://127.0.0.1:54321/anechoic/mcp\n",
             output.getvalue(),
         )
-        (report,) = (root / ".anechoic_tmp/test_reports").glob("*.json")
+        (report,) = (root / ".anechoic_tmp/tests/reports").glob("*.json")
         payload = json.loads(report.read_text())
         self.assertEqual("passed", payload["status"])
         self.assertEqual(

@@ -49,8 +49,10 @@ class ReadyImageHistoryTests(unittest.TestCase):
 
 
 class DockerFixture:
-    def __init__(self, root: Path = ROOT, project_id: str = "project") -> None:
-        self.root = root
+    def __init__(
+        self, root: Path | None = None, project_id: str = "project"
+    ) -> None:
+        self.root = root if root is not None else ROOT
         self.project_id = project_id
         self.containers: dict[str, dict[str, object]] = {}
         self.images: dict[str, str] = {CURRENT: FINGER}
@@ -71,7 +73,7 @@ class DockerFixture:
         }
         row: dict[str, object] = {
             "Image": image,
-            "State": {"Running": False, "Status": "exited"},
+            "State": {"Running": False, "Status": "exited", "ExitCode": 0},
             "Config": {"Labels": labels},
         }
         row.update(changes)
@@ -91,13 +93,18 @@ class DockerFixture:
         self.calls.append(argv)
         if self.fail is not None and argv[: len(self.fail)] == self.fail:
             return subprocess.CompletedProcess(argv, 1, "", "failure")
-        output = ""
+        output = {
+            (
+                "container",
+                "logs",
+            ): "2026-12-01T12:00:00Z exported runtime log\n"
+        }.get(argv[1:3], "")
         if argv[1:3] == ("container", "ls"):
             output = self._listed_containers(argv)
         elif argv[1:3] == ("container", "inspect"):
             output = self._inspect_container(argv)
-        elif argv[1:3] == ("container", "rm"):
-            del self.containers[argv[-1]]
+        elif argv[1:3] in {("container", "rm"), ("container", "stop")}:
+            self._change_container(argv)
         elif argv[1:3] == ("image", "ls"):
             output = "\n".join(self.images)
         elif argv[1:3] == ("image", "inspect"):
@@ -122,13 +129,28 @@ class DockerFixture:
                     self.image_tags.pop(image, None)
         return subprocess.CompletedProcess(argv, 0, output, "")
 
+    def _change_container(self, argv):
+        identifier = argv[-1]
+        if argv[2] == "rm":
+            del self.containers[identifier]
+        else:
+            self.containers[identifier]["State"] = {
+                "Running": False,
+                "Status": "exited",
+                "ExitCode": 0,
+            }
+
     def _inspect_container(self, argv):
         row = self.containers[argv[-1]]
+        if argv[4] == "{{json .State}}":
+            return json.dumps(row["State"])
         if '"Ports":' in argv[4]:
             ports = {
                 "8092/tcp": [{"HostIp": "127.0.0.1", "HostPort": "12345"}]
             }
             row = {"Ports": ports, **row}
+        if '"ExitCode":' in argv[4]:
+            row = {**row, "State": {**row["State"], "ExitCode": 0}}
         return json.dumps(row)
 
     def _listed_containers(self, argv):
@@ -143,6 +165,34 @@ class DockerFixture:
 
 
 class ReleaseCleanupTests(unittest.TestCase):
+    def setUp(self):
+        temporary = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(patch(__name__ + ".ROOT", Path(temporary).resolve()))
+
+    def test_archive_contains_log_and_image_identity(self):
+        docker = DockerFixture()
+        identifier, image = docker.add("1")
+        cleanup = self.sweep(docker)
+        self.assertFalse(cleanup.pending)
+        archive = ROOT / ".anechoic_runtime/logs/local_release/cleanup"
+        path = next(archive.glob("*.log"))
+        self.assertIn("exported runtime log", path.read_text())
+        receipt = json.loads(path.with_suffix(".log.json").read_text())
+        self.assertEqual(
+            (receipt["container_id"], receipt["image_id"]), (identifier, image)
+        )
+
+    def test_failed_export_preserves_stopped_container(self):
+        docker = DockerFixture()
+        identifier, _ = docker.add("1")
+        docker.fail = ("docker", "container", "logs")
+        cleanup = self.sweep(docker)
+        self.assertTrue(cleanup.pending)
+        self.assertIn(identifier, docker.containers)
+        self.assertFalse(
+            any(call[1:3] == ("container", "rm") for call in docker.calls)
+        )
+
     def sweep(self, docker: DockerFixture) -> Cleanup:
         return cleanup_stopped_containers(
             ROOT, "project", ".anechoic_anechoic", CURRENT, FINGER, docker.run

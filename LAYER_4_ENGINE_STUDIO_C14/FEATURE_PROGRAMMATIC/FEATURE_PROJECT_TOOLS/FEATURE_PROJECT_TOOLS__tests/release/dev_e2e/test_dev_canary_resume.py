@@ -26,7 +26,7 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
     def test_restart_requires_the_passed_runs_exact_database(self):
         restart = self._restart_module()
         source = Path(self.enterContext(TemporaryDirectory())).resolve()
-        artifacts = source / ".anechoic_tmp/test_reports/dev-e2e-case"
+        artifacts = source / ".anechoic_tmp/tests/reports/dev-e2e-case"
         project = artifacts / "restart-project"
         database = project / restart.PROJECT_DATABASE
         database.parent.mkdir(parents=True)
@@ -177,7 +177,7 @@ class DevCanaryResumeTests(IsolatedAsyncioTestCase):
             canary.dev_canary_progress(
                 root, root, "run", json.dumps(binding), first
             )
-            reports = root / ".anechoic_tmp/test_reports"
+            reports = root / ".anechoic_tmp/tests/reports"
             reports.mkdir(parents=True)
             (reports / "test-dev-canary-1.json").write_text(json.dumps(first))
             resolve = canary.dev_canary_progress

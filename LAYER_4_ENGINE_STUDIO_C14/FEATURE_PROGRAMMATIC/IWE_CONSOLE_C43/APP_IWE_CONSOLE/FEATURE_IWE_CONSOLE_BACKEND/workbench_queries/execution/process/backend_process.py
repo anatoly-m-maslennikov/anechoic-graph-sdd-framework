@@ -132,12 +132,30 @@ def _release_command(selection, name, arguments):
             ):
                 raise ValueError(f"{key}-invalid")
             args.extend((f"--{key.replace('_', '-')}", value))
-    env = shlex.quote(
-        str(root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release")
+    environment = {
+        "UV_PROJECT_ENVIRONMENT": str(
+            root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release"
+        ),
+    }
+    if (
+        operation == "local"
+        and os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+    ):
+        mounted_root = Path(os.environ.get("ANECHOIC_PROJECTS_ROOT", ""))
+        if not mounted_root.is_absolute() or not root.is_relative_to(
+            mounted_root
+        ):
+            raise ValueError(
+                "Release Project is outside the mounted runtime root"
+            )
+        environment["ANECHOIC_MOUNTED_STARTUP"] = "1"
+        environment["ANECHOIC_PROJECTS_ROOT"] = str(mounted_root)
+    prefix = " ".join(
+        f"{key}={shlex.quote(value)}" for key, value in environment.items()
     )
     return {
         "working_directory": str(root),
-        "command": f"UV_PROJECT_ENVIRONMENT={env} {shlex.join(args)}",
+        "command": f"{prefix} {shlex.join(args)}",
     }
 
 

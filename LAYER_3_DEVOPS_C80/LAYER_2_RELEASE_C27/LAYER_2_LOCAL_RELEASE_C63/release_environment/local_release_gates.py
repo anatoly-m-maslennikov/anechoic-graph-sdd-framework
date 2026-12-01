@@ -17,12 +17,15 @@ from LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared import (
     gate_command as _gate_command,
 )
 from .local_release_gate_flow import run_gate_flow
+from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    TEMP_RELEASE_LOGS,
+)
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_timeout,
 )
 
 _ROOT = Path(__file__).resolve().parents[4]
-_LOGS = Path(".anechoic_tmp/simple_local_release")
+_LOGS = TEMP_RELEASE_LOGS
 _PREFLIGHT_SETUP = (
     "Prepare the pinned Host Test environment with release.py local "
     "--prepare-environment "

@@ -244,6 +244,7 @@ class RunnerPhases:
             self.product_identity,
             self.cleanup_runner,
             provenance=provenance,
+            build_log_run=self.run_id,
         )
         timings = getattr(result[0], "build_timings", None)
         if timings is not None:

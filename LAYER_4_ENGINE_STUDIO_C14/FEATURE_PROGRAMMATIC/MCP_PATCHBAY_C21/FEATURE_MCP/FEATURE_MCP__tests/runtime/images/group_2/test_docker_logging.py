@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import runpy
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -91,6 +92,31 @@ class DockerLoggingTests(unittest.TestCase):
             json.loads(output.getvalue()),
         )
 
+    def test_folder_only_entrypoint_reads_log_level_inside_the_image(self):
+        mount = Path(self.enterContext(TemporaryDirectory())).resolve()
+        carrier = mount / ".anechoic_global_runtime_settings.toml"
+        with (
+            patch.dict(
+                os.environ,
+                {
+                    "ANECHOIC_MOUNTED_STARTUP": "1",
+                    "ANECHOIC_PROJECTS_ROOT": str(mount),
+                    "ANECHOIC_LOG_LEVEL": "ERROR",
+                },
+                clear=True,
+            ),
+            patch.object(os, "execve", return_value=None) as start,
+        ):
+            self.run_entrypoint("shared-mcp")
+            self.assertEqual(
+                "INFO", start.call_args.args[2]["ANECHOIC_LOG_LEVEL"]
+            )
+            carrier.write_text('[container]\nlog_level = "DEBUG"\n')
+            self.run_entrypoint("shared-mcp")
+            self.assertEqual(
+                "DEBUG", start.call_args.args[2]["ANECHOIC_LOG_LEVEL"]
+            )
+
     def test_current_entrypoint_starts_the_requested_service(self):
         environment = {
             "ANECHOIC_RUNTIME_STACK": "current",
@@ -110,7 +136,7 @@ class DockerLoggingTests(unittest.TestCase):
             ),
             (
                 "shared-mcp",
-                "shared_http_server",
+                "gateway.shared_http_server",
                 ["--host-settings", "/settings.toml"],
             ),
         ):

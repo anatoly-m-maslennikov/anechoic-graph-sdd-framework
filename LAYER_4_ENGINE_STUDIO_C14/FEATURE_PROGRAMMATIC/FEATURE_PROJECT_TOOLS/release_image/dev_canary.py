@@ -205,7 +205,7 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
     selection = _selection(selection)
     _verify_manifest(root, selection)
     prior = dev_canary_progress(source, root, run_id, context, report)
-    reports = source / ".anechoic_tmp/test_reports"
+    reports = source / ".anechoic_tmp/tests/reports"
     reports.mkdir(parents=True, exist_ok=True)
     artifacts = Path(mkdtemp(dir=reports, prefix="dev-e2e-"))
     report["artifacts"] = str(artifacts)

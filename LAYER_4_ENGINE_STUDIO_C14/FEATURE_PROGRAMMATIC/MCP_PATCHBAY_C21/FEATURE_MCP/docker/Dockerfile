@@ -96,7 +96,10 @@ RUN PYTHONPYCACHEPREFIX=/workspace/.anechoic_tmp/python/bytecode /opt/venv/bin/p
 FROM scratch AS current
 ARG ANECHOIC_RUNTIME_PROFILE=container-prod
 ENV ANECHOIC_RUNTIME_PROFILE=${ANECHOIC_RUNTIME_PROFILE}
-ENV ANECHOIC_RUNTIME_STACK=current
+ARG ANECHOIC_DEFAULT_HTTP_PORT=7777
+LABEL org.anechoic.shared-http-port="${ANECHOIC_DEFAULT_HTTP_PORT}"
+ENV ANECHOIC_RUNTIME_STACK=current \
+    ANECHOIC_DEFAULT_HTTP_PORT=${ANECHOIC_DEFAULT_HTTP_PORT}
 LABEL org.anechoic.runtime.stack=current
 COPY --from=runtime_build / /
 COPY --from=atom_loader /anechoic-atom-ingest /usr/local/bin/anechoic-atom-ingest

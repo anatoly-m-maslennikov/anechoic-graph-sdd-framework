@@ -70,6 +70,20 @@ def verify_candidate_image(
         checkpoint = restart_checkpoint(
             *dev_report, root, run_id, selection["project_prefix"]
         )
+    for attempt in sorted(staging.glob("canary-attempt-*")):
+        if not attempt.is_dir() or attempt.is_symlink():
+            continue
+        cidfile = attempt / "canary-container-id"
+        if cidfile.is_file():
+            _remove_canary_container(
+                root,
+                cidfile,
+                run_id=run_id,
+                image=image,
+                failure=None,
+                retry=True,
+            )
+            shutil.rmtree(attempt, onexc=_remove_late_finder_metadata)
     attempt = Path(mkdtemp(prefix="canary-attempt-", dir=staging))
     failure = None
     try:
@@ -80,6 +94,7 @@ def verify_candidate_image(
                 package,
                 attempt,
                 image,
+                run_id=run_id,
                 skip_archives=skip_archives,
                 **({"checkpoint": checkpoint} if checkpoint else {}),
             )
@@ -88,7 +103,8 @@ def verify_candidate_image(
         raise
     finally:
         try:
-            shutil.rmtree(attempt, onexc=_remove_late_finder_metadata)
+            if not (attempt / "canary-container-id").exists():
+                shutil.rmtree(attempt, onexc=_remove_late_finder_metadata)
         except Exception as error:
             if failure is None:
                 raise
@@ -102,6 +118,7 @@ def _verify_candidate_image(
     attempt: Path,
     image: str,
     *,
+    run_id: str,
     skip_archives=False,
     checkpoint=None,
 ) -> str:
@@ -139,7 +156,9 @@ def _verify_candidate_image(
     except subprocess.SubprocessError as error:
         raise CanaryError("local-release-canary-command-failed") from error
     finally:
-        _remove_canary_container(root, cidfile, failure=sys.exception())
+        _remove_canary_container(
+            root, cidfile, run_id=run_id, image=image, failure=sys.exception()
+        )
 
 
 def _published_container(root, cidfile):

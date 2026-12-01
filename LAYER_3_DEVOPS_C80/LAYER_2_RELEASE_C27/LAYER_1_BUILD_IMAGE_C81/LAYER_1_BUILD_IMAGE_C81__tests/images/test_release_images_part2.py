@@ -1,5 +1,6 @@
 """Verify release image admission and immutable Docker identities."""
 
+import os
 import shutil
 import subprocess
 from unittest.mock import patch
@@ -22,6 +23,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
             project_root,
             build_provenance,
             source_provider,
+            build_log_run,
         ):
             (temporary / ".DS_Store").touch()
             self.manager = images.ImageManager(
@@ -31,6 +33,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
                 build_provenance=build_provenance,
                 executor=self.docker,
                 source_provider=source_provider,
+                build_log_run=build_log_run,
             )
             return self.manager
 
@@ -59,6 +62,10 @@ class ReleaseImagesTests(ReleaseImageFixture):
         ):
             result = runtime_build.build_image(self.package, run_id="build-1")
         self._assert_build_result(result)
+        archive = self.package / ".anechoic_runtime/logs/local_release/build-1"
+        self.assertEqual(len(tuple(archive.glob("build-*.log"))), 1)
+        metadata = next(archive.glob("build-*.log.json")).read_text()
+        self.assertIn(self.image, metadata)
 
     def _assert_build_result(self, result):
         self.assertEqual(result["outcome"], "completed")
@@ -91,13 +98,46 @@ class ReleaseImagesTests(ReleaseImageFixture):
         self.assertEqual(prune[1:], build[1:])
         self.assertEqual(
             list(
-                (self.package / ".anechoic_tmp/simple_local_release").iterdir()
+                (self.package / ".anechoic_tmp/build/runtime_images").iterdir()
             ),
             [],
         )
         self.assertEqual(
             self.tags, {"anechoic-runtime:test-" + self.image[7:]}
         )
+
+    def test_failed_docker_build_retains_merged_output(self):
+        self.make_manager()
+        previous = self.manager.executor
+        output_fd = None
+
+        def fail_build(argv, **kwargs):
+            nonlocal output_fd
+            if argv[:2] == ["docker", "build"]:
+                output_fd = kwargs["stdout"].fileno()
+                kwargs["stdout"].write(b"build output before failure\n")
+                return subprocess.CompletedProcess(argv, 1)
+            return previous(argv, **kwargs)
+
+        self.manager.build_log_run = "failed-build"
+        self.manager.executor = fail_build
+        with (
+            patch(
+                "LAYER_1_BUILD_IMAGE_C81.release_logs.os.fsync", wraps=os.fsync
+            ) as sync,
+            self.assertRaisesRegex(
+                RuntimeError, "Docker image operation failed"
+            ),
+        ):
+            self.manager.resolve(use_packaged_assets=True)
+        self.assertIsNotNone(output_fd)
+        sync.assert_any_call(output_fd)
+        archive = (
+            self.manager.project_root
+            / ".anechoic_runtime/logs/local_release/failed-build"
+        )
+        log = next(archive.glob("build-*.log"))
+        self.assertEqual("build output before failure\n", log.read_text())
 
     def test_build_only_cleans_staging_after_failure(self):
         provenance = {**self.provenance, "project_root": str(self.package)}
@@ -120,7 +160,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
                 runtime_build.build_image(self.package, run_id="build-1")
         self.assertEqual(
             list(
-                (self.package / ".anechoic_tmp/simple_local_release").iterdir()
+                (self.package / ".anechoic_tmp/build/runtime_images").iterdir()
             ),
             [],
         )
@@ -165,8 +205,8 @@ class ReleaseImagesTests(ReleaseImageFixture):
             )
         )
         (
-            installed / "LAYER_3_DEVOPS_C80/"
-            "LAYER_1_ENVIRONMENTS_C72/engine/uv.lock"
+            installed
+            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/uv.lock"
         ).write_text("changed")
         with self.assertRaises(RuntimeError):
             manager.resolve(explicit_id=self.image, build_if_missing=False)

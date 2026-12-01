@@ -61,7 +61,7 @@ class TestRunReportTests(unittest.TestCase):
             timeout=30,
         )
         self.assertEqual(expected_exit, result.returncode, result.stderr)
-        directory = (report_root or self.root) / ".anechoic_tmp/test_runs"
+        directory = (report_root or self.root) / ".anechoic_tmp/tests/runs"
         (run,) = directory.iterdir()
         self.assertRegex(run.name, r"^\d\d-\d\d-\d\d_\d\d-\d\d-[a-z0-9_]+$")
         path = run / "overview.json"
@@ -85,7 +85,7 @@ class TestRunReportTests(unittest.TestCase):
         )
         target = Path(self.enterContext(TemporaryDirectory())).resolve()
         run, overview = self.launch("unit", 0, report_root=target)
-        self.assertFalse((self.root / ".anechoic_tmp/test_runs").exists())
+        self.assertFalse((self.root / ".anechoic_tmp/tests/runs").exists())
         self.assertEqual(
             ("green", 1, 0, 0),
             (

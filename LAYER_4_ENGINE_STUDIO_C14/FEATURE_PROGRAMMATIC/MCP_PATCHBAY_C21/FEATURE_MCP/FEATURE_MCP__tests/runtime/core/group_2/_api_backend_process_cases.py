@@ -24,6 +24,11 @@ async def _check_command(self, gateway, root, script, fixture):
         + str(root / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/.venv-release"),
         args[0],
     )
+    self.assertIn("ANECHOIC_MOUNTED_STARTUP=1", args[: args.index("uv")])
+    self.assertIn(
+        f"ANECHOIC_PROJECTS_ROOT={root.parent.parent}",
+        args[: args.index("uv")],
+    )
     self.assertNotIn("--no-sync", args)
     self.assertIn("-E", args)
     self.assertEqual(
@@ -97,8 +102,18 @@ async def release_case(self, fixture):
         tempfile.TemporaryDirectory() as temporary,
         patch.dict(os.environ, _test_environment()),
     ):
-        root = Path(temporary).resolve() / "Project with spaces"
-        root.mkdir()
+        mounted = Path(temporary).resolve() / "Mount with spaces"
+        root = mounted / "group" / "Project with spaces"
+        root.mkdir(parents=True)
+        self.enterContext(
+            patch.dict(
+                os.environ,
+                {
+                    "ANECHOIC_MOUNTED_STARTUP": "1",
+                    "ANECHOIC_PROJECTS_ROOT": str(mounted),
+                },
+            )
+        )
         _project(root)
         claim, script = _release_claim(root)
         selection = select_runtime_project(root, CONTROL)

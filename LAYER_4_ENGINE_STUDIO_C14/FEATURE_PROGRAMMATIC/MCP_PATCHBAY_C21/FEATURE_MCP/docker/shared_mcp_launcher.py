@@ -13,10 +13,8 @@ from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (
-    MCP_PATH,
-)  # noqa: E402
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_support.shared_support__shared import (  # noqa: E402
+    MCP_PATH,
     SharedLaunchError,
     health_ready,
     inspect_runtime,
@@ -50,7 +48,7 @@ async def _probe(port, project_root):
 
 
 class SharedMcpLauncher:
-    """No Docker call is made until ``apply`` is explicitly requested."""
+    """Prepare read-only launch metadata or explicitly start the runtime."""
 
     def __init__(
         self,
@@ -79,6 +77,7 @@ class SharedMcpLauncher:
             timeout=timeout,
             mounted_folder=mounted_folder,
             readiness_timeout=readiness_timeout,
+            docker=self._docker,
         )
 
     def _docker(self, command, environment, timeout):

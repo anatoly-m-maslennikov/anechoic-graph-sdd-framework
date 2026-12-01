@@ -39,6 +39,14 @@ def startup_run(self, calls, deadline_mode, log_timeout, argv, **kwargs):
             30 if deadline_mode == "1" else None, kwargs["timeout"]
         )
         return NonCallableMock(spec_set=["stdout"], stdout="127.0.0.1:54321\n")
+    if (
+        argv[1:3] == ["container", "inspect"]
+        and argv[4] == "{{.State.ExitCode}}"
+    ):
+        return NonCallableMock(spec_set=["stdout"], stdout="0")
+    if argv[1:3] == ["container", "logs"]:
+        kwargs["stdout"].write(b"timestamped canary log\n")
+        return NonCallableMock(spec_set=[])
     if argv[1] == "container":
         return NonCallableMock(spec_set=["stdout"], stdout='{"Running":false}')
     if argv[1] == "logs":
@@ -69,6 +77,14 @@ def retry_run(self, calls, selection, settings, argv, **kwargs):
         return NonCallableMock(
             spec_set=["stdout", "stderr"], stdout="", stderr=""
         )
+    if (
+        argv[1:3] == ["container", "inspect"]
+        and argv[4] == "{{.State.ExitCode}}"
+    ):
+        return NonCallableMock(spec_set=["stdout"], stdout="0")
+    if argv[1:3] == ["container", "logs"]:
+        kwargs["stdout"].write(b"timestamped canary log\n")
+        return NonCallableMock(spec_set=[])
     if argv[1] == "container":
         return NonCallableMock(
             spec_set=["stdout"],

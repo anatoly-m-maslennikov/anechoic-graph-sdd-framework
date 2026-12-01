@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3038@15
 state:
-  status: "active"
-  version: 15
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 16
+  updated_at: '2026-12-01T13:53:28.587839+00:00'
 ---
 
 ## Summary
@@ -142,6 +145,19 @@ ComponentManifest(
                                'release_preparation._package__shared.local_release_settings',
                                'release_preparation._package__shared.prepare_local',
                                'release_runtime_settings.release_runtime_settings__shared.runtime_timeout',
+                               'release_runtime_settings.release_runtime_settings__shared.retention_settings_root',
+                               'release_runtime_settings.release_runtime_settings__shared.runtime_retention',
+                               'image_builder._release_image_receipt.read_ready_images',
+                               'image_builder._release_image_receipt.ready_local_release_image',
+                               'release_logs.archive_container_log',
+                               'release_logs.open_release_log',
+                               'release_logs.write_release_log_metadata',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.archive_container_log',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.LEGACY_RELEASE_TEMP',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.read_ready_images',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.RELEASE_LOGS',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_LOGS',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_STAGING',
                                'release_state._package__shared.local_release_journal',
                                'release_state._package__shared.local_release_previous',
                                'release_state._package__shared.local_release_state',
@@ -187,6 +203,8 @@ ComponentManifest(
                                'suite_runner.suite_runner__shared.run_phase',
                                'test_suite__pub']},
           'exports': {'release_runtime_settings.release_runtime_settings__shared.runtime_timeout': 'public',
+                      'release_runtime_settings.release_runtime_settings__shared.retention_settings_root': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
+                      'release_runtime_settings.release_runtime_settings__shared.runtime_retention': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/cleanup']},
                       'LAYER_2_RELEASE_C27__shared': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_RELEASE_C27__tests']}}},
  'io': {'server': {'release': {'transport': 'cli',
                                'runner': 'uv',

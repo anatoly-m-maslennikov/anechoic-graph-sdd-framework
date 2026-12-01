@@ -6,6 +6,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -126,7 +127,7 @@ class CanaryRetryTests(unittest.TestCase):
         self.assertEqual(
             calls[-2:],
             [
-                ["docker", "rm", "-f", "-v", "b" * 64],
+                ["docker", "container", "rm", "-v", "b" * 64],
                 ["docker", "image", "rm", tag],
             ],
         )
@@ -158,6 +159,43 @@ class CanaryRetryTests(unittest.TestCase):
             "runtime_settings_sha256": sha256(SETTINGS).hexdigest(),
         }
         return root, staging, package, selection
+
+    def test_export_failure_keeps_container_id_for_continue(self):
+        root, staging, package, selection = self._candidate_fixture()
+        image = "sha256:" + "c" * 64
+        calls = []
+
+        def run(argv, **kwargs):
+            if argv[:3] == ["docker", "container", "logs"] and not failed:
+                raise OSError("log export unavailable")
+            if argv[:3] == ["docker", "container", "ls"]:
+                return SimpleNamespace(stdout="b" * 64)
+            return retry_run(self, calls, selection, SETTINGS, argv, **kwargs)
+
+        failed = False
+        with (
+            patch.object(release_canary.subprocess, "run", side_effect=run),
+            patch.object(
+                release_canary._HTTP,
+                "open",
+                side_effect=lambda *_a, **_kw: io.BytesIO(
+                    b'{"state":"ready"}'
+                ),
+            ),
+            patch.object(release_canary, "_mcp_ready", return_value="ready"),
+        ):
+            self._assert_retry_result(root, package, image, selection, False)
+            (cidfile,) = staging.glob("canary-attempt-*/canary-container-id")
+            self.assertEqual("b" * 64, cidfile.read_text())
+            failed = True
+            calls.clear()
+            self._assert_retry_result(root, package, image, selection, True)
+        self.assertFalse(cidfile.exists())
+        removed = ["docker", "container", "rm", "-v", "b" * 64]
+        new_run = next(
+            i for i, argv in enumerate(calls) if argv[:2] == ["docker", "run"]
+        )
+        self.assertIn(removed, calls[:new_run])
 
     def _test_probe_retries(self):
         root, staging, package, selection = self._candidate_fixture()

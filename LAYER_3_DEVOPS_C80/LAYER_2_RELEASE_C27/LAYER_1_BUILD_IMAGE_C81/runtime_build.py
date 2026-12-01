@@ -5,7 +5,7 @@ from pathlib import Path
 from time import monotonic
 from .release_image_provenance import release_image_provenance
 from .input_selection.input_selection__shared import read_release_selection
-from .local_release_safety import _new_staging_directory
+from .local_release_safety import TEMP_BUILD_STAGING, _new_staging_directory
 from .release_package_files import _root
 from .runtime_support import (
     LocalReleaseError,
@@ -24,7 +24,9 @@ def build_image(project_root: Path | str, *, run_id: str) -> dict[str, object]:
         raise ValueError("release-run-id-invalid")
     selection = read_release_selection(root)
     provenance = release_image_provenance(root, selection)
-    staging = _new_staging_directory(root, f"{run_id}-image-")
+    staging = _new_staging_directory(
+        root, f"{run_id}-image-", owner=TEMP_BUILD_STAGING
+    )
     try:
         manager = _image_manager(
             root,
@@ -32,6 +34,7 @@ def build_image(project_root: Path | str, *, run_id: str) -> dict[str, object]:
             project_root=root,
             build_provenance=provenance,
             source_provider=lambda: _native_release_sources(selection),
+            build_log_run=run_id,
         )
         identity = manager.identity(use_packaged_assets=True)
         image = manager.resolve(use_packaged_assets=True)

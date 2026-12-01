@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+import subprocess
 import time
 
 from ..release_assets import LocalReleaseError
+from ..release_logs import archive_container_log
 from ._release_container_diagnostics import (
     _blocking_probe,
     _ready_endpoint,
@@ -99,7 +101,16 @@ def find_release_container(root, selection, run_id, runner=None):
 
 
 def _discard_failed_start(
-    docker, failure, container, root, selection, image, labels, port, run_id
+    docker,
+    failure,
+    container,
+    root,
+    selection,
+    image,
+    labels,
+    port,
+    run_id,
+    runner,
 ):
     force = container is not None
     if container is None and run_id is not None:
@@ -137,9 +148,22 @@ def _discard_failed_start(
         )
         return
     try:
-        docker("container", "rm", *(("-f",) if force else ()), container)
-    except LocalReleaseError:
-        failure.add_note(f"Candidate container {container} cleanup failed.")
+        if state.get("Running") is True:
+            docker("container", "stop", container)
+            state = {}
+        archive_container_log(
+            root,
+            run_id or "startup",
+            container,
+            image,
+            state.get("ExitCode"),
+            runner=runner,
+        )
+        docker("container", "rm", container)
+    except OSError, RuntimeError, ValueError, subprocess.SubprocessError:
+        failure.add_note(
+            f"Candidate container {container} retained after log export or cleanup failure."
+        )
 
 
 def reconcile_release_container(
@@ -178,6 +202,24 @@ def reconcile_release_container(
             raise LocalReleaseError(
                 "local-release-resume-container-unverified"
             )
+        try:
+            archive_container_log(
+                root,
+                run_id,
+                container,
+                image,
+                state.get("ExitCode"),
+                runner=runner,
+            )
+        except (
+            OSError,
+            RuntimeError,
+            ValueError,
+            subprocess.SubprocessError,
+        ) as error:
+            raise LocalReleaseError(
+                "local-release-container-log-export-failed"
+            ) from error
         docker("container", "rm", container)
         return None
     except LocalReleaseError as failure:
@@ -245,6 +287,7 @@ def _handle_start_failure(
     labels,
     port,
     run_id,
+    runner,
 ):
     if existing_container is None:
         _discard_failed_start(
@@ -257,6 +300,7 @@ def _handle_start_failure(
             labels,
             port,
             run_id,
+            runner,
         )
     else:
         _note_failed_start(failure, docker, container, labels, port)
@@ -305,5 +349,6 @@ def start_container(
             labels,
             port,
             run_id,
+            runner,
         )
         raise

@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
 
 from ._release_canary_support import CanaryError, image_timeout
 
-_REPORTS = Path(".anechoic_tmp/test_reports")
+_REPORTS = Path(".anechoic_tmp/tests/reports")
 _PROJECT = "restart-project"
 
 

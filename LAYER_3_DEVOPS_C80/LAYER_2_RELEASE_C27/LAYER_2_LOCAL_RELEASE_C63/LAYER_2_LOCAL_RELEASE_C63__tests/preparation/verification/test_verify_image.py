@@ -99,6 +99,9 @@ class VerifyImageTests(SimpleReleaseFixture, unittest.TestCase):
         self.assertEqual(version, self._revision())
         self.assertEqual("gitdir: /worktree/.git", gitfile.read_text())
         self._assert_uninstalled()
+        self.assertEqual(
+            "scope", self.image_factory.call_args.kwargs["build_log_run"]
+        )
         self.assertFalse(self.image_factory.call_args.args[0].exists())
         self.assertEqual(
             result, json.loads((self.root / result["report_path"]).read_text())
@@ -189,7 +192,7 @@ class VerifyImageTests(SimpleReleaseFixture, unittest.TestCase):
             if path.is_file()
         }
         stages = self.root / ".anechoic_tmp"
-        stages.mkdir()
+        stages.mkdir(exist_ok=True)
         cases = (
             (self.native_sources[1], "untracked-active-source"),
             (self.engine_bootstrap, "package-source-unavailable"),

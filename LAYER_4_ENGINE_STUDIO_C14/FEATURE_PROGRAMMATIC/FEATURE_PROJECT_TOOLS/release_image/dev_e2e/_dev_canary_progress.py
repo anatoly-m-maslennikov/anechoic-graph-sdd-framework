@@ -10,7 +10,7 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from ._dev_canary_browser import FRONTEND
 
-_REPORTS = Path(".anechoic_tmp/test_reports")
+_REPORTS = Path(".anechoic_tmp/tests/reports")
 _ENGINE_ENV = Path("LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine")
 
 

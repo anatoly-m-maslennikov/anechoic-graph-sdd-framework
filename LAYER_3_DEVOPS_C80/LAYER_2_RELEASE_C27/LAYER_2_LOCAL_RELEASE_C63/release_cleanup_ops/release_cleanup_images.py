@@ -24,6 +24,10 @@ from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
 )
 
 from ..local_release_state import open_artifacts
+from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    read_ready_images as read_ready_images,
+)
+
 from .release_cleanup_image_scan import purge_images
 
 
@@ -38,24 +42,6 @@ _LEGACY_TEST_TAG = re.compile(
     r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}Z-"
 )
 _BUILD_TAG = re.compile(r"anechoic-runtime:build-[0-9a-f]{32}")
-
-
-def read_ready_images(path: Path, project_id: str) -> list[str]:
-    if not path.exists():
-        return []
-    payload = json.loads(path.read_text(encoding="utf-8"))
-    if (
-        not isinstance(payload, dict)
-        or payload.get("project_id") != project_id
-        or not isinstance(payload.get("images"), list)
-        or len(payload["images"]) > 3
-        or any(
-            not isinstance(item, str) or IMAGE.fullmatch(item) is None
-            for item in payload["images"]
-        )
-    ):
-        raise ValueError("Local release image history is invalid")
-    return payload["images"]
 
 
 def record_ready_images(

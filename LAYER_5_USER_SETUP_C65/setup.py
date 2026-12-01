@@ -294,10 +294,29 @@ def _finish_setup(source, values, image, initialized, agent):
     return result
 
 
+def start(folder: Path, *, source: Path = SOURCE) -> dict:
+    return _run_json(
+        source,
+        RELEASE,
+        (
+            "run-image",
+            "--mounted-folder",
+            str(folder.resolve(strict=True)),
+            "--apply",
+            "--verify-mcp",
+        ),
+        action="start Docker",
+        timeout=None,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = parse_arguments(argv)
     try:
-        result = install(arguments)
+        if arguments.command == "start":
+            result = start(arguments.mounted_folder)
+        else:
+            result = install(arguments)
     except KeyboardInterrupt:
         print(json.dumps({"outcome": "interrupted"}))
         return 130

@@ -10,6 +10,7 @@ from time import monotonic
 from uuid import uuid4
 
 from ..image_identity.image_identity__shared import DOCKERFILE, ImageIdentity
+from ..release_logs import write_release_log_metadata
 
 
 _IMAGE = re.compile(r"sha256:[0-9a-f]{64}\Z")
@@ -186,7 +187,18 @@ class ImageBuild:
                     monotonic() - checked + guarded - started, 3
                 ),
             )
-            self._run_build(context, buildx, iidfile, build_tag, label_args)
+            if self.build_log_run is not None:
+                self.build_log_name = build_tag.split(":", 1)[1] + ".log"
+            try:
+                self._run_build(
+                    context, buildx, iidfile, build_tag, label_args
+                )
+            except BaseException as error:
+                if self.build_log_name is not None:
+                    error.add_note(
+                        f"Image build log: {self.build_log_run}/{self.build_log_name}"
+                    )
+                raise
             if (
                 iidfile.is_symlink()
                 or not iidfile.is_file()
@@ -197,6 +209,13 @@ class ImageBuild:
             if _IMAGE.fullmatch(image) is None:
                 raise RuntimeError("invalid builder image identity")
             self._inspect(image, identity)
+            if self.build_log_name is not None:
+                write_release_log_metadata(
+                    self.project_root,
+                    self.build_log_run,
+                    self.build_log_name,
+                    {"image_id": image, "fingerprint": identity.fingerprint},
+                )
             self._verify_context(context, identity)
             if self.identity(use_packaged_assets=True) != identity:
                 raise RuntimeError("image inputs changed")

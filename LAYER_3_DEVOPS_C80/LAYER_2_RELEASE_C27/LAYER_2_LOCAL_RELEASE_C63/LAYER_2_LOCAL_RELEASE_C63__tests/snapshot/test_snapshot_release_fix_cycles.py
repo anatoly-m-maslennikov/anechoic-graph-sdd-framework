@@ -192,7 +192,7 @@ class SnapshotReleaseFixTests(
         old_runner = SnapshotReleaseRun._run_tests
         log = (
             self.root
-            / ".anechoic_tmp/simple_local_release"
+            / ".anechoic_tmp/logs/local_release"
             / "snapshot-static-tests-fixture.log"
         )
 
