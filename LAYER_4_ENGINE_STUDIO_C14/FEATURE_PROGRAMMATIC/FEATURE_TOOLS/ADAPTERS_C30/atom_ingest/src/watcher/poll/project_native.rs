@@ -1,7 +1,7 @@
 use super::source_events::scoped_extra;
-use notify::{
-    Config, EventHandler, RecommendedWatcher, RecursiveMode, Watcher,
-};
+use notify::{RecommendedWatcher, RecursiveMode, Watcher};
+#[cfg(test)]
+use notify::{Config, EventHandler};
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},

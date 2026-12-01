@@ -40,7 +40,7 @@ pub(super) fn serve(
                     None => (Vec::new(), true),
                     Some(_) => (Vec::new(), true),
                 };
-                lost |= reconcile && changes.is_empty();
+                lost |= reconcile;
                 if reconcile || !changes.is_empty() {
                     serde_json::to_writer(
                         &mut output,
