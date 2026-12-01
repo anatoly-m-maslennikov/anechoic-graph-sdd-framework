@@ -159,6 +159,9 @@ async function mockPages(page: Page) {
   await page.route(matchesToolPath, async route => {
     if (route.request().method() !== 'POST') return route.fallback();
     const { name, arguments: args } = toolRequest(route);
+    if (name === 'view_focus') return route.fulfill({ json: toolReply(route, {
+      workspace_id: args.workspace_id, active_view_id: args.view_id,
+    }) });
     if (name !== 'view_fetch') return route.fallback();
     const offset = Number(args.offset || 0);
     if (offset && ++pages === 2) { started(); await held; }
