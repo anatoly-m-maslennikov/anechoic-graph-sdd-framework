@@ -5,7 +5,7 @@ import unittest
 
 from starlette.testclient import TestClient
 
-from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
+from ....database_server import create_app, open_database
 from .test_archive_generation import _partial
 from ..generation.test_generation_batch import _frames, _stage
 

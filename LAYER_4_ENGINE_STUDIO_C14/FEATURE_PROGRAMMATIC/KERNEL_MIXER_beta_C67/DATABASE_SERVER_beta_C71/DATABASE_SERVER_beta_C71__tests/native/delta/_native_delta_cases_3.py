@@ -16,7 +16,7 @@ from ..._database_fixture import (
     _server,
 )
 from .test_native_delta import base_generation, delta, edges
-from ....DATABASE_SERVER_beta_C71__shared import create_app
+from ....database_server import create_app
 
 
 class DeltaCases3:

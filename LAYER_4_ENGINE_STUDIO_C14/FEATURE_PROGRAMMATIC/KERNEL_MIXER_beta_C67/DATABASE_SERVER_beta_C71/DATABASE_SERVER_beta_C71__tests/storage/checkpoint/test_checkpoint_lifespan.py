@@ -9,7 +9,7 @@ from starlette.testclient import TestClient
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint import (
     database_lifespan as database_lifespan,
 )
-from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
+from ....database_server import create_app, open_database
 from ..._database_fixture import PIN
 from .test_startup_checkpoint import _baseline, _delta, _path
 

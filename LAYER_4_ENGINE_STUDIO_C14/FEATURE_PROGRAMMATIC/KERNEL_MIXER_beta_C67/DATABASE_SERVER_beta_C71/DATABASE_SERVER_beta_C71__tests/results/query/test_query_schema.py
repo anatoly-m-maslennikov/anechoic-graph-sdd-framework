@@ -3,7 +3,7 @@ import unittest
 import duckdb
 from starlette.testclient import TestClient
 
-from ....DATABASE_SERVER_beta_C71__shared import create_app
+from ....database_server import create_app
 
 
 class QuerySchemaTest(unittest.TestCase):

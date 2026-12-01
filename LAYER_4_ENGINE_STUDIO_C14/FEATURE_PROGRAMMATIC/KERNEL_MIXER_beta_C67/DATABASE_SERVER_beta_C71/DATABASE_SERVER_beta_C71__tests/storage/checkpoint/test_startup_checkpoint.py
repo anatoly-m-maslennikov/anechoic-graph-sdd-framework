@@ -14,7 +14,7 @@ from starlette.testclient import TestClient
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint import (
     checkpoint__shared as carrier_checkpoint,
 )
-from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
+from ....database_server import create_app, open_database
 from .startup_checkpoint_cases import StartupCheckpointCases
 from ..._database_fixture import (
     BINDING,

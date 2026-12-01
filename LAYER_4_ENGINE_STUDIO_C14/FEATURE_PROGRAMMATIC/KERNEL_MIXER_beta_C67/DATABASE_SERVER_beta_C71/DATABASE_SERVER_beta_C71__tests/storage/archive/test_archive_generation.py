@@ -13,7 +13,7 @@ import httpx2
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.archive_generation import (
     archive_generation__shared as archive_generation,
 )
-from ....DATABASE_SERVER_beta_C71__shared import create_app, open_database
+from ....database_server import create_app, open_database
 
 from ..._database_fixture import (
     BINDING,
