@@ -2,7 +2,10 @@ import asyncio
 import json
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.OPERATIONS import lifecycle_direct
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS import (
+    atom_lifecycle_tools__shared as lifecycle_direct,
+)
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY import database_reader__pub
 
 
 def _model():
@@ -69,7 +72,7 @@ def test_direct_backend_tools_write_and_return_independent_receipts(
         if p.name == "LAYER_4_ENGINE_STUDIO_C14"
     )
     monkeypatch.setenv("PYTHONPATH", str(engine))
-    monkeypatch.setattr(lifecycle_direct, "KernelRead", Kernel)
+    monkeypatch.setattr(database_reader__pub, "KernelRead", Kernel)
     monkeypatch.setattr(
         lifecycle_direct, "atom_lifecycle_read_mode", lambda: "filesystem"
     )

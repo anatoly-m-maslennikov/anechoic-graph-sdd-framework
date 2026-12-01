@@ -1,4 +1,4 @@
-from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.OPERATIONS.lifecycle_compat import (
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.lifecycle_compat import (
     CHANGE,
     CREATE,
     compatibility_receipt,

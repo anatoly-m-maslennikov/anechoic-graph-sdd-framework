@@ -14,7 +14,11 @@ from pydantic import (
 )
 
 from . import saved_sql, view_tools
-from ..CORE.CORE__shared import failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from ..CORE.CORE__shared import peer
 from ..CORE.CORE__shared import Page
 from .projection import PeerError
 

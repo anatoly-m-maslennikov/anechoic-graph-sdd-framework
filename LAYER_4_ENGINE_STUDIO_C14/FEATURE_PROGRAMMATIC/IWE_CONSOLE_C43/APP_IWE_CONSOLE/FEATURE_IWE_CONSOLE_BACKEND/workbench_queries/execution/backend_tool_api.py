@@ -20,7 +20,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
-from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.OPERATIONS.lifecycle_direct import (
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
     invoke as invoke_lifecycle,
 )

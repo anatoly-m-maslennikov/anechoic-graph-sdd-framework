@@ -32,13 +32,20 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['C112'],
-          'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub.run_create_update': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_UPDATE_ATOM.create_update_atom__pub.StaleDraft': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CHANGE_ATOM_STATUS.change_atom_status__pub.run_change_status': {'private': ['C91']}}}}
+{'code': {'imports': ['C112',
+                      'CS7',
+                      'tool_http_contract.tool_http_contract__shared.tool_failure',
+                      'runtime_contracts.model_runtime_client'],
+          'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke': {'private': ['C45',
+                                                                                                                                              'C91']},
+                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors': {'private': ['C45',
+                                                                                                                                                   'C91']}}}}
 ```
 
 ## Component Contract
+
+Provide one Tool dispatch entry for the Current and Beta Backend. It owns the
+legacy argument adapter and the C75 validation call.
 
 Create Update Atom creates, revises, copies, or edits one Draft. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
 

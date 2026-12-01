@@ -3,7 +3,11 @@
 import httpx2
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .admission import failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from .admission import peer
 
 
 TABLES = (

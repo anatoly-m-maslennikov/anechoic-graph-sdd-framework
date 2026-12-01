@@ -7,7 +7,7 @@ import re
 import anyio
 from mcp import types
 
-from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.OPERATIONS.lifecycle_direct import (
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as direct_descriptors,
 )
 

@@ -11,7 +11,11 @@ from pydantic import (
     create_model,
 )
 
-from ..CORE.CORE__shared import failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from ..CORE.CORE__shared import peer
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _FIELDS = {"type": "object"}

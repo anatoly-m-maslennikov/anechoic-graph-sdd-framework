@@ -85,3 +85,24 @@ def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
     except SchemaError as error:
         raise ValueError("Public Tool input schema is invalid") from error
     return {**tool, "inputSchema": schema}
+
+
+def tool_failure(code, message):
+    rejected = code in {"tool_input_invalid", "tool_unavailable"}
+    diagnostic = (
+        "Unknown Tool"
+        if code == "tool_unavailable"
+        else code
+        if rejected
+        else f"{code}: {message}"
+    )
+    return {
+        "error": {
+            "code": code,
+            "message": message,
+            "tool_result": {
+                "outcome": "rejected" if rejected else "failed",
+                "diagnostics": [diagnostic],
+            },
+        }
+    }

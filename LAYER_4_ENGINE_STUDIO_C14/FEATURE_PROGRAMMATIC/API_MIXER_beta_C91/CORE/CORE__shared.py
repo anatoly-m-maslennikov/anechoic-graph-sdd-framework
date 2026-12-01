@@ -11,7 +11,6 @@ from ._shared_runtime_support import (
 )
 from .admission import (
     Readiness as Readiness,
-    failure as failure,
     peer as peer,
 )
 from .models import (

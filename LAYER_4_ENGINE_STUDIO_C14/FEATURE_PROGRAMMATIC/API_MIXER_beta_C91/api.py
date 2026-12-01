@@ -12,7 +12,11 @@ from starlette.routing import Route
 from . import _api_routes
 from ._api_descriptors import query_descriptors
 from .CORE.CORE__shared import TOOL_REST_PATH
-from .CORE.CORE__shared import Readiness, failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from .CORE.CORE__shared import Readiness, peer
 from .CORE.CORE__shared import (
     Page,
     PageRequest,
@@ -23,7 +27,10 @@ from .CORE.CORE__shared import (
     WorkerRuns as WorkerRuns,
 )
 from .CORE.CORE__shared import atom_document
-from .OPERATIONS import lifecycle_direct
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
+    descriptors as lifecycle_descriptors,
+    invoke as invoke_direct_lifecycle,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import (
     atom_lifecycle_routing,
 )
@@ -61,12 +68,12 @@ WORKSPACE_TOOLS = frozenset(
 )
 WORKSPACE_TOOLS |= frozenset(view_tools.MODELS)
 LIFECYCLE_TOOLS = frozenset(lifecycle.descriptors())
-DIRECT_LIFECYCLE_TOOLS = frozenset(lifecycle_direct.descriptors())
+DIRECT_LIFECYCLE_TOOLS = frozenset(lifecycle_descriptors())
 
 
 async def invoke_lifecycle(name, arguments, database, jobs, binding, instance):
     if name in DIRECT_LIFECYCLE_TOOLS or atom_lifecycle_routing() == "direct":
-        return await lifecycle_direct.invoke(
+        return await invoke_direct_lifecycle(
             name, arguments, database, binding, instance
         )
     return await lifecycle.invoke(name, arguments, jobs, binding, instance)
@@ -96,7 +103,7 @@ def descriptors():
     result.update(workspace.descriptors())
     result.update(view_tools.descriptors())
     result.update(lifecycle.descriptors())
-    result.update(lifecycle_direct.descriptors())
+    result.update(lifecycle_descriptors())
     result[atom_document.NAME] = atom_document.descriptor()
     return result
 

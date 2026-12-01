@@ -21,7 +21,9 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
     runtime_timeout,
 )
 
-from ..CORE.CORE__shared import failure
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
 from .lifecycle_formal_client import validate_candidate
 from .lifecycle_compat import (
     CHANGE,

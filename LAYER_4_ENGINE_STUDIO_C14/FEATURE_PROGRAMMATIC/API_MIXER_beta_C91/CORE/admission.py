@@ -5,6 +5,10 @@ from pathlib import Path
 
 import httpx2
 
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
 from .models import (
     JobsHealth,
     KernelHealth,
@@ -13,27 +17,6 @@ from .models import (
     WorkerRuns,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
-
-
-def failure(code, message):
-    rejected = code in {"tool_input_invalid", "tool_unavailable"}
-    diagnostic = (
-        "Unknown Tool"
-        if code == "tool_unavailable"
-        else code
-        if rejected
-        else f"{code}: {message}"
-    )
-    return {
-        "error": {
-            "code": code,
-            "message": message,
-            "tool_result": {
-                "outcome": "rejected" if rejected else "failed",
-                "diagnostics": [diagnostic],
-            },
-        }
-    }
 
 
 def manifest_guard():

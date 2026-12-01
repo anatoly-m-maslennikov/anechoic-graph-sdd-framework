@@ -14,7 +14,11 @@ from pydantic import (
     field_validator,
 )
 
-from ..CORE.CORE__shared import Readiness, failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from ..CORE.CORE__shared import Readiness, peer
 from ..CORE.CORE__shared import WorkerRuns
 from ..CORE.CORE__shared import ALIASES, FLOWS, TABLES
 

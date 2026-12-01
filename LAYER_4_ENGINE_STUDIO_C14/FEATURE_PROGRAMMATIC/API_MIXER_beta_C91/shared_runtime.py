@@ -22,7 +22,11 @@ from .CORE.CORE__shared import (
 from .API_MIXER_beta_C91__shared import serve, socket_path
 from .CORE.CORE__shared import atom_document
 from .OPERATIONS.OPERATIONS__shared import projection, saved_sql
-from .CORE.CORE__shared import failure, peer
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    tool_failure as failure,
+)
+
+from .CORE.CORE__shared import peer
 from .api import (
     CONTRACT_TOOL_PATH,
     DIRECT_LIFECYCLE_TOOLS,
