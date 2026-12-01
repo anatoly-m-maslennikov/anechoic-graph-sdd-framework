@@ -359,3 +359,89 @@ class Graph:
         inputs = ModelInputs(rows=rows, has_c9=True, issues=[], accepted_model=None)
         with self.assertRaisesRegex(ValueError, "admission incomplete"):
             _records(inputs, {}, {})
+
+    def test_project_occ_source_selection_is_isolated(self):
+        text = """---
+atom_family: PROJECT_CONFIG
+atom_id: AN-C-900001
+structure:
+  container:
+    component: C00
+context:
+  template: manifest_allowed_transitions
+  lens: DOM/OCC
+state:
+  status: active
+  version: 1
+  updated_at: '2026-12-01T00:00:00+00:00'
+---
+## Summary
+
+Test-only Project transitions
+
+## Formal Manifest
+
+```toml
+[direct.task]
+active = ["done"]
+```
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            project_a, project_b = root / "a", root / "b"
+            for project in (project_a, project_b):
+                (project / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9").mkdir(
+                    parents=True
+                )
+            custom = project_a / "__PROJECT_CONFIG/CUSTOM_MODEL"
+            custom.mkdir(parents=True)
+            (custom / "AN-C-900001-OCC--test.md").write_text(text)
+            selected_a = read_occ_model_sources(
+                project_a,
+                project_a / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+            )
+            selected_b = read_occ_model_sources(
+                project_b,
+                project_b / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+            )
+            self.assertEqual(len(selected_a), 1)
+            self.assertEqual(selected_b, [])
+            path = custom / "AN-C-900001-OCC--test.md"
+            path.write_text(
+                text.replace(
+                    "manifest_allowed_transitions",
+                    "manifest_transition_workflows",
+                )
+            )
+            self.assertEqual(
+                read_occ_model_sources(
+                    project_a,
+                    project_a / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+                )[0][1],
+                "manifest_transition_workflows",
+            )
+            for malformed in (
+                text.replace("  lens: DOM/OCC\n", ""),
+                text.replace("component: C00", "component: C01"),
+                text.replace("manifest_allowed_transitions", "manifest_node"),
+            ):
+                path.write_text(malformed)
+                with self.assertRaises(ValueError):
+                    read_occ_model_sources(
+                        project_a,
+                        project_a / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+                    )
+            path.write_text(text.replace("lens: DOM/OCC", "lens: DOM/CONT"))
+            with self.assertRaisesRegex(ValueError, "invalid Template, Label, or Lens"):
+                read_occ_model_sources(
+                    project_a,
+                    project_a / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+                )
+            path.write_text(
+                text.replace("manifest_allowed_transitions", "manifest_node")
+            )
+            with self.assertRaisesRegex(ValueError, "invalid Template, Label, or Lens"):
+                read_occ_model_sources(
+                    project_a,
+                    project_a / "ONTOLOGY_SCORE_C82/CONTINUANT_PITCHFORK_C9",
+                )

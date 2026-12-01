@@ -108,7 +108,16 @@ def _validate_context_state(family, context, state):
         not isinstance(context, dict)
         or set(context) - set(_CONTEXT)
         or any(not _text(value) for value in context.values())
-        or (family != "SPEC" and "lens" in context)
+        or (
+            family != "SPEC"
+            and "lens" in context
+            and not (
+                family == "PROJECT_CONFIG"
+                and context.get("lens") == "DOM/OCC"
+                and context.get("template")
+                in {"manifest_allowed_transitions", "manifest_transition_workflows"}
+            )
+        )
         or (family != "TKT" and "label" in context)
         or (
             family != "SPEC"
