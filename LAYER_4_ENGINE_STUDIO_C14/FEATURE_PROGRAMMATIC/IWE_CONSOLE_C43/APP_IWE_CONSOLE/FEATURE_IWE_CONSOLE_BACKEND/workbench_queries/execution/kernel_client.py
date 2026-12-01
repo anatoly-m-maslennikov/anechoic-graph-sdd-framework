@@ -246,7 +246,7 @@ class KernelClient:
                     self._current_selection or self._admitted, batch
                 )
                 if not self._rust_batch[1]:
-                    if coverage_lost or (reconcile and atoms):
+                    if coverage_lost:
                         self._reconcile_atom_events(atoms)
                     elif atoms:
                         self._apply_atom_events(atoms)
@@ -255,7 +255,7 @@ class KernelClient:
                 if not self._rust_batch[2]:
                     if graph or coverage_lost:
                         self._publish_watched_graph(
-                            graph, full=coverage_lost or reconcile
+                            graph, full=coverage_lost
                         )
                     self._rust_batch[2] = True
                 if batch:

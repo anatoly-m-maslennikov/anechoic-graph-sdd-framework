@@ -82,6 +82,8 @@ mod coverage {
         let bc = b.join("control");
         fs::create_dir_all(&ac)?;
         fs::create_dir_all(&bc)?;
+        fs::create_dir_all(a.join("src"))?;
+        fs::create_dir_all(a.join("node_modules"))?;
         let (atx, arx) = sync_channel(64);
         let (btx, brx) = sync_channel(64);
         let _aw = native::native_paths(&a, &ac, move |event| {
@@ -114,6 +116,31 @@ mod coverage {
             if event.paths.iter().any(|path| path.starts_with(&bc)) {
                 break;
             }
+        }
+        let from = a.join("src/one.py");
+        let to = a.join("src/two.py");
+        fs::write(&from, "one")?;
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let event = arx.recv_timeout(
+                deadline.saturating_duration_since(std::time::Instant::now()),
+            )?;
+            if event.paths.iter().any(|path| path == &from) {
+                break;
+            }
+        }
+        fs::rename(&from, &to)?;
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        loop {
+            let event = arx.recv_timeout(
+                deadline.saturating_duration_since(std::time::Instant::now()),
+            )?;
+            if event.paths.iter().any(|path| path == &from || path == &to) {
+                break;
+            }
+        }
+        while let Ok(event) = brx.recv_timeout(Duration::from_millis(500)) {
+            assert!(event.paths.iter().all(|path| !path.starts_with(&a)));
         }
         fs::remove_dir_all(dir)?;
         Ok(())

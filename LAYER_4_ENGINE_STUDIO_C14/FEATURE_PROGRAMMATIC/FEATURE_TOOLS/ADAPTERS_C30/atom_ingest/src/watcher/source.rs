@@ -1,23 +1,23 @@
 //! Project-bound notifications for a host that owns reconciliation and dispatch.
-#[path = "project_native.rs"]
+#[path = "poll/project_native.rs"]
 mod native;
 #[path = "poll/poll__shared.rs"]
 mod poll;
 #[path = "source_events.rs"]
 mod source_events;
-use source_events::batch_extra;
 #[cfg(test)]
 use source_events::batch;
+use source_events::batch_extra;
 #[cfg(test)]
 use source_events::scoped;
 
 use crate::Result;
 use notify::{Event, Watcher};
 use std::{
+    collections::HashSet,
     io::{self, Write},
     os::unix::fs::MetadataExt,
     path::{Component, Path},
-    collections::HashSet,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -44,9 +44,7 @@ fn enqueue(
 ) {
     match event {
         Ok(event) if !event.kind.is_access() => {
-            if event.paths.iter().any(|path| {
-                path == control
-            }) {
+            if event.paths.iter().any(|path| path == control) {
                 lost.store(true, Ordering::Release);
             }
             if event.need_rescan()
@@ -62,7 +60,11 @@ fn enqueue(
     }
 }
 
-pub(crate) fn serve(root: &Path, control_relative: &Path, extra: Option<&Path>) -> Result<()> {
+pub(crate) fn serve(
+    root: &Path,
+    control_relative: &Path,
+    extra: Option<&Path>,
+) -> Result<()> {
     if root.to_str().is_none()
         || !root.is_absolute()
         || root.canonicalize()? != root
@@ -74,9 +76,13 @@ pub(crate) fn serve(root: &Path, control_relative: &Path, extra: Option<&Path>) 
         return Err("event source requires an admitted Project root and relative control directory".into());
     }
     if let Some(extra) = extra {
-        if !extra.is_absolute() || !extra.starts_with(root)
-            || extra.components().any(|c| matches!(c, Component::ParentDir))
-            || extra.canonicalize()? != extra {
+        if !extra.is_absolute()
+            || !extra.starts_with(root)
+            || extra
+                .components()
+                .any(|c| matches!(c, Component::ParentDir))
+            || extra.canonicalize()? != extra
+        {
             return Err("invalid extra source path".into());
         }
     }
@@ -96,7 +102,8 @@ pub(crate) fn serve(root: &Path, control_relative: &Path, extra: Option<&Path>) 
     let handler =
         move |event| enqueue(&tx, &callback_lost, event, &callback_control);
     let mut watcher = notify::RecommendedWatcher::new(
-        handler, notify::Config::default().with_follow_symlinks(false),
+        handler,
+        notify::Config::default().with_follow_symlinks(false),
     )?;
     let mut watched = HashSet::new();
     native::sync(root, &control, extra, &mut watcher, &mut watched)?;
@@ -136,41 +143,22 @@ pub(crate) fn serve(root: &Path, control_relative: &Path, extra: Option<&Path>) 
             control_id = current;
             coverage = true;
         }
-        let events: Vec<_> = first.into_iter().chain(rx.try_iter()).take(CAPACITY).collect();
-        // A hard-linked write can affect an otherwise unrelated source scope.
-        if events.iter().any(|event| matches!(event.kind, notify::EventKind::Modify(_))
-            && event.paths.iter().any(|path| match std::fs::symlink_metadata(path) {
-                Ok(meta) => meta.is_file() && meta.nlink() > 1,
-                Err(_) => true,
-            })) {
-            coverage = true;
-        }
-        if coverage {
-            for path in watched.drain() {
-                if let Err(error) = watcher.unwatch(&path) {
-                    if !matches!(error.kind, notify::ErrorKind::WatchNotFound | notify::ErrorKind::PathNotFound) {
-                        return Err(error.into());
-                    }
-                }
-            }
-        }
-        if coverage || events.iter().any(|event| matches!(event.kind,
-            notify::EventKind::Create(_) | notify::EventKind::Remove(_)
-                | notify::EventKind::Modify(notify::event::ModifyKind::Name(_)))) {
-            native::sync(root, &control, extra, &mut watcher, &mut watched)?;
-            if let Some(id) = control_id {
-                if identity(&control)? != id {
-                    return Err("control directory changed; restart event source".into());
-                }
-            }
-        }
-        let mut value = batch_extra(
+        let events: Vec<_> = first
+            .into_iter()
+            .chain(rx.try_iter())
+            .take(CAPACITY)
+            .collect();
+        native::refresh(
             root,
             &control,
             extra,
-            events,
-            coverage,
-        );
+            &events,
+            &mut coverage,
+            control_id,
+            &mut watcher,
+            &mut watched,
+        )?;
+        let mut value = batch_extra(root, &control, extra, events, coverage);
         value["coverage_lost"] = coverage.into();
         value["watch_backend"] = "native".into();
         value["coverage"] = control_id.is_some().into();
