@@ -1,0 +1,30 @@
+# DB Kernel Beta standalone checkpoint
+
+DB Kernel Beta is an isolated process. Its own tests are its only callers in
+this scope. It imports no other Component and makes no calls to one. It is not
+selected by the running product. Use only disposable fixture databases.
+
+The executable takes five positional arguments: database path, socket path,
+fixture instance ID, private grant file, and DuckPGQ extension directory. The
+grant file and socket directory must be owned by the process user and deny
+group and other access. The socket must not exist. The database must be a
+direct child of the private socket directory.
+
+Build against DuckDB 2.0.0 with Rust 1.100.1. Set `DUCKDB_LIB_DIR` to a
+compatible shared library and `CARGO_TARGET_DIR` to private build storage.
+Run `cargo build --locked` and `cargo test --locked` with
+`ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY` set. Set the platform dynamic-library
+search path for the library. For the separate-process test, also set
+`DB_KERNEL_BETA_BINARY`, then run `python3 -m unittest discover -s tests -v`.
+The test uses only the Python standard library and C115-owned fixtures.
+
+The process supports basic SQL values and typed list and struct parameters
+when DuckDB provides their expected types. Other types return errors. Inline
+Run and Page support JSON matrix and TOON delivery. Grid, cursor selection,
+saved Runs, file delivery, and CSV delivery return errors. Results become eligible for cleanup after one hour when Run or Page is
+called. Configurable TTL and View pins are not implemented.
+
+This checkpoint does not establish Project Manifest or Model admission,
+production generation publication, full Result refresh, Graph parity, or
+release qualification. The Result registry is process-local. Cleanup of orphaned
+Result tables after an interrupted process is not implemented.

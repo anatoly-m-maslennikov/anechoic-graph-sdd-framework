@@ -397,7 +397,27 @@ mod tests {
         start_logging(&state, log_rx);
         state
     }
-    fn start(state: Arc<State>) -> String {
+    struct SocketFixture {
+        path: String,
+        stop: Arc<std::sync::atomic::AtomicBool>,
+        listener: Option<thread::JoinHandle<()>>,
+    }
+    impl std::ops::Deref for SocketFixture {
+        type Target = str;
+        fn deref(&self) -> &str {
+            &self.path
+        }
+    }
+    impl Drop for SocketFixture {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::Release);
+            self.listener.take().unwrap().join().unwrap();
+            let path = Path::new(&self.path);
+            fs::remove_file(path).unwrap();
+            fs::remove_dir(path.parent().unwrap()).unwrap();
+        }
+    }
+    fn start(state: Arc<State>) -> SocketFixture {
         let dir = std::env::temp_dir().join(format!(
             "ane-db-beta-{}-{}",
             std::process::id(),
@@ -406,14 +426,30 @@ mod tests {
         fs::create_dir(&dir).unwrap();
         let path = dir.join("s");
         let listener = UnixListener::bind(&path).unwrap();
-        thread::spawn(move || {
-            for stream in listener.incoming() {
-                let state = Arc::clone(&state);
-                state.active.fetch_add(1, Ordering::Relaxed);
-                thread::spawn(move || serve(stream.unwrap(), state));
+        listener.set_nonblocking(true).unwrap();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stopping = Arc::clone(&stop);
+        let listener = thread::spawn(move || {
+            while !stopping.load(Ordering::Acquire) {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        stream.set_nonblocking(false).unwrap();
+                        let state = Arc::clone(&state);
+                        state.active.fetch_add(1, Ordering::Relaxed);
+                        thread::spawn(move || serve(stream, state));
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(5))
+                    }
+                    Err(e) => panic!("test listener failed: {e}"),
+                }
             }
         });
-        path.to_str().unwrap().into()
+        SocketFixture {
+            path: path.to_str().unwrap().into(),
+            stop,
+            listener: Some(listener),
+        }
     }
     fn call(socket: &str, path: &str, payload: Value, grant: Option<&str>) -> (u16, Value) {
         let mut stream = UnixStream::connect(socket).unwrap();
@@ -549,7 +585,7 @@ mod tests {
         let (entered_tx, entered_rx) = mpsc::channel();
         let (release_tx, release_rx) = mpsc::channel();
         *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
-        let writer_socket = socket.clone();
+        let writer_socket = socket.path.clone();
         let writer = thread::spawn(move || {
             write(
                 &writer_socket,
@@ -561,7 +597,7 @@ mod tests {
         entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
         let mut runs = Vec::new();
         for _ in 0..2 {
-            let socket = socket.clone();
+            let socket = socket.path.clone();
             runs.push(thread::spawn(move || call(&socket, "/database", json!({
                 "instance_id":"workbench", "operation":"run", "args":["SELECT i FROM data ORDER BY i"],
                 "kwargs":{"page_size":1,"cursor_position":null,"save":false,"preview":null,"name":null,"result_delivery":"inline","result_format":"json_matrix"}
@@ -704,7 +740,7 @@ mod tests {
         let (entered_tx, entered_rx) = mpsc::channel();
         let (release_tx, release_rx) = mpsc::channel();
         *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
-        let first_socket = socket.clone();
+        let first_socket = socket.path.clone();
         let first = thread::spawn(move || {
             write(
                 &first_socket,
@@ -716,8 +752,8 @@ mod tests {
         entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
         let barrier = Arc::new(std::sync::Barrier::new(3));
         *state.read_barrier.lock().unwrap() = Some(Arc::clone(&barrier));
-        let x = socket.clone();
-        let y = socket.clone();
+        let x = socket.path.clone();
+        let y = socket.path.clone();
         let first_read =
             thread::spawn(move || read(&x, "project-a", "SELECT i FROM data ORDER BY i"));
         let second_read =
@@ -728,7 +764,7 @@ mod tests {
             assert_eq!(r.1, json!({"result":{"rows":[[1]]}}));
         }
         let (done_tx, done_rx) = mpsc::channel();
-        let second_socket = socket.clone();
+        let second_socket = socket.path.clone();
         let second = thread::spawn(move || {
             let r = write(
                 &second_socket,

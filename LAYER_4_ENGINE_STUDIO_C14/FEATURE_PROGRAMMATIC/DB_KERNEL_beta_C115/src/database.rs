@@ -24,11 +24,15 @@ impl Database {
             if d::duckdb_create_config(&mut config) != 0 {
                 return Err(error());
             }
-            let key = c("extension_directory")?;
-            let value = c(extension_dir)?;
-            if d::duckdb_set_config(config, key.as_ptr(), value.as_ptr()) != 0 {
-                d::duckdb_destroy_config(&mut config);
-                return Err(error());
+            for (key, value) in [
+                ("extension_directory", extension_dir),
+                ("autoinstall_known_extensions", "false"),
+                ("autoload_known_extensions", "false"),
+            ] {
+                if d::duckdb_set_config(config, c(key)?.as_ptr(), c(value)?.as_ptr()) != 0 {
+                    d::duckdb_destroy_config(&mut config);
+                    return Err(error());
+                }
             }
             let mut db = ptr::null_mut();
             let mut message = ptr::null_mut();

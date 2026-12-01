@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T21:57:50+00:00'
+  updated_at: '2026-12-01T23:08:39+00:00'
 ---
 ## Summary
 
@@ -22,10 +22,10 @@ Port the passive DB Server to Rust behind the SQL contract
 - Retain the RO and RW library contract, DuckDB Project isolation, transactional publication, error receipts and query behavior.
 - Profile the full path before selecting further Rust ports.
 
-Build DB Kernel Beta as a separate Component alongside the Current Kernel.
-Establish its multi-client boundary before AN-T-4200 closes. Keep Current
-selected until a separate review approves selection or cutover. Preserve
-retained Results, paging, DuckPGQ, generations, errors and normal C59 callers.
+Build DB Kernel Beta as a separate, isolated Component. Use only its own
+fixtures and tests. Declare no cross-Component imports or calls in either
+direction. Keep Current selected. Integration and selection require separate
+authorization. The original Definition of Done remains open.
 
 ## Definition of Done
 

@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T21:57:50+00:00'
+  updated_at: '2026-12-01T23:08:39+00:00'
 ---
 ## Summary
 
@@ -22,7 +22,7 @@ Declare DB Kernel Beta
 from anechoic.model import ComponentManifest
 
 ComponentManifest(
-    component_id='C113',
+    component_id='C115',
     name='DB Kernel Beta',
     layer=4,
     lens_whitelist=['SPEC', 'DES'],
@@ -36,25 +36,35 @@ ComponentManifest(
              'layer': 1,
              'peer_access': 'peer-closed',
              'entry_points': ['database_api']},
+ 'code': {'peer_access': 'peer-closed', 'imports': [], 'exports': {}},
  'io': {'server': {'database_api': {'transport': 'http',
                                     'socket': 'private Unix socket',
-                                    'routes': {'select': 'POST /database/read',
-                                               'transaction': 'POST /database/write'}}}},
+                                    'arguments': ['<fixture-database>', '<socket>',
+                                                  '<fixture-instance>', '<private-grant-file>',
+                                                  '<duckpgq-extension-directory>'],
+                                    'routes': {'operation': 'POST /database',
+                                               'select': 'POST /database/read',
+                                               'transaction': 'POST /database/write'}}},
+        'client': []},
  'state': {'channels': {'RUNTIME_SCRATCH': 'rw'},
-           'reads': ['admitted Project database and configuration'],
-           'writes': ['admitted Project database, WAL and retained result state']}}
+           'reads': ['C115-owned fixture database, private grant and DuckPGQ extension'],
+           'writes': ['fixture database, WAL, temporary data and retained Results within the private fixture directory']}}
 ```
 
 ## Component Contract
 
-### Serve one admitted Project
+### Serve one isolated fixture
 
 #### Guarantee
 
-Admit one Project and its governing binding before opening its database.
-Serve its authorized SQL and Workbench operations. Reject foreign Project
-bindings. Preserve committed data and retained results when publication fails.
+Run the standalone process with its own fixture binding. Admit SQL through
+its private socket and reject a different fixture identity. Preserve committed
+data when a write fails. C115-owned tests are its only callers in this scope.
 
-Run alongside Current C59 while Beta is prepared and qualified. Selection and
-cutover require a separate reviewed decision. AN-S-5260 and AN-S-5261 describe
-the proposed boundary and realization; these Drafts do not establish parity.
+Admit zero Component clients. Declare no cross-Component imports, exports,
+grants, or calls in either direction. Only C115-owned disposable tests may
+launch or call this process. Studio does not launch or select it. Current
+remains selected.
+
+Project and Model admission, integration, selection, and cutover require
+separate authorization and are not established by these Drafts.
