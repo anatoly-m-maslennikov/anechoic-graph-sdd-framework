@@ -127,3 +127,48 @@ class FailedStartArchiveTests(ContainerFixture):
         self.assertFalse(
             any(call[1:3] == ("image", "rm") for call in self.calls)
         )
+
+    def test_joint_producer_sanitizes_probe_in_note_and_archive(self):
+        snapshot = self.diagnostic_row()
+        snapshot["environment"] = "synthetic-secret"
+        snapshot["health_probes"] = [
+            {
+                "Start": "2026-01-01T00:00:00Z",
+                "End": "2026-01-01T00:00:01Z",
+                "ExitCode": 1,
+                "Output": "ANECHOIC_HEALTH_HTTP_CONNECT_FAILED\nTOKEN=synthetic-secret\n",
+            }
+        ]
+        with patch.object(self, "diagnostic_row", return_value=snapshot):
+            with self.assertRaises(LocalReleaseError) as raised:
+                self.start()
+        note = raised.exception.__notes__[-1]
+        archive = next(self.archive.glob("*.log.json")).read_text()
+        self.assertNotIn("synthetic-secret", note)
+        self.assertNotIn("synthetic-secret", archive)
+        self.assertIn("ANECHOIC_HEALTH_HTTP_CONNECT_FAILED", note)
+        self.assertIn("ANECHOIC_HEALTH_HTTP_CONNECT_FAILED", archive)
+        self.assertEqual(
+            json.loads(note.split(": ", 1)[1])["health_probes"],
+            json.loads(archive)["health_probes"],
+        )
+
+    def test_joint_unverified_container_has_no_archive_or_removal(self):
+        self.row["Config"]["Labels"]["org.anechoic.project"] = "e" * 64
+        with self.assertRaises(LocalReleaseError):
+            self.start()
+        self.assertFalse(self.archive.exists())
+        self.assertFalse(
+            any(c[1:3] == ("container", "rm") for c in self.calls)
+        )
+
+    def test_joint_no_probe_writes_archive_without_probe_field(self):
+        with self.assertRaises(LocalReleaseError):
+            self.start()
+        metadata = json.loads(
+            next(self.archive.glob("*.log.json")).read_text()
+        )
+        self.assertNotIn("health_probes", metadata)
+        self.assertEqual(
+            ("docker", "container", "rm", self.identifier), self.calls[-1]
+        )
