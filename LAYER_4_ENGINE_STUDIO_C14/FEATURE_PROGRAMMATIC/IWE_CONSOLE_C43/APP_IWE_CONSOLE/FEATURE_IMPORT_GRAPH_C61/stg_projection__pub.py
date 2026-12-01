@@ -97,6 +97,7 @@ def _dispatch(root, request):
             request["import_component"],
             request["check_state"],
             request["require_state"],
+            check_calls=request.get("check_calls", False),
         )
     raise ValueError(f"Unknown Realization operation {operation!r}")
 
