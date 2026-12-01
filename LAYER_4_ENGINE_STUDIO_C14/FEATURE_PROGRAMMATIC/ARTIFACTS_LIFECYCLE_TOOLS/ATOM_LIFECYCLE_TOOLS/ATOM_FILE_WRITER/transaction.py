@@ -67,6 +67,9 @@ def recover_pending(writer):
                 os.open("plan.json", _FLAGS, dir_fd=staged), "rb"
             ) as stream:
                 records = json.load(stream)
+            for source, destination in records:
+                writer.effect_path(source)
+                writer.effect_path(destination)
             _rollback(writer, staged, records)
     _discard(writer)
 

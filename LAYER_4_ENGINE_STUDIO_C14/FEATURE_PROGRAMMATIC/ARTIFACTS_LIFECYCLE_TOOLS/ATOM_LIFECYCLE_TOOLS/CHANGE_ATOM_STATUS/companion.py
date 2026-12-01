@@ -17,7 +17,15 @@ from .status_policy import (
 
 
 def companion_effects(
-    reader, writer, original, target, header, *, transition=None, database=None
+    reader,
+    writer,
+    original,
+    target,
+    header,
+    *,
+    transition=None,
+    database=None,
+    validate=True,
 ):
     records = {
         path: reader.read(path) if native else None
@@ -57,6 +65,7 @@ def companion_effects(
                 kind,
                 (parent, old_parent["context"]),
                 (next_parent, parent_header["context"]),
+                validate=validate,
             )
         folders[path.with_suffix("")] = (
             destination.with_suffix(""),
@@ -104,22 +113,24 @@ def _child_statuses(parent, transition, candidates):
 
 
 def _transition_child(
-    writer, database, child, header, target, old_owner, new_owner
+    writer, database, child, header, target, old_owner, new_owner, *, validate
 ):
     title = summary_line(child.content)
     header = changed_header(header, target)
     if check_promotion(child, target):
-        validate = database.template_validator(
-            child.header["atom_family"],
-            child.header["context"]["template"],
-        )
-        validate(child.header, child.content)
+        if validate:
+            validator = database.template_validator(
+                child.header["atom_family"],
+                child.header["context"]["template"],
+            )
+            validator(child.header, child.content)
         expected = writer.destination(child.header, title, *old_owner)
         if expected.name != child.path.name:
             raise ValueError(
                 f"Descendant filename disagrees with Header: {child.path}"
             )
-        validate(header, child.content)
+        if validate:
+            validator(header, child.content)
     return header, writer.destination(header, title, *new_owner)
 
 

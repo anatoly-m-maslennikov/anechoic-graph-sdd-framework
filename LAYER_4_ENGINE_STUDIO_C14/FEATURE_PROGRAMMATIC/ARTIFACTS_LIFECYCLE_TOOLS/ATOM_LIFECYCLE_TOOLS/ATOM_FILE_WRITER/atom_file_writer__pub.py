@@ -10,12 +10,13 @@ from uuid import uuid4
 import yaml
 
 from .carrier_placement import carrier_destination
+from .project_mount_grant import ProjectWriteDenied
 from .status_carrier_migration import (
     renamed_status_bytes as renamed_status_bytes,
 )
 from .transaction import DestinationCollision as DestinationCollision
 from .transaction import FileChange as FileChange
-from .transaction import move_batch, recover_pending
+from .transaction import TRANSACTION, move_batch, recover_pending
 
 
 _DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -24,7 +25,12 @@ _TEMP_ROOT = Path(".anechoic_tmp", "atom_lifecycle")
 
 class AtomFileWriter:
     def __init__(
-        self, root, control_root=None, *, tier_one="01_TIER_1_ARCHITECTURE"
+        self,
+        root,
+        control_root=None,
+        *,
+        tier_one="01_TIER_1_ARCHITECTURE",
+        write_grant=None,
     ):
         self.root = Path(root).resolve(strict=True)
         self.control_root = (
@@ -40,6 +46,7 @@ class AtomFileWriter:
         if Path(tier_one).name != tier_one or tier_one in {"", ".", ".."}:
             raise ValueError("Tier 1 directory needs one folder name")
         self.tier_one = tier_one
+        self._write_grant = write_grant
 
     def destination(self, header, summary, owner_directory, owner_context):
         return carrier_destination(
@@ -53,7 +60,24 @@ class AtomFileWriter:
         )
 
     @contextmanager
-    def guard(self):
+    def guard(self, preflight=None):
+        if self._write_grant is not None:
+            self.effect_path(_TEMP_ROOT)
+            self.effect_path(_TEMP_ROOT / "write.lock")
+            self.effect_path(TRANSACTION)
+            if preflight is None:
+                raise ValueError("Atom write requires path preflight")
+            pending = self.occupied(
+                _TEMP_ROOT / "write.lock"
+            ) and self.occupied(TRANSACTION)
+            try:
+                preflight()
+            except ProjectWriteDenied:
+                raise
+            except FileNotFoundError, ValueError:
+                # A pending move can hide inputs until its recorded paths recover.
+                if not pending:
+                    raise
         with self._directory(_TEMP_ROOT) as directory:
             fd = _open_lock(directory)
             try:
@@ -89,11 +113,22 @@ class AtomFileWriter:
         return path
 
     def effect_path(self, path):
-        relative = self.relative(path)
-        if not (self.root / relative).resolve().is_relative_to(self.root):
-            raise ValueError(
+        try:
+            relative = self.relative(path)
+        except ValueError as error:
+            raise ProjectWriteDenied(str(error)) from error
+        absolute = self.root / relative
+        resolved = absolute.resolve()
+        if not resolved.is_relative_to(self.root):
+            raise ProjectWriteDenied(
                 "Resolved file effect must stay inside the Project"
             )
+        if self._write_grant is not None:
+            if resolved != absolute:
+                raise ProjectWriteDenied(
+                    "Project mount writes require direct paths"
+                )
+            self._write_grant.check_path(resolved)
         return relative
 
     def occupied(self, path):

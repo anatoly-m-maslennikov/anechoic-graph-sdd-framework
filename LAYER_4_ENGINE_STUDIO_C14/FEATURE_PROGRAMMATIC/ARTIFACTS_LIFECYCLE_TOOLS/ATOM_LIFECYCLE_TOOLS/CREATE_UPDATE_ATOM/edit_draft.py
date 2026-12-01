@@ -50,6 +50,15 @@ def remove_authored_relations(fields, removals):
         del fields["relations"]
 
 
+def companion_moves(reader, source, destination):
+    if source.path == destination:
+        return
+    old_root = source.path.with_suffix("")
+    new_root = destination.with_suffix("")
+    for path, native in reader.companion(source.path):
+        yield path, new_root / path.relative_to(old_root), native
+
+
 def edit_draft(reader, writer, source, destination, header, content, verify):
     if (source.path, source.header, source.content) == (
         destination,
@@ -61,21 +70,17 @@ def edit_draft(reader, writer, source, destination, header, content, verify):
     changes = [
         FileChange(source.path, destination, header, content, source.digest)
     ]
-    if source.path != destination:
-        old_root = source.path.with_suffix("")
-        new_root = destination.with_suffix("")
-        for path, native in reader.companion(source.path):
-            carrier = reader.read(path) if native else None
-            target = new_root / path.relative_to(old_root)
-            changes.append(
-                FileChange(
-                    path,
-                    target,
-                    source_digest=carrier.digest if native else None,
-                )
+    for path, target, native in companion_moves(reader, source, destination):
+        carrier = reader.read(path) if native else None
+        changes.append(
+            FileChange(
+                path,
+                target,
+                source_digest=carrier.digest if native else None,
             )
-            if native:
-                moved.append((carrier, target))
+        )
+        if native:
+            moved.append((carrier, target))
     with writer.changes(changes):
         receipt = verify()
         for original, target in moved:

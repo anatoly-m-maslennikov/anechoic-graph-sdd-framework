@@ -2,6 +2,7 @@
 
 import asyncio
 from functools import partial
+from pathlib import Path
 import re
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -24,6 +25,7 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     tool_failure as failure,
 )
+from .ATOM_FILE_WRITER.project_mount_grant import ProjectWriteGrant
 from .lifecycle_formal_client import validate_candidate
 from .lifecycle_compat import (
     CHANGE,
@@ -206,10 +208,20 @@ def _execute(name, args, socket, binding, instance):
 
 
 def _run_tool(name, binding, database_connection, args):
+    instance = database_connection["instance"]
     if name == CHANGE:
-        return run_change_status(binding, database_connection, args)
+        return run_change_status(
+            binding,
+            database_connection,
+            args,
+            write_grant=_write_grant(binding, instance, "change_status"),
+        )
     draft, generation = run_create_update(
-        binding, database_connection, args, edit_asset=name == EDIT_ASSET
+        binding,
+        database_connection,
+        args,
+        edit_asset=name == EDIT_ASSET,
+        write_grant=_write_grant(binding, instance, "create_update"),
     )
     if name != CREATE_ASSET:
         return draft, generation
@@ -222,8 +234,22 @@ def _run_tool(name, binding, database_connection, args):
                 "target_status": "active",
                 "read_mode": args["read_mode"],
             },
+            write_grant=_write_grant(binding, instance, "change_status"),
         )
     except (RuntimeError, OSError, ValueError) as error:
         raise RuntimeError(
             f"Asset Draft {draft['ref_id']} was saved. Publication failed: {error}"
         ) from error
+
+
+def _write_grant(binding, instance, operation):
+    root = Path(binding["root"])
+    return ProjectWriteGrant(
+        component="C111",
+        channel="PROJECT_MOUNT",
+        root=root,
+        instance=instance,
+        manifest_sha256=binding["manifest_sha256"],
+        operation=operation,
+        scopes=(root,),
+    )

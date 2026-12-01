@@ -15,13 +15,24 @@ from ..ATOM_FILE_READER.atom_file_reader__pub import (
     summary_heading_end,
 )
 from ..ATOM_FILE_WRITER.atom_file_writer__pub import AtomFileWriter
+from ..ATOM_FILE_WRITER.project_mount_grant import require_project_grant
 from .edit_draft import StaleDraft as StaleDraft
-from .edit_draft import edit_draft, prepare_edit, remove_authored_relations
+from .edit_draft import (
+    companion_moves,
+    edit_draft,
+    prepare_edit,
+    remove_authored_relations,
+)
 from .edit_asset import edit_ticket_asset
 
 
-def run_create_update(binding, database_connection, args, *, edit_asset=False):
+def run_create_update(
+    binding, database_connection, args, *, write_grant=None, edit_asset=False
+):
     """Open the Project Adapters and return the verified effect and catalog ID."""
+    require_project_grant(
+        write_grant, binding, database_connection["instance"], "create_update"
+    )
     database, catalog = open_project_database(binding, **database_connection)
     root = Path(binding["root"])
     control = Path(binding["control_root"])
@@ -29,7 +40,10 @@ def run_create_update(binding, database_connection, args, *, edit_asset=False):
         root, binding["project_prefix"], control_root=control
     )
     writer = AtomFileWriter(
-        root, control, tier_one=catalog.tier_one_directory()
+        root,
+        control,
+        tier_one=catalog.tier_one_directory(),
+        write_grant=write_grant,
     )
     action = edit_ticket_asset if edit_asset else create_update_atom
     return action(reader, writer, database, **args), catalog.generation
@@ -61,7 +75,8 @@ def create_update_atom(
     )
     reference = reader.reference(atom_id) if atom_id else None
     _validate_selection(reference, copy, edit, expected_updated_at)
-    with writer.guard():
+
+    def prepare(*, validate):
         source, next_version = _source(
             reader, database, reference, copy, edit, read_mode
         )
@@ -78,9 +93,10 @@ def create_update_atom(
         if edit:
             prepare_edit(fields, body, source, expected_updated_at)
         context = fields.get("context", {})
-        database.template_validator(
-            fields["atom_family"], context.get("template")
-        )(fields, body)
+        if validate:
+            database.template_validator(
+                fields["atom_family"], context.get("template")
+            )(fields, body)
         owner_dir, owner_context = _owner(
             reader,
             database,
@@ -93,6 +109,11 @@ def create_update_atom(
         ref_id = f"{draft_id}@{next_version}-draft"
         if not destination.name.startswith(ref_id + "-"):
             raise ValueError("Derived filename disagrees with Draft reference")
+        _check_draft_paths(reader, writer, source, destination, edit)
+        return source, fields, body, destination, ref_id
+
+    with writer.guard(lambda: prepare(validate=False)):
+        source, fields, body, destination, ref_id = prepare(validate=True)
         if edit:
             return edit_draft(
                 reader,
@@ -107,6 +128,18 @@ def create_update_atom(
             )
         saved = writer.create(destination, fields, body)
         return _verify(reader, saved, destination, fields, body, ref_id)
+
+
+def _check_draft_paths(reader, writer, source, destination, edit):
+    writer.effect_path(destination)
+    if source is not None:
+        writer.effect_path(source.path)
+    if edit:
+        for original, target, _ in companion_moves(
+            reader, source, destination
+        ):
+            writer.effect_path(original)
+            writer.effect_path(target)
 
 
 def _validate_input(

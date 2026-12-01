@@ -15,6 +15,7 @@ from ..ATOM_FILE_WRITER.atom_file_writer__pub import (
     AtomFileWriter,
     DestinationCollision,
 )
+from ..ATOM_FILE_WRITER.project_mount_grant import require_project_grant
 from .companion import companion_effects
 from .effects import carrier_effect
 from .replacement import (
@@ -31,8 +32,11 @@ from .status_policy import (
 )
 
 
-def run_change_status(binding, database_connection, args):
+def run_change_status(binding, database_connection, args, *, write_grant=None):
     """Open the Project Adapters and return the verified effect and catalog ID."""
+    require_project_grant(
+        write_grant, binding, database_connection["instance"], "change_status"
+    )
     database, catalog = open_project_database(binding, **database_connection)
     root = Path(binding["root"])
     control = Path(binding["control_root"])
@@ -40,7 +44,10 @@ def run_change_status(binding, database_connection, args):
         root, binding["project_prefix"], control_root=control
     )
     writer = AtomFileWriter(
-        root, control, tier_one=catalog.tier_one_directory()
+        root,
+        control,
+        tier_one=catalog.tier_one_directory(),
+        write_grant=write_grant,
     )
     return change_atom_status(
         reader, writer, database, **args
@@ -65,12 +72,31 @@ def change_atom_status(
     if not isinstance(atom_id, str) or not isinstance(target_status, str):
         raise ValueError("Supply an Atom reference and target Status")
     reference = reader.reference(atom_id)
-    with writer.guard():
+
+    def prepare():
         revisions = Revisions(reader)
         source = _source(
             reader, database, revisions, reference, version, read_mode
         )
         check_transition(source, target_status)
+        return revisions, source
+
+    def preflight():
+        revisions, source = prepare()
+        for effect in _plan(
+            reader,
+            writer,
+            database,
+            revisions,
+            source,
+            target_status,
+            validate=False,
+        ):
+            writer.effect_path(effect.source)
+            writer.effect_path(effect.destination)
+
+    with writer.guard(preflight):
+        revisions, source = prepare()
         return _execute(
             reader, writer, database, revisions, source, target_status
         )
@@ -119,7 +145,9 @@ def _source(reader, database, revisions, reference, version, read_mode):
     return source
 
 
-def _plan(reader, writer, database, revisions, source, target):
+def _plan(
+    reader, writer, database, revisions, source, target, *, validate=True
+):
     location = _owner(
         reader,
         database,
@@ -127,7 +155,6 @@ def _plan(reader, writer, database, revisions, source, target):
         physical_child=source.path if target == "archived" else None,
     )
     title = summary_line(source.content)
-    validator = _validator(database, source.header)
     if target == "archived":
         header, destination = archive_destination(
             writer, revisions, source, location, title
@@ -145,8 +172,11 @@ def _plan(reader, writer, database, revisions, source, target):
             ),
         ]
     promotion = check_promotion(source, target)
+    if validate:
+        validator = _validator(database, source.header)
+        if promotion:
+            validator(source.header, source.content)
     if promotion:
-        validator(source.header, source.content)
         expected = writer.destination(source.header, title, *location)
         if source.path.name != expected.name:
             raise ValueError(
@@ -154,7 +184,8 @@ def _plan(reader, writer, database, revisions, source, target):
             )
     replaced = predecessors(reader, revisions, source, target)
     header = promoted_header(reader, source, target, replaced, title)
-    validator(header, source.content)
+    if validate:
+        validator(header, source.content)
     destination = writer.destination(header, title, *location)
     effects = [carrier_effect(source, destination, header, "saved")]
     transition = (
@@ -169,6 +200,7 @@ def _plan(reader, writer, database, revisions, source, target):
             header,
             transition=transition,
             database=database,
+            validate=validate,
         )
     )
     for prior in replaced:

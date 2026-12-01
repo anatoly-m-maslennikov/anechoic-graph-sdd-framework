@@ -277,5 +277,5 @@ def test_writer_rejects_collision_and_symlink_destination(project):
 
     directory = reader.root / "linked"
     directory.symlink_to(reader.root.parent, target_is_directory=True)
-    with pytest.raises(OSError):
+    with pytest.raises(ValueError, match="stay inside the Project"):
         writer.create(directory / target.name, SPEC, "New content")

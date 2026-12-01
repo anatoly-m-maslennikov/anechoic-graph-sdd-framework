@@ -16,13 +16,19 @@ def edit_ticket_asset(
     if not isinstance(content, str):
         raise ValueError("Asset body must be Markdown")
     reference = reader.reference(atom_id)
-    with writer.guard():
+
+    def select():
         projected = (
             database.atom_path(reference) if read_mode == "database" else None
         )
         source, _ = reader.select(
             reference, projected_path=projected, owner=True
         )
+        writer.effect_path(source.path)
+        return source
+
+    with writer.guard(select):
+        source = select()
         header = source.header
         state = header["state"]
         template = header["context"].get("template")
