@@ -37,6 +37,7 @@ class Revisions:
         )
 
     def target(self, reference, *, allow_draft=False):
+        """Resolve a replacement even if its Draft predecessor advanced."""
         ref = self.reader.reference(reference)
         if ref.version is None:
             current = self.current(ref.atom_id)
@@ -58,7 +59,6 @@ class Revisions:
                     else other
                 )
                 choices.append(item)
-            # A recorded Draft predecessor may have advanced since revision.
             resolved = _one(
                 qualified or (other if ref.draft or allow_draft else []),
                 reference,
