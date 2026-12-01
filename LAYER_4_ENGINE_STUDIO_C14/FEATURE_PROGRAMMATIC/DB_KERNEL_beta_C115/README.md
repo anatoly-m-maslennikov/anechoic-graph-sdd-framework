@@ -56,6 +56,7 @@ parity gap, not a passing qualification.
 The ignored Rust test `frozen_project_independent_readers_during_commit_and_rollback`
 uses a disposable copy of `C115_FROZEN_DB`. Verify that file's SHA-256 before
 and after the test. It pauses an uncommitted write and requires two reserved
-readers over the owned UDS to return the previous rows, then checks commit and
+readers over the owned UDS to return the previous rows. Two Run/Page requests
+also return that basis while the writer is paused. It then checks commit and
 rollback. The UDS server is in the test process; the probe is not a normal
 launcher or public-gateway test.

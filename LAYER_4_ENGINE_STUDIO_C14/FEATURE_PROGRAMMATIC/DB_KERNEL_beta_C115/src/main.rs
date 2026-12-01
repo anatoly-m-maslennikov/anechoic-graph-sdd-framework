@@ -638,6 +638,42 @@ mod tests {
             );
         }
         *state.read_barrier.lock().unwrap() = None;
+        let mut runs = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.path.clone();
+            runs.push(thread::spawn(move || {
+                call(
+                    &socket,
+                    "/database",
+                    json!({
+                        "instance_id":"frozen-overlap", "operation":"run", "args":[sql],
+                        "kwargs":{"page_size":1, "result_delivery":"inline"}
+                    }),
+                    None,
+                )
+            }));
+        }
+        let mut ids = Vec::new();
+        for run in runs {
+            let (status, body) = run.join().unwrap();
+            assert_eq!(status, 200);
+            assert_eq!(body["result"]["rows"], json!([["AN-S-1", "Example"]]));
+            assert_eq!(body["result"]["row_count"], 2);
+            ids.push(body["result"]["query_id"].as_str().unwrap().to_owned());
+        }
+        assert_ne!(ids[0], ids[1]);
+        for id in &ids {
+            let page = call(
+                &socket,
+                "/database",
+                json!({
+                    "instance_id":"frozen-overlap", "operation":"page", "args":[id,1],
+                    "kwargs":{"page_size":1,"result_delivery":"inline"}
+                }),
+                None,
+            );
+            assert_eq!(page.1["result"]["rows"], json!([["AN-S-2", "Link"]]));
+        }
         release_tx.send(()).unwrap();
         assert_eq!(writer.join().unwrap().0, 200);
         assert_eq!(
