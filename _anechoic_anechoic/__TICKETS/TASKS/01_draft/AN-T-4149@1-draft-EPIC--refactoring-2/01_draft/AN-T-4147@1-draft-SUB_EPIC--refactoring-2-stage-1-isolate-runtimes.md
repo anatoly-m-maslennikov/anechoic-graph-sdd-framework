@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: "2026-11-30T19:18:01.225110+00:00"
+  updated_at: '2026-12-01T01:23:52.137908+00:00'
 ---
 ## Summary
 
@@ -19,9 +19,8 @@ Refactoring 2 stage 1 - isolate runtimes
 ## Objective
 
 Move Studio's Programmatic Components under C15 and isolate their
-Runtime implementations. Then migrate the Model and Component
-Manifests, activate the Rust load paths, and fix Runtime call
-violations with evidence from the Realization Graph.
+Runtime implementations. AN-T-4180 tracks the unfinished work and
+keeps the original Task Refs and release criteria.
 
 ## Task order
 
@@ -45,11 +44,8 @@ violations with evidence from the Realization Graph.
    - AN-T-4136 · Isolate the IWE Console Runtime
    - AN-T-4137 · Isolate the MCP Runtime
    - AN-T-4138 · Isolate the Project Tools Runtime
-2. AN-T-4139 · Support Runtime and peer boundaries in the Model and Spec Engine.
-   Migrate the Component Manifests and validate the declared structure.
-3. AN-T-4151 · Promote the Rust Atom Loader to the main Studio load path.
-4. AN-T-4140 · Move the Realization Graph to Rust and add the Call Graph.
-5. AN-T-4141 · Fix Runtime calls against the admitted Component Model.
+2. Continue Model and Manifest migration, the Rust load paths, and
+   Runtime call fixes under AN-T-4180 in their original order.
 
 Define the purpose, entry point, state ownership, and named call
 contracts of each Runtime before isolating its implementation.
@@ -382,5 +378,7 @@ reached Ready on port `7777` with 56,128 Atoms and zero ingestion
 issues. AN-T-4165 records the exact receipt and the remaining Test
 Package occurrences.
 
-The remaining cleanup Tasks stay open. AN-T-4139 covers Runtime
-and peer boundaries in the Model and Spec Engine.
+The remaining child-to-ancestor import cleanup is tracked under
+AN-T-4180 with the existing C59, C67, C73, C31, C75, C69, C68 and
+C43 Task Refs. Their prior implementation receipts remain evidence
+in those Tasks.
