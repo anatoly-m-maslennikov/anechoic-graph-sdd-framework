@@ -74,8 +74,8 @@ def recover_pending(writer):
 def _preflight(writer, changes):
     records = [
         [
-            writer.relative(change.source).as_posix(),
-            writer.relative(change.destination).as_posix(),
+            writer.effect_path(change.source).as_posix(),
+            writer.effect_path(change.destination).as_posix(),
         ]
         for change in changes
     ]

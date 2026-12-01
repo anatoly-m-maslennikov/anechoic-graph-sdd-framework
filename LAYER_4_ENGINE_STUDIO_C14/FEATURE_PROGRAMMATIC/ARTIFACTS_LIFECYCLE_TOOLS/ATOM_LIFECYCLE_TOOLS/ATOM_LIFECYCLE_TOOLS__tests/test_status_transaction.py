@@ -7,6 +7,7 @@ import pytest
 
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.atom_file_writer__pub import (
     AtomFileWriter,
+    FileChange,
 )
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_WRITER.transaction import (
     TRANSACTION,
@@ -173,3 +174,30 @@ def test_source_edited_after_staging_is_preserved(project, monkeypatch):
     with pytest.raises(ValueError, match="Lifecycle source changed"):
         _change(project, "AN-S-1@1", "archived")
     assert source.read_bytes() == edited
+
+
+@pytest.mark.parametrize("side", ("source", "destination"))
+def test_mount_link_is_denied_before_staging_a_move(tmp_path, side):
+    project_root, outside = tmp_path / "project", tmp_path / "outside"
+    project_root.mkdir()
+    outside.mkdir()
+    source = project_root / "source.md"
+    destination = project_root / "destination.md"
+    source.write_bytes(b"inside")
+    (outside / "source.md").write_bytes(b"outside")
+    link = project_root / "escape"
+    link.symlink_to(outside, target_is_directory=True)
+    if side == "source":
+        source = link / source.name
+    else:
+        destination = link / destination.name
+
+    writer = AtomFileWriter(project_root)
+    with pytest.raises(ValueError, match="stay inside the Project"):
+        with writer.changes((FileChange(source, destination),)):
+            pytest.fail("Out-of-scope move was accepted")
+
+    assert (project_root / "source.md").read_bytes() == b"inside"
+    assert (outside / "source.md").read_bytes() == b"outside"
+    assert not destination.exists()
+    assert not (project_root / ".anechoic_tmp").exists()

@@ -68,7 +68,7 @@ class AtomFileWriter:
                 os.close(fd)
 
     def create(self, destination, header, content):
-        destination = self.relative(destination)
+        destination = self.effect_path(destination)
         if destination.suffix != ".md":
             raise ValueError("Expected a Project-relative Markdown path")
         raw = self.encode(header, content)
@@ -87,6 +87,14 @@ class AtomFileWriter:
         if not path.parts or ".." in path.parts:
             raise ValueError("Expected a path inside the Project")
         return path
+
+    def effect_path(self, path):
+        relative = self.relative(path)
+        if not (self.root / relative).resolve().is_relative_to(self.root):
+            raise ValueError(
+                "Resolved file effect must stay inside the Project"
+            )
+        return relative
 
     def occupied(self, path):
         path = self.relative(path)
