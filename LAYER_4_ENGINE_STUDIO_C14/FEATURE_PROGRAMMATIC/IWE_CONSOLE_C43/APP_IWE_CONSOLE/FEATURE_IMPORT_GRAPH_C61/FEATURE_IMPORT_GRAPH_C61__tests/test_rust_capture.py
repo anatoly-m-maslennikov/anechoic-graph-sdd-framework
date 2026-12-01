@@ -1,6 +1,7 @@
 """Check the opt-in native bridge against the Python source contract."""
 
 import os
+import subprocess
 import unittest
 from contextlib import redirect_stderr
 from io import StringIO
@@ -63,6 +64,47 @@ class RustCaptureTests(unittest.TestCase):
         self.assertNotIn(
             moved.name, self.compare(renamed, [{"old_path": moved.name}])
         )
+
+    def test_private_scratch_ignores_project_temp_settings(self):
+        (self.root / "main.py").write_text("import pathlib\n")
+        ambient = self.root / "temp"
+        ambient.mkdir()
+        run = subprocess.run
+        destinations = []
+
+        def capture_worker(argv, **kwargs):
+            output = Path(argv[2]).resolve()
+            self.assertFalse(output.is_relative_to(self.root))
+            self.assertEqual([], list(ambient.iterdir()))
+            self.assertEqual(0, output.parent.stat().st_mode & 0o077)
+            for variable in ("TMPDIR", "TEMP", "TMP"):
+                self.assertEqual(str(output.parent), kwargs["env"][variable])
+            destinations.append(output)
+            return run(argv, **kwargs)
+
+        with (
+            patch.dict(os.environ, {"TMPDIR": str(ambient)}),
+            patch("tempfile.tempdir", str(ambient)),
+            patch("subprocess.run", side_effect=capture_worker),
+        ):
+            captured = source.capture(self.root, None)
+        self.assertEqual("parsed", captured["main.py"].status)
+        self.assertEqual(1, len(destinations))
+        self.assertFalse(destinations[0].parent.exists())
+        self.assertEqual([], list(ambient.iterdir()))
+
+    def test_project_overlapping_runtime_scratch_is_refused(self):
+        path = self.root / "main.py"
+        path.write_text("import pathlib\n")
+        with (
+            patch.object(
+                source, "_discover", return_value=[(path.name, path, "python")]
+            ),
+            patch("tempfile.mkdtemp") as create_scratch,
+            self.assertRaisesRegex(ValueError, "scratch must stay outside"),
+        ):
+            source.capture(Path("/tmp"), None)
+        create_scratch.assert_not_called()
 
     def test_reports_the_actual_staged_source(self):
         (self.root / "main.py").write_text("import pathlib\n")

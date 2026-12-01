@@ -42,9 +42,14 @@ def capture_sources(binary, root, discovered, prior, signature):
     if not pending:
         return reused
 
+    scratch = Path("/tmp").resolve(strict=True)
+    if scratch.is_relative_to(Path(root).resolve(strict=True)):
+        raise ValueError("Realization scratch must stay outside the Project")
     with (
-        TemporaryDirectory(prefix="anechoic-c61-source-") as directory,
-        TemporaryFile(mode="w+b") as paths,
+        TemporaryDirectory(
+            prefix="anechoic-c61-source-", dir=scratch
+        ) as directory,
+        TemporaryFile(mode="w+b", dir=directory) as paths,
     ):
         output = Path(directory) / "capture.duckdb"
         for path, (_, _, language) in pending.items():
@@ -53,6 +58,12 @@ def capture_sources(binary, root, discovered, prior, signature):
         process = subprocess.run(
             [binary, root, output],
             stdin=paths,
+            env={
+                **os.environ,
+                "TMPDIR": directory,
+                "TEMP": directory,
+                "TMP": directory,
+            },
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             check=False,
