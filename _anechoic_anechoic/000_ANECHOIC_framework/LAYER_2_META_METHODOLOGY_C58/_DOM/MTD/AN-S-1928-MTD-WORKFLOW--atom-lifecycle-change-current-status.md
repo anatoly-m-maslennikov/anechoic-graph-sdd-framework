@@ -9,14 +9,16 @@ context:
   lens: DOM/MTD
 state:
   status: "active"
-  version: 5
-  updated_at: "2026-11-25T19:30:53.036464+00:00"
+  version: 6
+  updated_at: "2026-12-01T00:30:00+00:00"
 ---
 ## Summary
 
 Atom Lifecycle_Change Current Status
 
 ## Claim scope
+
+This Workflow applies to the legacy routing profile and its pre-migration Ticket Status model. AN-S-1604 governs the direct Atom Lifecycle Tools.
 
 The invocation domain of [Set one Current Atom Status](CA-O-10007-PROJECT_CONFIGURATION-ACTION--set-one-current-atom-status.md).
 

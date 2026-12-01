@@ -9,11 +9,13 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-3065@46
+  - AN-S-3065@48
+  IS_REPLACEMENT_FOR:
+  - AN-S-5015@7
 state:
-  status: "active"
-  version: 6
-  updated_at: "2026-11-30T18:06:21.306238+00:00"
+  status: active
+  version: 8
+  updated_at: '2026-12-01T08:26:33.390951+00:00'
 ---
 ## Summary
 
@@ -66,7 +68,7 @@ component_workflow(
         }},
         'reuse_open': {'on': {
             'reuse_model_opened': {'to': 'reuse_structure', 'expect': {
-                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@48', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
+                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@49', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
             'open_rejected': {'to': 'fallback', 'expect': {'kind': 'effect', 'target': 'C50.model_diagnostics', 'outcome': 'recorded'}},
         }},
         'reuse_structure': {'on': {
@@ -77,7 +79,7 @@ component_workflow(
         }},
         'compiled_open': {'on': {
             'compiled_model_opened': {'to': 'compiled_structure', 'expect': {
-                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@48', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
+                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@49', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
             'open_rejected': {'to': 'fallback', 'expect': {'kind': 'effect', 'target': 'C50.model_diagnostics', 'outcome': 'recorded'}},
         }},
         'compiled_structure': {'on': {
@@ -93,7 +95,7 @@ component_workflow(
         }},
         'fallback_open': {'on': {
             'fallback_model_opened': {'to': 'fallback_structure', 'expect': {
-                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@48', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
+                'kind': 'effect', 'target': 'C53.admitted_model', 'outcome': 'opened', 'detail': {'component': 'C53', 'action': 'open_admitted_model', 'output': 'succeeded', 'manifest': 'AN-S-3067@49', 'interface': 'admitted_model', 'entry': 'FEATURE_MODEL_VALIDATION__shared.open_admitted_model', 'transport': 'in_process'}, 'same_as': {'model_sha256': 'selected_model', 'descriptor_sha256': 'selected_descriptor'}}},
             'open_rejected': {'to': 'done', 'expect': {'kind': 'output', 'outcome': 'failed'}},
         }},
         'fallback_structure': {'on': {

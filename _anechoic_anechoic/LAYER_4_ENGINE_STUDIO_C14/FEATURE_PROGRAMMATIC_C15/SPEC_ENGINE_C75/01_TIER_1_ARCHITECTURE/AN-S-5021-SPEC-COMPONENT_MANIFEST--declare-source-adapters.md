@@ -9,8 +9,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-27T13:11:57.826197+00:00'
+  version: 5
+  updated_at: '2026-11-30T19:42:40.522323+00:00'
 ---
 ## Summary
 
@@ -36,7 +36,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [
+{'code': {'peer_access': 'peer-closed', 'imports': [
                       'sources.inventory.spec_file_reader.read_spec_file','atom_reference__pub.derive_atom_ref', 'spec_file_reader.read_spec_file'],
           'exports': {'_package__shared.SpecSnapshot': {'shared': ['C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/boundaries']},
                       '_package__shared.SourceError': {'shared': ['C75', 'C83', 'C85', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',

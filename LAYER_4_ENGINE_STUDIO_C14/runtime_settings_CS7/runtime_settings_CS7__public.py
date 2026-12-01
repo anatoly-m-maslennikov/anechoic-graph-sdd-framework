@@ -42,6 +42,7 @@ def read_container_settings(
     mounted_folder: str | Path,
     *,
     filename: str | None = None,
+    use_image_defaults: bool = False,
 ) -> ContainerStartupSettings | None:
     root = Path(os.path.abspath(mounted_folder))
     if filename is None:
@@ -76,7 +77,9 @@ def read_container_settings(
             or reader.currentness()["state"] != "unchanged"
         ):
             raise ValueError("container settings changed during read")
-        return parse_container_settings(document)
+        return parse_container_settings(
+            document, use_image_defaults=use_image_defaults
+        )
     finally:
         os.close(root_fd)
 
@@ -88,14 +91,27 @@ def _mounted_settings(source: str | None) -> ContainerStartupSettings | None:
     path = Path(source)
     if path.name not in MOUNTED_SETTINGS_NAMES:
         return None
-    settings = read_container_settings(path.parent, filename=path.name)
+    settings = read_container_settings(
+        path.parent,
+        filename=path.name,
+        use_image_defaults=os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1",
+    )
     if settings is None:
         raise FileNotFoundError(f"Runtime settings file is missing: {path}")
     return settings
 
 
 @lru_cache(maxsize=1)
-def _settings_source(source, namespace, project_root) -> str | None:
+def _settings_source(
+    source, namespace, project_root, mounted_root
+) -> str | None:
+    if mounted_root is not None:
+        candidate = Path(mounted_root) / CONTAINER_SETTINGS_FILENAME
+        return (
+            str(candidate)
+            if candidate.exists() or candidate.is_symlink()
+            else None
+        )
     if source:
         return source
     root = "/project" if namespace == "docker" else project_root
@@ -116,7 +132,9 @@ def runtime_timeout(
     mounted_folder: Path | None = None,
 ) -> float | None:
     if mounted_folder is not None:
-        settings = read_container_settings(mounted_folder)
+        settings = read_container_settings(
+            mounted_folder, use_image_defaults=True
+        )
     if settings is None:
         settings = _runtime_settings()
     timeouts = settings.timeouts if settings is not None else DEFAULT_TIMEOUTS
@@ -132,6 +150,11 @@ def _runtime_settings():
             os.environ.get("ANECHOIC_HOST_SETTINGS"),
             os.environ.get("ANECHOIC_RUNTIME_NAMESPACE"),
             os.environ.get("ANECHOIC_PROJECT_ROOT"),
+            (
+                os.environ.get("ANECHOIC_PROJECTS_ROOT")
+                if os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+                else None
+            ),
         )
     )
 

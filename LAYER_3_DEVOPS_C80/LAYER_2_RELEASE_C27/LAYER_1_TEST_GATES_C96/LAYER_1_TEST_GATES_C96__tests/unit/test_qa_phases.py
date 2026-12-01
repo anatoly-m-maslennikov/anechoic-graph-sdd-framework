@@ -155,7 +155,7 @@ class PhaseTests(unittest.TestCase):
         self.assertEqual(image, suite.call_args.kwargs["candidate_image"])
         canary.assert_not_called()
         self.assertEqual("", stdout.getvalue())
-        (report_path,) = (root / ".anechoic_tmp/test_reports").glob("*.json")
+        (report_path,) = (root / ".anechoic_tmp/tests/reports").glob("*.json")
         self.assertEqual(
             "image-tests", json.loads(report_path.read_text())["phase"]
         )
@@ -307,7 +307,9 @@ class PhaseTests(unittest.TestCase):
             self.assertEqual(0, runner.main())
         self.assertEqual((source,), suite.call_args.args)
         self._assert_request(canary, target, package, image, {}, False)
-        (report_path,) = (source / ".anechoic_tmp/test_reports").glob("*.json")
+        (report_path,) = (source / ".anechoic_tmp/tests/reports").glob(
+            "*.json"
+        )
         report = json.loads(report_path.read_text(encoding="utf-8"))
         self.assertEqual(str(target), report["canary_project_root"])
         self.assertEqual("full", report["archive_scope"])

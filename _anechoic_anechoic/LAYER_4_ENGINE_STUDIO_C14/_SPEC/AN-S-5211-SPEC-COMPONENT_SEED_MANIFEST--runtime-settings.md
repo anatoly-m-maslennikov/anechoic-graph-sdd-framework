@@ -7,12 +7,14 @@ tier: 2
 context:
   template: component_seed_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5211@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-29T10:03:51.693101+00:00'
+  version: 2
+  updated_at: '2026-12-01T10:19:14.845647+00:00'
 ---
-
 # Runtime Settings
 
 ## Formal Manifest
@@ -49,7 +51,9 @@ declare_entity(
                     'runtime_settings_CS7__public.runtime_timeout_values': 'public',
                     'runtime_settings_CS7__public.DEFAULT_TIMEOUTS': 'public',
                     '_timeout_settings.DEFAULT_TIMEOUTS': {'private': ['C30']},
-                },
+                
+                    'runtime_settings_CS7__public.atom_lifecycle_routing': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                           },
             },
             'state': {'reads': ['mounted runtime settings']},
         },

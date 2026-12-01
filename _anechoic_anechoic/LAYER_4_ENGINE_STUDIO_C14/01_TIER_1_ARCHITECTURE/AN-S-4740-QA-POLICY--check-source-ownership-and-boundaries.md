@@ -7,11 +7,13 @@ tier: 1
 context:
   template: POLICY
   lens: QA
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4740@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-11-29T09:23:25.908805+00:00'
-
+  version: 3
+  updated_at: '2026-12-01T05:28:30.711358+00:00'
 ---
 
 ## Summary
@@ -25,6 +27,13 @@ Check source ownership and boundaries
 Static checks Manifest import and export boundaries across Engine Studio.
 Require Lean for state analysis. Fail when Lean is missing or execution
 fails, and report unresolved state cases separately.
+
+#### Runtime calls
+
+Report resolved calls to named interfaces against the admitted Component
+Manifests. Check Runtime hosts, call ranks, peer policy, and interface
+declarations. Report unresolved call sites separately. Call boundaries
+findings default to warnings.
 
 #### Ownership and boundaries
 

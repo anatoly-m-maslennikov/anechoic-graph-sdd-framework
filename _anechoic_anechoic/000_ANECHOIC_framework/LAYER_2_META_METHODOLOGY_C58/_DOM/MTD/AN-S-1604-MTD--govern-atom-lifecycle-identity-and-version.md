@@ -8,8 +8,8 @@ context:
   lens: DOM/MTD
 state:
   status: active
-  version: 40
-  updated_at: '2026-11-28T09:21:26.937336+00:00'
+  version: 41
+  updated_at: '2026-12-01T00:34:12.517512+00:00'
 ---
 ## Summary
 
@@ -19,42 +19,36 @@ Govern Atom lifecycle identity and Version
 
 ### Prose Claim
 
-Initialize Updated At when creating an Atom revision. On every in-place edit, set Updated At to the edit time and retain the Atom ID and Version. This includes changes to Status during promotion or archival. A file-only move preserves Updated At. Archival preserves unrelated content and uses the archived Status and version-qualified reference.
+Initialize Updated At when creating a Draft. Edit an exact Draft in place
+and preserve its ID and Version. Set Updated At when an edit changes the
+Header or Content. A no-op or a Status-only move preserves Updated At.
+An ordinary Status move preserves Version. An Archive filename collision
+can use the next free Version and records both exact references.
 
-Bind an edit Draft to the selected Current revision. Assign one more
-than the greatest occupied Version for that Atom ID. Save later edits
-in place and retain the Draft's ID and Version. A no-op also retains
-Updated At. Apply the SPEC activation identity rule in AN-S-1846.
-
-Edit a Current Atom through a Draft. A Current Ticket Asset can accept
-in-place body edits. Preserve a descendant's Updated At when an ancestor
-move leaves the descendant's Header and Content unchanged.
+Revise a selected revision under the same ID at one more than its highest
+occupied Version. Copy gives the Draft a new ID at Version 1 and inherits
+all authored Relations. A Current Ticket Asset can accept an in-place body
+edit. Apply the Summary rule in AN-S-1846 at publication.
 
 ## Status transitions
 
-A Draft can leave Content incomplete and always carries its Atom ID.
-Check the complete applicable Atom requirements before finalizing it.
-A SPEC Draft can become Ready, Active, or Archived. A Ready revision can
-coexist with one Active revision of the same ID. Edit a Ready revision
-through a Draft. On activation, archive the Active predecessors according
-to AN-S-1846.
+A SPEC Draft can become Ready or Active. A Ready revision can become
+Active. One Ready revision can coexist with the Active revision. Check
+the complete applicable requirements before publication.
 
-Validate a Project SPEC against its compiled Template in the destination
-Status before publishing or activating it.
+A Ticket Draft can first become In Queue or Active. A queued Ticket can
+become Active. Both publication paths replace the prior Current revision.
+Planning Tasks finish Done or Canceled. Issues finish Resolved or
+Canceled. A standalone Asset can become Complete.
 
-A Ticket moves from Draft to Backlog, then to In Queue. Work in progress keeps Status In Queue. Planning Tasks finish Done or Canceled. Issues finish Resolved or Canceled. A standalone Asset can become Complete.
-
-A Project-defined Current Ticket Status can follow Backlog or a
-working Status. It can lead to In Queue, another project-defined
-working Status, or the applicable terminal Status. Ordinary
-containment and publication rules still apply.
-
-Apply the applicable replacement rule when archiving a replaced Atom.
+Allow Archive from any non-Archived Status. An Epic with a nonterminal
+descendant returns an error before any move.
 
 ## Planning Ticket containment
 
-Keep the containment tree for any change. Move the companion folder with its Carrier.
-
-When a parent moves from Draft to Backlog or In Queue, or from Backlog to In Queue, promote its contained planning Tickets with lower statuses. Preserve Assets, terminal statuses, and unpublished revisions of Tickets with a Current carrier.
-
-When a parent becomes Done or Canceled, cancel every Current nonterminal descendant. Preserve the Status, Version, and history of terminal descendants. Reopening a Done or Canceled parent makes it In Queue and preserves the descendant tree and states.
+Keep contained Files with their owning Carrier. Promote admitted lower
+Status Tasks with their parent. Keep replacement Drafts for their own
+publication. When an Epic closes to Done or Canceled, cancel unfinished
+descendant Tasks at every depth, including Draft-only Tasks. Preserve
+Done and Canceled Tasks and their historical revisions. If an Epic
+replacement receives a new ID, rebind its direct children.

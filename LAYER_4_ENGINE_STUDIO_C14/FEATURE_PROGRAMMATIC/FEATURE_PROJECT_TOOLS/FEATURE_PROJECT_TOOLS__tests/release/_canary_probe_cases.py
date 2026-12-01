@@ -32,6 +32,7 @@ class CanaryProbeCases:
             attempt,
             _image,
             *,
+            run_id="session-1",
             skip_archives=False,
         ):
             folder = attempt / "canary-project" / "ontology"

@@ -42,17 +42,20 @@ def _process_failure(mode, error):
 
 def _shared_mcp_command():
     settings = os.environ.get("ANECHOIC_HOST_SETTINGS")
-    if not settings:
+    mounted = os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
+    if mounted:
+        if settings or not os.environ.get("ANECHOIC_PROJECTS_ROOT"):
+            raise ExplicitStartupFailure("shared_host_settings_invalid")
+    elif not settings:
         raise ExplicitStartupFailure("shared_host_settings_unavailable")
-    return [
+    command = [
         sys.executable,
         "-B",
         "-P",
         "-m",
         "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
-        "--host-settings",
-        settings,
     ]
+    return command + (["--host-settings", settings] if settings else [])
 
 
 def _project_mcp_command(mode):

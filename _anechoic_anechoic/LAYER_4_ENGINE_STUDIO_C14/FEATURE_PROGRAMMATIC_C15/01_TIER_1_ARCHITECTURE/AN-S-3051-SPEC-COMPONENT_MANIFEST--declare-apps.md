@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 5
-  updated_at: "2026-11-26T15:52:28.707608+00:00"
+  version: 8
+  updated_at: "2026-12-01T00:21:23.868390+00:00"
 ---
-
 ## Summary
 
 Declare APPS
@@ -24,6 +23,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C20',
+    layer=2,
     name='APPS',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )

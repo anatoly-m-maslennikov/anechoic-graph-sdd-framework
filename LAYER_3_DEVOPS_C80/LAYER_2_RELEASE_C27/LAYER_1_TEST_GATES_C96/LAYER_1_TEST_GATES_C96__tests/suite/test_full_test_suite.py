@@ -164,7 +164,7 @@ class FullTestSuiteTests(FullSuiteCases, unittest.TestCase):
                 self.assertIn("F401", result.stdout)
                 self.assertNotIn("Test module START:", result.stdout)
                 self.assertEqual(original, dirty.read_bytes())
-        (report,) = (self.root / ".anechoic_tmp/test_reports").glob("*.json")
+        (report,) = (self.root / ".anechoic_tmp/tests/reports").glob("*.json")
         failure = json.loads(report.read_text())
         self.assertEqual(
             ("static", "static_checks", "failed"),

@@ -2,6 +2,10 @@
 
 import re
 
+from release_runtime_settings.release_runtime_settings__shared import (
+    retention_settings_root,
+)
+
 from . import local_release_state as state
 from LAYER_1_TEST_GATES_C96.LAYER_1_TEST_GATES_C96__shared import (
     gate_plan,
@@ -73,6 +77,7 @@ class Journal:
             "options": options,
             "source_binding": source_binding,
             "docker_context": state.os.environ.get("DOCKER_CONTEXT"),
+            "retention_root": str(retention_settings_root(self.root)),
             "done": [],
             "working": None,
             "logs": {},
@@ -145,7 +150,7 @@ class Journal:
                 "local-release-resume-staging-invalid"
             )
         path = state.Path(value)
-        if path.parent != state._STAGES or not path.name.startswith(
+        if path.parent not in state._STAGES or not path.name.startswith(
             self.run_id + "-"
         ):
             raise state.LocalReleaseError(

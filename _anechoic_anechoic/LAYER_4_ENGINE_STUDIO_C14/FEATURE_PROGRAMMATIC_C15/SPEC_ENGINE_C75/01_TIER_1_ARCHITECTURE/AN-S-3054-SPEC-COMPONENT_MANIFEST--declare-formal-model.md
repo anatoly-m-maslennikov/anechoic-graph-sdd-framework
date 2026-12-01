@@ -7,12 +7,14 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3054@10
 state:
   status: active
-  version: 8
-  updated_at: '2026-11-27T01:04:20.461163+00:00'
+  version: 11
+  updated_at: '2026-12-01T08:04:46.239832+00:00'
 ---
-
 ## Summary
 
 Declare Formal Model
@@ -37,7 +39,34 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'io': {'server': {}}, 'code': {'imports': [], 'exports': {}}}
+{'io': {'server': {}}, 'code': {'peer_access': 'peer-closed', 'imports': [
+                                                                             'assembly.model_class_assembly.assemble_model_classes',
+                                                                             'assembly.model_class_assembly.assemble_model_modules',
+                                                                             'assembly.model_class_assembly.build_model_class_source',
+                                                                             'FEATURE_MODEL_VALIDATION__shared.validate_model_instance',
+                                                                             'model_field_validation.validate_model_fields',
+                                                                             'FEATURE_FORMAL_MODEL_ENGINE.native_model_lint__pub',
+                                                                             'FEATURE_FORMAL_MODEL_GENERATOR__shared.select_model_declarations',
+                                                                             'FEATURE_MODEL_VALIDATION__shared.bind_model_declarations',
+                                                                             'model_constraint_claims._constraint_owners',
+                                                                             'manifest_property_fields._index_classes',
+                                                                             'native.native_manifest_model.load_native_model',
+                                                                             'native.native_manifest_model',
+                                                                             'structure.structure__shared.CodeAccessOwnership',
+                                                                             'structure.code_access_rules__pub.parse_code_access',
+                                                                             'access.code_access_check.check_code_access',
+                                                                             'structure.code_access_rules__pub.module_visibility',
+                                                                             'FEATURE_MODEL_VALIDATION__shared.validate_model_fields',
+                                                                             'FEATURE_GENERATED_MODEL_C52__shared.AtomDestination',
+                                                                             'FEATURE_GENERATED_MODEL_C52__shared.AtomDestinationFile',
+                                                                             'model_rules.model_population_validation.validate_population_uniqueness',
+                                                                             'model_rules.model_relation_endpoints.validate_relation_endpoint_levels',
+                                                                             'model_declaration_bindings._MIGRATED_RUNTIME_NAMES',
+                                                                             'model_rules.model_ordering_bindings.derive_declared_sibling_links',
+                                                                             'model_rules.model_ordering_bindings.validate_declared_sibling_order',
+                                                                             'admission.reviewed_instance_check.LensValidationContext',
+                                                                             'admission.reviewed_instance_check.bind_reviewed_instance_check',
+                                                                         ], 'exports': {}}}
 ```
 
 ## Component Contract

@@ -77,9 +77,7 @@ def _web_code_units(sources, imports):
             env=env,
         )
     except subprocess.TimeoutExpired as error:
-        raise ValueError(
-            "Code Unit scanner exceeded its timeout"
-        ) from error
+        raise ValueError("Code Unit scanner exceeded its timeout") from error
     if result.returncode:
         raise ValueError(f"Code Unit scanner failed: {result.stderr.strip()}")
     return json.loads(result.stdout)
@@ -115,7 +113,7 @@ def _exported_state(web, occurrences, ownership):
             )
 
 
-def _derive_rows(root, sources, occurrences, read_source, ownership, *, analysis):
+def _call_inputs(sources, read_source):
     python, web = {}, {}
     for path, source in sources.items():
         if source.status == "parsed" and source.language == "python":
@@ -125,16 +123,29 @@ def _derive_rows(root, sources, occurrences, read_source, ownership, *, analysis
             "typescript",
         }:
             web[path] = read_source(path)
+    return python, web
+
+
+def _call_rows(python, web, occurrences, analysis):
     imports = _imports(python | web, occurrences)
     units, calls = read_python_code_units(python, imports, analysis=analysis)
+    if web:
+        web_units, web_calls = _web_code_units(web, imports)
+        units.extend(web_units)
+        calls.extend(web_calls)
+    return units, calls
+
+
+def _derive_rows(
+    root, sources, occurrences, read_source, ownership, *, analysis
+):
+    python, web = _call_inputs(sources, read_source)
+    units, calls = _call_rows(python, web, occurrences, analysis)
     findings = [
         *python_import_order(python, occurrences),
         *python_context_restoration(python),
     ]
     if web:
-        web_units, web_calls = _web_code_units(web, imports)
-        units.extend(web_units)
-        calls.extend(web_calls)
         findings.extend(web_import_review(root, web, occurrences))
         findings.extend(_exported_state(web, occurrences, ownership))
     return {
@@ -161,7 +172,8 @@ def _input_signature(request):
     analyzers = [
         source,
         architecture / "analysis_worker.py",
-        architecture / "IMPLEMENTATION_VERIFICATION_C74"
+        architecture
+        / "IMPLEMENTATION_VERIFICATION_C74"
         / "source_analysis/code_units__shared.py",
     ]
     for folder, suffix in (

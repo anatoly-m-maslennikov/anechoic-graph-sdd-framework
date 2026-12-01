@@ -2,6 +2,11 @@
 
 import json
 import re
+import subprocess
+
+from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    archive_container_log,
+)
 
 
 def _remove_previous(
@@ -13,6 +18,7 @@ def _remove_previous(
     runner,
     cleanup_runner,
     image_labels,
+    run_id,
 ):
     if identifier in cleanup.attempted:
         note = f"Prior container {identifier} retained after failed removal."
@@ -33,6 +39,16 @@ def _remove_previous(
             None,
             "The proven prior Project MCP container was retained "
             "because stop failed.",
+            True,
+        )
+    try:
+        archive_container_log(
+            root, run_id, identifier, prior_id, runner=cleanup_runner
+        )
+    except OSError, RuntimeError, ValueError, subprocess.SubprocessError:
+        return (
+            None,
+            f"Prior container {identifier} retained after log export failed.",
             True,
         )
     removed = runner(("docker", "container", "rm", identifier), root)
@@ -127,6 +143,8 @@ def previous_container(
     cleanup_runner,
     image_labels,
     default_note,
+    *,
+    run_id,
 ):
     if prior_project is None:
         return None, default_note, False
@@ -158,4 +176,5 @@ def previous_container(
         runner,
         cleanup_runner,
         image_labels,
+        run_id,
     )

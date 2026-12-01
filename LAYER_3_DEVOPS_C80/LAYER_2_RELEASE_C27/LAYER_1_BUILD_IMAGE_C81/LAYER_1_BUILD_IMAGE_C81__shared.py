@@ -12,6 +12,8 @@ from . import (
     runtime_support,
 )
 from .runtime_build import build_image
+from .image_builder._release_image_receipt import read_ready_images
+from .release_logs import RELEASE_LOGS, archive_container_log
 from .runtime_launcher import launch_shared_image
 from .image_container.image_container__shared import (
     find_release_container,
@@ -35,6 +37,12 @@ from .runtime_support import (
 
 __all__ = [
     "build_image",
+    "read_ready_images",
+    "archive_container_log",
+    "RELEASE_LOGS",
+    "LEGACY_RELEASE_TEMP",
+    "TEMP_RELEASE_STAGING",
+    "TEMP_RELEASE_LOGS",
     "launch_shared_image",
     "start_container",
     "LocalReleaseError",
@@ -72,6 +80,9 @@ from .local_release_safety import (
     _release_lock,
     _owned_directory,
     INSTALLATION_LOCK_PATH,
+    LEGACY_RELEASE_TEMP,
+    TEMP_RELEASE_STAGING,
+    TEMP_RELEASE_LOGS,
 )
 from .release_package_files import (
     _relative,

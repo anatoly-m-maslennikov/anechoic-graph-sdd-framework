@@ -27,3 +27,7 @@ request_seconds = 30
 drain_seconds = 15
 shutdown_seconds = 5
 probe_seconds = 0.5
+
+[retention]
+temporary_hours = 48
+release_logs_days = 30

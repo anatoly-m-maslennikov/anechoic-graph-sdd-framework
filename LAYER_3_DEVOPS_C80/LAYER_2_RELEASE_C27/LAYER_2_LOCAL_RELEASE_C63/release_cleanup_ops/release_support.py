@@ -30,6 +30,10 @@ from LAYER_1_BUILD_IMAGE_C81.image_builder.image_builder__shared import (
     ready_predecessor,
 )
 
+from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
+    TEMP_RELEASE_LOGS,
+)
+
 from .release_cleanup_images import read_ready_images
 from .release_package_copy import prepare_package
 
@@ -277,9 +281,7 @@ def _failed_test_output(
             f"Complete test output: `{log_path}`\n{streams['stdout'][-8000:]}"
         )
     try:
-        temporary = _target(
-            root, Path(".anechoic_tmp/simple_local_release"), label="test-log"
-        )
+        temporary = _target(root, TEMP_RELEASE_LOGS, label="test-log")
         temporary.mkdir(parents=True, exist_ok=True)
         with named_temporary_file(
             mode="w",

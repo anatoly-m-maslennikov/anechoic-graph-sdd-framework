@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4935@5
 state:
-  status: "active"
-  version: 4
-  updated_at: "2026-11-30T17:53:34.216006+00:00"
+  status: active
+  version: 6
+  updated_at: '2026-12-01T08:05:06.041018+00:00'
 ---
 ## Summary
 
@@ -31,7 +34,7 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {
+{'code': {'peer_access': 'peer-closed', 'exports': {
                       '_direct_comparison._operation_claims': {'private': ['C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/cli_facts']},
                       'cli_selection._cli_profiles': {'private': ['C89']},
                       'cli_selection._initial_trigger': {'private': ['C89']},
@@ -58,7 +61,9 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
                       '_package__shared._manifest_endpoint': {'shared': ['C89']},
                       '_package__shared._operation_claims': {'shared': ['C75',
                                                                         'C89',
-                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/cli_facts']},
+                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/cli_facts',
+                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                       ]},
                       '_package__shared._outcome_stdout': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional']},
                       '_package__shared._solution_binding': {'shared': ['C89']},
                       '_package__shared._tool_contract': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
@@ -86,15 +91,23 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/shape',
                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace',
                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_spec']},
-                      '_package__shared.compare_cli_spec': {'shared': ['C75']},
+                      '_package__shared.compare_cli_spec': {'shared': ['C75',
+                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                      ]},
                       '_package__shared.compare_delegation': {'shared': ['C89']},
                       '_package__shared.compare_obligations': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/renderer',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/scope',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/shape']},
-                      '_package__shared.compare_shape_spec': {'shared': ['C75']},
-                      '_package__shared.compare_tool_api_spec': {'shared': ['C75']},
-                      '_package__shared.compare_trace_spec': {'shared': ['C75']},
+                      '_package__shared.compare_shape_spec': {'shared': ['C75',
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                        ]},
+                      '_package__shared.compare_tool_api_spec': {'shared': ['C75',
+                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                           ]},
+                      '_package__shared.compare_trace_spec': {'shared': ['C75',
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                        ]},
                       '_package__shared.compare_trace_values': {'shared': ['C75',
                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_values']},

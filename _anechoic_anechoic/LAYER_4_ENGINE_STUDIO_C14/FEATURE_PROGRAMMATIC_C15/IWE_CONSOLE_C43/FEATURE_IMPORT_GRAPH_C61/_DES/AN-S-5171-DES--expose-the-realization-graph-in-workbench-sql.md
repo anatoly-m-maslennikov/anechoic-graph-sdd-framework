@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: DES
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5171@2
 state:
   status: active
-  version: 2
-  updated_at: "2026-11-27T18:09:40.995150+00:00"
+  version: 3
+  updated_at: '2026-12-01T04:31:30.953314+00:00'
 ---
 
 ## Summary
@@ -35,6 +38,10 @@ Apply this contract to the selected Project's Realization Graph.
 | `test_edges` | Source Test Package key and target parent Package key or Component ID. |
 | `tested_by_edges` | Source parent Package key or Component ID and target Test Package key. |
 | `import_read_issues` | Project-relative file path and error message for each current failed source read. |
+| `call_sites` | Stable occurrence and caller keys, target when resolved, file, line, column, written target, transport and resolution status. |
+| `call_sites` | Caller and provider Component and Runtime and named interface when known. |
+
+Publish Call Graph rows with the Realization Graph snapshot. Keep dynamic and ambiguous calls as unresolved evidence.
 
 - Use AN-S-3014 and AN-S-3159 for Test Package Relations. Publish both directions with the same Package keys as imports, even when no Spec Binding exists.
 - Register Package endpoints as `TESTS` and `IS_TESTED_BY` in `anechoic`.
@@ -45,5 +52,5 @@ Apply this contract to the selected Project's Realization Graph.
 - Admit Realization Graph tables in the active Workbench owner's public SQL schema.
 - Make them available for completion and the existing results grid.
 - Supply read-only `SELECT` examples for outgoing and incoming queries at Module and Package level.
-- Use the same Workbench results through `POST /anechoic/{project_name}/api/run` from a terminal.
+- Use `query_run` for the same Workbench results through the API.
 - Let each result lead to the source occurrence by file and line.

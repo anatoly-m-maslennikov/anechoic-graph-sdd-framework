@@ -27,6 +27,7 @@ _GROUPS = {
         "import_ownership",
         "test_package_access",
         "code_access",
+        "call_boundaries",
         "state_boundaries",
     },
     "python_runtime": {"timeouts", "launches", "bytecode"},

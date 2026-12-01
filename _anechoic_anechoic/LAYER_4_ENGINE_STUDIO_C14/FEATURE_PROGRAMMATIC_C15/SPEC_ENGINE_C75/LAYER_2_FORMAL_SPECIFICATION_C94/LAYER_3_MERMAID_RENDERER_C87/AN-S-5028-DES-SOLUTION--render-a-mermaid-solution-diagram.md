@@ -9,13 +9,14 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-4934@1
+  - AN-S-4934@5
+  IS_REPLACEMENT_FOR:
+  - AN-S-5028@2
 state:
   status: active
-  version: 1
-  updated_at: '2026-11-27T00:00:00Z'
+  version: 4
+  updated_at: '2026-12-01T08:27:06.160120+00:00'
 ---
-
 ## Summary
 
 Render a Mermaid Solution diagram.

@@ -75,6 +75,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
         else:
             self.head = None
         self._select_previous()
+        self._prune_before_gates()
         for phase in release_phases(self.journal.data):
             if (
                 phase == DEV_CANARY

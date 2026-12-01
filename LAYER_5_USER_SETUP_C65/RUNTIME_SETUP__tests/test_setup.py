@@ -12,6 +12,7 @@ from RUNTIME_SETUP__shared import (
     RELEASE,
     install,
     parse_arguments,
+    start,
 )
 
 
@@ -27,6 +28,24 @@ class RuntimeSetupTests(unittest.TestCase):
     def arguments(self, *values):
         options = ["install", "--settings", str(self.settings), *values]
         return parse_arguments(options)
+
+    def test_starts_by_mount_without_installing(self):
+        arguments = parse_arguments(["start", str(self.project)])
+        command = Mock(return_value={"outcome": "completed"})
+        with patch.dict(start.__globals__, {"_run_json": command}):
+            result = start(arguments.mounted_folder, source=self.base)
+        self.assertEqual("completed", result["outcome"])
+        self.assertEqual(
+            (
+                "run-image",
+                "--mounted-folder",
+                str(self.project),
+                "--apply",
+                "--verify-mcp",
+            ),
+            command.call_args.args[2],
+        )
+        self.assertFalse(self.settings.exists())
 
     def test_engine_selection_and_preflight_context(self):
         for platform, option, engine, context in (

@@ -10,6 +10,7 @@ from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
     Container,
     Cleanup,
     Runner,
+    archive_container_log,
     image_labels,
     owner_labels,
     run_docker,
@@ -42,7 +43,7 @@ def _owned(row: Container, root: Path, project_id: str, control: str) -> bool:
 def _inspect_container(root, runner, identifier):
     projection = (
         '{"Image":{{json .Image}},"State":{"Running":{{json .State.Running}},'
-        '"Status":{{json .State.Status}}},'
+        '"Status":{{json .State.Status}},"ExitCode":{{json .State.ExitCode}}},'
         '"Config":{"Labels":{{json .Config.Labels}}}}'
     )
     return Container.model_validate_json(
@@ -67,6 +68,7 @@ def _remove_container(
     current_image: str,
     fingerprint: str,
     cleanup: Cleanup,
+    run_id: str,
 ) -> None:
     row = _inspect_container(root, runner, identifier)
     if not _owned(row, root, project_id, control):
@@ -81,13 +83,15 @@ def _remove_container(
         or row.State.Status not in {"exited", "dead"}
     ):
         cleanup.notes.append(
-            f"Container {identifier} retained: "
-            "current, running or not proven stopped."
+            f"Container {identifier} retained: current, running or not proven stopped."
         )
         return
     if IMAGE.fullmatch(row.Image) is None:
         raise ValueError("Container image identity is invalid")
     image_labels(root, runner, row.Image)
+    archive_container_log(
+        root, run_id, identifier, row.Image, row.State.ExitCode, runner=runner
+    )
     cleanup.images.add(row.Image)
     cleanup.attempted.add(identifier)
     run_docker(root, runner, "container", "rm", identifier)
@@ -122,6 +126,7 @@ def cleanup_stopped_containers(
     runner: Runner | None = None,
     *,
     cleanup: Cleanup | None = None,
+    run_id: str = "cleanup",
 ) -> Cleanup:
     if cleanup is None:
         cleanup = Cleanup(owner=owner_labels(root, project_id, control))
@@ -146,11 +151,12 @@ def cleanup_stopped_containers(
                 current_image,
                 fingerprint,
                 cleanup,
+                run_id,
             )
         except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
             cleanup.notes.append(
                 f"Container {identifier} retained: "
-                "inspection or removal failed."
+                "inspection, log export, or removal failed."
             )
     return cleanup

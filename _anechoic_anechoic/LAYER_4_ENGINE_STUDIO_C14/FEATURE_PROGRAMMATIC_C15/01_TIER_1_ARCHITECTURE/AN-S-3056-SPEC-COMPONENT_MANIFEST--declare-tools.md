@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3056@76
 state:
-  status: "active"
-  version: 75
-  updated_at: "2026-11-30T18:49:38.170996+00:00"
+  status: active
+  version: 77
+  updated_at: '2026-12-01T08:04:34.077974+00:00'
 ---
 ## Summary
 
@@ -23,6 +26,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C16',
+    layer=3,
     name='TOOLS',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SPEC', 'SWD'],
 )
@@ -143,7 +147,7 @@ ComponentManifest(
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.is_native_control_name': {'private': ['C16', 'C19', 'C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions']},
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.rebind_native_selection': {'private': ['C16', 'C45', 'C53', 'C59']},
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.rebind_selection': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/selection']},
-                      'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project': {'private': ['C16', 'C59', 'C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations/formal', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/native/revisions', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/selection', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/ingestion', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/workbench/group_1', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_1']},
+                      'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project': {'private': ['C16', 'C59', 'C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations/formal', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/native/revisions', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/selection', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/ingestion', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/workbench/group_1', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/project/group_1']},
                       'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_project': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations/scopes', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/placement', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/sources', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/selection', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/PROJECT_SUPPORT/RUNTIME_SUPPORT', 'C50', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/images/group_4']},
                       'PROJECT_SUPPORT.PROJECT_SUPPORT__shared.legacy_settings_to_manifest': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/selection']},
@@ -172,18 +176,7 @@ ComponentManifest(
                                                                                                           'C37']},
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.runtime_process_boundary': {'private': ['C16', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/runtime/process']},
                       'native_workflow_definition.bind_status_specifications': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests']},
-                      'test_support._candidate_schema_declarations._candidate_declarations': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_declarations._candidate_row': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_read.CandidateSchema': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_read._MemoryAsset': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_read._canonical': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_read._validate_dependency_pin': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support._candidate_schema_read.load_candidate_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/placement', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/rules', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/sources/audit']},
-                      'test_support.legacy_work_report_model.compile_work_report_target': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests']},
-                      'test_support.legacy_work_report_model.verify_work_report_target': {"private": ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle']},
-                      'test_support.test_support__shared.compile_candidate_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/placement', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/rules', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/sources/audit']},
-                      'test_support.test_support__shared.load_candidate_schema': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/placement', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/rules', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/sources/audit']}},
+                      },
           'imports': [
                       'artifact_metadata.SETTINGS_PATH',
                       'header_yaml.header_scalar',
@@ -192,7 +185,7 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update_selection._branch',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.native_update_selection._select_ticket',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_move.move_ticket',
-                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_support',
+                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.promotion.native_draft_promotion__shared.promote_draft',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.sources.native_draft_source__shared._revision_header',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.source__shared.select_sources',
@@ -473,17 +466,17 @@ ComponentManifest(
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_policy',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_read',
                       'FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.native_ticket_status',
-                      'test_support.test_support__shared.compile_candidate_schema',
-                      'test_support.test_support__shared.load_candidate_schema',
-                      'test_support.legacy_work_report_model.compile_work_report_target',
-                      'test_support.legacy_work_report_model.verify_work_report_target',
-                      'test_support._candidate_schema_declarations._candidate_declarations',
-                      'test_support._candidate_schema_declarations._candidate_row',
-                      'test_support._candidate_schema_read.CandidateSchema',
-                      'test_support._candidate_schema_read._MemoryAsset',
-                      'test_support._candidate_schema_read._canonical',
-                      'test_support._candidate_schema_read._validate_dependency_pin',
-                      'test_support._candidate_schema_read.load_candidate_schema',
+                      'test_support.legacy_candidate_schema.test_support__shared.compile_candidate_schema',
+                      'test_support.legacy_candidate_schema.test_support__shared.load_candidate_schema',
+                      'test_support.legacy_candidate_schema.legacy_work_report_model.compile_work_report_target',
+                      'test_support.legacy_candidate_schema.legacy_work_report_model.verify_work_report_target',
+                      'test_support.legacy_candidate_schema._candidate_schema_declarations._candidate_declarations',
+                      'test_support.legacy_candidate_schema._candidate_schema_declarations._candidate_row',
+                      'test_support.legacy_candidate_schema._candidate_schema_read.CandidateSchema',
+                      'test_support.legacy_candidate_schema._candidate_schema_read._MemoryAsset',
+                      'test_support.legacy_candidate_schema._candidate_schema_read._canonical',
+                      'test_support.legacy_candidate_schema._candidate_schema_read._validate_dependency_pin',
+                      'test_support.legacy_candidate_schema._candidate_schema_read.load_candidate_schema',
                       'FEATURE_TOOLS__tests.lifecycle.lifecycle_placement_test_support.fixture_rules',
                       'FEATURE_TOOLS__tests.lifecycle.lifecycle_route_support.LifecycleRouteSupport',
                       'FEATURE_TOOLS__tests.lifecycle.placement.test_lifecycle_formal_placement.carrier',

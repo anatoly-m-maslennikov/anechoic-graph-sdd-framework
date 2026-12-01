@@ -7,13 +7,15 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
-state:
-  status: "active"
-  version: 80
-  updated_at: "2026-11-30T14:31:07.267734+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
+  IS_REPLACEMENT_FOR:
+  - AN-S-3044@81
+state:
+  status: active
+  version: 82
+  updated_at: '2026-12-01T05:48:21.788442+00:00'
 ---
 ## Summary
 
@@ -34,6 +36,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C21',
+    layer=6,
     name='MCP',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
@@ -681,10 +684,10 @@ ComponentManifest(
                                'FEATURE_MCP.runtime_request_context.RuntimeRequestContext',
                                'FEATURE_MCP.runtime_request_context.bind_request_context',
                                'FEATURE_MCP.runtime_request_context.current_request_context',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.extension_directory',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.polling_source_watcher',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.validate_manifest',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.write_scope_unit_declarations',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.extension_directory',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.polling_source_watcher',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.validate_manifest',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.write_scope_unit_declarations',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_header__pub.canonical_native_header',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.CONTAINER_SETTINGS_FILENAME',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.parse_container_settings',
@@ -723,7 +726,6 @@ ComponentManifest(
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.public_tool',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.resolve_host_project',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared.shared_project_catalog',
-                               'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry.generate',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_tool_session.ToolProtocolError',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_lifecycle_provider.LIFECYCLE_TOOL_NAMES',
                                'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.registry_workbench_provider.WorkbenchProvider',
@@ -816,7 +818,6 @@ ComponentManifest(
                                'project_tool_session.ToolProtocolError',
                                'shared_backend_process',
                                'shared_backend_process.create_app',
-                               'generate_tool_registry.generate',
                                'registry_lifecycle_provider.LIFECYCLE_TOOL_NAMES',
                                'registry_lifecycle_provider.NativeLifecycleProvider',
                                'registry_lifecycle_provider.tool_descriptors',
@@ -908,6 +909,8 @@ ComponentManifest(
                    {'component': 'C45',
                     'interface': 'shared_tool_coordinator'},
                    {'component': 'C45', 'interface': 'workbench_api'},
+                   {'component': 'C45', 'interface': 'generate_tool_registry',
+                    'stage': 'image registry staging and Test Package fixtures'},
                    {'component': 'C30', 'interface': 'guarded_read'},
                    {'component': 'C50',
                     'interface': 'image_model_stage'}]},

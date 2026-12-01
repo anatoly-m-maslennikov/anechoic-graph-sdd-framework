@@ -8,13 +8,13 @@ context:
   template: solution
   lens: DES
 relations:
-  ANSWERS: [AN-S-4936@4]
+  ANSWERS:
+  - AN-S-4936@5
 state:
-  status: "active"
-  version: 3
-  updated_at: "2026-11-30T18:11:44.010933+00:00"
+  status: active
+  version: 4
+  updated_at: '2026-12-01T02:58:18.013649+00:00'
 ---
-
 ## Summary
 
 Check delegated outcomes

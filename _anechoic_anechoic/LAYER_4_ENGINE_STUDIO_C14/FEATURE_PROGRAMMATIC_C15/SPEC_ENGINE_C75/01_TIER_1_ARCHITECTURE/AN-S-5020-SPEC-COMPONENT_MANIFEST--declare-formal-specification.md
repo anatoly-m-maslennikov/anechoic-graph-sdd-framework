@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5020@7
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-27T16:19:44.298791+00:00"
+  version: 8
+  updated_at: '2026-12-01T08:04:49.944851+00:00'
 ---
 ## Summary
 
@@ -36,7 +39,14 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['C95'], 'exports': {}},
+{'code': {'peer_access': 'peer-closed', 'imports': ['C95',
+                                                    'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path',
+                                                    'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.model',
+                                                    'runtime_contracts.runtime_contracts__shared.lean_string',
+                                                   ], 'exports': {
+                                                                           'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']},
+                                                                           'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.model': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']},
+                                                                       }},
  'state': {'reads': ['pinned Component Spec rows'], 'writes': []}}
 ```
 

@@ -76,7 +76,11 @@ def _retain_case_report(values, gate, cwd, result, context):
             raise ValueError
         relative = Path(marker[0]).relative_to(cwd)
         if (
-            relative.parent != Path(".anechoic_tmp/test_reports")
+            relative.parent
+            not in {
+                Path(".anechoic_tmp/tests/reports"),
+                Path(".anechoic_tmp/test_reports"),
+            }
             or relative.suffix != ".json"
         ):
             raise ValueError

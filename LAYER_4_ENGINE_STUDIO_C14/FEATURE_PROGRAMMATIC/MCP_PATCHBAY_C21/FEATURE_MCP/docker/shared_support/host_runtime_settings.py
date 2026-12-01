@@ -15,12 +15,13 @@ from pydantic import (
 )
 
 from runtime_settings_CS7.runtime_settings_CS7__public import (
+    CONTAINER_SETTINGS_FILENAME,
     MOUNTED_SETTINGS_NAMES,
+    read_container_settings,
     mounted_settings_path,
     parse_container_settings,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.\
-    settings_carrier__pub import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.settings_carrier__pub import (
     read_settings_carrier,
 )
 
@@ -75,7 +76,7 @@ class _Document(_Settings):
 class HostRuntimeSettings(_Settings):
     source_path: Path
     projects_root: Path
-    http_port: int
+    http_port: int | None
     max_loaded_projects: int
     single_project: bool
     workbench_storage: str
@@ -149,12 +150,21 @@ def load_host_runtime_settings(
     *,
     base: Path,
     mounted_folder: Path | str | None = None,
-) -> HostRuntimeSettings:
+) -> HostRuntimeSettings | None:
     if path is not None and mounted_folder is not None:
         raise ValueError("Only one settings locator is allowed")
     if mounted_folder is not None:
         root = _canonical_path(mounted_folder)
-        path = mounted_settings_path(root)
+        if root.parent == root or not root.is_dir():
+            raise ValueError("Shared host root must be a canonical directory")
+        settings = read_container_settings(
+            root, filename=CONTAINER_SETTINGS_FILENAME, use_image_defaults=True
+        )
+        if settings is None:
+            return None
+        return _container_config(
+            root / CONTAINER_SETTINGS_FILENAME, root, settings
+        )
     if path is None:
         config_home = Path(
             os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
@@ -196,6 +206,19 @@ def _native_settings(source: Path, document: dict) -> HostRuntimeSettings:
     root = _canonical_path(source.parent)
     if root.parent == root or not root.is_dir():
         raise ValueError("Shared host root must be a canonical directory")
+    return _container_config(source, root, settings)
+
+
+def default_mounted_runtime(root, http_port):
+    root = _canonical_path(root)
+    return _container_config(
+        root / CONTAINER_SETTINGS_FILENAME,
+        root,
+        parse_container_settings(None, default_http_port=http_port),
+    )
+
+
+def _container_config(source, root, settings):
     return HostRuntimeSettings(
         source_path=source,
         projects_root=root,

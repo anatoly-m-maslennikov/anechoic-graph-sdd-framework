@@ -1,14 +1,16 @@
 """Validation, project staging, and probes for release canaries."""
 
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from errno import ENOTEMPTY
 from hashlib import file_digest, sha256
+import json
 import os
 from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
+from uuid import uuid4
 
 from ._release_canary_mcp import _mcp_ready as _mcp_ready
 from .release_image__shared import image_timeout
@@ -27,14 +29,19 @@ def _workspace(root: Path, package: Path, run_id: str) -> Path:
     if not package.is_absolute():
         raise CanaryError("canary-package-invalid")
     staging = package.parent
-    owner = root / ".anechoic_tmp" / "simple_local_release"
+    owners = tuple(
+        root / ".anechoic_tmp" / path
+        for path in ("release/staging", "simple_local_release")
+    )
+    owner = staging.parent
     if (
         package.name != "package"
-        or staging.parent != owner
+        or owner not in owners
         or not staging.name.startswith(run_id + "-")
     ):
         raise CanaryError("canary-package-invalid")
-    for path in (root, root / ".anechoic_tmp", owner, staging, package):
+    parents = package.parents[: len(package.relative_to(root).parts)]
+    for path in (*reversed(parents), package):
         mode = path.lstat().st_mode
         if not stat.S_ISDIR(mode) or path.is_symlink():
             raise CanaryError("canary-workspace-unsafe")
@@ -248,28 +255,126 @@ def _report_canary_logs(root: Path, container: str) -> None:
             )
 
 
-def _remove_canary_container(
-    root: Path, cidfile: Path, *, failure: BaseException | None
-) -> None:
-    if cidfile.is_file():
-        container = cidfile.read_text().strip()
-        if re.fullmatch(r"[0-9a-f]{64}", container):
-            if isinstance(failure, CanaryError):
-                _report_canary_logs(root, container)
+def _archive_canary_log(root, run_id, container, image):
+    command = ["docker", "container"]
+    options = {
+        "cwd": root,
+        "check": True,
+        "timeout": image_timeout(30),
+    }
+    subprocess.run(
+        [*command, "stop", container], capture_output=True, **options
+    )
+    exit_code = int(
+        subprocess.run(
+            [
+                *command,
+                "inspect",
+                "--format",
+                "{{.State.ExitCode}}",
+                container,
+            ],
+            capture_output=True,
+            text=True,
+            **options,
+        ).stdout.strip()
+    )
+    relative = Path(".anechoic_runtime/logs/local_release") / run_id
+    name = f"container-{container}-{uuid4().hex}.log"
+    with ExitStack() as directories:
+        flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+        directory_fd = os.open(root, flags)
+        directories.callback(os.close, directory_fd)
+        for part in relative.parts:
             try:
-                subprocess.run(
-                    ["docker", "rm", "-f", "-v", container],
-                    cwd=root,
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                    timeout=image_timeout(30),
-                )
-            except (OSError, subprocess.SubprocessError) as error:
-                if failure is None:
-                    raise CanaryError(
-                        "local-release-canary-cleanup-failed"
-                    ) from error
-                failure.add_note(
-                    f"Canary container {container} cleanup failed."
-                )
+                os.mkdir(part, mode=0o700, dir_fd=directory_fd)
+            except FileExistsError:
+                pass
+            else:
+                os.fsync(directory_fd)
+            directory_fd = os.open(part, flags, dir_fd=directory_fd)
+            directories.callback(os.close, directory_fd)
+        flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+        with os.fdopen(
+            os.open(name, flags, 0o600, dir_fd=directory_fd), "wb"
+        ) as output:
+            subprocess.run(
+                [*command, "logs", "--timestamps", container],
+                stdout=output,
+                stderr=subprocess.STDOUT,
+                **options,
+            )
+            output.flush()
+            os.fsync(output.fileno())
+        metadata = {
+            "run_id": run_id,
+            "log": name,
+            "container_id": container,
+            "image_id": image,
+            "exit_code": exit_code,
+        }
+        fd = os.open(name + ".json", flags, 0o600, dir_fd=directory_fd)
+        with os.fdopen(fd, "w", encoding="utf-8") as output:
+            json.dump(metadata, output)
+            output.write("\n")
+            output.flush()
+            os.fsync(output.fileno())
+        os.fsync(directory_fd)
+
+
+def _remove_canary_container(
+    root: Path,
+    cidfile: Path,
+    *,
+    run_id: str,
+    image: str,
+    failure: BaseException | None,
+    retry: bool = False,
+) -> None:
+    if not cidfile.is_file():
+        return
+    if cidfile.is_symlink():
+        raise CanaryError("local-release-canary-container-id-invalid")
+    container = cidfile.read_text().strip()
+    if not re.fullmatch(r"[0-9a-f]{64}", container):
+        raise CanaryError("local-release-canary-container-id-invalid")
+    if isinstance(failure, CanaryError):
+        _report_canary_logs(root, container)
+    try:
+        if retry:
+            remaining = subprocess.run(
+                [
+                    "docker",
+                    "container",
+                    "ls",
+                    "-aq",
+                    "--no-trunc",
+                    "--filter",
+                    f"id={container}",
+                ],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=image_timeout(30),
+            ).stdout.split()
+            if not remaining:
+                cidfile.unlink()
+                return
+            if remaining != [container]:
+                raise ValueError("Unexpected canary container identity")
+        _archive_canary_log(root, run_id, container, image)
+        subprocess.run(
+            ["docker", "container", "rm", "-v", container],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=image_timeout(30),
+        )
+        cidfile.unlink()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        detail = f"Canary container {container} retained after log export or cleanup failure."
+        if failure is None:
+            raise CanaryError(detail) from error
+        failure.add_note(detail)

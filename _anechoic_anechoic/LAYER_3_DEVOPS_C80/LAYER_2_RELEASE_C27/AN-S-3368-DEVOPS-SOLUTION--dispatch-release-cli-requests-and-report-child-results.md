@@ -9,11 +9,13 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3038@15
+  - AN-S-3038@16
+  IS_REPLACEMENT_FOR:
+  - AN-S-3368@17
 state:
-  status: "active"
-  version: 17
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 18
+  updated_at: '2026-12-01T14:47:02.384536+00:00'
 ---
 
 ## Summary
@@ -57,14 +59,14 @@ component_workflow(
             'dispatching_local': {'on': {
                 'local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@27', 'action': 'run_local_release',
+                        'manifest': 'AN-S-3290@29', 'action': 'run_local_release',
                         'entry': 'run_local_release',
                     }}}},
             }},
             'dispatching_prepare_local': {'on': {
                 'prepare_local_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@27', 'action': 'prepare_local',
+                        'manifest': 'AN-S-3290@29', 'action': 'prepare_local',
                         'entry': 'prepare_local',
                     }}}},
             }},
@@ -78,21 +80,21 @@ component_workflow(
             'dispatching_build_image': {'on': {
                 'build_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C81', 'detail': {
-                        'manifest': 'AN-S-4704@11', 'action': 'build_and_run_runtime_images',
+                        'manifest': 'AN-S-4704@14', 'action': 'build_and_run_runtime_images',
                         'entry': 'build_image',
                     }}}},
             }},
             'dispatching_verify_image': {'on': {
                 'verify_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C63', 'detail': {
-                        'manifest': 'AN-S-3290@27', 'action': 'verify_image',
+                        'manifest': 'AN-S-3290@29', 'action': 'verify_image',
                         'entry': 'verify_image',
                     }}}},
             }},
             'dispatching_run_image': {'on': {
                 'run_image_invoked': {'target': 'responding', 'guard': {'type': 'matchesTrace', 'params':
                     {'kind': 'effect', 'target': 'C81', 'detail': {
-                        'manifest': 'AN-S-4704@11', 'action': 'build_and_run_runtime_images',
+                        'manifest': 'AN-S-4704@14', 'action': 'build_and_run_runtime_images',
                         'entry': 'launch_shared_image',
                     }}}},
             }},

@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-11-30T06:53:06.905440+00:00"
+  version: 9
+  updated_at: "2026-12-01T00:14:09.190094+00:00"
 ---
-
 ## Summary
 
 Declare CONNECTOR_TOOLS
@@ -33,6 +32,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C17',
+    layer=2,
     name='CONNECTOR_TOOLS',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
@@ -61,4 +61,3 @@ declare_group_contract(
     entry_points=(),
 )
 ```
-

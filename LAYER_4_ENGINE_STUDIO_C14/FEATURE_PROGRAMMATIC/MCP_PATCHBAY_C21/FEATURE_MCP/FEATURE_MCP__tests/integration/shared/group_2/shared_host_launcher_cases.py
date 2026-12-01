@@ -117,12 +117,14 @@ class _SharedHostLauncherCases:
             ) as runner,
             redirect_stdout(output),
         ):
-            result = shared_mcp_main([
-                "--host-settings",
-                str(self.settings),
-                "--image",
-                IMAGE,
-            ])
+            result = shared_mcp_main(
+                [
+                    "--host-settings",
+                    str(self.settings),
+                    "--image",
+                    IMAGE,
+                ]
+            )
         self.assertEqual(0, result)
         runner.assert_not_called()
         self.assertEqual("dry-run", json.loads(output.getvalue())["mode"])
@@ -153,12 +155,14 @@ class _SharedHostLauncherCases:
                 ) as docker,
                 redirect_stdout(output),
             ):
-                cli_result = shared_mcp_main([
-                    "--host-settings",
-                    str(self.settings),
-                    "--image",
-                    IMAGE,
-                ])
+                cli_result = shared_mcp_main(
+                    [
+                        "--host-settings",
+                        str(self.settings),
+                        "--image",
+                        IMAGE,
+                    ]
+                )
         self.assertEqual("docker_start_failed", result["condition"])
         self.assertEqual(
             secret_proxy, runner.call_args.kwargs["env"]["HTTPS_PROXY"]
@@ -180,7 +184,9 @@ class _SharedHostLauncherCases:
             )
         runner.assert_not_called()
 
-    def test_compose_is_one_loopback_service_with_two_exact_bind_mounts(self):
+    def test_compose_mounts_only_the_folder_unless_legacy_settings_are_explicit(
+        self,
+    ):
         compose = (
             Path(__file__).resolve().parents[4]
             / "docker/shared-mcp.compose.yaml"
@@ -191,7 +197,17 @@ class _SharedHostLauncherCases:
         self.assertEqual(["shared-mcp"], service["command"])
         self.assertEqual("no", service["restart"])
         self.assertTrue(service["read_only"])
-        self.assertEqual(3, len(service["volumes"]))
+        self.assertEqual(2, len(service["volumes"]))
+        self.assertEqual("never", service["pull_policy"])
+        legacy = compose.with_name("shared-mcp-settings.compose.yaml")
+        bind = yaml.safe_load(legacy.read_text(encoding="utf-8"))["services"][
+            "shared-mcp"
+        ]["volumes"]
+        self.assertEqual(1, len(bind))
+        self.assertTrue(bind[0]["read_only"])
+        self.assertIn("ANECHOIC_HOST_SETTINGS", bind[0]["source"])
+        plan = SharedMcpLauncher().prepare(self.settings, IMAGE)
+        self.assertIn(str(legacy), plan["compose_prefix"])
         self.assertEqual(
             {"bind", "volume"}, {item["type"] for item in service["volumes"]}
         )

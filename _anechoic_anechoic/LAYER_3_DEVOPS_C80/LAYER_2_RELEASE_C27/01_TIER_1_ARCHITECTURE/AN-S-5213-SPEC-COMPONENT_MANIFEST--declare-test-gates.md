@@ -7,10 +7,14 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5213@3
+  - AN-S-5213@4
 state:
-  status: "active"
-  version: 3
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 5
+  updated_at: '2026-12-01T05:44:50.909056+00:00'
 ---
 
 ## Summary
@@ -146,6 +150,7 @@ ComponentManifest(
                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static/source_layout']},
                       'gate_suite.shell_findings': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static']},
                       'gate_suite.source_comments': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static']},
+                      'boundary_lint': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static']},
                       'gate_suite.static_checks': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static',
                                                                'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/static/source_layout']},
                       'gate_suite.suite_preflight': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/unit']},
@@ -190,7 +195,9 @@ ComponentManifest(
                                                                                                       'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/LAYER_1_TEST_GATES_C96__tests/unit',
                                                                                                       'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_1_TEST_GATES_C96/language_checks']},
                       'LAYER_1_TEST_GATES_C96__shared.LEGACY_SUITE': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']}},
-          'imports': ['LAYER_1_TEST_GATES_C96__tests.full_suite_cases',
+          'imports': ['release_runtime_settings.release_runtime_settings__shared.runtime_timeout',
+                      'boundary_lint',
+                      'LAYER_1_TEST_GATES_C96__tests.full_suite_cases',
                       'LAYER_1_TEST_GATES_C96__tests.full_suite_test_support.assert_build_call',
                       'LAYER_1_TEST_GATES_C96__tests.full_suite_test_support.interrupt_when_queued',
                       'functional_history.select_fast',
@@ -266,7 +273,9 @@ ComponentManifest(
                    {'component': 'C46', 'interface': 'source_function_sizes'},
                    {'component': 'C46', 'interface': 'source_imports'},
                    {'component': 'C61', 'interface': 'import_ownership'},
-                   {'component': 'C59', 'interface': 'state_lint'},
+                   {'component': 'C75', 'interface': 'formal_verification', 'transport': 'json_lines'},
+                   {'component': 'C61', 'interface': 'stage_realization', 'transport': 'json_lines'},
+                   {'component': 'C74', 'interface': 'carrier_compare'},
                    {'component': 'C21', 'interface': 'candidate_test_image_build'},
                    {'component': 'C21', 'interface': 'candidate_test_image_cleanup'}]}}
 ```

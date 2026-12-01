@@ -61,6 +61,7 @@ class ContainerTests(ContainerFixture):
             ),
         ):
             with self.subTest(health=health):
+                self.setUp()
                 self.row["State"]["Health"] = {
                     "Status": health,
                     "Log": [{"Output": output}],

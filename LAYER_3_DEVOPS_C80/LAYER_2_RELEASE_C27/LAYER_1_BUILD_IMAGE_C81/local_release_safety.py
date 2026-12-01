@@ -13,6 +13,11 @@ from secrets import token_urlsafe
 
 from .release_assets import LocalReleaseError
 
+TEMP_BUILD_STAGING = Path(".anechoic_tmp/build/runtime_images")
+TEMP_RELEASE_STAGING = Path(".anechoic_tmp/release/staging")
+LEGACY_RELEASE_TEMP = Path(".anechoic_tmp/simple_local_release")
+TEMP_RELEASE_LOGS = Path(".anechoic_tmp/logs/local_release")
+
 INSTALLATION_LOCK_PATH = Path(
     ".anechoic_tmp/local_release_installation/installation.lock"
 )
@@ -124,7 +129,7 @@ def _git_checkpoint(
 
 
 @contextmanager
-def _owned_directory(root: Path, relative: Path):
+def _owned_directory(root: Path, relative: Path, *, sync_created=False):
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     with ExitStack() as descriptors:
         try:
@@ -138,6 +143,9 @@ def _owned_directory(root: Path, relative: Path):
                     os.mkdir(name, mode=0o700, dir_fd=directory)
                 except FileExistsError:
                     pass
+                else:
+                    if sync_created:
+                        os.fsync(directory)
                 directory = os.open(name, flags, dir_fd=directory)
                 descriptors.callback(os.close, directory)
         except OSError as error:
@@ -147,8 +155,10 @@ def _owned_directory(root: Path, relative: Path):
         yield directory
 
 
-def _new_staging_directory(root: Path, prefix: str) -> Path:
-    owner = root / ".anechoic_tmp/simple_local_release"
+def _new_staging_directory(
+    root: Path, prefix: str, *, owner: Path = TEMP_RELEASE_STAGING
+) -> Path:
+    owner = root / owner
     name = prefix + token_urlsafe(6)
     with _owned_directory(root, owner.relative_to(root)) as descriptor:
         os.mkdir(name, mode=0o700, dir_fd=descriptor)

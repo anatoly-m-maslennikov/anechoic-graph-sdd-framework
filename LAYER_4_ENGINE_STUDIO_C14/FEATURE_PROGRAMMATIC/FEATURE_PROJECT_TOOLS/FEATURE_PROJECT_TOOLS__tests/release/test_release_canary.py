@@ -21,6 +21,28 @@ from .canary_test_support import (
 
 
 class CanaryTests(CanaryProbeCases, unittest.TestCase):
+    def test_canary_reply_preserves_retained_container_note(self):
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image import (
+            canary__pub,
+        )
+
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        request, reply = directory / "request.json", directory / "reply.json"
+        request.write_text("{}")
+        error = release_canary.CanaryError("Canary probe failed")
+        error.add_note("Canary container retained after log export failed")
+        with (
+            patch.object(
+                canary__pub.sys, "argv", ["canary", str(request), str(reply)]
+            ),
+            patch.object(canary__pub, "_run", side_effect=error),
+        ):
+            self.assertEqual(1, canary__pub.main())
+        self.assertIn(
+            "Canary container retained after log export failed",
+            reply.read_text(),
+        )
+
     def test_rejects_unsafe_workspace_and_symlinked_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -200,11 +222,11 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
         return tamper
 
     def test_startup_failure_reports_canary_logs_before_cleanup(self):
-        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         container = "b" * 64
-        (root / "canary-container-id").write_text(container)
         for deadline_mode, log_timeout in (("0", False), ("1", True)):
             with self.subTest(log_timeout=log_timeout):
+                (root / "canary-container-id").write_text(container)
                 self._assert_startup_failure(
                     root, container, deadline_mode, log_timeout
                 )
@@ -240,7 +262,12 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
             ),
         ):
             release_canary._verify_candidate_image(
-                root, {"query_enabled": False}, root, root, "image"
+                root,
+                {"query_enabled": False},
+                root,
+                root,
+                "image",
+                run_id="session-1",
             )
         self._assert_startup_logs(calls, container, error_output, log_timeout)
 
@@ -248,10 +275,20 @@ class CanaryTests(CanaryProbeCases, unittest.TestCase):
         self, calls, container, error_output, log_timeout
     ):
         self.assertEqual(
-            calls[-2:],
+            calls[-5:],
             [
                 ["docker", "logs", "--tail", "60", container],
-                ["docker", "rm", "-f", "-v", container],
+                ["docker", "container", "stop", container],
+                [
+                    "docker",
+                    "container",
+                    "inspect",
+                    "--format",
+                    "{{.State.ExitCode}}",
+                    container,
+                ],
+                ["docker", "container", "logs", "--timestamps", container],
+                ["docker", "container", "rm", "-v", container],
             ],
         )
         if log_timeout:

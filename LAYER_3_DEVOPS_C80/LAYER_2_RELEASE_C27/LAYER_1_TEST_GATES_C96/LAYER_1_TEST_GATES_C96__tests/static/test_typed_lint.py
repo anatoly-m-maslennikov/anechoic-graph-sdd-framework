@@ -74,8 +74,28 @@ class TypedLintTests(unittest.TestCase):
         self.assertEqual("off", modes["parameters"])
         self.assertEqual("error", modes["mypy"])
         self.assertEqual("warning", modes["code_access"])
+        self.assertEqual("warning", modes["call_boundaries"])
         self.assertEqual("warning", modes["test_package_access"])
         self.assertEqual("error", modes["state_boundaries"])
+
+    def test_call_boundaries_can_run_without_import_or_state_checks(self):
+        settings = static_checks.static_check_settings
+        modes = settings.load(static_checks.FRAMEWORK)
+        modes.update(
+            code_access="off", state_boundaries="off", import_ownership="off"
+        )
+        with patch.object(static_checks, "_run", return_value=0) as run:
+            self.assertEqual(
+                [0, 0],
+                list(
+                    static_checks._boundary_checks(
+                        static_checks.FRAMEWORK, modes
+                    )
+                ),
+            )
+        command = run.call_args.args[1]
+        self.assertEqual(command[-2:], ("--call-severity", "warning"))
+        self.assertNotIn("--import-component", command)
 
     def make_package(self):
         root = Path(self.enterContext(TemporaryDirectory()))

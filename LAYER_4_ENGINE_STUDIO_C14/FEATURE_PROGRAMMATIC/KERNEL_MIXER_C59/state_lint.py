@@ -54,7 +54,7 @@ def _structure(selection):
         return result.stdout.decode("utf-8")
 
 
-def _analyze(root, import_component, check_state, require_state):
+def _analyze(root, import_component, check_state, require_state, check_calls):
     model = reviewed_native_model()
     selection = discover_native_project(
         root, manifest_validator=lambda: model.validate_manifest
@@ -73,7 +73,7 @@ def _analyze(root, import_component, check_state, require_state):
             REALIZATION_PROJECTION_MODULE, str(root), name="Boundary lint"
         )
     ) as client:
-        imports, state = request_realization(
+        imports, state, *calls = request_realization(
             client,
             "lint",
             control_root=str(selection.control_root),
@@ -82,8 +82,9 @@ def _analyze(root, import_component, check_state, require_state):
             import_component=import_component,
             check_state=check_state,
             require_state=require_state,
+            check_calls=check_calls,
         )
-    return imports, _report(state)
+    return imports, _report(state), calls[0] if check_calls else 0
 
 
 def _report(rows):
@@ -151,6 +152,9 @@ def main():
         choices=("off", "warning", "error"),
         default="error",
     )
+    parser.add_argument(
+        "--call-severity", choices=("off", "warning", "error"), default="off"
+    )
     parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
     return _run_lint(args)
@@ -167,7 +171,8 @@ def _run_lint(args):
             file=sys.stderr,
         )
     missing_state = args.require_state and not check_state
-    if not check_state and not args.import_component:
+    check_calls = args.call_severity != "off"
+    if not check_state and not args.import_component and not check_calls:
         return 2 if missing_state else 0
     try:
         root = args.project_root.resolve(strict=True)
@@ -176,9 +181,17 @@ def _run_lint(args):
                 "boundary lint: unresolved, Project Structure unavailable",
                 file=sys.stderr,
             )
-            return 2 if args.import_component or args.require_state else 0
-        imports, state = _analyze(
-            root, args.import_component, check_state, args.require_state
+            return (
+                2
+                if args.import_component or args.require_state or check_calls
+                else 0
+            )
+        imports, state, calls = _analyze(
+            root,
+            args.import_component,
+            check_state,
+            args.require_state,
+            check_calls,
         )
     except (
         OSError,
@@ -188,14 +201,16 @@ def _run_lint(args):
     ) as error:
         print(f"boundary lint: {error}", file=sys.stderr)
         return 2
-    return _finish_lint(args, imports, state, missing_state)
+    return _finish_lint(args, imports, state, missing_state, calls)
 
 
-def _finish_lint(args, imports, state, missing_state):
+def _finish_lint(args, imports, state, missing_state, calls):
     if args.report:
         outcomes = []
         if args.import_component:
             outcomes.append(("code_access", args.import_severity, imports))
+        if args.call_severity != "off":
+            outcomes.append(("call_boundaries", args.call_severity, calls))
         if args.state_severity != "off":
             outcomes.append(
                 (
@@ -218,6 +233,7 @@ def _finish_lint(args, imports, state, missing_state):
         bool(
             (imports and args.import_severity == "error")
             or (state and args.state_severity == "error")
+            or (calls and args.call_severity == "error")
         )
     )
 

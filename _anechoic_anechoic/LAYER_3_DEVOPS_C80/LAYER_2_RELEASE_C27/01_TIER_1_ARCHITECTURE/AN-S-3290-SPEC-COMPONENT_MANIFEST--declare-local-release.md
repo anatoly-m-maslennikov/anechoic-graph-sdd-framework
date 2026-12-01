@@ -7,10 +7,14 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3290@27
+  - AN-S-3290@28
 state:
-  status: "active"
-  version: 27
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 29
+  updated_at: '2026-12-01T14:13:56.229424+00:00'
 ---
 
 ## Summary
@@ -43,6 +47,8 @@ ComponentManifest(
                                'LAYER_1_TEST_GATES_C96__shared.gate_command',
                                'LAYER_1_TEST_GATES_C96__shared.SUITE',
                                'release_runtime_settings.release_runtime_settings__shared.runtime_timeout',
+                               'release_runtime_settings.release_runtime_settings__shared.retention_settings_root',
+                               'release_runtime_settings.release_runtime_settings__shared.runtime_retention',
                                'local_release_delivery.COPY_PHASES',
                                'local_release_delivery.INSTALL_PHASES',
                                'local_release_delivery.PRESERVE_FRAMEWORK',
@@ -95,6 +101,12 @@ ComponentManifest(
                                'snapshot_inputs.target_runtime_digest',
                                'C63',
                                'C81',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.archive_container_log',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.LEGACY_RELEASE_TEMP',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.read_ready_images',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.RELEASE_LOGS',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_LOGS',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_STAGING',
                                'image_builder.image_builder__shared.ImageManager',
                                'image_builder.image_builder__shared.ready_predecessor',
                                'image_container.image_container__shared.find_release_container',
@@ -112,6 +124,7 @@ ComponentManifest(
                                'release_cleanup.cleanup_stopped_containers',
                                'release_cleanup_images.record_ready_images',
                                'release_cleanup_tmp.prune_temporary_files',
+                               'release_cleanup_tmp.prune_release_logs',
                                'release_cleanup_ops._package__shared.release_cleanup',
                                'release_cleanup_ops._package__shared.release_support',
                                'release_cleanup_ops._package__shared.release_cleanup_image_scan',
@@ -158,6 +171,7 @@ ComponentManifest(
                                'LAYER_2_LOCAL_RELEASE_C63__tests.simple.fourth._simple_release_four_cases_2',
                                'LAYER_1_TEST_GATES_C96__shared.LEGACY_SUITE']},
           'exports': {'LAYER_2_LOCAL_RELEASE_C63__shared.LocalReleaseRun': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests',
+
                                                                                         'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/simple/fourth']},
                       'LAYER_2_LOCAL_RELEASE_C63__shared.SnapshotReleaseRun': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests',
                                                                                            'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/snapshot']},
@@ -209,6 +223,7 @@ ComponentManifest(
                       'release_cleanup_images.record_ready_images': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests',
                                                                                  'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution',
                                                                                  'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/cleanup']},
+                      'release_cleanup_tmp.prune_release_logs': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/cleanup', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution']},
                       'release_cleanup_tmp.prune_temporary_files': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests',
                                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution',
                                                                                 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/cleanup']},
@@ -444,7 +459,13 @@ cleanup alone.
 Pin the accepted source revision, image build revision, exact image ID and
 fingerprint, target Project identity, and verified container readiness in the
 result and receipt. Keep receipts under
-`.anechoic_runtime/simple_local_release/` and Run ID test logs under `.anechoic_tmp/simple_local_release/`.
+`.anechoic_runtime/simple_local_release/`. Keep Run ID gate logs under
+`.anechoic_tmp/logs/local_release/`. Put test runs and reports under
+`.anechoic_tmp/tests/runs/` and `.anechoic_tmp/tests/reports/`.
+
+Keep release staging and its owned image build scratch under
+`.anechoic_tmp/release/staging/`. Apply AN-S-4733 to retained archives
+and to protected open-run evidence.
 
 Keep an attempt record with the failed step, revision, and available logs.
 Report observed effects. If initial selection fails, report

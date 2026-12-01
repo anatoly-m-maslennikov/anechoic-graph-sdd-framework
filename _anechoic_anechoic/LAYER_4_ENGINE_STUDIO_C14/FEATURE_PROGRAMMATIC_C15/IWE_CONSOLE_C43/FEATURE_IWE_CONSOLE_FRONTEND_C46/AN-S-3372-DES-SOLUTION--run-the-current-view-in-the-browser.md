@@ -9,11 +9,14 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-3060@19
+  - AN-S-3060@21
+  IS_REPLACEMENT_FOR:
+  - AN-S-3372@11
+  - AN-S-3372@12
 state:
-  status: "active"
-  version: 11
-  updated_at: "2026-11-30T17:05:35.346907+00:00"
+  status: active
+  version: 13
+  updated_at: '2026-12-01T10:21:13.628746+00:00'
 ---
 
 ## Summary
@@ -21,6 +24,10 @@ state:
 Run the current View in the browser
 
 ## Claim
+
+For a pending publication, wait for the returned Atom reference, Status,
+and Version before displaying the document. Keep a pending Draft reference
+when its document closes so that reopening the Current Atom reuses the Draft.
 
 ### Formal Claim
 
@@ -897,8 +904,8 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                                            'removed_type': 'IS_SOLUTION_FOR',
                                                                            'removed_ref': 'AN-S-1',
                                                                            'authored_only': True,
-                                                                           'publish_status': 'backlog',
-                                                                           'current_status': 'in_queue',
+                                                                           'publish_status': 'in_queue',
+                                                                           'current_status': 'active',
                                                                            'summary_updates_in_place': True,
                                                                            'reopens_existing': True}}}}},
             'task_edit_output': {'on': {'returned': {'to': 'done',
@@ -949,7 +956,7 @@ component_workflow(component='C46', action='observe_atom_lifecycle', machine={'i
                                                          'expect': {'kind': 'effect',
                                                                     'target': 'C46.lifecycle_observation',
                                                                     'outcome': 'observed',
-                                                                    'detail': {'publish_status': 'ready',
+                                                                    'detail': {'publish_status': 'active',
                                                                                'current_status': 'active',
                                                                                'current_body': '## '
                                                                                                'Summary\n'

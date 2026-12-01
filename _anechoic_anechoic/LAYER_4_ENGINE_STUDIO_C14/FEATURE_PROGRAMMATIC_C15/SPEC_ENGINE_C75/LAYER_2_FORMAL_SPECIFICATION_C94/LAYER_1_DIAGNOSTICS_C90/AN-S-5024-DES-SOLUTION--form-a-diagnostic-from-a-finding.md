@@ -9,13 +9,14 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-4937@4
+  - AN-S-4937@7
+  IS_REPLACEMENT_FOR:
+  - AN-S-5024@5
 state:
   status: active
-  version: 4
-  updated_at: '2026-11-27T12:22:53.034284+00:00'
+  version: 6
+  updated_at: '2026-12-01T08:26:42.164954+00:00'
 ---
-
 ## Summary
 
 Form a diagnostic from a finding.

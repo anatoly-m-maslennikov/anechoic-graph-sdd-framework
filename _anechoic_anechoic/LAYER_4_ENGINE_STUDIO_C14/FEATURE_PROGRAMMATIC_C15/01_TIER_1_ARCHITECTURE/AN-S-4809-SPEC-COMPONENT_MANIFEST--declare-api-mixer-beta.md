@@ -9,10 +9,9 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 13
-  updated_at: "2026-11-30T11:03:48.592046+00:00"
+  version: 14
+  updated_at: "2026-12-01T00:59:04.777712+00:00"
 ---
-
 ## Summary
 
 Declare API Mixer Beta
@@ -29,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C91',
+    layer=5,
     name='API Mixer Beta',
     lens_whitelist=['DES', 'SPEC'],
 )

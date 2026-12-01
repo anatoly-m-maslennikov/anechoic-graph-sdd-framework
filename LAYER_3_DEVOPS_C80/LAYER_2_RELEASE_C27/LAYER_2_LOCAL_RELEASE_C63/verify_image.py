@@ -29,7 +29,7 @@ from .prepare_test_environment import check_locked_engine
 from .release_support import _failed_test_output
 
 _REPORTS = Path(".anechoic_runtime/simple_local_release/reports/verify-image")
-_LOGS = Path(".anechoic_tmp/simple_local_release/verify-image")
+_LOGS = Path(".anechoic_tmp/logs/local_release/verify-image")
 
 
 def verify_image(
@@ -154,6 +154,7 @@ def _prepare_candidate(root, selection, run_id, runner, result, provenance):
         product_identity,
         runner,
         provenance=provenance,
+        build_log_run=run_id,
     )
     result.update(image_id=image, fingerprint=fingerprint)
     result["effects"].append("prepared_candidate_image")

@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3088@26
 state:
-  status: "active"
-  version: 26
-  updated_at: "2026-11-30T03:42:40.678152+00:00"
+  status: active
+  version: 27
+  updated_at: '2026-12-01T06:17:59.733506+00:00'
 ---
 
 ## Summary
@@ -33,9 +36,9 @@ ComponentManifest(
 
 ```python
 {'code': {'exports': {'process.compile_reviewed_model': {'private': ['CS2']},
-                      'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime': {'private': ['C59',
-                                                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests']}},
-          'imports': ['MANIFEST_RUNTIME_C62__shared.run_manifest_runtime',
+                      'MANIFEST_RUNTIME_C62__shared.run_manifest_runtime': {'private': ['C59']},
+                      'runtime.run_manifest_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/MANIFEST_RUNTIME_C62/MANIFEST_RUNTIME_C62__tests']}},
+          'imports': ['runtime.run_manifest_runtime',
                       'structure_host_CS3__shared.publish_structure',
                       'model_host_CS2__shared.open_model_binding',
                       'ORCHESTRATOR_C66__shared.Orchestrator',

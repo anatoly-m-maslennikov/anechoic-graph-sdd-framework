@@ -37,7 +37,7 @@ class ContainerTests(ContainerFixture):
             self.calls[:-1],
         )
         self.assertEqual(
-            ("docker", "container", "rm", "-f", self.identifier),
+            ("docker", "container", "rm", self.identifier),
             self.calls[-1],
         )
         note = raised.exception.__notes__[-1]

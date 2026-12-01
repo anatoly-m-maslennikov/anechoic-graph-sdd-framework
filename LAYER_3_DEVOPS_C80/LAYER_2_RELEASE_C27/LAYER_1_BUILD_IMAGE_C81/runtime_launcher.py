@@ -7,6 +7,9 @@ import os
 from pathlib import Path
 import subprocess
 
+from .image_builder._release_image_receipt import ready_local_release_image
+from .input_selection.input_selection__shared import read_release_selection
+
 
 def _base_command(root: Path, engine: Path) -> list[str]:
     return [
@@ -80,6 +83,10 @@ def launch_shared_image(
     env.pop("UV_COMPILE_BYTECODE", None)
     env["UV_PROJECT_ENVIRONMENT"] = str(engine / ".venv-prod")
     env["PYTHONPATH"] = str(engine)
+    if mounted_folder is not None and image is None:
+        selected = ready_local_release_image(read_release_selection(root))
+        if selected is not None:
+            env["ANECHOIC_SELECTED_IMAGE"] = selected
     command = _launcher_command(
         root,
         engine,

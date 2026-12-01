@@ -103,7 +103,7 @@ class FunctionalSuiteTests(unittest.TestCase):
         self._assert_reports()
 
     def _assert_reports(self):
-        paths = (self.root / ".anechoic_tmp/test_reports").glob("*.json")
+        paths = (self.root / ".anechoic_tmp/tests/reports").glob("*.json")
         passed, absent, failed, skip = sorted(
             (json.loads(path.read_text()) for path in paths),
             key=lambda report: report["started_at"],

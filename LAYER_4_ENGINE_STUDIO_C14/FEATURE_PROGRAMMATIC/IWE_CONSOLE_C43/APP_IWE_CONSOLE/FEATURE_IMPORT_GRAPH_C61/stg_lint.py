@@ -1,5 +1,6 @@
 """Check authored boundary declarations against a captured source inventory."""
 
+from contextlib import closing
 from pathlib import PurePosixPath
 import sys
 
@@ -12,8 +13,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.\
     )  # fmt: skip
 
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
+from .RESOLUTION.RESOLUTION__shared import resolve_realization
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import capture
-from .STATE_ANALYSIS.STATE_ANALYSIS__shared import analyze_state
+from .STATE_ANALYSIS.STATE_ANALYSIS__shared import _read, analyze_state
+from .analysis.analysis__shared import open_analysis
+from .realization_graph import _call_inputs, _call_rows
+from .stg_call_boundaries import report_call_boundaries
 
 
 def lint_realization(
@@ -24,6 +29,8 @@ def lint_realization(
     import_component,
     check_state,
     require_state,
+    *,
+    check_calls=False,
 ):
     sources = capture(root, None, tuple(config.get("include", ())))
     folders = {
@@ -55,7 +62,25 @@ def lint_realization(
         if check_state
         else []
     )
-    return imports, state
+    if not check_calls:
+        return imports, state
+    return imports, state, _report_calls(root, config, ownership, sources)
+
+
+def _report_calls(root, config, ownership, sources):
+    roots = config.get("python_roots")
+    _, occurrences, *_ = resolve_realization(
+        root,
+        sources,
+        tuple(roots) if roots is not None else None,
+        python_image_imports=config.get("python_image_imports"),
+    )
+    python, web = _call_inputs(
+        sources, lambda path: _read(root, path, sources[path])
+    )
+    with closing(open_analysis()) as analysis:
+        units, calls = _call_rows(python, web, occurrences, analysis)
+    return report_call_boundaries(ownership, units, calls)
 
 
 def _report_imports(ownership, sources, occurrences, component):

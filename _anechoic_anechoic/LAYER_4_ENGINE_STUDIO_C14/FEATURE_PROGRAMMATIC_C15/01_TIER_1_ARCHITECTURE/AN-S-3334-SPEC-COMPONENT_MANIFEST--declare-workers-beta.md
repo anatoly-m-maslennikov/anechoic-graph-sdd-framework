@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3334@44
 state:
-  status: "active"
-  version: 43
-  updated_at: "2026-11-30T09:48:13.454359+00:00"
+  status: active
+  version: 45
+  updated_at: '2026-12-01T08:56:58.658834+00:00'
 ---
 ## Summary
 
@@ -28,6 +31,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C69',
+    layer=4,
     name='Workers Beta',
     lens_whitelist=['DES', 'SPEC'],
 )
@@ -36,7 +40,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+{'code': {'peer_access': 'peer-closed', 'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
                       'WORKERS_beta_C69__shared._compile_ingested': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -72,23 +76,43 @@ ComponentManifest(
                       'managed_request._ArchiveCapture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'refresh.native_refresh._ReuseHint': {'private': ['C69']},
-                      'refresh.native_refresh._domain_option': {'private': ['C69']},
-                      'refresh.native_refresh._reuse_hint': {'private': ['C69']},
-                      'refresh.native_refresh._ticket_delta': {'private': ['C69']},
+                      'refresh.native_refresh._domain_option': {'private': ['C69',
+                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                           ]},
+                      'refresh.native_refresh._reuse_hint': {'private': ['C69',
+                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                        ]},
+                      'refresh.native_refresh._ticket_delta': {'private': ['C69',
+                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                          ]},
                       'refresh.native_refresh.artifact_inputs': {'private': ['C69',
                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
-                      'refresh.native_refresh.deferred_incremental': {'private': ['C69']},
+                      'refresh.native_refresh.deferred_incremental': {'private': ['C69',
+                                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                                 ]},
                       'refresh.native_refresh.digest': {'private': ['C69',
                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
-                      'refresh.native_refresh.refresh': {'private': ['C69']},
+                      'refresh.native_refresh.refresh': {'private': ['C69',
+                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                    ]},
                       'refresh.native_refresh.reusable_graph': {'private': ['C69',
                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation']},
-                      'refresh.native_refresh.startup_incremental': {'private': ['C69']},
+                      'refresh.native_refresh.startup_incremental': {'private': ['C69',
+                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                                ]},
                       'refresh.refresh__shared.digest': {'private': ['C69']},
                       'spec_staging._stage_spec_rows': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.worker_compile.REALIZATION_GRAPH_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']},
-                      'generation.worker_compile._run_job': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']}},
+                      'generation.worker_compile._run_job': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/refresh']},
+                                                    'generation.generation__shared._run': {'private': ['C69']},
+                                                    'generation.generation__shared.build': {'private': ['C69']},
+                                                    'generation.generation__shared.build_generation': {'private': ['C69']},
+                                                    'WORKERS_beta_C69__tests._worker_fixtures.generation_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
+                                                    'generation.generation__shared.worker_runtime': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
+                                                    'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
+                                                    'generation.generation__shared._compile': {'private': ['C69']},
+                                                   },
           'imports': {'only': ['CS7',
                                'refresh.refresh__shared.digest',
                                'header__shared.status_domains',
@@ -144,7 +168,15 @@ ComponentManifest(
                                'ADAPTERS_C30__shared.native_carrier_hashes',
                                'manifest_build_CS4__shared.manifest_input_signature',
                                'generation.worker_compile.REALIZATION_GRAPH_MODULE',
-                               'generation.worker_compile._run_job']}},
+                               'generation.worker_compile._run_job',
+                               'generation.generation__shared._run',
+                               'generation.generation__shared.build',
+                               'generation.generation__shared.build_generation',
+                               'WORKERS_beta_C69__tests._worker_fixtures.generation_fixture',
+                               'generation.generation__shared.worker_runtime',
+                               'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture',
+                               'generation.generation__shared._compile',
+                              ]}},
  'io': {'server': {'atom_snapshot': {'transport': 'cli',
                                      'runner': 'managed_python',
                                      'input': 'JSON Project binding or managed binding and reuse '

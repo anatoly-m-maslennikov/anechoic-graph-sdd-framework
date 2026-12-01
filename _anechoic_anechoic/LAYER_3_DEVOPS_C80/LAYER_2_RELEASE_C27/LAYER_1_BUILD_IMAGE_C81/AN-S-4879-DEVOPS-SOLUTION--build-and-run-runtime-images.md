@@ -9,11 +9,13 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-4704@11
+  - AN-S-4704@14
+  IS_REPLACEMENT_FOR:
+  - AN-S-4879@3
 state:
-  status: "active"
-  version: 3
-  updated_at: "2026-11-30T18:30:13.106427+00:00"
+  status: active
+  version: 4
+  updated_at: '2026-12-01T14:53:17.708188+00:00'
 ---
 
 ## Summary
@@ -197,4 +199,143 @@ component_workflow(
         },
     },
 )
+```
+
+### Lean model
+
+This model covers canonical settings lookup, the same-path Projects bind, and the startup readiness condition. The runtime rereads the canonical file at the mounted root and validates it before serving on the published port. Image resolution and validation supply the immutable image identity, the image defaults, and typed overrides.
+
+```lean
+namespace MountedStartup
+
+abbrev Root := { path : System.FilePath // path.isAbsolute = true }
+abbrev Port := { n : Nat // 0 < n ∧ n ≤ 65535 }
+abbrev Positive := { n : Nat // 0 < n }
+abbrev ImageId := Fin (2 ^ 256)
+
+structure Settings where
+  port : Port
+  temporaryHours : Positive := ⟨48, by decide⟩
+  releaseLogsDays : Positive := ⟨30, by decide⟩
+  deriving DecidableEq
+
+structure Overrides where
+  port : Option Port := none
+  temporaryHours : Option Positive := none
+  releaseLogsDays : Option Positive := none
+
+-- A valid file has passed TOML and value validation. Invalid includes unreadable files.
+inductive RootFile where
+  | absent | valid (values : Overrides) | invalid
+
+structure Image where
+  id : ImageId
+  defaults : Settings
+
+structure Platform where
+  resolve : Option String → Option Image
+  read : System.FilePath → RootFile
+
+structure Bind where
+  host : Root
+  container : Root
+
+structure Plan where
+  image : Image
+  bind : Bind
+  effective : Settings
+
+def settingsPath (root : Root) : System.FilePath :=
+  root.val / ".anechoic_global_runtime_settings.toml"
+
+def overlay (defaults : Settings) (values : Overrides) : Settings :=
+  ⟨values.port.getD defaults.port, values.temporaryHours.getD defaults.temporaryHours,
+   values.releaseLogsDays.getD defaults.releaseLogsDays⟩
+
+def effective (image : Image) : RootFile → Option Settings
+  | .absent => some image.defaults
+  | .valid values => some (overlay image.defaults values)
+  | .invalid => none
+
+-- The platform supplies the image resolver and filesystem. The only required Operator input is root.
+def launch (root : Root) (platform : Platform) (tag : Option String := none) : Option Plan := do
+  let image ← platform.resolve tag
+  let settings ← effective image (platform.read (settingsPath root))
+  return ⟨image, ⟨root, root⟩, settings⟩
+
+-- The container opens its own view of the canonical file before passing the settings gate.
+def serve (plan : Option Plan) (running : ImageId) (published : Port)
+    (read : System.FilePath → RootFile) : Option Settings := do
+  let selected ← plan
+  let runtime ← effective selected.image (read (settingsPath selected.bind.container))
+  if running = selected.image.id ∧ published = selected.effective.port ∧ published = runtime.port
+    then return runtime else none
+
+theorem only_canonical_file_participates (root : Root) (a b : Platform) (tag : Option String)
+    (image : a.resolve tag = b.resolve tag)
+    (canonical : a.read (settingsPath root) = b.read (settingsPath root)) :
+    launch root a tag = launch root b tag := by simp only [launch, image, canonical]
+
+theorem absent_uses_selected_image (root : Root) (p : Platform) (tag : Option String) (i : Image)
+    (selected : p.resolve tag = some i) (absent : p.read (settingsPath root) = .absent) :
+    launch root p tag = some ⟨i, ⟨root, root⟩, i.defaults⟩ := by
+  simp [launch, selected, absent, effective]
+
+theorem valid_uses_only_declared_overrides (root : Root) (p : Platform) (tag : Option String)
+    (i : Image) (v : Overrides) (selected : p.resolve tag = some i)
+    (valid : p.read (settingsPath root) = .valid v) :
+    launch root p tag = some ⟨i, ⟨root, root⟩, overlay i.defaults v⟩ := by
+  simp [launch, selected, valid, effective]
+
+theorem invalid_blocks_service (root : Root) (p : Platform) (tag : Option String)
+    (bad : p.read (settingsPath root) = .invalid) (running : ImageId) (published : Port)
+    (read : System.FilePath → RootFile) :
+    serve (launch root p tag) running published read = none := by
+  cases selected : p.resolve tag <;> simp [launch, serve, selected, bad, effective]
+
+theorem retention_only_inherits_port (i : Image) (hours days : Positive) :
+    effective i (.valid { temporaryHours := some hours, releaseLogsDays := some days }) =
+      some ⟨i.defaults.port, hours, days⟩ := rfl
+
+theorem serving_requires_pinned_image_and_published_port (requested : Option Plan)
+    (running : ImageId) (published : Port) (read : System.FilePath → RootFile) (runtime : Settings)
+    (served : serve requested running published read = some runtime) :
+    ∃ plan, requested = some plan ∧
+      effective plan.image (read (settingsPath plan.bind.container)) = some runtime ∧
+      running = plan.image.id ∧ published = plan.effective.port ∧ published = runtime.port := by
+  cases requested with
+  | none => simp [serve] at served
+  | some plan =>
+    cases checked : effective plan.image (read (settingsPath plan.bind.container)) with
+    | none => simp [serve, checked] at served
+    | some observed =>
+      by_cases same : running = plan.image.id ∧ published = plan.effective.port ∧ published = observed.port
+      · have eq : observed = runtime := by
+          simp [serve, checked, same] at served
+          exact served.2
+        subst runtime
+        exact ⟨plan, rfl, checked, same⟩
+      · simp [serve, checked, same] at served
+
+theorem invalid_container_settings_block_service (plan : Plan) (running : ImageId) (published : Port)
+    (read : System.FilePath → RootFile) (bad : read (settingsPath plan.bind.container) = .invalid) :
+    serve (some plan) running published read = none := by simp [serve, bad, effective]
+
+theorem matching_publication_admits_valid_runtime_settings (plan : Plan) (runtime : Settings)
+    (read : System.FilePath → RootFile)
+    (valid : effective plan.image (read (settingsPath plan.bind.container)) = some runtime)
+    (ports : runtime.port = plan.effective.port) :
+    serve (some plan) plan.image.id plan.effective.port read = some runtime := by
+  simp [serve, valid, ports]
+
+theorem absent_retains_image_specific_settings (i : Image) :
+    effective i .absent = some i.defaults := rfl
+
+theorem unresolved_image_blocks_service (root : Root) (p : Platform)
+    (tag : Option String) (running : ImageId) (published : Port) (read : System.FilePath → RootFile)
+    (missing : p.resolve tag = none) :
+    serve (launch root p tag) running published read = none := by
+  simp [launch, missing, serve]
+
+end MountedStartup
 ```
