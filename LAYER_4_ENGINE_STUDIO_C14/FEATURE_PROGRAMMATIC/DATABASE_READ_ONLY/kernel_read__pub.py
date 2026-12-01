@@ -43,8 +43,30 @@ class KernelRead:
         self.instance_id = instance_id
         self.timeout = timeout
 
+    def _spec_page(self, manifest_sha256, generation, position=0, offset=0):
+        """Read a page of one committed Beta Spec staging generation."""
+        return self._read(
+            {
+                "instance_id": self.instance_id,
+                "manifest_sha256": manifest_sha256,
+                "spec_generation": generation,
+                "position": position,
+                "offset": offset,
+            }
+        )
+
     def select(self, sql):
-        request = json.dumps({"instance_id": self.instance_id, "sql": sql})
+        rows = self._read({"instance_id": self.instance_id, "sql": sql}).get(
+            "rows"
+        )
+        if not isinstance(rows, list) or any(
+            not isinstance(row, list) for row in rows
+        ):
+            raise KernelReadError("Kernel returned invalid read rows")
+        return rows
+
+    def _read(self, payload):
+        request = json.dumps(payload)
         try:
             status, raw = post_json(
                 self.socket_path,
@@ -66,13 +88,30 @@ class KernelRead:
                         )
                     )
                 )
-            rows = result["result"]["rows"]
-            if not isinstance(rows, list) or any(
-                not isinstance(row, list) for row in rows
-            ):
-                raise KernelReadError("Kernel returned invalid read rows")
-            return rows
+            value = result["result"]
+            if not isinstance(value, dict):
+                raise ValueError("Invalid result")
+            return value
         except (OSError, ValueError, TypeError, KeyError) as error:
             raise KernelReadError(
                 "Cannot read the admitted Project from the Kernel"
             ) from error
+
+
+def read_spec_page(
+    socket_path,
+    instance_id,
+    manifest_sha256,
+    generation,
+    position=0,
+    offset=0,
+    *,
+    timeout=None,
+):
+    """Read a bounded page of a Project's committed Spec generation."""
+    try:
+        return KernelRead(
+            socket_path, instance_id, timeout=timeout
+        )._spec_page(manifest_sha256, generation, position, offset)
+    except KernelReadError as error:
+        raise ValueError(str(error)) from error

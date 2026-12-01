@@ -18,10 +18,31 @@ class KernelWrite:
         self.write_grant = write_grant
         self.timeout = timeout
 
+    def _stage_spec(self, manifest_sha256, generation, operation, **fields):
+        """Write one bounded batch to a Beta Project's Spec staging scope."""
+        return self._write(
+            {
+                "instance_id": self.instance_id,
+                "manifest_sha256": manifest_sha256,
+                "generation": generation,
+                "operation": operation,
+                **fields,
+            }
+        )
+
     def execute(self, statements):
-        request = json.dumps(
+        result = self._write(
             {"instance_id": self.instance_id, "statements": statements}
         )
+        executed = result.get("executed")
+        if type(executed) is not int or executed != len(statements):
+            raise KernelWriteError("Kernel returned invalid write count")
+        return executed
+
+    def _write(self, payload):
+        request = json.dumps(
+            payload, ensure_ascii=False, allow_nan=False
+        ).encode("utf-8")
         try:
             status, raw = post_json(
                 self.socket_path,
@@ -42,11 +63,31 @@ class KernelWrite:
                         )
                     )
                 )
-            executed = result["result"]["executed"]
-            if type(executed) is not int or executed != len(statements):
-                raise KernelWriteError("Kernel returned invalid write count")
-            return executed
+            value = result["result"]
+            if not isinstance(value, dict):
+                raise ValueError("Invalid result")
+            return value
         except (OSError, ValueError, TypeError, KeyError) as error:
             raise KernelWriteError(
                 "Cannot write the admitted Project through the Kernel"
             ) from error
+
+
+def stage_spec_batch(
+    socket_path,
+    instance_id,
+    manifest_sha256,
+    generation,
+    operation,
+    *,
+    write_grant,
+    timeout=None,
+    **fields,
+):
+    """Submit a bounded write to the bound Beta Project's Spec staging scope."""
+    try:
+        return KernelWrite(
+            socket_path, instance_id, write_grant=write_grant, timeout=timeout
+        )._stage_spec(manifest_sha256, generation, operation, **fields)
+    except KernelWriteError as error:
+        raise ValueError(str(error)) from error

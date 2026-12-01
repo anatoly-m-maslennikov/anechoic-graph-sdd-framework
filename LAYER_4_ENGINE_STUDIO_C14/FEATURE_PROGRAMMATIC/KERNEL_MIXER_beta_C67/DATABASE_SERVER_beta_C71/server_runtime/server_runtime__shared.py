@@ -57,6 +57,9 @@ def _serve(
                 ttl,
                 journal_sync,
                 saved_queries,
+                spec_write_grant=s.os.environ.get(
+                    "ANECHOIC_BETA_SPEC_WRITE_GRANT"
+                ),
             )
             server = s.uvicorn.Server(
                 s.uvicorn.Config(
@@ -267,6 +270,7 @@ def _routes_1(s, c):
                 c.connection,
                 c.instance_id,
                 c.manifest_sha256,
+                c.spec_write_grant,
                 c.lock,
                 s._read_object,
                 s._error,

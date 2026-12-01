@@ -1,4 +1,5 @@
 from argparse import Namespace
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -22,7 +23,7 @@ class SpecStagingTests(unittest.TestCase):
         }
         calls = []
 
-        Client = staging_client(calls, staged)
+        post_json = staging_client(calls, staged)
 
         inputs = {
             "rows": [
@@ -37,9 +38,18 @@ class SpecStagingTests(unittest.TestCase):
             "spec_basis": {"basis": None, "generation": None},
             "manifest_path": "manifest.md",
         }
-        with patch(
-            "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging.httpx2.Client",
-            Client,
+        with (
+            patch.dict(
+                os.environ, ANECHOIC_BETA_SPEC_WRITE_GRANT="test-spec-grant"
+            ),
+            patch(
+                "FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub.post_json",
+                post_json,
+            ),
+            patch(
+                "FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.post_json",
+                post_json,
+            ),
         ):
             result = _stage_spec_rows(
                 {"control_root": "control", "manifest_sha256": "b" * 64},

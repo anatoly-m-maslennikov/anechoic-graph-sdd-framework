@@ -306,6 +306,8 @@ def create_app(
     result_ttl_seconds=3600,
     journal_sync=None,
     saved_queries=None,
+    *,
+    spec_write_grant=None,
 ):
     lock = threading.Lock()
     _restore_model_projection(connection, project_root)

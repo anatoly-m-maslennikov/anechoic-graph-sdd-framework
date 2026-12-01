@@ -6,33 +6,18 @@ from unittest.mock import patch
 
 
 def staging_client(calls, staged):
-    class Response:
-        def __init__(self, value):
-            self.value = value
+    def post_json(socket, timeout, path, body, headers):
+        payload = json.loads(body)
+        calls.append((path, payload))
+        if path == "/database/write":
+            assert headers["Authorization"] == "Bearer test-spec-grant"
+            result = {"generation": payload["generation"]}
+        else:
+            assert "Authorization" not in headers
+            result = {"rows": [json.dumps(staged)]}
+        return 200, json.dumps({"result": result}).encode()
 
-        status_code = 200
-
-        def json(self):
-            return {"result": self.value}
-
-    class Client:
-        def __init__(self, **kwargs):
-            pass
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *args):
-            pass
-
-        def post(self, path, content, headers):
-            payload = json.loads(content)
-            calls.append((path, payload))
-            if path == "/database/write":
-                return Response({"generation": payload["generation"]})
-            return Response({"rows": [json.dumps(staged)]})
-
-    return Client
+    return post_json
 
 
 def _snapshot_raw():

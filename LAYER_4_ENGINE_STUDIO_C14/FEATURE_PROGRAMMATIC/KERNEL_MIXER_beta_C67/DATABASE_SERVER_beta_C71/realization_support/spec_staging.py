@@ -1,6 +1,7 @@
 """Publish an ordered Project Spec capture before managed Model admission."""
 
 import re
+from secrets import compare_digest
 
 import duckdb
 from starlette.responses import JSONResponse
@@ -173,7 +174,7 @@ def _write(db, data):
         raise
 
 
-def write_route(db, instance_id, manifest, lock, read_object, error):
+def write_route(db, instance_id, manifest, grant, lock, read_object, error):
     staging = db.cursor()
     staging.execute("""
         CREATE TEMP TABLE spec_pending (
@@ -187,6 +188,15 @@ def write_route(db, instance_id, manifest, lock, read_object, error):
     """)
 
     async def write(request):
+        headers = request.headers.getlist("authorization")
+        if (
+            not grant
+            or len(headers) != 1
+            or not compare_digest(
+                headers[0].encode(), f"Bearer {grant}".encode()
+            )
+        ):
+            return error("write_denied", "Spec staging grant denied", 403)
         try:
             data = await read_object(
                 request,

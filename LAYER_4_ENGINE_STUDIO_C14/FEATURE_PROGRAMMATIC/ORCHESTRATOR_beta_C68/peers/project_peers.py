@@ -137,7 +137,7 @@ def _wait_for_peer(client, process, instance_id, stop):
 
 
 @contextmanager
-def _peer(module, path, instance_id, stop, *args):
+def _peer(module, path, instance_id, stop, *args, write_grant):
     if stop.is_set():
         raise RuntimeError("Beta peer startup cancelled")
     if os.path.lexists(path):
@@ -156,7 +156,10 @@ def _peer(module, path, instance_id, stop, *args):
             *args,
         ],
         cwd=ENGINE,
-        env=process_environment(),
+        env={
+            **process_environment(),
+            "ANECHOIC_BETA_SPEC_WRITE_GRANT": write_grant,
+        },
         stdin=subprocess.DEVNULL,
         stdout=sys.stderr,
         start_new_session=True,

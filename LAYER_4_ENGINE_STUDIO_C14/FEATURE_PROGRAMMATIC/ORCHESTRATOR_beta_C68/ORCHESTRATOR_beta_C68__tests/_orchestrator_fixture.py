@@ -261,7 +261,11 @@ def watch_project(root, *, watch_code=False, skip_archives=False):
     binding_file.write_text(json.dumps(binding))
     with kernel_server(root) as kernel:
         socket_path = root / "orch.sock"
-        env = {**os.environ, "PYTHONPATH": str(ENGINE)}
+        env = {
+            **os.environ,
+            "PYTHONPATH": str(ENGINE),
+            "ANECHOIC_BETA_SPEC_WRITE_GRANT": "test-spec-grant",
+        }
         command = [
             sys.executable,
             "-B",

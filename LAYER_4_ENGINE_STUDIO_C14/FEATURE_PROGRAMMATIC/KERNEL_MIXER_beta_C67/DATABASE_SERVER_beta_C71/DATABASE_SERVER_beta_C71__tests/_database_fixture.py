@@ -44,10 +44,12 @@ def _launch_arguments(socket, database=None, pin=PIN, instance="instance"):
 
 
 @contextmanager
-def _server(database=None, *arguments):
+def _server(database=None, *arguments, spec_grant=None):
     with TemporaryDirectory(prefix="ane-db-test-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
         command, env = _launch_arguments(socket, database)
+        if spec_grant is not None:
+            env["ANECHOIC_BETA_SPEC_WRITE_GRANT"] = spec_grant
         process = subprocess.Popen([*command, *arguments], env=env)
         try:
             until = monotonic() + 10

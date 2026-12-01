@@ -1,18 +1,24 @@
 """Publish and read the same ordered Spec generation for Model and Structure."""
 
+from functools import partial
 import json
+import os
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-import httpx2
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+    read_spec_page,
+)
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    stage_spec_batch,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _PART = 256 * 1024
 _BATCH = 4 * 1024 * 1024
-_HEADERS = {"Content-Type": "application/json"}
 
 
-def _client(database):
+def _database_endpoint(database):
     if (
         not isinstance(database, dict)
         or set(database) != {"socket", "instance_id"}
@@ -21,56 +27,16 @@ def _client(database):
         )
     ):
         raise ValueError("Invalid Spec database")
-    return httpx2.Client(
-        transport=httpx2.HTTPTransport(uds=database["socket"]),
-        base_url="http://private",
-        timeout=runtime_timeout("work"),
-        trust_env=False,
-    )
-
-
-def _binding(binding, database):
-    return {
-        "instance_id": database["instance_id"],
-        "manifest_sha256": binding["manifest_sha256"],
-    }
-
-
-def _post(client, path, payload):
-    body = json.dumps(
-        payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False
-    )
-    return _send(client, path, body)
-
-
-def _send(client, path, body):
-    try:
-        response = client.post(
-            path, content=body.encode("utf-8"), headers=_HEADERS
-        )
-        if response.status_code != 200:
-            raise ValueError(response.json()["error"]["message"])
-        return response.json()["result"]
-    except (httpx2.HTTPError, KeyError) as error:
-        raise ValueError("Spec database request failed") from error
-
-
-def _read(client, project, generation=None, position=0, offset=0):
-    return _post(
-        client,
-        "/database/read",
-        {
-            **project,
-            "spec_generation": generation,
-            "position": position,
-            "offset": offset,
-        },
-    )
+    return database["socket"], database["instance_id"]
 
 
 def _spec_basis(binding, database):
-    with _client(database) as client:
-        return _read(client, _binding(binding, database))
+    return read_spec_page(
+        *_database_endpoint(database),
+        binding["manifest_sha256"],
+        None,
+        timeout=runtime_timeout("work"),
+    )
 
 
 def _parts(rows):
@@ -83,43 +49,26 @@ def _parts(rows):
             yield [position, part, end >= len(encoded), encoded[start:end]]
 
 
-def _upload(client, project, generation, basis, rows):
-    project = {**project, "generation": generation}
-    path = "/database/write"
-    _post(
-        client,
-        path,
-        {**project, "operation": "begin", "basis": basis, "count": len(rows)},
-    )
-    prefix = (
-        json.dumps({**project, "operation": "append"}, separators=(",", ":"))[
-            :-1
-        ]
-        + ',"parts":['
-    )
-    suffix = "]}"
-    overhead = len(prefix.encode()) + len(suffix)
-    batch, size = [], overhead
+def _upload(write, generation, basis, rows):
+    write(generation, "begin", basis=basis, count=len(rows))
+    batch, size = [], 1024
     for part in _parts(rows):
-        encoded = json.dumps(
-            part, separators=(",", ":"), ensure_ascii=False, allow_nan=False
-        )
-        weight = len(encoded.encode("utf-8")) + 1
+        weight = len(json.dumps(part, ensure_ascii=False).encode("utf-8")) + 2
         if len(batch) == 256 or size + weight > _BATCH:
-            _send(client, path, prefix + ",".join(batch) + suffix)
-            batch, size = [], overhead
-        batch.append(encoded)
+            write(generation, "append", parts=batch)
+            batch, size = [], 1024
+        batch.append(part)
         size += weight
     if batch:
-        _send(client, path, prefix + ",".join(batch) + suffix)
-    _post(client, path, {**project, "operation": "seal"})
+        write(generation, "append", parts=batch)
+    write(generation, "seal")
 
 
-def _rows(client, project, generation, count):
+def _rows(read, generation, count):
     rows = []
     fragments, offset = [], 0
     while len(rows) < count:
-        page = _read(client, project, generation, len(rows), offset)
+        page = read(generation, len(rows), offset)
         if "rows" in page:
             encoded = page["rows"]
             if fragments or not encoded or len(rows) + len(encoded) > count:
@@ -134,7 +83,7 @@ def _rows(client, project, generation, count):
             if not page["more"]:
                 rows.append(json.loads("".join(fragments)))
                 fragments, offset = [], 0
-    if count == 0 and _read(client, project, generation) != {"rows": []}:
+    if count == 0 and read(generation) != {"rows": []}:
         raise ValueError("Invalid empty Spec capture")
     return rows
 
@@ -147,10 +96,19 @@ def _stage_spec_rows(binding, inputs, database):
         )
     captured = inputs["spec_rows"]
     generation = uuid4().hex
-    with _client(database) as client:
-        project = _binding(binding, database)
-        _upload(client, project, generation, inputs["spec_basis"], captured)
-        rows = _rows(client, project, generation, len(captured))
+    endpoint = _database_endpoint(database)
+    timeout = runtime_timeout("work")
+    manifest = binding["manifest_sha256"]
+    read = partial(read_spec_page, *endpoint, manifest, timeout=timeout)
+    write = partial(
+        stage_spec_batch,
+        *endpoint,
+        manifest,
+        write_grant=os.environ.get("ANECHOIC_BETA_SPEC_WRITE_GRANT"),
+        timeout=timeout,
+    )
+    _upload(write, generation, inputs["spec_basis"], captured)
+    rows = _rows(read, generation, len(captured))
     by_path = {row["source_path"]: row for row in rows}
     control = PurePosixPath(binding["control_root"])
     model_rows = []

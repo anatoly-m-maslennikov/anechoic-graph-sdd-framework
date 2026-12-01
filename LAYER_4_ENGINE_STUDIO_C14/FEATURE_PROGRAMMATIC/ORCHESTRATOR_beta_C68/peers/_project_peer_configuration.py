@@ -1,6 +1,7 @@
 """Project peer binding models and startup configuration."""
 
 from contextlib import contextmanager
+from secrets import token_urlsafe
 
 from pydantic import BaseModel, ConfigDict
 
@@ -141,6 +142,7 @@ def _open_peer_processes(
 ):
     database_module, orchestrator_module = modules
     database, orchestrator, binding_file = paths
+    write_grant = token_urlsafe(32)
     stream = binding_file.open("x", encoding="utf-8")
     try:
         with stream:
@@ -153,6 +155,7 @@ def _open_peer_processes(
             "--manifest-sha256",
             binding.manifest_sha256,
             *db_args,
+            write_grant=write_grant,
         ) as kernel:
             with peer(
                 orchestrator_module,
@@ -164,6 +167,7 @@ def _open_peer_processes(
                 "--database-socket",
                 str(database),
                 *job_args,
+                write_grant=write_grant,
             ) as jobs:
                 binding_file.unlink()
                 yield _peer_result(

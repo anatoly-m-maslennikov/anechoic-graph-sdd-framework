@@ -9,6 +9,7 @@ from ..._database_fixture import BINDING, PIN, _generation, _query, _server
 
 _PROJECT = {**BINDING, "manifest_sha256": PIN}
 _ZERO = {"basis": None, "generation": None}
+_GRANT = "test-spec-grant"
 _FIRST = "1" * 32
 _SECOND = "2" * 32
 _ROW = {
@@ -20,9 +21,10 @@ _ROW = {
 }
 
 
-def _write(client, operation, generation=_FIRST, **fields):
+def _write(client, operation, generation=_FIRST, *, grant=_GRANT, **fields):
     return client.post(
         "/database/write",
+        headers={} if grant is None else {"Authorization": f"Bearer {grant}"},
         json={
             **_PROJECT,
             "generation": generation,
@@ -71,7 +73,10 @@ class SpecStagingTest(unittest.TestCase):
         rows = [_ROW, earlier]
         with TemporaryDirectory() as directory:
             path = Path(directory).resolve() / "project.duckdb"
-            with _server(path) as client, _server() as other:
+            with (
+                _server(path, spec_grant=_GRANT) as client,
+                _server(spec_grant=_GRANT) as other,
+            ):
                 assert _result(_read(client)) == _ZERO
                 assert _query(client, "SELECT 1").status_code == 409
                 _publish(client, rows)
@@ -93,7 +98,7 @@ class SpecStagingTest(unittest.TestCase):
                     ).status_code
                     == 400
                 )
-            with _server(path) as client:
+            with _server(path, spec_grant=_GRANT) as client:
                 page = _result(_read(client, _FIRST))["rows"]
                 assert [json.loads(row) for row in page] == rows
                 staged = _result(
@@ -109,7 +114,19 @@ class SpecStagingTest(unittest.TestCase):
     def test_interrupted_stale_and_invalid_publications_keep_committed_rows(
         self,
     ):
-        with _server() as client:
+        with _server(spec_grant=_GRANT) as client:
+            assert (
+                _write(
+                    client, "begin", basis=_ZERO, count=1, grant=None
+                ).status_code
+                == 403
+            )
+            assert (
+                _write(
+                    client, "begin", basis=_ZERO, count=1, grant="foreign"
+                ).status_code
+                == 403
+            )
             _publish(client, [_ROW])
             basis = _result(_read(client))
             _result(_write(client, "begin", _SECOND, basis=basis, count=1))
@@ -150,7 +167,7 @@ class SpecStagingTest(unittest.TestCase):
             assert _result(_read(client, _SECOND)) == {"rows": []}
 
     def test_bounded_batches_and_large_row_pages(self):
-        with _server() as client:
+        with _server(spec_grant=_GRANT) as client:
             _result(_write(client, "begin", basis=_ZERO, count=1))
             assert (
                 _write(
