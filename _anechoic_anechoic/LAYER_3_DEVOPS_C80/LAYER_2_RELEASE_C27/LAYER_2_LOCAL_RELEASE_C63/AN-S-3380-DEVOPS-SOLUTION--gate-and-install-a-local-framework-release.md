@@ -9,15 +9,16 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-3290@29
+  - AN-S-3290@30
   IS_REPLACEMENT_FOR:
   - AN-S-3380@16
   - AN-S-3380@17
   - AN-S-3380@18
+  - AN-S-3380@19
 state:
   status: active
-  version: 19
-  updated_at: '2026-12-01T17:42:35.045331+00:00'
+  version: 20
+  updated_at: '2026-12-01T19:40:36.078092+00:00'
 ---
 
 ## Summary
@@ -55,6 +56,9 @@ Under the installation lock on Start and Continue, expire eligible scratch
 under `.anechoic_tmp/release/staging/` and `.anechoic_tmp/simple_local_release/`
 before pending gates. Use the temporary-state TTL from the recorded settings root.
 Protect open-run journal paths. Apply AN-S-4733 to completed-delivery cleanup.
+
+Before gates, separately retire proven obsolete production resources as in
+AN-S-4733. Do not apply the scratch expiry model to this action.
 
 ### Formal Claim
 
@@ -521,7 +525,7 @@ end ReleaseRetention
 ### Lean authorization trace proof
 
 This proof uses the terminating paths of the declared
-`authorize_local_delivery` workflow and the obligations in AN-S-3290@29.
+`authorize_local_delivery` workflow and the obligations in AN-S-3290@30.
 Each binding has an arbitrary value. A `same_as` guard reuses that value.
 The proof checks all 25 obligations for the four terminal outcomes.
 

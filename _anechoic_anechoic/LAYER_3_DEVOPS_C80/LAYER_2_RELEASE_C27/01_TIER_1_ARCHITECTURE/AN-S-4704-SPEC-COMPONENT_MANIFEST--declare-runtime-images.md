@@ -12,10 +12,11 @@ relations:
   - AN-S-4704@11
   - AN-S-4704@12
   - AN-S-4704@13
+  - AN-S-4704@14
 state:
   status: active
-  version: 14
-  updated_at: '2026-12-01T14:14:50.412211+00:00'
+  version: 15
+  updated_at: '2026-12-01T19:40:36.076328+00:00'
 ---
 
 ## Summary
@@ -44,6 +45,7 @@ ComponentManifest(
 ```python
 {'code': {'imports': {'only': ['release_runtime_settings.release_runtime_settings__shared.runtime_timeout', 'C81',
                                'image_container.image_container__shared',
+                               'image_container.image_container__shared.inspect_running_release_container',
                                'image_container.image_container__shared.find_release_container',
                                'image_container.image_container__shared.reconcile_release_container',
                                'image_container.image_container__shared.start_container',
@@ -78,6 +80,8 @@ ComponentManifest(
                                'release_inputs',
                                'runtime_build']},
           'exports': {'image_container.image_container__shared': {'private': ['parent']},
+                      'LAYER_1_BUILD_IMAGE_C81__shared.inspect_running_release_container': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},
+                      'image_container.image_container__shared.inspect_running_release_container': {'private': ['parent', 'C81']},
                       'LAYER_1_BUILD_IMAGE_C81__shared.archive_container_log': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
                       'LAYER_1_BUILD_IMAGE_C81__shared.LEGACY_RELEASE_TEMP': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_state']},
                       'LAYER_1_BUILD_IMAGE_C81__shared.read_ready_images': {'private': ['C63', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},

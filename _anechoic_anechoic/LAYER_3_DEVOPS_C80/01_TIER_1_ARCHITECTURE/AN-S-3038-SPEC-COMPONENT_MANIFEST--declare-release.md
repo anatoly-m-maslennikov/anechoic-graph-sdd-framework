@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3038@15
+  - AN-S-3038@16
 state:
   status: active
-  version: 16
-  updated_at: '2026-12-01T13:53:28.587839+00:00'
+  version: 17
+  updated_at: '2026-12-01T19:43:20.116462+00:00'
 ---
 
 ## Summary
@@ -90,6 +91,7 @@ ComponentManifest(
                                'image_builder.image_builder__shared.ImageManager',
                                'image_builder.image_builder__shared.ready_predecessor',
                                'image_container.image_container__shared',
+                               'image_container.image_container__shared.inspect_running_release_container',
                                'image_container.image_container__shared.find_release_container',
                                'image_container.image_container__shared.reconcile_release_container',
                                'image_container.image_container__shared.start_container',

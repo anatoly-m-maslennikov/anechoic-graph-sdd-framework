@@ -9,16 +9,17 @@ context:
   lens: DevOps
 relations:
   ANSWERS:
-  - AN-S-4704@14
+  - AN-S-4704@15
   IS_REPLACEMENT_FOR:
   - AN-S-4879@3
   - AN-S-4879@4
   - AN-S-4879@5
   - AN-S-4879@6
+  - AN-S-4879@7
 state:
   status: active
-  version: 7
-  updated_at: '2026-12-01T18:40:37.570264+00:00'
+  version: 8
+  updated_at: '2026-12-01T19:40:36.098558+00:00'
 ---
 
 ## Summary
@@ -44,6 +45,10 @@ hits and export duration when BuildKit reports them.
 
 Use the immutable image ID for Project startup. Wait for a healthy probe and
 report a blocking probe diagnostic to the caller.
+
+Provide C63 one read-only inspection of the recorded production container.
+Check its immutable image, Project labels, port and mounts once. Return its
+running state without waiting for health or changing container state.
 
 ### Formal Claim
 

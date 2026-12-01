@@ -95,6 +95,12 @@ def _foreign_owner(labels: dict[str, str], owner: dict[str, str]) -> bool:
     )
 
 
+def _production_image(metadata, owner):
+    return _has_owner(metadata.Config.Labels, owner) and tuple(
+        metadata.RepoTags or ()
+    ) == (f"anechoic-runtime:prod-{metadata.Id[7:]}",)
+
+
 def _test_tags(metadata) -> tuple[str, ...]:
     tags = tuple(metadata.RepoTags or ())
     candidates = {

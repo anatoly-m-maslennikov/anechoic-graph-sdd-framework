@@ -14,10 +14,11 @@ relations:
   - AN-S-4733@2
   - AN-S-4733@3
   - AN-S-4733@4
+  - AN-S-4733@5
 state:
   status: active
-  version: 5
-  updated_at: '2026-12-01T17:44:06.541795+00:00'
+  version: 6
+  updated_at: '2026-12-01T19:40:36.091824+00:00'
 ---
 ## Summary
 
@@ -42,6 +43,14 @@ and expire eligible scratch under `.anechoic_tmp/release/staging/` and `.anechoi
 the temporary-state TTL from the recorded settings root. Protect paths used
 by open release journals. Report blocked paths or cleanup failures and proceed
 with the pending release phases.
+
+Before pending gates, retire only proven obsolete production images owned by
+this Project. Verify the current running production container and Ready
+history. Keep the current and last distinct Ready images, all images referenced
+by open runs, and images used by any container. If evidence is missing or
+ambiguous, retain the affected resources and report it. Archive available
+container output before removing an eligible stopped container. Remove images
+only after the stopped-container pass. Keep other Projects' resources.
 
 Archive expiry and cleanup of other Project temporary paths occur after
 completed delivery. Apply the existing Docker build cache policy.

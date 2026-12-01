@@ -61,6 +61,7 @@ class DockerFixture:
         self.references: set[str] = set()
         self.calls: list[tuple[str, ...]] = []
         self.fail: tuple[str, ...] | None = None
+        self.port = 12345
 
     def add(self, digit: str, **changes: object) -> tuple[str, str]:
         identifier, image = digit * 64, "sha256:" + digit * 64
@@ -142,6 +143,38 @@ class DockerFixture:
 
     def _inspect_container(self, argv):
         row = self.containers[argv[-1]]
+        if argv[4] == "{{json .}}":
+            return json.dumps(
+                {
+                    **row,
+                    "Id": argv[-1],
+                    "NetworkSettings": {
+                        "Ports": {
+                            "8092/tcp": [
+                                {
+                                    "HostIp": "127.0.0.1",
+                                    "HostPort": str(self.port),
+                                }
+                            ]
+                        }
+                    },
+                    "HostConfig": {"PortBindings": {}},
+                    "Mounts": [
+                        {
+                            "Type": "volume",
+                            "Name": "anechoic-framework-db",
+                            "Destination": "/var/lib/anechoic",
+                            "RW": True,
+                        },
+                        {
+                            "Type": "bind",
+                            "Source": str(self.root),
+                            "Destination": "/project",
+                            "RW": True,
+                        },
+                    ],
+                }
+            )
         if argv[4] == "{{json .State}}":
             return json.dumps(row["State"])
         if '"Ports":' in argv[4]:
@@ -361,3 +394,346 @@ class ReleaseCleanupTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PreGateRetentionTests(unittest.TestCase):
+    def setUp(self):
+        from types import SimpleNamespace
+        from LAYER_2_LOCAL_RELEASE_C63.release_cleanup import (
+            retire_before_gates,
+        )
+
+        self.root = Path(
+            self.enterContext(tempfile.TemporaryDirectory())
+        ).resolve()
+        self.selection = SimpleNamespace(
+            root=self.root,
+            instance_id="d" * 64,
+            control_relative=Path(".anechoic_anechoic"),
+            manifest_path=self.root / "manifest",
+            manifest_ref="manifest@1",
+        )
+        self.retire = retire_before_gates
+        self.docker = DockerFixture(self.root, project_id="d" * 64)
+        self.docker.add(
+            "a",
+            Image=CURRENT,
+            State={"Running": True, "Status": "running", "ExitCode": 0},
+        )
+        self.previous = "sha256:" + "b" * 64
+        self.docker.images[self.previous] = "b" * 64
+        self.history = (
+            self.root
+            / ".anechoic_runtime/simple_local_release/ready-images.json"
+        )
+        self.history.parent.mkdir(parents=True)
+        self.history.write_text(
+            json.dumps(
+                {"project_id": "d" * 64, "images": [CURRENT, self.previous]}
+            )
+        )
+        self.runs = self.history.parent / "runs"
+        self.runs.mkdir()
+        self.plan = {
+            "functional_suite": "off",
+            "test_gates": [
+                "preflight tests",
+                "static tests",
+                "dev e2e canary",
+                "verify candidate canary",
+            ],
+        }
+        binding = [
+            str(self.root),
+            "d" * 64,
+            ".anechoic_anechoic",
+            "manifest",
+            "manifest@1",
+        ]
+        self.journal(
+            "previous",
+            binding=binding,
+            result={
+                "outcome": "completed",
+                "evidence": {
+                    "readiness": "healthy",
+                    "image_id": self.previous,
+                },
+            },
+        )
+        self.journal(
+            "current",
+            binding=binding,
+            delivery_seen={"run_id": "previous"},
+            result={
+                "outcome": "completed",
+                "evidence": {"readiness": "healthy", "image_id": CURRENT},
+            },
+        )
+        current_path = self.runs / "current" / "state.json"
+        current_data = json.loads(current_path.read_text())
+        current_data["result"]["evidence"].update(
+            container_id="a" * 64,
+            port=12345,
+            fingerprint="a" * 64,
+            endpoint="http://127.0.0.1:12345/anechoic/mcp",
+        )
+        current_path.write_text(json.dumps(current_data))
+        (self.history.parent / "delivery.json").write_text(
+            json.dumps({"run_id": "current"})
+        )
+        self.journal("run1")
+
+    def journal(self, name, **changes):
+        path = self.runs / name / "state.json"
+        path.parent.mkdir()
+        path.write_text(
+            json.dumps(
+                {
+                    **self.plan,
+                    "schema": 3,
+                    "run_id": name,
+                    "binding": [],
+                    "options": ["refresh", None],
+                    "done": [],
+                    "working": None,
+                    "logs": {},
+                    "proofs": {},
+                    **changes,
+                }
+            )
+        )
+        return path
+
+    def production(self, digit):
+        identifier, image = self.docker.add(digit)
+        self.docker.image_tags[image] = ["anechoic-runtime:prod-" + image[7:]]
+        return identifier, image
+
+    def run_retention(self):
+        self.retire(
+            self.root,
+            self.selection,
+            CURRENT,
+            CURRENT,
+            "cleanup",
+            self.docker.run,
+        )
+
+    def test_removes_only_proven_old_production_after_archiving(self):
+        identifier, old = self.production("1")
+        candidate_id, candidate = self.production("2")
+        self.journal(
+            "run2", image_id=candidate, delivery_seen={"run_id": "superseded"}
+        )
+        foreign_id, foreign = self.production("3")
+        self.docker.containers[foreign_id]["Config"]["Labels"][
+            "org.anechoic.project"
+        ] = "other"
+        self.docker.image_owner_labels[foreign]["org.anechoic.project"] = (
+            "other"
+        )
+        foreign_unreferenced_id, foreign_unreferenced = self.production("8")
+        self.docker.containers.pop(foreign_unreferenced_id)
+        self.docker.image_owner_labels[foreign_unreferenced][
+            "org.anechoic.project"
+        ] = "other"
+        failed_id, failed = self.production("9")
+        self.journal("failed", image_id=failed, result={"outcome": "failed"})
+        previous_id, _ = self.docker.add("b")
+        other_running_id, other_running = self.production("c")
+        self.docker.containers[other_running_id]["Config"]["Labels"][
+            "org.anechoic.project"
+        ] = "other"
+        self.docker.containers[other_running_id]["State"] = {
+            "Running": True,
+            "Status": "running",
+            "ExitCode": 0,
+        }
+        self.docker.image_owner_labels[other_running][
+            "org.anechoic.project"
+        ] = "other"
+        running_id, running = self.production("4")
+        self.docker.containers[running_id]["State"] = {
+            "Running": True,
+            "Status": "running",
+            "ExitCode": 0,
+        }
+        alias_id, alias = self.production("5")
+        self.docker.image_tags[alias].append("other:alias")
+        self.run_retention()
+        self.assertNotIn(identifier, self.docker.containers)
+        self.assertNotIn(old, self.docker.images)
+        self.assertTrue(
+            {
+                candidate_id,
+                foreign_id,
+                running_id,
+                alias_id,
+                failed_id,
+                previous_id,
+                other_running_id,
+            }
+            <= self.docker.containers.keys()
+        )
+        self.assertTrue(
+            {
+                CURRENT,
+                self.previous,
+                candidate,
+                foreign,
+                foreign_unreferenced,
+                failed,
+                other_running,
+                running,
+                alias,
+            }
+            <= self.docker.images.keys()
+        )
+        calls = self.docker.calls
+        self.assertLess(
+            next(
+                i
+                for i, c in enumerate(calls)
+                if c[1:3] == ("container", "logs")
+            ),
+            next(
+                i for i, c in enumerate(calls) if c[1:3] == ("container", "rm")
+            ),
+        )
+        self.assertLess(
+            next(
+                i for i, c in enumerate(calls) if c[1:3] == ("container", "rm")
+            ),
+            next(i for i, c in enumerate(calls) if c[1:3] == ("image", "rm")),
+        )
+        self.run_retention()
+        self.assertEqual(
+            sum(c[1:3] == ("image", "rm") for c in self.docker.calls), 1
+        )
+
+    def test_export_or_removal_failure_preserves_container_and_image(self):
+        for command in (
+            ("docker", "container", "logs"),
+            ("docker", "container", "rm"),
+        ):
+            with self.subTest(command=command):
+                identifier, image = self.production("6")
+                self.docker.fail = command
+                self.run_retention()
+                self.assertIn(identifier, self.docker.containers)
+                self.assertIn(image, self.docker.images)
+                self.docker.containers.pop(identifier)
+                self.docker.images.pop(image)
+                self.docker.fail = None
+
+    def test_missing_or_ambiguous_evidence_prevents_removal(self):
+        identifier, image = self.production("7")
+        for content in (
+            None,
+            {"project_id": "d" * 64, "images": [CURRENT]},
+            {"project_id": "other", "images": [CURRENT, self.previous]},
+        ):
+            if content is None:
+                self.history.unlink(missing_ok=True)
+            else:
+                self.history.write_text(json.dumps(content))
+            self.run_retention()
+            self.assertIn(identifier, self.docker.containers)
+            self.assertIn(image, self.docker.images)
+        self.history.write_text(
+            json.dumps(
+                {"project_id": "d" * 64, "images": [CURRENT, self.previous]}
+            )
+        )
+        self.journal("bad", image_id="invalid")
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+
+    def test_unhealthy_or_missing_ready_journal_defers_cleanup(self):
+        identifier, image = self.production("e")
+        current = self.runs / "current" / "state.json"
+        data = json.loads(current.read_text())
+        data["result"]["evidence"]["readiness"] = "unknown"
+        current.write_text(json.dumps(data))
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+        current.unlink()
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+
+    def test_wrong_port_or_missing_container_evidence_defers(self):
+        identifier, image = self.production("e")
+        self.docker.port = 12346
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+        self.docker.port = 12345
+        current = self.runs / "current" / "state.json"
+        data = json.loads(current.read_text())
+        data["result"]["evidence"].pop("container_id")
+        current.write_text(json.dumps(data))
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+
+    def test_repeated_current_release_follows_lineage_to_previous(self):
+        identifier, image = self.production("e")
+        current = self.runs / "current" / "state.json"
+        data = json.loads(current.read_text())
+        repeat = self.journal(
+            "repeat",
+            **{
+                k: v
+                for k, v in data.items()
+                if k
+                not in {
+                    "run_id",
+                    "schema",
+                    "binding",
+                    "options",
+                    "done",
+                    "working",
+                    "logs",
+                    "proofs",
+                }
+            },
+        )
+        repeated = json.loads(repeat.read_text())
+        repeated["binding"] = data["binding"]
+        repeat.write_text(json.dumps(repeated))
+        data["delivery_seen"] = {"run_id": "repeat"}
+        current.write_text(json.dumps(data))
+        self.run_retention()
+        self.assertNotIn(identifier, self.docker.containers)
+        self.assertNotIn(image, self.docker.images)
+
+    def test_cyclic_ready_lineage_defers_cleanup(self):
+        identifier, image = self.production("e")
+        current = self.runs / "current" / "state.json"
+        data = json.loads(current.read_text())
+        data["delivery_seen"] = {"run_id": "current"}
+        current.write_text(json.dumps(data))
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+
+    def test_interrupted_candidate_without_identity_defers_cleanup(self):
+        identifier, image = self.production("e")
+        self.journal("interrupted", working="prepare candidate image")
+        self.run_retention()
+        self.assertIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+
+    def test_failed_image_removal_is_reported_and_can_retry(self):
+        identifier, image = self.production("e")
+        self.docker.fail = ("docker", "image", "rm")
+        self.run_retention()
+        self.assertNotIn(identifier, self.docker.containers)
+        self.assertIn(image, self.docker.images)
+        self.docker.fail = None
+        self.run_retention()
+        self.assertNotIn(image, self.docker.images)

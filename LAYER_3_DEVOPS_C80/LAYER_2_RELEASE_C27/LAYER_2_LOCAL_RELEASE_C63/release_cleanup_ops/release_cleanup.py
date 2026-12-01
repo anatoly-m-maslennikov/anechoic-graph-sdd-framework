@@ -12,11 +12,13 @@ from LAYER_1_BUILD_IMAGE_C81.LAYER_1_BUILD_IMAGE_C81__shared import (
     Runner,
     archive_container_log,
     image_labels,
+    image_metadata,
     owner_labels,
     run_docker,
 )
 from .release_cleanup_images import (
     cleanup_obsolete_images as cleanup_obsolete_images,
+    _production_image,
 )
 
 
@@ -69,6 +71,7 @@ def _remove_container(
     fingerprint: str,
     cleanup: Cleanup,
     run_id: str,
+    eligible_images: set[str] | None,
 ) -> None:
     row = _inspect_container(root, runner, identifier)
     if not _owned(row, root, project_id, control):
@@ -79,6 +82,7 @@ def _remove_container(
         return
     if (
         row.Image == current_image
+        or (eligible_images is not None and row.Image not in eligible_images)
         or row.State.Running
         or row.State.Status not in {"exited", "dead"}
     ):
@@ -89,6 +93,10 @@ def _remove_container(
     if IMAGE.fullmatch(row.Image) is None:
         raise ValueError("Container image identity is invalid")
     image_labels(root, runner, row.Image)
+    if eligible_images is not None and not _production_image(
+        image_metadata(root, runner, row.Image), cleanup.owner
+    ):
+        raise ValueError("Production image identity changed")
     archive_container_log(
         root, run_id, identifier, row.Image, row.State.ExitCode, runner=runner
     )
@@ -127,6 +135,7 @@ def cleanup_stopped_containers(
     *,
     cleanup: Cleanup | None = None,
     run_id: str = "cleanup",
+    eligible_images: set[str] | None = None,
 ) -> Cleanup:
     if cleanup is None:
         cleanup = Cleanup(owner=owner_labels(root, project_id, control))
@@ -152,6 +161,7 @@ def cleanup_stopped_containers(
                 fingerprint,
                 cleanup,
                 run_id,
+                eligible_images,
             )
         except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
@@ -160,3 +170,6 @@ def cleanup_stopped_containers(
                 "inspection, log export, or removal failed."
             )
     return cleanup
+
+
+from .release_cleanup_pregate import retire_before_gates as retire_before_gates

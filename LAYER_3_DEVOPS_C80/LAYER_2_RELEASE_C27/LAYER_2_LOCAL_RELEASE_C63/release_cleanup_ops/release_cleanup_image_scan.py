@@ -3,9 +3,13 @@
 from pathlib import Path
 
 
-def _remove_image(root, runner, image, cleanup, gate):
+def _remove_image(root, runner, image, cleanup, gate, strict_project=False):
     metadata = gate.image_metadata(root, runner, image)
-    if not gate._eligible_image(metadata, cleanup.owner):
+    if not (
+        gate._production_image(metadata, cleanup.owner)
+        if strict_project
+        else gate._eligible_image(metadata, cleanup.owner)
+    ):
         cleanup.pending = True
         cleanup.notes.append(f"Image {image} retained: ownership unproven.")
         return False
@@ -31,11 +35,15 @@ def _remove_image(root, runner, image, cleanup, gate):
     return True
 
 
-def purge_images(root, runner, candidates, cleanup, gate):
+def purge_images(
+    root, runner, candidates, cleanup, gate, *, strict_project=False
+):
     removed = set()
     for image in sorted(candidates):
         try:
-            if _remove_image(root, runner, image, cleanup, gate):
+            if _remove_image(
+                root, runner, image, cleanup, gate, strict_project
+            ):
                 removed.add(image)
         except (
             OSError,

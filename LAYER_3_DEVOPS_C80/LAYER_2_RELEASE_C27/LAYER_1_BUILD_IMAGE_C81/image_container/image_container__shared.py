@@ -227,6 +227,26 @@ def reconcile_release_container(
         raise
 
 
+def inspect_running_release_container(
+    root, selection, image, fingerprint, port, container, runner=None
+):
+    """Check the exact production identity once without waiting or mutation."""
+    _validated_container_input(root, selection, image, fingerprint, port)
+    if not isinstance(container, str) or not re.fullmatch(
+        r"[0-9a-f]{64}", container
+    ):
+        raise LocalReleaseError("local-release-container-id-invalid")
+    state = _inspect_container(
+        _docker(root, runner),
+        container,
+        root,
+        image,
+        _labels(root, selection, fingerprint, None),
+        port,
+    )
+    return state.get("Running") is True
+
+
 def verify_release_container(
     root,
     selection,

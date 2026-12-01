@@ -5,6 +5,7 @@ import sys
 from . import local_release_runner as r
 
 from ..release_cleanup_tmp import prune_release_logs
+from ..release_cleanup import retire_before_gates
 from release_runtime_settings.release_runtime_settings__shared import (
     runtime_retention,
 )
@@ -185,6 +186,14 @@ class RunnerDelivery:
             )
 
     def _prune_before_gates(self):
+        retire_before_gates(
+            self.root,
+            self.selection,
+            self.previous_image,
+            self.prior_image,
+            self.run_id,
+            self.cleanup_runner,
+        )
         try:
             retention = runtime_retention(
                 self.root,

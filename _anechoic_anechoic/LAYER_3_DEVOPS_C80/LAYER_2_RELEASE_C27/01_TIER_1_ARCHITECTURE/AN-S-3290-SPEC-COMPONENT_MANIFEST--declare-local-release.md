@@ -11,10 +11,11 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3290@27
   - AN-S-3290@28
+  - AN-S-3290@29
 state:
   status: active
-  version: 29
-  updated_at: '2026-12-01T14:13:56.229424+00:00'
+  version: 30
+  updated_at: '2026-12-01T19:40:36.065876+00:00'
 ---
 
 ## Summary
@@ -76,6 +77,7 @@ ComponentManifest(
                                'local_release_state.atomic_write',
                                'local_release_state.failure_evidence',
                                'local_release_state.open_artifacts',
+                               'local_release_state.pregate_journal_images',
                                'local_release_state.release_evidence',
                                'local_release_state.release_phases',
                                'local_release_state.source_identity',
@@ -103,6 +105,7 @@ ComponentManifest(
                                'C81',
                                'LAYER_1_BUILD_IMAGE_C81__shared.archive_container_log',
                                'LAYER_1_BUILD_IMAGE_C81__shared.LEGACY_RELEASE_TEMP',
+                               'LAYER_1_BUILD_IMAGE_C81__shared.inspect_running_release_container',
                                'LAYER_1_BUILD_IMAGE_C81__shared.read_ready_images',
                                'LAYER_1_BUILD_IMAGE_C81__shared.RELEASE_LOGS',
                                'LAYER_1_BUILD_IMAGE_C81__shared.TEMP_RELEASE_LOGS',
@@ -120,6 +123,7 @@ ComponentManifest(
                                'local_release_runner',
                                'local_release_runner._launcher_image',
                                'local_release_test_process.run_logged_test_process',
+                               'release_cleanup.retire_before_gates',
                                'release_cleanup.cleanup_obsolete_images',
                                'release_cleanup.cleanup_stopped_containers',
                                'release_cleanup_images.record_ready_images',
@@ -273,6 +277,8 @@ ComponentManifest(
                       'release_execution._package__shared.local_release_runner_delivery': {'private': ['parent']},
                       'release_execution._package__shared.local_release_runner': {'private': ['parent']},
                       'release_execution._package__shared.local_release_recovery_artifacts': {'private': ['parent']},
+                      'local_release_state.pregate_journal_images': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},
+                      'release_cleanup.retire_before_gates': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_execution', 'LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/LAYER_2_LOCAL_RELEASE_C63__tests/cleanup']},
                       'local_release_state.open_artifacts': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_cleanup_ops']},
                       'prepare_local_files._overlay': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_preparation']},
                       'prepare_local_files._parts': {'private': ['LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/LAYER_2_LOCAL_RELEASE_C63/release_preparation']},

@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import stat
 import sys
 import tomllib as tomllib
@@ -347,6 +348,84 @@ def open_artifacts(root):
                 data.get("image_id"),
                 logs + reports + (archive,),
             )
+
+
+def pregate_journal_images(root, selection, history):
+    directory = _project_path(root, _RUNS, label="resume-journal")
+    protected = set()
+    journals = {}
+    if not directory.exists():
+        raise ValueError("release journals unavailable")
+    for entry in directory.iterdir():
+        path = _project_path(
+            root,
+            _RUNS / entry.name / "state.json",
+            label="resume-journal",
+        )
+        data = _checked(_read(path), entry.name)
+        journals[entry.name] = data
+        if (data.get("result") or {}).get("outcome") == "completed":
+            continue
+        if (
+            data.get("working") == "prepare candidate image"
+            or "prepare candidate image" in data["done"]
+        ) and data.get("image_id") is None:
+            raise ValueError("open candidate image identity unavailable")
+        stack = [data]
+        while stack:
+            value = stack.pop()
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key in {
+                        "image_id",
+                        "previous_image",
+                        "prior_image",
+                        "candidate_image",
+                    }:
+                        if item is not None and (
+                            not isinstance(item, str)
+                            or re.fullmatch(r"sha256:[0-9a-f]{64}", item)
+                            is None
+                        ):
+                            raise ValueError(
+                                "open journal image identity invalid"
+                            )
+                    stack.append(item)
+            elif isinstance(value, list):
+                stack.extend(value)
+            elif isinstance(value, str) and re.fullmatch(
+                r"sha256:[0-9a-f]{64}", value
+            ):
+                protected.add(value)
+    _, delivery = _delivery_record(root)
+    run = delivery.get("run_id")
+    visited = set()
+    current_evidence = None
+    while run in journals and run not in visited:
+        visited.add(run)
+        journal = journals[run]
+        result = journal.get("result") or {}
+        evidence = result.get("evidence") or {}
+        if (
+            journal.get("binding") != binding(selection)
+            or result.get("outcome")
+            not in {"completed", "completed_with_cleanup_pending"}
+            or not isinstance(evidence, dict)
+            or evidence.get("readiness") != "healthy"
+            or evidence.get("image_id") not in history[:2]
+        ):
+            raise ValueError("Ready journal lineage unavailable")
+        if current_evidence is None:
+            if evidence["image_id"] != history[0]:
+                raise ValueError("Ready journal lineage unavailable")
+            current_evidence = evidence
+        elif evidence["image_id"] == history[1]:
+            return protected, current_evidence
+        seen = journal.get("delivery_seen")
+        if not isinstance(seen, dict):
+            break
+        run = seen.get("run_id")
+    raise ValueError("Ready journal lineage unavailable")
 
 
 def source_identity(root, runner_root, *, external=True):

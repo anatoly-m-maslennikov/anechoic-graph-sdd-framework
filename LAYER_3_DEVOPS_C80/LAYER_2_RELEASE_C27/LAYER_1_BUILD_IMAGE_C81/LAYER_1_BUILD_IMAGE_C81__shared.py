@@ -17,6 +17,7 @@ from .release_logs import RELEASE_LOGS, archive_container_log
 from .runtime_launcher import launch_shared_image
 from .image_container.image_container__shared import (
     find_release_container,
+    inspect_running_release_container,
     reconcile_release_container,
     start_container,
     verify_release_container,
@@ -48,6 +49,7 @@ __all__ = [
     "LocalReleaseError",
     "read_release_selection",
     "find_release_container",
+    "inspect_running_release_container",
     "reconcile_release_container",
     "verify_release_container",
     "LICENSE_INPUTS",
