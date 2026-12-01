@@ -2,6 +2,8 @@
 
 import json
 import os
+import select
+import subprocess
 from contextlib import contextmanager
 from pathlib import Path
 from queue import Queue
@@ -136,6 +138,55 @@ class RustEventRelayTest(TestCase):
         )
 
     @skipUnless(
+        os.environ.get("ANECHOIC_TEST_RUST_EVENT_SOURCE")
+        and sys.platform == "darwin",
+        "Rust host poll source not supplied",
+    )
+    def test_poll_fence_waits_for_startup_and_preserves_intervening_edit(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            control = root / "control"
+            control.mkdir()
+            source = control / "AN-T-1.md"
+            source.write_text("before")
+            with subprocess.Popen(
+                [
+                    os.environ["ANECHOIC_TEST_RUST_EVENT_SOURCE"],
+                    "--event-source",
+                    str(root),
+                    "control",
+                    "--startup-fence",
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+            ) as process:
+                try:
+                    self.assertFalse(
+                        select.select([process.stdout], [], [], 2.5)[0]
+                    )
+                    source.write_text("during startup")
+                    self.assertFalse(
+                        select.select([process.stdout], [], [], 1.5)[0]
+                    )
+                    process.stdin.write(b"\n")
+                    process.stdin.flush()
+                    self.assertTrue(
+                        select.select([process.stdout], [], [], 5)[0]
+                    )
+                    initial = json.loads(process.stdout.readline())
+                    self.assertTrue(initial["coverage"])
+                    self.assertTrue(initial["reconcile"])
+                    self.assertTrue(
+                        any(
+                            event["paths"] == ["control/AN-T-1.md"]
+                            for event in initial["changes"]
+                        )
+                    )
+                finally:
+                    process.terminate()
+                    process.wait(timeout=5)
+
+    @skipUnless(
         os.environ.get("ANECHOIC_TEST_RUST_EVENT_SOURCE"),
         "Rust binary not supplied",
     )
@@ -180,11 +231,17 @@ class RustEventRelayTest(TestCase):
                 },
             ):
                 watcher = RustEvents(selection)
+                initial_process = watcher.process
+                initial_process.kill()
+                initial_process.wait(timeout=5)
                 thread = relay_rust_events(
                     client, watcher, stopped, _send_events
                 )
                 try:
                     self.assertEqual(captures.get(timeout=5), ([], True, None))
+                    self.assertNotEqual(
+                        watcher.process.pid, initial_process.pid
+                    )
                     source = root / "control" / "AN-T-1.md"
                     source.write_text("first")
                     batch, full, _ = captures.get(timeout=6)
@@ -276,6 +333,8 @@ class RustEventRelayTest(TestCase):
             executable.write_text(
                 f"#!{sys.executable}\n"
                 "import json, os, sys, time\n"
+                'assert sys.argv[-1] == "--startup-fence"\n'
+                "assert sys.stdin.buffer.read(1) == b'\\n'\n"
                 f'open({str(evidence)!r}, "w").write(str(os.getenv("ANECHOIC_KERNEL_WRITE_GRANT")))\n'
                 'print(json.dumps({"project":sys.argv[2],"reconcile":True,"coverage":True,"watch_backend":"poll","changes":[]} ), flush=True)\n'
                 'print(json.dumps({"project":sys.argv[2],"reconcile":False,"coverage":True,"watch_backend":"poll","changes":[{"kind":"rename_both","paths":["control/a","control/b"]}]}), flush=True)\n'

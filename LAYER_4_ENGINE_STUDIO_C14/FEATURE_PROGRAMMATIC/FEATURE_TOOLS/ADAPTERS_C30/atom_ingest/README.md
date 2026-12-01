@@ -185,7 +185,10 @@ Build with `--no-default-features --features event-source` to enable
 `--event-source PROJECT CONTROL`, where PROJECT is the admitted absolute,
 canonical Project root and CONTROL is its selected root-relative directory
 name. This mode does not open a database or select a write grant. One process
-owns one Project registration; hosts can run one per mounted Project.
+owns one Project registration; hosts can run one per mounted Project. The
+internal `--startup-fence` option lets a polling host take one baseline, wait
+for one byte on stdin, then rescan and request full reconciliation. Native
+registration continues while the host starts.
 
 Studio uses `ANECHOIC_ATOM_INGEST` for Rust capture and the watcher by default.
 For the host-only Python capture comparison, set `ANECHOIC_ATOM_INGEST=python`.

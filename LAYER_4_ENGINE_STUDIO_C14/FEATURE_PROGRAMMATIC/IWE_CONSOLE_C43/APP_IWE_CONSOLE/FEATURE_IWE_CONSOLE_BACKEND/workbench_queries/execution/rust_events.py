@@ -132,8 +132,9 @@ class RustEvents:
                 "--event-source",
                 str(self.root),
                 str(self.control),
+                "--startup-fence",
             ],
-            stdin=subprocess.DEVNULL,
+            stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             env=environment,
             close_fds=True,
@@ -154,11 +155,18 @@ class RustEvents:
             except subprocess.TimeoutExpired:
                 process.kill()
         process.wait()
+        with suppress(OSError, ValueError):
+            process.stdin.close()
         process.stdout.close()
 
     def relay(self, client, stopped, send):
         while client.available and not stopped.is_set():
             try:
+                process = self.process
+                if process is None:
+                    raise OSError("Rust event source is unavailable")
+                process.stdin.write(b"\n")
+                process.stdin.flush()
                 self._read(client, stopped, send)
             except (OSError, ValueError, json.JSONDecodeError) as error:
                 _LOG.warning("Rust event source lost coverage: %s", error)

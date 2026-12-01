@@ -59,7 +59,11 @@ fn enqueue(
     }
 }
 
-pub(crate) fn serve(root: &Path, control_relative: &Path) -> Result<()> {
+pub(crate) fn serve(
+    root: &Path,
+    control_relative: &Path,
+    startup_fence: bool,
+) -> Result<()> {
     if root.to_str().is_none()
         || !root.is_absolute()
         || root.canonicalize()? != root
@@ -77,7 +81,7 @@ pub(crate) fn serve(root: &Path, control_relative: &Path) -> Result<()> {
         || std::env::var_os("ANECHOIC_RUNTIME_NAMESPACE").as_deref()
             == Some(std::ffi::OsStr::new("docker"))
     {
-        return poll::serve(root, &control, root_id);
+        return poll::serve(root, &control, root_id, startup_fence);
     }
     let (tx, rx) = sync_channel::<Event>(CAPACITY);
     let lost = Arc::new(AtomicBool::new(false));
