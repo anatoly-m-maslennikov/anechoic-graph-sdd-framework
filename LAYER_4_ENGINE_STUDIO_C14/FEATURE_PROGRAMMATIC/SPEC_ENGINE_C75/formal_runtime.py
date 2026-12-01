@@ -60,6 +60,12 @@ def _dispatch(request):
         from .compile_project__pub import read_project_structure
 
         return read_project_structure(**arguments)
+    if operation == "validate_lifecycle_candidate" and set(arguments) == {
+        "model", "header", "content",
+    }:
+        from .lifecycle_candidate import validate_lifecycle_candidate
+
+        return validate_lifecycle_candidate(**arguments)
     raise ValueError("Invalid formal verification request")
 
 

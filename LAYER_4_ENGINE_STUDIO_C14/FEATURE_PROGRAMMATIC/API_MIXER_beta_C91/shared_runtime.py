@@ -21,9 +21,11 @@ from .CORE.CORE__shared import (
 )
 from .API_MIXER_beta_C91__shared import serve, socket_path
 from .CORE.CORE__shared import atom_document
+from .OPERATIONS import lifecycle_direct
 from .OPERATIONS.OPERATIONS__shared import lifecycle, projection, saved_sql
 from .CORE.CORE__shared import failure, peer
 from .api import (
+    DIRECT_LIFECYCLE_TOOLS,
     LIFECYCLE_TOOLS,
     PROJECTION_TOOLS,
     body,
@@ -225,6 +227,15 @@ class Coordinator:
             return failure(
                 "project_build_unavailable",
                 "The Project projection is unavailable",
+            )
+        if name in DIRECT_LIFECYCLE_TOOLS:
+            bound_binding(selected, lease)
+            return await lifecycle_direct.invoke(
+                name,
+                arguments,
+                lease.database_socket,
+                lease.worker_binding.model_dump(),
+                selected.instance_id,
             )
         if name in LIFECYCLE_TOOLS:
             bound_binding(selected, lease)

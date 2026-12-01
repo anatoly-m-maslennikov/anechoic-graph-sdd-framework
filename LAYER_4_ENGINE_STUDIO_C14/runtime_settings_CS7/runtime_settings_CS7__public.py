@@ -82,16 +82,16 @@ def read_container_settings(
 
 
 @lru_cache(maxsize=1)
-def _mounted_timeouts(source: str | None) -> TimeoutSettings:
+def _mounted_settings(source: str | None) -> ContainerStartupSettings | None:
     if source is None:
-        return DEFAULT_TIMEOUTS
+        return None
     path = Path(source)
     if path.name not in MOUNTED_SETTINGS_NAMES:
-        return DEFAULT_TIMEOUTS
+        return None
     settings = read_container_settings(path.parent, filename=path.name)
     if settings is None:
         raise FileNotFoundError(f"Runtime settings file is missing: {path}")
-    return settings.timeouts
+    return settings
 
 
 @lru_cache(maxsize=1)
@@ -118,18 +118,28 @@ def runtime_timeout(
     if mounted_folder is not None:
         settings = read_container_settings(mounted_folder)
     if settings is None:
-        source = _settings_source(
-            os.environ.get("ANECHOIC_HOST_SETTINGS"),
-            os.environ.get("ANECHOIC_RUNTIME_NAMESPACE"),
-            os.environ.get("ANECHOIC_PROJECT_ROOT"),
-        )
-        timeouts = _mounted_timeouts(source)
-    else:
-        timeouts = settings.timeouts
+        settings = _runtime_settings()
+    timeouts = settings.timeouts if settings is not None else DEFAULT_TIMEOUTS
     duration = timeouts.duration(name)
     if os.environ.get("ANECHOIC_TEST_IMAGE_DEADLINES") == "0":
         return None
     return duration
+
+
+def _runtime_settings():
+    return _mounted_settings(
+        _settings_source(
+            os.environ.get("ANECHOIC_HOST_SETTINGS"),
+            os.environ.get("ANECHOIC_RUNTIME_NAMESPACE"),
+            os.environ.get("ANECHOIC_PROJECT_ROOT"),
+        )
+    )
+
+
+def atom_lifecycle_read_mode(*, settings=None):
+    if settings is None:
+        settings = _runtime_settings()
+    return settings.atom_lifecycle.read_mode if settings else "filesystem"
 
 
 def runtime_deadline(name: str) -> float | None:

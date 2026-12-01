@@ -23,6 +23,7 @@ from .CORE.CORE__shared import (
     WorkerRuns as WorkerRuns,
 )
 from .CORE.CORE__shared import atom_document
+from .OPERATIONS import lifecycle_direct
 from .OPERATIONS.OPERATIONS__shared import (
     lifecycle, projection, saved_sql, view_tools, workspace,
 )
@@ -50,6 +51,7 @@ WORKSPACE_TOOLS = frozenset(
 )
 WORKSPACE_TOOLS |= frozenset(view_tools.MODELS)
 LIFECYCLE_TOOLS = frozenset(lifecycle.descriptors())
+DIRECT_LIFECYCLE_TOOLS = frozenset(lifecycle_direct.descriptors())
 
 
 def descriptor():
@@ -76,6 +78,7 @@ def descriptors():
     result.update(workspace.descriptors())
     result.update(view_tools.descriptors())
     result.update(lifecycle.descriptors())
+    result.update(lifecycle_direct.descriptors())
     result[atom_document.NAME] = atom_document.descriptor()
     return result
 
@@ -204,6 +207,10 @@ async def _invoke_direct(
     elif data.name in LIFECYCLE_TOOLS:
         result = await lifecycle.invoke(
             data.name, data.arguments, jobs, worker_binding, instance
+        )
+    elif data.name in DIRECT_LIFECYCLE_TOOLS:
+        result = await lifecycle_direct.invoke(
+            data.name, data.arguments, database, worker_binding, instance
         )
     elif data.name == "query_schema":
         result = await read_schema(database, instance, data.arguments)

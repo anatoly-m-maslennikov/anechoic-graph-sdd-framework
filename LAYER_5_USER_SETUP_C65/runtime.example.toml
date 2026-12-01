@@ -11,6 +11,9 @@ workbench_storage = "disk"
 journal_storage = "duckdb"
 log_level = "INFO"
 
+[atom_lifecycle]
+read_mode = "filesystem"
+
 [timeouts]
 enabled = true
 build_seconds = 600

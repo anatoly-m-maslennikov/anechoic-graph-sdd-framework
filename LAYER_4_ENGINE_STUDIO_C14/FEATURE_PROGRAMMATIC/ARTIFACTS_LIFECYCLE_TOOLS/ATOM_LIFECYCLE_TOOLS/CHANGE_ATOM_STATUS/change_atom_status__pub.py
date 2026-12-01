@@ -1,0 +1,221 @@
+"""Change a native Atom's Status under one Project write guard."""
+
+from ..ATOM_FILE_READER.atom_file_reader__pub import (
+    enclosing_carrier,
+    summary_line,
+)
+from ..ATOM_FILE_WRITER.atom_file_writer__pub import DestinationCollision
+from .companion import companion_effects
+from .effects import carrier_effect
+from .replacement import (
+    Revisions,
+    archive_destination,
+    predecessors,
+    promoted_header,
+)
+from .status_policy import (
+    check_promotion,
+    check_transition,
+    is_epic,
+    status,
+)
+
+
+def change_atom_status(
+    reader,
+    writer,
+    database,
+    *,
+    atom_id,
+    target_status,
+    version=None,
+    read_mode="filesystem",
+):
+    """Return the verified Status receipt and individual file effects."""
+    if reader.root != writer.root:
+        raise ValueError("Reader and Writer must target the same Project")
+    if read_mode not in {"filesystem", "database"}:
+        raise ValueError(f"Invalid Atom read mode: {read_mode!r}")
+    if not isinstance(atom_id, str) or not isinstance(target_status, str):
+        raise ValueError("Supply an Atom reference and target Status")
+    reference = reader.reference(atom_id)
+    with writer.guard():
+        revisions = Revisions(reader)
+        source = _source(
+            reader, database, revisions, reference, version, read_mode
+        )
+        check_transition(source, target_status)
+        return _execute(
+            reader, writer, database, revisions, source, target_status
+        )
+
+
+def _execute(reader, writer, database, revisions, source, target):
+    rejected = {}
+    while True:
+        effects = _plan(reader, writer, database, revisions, source, target)
+        try:
+            with writer.changes(effect.change() for effect in effects):
+                verified = [effect.verify(reader) for effect in effects]
+        except DestinationCollision as error:
+            collision = next(
+                (
+                    item
+                    for item in effects
+                    if item.destination == reader.root / error.path
+                ),
+                None,
+            )
+            if collision is None or collision.kind != "archived":
+                raise
+            version = collision.header["state"]["version"]
+            rejected.setdefault(collision.header["atom_id"], set()).add(
+                version
+            )
+            revisions = Revisions(reader, rejected)
+        else:
+            return {"saved": verified[0], "effects": verified}
+
+
+def _source(reader, database, revisions, reference, version, read_mode):
+    if version is not None:
+        if type(version) is not int or version < 1:
+            raise ValueError("Version must be a positive integer")
+        if reference.version is None:
+            source = revisions.target(f"{reference.atom_id}@{version}")
+            return reader.read(source.path)
+        if version != reference.version:
+            raise ValueError("Atom reference and Version disagree")
+    projected = (
+        database.atom_path(reference) if read_mode == "database" else None
+    )
+    source, _ = reader.select(reference, projected_path=projected, owner=True)
+    return source
+
+
+def _plan(reader, writer, database, revisions, source, target):
+    location = _owner(
+        reader,
+        database,
+        source.header,
+        physical_child=source.path if target == "archived" else None,
+    )
+    title = summary_line(source.content)
+    validator = _validator(database, source.header)
+    if target == "archived":
+        header, destination = archive_destination(
+            writer, revisions, source, location, title
+        )
+        final = carrier_effect(source, destination, header, "archived")
+        return [
+            final,
+            *companion_effects(
+                reader,
+                writer,
+                source,
+                destination,
+                header,
+                transition=target,
+            ),
+        ]
+    promotion = check_promotion(source, target)
+    if promotion:
+        validator(source.header, source.content)
+        expected = writer.destination(source.header, title, *location)
+        if source.path.name != expected.name:
+            raise ValueError(
+                f"Filename disagrees with authored Header and Summary: {source.path}"
+            )
+    replaced = predecessors(reader, revisions, source, target)
+    header = promoted_header(reader, source, target, replaced, title)
+    validator(header, source.content)
+    destination = writer.destination(header, title, *location)
+    effects = [carrier_effect(source, destination, header, "saved")]
+    transition = (
+        target if promotion or target in {"done", "canceled"} else None
+    )
+    effects.extend(
+        companion_effects(
+            reader,
+            writer,
+            source,
+            destination,
+            header,
+            transition=transition,
+            database=database,
+        )
+    )
+    for prior in replaced:
+        effects.extend(
+            _replacement_effects(
+                reader,
+                writer,
+                database,
+                revisions,
+                prior,
+                destination,
+                header,
+            )
+        )
+    return effects
+
+
+def _replacement_effects(
+    reader, writer, database, revisions, prior, published, header
+):
+    previous, archived = archive_destination(
+        writer,
+        revisions,
+        prior,
+        _owner(reader, database, prior.header, physical_child=prior.path),
+        summary_line(prior.content),
+    )
+    effects = [carrier_effect(prior, archived, previous, "archived")]
+    if (
+        is_epic(prior.header)
+        and is_epic(header)
+        and status(prior) != "archived"
+    ):
+        effects.extend(
+            companion_effects(reader, writer, prior, published, header)
+        )
+    else:
+        effects.extend(
+            companion_effects(
+                reader,
+                writer,
+                prior,
+                archived,
+                previous,
+                transition="archived",
+            )
+        )
+    return effects
+
+
+def _owner(reader, database, header, *, physical_child=None):
+    container = header.get("container", {})
+    if container.keys() == {"component"}:
+        return reader.root / database.component_directory(
+            container["component"]
+        ), None
+    if container.keys() == {"atom"}:
+        reference = reader.reference(container["atom"])
+        if reference.version is not None:
+            raise ValueError("Container Atom must use a stable ID")
+        parent = (
+            enclosing_carrier(reader, physical_child, reference.atom_id)
+            if physical_child
+            else None
+        )
+        if parent is None:
+            parent, _ = reader.select(reference, owner=True)
+        return parent.path.with_suffix(""), parent.header["context"]
+    raise ValueError("Container needs one Component or Atom ID")
+
+
+def _validator(database, header):
+    return database.template_validator(
+        header["atom_family"],
+        header.get("context", {}).get("template"),
+    )

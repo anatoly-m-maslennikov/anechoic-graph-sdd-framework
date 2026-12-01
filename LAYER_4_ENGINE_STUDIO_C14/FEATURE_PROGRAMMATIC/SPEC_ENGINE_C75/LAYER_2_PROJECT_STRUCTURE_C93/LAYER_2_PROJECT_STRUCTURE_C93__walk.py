@@ -118,7 +118,9 @@ def _record_component(context, carrier):
         components[cid]["purpose"] = purpose
     atoms.add(atom)
     if cid in child_dirs:
-        pending.append((child_dirs.pop(cid), cid))
+        directory = child_dirs.pop(cid)
+        components[cid]["spec_directory"] = directory.relative_to(control).as_posix()
+        pending.append((directory, cid))
 
 
 def _walk_structure(
