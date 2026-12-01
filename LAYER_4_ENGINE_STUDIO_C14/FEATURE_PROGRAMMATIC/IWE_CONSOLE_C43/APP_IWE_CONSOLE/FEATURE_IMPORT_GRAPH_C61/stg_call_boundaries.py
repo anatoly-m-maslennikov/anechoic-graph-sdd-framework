@@ -1,8 +1,14 @@
-"""Check resolved calls to named in-process Component interfaces."""
+"""Report policy decisions for the published Call Site row format."""
 
+from collections import Counter
 from collections.abc import Mapping
+import json
 from pathlib import PurePosixPath
 import sys
+
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    formal_spec_request,
+)
 
 
 def _component(ownership, path):
@@ -50,44 +56,112 @@ def _declares_client(component, provider, interface, transport="in_process"):
     )
 
 
-def _indexed_units(ownership, units):
-    indexed = {}
-    for key, module, _, name, *_ in units:
-        path = module.removeprefix("module:")
-        component = _component(ownership, path)
-        if component is not None:
-            indexed[key] = path, component, _servers(component, path, name)
-    return indexed
-
-
-def report_call_boundaries(ownership, units, calls):
-    indexed = _indexed_units(ownership, units)
-    allowed = denied = unresolved = 0
-    for source, target, line, column in calls:
-        if source not in indexed or target not in indexed:
-            continue
-        path, caller, _ = indexed[source]
-        _, provider, interfaces = indexed[target]
-        if caller["id"] == provider["id"] or any(
-            part.endswith("__tests") for part in PurePosixPath(path).parts[:-1]
-        ):
-            continue
-        if len(interfaces) != 1:
-            unresolved += 1
-            continue
-        (interface,) = interfaces
-        if _declares_client(caller, provider["id"], interface):
-            allowed += 1
-            continue
-        print(
-            f"{path}:{line}:{column + 1}: {caller['id']} lacks a client "
-            f"declaration for {provider['id']}.{interface}",
-            file=sys.stderr,
+def _runtime_denials(components, calls):
+    if not calls:
+        return {}
+    layout = {
+        identity: {
+            "parent": record.parent,
+            "fields": {"boundaries": record.fields.get("boundaries")},
+        }
+        for identity, record in components.items()
+    }
+    ordered = sorted(calls)
+    reply = formal_spec_request(
+        "audit_runtime_calls",
+        components=json.loads(json.dumps(layout, default=dict)),
+        calls=ordered,
+    )
+    reasons = reply.get("denials")
+    if (
+        not isinstance(reasons, list)
+        or len(reasons) != len(ordered)
+        or any(
+            item is not None and not isinstance(item, str) for item in reasons
         )
-        denied += 1
+    ):
+        raise ValueError("Invalid Runtime call audit response")
+    return dict(zip(ordered, reasons, strict=True))
+
+
+def _runtime_site(row):
+    source, target = row[10], row[12]
+    return source is not None and target is not None and source != target
+
+
+def _component_site(row):
+    return (
+        row[7] == "in_process"
+        and row[9] is not None
+        and row[11] is not None
+        and row[9] != row[11]
+        and not any(
+            part.endswith("__tests")
+            for part in PurePosixPath(row[3]).parts[:-1]
+        )
+    )
+
+
+def _site_reason(components, denials, row):
+    caller, provider, interface = row[9], row[11], row[13]
+    if _runtime_site(row):
+        if interface is None:
+            return (
+                f"{caller} to {provider} has no unique named Runtime interface"
+            )
+        return denials[caller, provider, interface]
+    if not _declares_client(
+        {"fields": components[caller].fields}, provider, interface
+    ):
+        return (
+            f"{caller} lacks a client declaration for {provider}.{interface}"
+        )
+    return None
+
+
+def report_call_boundaries(components, sites):
+    resolved = [row for row in sites if row[8] == "resolved"]
+    runtimes = [row for row in resolved if _runtime_site(row)]
+    component_sites = [
+        row
+        for row in resolved
+        if not _runtime_site(row) and _component_site(row)
+    ]
+    denials = _runtime_denials(
+        components,
+        {
+            (row[9], row[11], row[13])
+            for row in runtimes
+            if row[13] is not None
+        },
+    )
+    checks = [
+        *runtimes,
+        *(row for row in component_sites if row[13] is not None),
+    ]
+    denied = 0
+    for row in checks:
+        if reason := _site_reason(components, denials, row):
+            path, line, column = row[3:6]
+            print(f"{path}:{line}:{column + 1}: {reason}", file=sys.stderr)
+            denied += 1
+    unnamed = sum(row[13] is None for row in component_sites)
     print(
-        f"Call boundaries: {allowed} allowed, {denied} denied, "
-        f"{unresolved} without a unique in-process interface",
+        f"Call boundaries: {len(checks) - denied} allowed, {denied} denied, "
+        f"{unnamed} without a unique in-process interface",
         file=sys.stderr,
     )
+    _report_unresolved(sites)
     return int(bool(denied))
+
+
+def _report_unresolved(sites):
+    unresolved = Counter(row[7] for row in sites if row[8] == "unresolved")
+    counts = ", ".join(
+        f"{count} {transport}"
+        for transport, count in sorted(unresolved.items())
+    )
+    print(
+        f"Call Sites: {sum(unresolved.values())} unresolved ({counts})",
+        file=sys.stderr,
+    )

@@ -22,7 +22,10 @@ from ...FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
 from .LAYER_2_PROJECT_STRUCTURE_C93__manifests import (
     _validation_fields,
 )
-from .LAYER_2_PROJECT_STRUCTURE_C93__runtime import validate_runtime_layout
+from .LAYER_2_PROJECT_STRUCTURE_C93__runtime import (
+    audit_runtime_calls as audit_runtime_calls,
+    validate_runtime_layout,
+)
 from .LAYER_2_PROJECT_STRUCTURE_C93__walk import (
     _COMPONENT_DIR as _COMPONENT_DIR,
     _directories,

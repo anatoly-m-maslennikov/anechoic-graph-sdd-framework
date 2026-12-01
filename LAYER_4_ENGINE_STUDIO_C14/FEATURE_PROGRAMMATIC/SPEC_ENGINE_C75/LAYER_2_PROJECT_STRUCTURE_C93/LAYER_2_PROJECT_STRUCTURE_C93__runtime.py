@@ -13,7 +13,11 @@ def _process(component):
 
 
 def _owner(component_id, components):
+    seen = set()
     while component_id in components:
+        if component_id in seen:
+            raise ValueError(f"Component parent cycle: {component_id}")
+        seen.add(component_id)
         component = components[component_id]
         process = _process(component)
         if process.get("runtime") is True:
@@ -79,6 +83,22 @@ def runtime_call_denial(components, caller, provider, interface):
         ):
             return f"sibling Runtime call rank: {source} L{source_rank} to {target} L{target_rank}"
     return None
+
+
+def audit_runtime_calls(components, calls):
+    if not isinstance(components, dict) or not isinstance(calls, list):
+        raise ValueError("Runtime call audit requires Components and calls")
+    for call in calls:
+        if not isinstance(call, list) or len(call) != 3 or not _names(call):
+            raise ValueError(
+                "Runtime call audit requires caller, provider and interface"
+            )
+    return {
+        "denials": [
+            runtime_call_denial(components, caller, provider, interface)
+            for caller, provider, interface in calls
+        ]
+    }
 
 
 def _names(value):
