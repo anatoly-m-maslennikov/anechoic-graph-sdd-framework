@@ -1,6 +1,6 @@
 """Check call evidence and the admitted endpoint identities."""
 
-from types import SimpleNamespace
+from unittest.mock import NonCallableMock
 
 import pytest
 
@@ -30,8 +30,10 @@ def _ownership(*components):
             None,
         )
 
-    return SimpleNamespace(
-        entries={item["id"]: item for item in components}, owner=owner
+    return NonCallableMock(
+        spec_set=["entries", "owner"],
+        entries={item["id"]: item for item in components},
+        owner=owner,
     )
 
 
