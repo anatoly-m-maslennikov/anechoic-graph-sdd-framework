@@ -1,6 +1,9 @@
 """Interfaces for selecting and compiling the admitted Model and Structure."""
 
-from .active_model_sources import read_active_model_sources
+from .active_model_sources import (
+    read_active_model_sources,
+    validate_typed_lifecycle_candidate as validate_typed_lifecycle_candidate,
+)
 from .compiler import write_model
 from .image_model_stage import bounded_run, previous_claims, stage_model
 from .lean._package__shared import render_atom_header_lean, verify_model_lean

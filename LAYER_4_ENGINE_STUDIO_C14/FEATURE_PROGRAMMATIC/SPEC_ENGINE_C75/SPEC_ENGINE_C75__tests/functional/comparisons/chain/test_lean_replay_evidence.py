@@ -7,8 +7,10 @@ from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75 import formal_chain__pub as chain
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
+    formal_chain__pub as chain,
+)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 

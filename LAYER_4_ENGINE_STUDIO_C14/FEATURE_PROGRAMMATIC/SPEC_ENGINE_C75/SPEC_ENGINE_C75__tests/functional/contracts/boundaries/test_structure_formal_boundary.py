@@ -13,7 +13,7 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
     parse_carrier,
 )
-from ....._package__shared import verify_formal_chain
+from .....formal_operations._package__shared import verify_formal_chain
 from .....LAYER_1_SOURCE_ADAPTERS_C95._package__shared import SpecSnapshot
 
 ROOT = next(
@@ -29,7 +29,7 @@ PINS = (
             "AN-S-5018-SPEC-COMPONENT_MANIFEST--declare-project-structure.md"
         ),
         "atom_id": "AN-S-5018",
-        "version": 8,
+        "version": 13,
         "status": "active",
         "container_component": "C75",
     },
@@ -40,7 +40,7 @@ PINS = (
             "AN-S-5019-DES-SOLUTION--compile-a-project-structure-snapshot.md"
         ),
         "atom_id": "AN-S-5019",
-        "version": 6,
+        "version": 7,
         "status": "active",
         "container_component": "C93",
     },

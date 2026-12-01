@@ -23,7 +23,7 @@ from jsonschema import Draft202012Validator
 from schemathesis.checks import not_a_server_error
 from schemathesis.core.failures import FailureGroup
 from schemathesis.openapi.checks import JsonSchemaError
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     export_openapi,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
@@ -32,7 +32,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
 
 from ._generated_http_bridge import ROOT, invoke, provider_responses
 from ._generated_http_bridge import bridge as bridge
-from ..._package__shared import C45_QUERY_RUN_PIN
+from ._http_contract_fixtures import C45_QUERY_RUN_PIN
 
 HERE = Path(__file__).parents[2]
 PIN = {

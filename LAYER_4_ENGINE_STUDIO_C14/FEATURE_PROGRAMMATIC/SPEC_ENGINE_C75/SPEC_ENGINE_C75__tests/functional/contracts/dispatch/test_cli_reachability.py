@@ -16,7 +16,7 @@ from ..cli._cli_static_imports import (
 )
 from ..cli.test_cli_spec import _carrier
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     compile_workflow,
     verify_formal_chain,
 )
@@ -206,8 +206,8 @@ class CliReachabilityTests(unittest.TestCase):
         with (
             patch(
                 (
-                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.form"
-                    "al_chain__pub.render_solution"
+                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations."
+                    "formal_chain__pub.render_solution"
                 ),
                 wraps=render_solution,
             ) as render,

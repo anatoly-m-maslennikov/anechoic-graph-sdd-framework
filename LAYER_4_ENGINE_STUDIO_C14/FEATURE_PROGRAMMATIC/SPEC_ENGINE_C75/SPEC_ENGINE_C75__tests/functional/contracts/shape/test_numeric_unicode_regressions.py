@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
@@ -107,7 +107,7 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
             with self.subTest(early=early):
                 source = order_model(early)
                 with patch(
-                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub."
+                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations.formal_chain__pub."
                     "load_boundary_model",
                     return_value=source,
                 ):
@@ -126,7 +126,7 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
         source = order_model(2)
         source["manifest"]["fields"]["name"] = "Core\N{NO-BREAK SPACE}label"
         with patch(
-            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub."
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations.formal_chain__pub."
             "load_boundary_model",
             return_value=source,
         ):

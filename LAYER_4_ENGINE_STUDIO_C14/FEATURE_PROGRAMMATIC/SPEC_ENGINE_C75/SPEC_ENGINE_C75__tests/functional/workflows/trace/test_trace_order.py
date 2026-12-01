@@ -16,7 +16,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
     compare_trace_workflow,
 )
 # fmt: on
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     compile_workflow,
 )
 

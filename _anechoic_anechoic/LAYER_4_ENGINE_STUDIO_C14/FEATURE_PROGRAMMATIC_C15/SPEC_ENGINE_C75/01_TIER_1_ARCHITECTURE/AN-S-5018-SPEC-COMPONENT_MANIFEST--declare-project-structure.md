@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-5018@11
+  - AN-S-5018@12
 state:
   status: active
-  version: 12
-  updated_at: '2026-12-01T05:36:21.900998+00:00'
+  version: 13
+  updated_at: '2026-12-01T08:04:47.562474+00:00'
 ---
 ## Summary
 
@@ -40,14 +41,14 @@ ComponentManifest(
 
 ```python
 {'code': {'peer_access': 'peer-closed',
-    'exports': {'LAYER_2_PROJECT_STRUCTURE_C93__runtime.runtime_call_denial': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
+    'exports': {'LAYER_2_PROJECT_STRUCTURE_C93__runtime.runtime_call_denial': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
                 'LAYER_2_PROJECT_STRUCTURE_C93__shared.audit_runtime_calls': {'shared': ['C75']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__shared._validation_fields': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                'LAYER_2_PROJECT_STRUCTURE_C93__shared._validation_fields': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                            'C75']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                        'C75', 'C19']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                           'C75']}},
     'imports': [
                 'LAYER_2_PROJECT_STRUCTURE_C93__runtime.runtime_call_denial',

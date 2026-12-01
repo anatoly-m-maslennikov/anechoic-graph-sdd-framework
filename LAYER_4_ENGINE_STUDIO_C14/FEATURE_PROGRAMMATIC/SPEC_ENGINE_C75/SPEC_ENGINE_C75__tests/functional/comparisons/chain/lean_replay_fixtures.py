@@ -2,7 +2,9 @@ import hashlib
 import json
 from copy import deepcopy
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75 import formal_chain__pub as chain
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
+    formal_chain__pub as chain,
+)
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95.\
     _package__shared import read_source  # fmt: skip
 
@@ -105,8 +107,8 @@ def default_failure_standard(self, root):
     specs = root / "_anechoic_anechoic"
     owners = {}
     for component, atom, version, parent in (
-        ("C75", "AN-S-3395", 12, "C15"),
-        ("C94", "AN-S-5020", 7, "C75"),
+        ("C75", "AN-S-3395", 14, "C15"),
+        ("C94", "AN-S-5020", 8, "C75"),
         ("C95", "AN-S-5021", 5, "C75"),
     ):
         (path,) = specs.rglob(f"{atom}-SPEC-COMPONENT_MANIFEST--*.md")

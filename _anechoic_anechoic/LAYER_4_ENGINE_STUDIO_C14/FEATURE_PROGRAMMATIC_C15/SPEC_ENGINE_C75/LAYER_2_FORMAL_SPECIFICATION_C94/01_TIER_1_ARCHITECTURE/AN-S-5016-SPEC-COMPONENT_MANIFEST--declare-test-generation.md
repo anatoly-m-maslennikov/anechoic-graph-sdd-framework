@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5016@3
 state:
   status: active
-  version: 3
-  updated_at: '2026-11-30T19:54:04.861615+00:00'
+  version: 5
+  updated_at: '2026-12-01T08:05:14.763309+00:00'
 ---
 ## Summary
 
@@ -44,7 +47,9 @@ declare_entity(
     'code': {'peer_access': 'peer-closed',
         'imports': ['C85'],
         'exports': {
-            '_package__shared.build_python_framing_cases': {'shared': ['C75']},
+            '_package__shared.build_python_framing_cases': {'shared': ['C75',
+                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                                      ]},
             '_package__shared.framing_expectation': {'shared': ['C86']},
             '_package__shared.framing_witnesses': {'shared': ['C86']},
         },

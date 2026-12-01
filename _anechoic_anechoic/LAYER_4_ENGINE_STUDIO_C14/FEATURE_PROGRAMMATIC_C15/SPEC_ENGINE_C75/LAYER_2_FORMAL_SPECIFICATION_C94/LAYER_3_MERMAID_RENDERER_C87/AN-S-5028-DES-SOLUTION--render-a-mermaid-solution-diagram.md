@@ -9,11 +9,13 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-4934@3
+  - AN-S-4934@5
+  IS_REPLACEMENT_FOR:
+  - AN-S-5028@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T02:58:02.494346+00:00'
+  version: 4
+  updated_at: '2026-12-01T08:27:06.160120+00:00'
 ---
 ## Summary
 

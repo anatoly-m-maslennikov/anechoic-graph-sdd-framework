@@ -5,7 +5,7 @@ from unittest.mock import patch
 import tempfile
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
@@ -244,7 +244,7 @@ class FramingObservationCases:
             root = Path(directory)
             with patch(
                 "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75."
-                "formal_chain__pub.compile_lean",
+                "formal_operations.formal_chain__pub.compile_lean",
                 side_effect=changed,
             ):
                 result = verify_formal_chain(

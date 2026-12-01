@@ -1,6 +1,6 @@
 import pytest
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.lifecycle_candidate import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     validate_lifecycle_candidate,
 )
 

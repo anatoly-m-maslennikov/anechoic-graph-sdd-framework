@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 from .....LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.\
@@ -61,7 +61,9 @@ def _render_before_comparing(profile, module, comparison, events):
 def _observe_comparison(
     profile, module, comparison, events, model, validated, contexts, compiled
 ):
-    chain = import_module(f"{_SPEC_PACKAGE}.formal_chain__pub")
+    chain = import_module(
+        f"{_SPEC_PACKAGE}.formal_operations.formal_chain__pub"
+    )
     provider = import_module(f"{_COMPARISON_PACKAGE}.{module}")
     entry_name = f"compare_{profile}_spec"
     roles = ("manifest_contract", "manifest_solution", "contract_solution")
@@ -116,20 +118,26 @@ class FormalChainRegressions(unittest.TestCase):
         }
         with (
             patch(
-                f"{base}.formal_chain__pub.load_boundary_model",
+                f"{base}.formal_operations.formal_chain__pub.load_boundary_model",
                 return_value={},
             ),
             patch(
-                f"{base}.formal_chain__pub.compile_lean",
+                f"{base}.formal_operations.formal_chain__pub.compile_lean",
                 return_value={"lean": "lean source"},
             ),
             patch(
-                f"{base}.formal_chain__pub.validate_translation",
+                f"{base}.formal_operations.formal_chain__pub.validate_translation",
                 return_value=translation,
             ),
-            patch(f"{base}.formal_chain__pub.render_solution") as render,
-            patch(f"{base}.formal_chain__pub.compare_trace_spec") as trace,
-            patch(f"{base}.formal_chain__pub.compare_shape_spec") as shape,
+            patch(
+                f"{base}.formal_operations.formal_chain__pub.render_solution"
+            ) as render,
+            patch(
+                f"{base}.formal_operations.formal_chain__pub.compare_trace_spec"
+            ) as trace,
+            patch(
+                f"{base}.formal_operations.formal_chain__pub.compare_shape_spec"
+            ) as shape,
         ):
             result = verify_formal_chain(".", "C7", {}, {}, {})
         self.assertEqual("incomplete", result["outcome"])

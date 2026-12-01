@@ -8,14 +8,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     export_openapi,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
     LAYER_2_SPEC_READING_C83._package__shared \
     import load_manifest  # fmt: skip
 
-from ..._package__shared import C45_QUERY_RUN_PIN
+from ._http_contract_fixtures import C45_QUERY_RUN_PIN
 
 ROOT = Path(__file__).resolve().parents[7]
 BASELINE = Path(__file__).parents[2] / "assets/c45_query_run.openapi.json"

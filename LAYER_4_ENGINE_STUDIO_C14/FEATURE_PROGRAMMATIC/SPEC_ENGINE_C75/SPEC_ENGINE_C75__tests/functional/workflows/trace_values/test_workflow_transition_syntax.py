@@ -35,7 +35,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75 \
     .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88 \
     ._package__shared import compare_trace_values
 # fmt: on
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     compile_workflow,
     verify_formal_chain,
 )
@@ -66,7 +66,7 @@ def _spec_pin(root, atom, version, owner):
 
 def _compilation_case():
     root = Path(__file__).resolve().parents[7]
-    pin = _spec_pin(root, "AN-S-3395", 8, "C15")
+    pin = _spec_pin(root, "AN-S-3395", 14, "C15")
     claims = load_manifest(root, "C75", pin)["contract"]["claims"]
     (rule,) = (
         rule
@@ -189,7 +189,7 @@ class WorkflowTransitionSyntaxTests(unittest.TestCase):
     def test_translated_workflow_preserves_the_authored_handoff(self):
         root = Path(__file__).resolve().parents[7]
         pins = {
-            "manifest": _spec_pin(root, "AN-S-3395", 8, "C15"),
+            "manifest": _spec_pin(root, "AN-S-3395", 14, "C15"),
             "solution": _spec_pin(root, "AN-S-5022", 9, "C75"),
         }
         lean = os.environ.get("ANECHOIC_TEST_LEAN", "lean")

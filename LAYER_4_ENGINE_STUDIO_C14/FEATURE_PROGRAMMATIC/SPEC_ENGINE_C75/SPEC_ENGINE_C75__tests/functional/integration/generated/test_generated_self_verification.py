@@ -10,8 +10,12 @@ from unittest.mock import patch
 from ......FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
     parse_carrier,
 )
-from ....._package__shared import verify_formal_chain
-from .....LAYER_1_SOURCE_ADAPTERS_C95._package__shared import SpecSnapshot
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
+    verify_formal_chain,
+)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_1_SOURCE_ADAPTERS_C95._package__shared import (
+    SpecSnapshot,
+)
 from ...comparisons.framing.test_direct_framing_chain import framing_pins
 
 ROOT = Path(__file__).resolve().parents[7]
@@ -45,7 +49,7 @@ ACTIVE_PINS = (
         "path": BASE
         + "01_TIER_1_ARCHITECTURE/"
         + "AN-S-5020-SPEC-COMPONENT_MANIFEST--declare-formal-specification.md",
-        "version": 7,
+        "version": 8,
         "status": "active",
     },
     {
@@ -53,7 +57,7 @@ ACTIVE_PINS = (
         "path": BASE
         + "LAYER_2_FORMAL_SPECIFICATION_C94/"
         + "AN-S-5035-DES-SOLUTION--verify-a-pinned-formal-chain.md",
-        "version": 7,
+        "version": 8,
         "status": "active",
     },
 )
@@ -247,7 +251,7 @@ class GeneratedSelfVerificationTests(unittest.TestCase):
             {**pin, "sha256": row["sha256"]}
             for pin, row in zip(PINS, rows, strict=True)
         ]
-        base = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub"
+        base = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations.formal_chain__pub"
         with (
             patch(f"{base}.render_solution", return_value=" \n"),
             patch(f"{base}.compare_trace_spec") as compare,

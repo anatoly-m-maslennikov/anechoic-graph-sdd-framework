@@ -30,14 +30,14 @@ PAIRS = {
             C87 + "01_TIER_1_ARCHITECTURE/AN-S-4934-SPEC-COMPONENT_MANIFEST"
             "--declare-mermaid-renderer.md",
             "AN-S-4934",
-            3,
+            5,
             "C94",
         ),
         (
             C87 + "LAYER_3_MERMAID_RENDERER_C87/AN-S-5028-DES-SOLUTION"
             "--render-a-mermaid-solution-diagram.md",
             "AN-S-5028",
-            2,
+            4,
             "C87",
         ),
     ),
@@ -46,14 +46,14 @@ PAIRS = {
             C52 + "01_TIER_1_ARCHITECTURE/AN-S-3066-SPEC-COMPONENT_MANIFEST"
             "--declare-generated-model.md",
             "AN-S-3066",
-            12,
+            13,
             "C51",
         ),
         (
             C52 + "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION"
             "--represent-an-atom-with-atomheader-and-atomcontent.md",
             "AN-S-5033",
-            3,
+            4,
             "C52",
         ),
     ),

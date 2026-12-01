@@ -35,7 +35,7 @@ PINS = {
             "--declare-diagnostics.md"
         ).as_posix(),
         "atom_id": "AN-S-4937",
-        "version": 6,
+        "version": 7,
         "status": "active",
         "container_component": "C94",
     },
@@ -45,7 +45,7 @@ PINS = {
             "--form-a-diagnostic-from-a-finding.md"
         ).as_posix(),
         "atom_id": "AN-S-5024",
-        "version": 5,
+        "version": 6,
         "status": "active",
         "container_component": "C90",
     },

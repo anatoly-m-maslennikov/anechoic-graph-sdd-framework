@@ -3,7 +3,7 @@ import shutil
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 
@@ -74,7 +74,7 @@ class TraceCasesTests(unittest.TestCase):
         with patch(
             (
                 "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C7"
-                "5.formal_chain__pub.load_boundary_m"
+                "5.formal_operations.formal_chain__pub.load_boundary_m"
                 "odel"
             ),
             return_value=sample,

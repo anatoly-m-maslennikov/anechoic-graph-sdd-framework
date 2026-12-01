@@ -3,8 +3,11 @@
 import json
 import sys
 
-from .formal_chain__pub import generate_framing_cases, verify_formal_chain
-from .workflow_model__pub import prepare_workflow
+from .formal_operations._package__shared import (
+    generate_framing_cases,
+    prepare_workflow,
+    verify_formal_chain,
+)
 from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.\
     SPECIFICATION_MODEL_C85._package__shared import parse_contract  # fmt: skip
 from .LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.\
@@ -78,7 +81,9 @@ def _dispatch(request):
         "header",
         "content",
     }:
-        from .lifecycle_candidate import validate_lifecycle_candidate
+        from .formal_operations._package__shared import (
+            validate_lifecycle_candidate,
+        )
 
         return validate_lifecycle_candidate(**arguments)
     raise ValueError("Invalid formal verification request")

@@ -11,10 +11,11 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3047@40
   - AN-S-3047@41
+  - AN-S-3047@42
 state:
   status: active
-  version: 42
-  updated_at: '2026-12-01T06:17:49.234430+00:00'
+  version: 43
+  updated_at: '2026-12-01T08:04:31.276765+00:00'
 ---
 ## Summary
 
@@ -40,7 +41,7 @@ ComponentManifest(
              'layer': 1,
              'peer_access': 'peer-closed',
              'entry_points': ['database_api']},
- 'code': {'peer_access': 'peer-closed', 'exports': {'offline_workbench.native_model_selector': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1/manifest_compiler_CS1__tests/ingestion']},
+ 'code': {'peer_access': 'peer-closed', 'exports': {'offline_workbench.native_model_selector': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_FORMAL_MODEL_GENERATOR/manifest_compiler_CS1__tests/ingestion']},
                       'offline_workbench.audit_worker.AuditSnapshot': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench']},
                       'offline_workbench.audit_worker.AuditWorker': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench']},
                       'offline_workbench.declared_axes.compile_role_folders': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench']},

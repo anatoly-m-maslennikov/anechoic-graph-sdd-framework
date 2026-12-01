@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.\
     compile_lean,
 )
 # fmt: on
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 
@@ -202,7 +202,7 @@ class TracePerformanceTests(unittest.TestCase):
         ):
             with patch(
                 "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75."
-                "formal_chain__pub.load_boundary_model",
+                "formal_operations.formal_chain__pub.load_boundary_model",
                 return_value=sample,
             ):
                 result = verify_formal_chain(
@@ -234,12 +234,12 @@ class TracePerformanceTests(unittest.TestCase):
         with (
             patch(
                 "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75."
-                "formal_chain__pub.load_boundary_model",
+                "formal_operations.formal_chain__pub.load_boundary_model",
                 return_value=sample,
             ),
             patch(
                 "FEATURE_PROGRAMMATIC.SPEC_ENGINE_"
-                "C75.formal_chain__pub.compile_lean",
+                "C75.formal_operations.formal_chain__pub.compile_lean",
                 return_value=changed,
             ),
         ):

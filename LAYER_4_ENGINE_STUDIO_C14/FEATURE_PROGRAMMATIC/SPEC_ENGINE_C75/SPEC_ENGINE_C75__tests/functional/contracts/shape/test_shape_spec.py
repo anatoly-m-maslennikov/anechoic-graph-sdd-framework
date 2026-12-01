@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
     LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
     import validate_manifest  # fmt: skip
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 
@@ -135,7 +135,7 @@ class ShapeSpecTests(unittest.TestCase):
         ]
         with patch(
             (
-                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_b"
+                "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations.formal_chain__pub.load_b"
                 "oundary_model"
             ),
             return_value=boundary,

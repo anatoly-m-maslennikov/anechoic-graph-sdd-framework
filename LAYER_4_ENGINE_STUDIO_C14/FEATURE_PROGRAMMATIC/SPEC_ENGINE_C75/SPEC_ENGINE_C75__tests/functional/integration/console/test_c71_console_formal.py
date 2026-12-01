@@ -15,7 +15,7 @@ from ._c71_console_formal_support import _server, call, generation
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
     parse_carrier,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_operations._package__shared import (
     verify_formal_chain,
 )
 
@@ -37,7 +37,7 @@ PINS = (
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
-            "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-"
+            "FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/01_draft/AN-S-3333@35-draft-"
             "SPEC-COMPONENT_MANIFEST--declare-database-server-beta.md"
         ),
         "atom_id": "AN-S-3333",
@@ -48,7 +48,7 @@ PINS = (
     {
         "path": (
             "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/"
-            "FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/"
+            "FEATURE_PROGRAMMATIC_C15/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/01_draft/"
             "AN-S-5041@1-draft-DES-SOLUTION--serve-view-sql-and-structure.md"
         ),
         "atom_id": "AN-S-5041",

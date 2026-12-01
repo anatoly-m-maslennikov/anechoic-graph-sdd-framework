@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-4937@6
 state:
   status: active
-  version: 6
-  updated_at: '2026-11-30T19:50:33.009514+00:00'
+  version: 7
+  updated_at: '2026-12-01T08:05:07.169279+00:00'
 ---
 ## Summary
 
@@ -42,7 +45,9 @@ declare_entity(
 ```python
 {
             'code': {'peer_access': 'peer-closed', 'exports': {
-                '_package__shared.finding': {'shared': ['C75', 'C85', 'C86', 'C88', 'C89']},
+                '_package__shared.finding': {'shared': ['C75', 'C85', 'C86', 'C88', 'C89',
+                                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/formal_operations',
+                                                       ]},
                 '_package__shared.verdict': {'shared': ['C86', 'C88', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/trace_facts_impl']},
             }},
             'io': {'server': {'finding': {'outcomes': {

@@ -3,7 +3,7 @@
 import os
 import shutil
 
-from ....._package__shared import compile_workflow
+from .....formal_operations._package__shared import compile_workflow
 from .....LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.\
     SPECIFICATION_MODEL_C85._package__shared import (
     parse_trace_contract,

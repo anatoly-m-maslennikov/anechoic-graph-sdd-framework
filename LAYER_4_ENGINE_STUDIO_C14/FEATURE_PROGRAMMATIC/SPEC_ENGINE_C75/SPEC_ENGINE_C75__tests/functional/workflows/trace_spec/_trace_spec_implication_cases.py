@@ -3,7 +3,7 @@
 import os
 import shutil
 
-from ....._package__shared import compile_workflow
+from .....formal_operations._package__shared import compile_workflow
 from .....LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88.\
     _package__shared import compare_trace_workflow  # fmt: skip
 
