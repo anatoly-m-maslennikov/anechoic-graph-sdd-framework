@@ -136,7 +136,7 @@ class FailedStartArchiveTests(ContainerFixture):
                 "Start": "2026-01-01T00:00:00Z",
                 "End": "2026-01-01T00:00:01Z",
                 "ExitCode": 1,
-                "Output": "ANECHOIC_HEALTH_HTTP_CONNECT_FAILED\nTOKEN=synthetic-secret\n",
+                "Output": "Health check exceeded timeout (30s): ANECHOIC_HEALTH_MCP_INITIALIZE_STARTED\nTOKEN=synthetic-secret\n",
             }
         ]
         with patch.object(self, "diagnostic_row", return_value=snapshot):
@@ -146,8 +146,11 @@ class FailedStartArchiveTests(ContainerFixture):
         archive = next(self.archive.glob("*.log.json")).read_text()
         self.assertNotIn("synthetic-secret", note)
         self.assertNotIn("synthetic-secret", archive)
-        self.assertIn("ANECHOIC_HEALTH_HTTP_CONNECT_FAILED", note)
-        self.assertIn("ANECHOIC_HEALTH_HTTP_CONNECT_FAILED", archive)
+        self.assertIn("Health check exceeded timeout (30s)", note)
+        self.assertIn("ANECHOIC_HEALTH_MCP_INITIALIZE_STARTED", note)
+        self.assertIn("Health check exceeded timeout (30s)", archive)
+        self.assertIn("ANECHOIC_HEALTH_MCP_INITIALIZE_STARTED", archive)
+        self.assertIs(json.loads(archive)["health_probes"][0]["output_omitted"], True)
         self.assertEqual(
             json.loads(note.split(": ", 1)[1])["health_probes"],
             json.loads(archive)["health_probes"],

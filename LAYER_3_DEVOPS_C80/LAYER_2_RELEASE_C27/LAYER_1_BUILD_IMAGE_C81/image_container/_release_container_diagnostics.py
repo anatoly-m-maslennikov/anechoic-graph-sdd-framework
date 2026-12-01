@@ -42,6 +42,7 @@ _TIMESTAMP = re.compile(
     r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
     r"(?:\.[0-9]{1,9})?(?:Z|[+-][0-9]{2}:[0-9]{2})"
 )
+_PROBE_TIMEOUT = r"Health check exceeded timeout \([0-9]{1,3}s\)"
 _SAFE_PROBE_LINES = frozenset(
     {
         "ANECHOIC_HEALTH_HTTP_STARTED",
@@ -207,10 +208,11 @@ def _safe_health_probes(checks):
         if isinstance(output, str):
             retained = []
             size = 0
-            for line in output[:4096].splitlines(keepends=True):
+            bounded = re.sub(rf"^({_PROBE_TIMEOUT}): ", r"\1\n", output[:4096])
+            for line in bounded.splitlines(keepends=True):
                 marker = line.rstrip("\r\n")
                 if marker not in _SAFE_PROBE_LINES and not re.fullmatch(
-                    r"Health check exceeded timeout \([0-9]{1,3}s\)", marker
+                    _PROBE_TIMEOUT, marker
                 ):
                     continue
                 size += len(line)
