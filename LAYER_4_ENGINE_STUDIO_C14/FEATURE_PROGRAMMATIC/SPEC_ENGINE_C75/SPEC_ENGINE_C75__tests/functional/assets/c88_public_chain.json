@@ -2,19 +2,19 @@
   "request": {
     "manifest": {
       "atom_id": "AN-S-4935",
-      "version": 3,
+      "version": 5,
       "status": "active",
       "container_component": "C94",
       "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/01_TIER_1_ARCHITECTURE/AN-S-4935-SPEC-COMPONENT_MANIFEST--declare-spec-comparison.md",
-      "sha256": "9a0704638b0706dbf5cc806d52a1a6da0a2c23683f91de315e1cb08664422eed"
+      "sha256": "3bba29517fac1afb5ec09edc9841e1728e094997f0ee8b6b700ccd34146f5039"
     },
     "solution": {
       "atom_id": "AN-S-5030",
-      "version": 2,
+      "version": 4,
       "status": "active",
       "container_component": "C88",
       "path": "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/AN-S-5030-DES-SOLUTION--compare-formal-spec-obligations.md",
-      "sha256": "5a88695a6b6a1813e91bcc2f98410f7896c8b076f4927890e13c2bd3611d7046"
+      "sha256": "a653e929b2edc3ceabe61d74c7e58a345e81084aed1268de2cd211b29c0f631f"
     },
     "implementation_sha256": {
       "LAYER_4_SPEC_COMPARISON_C88/top_down__pub.py": "7818340c89f04f8b713513f8c5789bebb164441239bd2d7c6f357a38d3cc7a9c",
