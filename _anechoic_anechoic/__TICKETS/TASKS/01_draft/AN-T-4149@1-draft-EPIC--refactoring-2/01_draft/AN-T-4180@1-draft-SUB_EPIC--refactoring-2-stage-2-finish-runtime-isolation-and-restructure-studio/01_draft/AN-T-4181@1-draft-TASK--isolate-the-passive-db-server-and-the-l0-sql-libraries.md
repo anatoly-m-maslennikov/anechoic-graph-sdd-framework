@@ -10,7 +10,7 @@ context:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T01:00:37.459494+00:00'
+  updated_at: '2026-12-01T09:36:13.383548+00:00'
 ---
 ## Summary
 
@@ -19,6 +19,12 @@ Isolate the passive DB Server and the L0 SQL libraries
 ## Work
 
 Keep DuckDB ownership and SQL execution in the Kernel. Consolidate existing read clients on AN-T-4173's Programmatic L0 RO library and add the RW library for authorized SQL writes and transactions. RO imports no Programmatic Component. RW may import only RO. Move Kernel-owned source rebuilds, lifecycle dispatch and publication policy to their declared owners.
+
+Apply the storage boundaries in AN-T-4148. Only the DB Server's
+Database File Adapter opens the live Project database. Use File
+Reader, File Writer, Directory Reader, and Directory Writer for
+filesystem effects outside the declared Source Loader capture paths.
+Record the owners and permitted consumers in the Component Manifests.
 
 ## Definition of Done
 
