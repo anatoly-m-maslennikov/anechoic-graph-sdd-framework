@@ -9,13 +9,13 @@ context:
   lens: DES
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5254@2
+  - AN-S-5254@3
   ANSWERS:
   - AN-S-5250@2
 state:
   status: active
-  version: 3
-  updated_at: '2026-12-01T13:30:36+00:00'
+  version: 4
+  updated_at: '2026-12-01T16:30:03+00:00'
 ---
 ## Summary
 
@@ -40,9 +40,12 @@ Read the global `atom_lifecycle.read_mode` setting. Use `filesystem`
 by default. Use `database` to search the database. Database search uses the actual carrier filename and path in
 Project staging tables. Open that carrier directly. Return an error when
 the selected mode cannot establish one matching revision or when the
-carrier no longer matches. An exact non-Draft reference selects a
-non-Draft revision. An exact Draft reference selects a Draft. A bare ID
-with a Version returns an error if both forms exist.
+carrier no longer matches. Apply the selectors in AN-S-5255 in both
+modes. For a bare ID with multiple revisions, select the unique Active
+revision or, if none, the unique Ready SPEC or In Queue Ticket. If
+neither priority resolves the selection, return an ambiguity error.
+For `ID@Version` or separate ID and Version inputs, require one match
+across all Statuses. For `ID@Version-draft`, restrict the search to Draft.
 
 ### Create Update Atom
 

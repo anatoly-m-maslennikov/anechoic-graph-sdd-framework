@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-5255@1
 state:
   status: active
-  version: 1
-  updated_at: '2026-12-01T14:25:30+00:00'
+  version: 2
+  updated_at: '2026-12-01T16:30:03+00:00'
 ---
 
 ## Summary
@@ -91,9 +94,22 @@ The folder uses the full filename without `.md`. Its children live inside
 the folder and use the same rule for their own children. The authored
 Container determines the owner. A Carrier has a placement discrepancy when its actual filename or location differs from the derived destination. Destination and Ref ID are computed
 values. Ref ID derives from Atom ID, Version, and Status. A Draft suffix
-identifies a Draft revision. A bare ID selects Current; `ID@Version`
-selects an exact Current or Archived revision; `ID@Version-draft` selects
-an exact Draft. Resolve a collision before archiving a Draft.
+identifies a Draft revision.
+
+- A bare `ID` selects the sole revision in any Status. If multiple
+  revisions match, prefer Active. With no Active match, prefer Ready
+  for SPEC or In Queue for TKT. Return an ambiguity error if the
+  highest applicable priority has more than one match or if no
+  priority applies.
+- `ID@Version` selects one revision with that ID and Version in any
+  Status. Return an ambiguity error when more than one revision
+  matches, including a Draft and a non-Draft with the same Version.
+  Apply the same rule to an ID and Version passed as separate inputs.
+- `ID@Version-draft` selects the single Draft with that ID and Version.
+
+A missing match returns an error. Apply the operation's Status
+preconditions after selecting the revision. Resolve a collision
+before archiving a Draft.
 
 Use `ID` for a Current filename marker, `ID@Version` for an Archive,
 and `ID@Version-draft` for a Draft. Follow it with the

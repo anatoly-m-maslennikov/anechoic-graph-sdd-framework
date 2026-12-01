@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5250@1
+  - AN-S-5250@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T13:15:41+00:00'
+  version: 3
+  updated_at: '2026-12-01T16:30:03+00:00'
 ---
 ## Summary
 
@@ -81,10 +81,11 @@ An exact Current Ticket Asset reference allows an in-place Content edit.
 A caller can supply the expected Updated At for either edit.
 
 Change Atom Status accepts a reference, an optional Version, and a target
-Status. A bare SPEC ID selects Active. A bare Ticket ID selects the unique
-Current revision, including a revision in the Complete Status Group.
-An exact reference distinguishes Draft from non-Draft. A bare ID and
-Version that match both return an ambiguity error.
+Status. Both Tools use AN-S-5255 to select a source revision. A bare
+ID can select a revision in any Status. With multiple matches, prefer
+Active, then Ready for SPEC or In Queue for TKT. A Version limits the
+search to that Version in any Status. Return an ambiguity error when
+the selector leaves more than one match.
 
 Each successful call returns the saved exact reference, filename, and
 path after readback. Status changes report verified effects. If Archive
