@@ -14,7 +14,7 @@ EXTENSION = Path(__file__).resolve().parents[1]
 APPS = EXTENSION.parents[1]
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_CODEX_EXTENSION import (  # noqa: E402
-    FEATURE_CODEX_EXTENSION__shared as shared,
+    mcp_app_probe as shared,
 )
 
 

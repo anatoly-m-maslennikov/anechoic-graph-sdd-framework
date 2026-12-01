@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 
 const { DraftSave, lifecycleResult } = await loadLib();
 import type { AtomDocumentData } from '../../src/lib/features/features__shared';

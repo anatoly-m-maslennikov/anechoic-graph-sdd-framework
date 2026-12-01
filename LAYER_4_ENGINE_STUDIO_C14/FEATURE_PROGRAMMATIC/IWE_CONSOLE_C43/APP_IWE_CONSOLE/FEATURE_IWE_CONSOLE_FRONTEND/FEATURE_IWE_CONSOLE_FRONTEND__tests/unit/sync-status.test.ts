@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SourceSyncStatus } from '../../src/lib/lib__shared';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 
 test(
   'source index status distinguishes native, unavailable, and legacy states',

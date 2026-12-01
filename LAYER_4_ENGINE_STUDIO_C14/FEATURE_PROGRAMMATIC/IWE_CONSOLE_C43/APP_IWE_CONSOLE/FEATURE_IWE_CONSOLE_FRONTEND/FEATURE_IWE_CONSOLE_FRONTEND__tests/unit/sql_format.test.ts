@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 const { formatSql } = await loadLib();
 
 test('formats a DuckDB query in the Workbench layout', () => {

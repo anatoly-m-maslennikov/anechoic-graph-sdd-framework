@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { QueryResult, SavedIdentity,
   ViewResult } from '../../src/lib/lib__shared';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 const {
   cleanAfterSave, newView, persistable, readConsoleStorage,
   restore, storageKey, workspaceTabs,

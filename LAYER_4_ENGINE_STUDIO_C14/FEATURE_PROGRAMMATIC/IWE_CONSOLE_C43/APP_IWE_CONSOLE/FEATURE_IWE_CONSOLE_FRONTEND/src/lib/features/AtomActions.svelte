@@ -3,8 +3,8 @@
   import AtomLink from './AtomLink.svelte';
   import { atomTextParts, type AtomDocumentData,
     type AtomDestination } from './console_document';
-  import { availableStatuses, DraftSave,
-    lifecycleResult, type LifecycleResult } from './console_lifecycle';
+  import { availableStatuses, DraftSave } from './console_lifecycle';
+  import { lifecycleResult, type LifecycleResult } from '../request_contract';
   let { document, call, load, onChanged, onReload, onOpen, register }: {
     document: AtomDocumentData; call: (name: string,
       args: Record<string, unknown>) => Promise<unknown>;

@@ -6,5 +6,4 @@ export { default as DocumentStack } from './DocumentStack.svelte';
 export { default as CreateAtom } from './CreateAtom.svelte';
 export { atomTextParts } from './console_document';
 export type { AtomDestination, AtomActionsSnippet, AtomDocumentData, AtomTextPart } from './console_document';
-export { lifecycleResult, artifactRef, availableStatuses, DraftSave } from './console_lifecycle';
-export type { LifecycleResult } from './console_lifecycle';
+export { availableStatuses, DraftSave } from './console_lifecycle';

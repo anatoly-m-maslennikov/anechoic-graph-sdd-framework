@@ -10,12 +10,12 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3060@19
+  - AN-S-3060@20
 state:
   status: active
-  version: 20
-  updated_at: '2026-12-01T02:58:49.024297+00:00'
+  version: 21
+  updated_at: '2026-12-01T10:18:40.146024+00:00'
 ---
-
 ## Summary
 
 Declare IWE_CONSOLE_FRONTEND
@@ -50,7 +50,9 @@ ComponentManifest(
                               'src.lib.features.views.views__shared',
                               'src.lib.features.controls.controls__shared',
                               'FEATURE_IWE_CONSOLE_FRONTEND__tests.FEATURE_IWE_CONSOLE_FRONTEND__tests__shared',
-                              'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.support.support__shared']},
+                              'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.support.support__shared',
+                               'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.vite.vite__shared',
+                              ]},
           'exports': {'FEATURE_IWE_CONSOLE_FRONTEND__shared': None,
                       'src.lib.features.AtomLink': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
                       'src.lib.features.CreateAtom': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/features/views']},
@@ -72,12 +74,16 @@ ComponentManifest(
                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/graph',
                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/lib/editor',
                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src',
-                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit']},
+                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit',
+                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit/vite',
+                                                        ]},
                       'FEATURE_IWE_CONSOLE_FRONTEND__shared.WorkbenchApi': None,
                       'FEATURE_IWE_CONSOLE_FRONTEND__shared.WorkspaceApi': None,
                       'FEATURE_IWE_CONSOLE_FRONTEND__shared.HttpOperationCaller': None,
                       'FEATURE_IWE_CONSOLE_FRONTEND__shared.McpAppTransport': None,
-                      'FEATURE_IWE_CONSOLE_FRONTEND__shared.OperationCaller': None}},
+                      'FEATURE_IWE_CONSOLE_FRONTEND__shared.OperationCaller': None,
+                      'FEATURE_IWE_CONSOLE_FRONTEND__tests.unit.vite.vite__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/FEATURE_IWE_CONSOLE_FRONTEND__tests/unit/support']},
+                     }},
  'io': {'server': {'console_view': {'transport': 'in_process',
                                     'entry': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/src/App.svelte'},
                    'source_imports': {'transport': 'cli',

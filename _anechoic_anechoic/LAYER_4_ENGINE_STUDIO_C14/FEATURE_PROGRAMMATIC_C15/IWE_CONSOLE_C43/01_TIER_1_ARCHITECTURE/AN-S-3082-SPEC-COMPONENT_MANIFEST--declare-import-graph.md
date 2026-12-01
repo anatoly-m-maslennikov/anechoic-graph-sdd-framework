@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3082@39
+  - AN-S-3082@40
 state:
   status: active
-  version: 40
-  updated_at: '2026-12-01T05:35:43.902012+00:00'
+  version: 41
+  updated_at: '2026-12-01T10:19:13.131375+00:00'
 ---
 ## Summary
 
@@ -130,7 +131,12 @@ ComponentManifest(
                       'analysis.analysis__shared.open_analysis': {'private': ['C61']},
                       'analysis.analysis__shared.read_python_code_units': {'private': ['C61']},
                       'web_analysis.web_analysis__shared.web_export_aliases': {'private': ['C61']},
-                      'web_analysis.web_analysis__shared.web_import_review': {'private': ['C61']}},
+                      'web_analysis.web_analysis__shared.web_import_review': {'private': ['C61']},
+                      'call_graph.project_call_sites': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
+                      'realization_graph._web_code_units': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
+                      'stg_projection__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
+                      'realization_graph_cli.main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
+                     },
           'imports': {'only': ['CS7',
                                'ADAPTERS_C30__shared.UniqueSafeLoader',
                                'ADAPTERS_C30__shared.check_yaml_resources',
@@ -226,7 +232,12 @@ ComponentManifest(
                                'analysis.analysis__shared.read_python_code_units',
                                'web_analysis.web_analysis__shared.web_export_aliases',
                                'web_analysis.web_analysis__shared.web_import_review',
-                               'runtime_contracts.runtime_contracts__shared.JsonLineClient']}},
+                               'runtime_contracts.runtime_contracts__shared.JsonLineClient',
+                               'call_graph.project_call_sites',
+                               'realization_graph._web_code_units',
+                               'stg_projection__pub',
+                               'realization_graph_cli.main',
+                              ]}},
  'io': {'server': {'stage_realization': {
                        'transport': 'json_lines',
                        'runner': 'managed_python',

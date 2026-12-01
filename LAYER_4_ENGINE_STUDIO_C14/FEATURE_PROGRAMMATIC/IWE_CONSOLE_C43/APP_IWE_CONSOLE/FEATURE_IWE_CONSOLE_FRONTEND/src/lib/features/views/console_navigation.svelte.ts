@@ -1,6 +1,6 @@
 import type { AtomDestination, AtomDocumentData } from '../console_document';
 import { WorkbenchRequestError, type OperationCaller } from '../../request_contract';
-import { artifactRef, type LifecycleResult } from '../features__shared';
+import { artifactRef, type LifecycleResult } from '../../request_contract';
 
 type Publication = { ref: string; status: string; version?: number };
 

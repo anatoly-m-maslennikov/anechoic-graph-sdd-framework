@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 const { atomTextParts } = await loadLib();
 
 test('splits Atom references without interpreting document markup', () => {

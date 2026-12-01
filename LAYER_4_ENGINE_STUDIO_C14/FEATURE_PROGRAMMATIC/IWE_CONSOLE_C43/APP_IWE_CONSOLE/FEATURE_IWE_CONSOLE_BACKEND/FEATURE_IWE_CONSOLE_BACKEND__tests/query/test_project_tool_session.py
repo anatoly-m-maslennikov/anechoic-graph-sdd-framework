@@ -9,12 +9,12 @@ import unittest
 from unittest.mock import Mock, patch
 
 import httpx2
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
-    FEATURE_IWE_CONSOLE_BACKEND__shared \
-    import (
-        create_shared_app,
-        load_host_runtime_config,
-    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.sessions.config._package__shared import (  # fmt: skip
+    host_runtime_config,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.sessions.server._package__shared import (  # fmt: skip
+    shared_backend_process,
+)
 
 
 _NAME = "atom_lifecycle_update"
@@ -125,7 +125,9 @@ class ProjectToolSessionTests(unittest.IsolatedAsyncioTestCase):
             "http_port=8092\nmax_loaded_projects=1\n",
             encoding="utf-8",
         )
-        app = create_shared_app(load_host_runtime_config(settings))
+        app = shared_backend_process.create_app(
+            host_runtime_config.load_host_runtime_config(settings)
+        )
         child = ChildHTTP()
         with (
             patch.object(subprocess, "Popen", child.start),

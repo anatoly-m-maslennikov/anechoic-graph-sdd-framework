@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadLib } from '../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from './vite/vite__shared.ts';
 const { atomGraph, graphLayout, importsGraph } = await loadLib();
 import type { QueryResult } from '../../src/lib/lib__shared';
 

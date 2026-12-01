@@ -1,8 +1,13 @@
 """Exercise the provider through its process boundary."""
 
 import json
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
 
-from ..FEATURE_IMPORT_GRAPH_C61__tests__shared import run_provider
+from .FEATURE_IMPORT_GRAPH_C61__tests__shared import run_provider
 
 
 def test_graph_rows_are_complete_and_deterministic(tmp_path):
@@ -90,29 +95,31 @@ def test_reports_executable_files_in_marked_asset_trees(tmp_path):
     ]
 
 
-def test_state_findings_are_unresolved_when_lean_is_unavailable(
-    tmp_path, monkeypatch
-):
-    monkeypatch.setenv("PATH", "")
-    (tmp_path / "main.py").write_text("def run():\n    return 1\n")
-    result = run_provider(tmp_path, {})
-    assert result.returncode == 0, result.stderr
-    findings = json.loads(result.stdout)["state_effect_findings"]
-    assert findings == [
-        [
-            "module:main.py",
-            "main.py",
-            "python",
-            "<module>",
-            1,
-            None,
-            "unresolved",
-            False,
-            "[]",
-            "[]",
-            "Lean executable unavailable on PATH",
+def test_state_findings_are_unresolved_when_lean_is_unavailable(tmp_path):
+    env = {
+        key: value for key, value in os.environ.items() if key != "LEAN_BIN"
+    }
+    env["PATH"] = ""
+    with patch.dict(os.environ, env, clear=True):
+        (tmp_path / "main.py").write_text("def run():\n    return 1\n")
+        result = run_provider(tmp_path, {})
+        assert result.returncode == 0, result.stderr
+        findings = json.loads(result.stdout)["state_effect_findings"]
+        assert findings == [
+            [
+                "module:main.py",
+                "main.py",
+                "python",
+                "<module>",
+                1,
+                None,
+                "unresolved",
+                False,
+                "[]",
+                "[]",
+                "Lean executable unavailable on PATH",
+            ]
         ]
-    ]
 
 
 def _assert_component_findings(graph):
@@ -320,3 +327,21 @@ def test_package_entry_findings_include_grouping_folders_without_structure(
     assert result.returncode == 0, result.stderr
     rows = json.loads(result.stdout)["code_access_findings"]
     _assert_package_findings(rows)
+
+
+def load_tests(loader, tests, pattern):
+    """Expose the path-based fixtures to unittest discovery."""
+
+    def run_fixture(fixture):
+        with TemporaryDirectory() as directory:
+            fixture(Path(directory).resolve())
+
+    suite = unittest.TestSuite()
+    for name, fixture in sorted(globals().copy().items()):
+        if name.startswith("test_") and callable(fixture):
+            suite.addTest(
+                unittest.FunctionTestCase(
+                    lambda f=fixture: run_fixture(f), description=name
+                )
+            )
+    return suite

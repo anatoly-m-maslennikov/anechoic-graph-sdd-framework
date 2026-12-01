@@ -7,12 +7,14 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3058@8
 state:
-  status: "active"
-  version: 8
-  updated_at: "2026-11-26T15:52:28.261716+00:00"
+  status: active
+  version: 10
+  updated_at: '2026-12-01T10:17:43.646796+00:00'
 ---
-
 ## Summary
 
 Declare CODEX_EXTENSION
@@ -32,12 +34,16 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': ['FEATURE_CODEX_EXTENSION__shared']},
+{'code': {'imports': {'only': ['FEATURE_CODEX_EXTENSION__shared',
+                               'mcp_app_probe',
+                              ]},
           'exports': {'FEATURE_CODEX_EXTENSION__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_CODEX_EXTENSION/FEATURE_CODEX_EXTENSION__tests']},
                       'FEATURE_CODEX_EXTENSION__shared.call': None,
                       'FEATURE_CODEX_EXTENSION__shared.list_resources': None,
                       'FEATURE_CODEX_EXTENSION__shared.read_resource': None,
-                      'FEATURE_CODEX_EXTENSION__shared.tools': None}},
+                      'FEATURE_CODEX_EXTENSION__shared.tools': None,
+                      'mcp_app_probe': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_CODEX_EXTENSION/FEATURE_CODEX_EXTENSION__tests']},
+                     }},
  'state': {'reads': ['bundled compatibility probe HTML',
                      'bundled Workbench MCP App HTML'],
            'writes': []}}

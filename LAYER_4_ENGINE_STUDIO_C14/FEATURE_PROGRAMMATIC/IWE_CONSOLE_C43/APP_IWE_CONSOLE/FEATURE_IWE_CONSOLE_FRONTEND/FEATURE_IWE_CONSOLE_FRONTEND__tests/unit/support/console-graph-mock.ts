@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { loadLib } from '../../FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
+import { loadLib } from '../vite/vite__shared.ts';
 import { matchesToolPath, toolReply, toolRequest } from './tool_rest_fixture';
 
 const { STRUCTURE_SQL } = await loadLib();

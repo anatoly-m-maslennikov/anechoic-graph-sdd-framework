@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
     RESOLUTION.RESOLUTION__shared import resolve_realization  # fmt: skip
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.\
-    import_graph__shared import run_graph_build  # fmt: skip
+    realization_graph_cli import main as run_graph_build  # fmt: skip
 
 from ._realization_cases import (
         RealizationCases,

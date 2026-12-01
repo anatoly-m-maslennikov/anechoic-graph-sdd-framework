@@ -36,7 +36,8 @@ export { STRUCTURE_SQL } from './features/views/views__shared';
 export { ConsoleNavigation } from './features/views/views__shared';
 export { atomTextParts } from './features/features__shared';
 
-export { DraftSave, lifecycleResult, artifactRef } from './features/features__shared';
+export { DraftSave } from './features/features__shared';
+export { lifecycleResult, artifactRef } from './request_contract';
 export { ConsoleResults } from './features/views/views__shared';
 export { atomGraph, graphLayout, importsGraph } from './graph/graph__shared';
 export { editConsoleSql } from './features/views/views__shared';

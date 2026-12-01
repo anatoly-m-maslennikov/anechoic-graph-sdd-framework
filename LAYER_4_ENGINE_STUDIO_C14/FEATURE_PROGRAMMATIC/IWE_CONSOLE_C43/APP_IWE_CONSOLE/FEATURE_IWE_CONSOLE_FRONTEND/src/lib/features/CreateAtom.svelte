@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { lifecycleResult, type LifecycleResult } from './console_lifecycle';
+  import { lifecycleResult, type LifecycleResult } from '../request_contract';
   let { call, onCreated }: { call: (name: string, args: Record<string,
     unknown>) => Promise<unknown>; onCreated:
       (result: LifecycleResult) => Promise<void> } = $props();

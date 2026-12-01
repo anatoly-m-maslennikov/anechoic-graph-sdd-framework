@@ -10,10 +10,11 @@ context:
 relations:
   IS_REPLACEMENT_FOR:
   - AN-S-3059@72
+  - AN-S-3059@73
 state:
   status: active
-  version: 73
-  updated_at: '2026-12-01T05:48:09.291326+00:00'
+  version: 74
+  updated_at: '2026-12-01T10:17:49.334479+00:00'
 ---
 ## Summary
 
@@ -83,11 +84,15 @@ ComponentManifest(
                       'tool_registry_runtime.ToolOutputValidationError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'tool_registry_runtime.ToolRegistryRuntimeError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'tool_registry_runtime.load_active_registry': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'workbench_tools.ATOM_DOCUMENT': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},'workbench_queries.sessions.config._package__shared.host_runtime_config': {'shared': ['C45']},
+                      'workbench_tools.ATOM_DOCUMENT': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},'workbench_queries.sessions.config._package__shared.host_runtime_config': {'shared': ['C45',
+                                                                                                                                                                                                                                                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query',
+                                                                                                                                                                                                                                                                                                    ]},
                       'workbench_queries.sessions.config._package__shared._host_config_read': {'shared': ['C45']},
                       'workbench_queries.providers._package__shared.registry_lifecycle_provider': {'shared': ['C45']},
                       'workbench_queries.providers._package__shared.registry_release_command_provider': {'shared': ['C45']},
-                      'workbench_queries.sessions.server._package__shared.shared_backend_process': {'shared': ['C45']},
+                      'workbench_queries.sessions.server._package__shared.shared_backend_process': {'shared': ['C45',
+                                                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query',
+                                                                                                              ]},
                       'workbench_queries.execution.process._package__shared.backend_process': {'shared': ['C45']},
                       'workbench_queries.execution._package__shared._workbench_limit': {'shared': ['C45']},
                       'workbench_queries.execution._package__shared.workbench_operations': {'shared': ['C45']},
@@ -641,7 +646,11 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
                       'settings.selection.selection__shared.is_native_control_name',
-                      'settings.project.native_workflow_definition__pub.declared_release_entrypoint']},
+                      'settings.project.native_workflow_definition__pub.declared_release_entrypoint',
+                      'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors',
+                      'ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke',
+                      'runtime_settings_CS7__public.atom_lifecycle_routing',
+                     ]},
  'io': {'server': {'generate_tool_registry': {
                         'transport': 'cli',
                         'runner': 'managed_python',
