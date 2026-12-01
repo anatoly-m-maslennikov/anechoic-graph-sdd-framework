@@ -1,7 +1,14 @@
 """Check that the opt-in HTTP MCP service is ready and accepts a session."""
 
 import asyncio
+from contextlib import suppress
 import os
+
+
+def _mark(stage):
+    # Docker retains probe output even if the process is killed mid-request.
+    with suppress(OSError, ValueError):
+        print(stage, flush=True)
 
 
 async def check():
@@ -17,7 +24,18 @@ async def check():
         follow_redirects=False,
         timeout=runtime_timeout("probe"),
     ) as client:
-        response = await client.get("http://127.0.0.1:8092/anechoic/health")
+        _mark("ANECHOIC_HEALTH_HTTP_STARTED")
+        try:
+            response = await client.get(
+                "http://127.0.0.1:8092/anechoic/health"
+            )
+        except httpx2.ConnectError:
+            _mark("ANECHOIC_HEALTH_HTTP_CONNECT_FAILED")
+            raise
+        except httpx2.TimeoutException:
+            _mark("ANECHOIC_HEALTH_HTTP_TIMED_OUT")
+            raise
+        _mark("ANECHOIC_HEALTH_HTTP_RESPONDED")
         status = response.json()
         if isinstance(status, dict) and status.get("state") == "degraded":
             raise RuntimeError("ANECHOIC_HEALTH_BLOCKED: runtime degraded")
@@ -27,7 +45,7 @@ async def check():
             or status.get("state") != "ready"
         ):
             raise RuntimeError("MCP service is not ready")
-        print("ANECHOIC_HEALTH_MCP_PROBE", flush=True)
+        _mark("ANECHOIC_HEALTH_MCP_PROBE")
         await _probe_mcp(
             client,
             streamable_http_client,
@@ -45,8 +63,11 @@ async def _probe_mcp(client, streamable_http_client, client_session, timeout):
             ) as streams,
             client_session(*streams) as session,
         ):
+            _mark("ANECHOIC_HEALTH_MCP_INITIALIZE_STARTED")
             await session.initialize()
+            _mark("ANECHOIC_HEALTH_MCP_PING_STARTED")
             await session.send_ping()
+            _mark("ANECHOIC_HEALTH_MCP_PING_COMPLETED")
     except Exception as error:
         raise RuntimeError(
             "ANECHOIC_HEALTH_BLOCKED: MCP initialization or ping failed"

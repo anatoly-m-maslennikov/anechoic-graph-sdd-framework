@@ -6,14 +6,14 @@ import os
 import subprocess
 import sys
 import threading
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from secrets import token_urlsafe
 from socket import socketpair
 from tempfile import TemporaryDirectory
-from time import sleep
+from time import monotonic, sleep
 from uuid import uuid4
 
 import httpx2
@@ -37,6 +37,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_bas
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (
     changed_project_directories,
     watch_project,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
+    make_unbound_technical_logger,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
     run_manifest_runtime,
@@ -98,6 +101,51 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
 }
 
 
+@contextmanager
+def _startup_phase(operation, *, enabled=True):
+    logger = None
+    if enabled and sys.stderr is not None:
+        try:
+            logger, _ = make_unbound_technical_logger(component="C43")
+        except Exception:
+            pass
+    if logger is None:
+        yield
+        return
+    fields = {
+        "operation": operation,
+        "code": operation,
+        "relative_path": "",
+        "reason": "",
+    }
+    started = monotonic()
+    logger.emit(
+        severity="INFO",
+        event=operation + "_started",
+        outcome="started",
+        **fields,
+    )
+    try:
+        yield
+    except BaseException:
+        logger.emit(
+            severity="ERROR",
+            event=operation + "_failed",
+            outcome="failed",
+            elapsed_ms=(monotonic() - started) * 1000,
+            **fields,
+        )
+        raise
+    else:
+        logger.emit(
+            severity="INFO",
+            event=operation + "_completed",
+            outcome="succeeded",
+            elapsed_ms=(monotonic() - started) * 1000,
+            **fields,
+        )
+
+
 class KernelClient:
     def __init__(
         self,
@@ -135,11 +183,15 @@ class KernelClient:
         self._model_pin = binding.model_pin
         self._current_selection = None
         self._model = model
-        self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
-        self._await_kernel(ready=False)
-        prepare_capture_staging(self.sql_writer)
-        capture = capture_request(binding.selection, binding.status_domains)
-        basis = self.write_request("startup_graph_basis")
+        with _startup_phase("startup_kernel_open"):
+            self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
+            self._await_kernel(ready=False)
+        with _startup_phase("startup_capture_basis"):
+            prepare_capture_staging(self.sql_writer)
+            capture = capture_request(
+                binding.selection, binding.status_domains
+            )
+            basis = self.write_request("startup_graph_basis")
         if basis["defer_archives"]:
             capture["defer_archives"] = []
         submission = StartupPublication(
@@ -155,7 +207,8 @@ class KernelClient:
         )
         if result != {"accepted": True}:
             raise WorkbenchUnavailableError("Startup facts were not published")
-        self._await_kernel(ready=True)
+        with _startup_phase("startup_kernel_ready"):
+            self._await_kernel(ready=True)
 
     def _await_kernel(self, *, ready):
         expected = {
@@ -352,6 +405,7 @@ class KernelClient:
         graph_after_atoms=False,
     ):
         generation = str(uuid4())
+        startup = path == STARTUP_PUBLICATION_PATH
         try:
             count = 0
             if graph is not None and not graph_after_atoms:
@@ -359,25 +413,28 @@ class KernelClient:
                     graph, self.sql_writer, generation, start=count
                 )
             if capture is not None:
-                count = self._source.stage_atoms(
-                    capture, self.sql_writer, generation, start=count
-                )
+                with _startup_phase("startup_atom_capture", enabled=startup):
+                    count = self._source.stage_atoms(
+                        capture, self.sql_writer, generation, start=count
+                    )
             if graph is not None and graph_after_atoms:
-                count = self._source.stage_graph(
-                    graph, self.sql_writer, generation, start=count
+                with _startup_phase("startup_graph_capture", enabled=startup):
+                    count = self._source.stage_graph(
+                        graph, self.sql_writer, generation, start=count
+                    )
+            with _startup_phase("startup_publication", enabled=startup):
+                seal_capture(
+                    self.sql_writer,
+                    generation,
+                    submission.model_dump_json(),
+                    count,
                 )
-            seal_capture(
-                self.sql_writer,
-                generation,
-                submission.model_dump_json(),
-                count,
-            )
-            return self._call(
-                "POST",
-                path,
-                json={"generation": generation},
-                headers=self._lifecycle_headers(),
-            )
+                return self._call(
+                    "POST",
+                    path,
+                    json={"generation": generation},
+                    headers=self._lifecycle_headers(),
+                )
         finally:
             try:
                 discard_capture(self.sql_writer, generation)
@@ -574,12 +631,13 @@ def _lifecycle_records(lines):
 @contextmanager
 def _kernel_binding(args):
     orchestrator = Orchestrator()
-    selection = select_project(args, reviewed_native_model())
-    with run_manifest_runtime(selection, orchestrator=orchestrator) as (
-        _,
-        snapshot,
-        model,
-    ):
+    with _startup_phase("startup_project_capture"):
+        selection = select_project(args, reviewed_native_model())
+    with ExitStack() as stack:
+        with _startup_phase("startup_model_capture"):
+            _, snapshot, model = stack.enter_context(
+                run_manifest_runtime(selection, orchestrator=orchestrator)
+            )
         current = select_project(args, model)
         if current != selection:
             raise ValueError("Project binding changed")
