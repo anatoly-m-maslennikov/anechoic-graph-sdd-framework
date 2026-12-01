@@ -1,0 +1,58 @@
+"""Run the private SQL libraries against a separate disposable Beta process."""
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import KernelRead, KernelReadError
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import KernelWrite, KernelWriteError
+
+
+class ProcessBoundary(unittest.TestCase):
+    def test_existing_libraries(self):
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/tmp") as tmp:
+            root = Path(tmp)
+            socket = root / "s"
+            grant = root / "grant"
+            grant.write_text("private-test-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            process = subprocess.Popen([
+                os.environ["DB_KERNEL_BETA_BINARY"], str(root / "project.duckdb"),
+                str(socket), "project-a", str(grant),
+                os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+            ])
+            try:
+                for _ in range(100):
+                    if socket.exists():
+                        break
+                    if process.poll() is not None:
+                        self.fail("Beta process exited before opening its socket")
+                    time.sleep(0.05)
+                reader = KernelRead(socket, "project-a", timeout=3)
+                writer = KernelWrite(socket, "project-a", write_grant="private-test-grant", timeout=3)
+                self.assertEqual(writer.execute([
+                    {"sql": "CREATE TABLE facts(i INTEGER)", "parameters": []},
+                    {"sql": "INSERT INTO facts VALUES (?)", "parameters": [4]},
+                ]), 2)
+                self.assertEqual(reader.select("SELECT i FROM facts"), [[4]])
+                with self.assertRaises(KernelWriteError):
+                    writer.execute([
+                        {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
+                        {"sql": "INSERT INTO absent VALUES (6)", "parameters": []},
+                    ])
+                self.assertEqual(reader.select("SELECT i FROM facts"), [[4]])
+                with self.assertRaises(KernelReadError):
+                    KernelRead(socket, "project-b", timeout=3).select("SELECT i FROM facts")
+                with self.assertRaises(KernelWriteError):
+                    KernelWrite(socket, "project-a", write_grant="wrong", timeout=3).execute([
+                        {"sql": "INSERT INTO facts VALUES (8)", "parameters": []},
+                    ])
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    unittest.main()
