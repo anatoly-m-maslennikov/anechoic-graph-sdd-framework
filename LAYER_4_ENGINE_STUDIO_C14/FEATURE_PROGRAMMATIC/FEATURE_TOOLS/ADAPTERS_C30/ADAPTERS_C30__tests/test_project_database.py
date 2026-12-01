@@ -1,10 +1,13 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import duckdb
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_database__pub import (
+    LEGACY_DATABASE,
+    PROJECT_DATABASE,
     console_state_path,
     migrate_project_database,
 )
@@ -134,3 +137,43 @@ class ProjectDatabaseTests(unittest.TestCase):
         self.assertFalse(target.exists())
         self.assertEqual(b"original", legacy.read_bytes())
         self.assertEqual([], list(external.iterdir()))
+
+    def test_database_and_wal_aliases_refused_before_migration(self):
+        for relative in (PROJECT_DATABASE, LEGACY_DATABASE):
+            for sidecar, link in (
+                ("", Path.hardlink_to),
+                (".wal", Path.hardlink_to),
+                (".wal", Path.symlink_to),
+            ):
+                with (
+                    self.subTest(
+                        database=relative, sidecar=sidecar, link=link.__name__
+                    ),
+                    tempfile.TemporaryDirectory() as directory,
+                    patch("duckdb.connect") as connect,
+                ):
+                    outer = Path(directory).resolve()
+                    root = outer / "project"
+                    foreign = outer / "other-project.db"
+                    foreign.write_bytes(b"original")
+                    target = root / PROJECT_DATABASE
+                    database = root / relative
+                    entry = database.with_name(database.name + sidecar)
+                    entry.parent.mkdir(parents=True)
+                    if sidecar and database != target:
+                        database.write_bytes(b"local")
+                    link(entry, foreign)
+
+                    with self.assertRaisesRegex(
+                        ValueError, "Project runtime directory"
+                    ):
+                        migrate_project_database(root)
+
+                    connect.assert_not_called()
+                    self.assertEqual(b"original", foreign.read_bytes())
+                    self.assertFalse((target.parent / "duckdb-temp").exists())
+                    self.assertFalse(
+                        any(target.parent.glob(".project-migration-*"))
+                    )
+                    if entry != target:
+                        self.assertFalse(target.exists())
