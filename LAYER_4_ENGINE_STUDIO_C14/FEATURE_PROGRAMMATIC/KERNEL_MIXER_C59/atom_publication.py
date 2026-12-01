@@ -13,6 +13,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     ATOM_PUBLICATION_PATH,
     REBUILD_PUBLICATION_PATH,
     AtomPublication,
+    CaptureUpload,
     QueryExecutionError,
     RebuildPublication,
     StaleProjectionBasis,
@@ -21,6 +22,9 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
+
+
+from .capture_upload import read_capture_upload
 
 
 class _RequestLines:
@@ -63,8 +67,8 @@ def _check_binding(owner, submission):
         raise ValueError("Publication Project or Model binding differs")
 
 
-def _receive_atoms(owner, stream):
-    submission = AtomPublication.model_validate_json(stream.readline())
+def _receive_atoms(owner, header, stream):
+    submission = AtomPublication.model_validate_json(header)
     _check_binding(owner, submission)
     read = (
         read_capture_delta
@@ -91,15 +95,13 @@ def _receive_rebuild(owner, stream):
     return owner.publish_rebuild(submission, graph, capture)
 
 
-def _publication_route(path, receive, owner, authorized):
+def _publication_route(path, receive, authorized):
     async def publish(request: Request):
         if not authorized(request):
             return _error("value_error", "Publication grant denied", 403)
         try:
             with anyio.CancelScope(shield=True):
-                result = await anyio.to_thread.run_sync(
-                    receive, owner, _RequestLines(request)
-                )
+                result = await receive(request)
         except StaleProjectionBasis as error:
             return _error("stale_projection_basis", str(error), 409)
         except QueryExecutionError as error:
@@ -113,13 +115,23 @@ def _publication_route(path, receive, owner, authorized):
     return Route(path, publish, methods=["POST"])
 
 
-def atom_publication_route(owner, authorized):
-    return _publication_route(
-        ATOM_PUBLICATION_PATH, _receive_atoms, owner, authorized
-    )
+def atom_publication_route(owner, database, authorized):
+    async def receive(request):
+        upload = CaptureUpload.model_validate_json(await request.body())
+        return await anyio.to_thread.run_sync(
+            read_capture_upload,
+            database,
+            str(upload.generation),
+            lambda header, stream: _receive_atoms(owner, header, stream),
+        )
+
+    return _publication_route(ATOM_PUBLICATION_PATH, receive, authorized)
 
 
 def rebuild_publication_route(owner, authorized):
-    return _publication_route(
-        REBUILD_PUBLICATION_PATH, _receive_rebuild, owner, authorized
-    )
+    async def receive(request):
+        return await anyio.to_thread.run_sync(
+            _receive_rebuild, owner, _RequestLines(request)
+        )
+
+    return _publication_route(REBUILD_PUBLICATION_PATH, receive, authorized)

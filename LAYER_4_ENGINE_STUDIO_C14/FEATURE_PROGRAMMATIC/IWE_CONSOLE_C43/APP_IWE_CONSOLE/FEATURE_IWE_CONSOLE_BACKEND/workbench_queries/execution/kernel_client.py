@@ -15,6 +15,7 @@ from secrets import token_urlsafe
 from socket import socketpair
 from tempfile import TemporaryDirectory
 from time import sleep
+from uuid import uuid4
 
 import httpx2
 from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
@@ -43,6 +44,11 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import (
     Orchestrator,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    capture_staging_schema,
+    discard_capture,
+    stage_capture,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
@@ -107,6 +113,7 @@ class KernelClient:
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
         self._pending_atom_events = {}
+        self._capture_staging_ready = False
 
     @property
     def available(self):
@@ -295,23 +302,36 @@ class KernelClient:
             paths=command.get("paths", []),
             selection=selection,
         )
-        with self._source.atom_frames(command) as frames:
+        if not self._capture_staging_ready:
+            self.sql_writer.execute(capture_staging_schema())
+            self._capture_staging_ready = True
+        generation = str(uuid4())
+        try:
+            with self._source.atom_frames(command) as frames:
+                stage_capture(
+                    self.sql_writer,
+                    generation,
+                    submission.model_dump_json(),
+                    frames,
+                )
             result = self._call(
                 "POST",
                 ATOM_PUBLICATION_PATH,
-                content=chain(
-                    (submission.model_dump_json().encode() + b"\n",), frames
-                ),
-                headers={
-                    **self._lifecycle_headers(),
-                    "Content-Type": "application/x-ndjson",
-                },
+                json={"generation": generation},
+                headers=self._lifecycle_headers(),
             )
             if result.get("accepted") is not True:
                 raise WorkbenchUnavailableError(
                     "Atom facts were not published"
                 )
             return result
+        finally:
+            try:
+                discard_capture(self.sql_writer, generation)
+            except RuntimeError:
+                _LOG.warning(
+                    "Could not discard staged Atom upload %s", generation
+                )
 
     def _refresh_manifest(self):
         try:

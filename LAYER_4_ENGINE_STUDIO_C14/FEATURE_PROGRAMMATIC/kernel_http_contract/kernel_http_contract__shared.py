@@ -2,6 +2,7 @@
 
 from pathlib import PurePosixPath
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
@@ -90,6 +91,12 @@ class AtomBasisRequest(BaseModel):
     directories: set[_SourcePath]
     full: bool = False
     selection: NativeProjectSelection | None
+
+
+class CaptureUpload(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    generation: UUID
 
 
 class AtomPublication(BaseModel):

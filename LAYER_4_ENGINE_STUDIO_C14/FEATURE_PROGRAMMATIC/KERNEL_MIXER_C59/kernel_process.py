@@ -380,7 +380,7 @@ def create_app(owner, *, write_grant=None):
             _health_route(owner, instance_id),
             Route(DATABASE_PATH, database, methods=["POST"]),
             _lifecycle_route(owner, instance_id, authorized),
-            atom_publication_route(owner, authorized),
+            atom_publication_route(owner, database_connection, authorized),
             rebuild_publication_route(owner, authorized),
             sql_read_route(database_connection, instance_id),
             sql_write_route(database_connection, instance_id, write_grant),
