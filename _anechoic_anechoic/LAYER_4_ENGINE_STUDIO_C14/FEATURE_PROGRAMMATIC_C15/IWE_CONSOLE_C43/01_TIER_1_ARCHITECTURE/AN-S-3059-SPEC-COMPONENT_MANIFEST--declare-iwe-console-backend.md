@@ -184,6 +184,7 @@ ComponentManifest(
                       'test_support.legacy_candidate_schema.test_support__shared.compile_candidate_schema',
                       'test_support.legacy_candidate_schema._candidate_schema_read.load_candidate_schema',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.ExplicitBlockingRuntimeFailure',
+                      'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.make_unbound_technical_logger',
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app',
                       'KERNEL_MIXER_C59__shared.NativeQueryInputs',
                       'KERNEL_MIXER_C59__shared.NativeQueryOwner',
