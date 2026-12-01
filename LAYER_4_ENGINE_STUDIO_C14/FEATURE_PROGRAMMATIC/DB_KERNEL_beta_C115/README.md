@@ -33,3 +33,13 @@ Result tables after an interrupted process is not implemented.
 The private socket and grant file restrict access by operating-system user.
 They do not attest that a same-user caller is an owned test. The zero-client
 claim is a declared Model boundary and a source audit, not a same-user sandbox.
+
+For an offline comparison, provide a quiescent DuckDB file with no `.wal`, its
+SHA-256 in `C115_FROZEN_DB_SHA256`, its path in `C115_FROZEN_DB`, and the
+comparison SELECT in `C115_FROZEN_SQL`. Run the standard-library tests above.
+The owned probe verifies the source and disposable copy before startup and the
+source again after shutdown. It records startup and two Run/Page envelopes and
+wall times as JSON. A single sample and concurrent client starts do not prove
+server overlap or a performance difference. This probe alone does not prove
+Project admission, refresh, rollback, full Workbench parity, or full-path
+profiling.
