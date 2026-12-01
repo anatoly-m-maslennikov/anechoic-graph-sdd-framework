@@ -73,7 +73,7 @@ def _named_servers(ownership):
 
 def _named_target(servers, transport, evidence, ownership, caller):
     candidates = servers[transport, evidence]
-    if caller is not None and transport == "http":
+    if caller is not None and transport == "http" and len(candidates) > 1:
         declared = {
             (component, interface)
             for component, interface in candidates

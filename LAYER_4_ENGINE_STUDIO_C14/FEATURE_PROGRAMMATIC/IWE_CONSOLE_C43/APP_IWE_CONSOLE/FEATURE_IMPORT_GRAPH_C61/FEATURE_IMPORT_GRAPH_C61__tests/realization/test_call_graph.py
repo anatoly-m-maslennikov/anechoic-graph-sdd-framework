@@ -36,12 +36,7 @@ def _ownership(*components):
 
 
 def test_model_bound_calls_keep_dynamic_and_ambiguous_sites():
-    callers = _component(
-        "C1",
-        "client",
-        {"client": {"query": {"component": "C2", "transport": "http"}}},
-        process={"runtime": True},
-    )
+    callers = _component("C1", "client", {}, process={"runtime": True})
     provider = _component(
         "C2",
         "server",
@@ -144,3 +139,33 @@ def test_prepare_rejects_a_source_change_before_publication(
                 "structure_snapshot": None,
             },
         )
+
+
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        "    from local import api as subprocess\n",
+        "    def subprocess():\n        return None\n",
+        "    class subprocess:\n        pass\n",
+    ],
+)
+def test_shadowed_imports_do_not_resolve_to_external_transport(declaration):
+    provider = _component(
+        "C2",
+        "server",
+        {
+            "server": {
+                "probe": {"transport": "cli", "module": "server.cli"},
+            }
+        },
+        process={"runtime": True},
+    )
+    source = {
+        "client/main.py": (
+            "import subprocess\ndef run():\n"
+            + declaration
+            + "    subprocess.run(['python', '-m', 'server.cli'])\n"
+        )
+    }
+    [row] = project_call_sites(source, [], [], _ownership(provider))
+    assert row[2] is None and row[8] == "unresolved"

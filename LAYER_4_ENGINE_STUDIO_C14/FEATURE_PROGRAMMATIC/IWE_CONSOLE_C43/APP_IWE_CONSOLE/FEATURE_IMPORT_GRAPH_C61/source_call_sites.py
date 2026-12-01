@@ -20,28 +20,69 @@ def _literal(node, constants):
     return None
 
 
-def _bound_values(tree):
-    writes = Counter(
-        node.id if isinstance(node, ast.Name) else node.arg
+def _local_name(alias):
+    return alias.asname or alias.name.partition(".")[0]
+
+
+def _shadowed_names(tree):
+    top_level_imports = {
+        id(node)
+        for node in tree.body
+        if isinstance(node, (ast.Import, ast.ImportFrom))
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(
+            node.ctx, (ast.Store, ast.Del)
+        ):
+            yield node.id
+        elif isinstance(node, ast.arg):
+            yield node.arg
+        elif isinstance(
+            node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+        ):
+            yield node.name
+        elif (
+            isinstance(node, (ast.Import, ast.ImportFrom))
+            and id(node) not in top_level_imports
+        ):
+            yield from map(_local_name, node.names)
+        elif (
+            isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar))
+            and node.name
+        ):
+            yield node.name
+
+
+def _has_star_import(tree):
+    return any(
+        isinstance(node, ast.ImportFrom)
+        and any(alias.name == "*" for alias in node.names)
         for node in ast.walk(tree)
-        if isinstance(node, ast.Name)
-        and isinstance(node.ctx, ast.Store)
-        or isinstance(node, ast.arg)
     )
+
+
+def _record_imports(node, imports, writes):
+    module = node.module if isinstance(node, ast.ImportFrom) else None
+    for alias in node.names:
+        local = _local_name(alias)
+        target = f"{module}.{alias.name}" if module else alias.name
+        if local in imports:
+            writes[local] += 1
+        if isinstance(node, ast.ImportFrom) and node.level:
+            writes[local] += 1
+        elif module or alias.asname or "." not in alias.name:
+            imports[local] = target
+
+
+def _bound_values(tree):
+    if _has_star_import(tree):
+        return {}, {}
+    writes = Counter(_shadowed_names(tree))
     constants, imports = {}, {}
     for node in tree.body:
         if isinstance(node, (ast.Import, ast.ImportFrom)):
-            module = node.module if isinstance(node, ast.ImportFrom) else None
-            for alias in node.names:
-                local = alias.asname or alias.name.partition(".")[0]
-                target = f"{module}.{alias.name}" if module else alias.name
-                if local in imports or writes[local]:
-                    writes[local] += 1
-                if isinstance(node, ast.ImportFrom) and node.level:
-                    writes[local] += 1
-                elif module or alias.asname or "." not in alias.name:
-                    imports[local] = target
-        if isinstance(node, ast.Assign) and (
+            _record_imports(node, imports, writes)
+        elif isinstance(node, ast.Assign) and (
             value := _literal(node.value, {})
         ):
             for target in node.targets:
