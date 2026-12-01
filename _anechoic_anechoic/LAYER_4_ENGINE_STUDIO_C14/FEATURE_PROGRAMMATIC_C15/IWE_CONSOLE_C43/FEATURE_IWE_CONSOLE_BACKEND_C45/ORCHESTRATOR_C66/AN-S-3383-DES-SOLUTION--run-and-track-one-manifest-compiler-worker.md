@@ -3,17 +3,19 @@ atom_family: SPEC
 atom_id: AN-S-3383
 container:
   component: C66
-tier: 1
+tier: 0
 context:
-  template: DECISION
+  template: solution
   lens: DES
 relations:
-  IS_SOLUTION_FOR:
-  - AN-S-3316@2
+  ANSWERS:
+  - AN-S-3315@8
+  IS_REPLACEMENT_FOR:
+  - AN-S-3383@5
 state:
   status: active
-  version: 5
-  updated_at: "2026-11-27T15:50:51.353081+00:00"
+  version: 6
+  updated_at: '2026-12-01T13:02:40.088262+00:00'
 ---
 
 ## Summary
@@ -24,7 +26,7 @@ Run and track one Manifest compiler Worker.
 
 ### Prose Claim
 
-Start and track one compiler run. Record completion or failure before
+In the Backend Runtime, start and track one compiler run. Record completion or failure before
 returning the result. A deadline or accepted stop kills the process
 before recording its terminal status. A deadline raises a timeout.
 This flow covers a run with at most one termination trigger.

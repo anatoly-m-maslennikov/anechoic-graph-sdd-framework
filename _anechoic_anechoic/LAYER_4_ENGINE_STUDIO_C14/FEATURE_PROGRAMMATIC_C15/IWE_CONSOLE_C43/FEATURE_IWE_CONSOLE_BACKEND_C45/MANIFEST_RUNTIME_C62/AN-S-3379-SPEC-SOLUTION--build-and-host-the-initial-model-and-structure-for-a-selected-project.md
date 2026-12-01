@@ -3,17 +3,19 @@ atom_family: SPEC
 atom_id: AN-S-3379
 container:
   component: C62
-tier: 1
+tier: 0
 context:
-  template: DECISION
+  template: solution
   lens: SPEC
 relations:
-  IS_SOLUTION_FOR:
-  - AN-S-3186@4
+  ANSWERS:
+  - AN-S-3088@28
+  IS_REPLACEMENT_FOR:
+  - AN-S-3379@4
 state:
   status: active
-  version: 4
-  updated_at: "2026-11-27T15:50:51.353081+00:00"
+  version: 5
+  updated_at: '2026-12-01T13:02:40.088262+00:00'
 ---
 
 ## Summary
@@ -24,7 +26,8 @@ Build and host the initial Model and Structure for a selected Project.
 
 ### Prose Claim
 
-Manifest Runtime requests a build, opens the admitted Model, publishes its
+In the Backend Runtime, Manifest Runtime requests a build, opens the
+admitted Model, and publishes its
 matching Structure, and yields both to its caller.
 
 ### Formal Claim
