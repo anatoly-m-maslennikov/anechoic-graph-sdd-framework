@@ -89,8 +89,20 @@ class ProjectMergeDiagnostic(unittest.TestCase):
                 raise ValueError("competing same-specificity Workflow")
             return base_effects
 
+        project_rule = tomllib.loads("""
+[workflows.epic.project_publish]
+sources = ["draft"]
+target = "active"
+effects = [
+  "apply_replacement",
+  "apply_summary_identity",
+  "rebind_current_children_on_epic_rekey",
+  "advance_eligible_draft_descendants_on_initial_epic_publication",
+]
+""")["workflows"]["epic"]["project_publish"]
         self.assertEqual(
-            diagnostic_workflow(list(base_effects)), base_workflows[epic_edge]
+            diagnostic_workflow(project_rule["effects"]),
+            base_workflows[epic_edge],
         )
         with self.assertRaisesRegex(ValueError, "competing"):
-            diagnostic_workflow(["move_status"])
+            diagnostic_workflow(project_rule["effects"][:-1])
