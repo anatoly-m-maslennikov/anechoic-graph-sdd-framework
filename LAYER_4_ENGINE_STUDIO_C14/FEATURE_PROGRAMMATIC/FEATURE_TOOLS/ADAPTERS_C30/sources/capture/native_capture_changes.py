@@ -85,6 +85,7 @@ def _issue(relative_path, code, message, atom_ref=None, related_paths=None):
 def _record_duplicates(
     revisions, currents, candidates, errors, issues, manifest_path
 ):
+    rejected = {}
     for groups, code in (
         (revisions, "duplicate_revision"),
         (currents, "duplicate_current"),
@@ -106,6 +107,8 @@ def _record_duplicates(
                     )
                 )
                 errors[path] = message
+                rejected[path] = candidates[path]
+    return rejected
 
 
 def _unique_revisions(
@@ -126,7 +129,7 @@ def _unique_revisions(
         if row["status_group"] == "Current":
             slot = (row["id"], row["status"] == "ready")
             currents.setdefault(slot, []).append(relative)
-    _record_duplicates(
+    rejected_duplicates = _record_duplicates(
         revisions, currents, candidates, errors, issues, manifest_path
     )
     for relative, (row, edge) in ordered:
@@ -147,4 +150,5 @@ def _unique_revisions(
         carrier_hashes=hashes,
         status_domains=domains,
         classified_templates=classified,
+        rejected_duplicates=rejected_duplicates,
     )

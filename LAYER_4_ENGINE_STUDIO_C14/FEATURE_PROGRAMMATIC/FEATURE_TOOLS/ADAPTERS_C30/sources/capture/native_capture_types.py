@@ -45,6 +45,9 @@ class NativeCapture:
         default_factory=dict, compare=False, kw_only=True
     )
 
+    rejected_duplicates: dict[str, tuple[dict[str, Any], dict[str, Any]]] = (
+        field(default_factory=dict, compare=False, kw_only=True)
+    )
     deferred_archives: tuple[str, ...] | None = field(
         default=None, compare=False, kw_only=True
     )
@@ -58,5 +61,6 @@ class NativeCapture:
         "carrier_hashes",
         "status_domains",
         "classified_templates",
+        "rejected_duplicates",
         mode="wrap",
     )(_preserve_capture_data)

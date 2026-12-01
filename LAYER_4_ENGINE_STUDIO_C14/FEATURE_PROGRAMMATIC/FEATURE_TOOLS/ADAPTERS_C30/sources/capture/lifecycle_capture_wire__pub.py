@@ -9,7 +9,13 @@ from .native_capture_types import AtomDiscoveryError, NativeCapture
 
 
 _ROWS = ("atoms", "containment", "ingestion_issues")
-_INDEXES = ("errors", "versions", "carrier_hashes", "classified_templates")
+_INDEXES = (
+    "errors",
+    "versions",
+    "carrier_hashes",
+    "classified_templates",
+    "rejected_duplicates",
+)
 
 
 def _pack(value):
@@ -122,11 +128,19 @@ def require_capture_binding(capture, selection, domains):
     manifest = selection.manifest_path
     relative = manifest.relative_to(selection.root).as_posix()
     versions = map(Path, capture.versions)
+    admitted = {row["source_path"] for row in capture.atoms}
+    rejected = capture.rejected_duplicates
+    if admitted & rejected.keys() or any(
+        path != row.get("source_path") or path not in capture.errors
+        for path, (row, _) in rejected.items()
+    ):
+        raise ValueError("Capture has inconsistent rejected duplicate paths")
     relative_paths = (
         capture.errors.keys()
         | capture.carrier_hashes.keys()
         | capture.classified_templates.keys()
-        | {row["source_path"] for row in capture.atoms}
+        | admitted
+        | rejected.keys()
         | {
             issue["relative_path"]
             for issue in capture.ingestion_issues
