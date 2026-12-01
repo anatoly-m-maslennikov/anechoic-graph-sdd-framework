@@ -356,11 +356,16 @@ class RustEventRelayTest(TestCase):
             "old_path": None,
             "new_path": "control/a.md",
         }
-        client._publish_watched_atoms.side_effect = [RuntimeError("race"), None]
+        client._publish_watched_atoms.side_effect = [
+            RuntimeError("race"),
+            None,
+        ]
         with self.assertRaises(WorkbenchUnavailableError):
             client.source_events([event], atom_source=True)
         client.source_events([event], atom_source=True)
-        self.assertEqual(client._publish_watched_atoms.call_args.args, ([event],))
+        self.assertEqual(
+            client._publish_watched_atoms.call_args.args, ([event],)
+        )
         self.assertEqual(client._publish_watched_atoms.call_args.kwargs, {})
         client._publish_watched_atoms.reset_mock()
         client.source_events([event])
