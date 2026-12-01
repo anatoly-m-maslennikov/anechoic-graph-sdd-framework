@@ -6,7 +6,6 @@ import os
 
 
 def _mark(stage):
-    # Docker retains probe output even if the process is killed mid-request.
     with suppress(OSError, ValueError):
         print(stage, flush=True)
 
