@@ -175,9 +175,13 @@ func _build_water_text(icon: bool, waterline: Curve) -> void:
 	_water_label(font, "DEC CX\nJNZ .loop", Vector2(446, 350), 11, Color("#e1c78a"))
 
 func _build_letter_foam(waterline: Curve, textured: bool) -> void:
-	var glyph_sets := [
-		"abdeIrTpsNoMtyAVeLcgUkn", "αβΓδεθνΞπςΦω", "БвгЖиКлмпРфЯ",
-		"アイうエかキサナほ風水", "ابتجدهزكمين", "अकगचजतदनमलस",
+	var word_sets := [
+		["an", "cho", "ic", "air", "sea", "ice", "go", "up"],
+		["νε", "ρο", "μα", "ναι", "γη", "φως"],
+		["мы", "да", "лёд", "мир", "эхо", "во", "ла"],
+		["うみ", "なみ", "そら", "おと", "みず", "かぜ"],
+		["في", "من", "ماء", "بحر", "صوت"],
+		["जल", "मन", "नभ", "घर", "कल", "लय"],
 	]
 	var families := [
 		["Avenir Next", "DejaVu Sans"], ["Georgia", "DejaVu Serif"],
@@ -195,7 +199,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 	]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 259
-	var letter_count := 0
+	var word_count := 0
 	for sample in range(146):
 		var x := (500.0 / 146.0) * (sample + rng.randf_range(0.16, 0.84))
 		var surface := waterline.sample_baked(x / 500.0) * 500.0
@@ -223,16 +227,16 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 			ink.a = rng.randf_range(0.63, 0.98) * lerpf(0.56, 1.0, fade)
 			if textured:
 				ink.a = lerpf(0.55 if accent else 0.30, 1.0, ink.a)
-			var script_index := rng.randi_range(0, glyph_sets.size() - 1)
-			var glyphs: String = glyph_sets[script_index]
-			var glyph := glyphs[rng.randi_range(0, glyphs.length() - 1)]
+			var script_index := rng.randi_range(0, word_sets.size() - 1)
+			var words: Array = word_sets[script_index]
+			var word: String = words[rng.randi_range(0, words.size() - 1)]
 			var twist := 0.62 if spray else 0.24
 			var tilt := rng.randf_range(-twist, twist)
-			# Keep the random sequence stable while thinning each cluster.
-			if (sample + index) % 4 != 0:
+			# Leave space for the wider text without reshuffling the foam.
+			if (sample + index) % 8 != 0:
 				continue
-			letter_count += 1
-			var above_crest := letter_count % 5 == 0
+			word_count += 1
+			var above_crest := word_count % 5 == 0
 			var stack_row := floori(float(index) / FOAM_DENSITY)
 			if above_crest:
 				depth = -clampf(absf(depth), 4.0, 12.0)
@@ -244,7 +248,7 @@ func _build_letter_foam(waterline: Curve, textured: bool) -> void:
 				waterline.sample_baked((letter_x + 1.0) / 500.0)
 				- waterline.sample_baked((letter_x - 1.0) / 500.0))
 			var pixel := Vector2(letter_x, letter_surface * 500.0 + depth)
-			var letter := _water_label(fonts[script_index], glyph, pixel, size * 3, ink)
+			var letter := _water_label(fonts[script_index], word, pixel, size * 3, ink)
 			letter.rotation.z = -atan(slope) + tilt
 			letter.scale = Vector3.ONE * (1.125 / remap(jitter, -4.0, 4.0, 3.0, 5.0))
 			letter.outline_size = 8 if above_crest else 5
