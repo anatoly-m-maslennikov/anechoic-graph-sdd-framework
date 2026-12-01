@@ -148,10 +148,15 @@ fn ambiguous_hard_links_and_large_batches_request_reconciliation() {
 }
 
 #[test]
-fn project_snapshot_includes_sources_and_skips_excluded_directories() -> io::Result<()> {
+fn project_snapshot_includes_sources_and_skips_excluded_directories()
+-> io::Result<()> {
     let dir = std::env::temp_dir().join(format!(
-        "poll-project-{}-{}", std::process::id(),
-        SystemTime::now().duration_since(UNIX_EPOCH).map_err(io::Error::other)?.as_nanos()
+        "poll-project-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_nanos()
     ));
     let control = dir.join("control");
     fs::create_dir_all(&control)?;

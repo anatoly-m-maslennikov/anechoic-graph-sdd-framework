@@ -1,5 +1,5 @@
-use super::{identity, scoped};
 use super::super::source_events::scoped_extra;
+use super::identity;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, HashMap},
@@ -17,6 +17,7 @@ pub(super) struct Entry {
 }
 type Snapshot = BTreeMap<String, Entry>;
 
+#[cfg(test)]
 pub(super) fn scan(
     root: &Path,
     control: &Path,
@@ -25,7 +26,9 @@ pub(super) fn scan(
 }
 
 pub(super) fn scan_extra(
-    root: &Path, control: &Path, extra: Option<&Path>,
+    root: &Path,
+    control: &Path,
+    extra: Option<&Path>,
 ) -> io::Result<((u64, u64), Snapshot)> {
     let control_id = identity(control)?;
     let mut result = Snapshot::new();
@@ -41,7 +44,10 @@ pub(super) fn scan_extra(
     for entry in entries {
         let entry = entry.map_err(io::Error::other)?;
         let path = entry.path();
-        if path == root || (extra.is_some_and(|p| p != path && p.starts_with(path)) && scoped_extra(root, control, path, extra).is_none()) {
+        if path == root
+            || (extra.is_some_and(|p| p != path && p.starts_with(path))
+                && scoped_extra(root, control, path, extra).is_none())
+        {
             continue;
         }
         let Some(relative) = scoped_extra(root, control, path, extra) else {

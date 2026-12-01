@@ -1,7 +1,7 @@
 //! Metadata polling for host and bind-mount filesystems.
 #[path = "snapshot.rs"]
 mod snapshot;
-use super::{identity, source_events::scoped};
+use super::identity;
 use crate::Result;
 use serde_json::json;
 use std::{
@@ -30,7 +30,9 @@ pub(super) fn serve(
                         "Project root changed; restart event source".into()
                     );
                 }
-                let mut lost = previous.as_ref().is_none_or(|(old_id, _)| *old_id != control_id);
+                let mut lost = previous
+                    .as_ref()
+                    .is_none_or(|(old_id, _)| *old_id != control_id);
                 let (changes, reconcile) = match previous.as_ref() {
                     Some((old_id, old)) if *old_id == control_id => {
                         snapshot::changes(old, &current)

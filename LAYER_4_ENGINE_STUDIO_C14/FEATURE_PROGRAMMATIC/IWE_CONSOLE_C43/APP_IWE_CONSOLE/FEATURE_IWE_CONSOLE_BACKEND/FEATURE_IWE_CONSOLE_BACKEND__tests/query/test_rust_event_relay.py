@@ -146,6 +146,7 @@ class RustEventRelayTest(TestCase):
                 root=root,
                 control_relative=Path("control"),
                 manifest_path=root / "manifest.md",
+                structure_snapshot=None,
             )
             client = KernelClient.__new__(KernelClient)
             client._process = Mock()
@@ -156,9 +157,11 @@ class RustEventRelayTest(TestCase):
             client._current_selection = None
             client._admitted = selection
             client.complete_startup_archive = Mock()
+            client._publish_watched_graph = Mock()
+            client.write_request = Mock()
             captures = Queue()
 
-            def capture(batch, *, full):
+            def capture(batch, *, full=False):
                 current = root / "control" / "AN-T-2.md"
                 captures.put(
                     (
@@ -188,7 +191,7 @@ class RustEventRelayTest(TestCase):
                     source = root / "control" / "AN-T-1.md"
                     source.write_text("first")
                     batch, full, _ = captures.get(timeout=6)
-                    self.assertTrue(full)
+                    self.assertFalse(full)
                     self.assertTrue(
                         any(
                             row["new_path"] == "control/AN-T-1.md"
@@ -197,7 +200,7 @@ class RustEventRelayTest(TestCase):
                     )
                     source.rename(source.with_name("AN-T-2.md"))
                     batch, full, _ = captures.get(timeout=6)
-                    self.assertTrue(full)
+                    self.assertFalse(full)
                     self.assertTrue(
                         any(
                             row["operation"] == "rename"
@@ -214,6 +217,62 @@ class RustEventRelayTest(TestCase):
                 finally:
                     stopped.set()
                     thread.join(timeout=7)
+                    watcher.close()
+                self.assertFalse(thread.is_alive())
+
+    @skipUnless(os.environ.get("ANECHOIC_TEST_RUST_EVENT_SOURCE"), "Rust binary not supplied")
+    def test_real_poll_routes_source_rename_exclusions_and_recovery(self):
+        from queue import Empty
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            for name in ("control", "src", "node_modules", ".anechoic_tmp"):
+                (root / name).mkdir()
+            snapshot = root / ".anechoic_tmp/structure.json"
+            snapshot.write_text("one")
+            selection = Mock(root=root, control_relative=Path("control"),
+                             manifest_path=root / "manifest.md", structure_snapshot=snapshot)
+            client = KernelClient.__new__(KernelClient)
+            client._process = Mock()
+            client._process.poll.return_value = None
+            client._interface_lock = RLock()
+            client._rust_batch = None
+            client._current_selection = None
+            client._admitted = selection
+            client.complete_startup_archive = Mock()
+            client.write_request = Mock()
+            atoms, graphs = Queue(), Queue()
+            client._reconcile_atom_events = lambda batch: atoms.put(batch)
+            client._apply_atom_events = lambda batch: atoms.put(batch)
+            client._publish_watched_graph = lambda batch, *, full=False: graphs.put((batch, full))
+            stopped = Event()
+            with patch.dict(os.environ, {"ANECHOIC_ATOM_WATCHER": os.environ["ANECHOIC_TEST_RUST_EVENT_SOURCE"]}):
+                watcher = RustEvents(selection)
+                thread = relay_rust_events(client, watcher, stopped, _send_events)
+                try:
+                    self.assertEqual(atoms.get(timeout=8), [])
+                    self.assertEqual(graphs.get(timeout=8), ([], True))
+                    source = root / "src/a.py"
+                    source.write_text("print(1)")
+                    batch, full = graphs.get(timeout=8)
+                    self.assertFalse(full)
+                    self.assertTrue(any(row["new_path"] == "src/a.py" for row in batch))
+                    self.assertTrue(atoms.empty())
+                    source.rename(root / "src/b.py")
+                    batch, _ = graphs.get(timeout=8)
+                    self.assertTrue(any(row["old_path"] == "src/a.py" and row["new_path"] == "src/b.py" for row in batch))
+                    (root / "node_modules/secret.py").write_text("secret")
+                    with self.assertRaises(Empty):
+                        graphs.get(timeout=2.5)
+                    snapshot.write_text("two")
+                    batch, _ = graphs.get(timeout=8)
+                    self.assertTrue(any(row["new_path"] == ".anechoic_tmp/structure.json" for row in batch))
+                    watcher.process.kill()
+                    self.assertEqual(atoms.get(timeout=8), [])
+                    self.assertEqual(graphs.get(timeout=8), ([], True))
+                finally:
+                    stopped.set()
+                    thread.join(timeout=8)
                     watcher.close()
                 self.assertFalse(thread.is_alive())
 
@@ -398,11 +457,11 @@ class RustEventRelayTest(TestCase):
         client._publish_watched_graph = Mock()
         atom = {"operation": "update", "old_path": None, "new_path": "control/a.md"}
         source = {"operation": "move", "old_path": "src/a.py", "new_path": "src/b.py"}
-        client.source_events([atom], atom_source=True)
+        client.source_events([atom], atom_source=True, reconcile=True)
         client._apply_atom_events.assert_called_once_with([atom])
         client._publish_watched_graph.assert_not_called()
         client._apply_atom_events.reset_mock()
-        client.source_events([source], atom_source=True)
+        client.source_events([source], atom_source=True, reconcile=True)
         client._apply_atom_events.assert_not_called()
         client._publish_watched_graph.assert_called_once_with([source], full=False)
         client._publish_watched_graph.reset_mock()
