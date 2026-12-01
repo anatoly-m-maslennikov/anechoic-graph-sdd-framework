@@ -3,6 +3,9 @@
 from contextlib import closing
 from io import BufferedReader, RawIOBase
 
+_PAGE_PARTS = 16
+_PART_BYTES = 64 * 1024
+
 
 class _CaptureBytes(RawIOBase):
     def __init__(self, parts, count):
@@ -17,7 +20,7 @@ class _CaptureBytes(RawIOBase):
 
     def readinto(self, buffer):
         if not self._pending:
-            part = self._parts.fetchone()
+            part = next(self._parts, None)
             if part is None and self._ordinal == self._count:
                 return 0
             if (
@@ -35,6 +38,40 @@ class _CaptureBytes(RawIOBase):
         return length
 
 
+def _ordered_parts(cursor, generation, count):
+    """Keep ordering on metadata and read each BLOB by its pinned row ID."""
+    for start in range(0, count, _PAGE_PARTS):
+        rows = cursor.execute(
+            """
+            SELECT ordinal, rowid FROM stg.capture_parts
+            WHERE generation = ?::UUID AND ordinal >= ? AND ordinal < ?
+            ORDER BY ordinal
+            """,
+            [generation, start, min(start + _PAGE_PARTS, count)],
+        ).fetchall()
+        for ordinal, rowid in rows:
+            payload = cursor.execute(
+                """
+                SELECT CASE WHEN octet_length(payload) <= ? THEN payload END
+                FROM stg.capture_parts WHERE rowid = ?
+                """,
+                [_PART_BYTES, rowid],
+            ).fetchone()
+            yield ordinal, payload[0] if payload is not None else None
+
+
+def _require_complete(cursor, generation, expected):
+    bounds = cursor.execute(
+        "SELECT count(*), min(ordinal), max(ordinal) FROM stg.capture_parts "
+        "WHERE generation = ?::UUID",
+        [generation],
+    ).fetchone()
+    if bounds != (
+        (expected, 0, expected - 1) if expected else (0, None, None)
+    ):
+        raise ValueError("Incomplete capture upload")
+
+
 def read_capture_upload(database, generation, receive):
     with database() as connection:
         cursor = connection.cursor()
@@ -49,11 +86,8 @@ def read_capture_upload(database, generation, receive):
             if upload is None:
                 raise ValueError("Capture upload is unavailable")
             count, submission = upload
-            parts = cursor.execute(
-                "SELECT ordinal, payload FROM stg.capture_parts "
-                "WHERE generation = ?::UUID ORDER BY ordinal",
-                [generation],
-            )
+            _require_complete(cursor, generation, count)
+            parts = _ordered_parts(cursor, generation, count)
             with BufferedReader(_CaptureBytes(parts, count)) as stream:
                 return receive(submission, stream)
         finally:
