@@ -257,13 +257,15 @@ def lookup_web(
     return written, None, "unresolved"
 
 
-def capture_web(root: Path, sources: dict[str, Source]) -> None:
+def capture_web(
+    root: Path, sources: dict[str, Source], *, hashes=None
+) -> None:
     from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
         ImportSite,
         Source,
     )
 
-    items = read_web_items(root, sources, _WEB, Source)
+    items = read_web_items(root, sources, _WEB, Source, hashes=hashes)
     rows = scan_web(items)
     if rows is None:
         return

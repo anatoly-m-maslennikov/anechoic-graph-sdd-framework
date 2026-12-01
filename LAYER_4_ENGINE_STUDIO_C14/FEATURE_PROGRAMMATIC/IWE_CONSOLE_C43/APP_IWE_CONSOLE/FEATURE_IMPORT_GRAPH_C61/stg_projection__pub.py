@@ -27,7 +27,46 @@ from .stg_measurements import measure_realization
 from .trace_bindings import native_trace_snapshot
 
 
+class CaptureFailure(ValueError):
+    def __init__(self, error, capture):
+        super().__init__(str(error))
+        self.capture = capture
+
+
 def _prepare(root, request):
+    evidence = {
+        "mode": "addressed" if request.get("changes") is not None else "full",
+        "coverage": {"complete": [], "incomplete": []},
+        "actions": {"replaced": [], "reused": [], "removed": []},
+        "failures": [],
+        "hashes": {},
+    }
+    try:
+        return _prepare_capture(root, request, evidence)
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError) as error:
+        if not evidence["failures"]:
+            evidence["failures"].append(
+                {
+                    "path": ".",
+                    "stage": "validation",
+                    "code": "capture_failed",
+                    "diagnostic": str(error),
+                }
+            )
+        evidence["coverage"]["incomplete"].extend(
+            evidence["coverage"]["complete"]
+        )
+        evidence["coverage"]["complete"] = []
+        if not evidence["coverage"]["incomplete"]:
+            evidence["coverage"]["incomplete"] = ["."]
+        evidence["actions"]["removed"] = []
+        evidence.pop("hashes", None)
+        evidence["sources"] = {}
+        evidence["hashes_complete"] = False
+        raise CaptureFailure(error, evidence) from error
+
+
+def _prepare_capture(root, request, evidence):
     previous = SOURCE_RECORDS.validate_python(
         request["previous"], strict=False
     )
@@ -35,9 +74,18 @@ def _prepare(root, request):
     if (
         changes is not None
         and not request["rebuild"]
+        and not any(
+            source.status == "read_error" for source in previous.values()
+        )
         and not relevant_change(root, changes, previous)
     ):
-        return None
+        if not request.get("include_capture"):
+            return None
+        evidence["mode"] = "noop"
+        evidence.pop("hashes")
+        evidence["sources"] = {}
+        evidence["hashes_complete"] = True
+        return {"capture": evidence}
     roots, include, images = request["options"]
     witnesses = {}
     sources = capture(
@@ -46,6 +94,7 @@ def _prepare(root, request):
         tuple(include),
         changes=changes,
         witnesses=witnesses,
+        evidence=evidence,
     )
     control = Path(request["control_root"])
     snapshot_path = request["structure_snapshot"]
@@ -76,7 +125,15 @@ def _prepare(root, request):
         images,
         import_occurrences=occurrences,
     )
-    trace = native_trace_snapshot(root, nodes)
+    trace = native_trace_snapshot(
+        root, nodes, failures=evidence["failures"], witnesses=witnesses
+    )
+    for failure in evidence["failures"]:
+        if failure["stage"] == "read":
+            evidence["coverage"]["incomplete"].append(failure["path"])
+    evidence["coverage"]["incomplete"] = sorted(
+        set(evidence["coverage"]["incomplete"])
+    )
     sizes = (
         _measurement_rows(root, control, snapshot, sources, nodes, tests)
         if request.get("include_measurements")
@@ -84,16 +141,46 @@ def _prepare(root, request):
     )
     for relative, source in sources.items():
         witnesses.setdefault(root / relative, source.signature)
-    if any(
-        _stat_signature(path) != version for path, version in witnesses.items()
-    ):
+    drifted = next(
+        (
+            path
+            for path, version in witnesses.items()
+            if _stat_signature(path) != version
+        ),
+        None,
+    )
+    if drifted is not None:
+        try:
+            relative = drifted.relative_to(root).as_posix()
+        except ValueError:
+            relative = "."
+        evidence["failures"].append(
+            {
+                "path": relative,
+                "stage": "validation",
+                "code": "input_drift",
+                "diagnostic": "Realization Graph inputs changed during preparation",
+            }
+        )
         raise ValueError("Realization Graph inputs changed during preparation")
     changed = {
         path: source
         for path, source in sources.items()
         if previous.get(path) != source
     }
+    evidence["actions"]["removed"] = sorted(previous.keys() - sources.keys())
+    serialized = SOURCE_RECORDS.dump_python(sources, mode="json")
+    hashes = evidence.pop("hashes")
+    _reuse_hashes(request, evidence, sources, hashes)
+    evidence["sources"] = {
+        path: {"source": record, "sha256": hashes.get(path)}
+        for path, record in serialized.items()
+    }
+    evidence["hashes_complete"] = all(
+        row["sha256"] is not None for row in evidence["sources"].values()
+    )
     return {
+        "capture": evidence,
         "changed": SOURCE_RECORDS.dump_python(changed, mode="json"),
         "removed": sorted(previous.keys() - sources.keys()),
         "facts": (nodes, occurrences, edges, tests, sorted(test_keys)),
@@ -101,6 +188,20 @@ def _prepare(root, request):
         "call_sites": call_sites,
         "trace": trace,
     } | ({"measurements": sizes} if sizes is not None else {})
+
+
+def _reuse_hashes(request, evidence, sources, hashes):
+    previous_hashes = request.get("previous_hashes", {})
+    for path in evidence["actions"]["reused"]:
+        item = previous_hashes.get(path, {})
+        digest = item.get("sha256")
+        if (
+            item.get("signature") == sources[path].signature
+            and isinstance(digest, str)
+            and len(digest) == 64
+            and all(char in "0123456789abcdef" for char in digest)
+        ):
+            hashes.setdefault(path, digest)
 
 
 def _measurement_rows(root, control, snapshot, sources, nodes, tests):
@@ -156,6 +257,8 @@ def main():
         try:
             result = _dispatch(root, json.loads(line))
             response = {"result": result}
+        except CaptureFailure as error:
+            response = {"error": str(error), "capture": error.capture}
         except (
             OSError,
             RuntimeError,

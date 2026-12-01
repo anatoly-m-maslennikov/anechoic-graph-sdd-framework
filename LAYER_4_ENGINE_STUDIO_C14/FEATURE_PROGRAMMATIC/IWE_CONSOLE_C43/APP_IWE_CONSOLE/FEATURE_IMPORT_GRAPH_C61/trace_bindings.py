@@ -22,6 +22,7 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _event_path,
     _git_ignored,
     _relative,
+    _stat_signature,
 )
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     excluded_source_path,
@@ -82,7 +83,7 @@ def _validated_entries(entries):
     return pins
 
 
-def _read_pins(root, path, sidecar, kind):
+def _read_pins(root, path, sidecar, kind, failures=None):
     try:
         content = sidecar.read_text(encoding="utf-8")
         entries = (
@@ -99,6 +100,24 @@ def _read_pins(root, path, sidecar, kind):
             for pin in _validated_entries(entries)
         ]
     except (OSError, UnicodeError, yaml.YAMLError, ValueError) as exc:
+        if failures is not None:
+            stage = (
+                "read"
+                if isinstance(exc, OSError)
+                else "parse"
+                if isinstance(exc, (UnicodeError, yaml.YAMLError))
+                else "validation"
+            )
+            failures.append(
+                {
+                    "path": sidecar.relative_to(root).as_posix(),
+                    "stage": stage,
+                    "code": "read_error"
+                    if stage == "read"
+                    else "invalid_spec_bind",
+                    "diagnostic": str(exc),
+                }
+            )
         print(
             f"Invalid spec trace {sidecar}{exc}"
             if str(exc).startswith(":")
@@ -108,7 +127,25 @@ def _read_pins(root, path, sidecar, kind):
         return None
 
 
-def _candidate_traces(root, candidates, ignored, strict):
+def _sidecar_pins(root, owner, sidecar, kind, failures):
+    relative = sidecar.relative_to(root).as_posix()
+    if _event_path(root, relative) is not None and sidecar.is_file():
+        return _read_pins(root, owner, sidecar, kind, failures)
+    if failures is not None:
+        failures.append(
+            {
+                "path": relative,
+                "stage": "validation",
+                "code": "invalid_spec_bind",
+                "diagnostic": "Sidecar is not a regular Project file",
+            }
+        )
+    return None
+
+
+def _candidate_traces(
+    root, candidates, ignored, strict, failures=None, witnesses=None
+):
     rows, states = [], {}
     for owner, kind, canonical, fallback in candidates:
         owner_relative = owner.relative_to(root).as_posix()
@@ -120,14 +157,11 @@ def _candidate_traces(root, candidates, ignored, strict):
             relative = sidecar.relative_to(root).as_posix()
             if relative in ignored:
                 continue
+            if witnesses is not None:
+                witnesses.setdefault(sidecar, _stat_signature(sidecar))
             if os.path.lexists(sidecar):
-                pins = None
-                if (
-                    _event_path(root, relative) is not None
-                    and sidecar.is_file()
-                ):
-                    pins = _read_pins(root, owner, sidecar, kind)
-                    rows.extend(pins or [])
+                pins = _sidecar_pins(root, owner, sidecar, kind, failures)
+                rows.extend(pins or [])
                 if strict and pins is None:
                     raise ValueError(f"Invalid spec trace {sidecar}")
                 if kind == "package" and sidecar == canonical:
@@ -140,7 +174,9 @@ def _candidate_traces(root, candidates, ignored, strict):
     return rows, states
 
 
-def native_trace_snapshot(root, nodes, *, strict=False):
+def native_trace_snapshot(
+    root, nodes, *, strict=False, failures=None, witnesses=None
+):
     "Read trace rows and canonical Package binding states from one snapshot."
     root = Path(root).resolve()
     candidates = []
@@ -174,7 +210,9 @@ def native_trace_snapshot(root, nodes, *, strict=False):
         if path is not None
     }
     ignored = _git_ignored(root, paths)
-    return _candidate_traces(root, candidates, ignored, strict)
+    return _candidate_traces(
+        root, candidates, ignored, strict, failures, witnesses
+    )
 
 
 def native_trace_rows(root, nodes):
