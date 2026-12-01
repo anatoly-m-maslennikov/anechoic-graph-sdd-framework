@@ -25,9 +25,10 @@ Perform guarded Atom lifecycle changes
 
 ### Model and source selection
 
-Use the active Project binding supplied by the Backend. Scope every
-lookup, cache entry, file effect, and receipt to that Project. Pin one
-compiled Model generation for the Project. Read its schemas,
+Use the Project prefix supplied by the Backend as the Project ID. Resolve
+it to exactly one admitted Project in the runtime. Return an error if
+it cannot be resolved. Scope each lookup, cache entry, file effect, and
+receipt to that Project. Pin one compiled Model generation. Read its schemas,
 Status transitions, and Component and placement facts through C112.
 Return an error when the required facts are unavailable.
 The Tool validates supplied Draft fields using that schema. It allows

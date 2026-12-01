@@ -48,8 +48,8 @@ ComponentManifest(
 ## Component Contract
 
 Provide an in-process read-only Library imported by both Tools. Send
-Project-scoped SQL reads to the Kernel using the active Project binding
-supplied by the Backend through the Tool. Return the pinned Model
+Project-scoped SQL reads to the Kernel for the Project identified by
+the Backend-supplied prefix. Return the pinned Model
 generation, compiled schemas and transition rules, and admitted Component
 and placement facts. Read these facts in both Atom search modes.
 

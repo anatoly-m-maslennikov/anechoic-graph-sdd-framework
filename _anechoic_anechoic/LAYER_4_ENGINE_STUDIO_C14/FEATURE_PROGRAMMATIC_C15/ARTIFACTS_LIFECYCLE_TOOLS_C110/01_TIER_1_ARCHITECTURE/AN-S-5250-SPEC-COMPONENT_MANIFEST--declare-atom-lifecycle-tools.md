@@ -93,12 +93,13 @@ starts pending and is confirmed separately by the projection.
 
 ## Responsibility Boundaries
 
-The Backend selects the active Project for each request and passes its
-binding and Kernel connection through the shared entry to the Tool.
-The binding identifies the Project and its filesystem roots. The Tool
-uses that binding for the full operation and returns an error when it
-is missing or invalid. The shared entry owns the public input and result
-envelopes and uses the global runtime settings.
+The Backend selects the active Project and passes its Project prefix
+to the shared entry. The prefix is the Project ID. The entry resolves it
+against the admitted Projects in the runtime to obtain the filesystem
+roots and Kernel connection. A missing, unknown, or ambiguous prefix
+returns an error. The Tool uses that Project for the full operation.
+The shared entry owns the public input and result envelopes and uses
+the global runtime settings.
 
 Each Tool owns validation. Each Tool imports its own Package and uses
 only the File Reader, File Writer, and Database Read-only Adapter for
@@ -109,7 +110,7 @@ standard library are permitted.
 The Formal Model Engine compiles schemas and transition rules from
 Manifests and Project Config Atoms and publishes one generation to the
 database. The Tools use the pinned Project generation for validation and
-may cache its schemas by Project and generation. The Tools require no
+may cache its schemas by Project prefix and generation. The Tools require no
 Formal Model Engine call during an operation.
 
 The File Reader owns file lookup and readback. The File Writer owns the
