@@ -32,20 +32,9 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'process': {'runtime': True,
-             'layer': 1,
-             'peer_access': 'peer-closed',
-             'entry_points': ['database_api']},
- 'code': {'peer_access': 'peer-closed', 'imports': [], 'exports': {}},
- 'io': {'server': {'database_api': {'transport': 'http',
-                                    'socket': 'private Unix socket',
-                                    'arguments': ['<fixture-database>', '<socket>',
-                                                  '<fixture-instance>', '<private-grant-file>',
-                                                  '<duckpgq-extension-directory>'],
-                                    'routes': {'operation': 'POST /database',
-                                               'select': 'POST /database/read',
-                                               'transaction': 'POST /database/write'}}},
-        'client': []},
+{'process': {'runtime': False},
+ 'code': {'peer_access': 'peer-closed', 'imports': {'only': []}, 'exports': {}},
+ 'io': {'server': {}, 'client': []},
  'state': {'channels': {'RUNTIME_SCRATCH': 'rw'},
            'reads': ['C115-owned fixture database, private grant and DuckPGQ extension'],
            'writes': ['fixture database, WAL, temporary data and retained Results within the private fixture directory']}}
@@ -63,8 +52,9 @@ data when a write fails. C115-owned tests are its only callers in this scope.
 
 Admit zero Component clients. Declare no cross-Component imports, exports,
 grants, or calls in either direction. Only C115-owned disposable tests may
-launch or call this process. Studio does not launch or select it. Current
-remains selected.
+launch or call this process. The executable is a test-owned OS process, not
+an admitted Model Runtime or server interface. Studio does not launch or
+select it. Current remains selected.
 
 Project and Model admission, integration, selection, and cutover require
 separate authorization and are not established by these Drafts.

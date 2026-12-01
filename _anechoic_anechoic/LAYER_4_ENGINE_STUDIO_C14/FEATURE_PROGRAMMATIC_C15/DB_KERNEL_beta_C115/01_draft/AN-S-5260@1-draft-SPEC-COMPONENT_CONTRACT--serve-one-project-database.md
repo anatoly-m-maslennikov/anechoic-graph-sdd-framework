@@ -26,8 +26,9 @@ identity. Let independent read-only requests observe a complete committed
 snapshot while a writer prepares and commits. Serialize authorized writes and
 roll back a failed batch. Admit zero Component clients or providers. Import,
 export, and call no other Component, and grant no Component access to C115.
-Only C115-owned disposable tests may launch and call it. Studio does not
-launch or select it.
+Only C115-owned disposable tests may launch and call the OS process. It is
+not an admitted Model Runtime or server interface. Studio does not launch or
+select it.
 
 The standalone scope does not establish Project Manifest or Model admission,
 production generation publication, full retained Result behavior, exports, or

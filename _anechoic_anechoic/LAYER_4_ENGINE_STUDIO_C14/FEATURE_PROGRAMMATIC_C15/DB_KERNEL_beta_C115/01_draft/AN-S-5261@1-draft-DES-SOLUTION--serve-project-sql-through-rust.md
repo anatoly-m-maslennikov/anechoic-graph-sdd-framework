@@ -33,8 +33,9 @@ serialized writer admission. Roll back on failure.
 Keep each read transaction on one committed snapshot. Do not infer that the
 snapshot lasts across requests. Use only C115-owned disposable tests and
 fixtures. Admit zero Component clients. Do not import, export, call, or grant
-access to another Component in either direction. Studio does not launch or
-select C115.
+access to another Component in either direction. The standalone executable
+is not an admitted Model Runtime or server interface. Studio does not launch
+or select C115.
 
 This Draft describes the target. The initial executable checkpoint covers the
 private SQL boundary only; it does not yet establish Workbench, Graph,

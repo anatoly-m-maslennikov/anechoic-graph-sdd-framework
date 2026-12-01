@@ -2,7 +2,8 @@
 
 DB Kernel Beta is an isolated process. Its own tests are its only callers in
 this scope. It imports no other Component and makes no calls to one. It is not
-selected by the running product. Use only disposable fixture databases.
+selected by the running product. It has no admitted Model Runtime or server
+interface. Use only disposable fixture databases.
 
 The executable takes five positional arguments: database path, socket path,
 fixture instance ID, private grant file, and DuckPGQ extension directory. The
@@ -28,3 +29,7 @@ This checkpoint does not establish Project Manifest or Model admission,
 production generation publication, full Result refresh, Graph parity, or
 release qualification. The Result registry is process-local. Cleanup of orphaned
 Result tables after an interrupted process is not implemented.
+
+The private socket and grant file restrict access by operating-system user.
+They do not attest that a same-user caller is an owned test. The zero-client
+claim is a declared Model boundary and a source audit, not a same-user sandbox.
