@@ -12,7 +12,7 @@ from tempfile import TemporaryDirectory
 from time import sleep
 import unittest
 
-from ..ORCHESTRATOR_beta_C68__tests__shared import (
+from .._orchestrator_fixture import (
     Connection,
     ENGINE,
     project,

@@ -11,14 +11,17 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
     GenerationJobs,
 )
 
-from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture
+from .._orchestrator_fixture import RunFixture
 
-MODULE = (
-    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
+FLOW_MODULE = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow"
+)
+GENERATION_MODULE = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation"
 )
 WORKER_MODULE = "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker."
 WARM_BROKER = """
@@ -168,7 +171,7 @@ class WorkerAbortTests(unittest.TestCase):
             return {"generation": "next"}
 
         with (
-            patch(MODULE + ".Flow.finish"),
+            patch(FLOW_MODULE + ".Flow.finish"),
             patch(
                 (
                     "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.generation_worker.subprocess.Popen"
@@ -246,8 +249,8 @@ class WorkerAbortTests(unittest.TestCase):
                 patch(WORKER_MODULE + "worker_request", return_value={}),
                 patch(WORKER_MODULE + "read_accepted_model", return_value={}),
                 patch(WORKER_MODULE + "subprocess.Popen", side_effect=spawn),
-                patch(MODULE + ".admit_generation") as admit,
-                patch(MODULE + ".Flow.finish"),
+                patch(GENERATION_MODULE + ".admit_generation") as admit,
+                patch(FLOW_MODULE + ".Flow.finish"),
             ):
                 thread = threading.Thread(target=jobs._generate)
                 thread.start()

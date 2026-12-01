@@ -9,8 +9,13 @@ from tempfile import TemporaryDirectory
 from threading import Event
 from unittest.mock import patch
 
-from .... import ORCHESTRATOR_beta_C68__shared as orchestrator
-from ...ORCHESTRATOR_beta_C68__tests__shared import RunFixture, kernel_server
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.checkpoint__shared import (
+    ReuseRecord,
+)
+from ..._orchestrator_fixture import RunFixture, kernel_server
 
 
 TIMING_PREFIX = "ANECHOIC_STARTUP_TIMING "
@@ -162,7 +167,7 @@ class StartupCheckpointObservations:
             foreground, {"compiler": {}, "reuse": witness}
         )
         self.jobs.watcher.watch_archives.return_value = True
-        record = orchestrator.ReuseRecord.model_validate(
+        record = ReuseRecord.model_validate(
             self.reuse | witness | {"checkpoint_scope": "archive"}
         )
         with (
@@ -263,7 +268,7 @@ class StartupCheckpointObservations:
             "root": str(root),
             "control_root": control.name,
         }
-        jobs = orchestrator.GenerationJobs("test", binding, "socket")
+        jobs = GenerationJobs("test", binding, "socket")
         self.addCleanup(jobs.close)
         replay = ReplayCapture(jobs)
         for event in replay.release:
@@ -287,7 +292,11 @@ class StartupCheckpointObservations:
 
     def _run_startup_replay(self, jobs, replay, tickets, binding):
         with (
-            patch.object(orchestrator, "read_reuse", return_value=None),
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation."
+                "generation__shared.read_reuse",
+                return_value=None,
+            ),
             patch.object(jobs, "_run_worker", side_effect=replay.capture),
             patch.object(jobs, "_admit_live_result", side_effect=replay.admit),
             patch.object(jobs, "_run_archive"),

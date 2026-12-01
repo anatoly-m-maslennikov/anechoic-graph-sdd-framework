@@ -5,10 +5,10 @@ import json
 import tempfile
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
 )
-from ...ORCHESTRATOR_beta_C68__tests__shared import (
+from ..._orchestrator_fixture import (
     lifecycle_job,
     restore_reuse,
 )
@@ -121,7 +121,7 @@ class RestartLifecycleCases:
                 "manifest_sha256": "hash",
                 "project_prefix": "AN",
             }
-            jobs = module.GenerationJobs("test", binding, "socket")
+            jobs = GenerationJobs("test", binding, "socket")
             witness = {"inputs": {}, "graph_config": None, "endpoints": {}}
             for result, reuse, expected in (
                 ({"reuse": witness}, None, True),

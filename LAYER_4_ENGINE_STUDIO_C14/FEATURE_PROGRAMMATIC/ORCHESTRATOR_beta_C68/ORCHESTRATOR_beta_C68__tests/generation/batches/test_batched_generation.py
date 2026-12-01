@@ -5,8 +5,8 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as runtime,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
 )
 
 
@@ -60,7 +60,7 @@ def _jobs(directory):
         "manifest_sha256": "a" * 64,
         "project_prefix": "AN",
     }
-    jobs = runtime.GenerationJobs("test", binding, directory + "/kernel.sock")
+    jobs = GenerationJobs("test", binding, directory + "/kernel.sock")
     return jobs
 
 
@@ -123,9 +123,7 @@ class BatchedGenerationTests(unittest.TestCase):
                 "manifest_sha256": "a" * 64,
                 "project_prefix": "AN",
             }
-            jobs = runtime.GenerationJobs(
-                "test", binding, str(root / "kernel.sock")
-            )
+            jobs = GenerationJobs("test", binding, str(root / "kernel.sock"))
             sent = []
             worker_requests = []
 

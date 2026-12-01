@@ -12,8 +12,11 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationBaseChanged,
+)
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
 )
 
 
@@ -55,7 +58,7 @@ class RestartCheckpointTests(
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        return module.GenerationJobs(
+        return GenerationJobs(
             instance_id, binding, str(root / "kernel.sock"), **options
         )
 
@@ -72,7 +75,7 @@ class RestartCheckpointTests(
             jobs,
             "_attempt_generation",
             side_effect=[
-                module.GenerationBaseChanged(),
+                GenerationBaseChanged(),
                 {"state": "succeeded", "generation": "new"},
             ],
         ) as attempt:

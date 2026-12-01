@@ -19,7 +19,7 @@ from watchdog.utils.dirsnapshot import DirectorySnapshot
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.watcher_poll import (
     PollComplete,
 )
-from ...ORCHESTRATOR_beta_C68__tests__shared import (
+from ..._orchestrator_fixture import (
     project_jobs,
 )
 

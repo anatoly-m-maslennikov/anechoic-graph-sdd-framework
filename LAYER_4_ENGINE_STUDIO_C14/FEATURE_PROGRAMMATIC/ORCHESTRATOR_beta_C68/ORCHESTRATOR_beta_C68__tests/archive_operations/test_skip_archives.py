@@ -6,8 +6,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
 
-from ... import ORCHESTRATOR_beta_C68__shared as orchestrator
-from ..ORCHESTRATOR_beta_C68__tests__shared import request_json, watch_project
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
+from .._orchestrator_fixture import request_json, watch_project
 
 
 class SkipArchivesTests(unittest.TestCase):
@@ -20,7 +22,7 @@ class SkipArchivesTests(unittest.TestCase):
             "manifest_sha256": "a" * 64,
             "project_prefix": "AN",
         }
-        self.jobs = orchestrator.GenerationJobs(
+        self.jobs = GenerationJobs(
             "test", self.binding, "socket", skip_archives=True
         )
         self.reuse = {
@@ -137,9 +139,9 @@ class SkipArchivesTests(unittest.TestCase):
             },
         }
         with (
-            patch.object(
-                orchestrator,
-                "ticket_delta_paths",
+            patch(
+                "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation."
+                "generation_flow.ticket_delta_paths",
                 return_value=["control/__TKT/AN-T-1--task.md"],
             ),
             patch.object(

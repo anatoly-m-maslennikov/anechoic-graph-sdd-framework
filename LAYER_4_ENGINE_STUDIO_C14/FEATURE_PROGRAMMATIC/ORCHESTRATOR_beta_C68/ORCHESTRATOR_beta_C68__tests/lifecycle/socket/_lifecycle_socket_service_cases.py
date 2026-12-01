@@ -12,7 +12,7 @@ import time
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle_queries import (
     lifecycle_context,
 )
-from ...ORCHESTRATOR_beta_C68__tests__shared import (
+from ..._orchestrator_fixture import (
     project,
     request_json,
     wait_for,

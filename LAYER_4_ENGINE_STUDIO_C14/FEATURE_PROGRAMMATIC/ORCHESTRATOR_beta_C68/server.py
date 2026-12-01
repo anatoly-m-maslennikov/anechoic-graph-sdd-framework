@@ -51,7 +51,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
-        from .ORCHESTRATOR_beta_C68__shared import GenerationJobs
+        from .generation.generation__shared import GenerationJobs
 
         if self.path not in {
             "/jobs/build",
@@ -130,7 +130,7 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         worker_load_seconds=None,
         skip_archives=False,
     ):
-        from .ORCHESTRATOR_beta_C68__shared import GenerationJobs
+        from .generation.generation__shared import GenerationJobs
 
         self.jobs = (
             GenerationJobs(

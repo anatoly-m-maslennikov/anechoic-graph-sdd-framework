@@ -12,7 +12,7 @@ from watchdog.events import FileModifiedEvent
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.flow import (
     Flow,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared import (
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
     GenerationJobs,
 )
 

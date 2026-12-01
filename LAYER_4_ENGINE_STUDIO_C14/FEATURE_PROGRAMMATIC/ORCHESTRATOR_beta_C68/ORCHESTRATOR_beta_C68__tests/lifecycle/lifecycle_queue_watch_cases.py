@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from watchdog.events import FileModifiedEvent
 
-from ..ORCHESTRATOR_beta_C68__tests__shared import lifecycle_job
+from .._orchestrator_fixture import lifecycle_job
 
 
 class LifecycleQueueWatchCases:

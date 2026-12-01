@@ -4,14 +4,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from ... import ORCHESTRATOR_beta_C68__shared as orchestrator
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.archive_operations import (
     archive_jobs,
 )
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
     DeltaRequiresReconciliation,
 )
-from ..ORCHESTRATOR_beta_C68__tests__shared import RunFixture
+from .._orchestrator_fixture import RunFixture
 
 
 class ArchiveReconciliationCases:
@@ -139,7 +141,7 @@ class ArchiveReconciliationCases:
                 self._assert_full_rebuild(binding, result, target, inflight)
 
     def _assert_full_rebuild(self, binding, result, target, inflight):
-        jobs = orchestrator.GenerationJobs("test", binding, "socket")
+        jobs = GenerationJobs("test", binding, "socket")
         jobs.deferred_archive = self.deferred
         jobs.archive_run = RunFixture(state="running", started_at=0)
         jobs.inflight = inflight

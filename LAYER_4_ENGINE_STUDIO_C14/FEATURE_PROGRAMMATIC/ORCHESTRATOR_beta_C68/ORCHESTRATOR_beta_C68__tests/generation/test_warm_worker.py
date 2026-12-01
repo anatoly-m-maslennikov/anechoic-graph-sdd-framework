@@ -9,8 +9,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as module,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation__shared import (
+    GenerationJobs,
 )
 
 
@@ -124,7 +124,7 @@ class WarmWorkerTests(unittest.TestCase):
         ) as directory:
             socket_path = str(Path(directory) / "broker")
             binding = _binding(directory)
-            jobs = module.GenerationJobs(
+            jobs = GenerationJobs(
                 "test",
                 binding,
                 "unused",
@@ -156,7 +156,7 @@ class WarmWorkerTests(unittest.TestCase):
     def test_delta_status_reports_count_and_phase_times(self):
         with tempfile.TemporaryDirectory() as directory:
             binding = _binding(directory)
-            jobs = module.GenerationJobs("test", binding, "unused")
+            jobs = GenerationJobs("test", binding, "unused")
             reuse = {
                 "base_generation": "old",
                 "inputs": {"manifest": "m"},
@@ -192,7 +192,7 @@ class WarmWorkerTests(unittest.TestCase):
             binding = _binding(directory)
             paths, reuse, result = _large_batch()
             ColdWorker.result = result
-            jobs = module.GenerationJobs(
+            jobs = GenerationJobs(
                 "test",
                 binding,
                 "unused",
@@ -225,7 +225,7 @@ class WarmWorkerTests(unittest.TestCase):
     def test_full_reply_retains_closed_witness_and_deferred_shapes(self):
         with tempfile.TemporaryDirectory() as directory:
             binding = _binding(directory)
-            jobs = module.GenerationJobs("test", binding, "unused")
+            jobs = GenerationJobs("test", binding, "unused")
             witness, deferred, reply = _reply_data()
             with patch.object(
                 jobs, "_communicate_worker", return_value=json.dumps(reply)
@@ -265,7 +265,7 @@ class WarmWorkerTests(unittest.TestCase):
             binding = _binding(directory)
             path, reuse, result = _fallback_data()
             ColdWorker.result = result
-            jobs = module.GenerationJobs(
+            jobs = GenerationJobs(
                 "test",
                 binding,
                 "unused",

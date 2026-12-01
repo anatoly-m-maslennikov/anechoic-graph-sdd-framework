@@ -10,9 +10,10 @@ from pathlib import Path
 import httpx2
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68 import (
-    ORCHESTRATOR_beta_C68__shared as orchestrator,
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.worker.checkpoint.checkpoint__shared import (
+    ReuseRecord,
 )
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.server import Server
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.\
     lifecycle.test_lifecycle_queries import database  # fmt: skip
 
@@ -59,9 +60,7 @@ class AtomDocumentTests(unittest.TestCase):
             "project_prefix": "AN",
         }
         socket_path = str(self.root / "jobs.sock")
-        self.server = orchestrator.Server(
-            socket_path, "i", self.binding, kernel_path
-        )
+        self.server = Server(socket_path, "i", self.binding, kernel_path)
         self.server.jobs.live_generation = "g"
         self.serve(self.server)
         self.client = httpx2.Client(
@@ -138,7 +137,7 @@ class AtomDocumentTests(unittest.TestCase):
     def test_ticket_status_options_use_only_the_selected_generations_model(
         self,
     ):
-        self.server.jobs.generation_reuse = orchestrator.ReuseRecord(
+        self.server.jobs.generation_reuse = ReuseRecord(
             inputs={},
             graph_config=None,
             endpoints={},
