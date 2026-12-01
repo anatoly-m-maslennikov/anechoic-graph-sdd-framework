@@ -5,7 +5,6 @@ from hashlib import sha256
 from pathlib import Path
 import os
 import re
-import stat
 
 from .carrier_identity import checked_identity as _identity
 from .carrier_summary import summary_heading_end as summary_heading_end
@@ -15,6 +14,7 @@ from .companion_inventory import (
     enclosing_carrier as enclosing_carrier,
 )
 from .carrier_yaml import parse_carrier
+from .file_access import read_project_bytes
 
 
 FAMILY_MARKERS = {"SPEC": "S", "TKT": "T"}
@@ -34,13 +34,18 @@ _IGNORED = {
     "__pycache__",
     "node_modules",
 }
-_HEADER_LIMIT = 1024 * 1024
-_CARRIER_LIMIT = 32 * 1024 * 1024
 
 
 class AtomFileReader:
-    def __init__(self, root, prefix):
+    def __init__(self, root, prefix, *, control_root=None):
         self.root = Path(root).resolve(strict=True)
+        self.control_root = (
+            self.root
+            if control_root is None
+            else (self.root / control_root).resolve(strict=True)
+        )
+        if not self.control_root.is_relative_to(self.root):
+            raise ValueError("Atom inventory must be inside the Project")
         self.prefix = prefix
         identifier = rf"{re.escape(prefix)}-[ST]-[0-9]+"
         reference = rf"({identifier})(?:@([1-9][0-9]*)(-draft)?)?"
@@ -54,7 +59,9 @@ class AtomFileReader:
         return _reference(match)
 
     def _matching_names(self, prefix):
-        directories = [self.root]
+        directories = [self.control_root]
+        if self.control_root != self.root:
+            yield from self._root_names(prefix)
         while directories:
             with os.scandir(directories.pop()) as entries:
                 for entry in entries:
@@ -66,6 +73,16 @@ class AtomFileReader:
                         match = self._file.fullmatch(name)
                         if match and entry.is_file(follow_symlinks=False):
                             yield entry.path, match
+
+    def _root_names(self, prefix):
+        with os.scandir(self.root) as entries:
+            for entry in entries:
+                if entry.name.startswith(prefix) and entry.is_file(
+                    follow_symlinks=False
+                ):
+                    match = self._file.fullmatch(entry.name)
+                    if match:
+                        yield entry.path, match
 
     def next_id(self, marker):
         greatest = max(
@@ -80,23 +97,17 @@ class AtomFileReader:
         return f"{self.prefix}-{marker}-{greatest + 1}"
 
     def read(self, path, *, header_only=False):
-        path = Path(path)
-        if not path.is_absolute():
-            path = self.root / path
-        relative = path.relative_to(self.root)
-        if not relative.parts or ".." in relative.parts:
-            raise ValueError(f"Carrier must be a Project file: {path}")
-        with os.fdopen(_open_file(self.root, relative), "rb") as stream:
-            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                raise ValueError(f"Carrier is not a regular file: {path}")
-            if header_only:
-                raw = _read_header(stream, path)
-            else:
-                raw = stream.read(_CARRIER_LIMIT + 1)
-                if len(raw) > _CARRIER_LIMIT:
-                    raise ValueError(f"Carrier exceeds read limit: {path}")
+        path, raw = self.read_bytes(path, header_only=header_only)
         header, content = parse_carrier(raw, path)
         return Carrier(header, content, path, sha256(raw).hexdigest())
+
+    def read_bytes(self, path, *, header_only=False):
+        return read_project_bytes(self.root, path, header_only=header_only)
+
+    def ticket_paths(self, control_root):
+        for path, match in self._matching_names(f"{self.prefix}-T-"):
+            if match[2] is None and Path(path).is_relative_to(control_root):
+                yield Path(path)
 
     def revision_names(self, atom_id):
         return (
@@ -177,39 +188,6 @@ def _reference(match):
 
 def _ignored(name):
     return name in _IGNORED or name.endswith("__tests")
-
-
-def _open_file(root, relative):
-    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
-    fd = os.open(root, directory_flags)
-    try:
-        for part in relative.parts[:-1]:
-            child = os.open(part, directory_flags, dir_fd=fd)
-            os.close(fd)
-            fd = child
-        return os.open(
-            relative.name,
-            os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW,
-            dir_fd=fd,
-        )
-    finally:
-        os.close(fd)
-
-
-def _read_header(stream, path):
-    lines = [stream.readline(_HEADER_LIMIT)]
-    if lines[0].rstrip(b"\r\n") != b"---":
-        raise ValueError(f"Carrier requires YAML frontmatter: {path}")
-    remaining = _HEADER_LIMIT - len(lines[0])
-    while remaining > 0:
-        line = stream.readline(remaining)
-        if not line:
-            break
-        lines.append(line)
-        if line in (b"---\n", b"---\r\n"):
-            return b"".join(lines)
-        remaining -= len(line)
-    raise ValueError(f"Missing or oversized carrier Header: {path}")
 
 
 def _matches(reference, version, status, owner):

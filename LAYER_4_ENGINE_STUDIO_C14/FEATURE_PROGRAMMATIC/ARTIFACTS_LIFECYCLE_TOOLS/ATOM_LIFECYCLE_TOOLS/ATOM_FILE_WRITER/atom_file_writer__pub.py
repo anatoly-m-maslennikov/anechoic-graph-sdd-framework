@@ -10,6 +10,9 @@ from uuid import uuid4
 import yaml
 
 from .carrier_placement import carrier_destination
+from .status_carrier_migration import (
+    renamed_status_bytes as renamed_status_bytes,
+)
 from .transaction import DestinationCollision as DestinationCollision
 from .transaction import FileChange as FileChange
 from .transaction import move_batch, recover_pending

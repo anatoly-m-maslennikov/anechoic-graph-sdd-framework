@@ -7,7 +7,7 @@ priority: 2
 context:
   template: code_spec_mismatch
 state:
-  status: in_queue
+  status: active
   version: 1
   updated_at: '2026-11-24T22:20:19.691356+00:00'
 ---

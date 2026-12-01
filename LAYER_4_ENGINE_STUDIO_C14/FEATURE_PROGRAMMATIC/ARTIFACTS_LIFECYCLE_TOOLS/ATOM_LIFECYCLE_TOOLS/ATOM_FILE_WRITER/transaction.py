@@ -21,6 +21,7 @@ class FileChange:
     header: dict | None = None
     content: str | None = None
     source_digest: str | None = None
+    raw: bytes | None = None
 
 
 class DestinationCollision(FileExistsError):
@@ -97,7 +98,9 @@ def _stage(writer, staged, record, change, index):
             )
         _link(parent, source.name, staged, f"old-{index}")
     _verify_digest(staged, index, change)
-    if change.header is None:
+    if change.raw is not None:
+        _write(staged, f"new-{index}", change.raw)
+    elif change.header is None:
         _link(staged, f"old-{index}", staged, f"new-{index}")
     else:
         _write(

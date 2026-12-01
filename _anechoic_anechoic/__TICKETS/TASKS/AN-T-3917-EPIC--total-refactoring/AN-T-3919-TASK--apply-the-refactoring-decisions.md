@@ -8,7 +8,7 @@ context:
   template: task
   label: Task
 state:
-  status: in_queue
+  status: active
   version: 1
   updated_at: "2026-11-28T11:42:47+00:00"
 ---

@@ -8,8 +8,8 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 39
-  updated_at: '2026-11-27T10:14:59.835668+00:00'
+  version: 40
+  updated_at: '2026-12-01T00:34:12.517512+00:00'
 ---
 
 ## Summary
@@ -58,7 +58,7 @@ Derive containment from `container`.
 
 ### Additional Status placement
 
-An In Queue Ticket uses its branch root. A standalone Complete Asset uses
+An Active Ticket uses its branch root. An In Queue Ticket uses the in_queue directory under its branch. A standalone Complete Asset uses
 `08_complete/`. A Status subdirectory serves only as a placement group.
 Read the Atom’s Status from its Header. Historical revisions remain addressable.
 
