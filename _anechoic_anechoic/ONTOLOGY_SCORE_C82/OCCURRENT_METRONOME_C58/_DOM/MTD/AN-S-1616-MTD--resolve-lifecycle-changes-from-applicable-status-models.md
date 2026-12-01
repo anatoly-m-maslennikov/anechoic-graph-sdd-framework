@@ -6,10 +6,13 @@ container:
 tier: 2
 context:
   lens: DOM/MTD
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-1616@35
 state:
   status: active
-  version: 35
-  updated_at: '2026-11-25T21:55:25.445150+00:00'
+  version: 36
+  updated_at: '2026-12-01T13:30:36+00:00'
 ---
 ## Summary
 
@@ -23,7 +26,7 @@ Resolve lifecycle changes from applicable Status models
 Workflows that change an Entity's Status.
 
 
-a Workflow for changing an Entity's Status **must** admit **any** requested Status allowed by that Entity's applicable status model, rather than a fixed list built into the Workflow. Use AN-S-1604 for native Atom transitions. For creation and explicit Status updates under the legacy Content Role/Type profile, any value admitted by that profile is selectable without a required intermediate Status.
+a Workflow for changing an Entity's Status **must** admit **any** requested Status allowed by that Entity's applicable status model, rather than a fixed list built into the Workflow. For native Atom transitions, AN-S-1604 governs selection and AN-S-5254 governs the single recoverable file operation. The remaining containment and per-Action execution rules in this Spec apply to the legacy Content Role/Type profile. For creation and explicit Status updates under the legacy Content Role/Type profile, any value admitted by that profile is selectable without a required intermediate Status.
 
 ## Details
 

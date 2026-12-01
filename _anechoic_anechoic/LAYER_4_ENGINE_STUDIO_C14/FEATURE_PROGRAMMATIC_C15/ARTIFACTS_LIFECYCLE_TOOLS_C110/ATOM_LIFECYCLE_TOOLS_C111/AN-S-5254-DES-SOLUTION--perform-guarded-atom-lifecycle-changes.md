@@ -9,13 +9,13 @@ context:
   lens: DES
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-5254@1
+  - AN-S-5254@2
   ANSWERS:
   - AN-S-5250@2
 state:
   status: active
-  version: 2
-  updated_at: '2026-12-01T13:15:41+00:00'
+  version: 3
+  updated_at: '2026-12-01T13:30:36+00:00'
 ---
 ## Summary
 
@@ -60,8 +60,12 @@ an actual edit. Read back and compare Header, Content, filename, and path.
 
 ### Change Atom Status
 
-Apply only transitions admitted by the pinned Model. Preserve Version and
-Updated At during an ordinary Status move. Follow AN-S-1846 for
+Apply only transitions admitted by the pinned Model under AN-S-1604.
+AN-S-1928 describes the legacy routing profile. Use one recoverable
+file operation for the direct Tool and its selected effects.
+
+Preserve Version and Updated At during an ordinary Status move. Follow
+AN-S-1846 for
 replacement. SPEC Ready preserves Active and archives a superseded Ready
 revision. SPEC activation and first Ticket publication archive eligible
 predecessors. A changed Summary against the applicable same-ID
@@ -77,6 +81,9 @@ A containment operation on a Current Ticket moves or changes only
 Current contained Tickets. Preserve the paths and Container links of
 Draft and archived carriers. When a Draft Task is promoted separately,
 resolve the Current owner again and use its actual companion path.
+If the Draft still names a replaced Epic ID with no Current revision,
+return an error. The caller can edit the Draft's Container to use the
+new Epic ID and retry.
 Current selection includes In Queue, Active, and the Complete Status
 Group. Closing an Epic cancels unfinished Current descendant Tasks at
 every depth. Archive refuses before writing if a Current Epic has an
