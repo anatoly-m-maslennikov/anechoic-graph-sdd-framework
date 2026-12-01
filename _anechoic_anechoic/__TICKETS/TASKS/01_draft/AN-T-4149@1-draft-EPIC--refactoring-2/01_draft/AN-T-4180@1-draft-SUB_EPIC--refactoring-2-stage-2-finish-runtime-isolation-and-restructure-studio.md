@@ -58,7 +58,7 @@ Implement the target runtime and database changes in this order.
 12. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
 13. AN-T-4189 · Qualify shared Projects through real Studio interfaces
 
-AN-T-4190 owns DB Kernel Beta and its server contracts alongside the Current Kernel. AN-T-4200 owns watcher delivery and C45 integration after the accepted AN-T-4190 source.
+AN-T-4190 owns the isolated DB Kernel Beta alongside the Current Kernel. DB Kernel Beta makes no cross-Component imports or calls in either direction. AN-T-4200 owns watcher delivery and C45 integration through the Current Kernel.
 
 AN-T-4173 owns the direct Atom lifecycle Tools. Use its L0 RO and L1
 File Reader and Writer libraries. AN-T-3463 owns the wider DuckDB
