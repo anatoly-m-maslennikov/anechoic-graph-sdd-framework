@@ -1,0 +1,92 @@
+import asyncio
+import socket
+from contextlib import asynccontextmanager
+
+import httpx2
+import uvicorn
+from FEATURE_PROGRAMMATIC.STUDIO_INGRESS.ingress import _headers, create_app
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse, StreamingResponse
+from starlette.routing import Route
+
+
+@asynccontextmanager
+async def server(app, sock):
+    server = uvicorn.Server(uvicorn.Config(app, log_level="critical", lifespan="on"))
+    task = asyncio.create_task(server.serve(sockets=[sock]))
+    try:
+        async with asyncio.timeout(5):
+            while not server.started:
+                if task.done():
+                    await task
+                await asyncio.sleep(0.01)
+        yield
+    finally:
+        server.should_exit = True
+        async with asyncio.timeout(5):
+            await task
+        sock.close()
+
+
+def unix_socket(path):
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    sock.bind(str(path))
+    sock.listen()
+    return sock
+
+
+def test_routes_and_streams_without_buffering(tmp_path):
+    asyncio.run(_routes_and_streams(tmp_path))
+
+
+async def _routes_and_streams(tmp_path):
+    canceled = asyncio.Event()
+    release = asyncio.Event()
+
+    async def mcp(request):
+        async def chunks():
+            try:
+                yield b"first\n"
+                await release.wait()
+                yield b"second\n"
+            finally:
+                canceled.set()
+
+        return StreamingResponse(chunks(), media_type="text/event-stream")
+
+    async def backend(request):
+        return JSONResponse({"path": request.url.path, "host": request.headers["host"]})
+
+    mcp_app = Starlette(routes=[Route("/anechoic/mcp", mcp)])
+    api_app = Starlette(
+        routes=[Route("/{path:path}", backend, methods=["GET", "POST"])]
+    )
+    mcp_path, api_path = tmp_path / "mcp.sock", tmp_path / "api.sock"
+    mcp_sock, api_sock = unix_socket(mcp_path), unix_socket(api_path)
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    async with (
+        server(mcp_app, mcp_sock),
+        server(api_app, api_sock),
+        server(create_app(str(mcp_path), str(api_path)), listener),
+        httpx2.AsyncClient(
+            base_url=f"http://127.0.0.1:{port}", trust_env=False
+        ) as client,
+    ):
+        result = await client.post("/", content=b"{}")
+        assert result.json() == {"path": "/", "host": f"127.0.0.1:{port}"}
+        assert (await client.get("/anechoic/iwe-console/demo")).status_code == 200
+        assert (await client.get("/other")).status_code == 404
+        async with client.stream("GET", "/anechoic/mcp") as response:
+            iterator = response.aiter_bytes()
+            assert await anext(iterator) == b"first\n"
+        async with asyncio.timeout(3):
+            await canceled.wait()
+
+
+def test_connection_headers_are_not_forwarded():
+    assert _headers(
+        [(b"connection", b"x-private"), (b"x-private", b"x"), (b"host", b"localhost")]
+    ) == [(b"host", b"localhost")]
