@@ -93,10 +93,7 @@ class QueryResults(ResultLifecycle):
         try:
             if not admitted:
                 self._admit(sql)
-                self._connection.execute(
-                    'DELETE FROM query_log_records WHERE "at" <= '
-                    "current_timestamp - INTERVAL 48 HOURS"
-                )
+                self._prune_query_log()
                 self._verify_read_only(sql)
         except ValueError as exc:
             print(f"query failed: {exc}", file=sys.stderr)
@@ -104,6 +101,12 @@ class QueryResults(ResultLifecycle):
         except Exception as exc:
             print(_query_failure(exc), file=sys.stderr)
             raise QueryExecutionError(_query_failure(exc)) from exc
+
+    def _prune_query_log(self):
+        self._connection.execute(
+            'DELETE FROM query_log_records WHERE "at" <= '
+            "current_timestamp - INTERVAL 48 HOURS"
+        )
 
     def _materialize_table(self, relation, columns, table, private_ordinal):
         try:

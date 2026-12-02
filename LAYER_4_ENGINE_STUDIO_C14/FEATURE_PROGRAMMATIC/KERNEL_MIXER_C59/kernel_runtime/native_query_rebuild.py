@@ -29,6 +29,7 @@ from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
 from ..query_store import QueryStore
 from ..spec_trace import remove_native_traces
 from ..watcher_change_log import mirror_change_log
+from .atom_result_publication import ATOM_RESULT_INPUTS
 
 ATOM_TABLES = frozenset(
     {
@@ -62,6 +63,15 @@ IMPORT_CACHE_TABLES = frozenset(
 )
 REALIZATION_TARGET = "realization_graph"
 REALIZATION_TARGETS = REALIZATION_TABLES | IMPORT_CACHE_TABLES
+REALIZATION_RESULT_INPUTS = REALIZATION_TARGETS | {
+    "anechoic",
+    "realization_sources",
+    "realization_files",
+    "realization_bindings",
+    "realization_binding_generation",
+    "realization_source_generation",
+    "ingestion_issues_realization",
+}
 FORCE_PARSE_TARGETS = IMPORT_CACHE_TABLES | {"all", REALIZATION_TARGET}
 QUERY_LOG_TABLES = {"query_log", "query_log_records"}
 RESULT_SELECTOR = r"(?:workbench_results\.)?(?:query_)?[a-f0-9]{32}"
@@ -142,9 +152,7 @@ class NativeQueryRebuild:
             return (
                 table,
                 "atoms",
-                atom_tables
-                | set(AUDIT_TABLES)
-                | {"anechoic", "component_metrics", "package_audit"},
+                atom_tables | ATOM_RESULT_INPUTS,
             )
         if table == REALIZATION_TARGET or table in REALIZATION_TARGETS:
             if self._realization_options is None:
@@ -152,7 +160,7 @@ class NativeQueryRebuild:
             return (
                 table,
                 "realization",
-                set(REALIZATION_TARGETS | {"anechoic"}),
+                set(REALIZATION_RESULT_INPUTS),
             )
         if table in QUERY_LOG_TABLES:
             return "query_log", "observation", QUERY_LOG_TABLES
@@ -288,11 +296,11 @@ class NativeQueryRebuild:
             if table in ("all", "query_log")
             else nullcontext([])
         )
-        staged = {}
-        with observations as query_attempts, store._lock:
 
-            def rebuild_dependents(graph, capture) -> None:
-                nonlocal staged
+        def publish(query_attempts):
+            staged = {}
+
+            def rebuild_projections(graph, capture):
                 self._rebuild_projection(
                     store,
                     graph,
@@ -302,16 +310,21 @@ class NativeQueryRebuild:
                     prepared,
                     query_attempts,
                 )
-                staged = store.prepare_result_rebuild(
-                    table if scope == "result" else None,
-                    tables=dependent_inputs,
+
+            def rebuild_dependents():
+                staged.update(
+                    store.prepare_result_rebuild(
+                        table if scope == "result" else None,
+                        tables=dependent_inputs,
+                    )
                 )
 
             if scope in ("all", "atoms"):
                 self._retain_capture(
                     self._project(
                         store,
-                        before_commit=rebuild_dependents,
+                        before_commit=rebuild_projections,
+                        after_stage=rebuild_dependents,
                         capture=capture,
                         read_only=True,
                         stage_scope={"generation": generation},
@@ -320,10 +333,16 @@ class NativeQueryRebuild:
                 )
             else:
                 with self._transaction(store):
-                    rebuild_dependents(store._projection.graph, self._capture)
+                    rebuild_projections(store._projection.graph, self._capture)
+                    rebuild_dependents()
             replaced = store.commit_result_rebuild(staged)
             self._workspaces.replace_result_ids(replaced)
-        return replaced
+            return replaced
+
+        with observations as query_attempts, store._lock:
+            return store._result_sessions.publish(
+                lambda: publish(query_attempts)
+            )
 
     def _rebuild_projection(
         self, store, graph, capture, table, scope, prepared, query_attempts

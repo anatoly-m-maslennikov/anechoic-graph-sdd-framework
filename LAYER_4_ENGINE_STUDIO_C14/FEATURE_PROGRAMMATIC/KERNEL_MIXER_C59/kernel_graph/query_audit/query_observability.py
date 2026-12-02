@@ -14,12 +14,13 @@ from .watcher_change_log import WatcherChangeLog, mirror_change_log
 class QueryObservability:
     def sync_work_journal(self, root: Path) -> None:
         with self._lock:
-            if self._journal_disk:
+            self.sync_journal_on(self._connection, root)
+
+    def sync_journal_on(self, connection: Any, root: Path) -> None:
+        if self._journal_disk:
+            with self._journal_lock:
                 sync_journal(
-                    self._connection,
-                    root,
-                    self._database_path,
-                    self._journal_path,
+                    connection, root, self._database_path, self._journal_path
                 )
 
     def work_journal_events(self, author: str) -> list[Any]:

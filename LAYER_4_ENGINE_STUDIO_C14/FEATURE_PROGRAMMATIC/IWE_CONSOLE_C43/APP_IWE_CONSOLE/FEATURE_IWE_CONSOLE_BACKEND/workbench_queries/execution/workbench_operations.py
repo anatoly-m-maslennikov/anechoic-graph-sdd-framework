@@ -54,6 +54,12 @@ class WorkbenchOperations:
     def call(self, name: str, arguments: Any) -> dict[str, Any]:  # noqa: C901
         if name in (SYNC_STATUS, "workbench_status"):
             return self._status(arguments)
+        if (
+            name == RUN
+            and isinstance(arguments, dict)
+            and not arguments.get("save")
+        ):
+            return self._run_query(arguments)
         with self._lock:
             if name == ATOM_DOCUMENT:
                 if not isinstance(arguments, dict) or set(arguments) != {

@@ -28,6 +28,7 @@ def _model(pin):
 
 
 def publish_lifecycle_catalog(connection, pin, selection):
+    """Publish the admitted binding in the catalog shared by all sessions."""
     snapshot = selection.structure_snapshot
     if pin is None or snapshot is None:
         return
@@ -42,7 +43,8 @@ def publish_lifecycle_catalog(connection, pin, selection):
         )
     generation = sha256(pin[2].encode("ascii") + structure).hexdigest()
     unchanged = connection.execute(
-        "SELECT count(*) FROM duckdb_tables() WHERE temporary "
+        "SELECT count(*) FROM duckdb_tables() "
+        "WHERE database_name = current_database() AND schema_name = 'main' "
         "AND table_name = 'int_lifecycle_generation'"
     ).fetchone()[0] and connection.execute(
         "SELECT id FROM main.int_lifecycle_generation"
@@ -50,12 +52,12 @@ def publish_lifecycle_catalog(connection, pin, selection):
     if unchanged:
         return
     connection.execute(
-        "CREATE OR REPLACE TEMP TABLE int_lifecycle_generation AS "
+        "CREATE OR REPLACE TABLE main.int_lifecycle_generation AS "
         "SELECT ?::VARCHAR AS id, ?::VARCHAR AS model, ?::VARCHAR AS structure",
         [generation, _model(pin), structure.decode("utf-8")],
     )
     connection.execute(
-        "CREATE OR REPLACE TEMP TABLE mrt_project_structure "
+        "CREATE OR REPLACE TABLE main.mrt_project_structure "
         "(component_id VARCHAR, parent VARCHAR, source_path VARCHAR, "
         "fields VARCHAR, component_extra VARCHAR, ref VARCHAR, sha256 VARCHAR)"
     )

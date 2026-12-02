@@ -252,7 +252,11 @@ class ProjectionPublication:
             raise WorkbenchUnavailableError(
                 "query store unavailable; graph rollback failed"
             ) from recovery_error
-        print(f"query store refresh failed: {exc}", file=sys.stderr)
+        if (
+            self._result_sessions is None
+            or not self._result_sessions.needs_rebase(exc)
+        ):
+            print(f"query store refresh failed: {exc}", file=sys.stderr)
         if self._native and self._available:
             raise
         raise WorkbenchUnavailableError(

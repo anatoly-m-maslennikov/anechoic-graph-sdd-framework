@@ -158,9 +158,7 @@ class NativeQueryRuntime(
                 if effects is not None
                 else None
             )
-            if paths is None:
-                self._retain_capture(self._project(store))
-            elif paths:
+            if paths is None or paths:
                 self._retain_capture(self._refresh_atom_sources(store, paths))
         except Exception:
             self._capture = None
@@ -182,10 +180,12 @@ class NativeQueryRuntime(
             yield
             connection.execute("COMMIT")
         except BaseException as error:
-            if store._graph_registration_changed or is_duckdb_internal(error):
+            if is_duckdb_internal(error):
                 store._available = False
             try:
                 connection.execute("ROLLBACK")
+                if store._graph_registration_changed and store._available:
+                    store._restore_graph_registration()
             except Exception:
                 store._available = False
                 raise

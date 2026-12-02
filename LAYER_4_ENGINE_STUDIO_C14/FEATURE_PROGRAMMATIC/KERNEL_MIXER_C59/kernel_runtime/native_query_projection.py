@@ -100,8 +100,8 @@ class NativeQueryProjection:
         )
 
     def _refresh_traces(self, store: QueryStore, paths: set[str]) -> None:
-        staged = {}
-        with store._lock:
+        def publish():
+            staged = {}
             realization_helpers.refresh_traces(
                 self,
                 store,
@@ -111,22 +111,16 @@ class NativeQueryProjection:
             )
             self._finish_graph_results(store, staged)
 
+        with store._lock:
+            store._result_sessions.publish(publish)
+
     def _stage_graph_results(self, store, *, structure_changed=False):
-        from .native_query_rebuild import REALIZATION_TARGETS
+        from .native_query_rebuild import REALIZATION_RESULT_INPUTS
 
         if structure_changed:
             return store.prepare_result_rebuild()
         return store.prepare_result_rebuild(
-            tables=set(REALIZATION_TARGETS)
-            | {
-                "anechoic",
-                "realization_sources",
-                "realization_files",
-                "realization_bindings",
-                "realization_binding_generation",
-                "realization_source_generation",
-                "ingestion_issues_realization",
-            }
+            tables=set(REALIZATION_RESULT_INPUTS)
         )
 
     def _finish_graph_results(self, store, staged):
@@ -151,32 +145,32 @@ class NativeQueryProjection:
         )
 
     def _publish_watched_graph(self, store, prepared, structure_changed):
-        staged = {}
+        def publish_generation():
+            staged = {}
 
-        def publish(graph, capture):
-            bindings = realization_projection.publish(
-                store,
-                graph,
-                prepared,
-                selection=self.selection,
-                model_pin=self._inputs.model_generation,
-            )
-            self._publish_realization_metadata(store, capture, bindings)
-            if structure_changed:
-                from .lifecycle_catalog import publish_lifecycle_catalog
-
-                publish_lifecycle_catalog(
-                    store._connection,
-                    self._inputs.model_generation,
-                    self.selection,
+            def publish(graph, capture):
+                bindings = realization_projection.publish(
+                    store,
+                    graph,
+                    prepared,
+                    selection=self.selection,
+                    model_pin=self._inputs.model_generation,
                 )
-            staged.update(
-                self._stage_graph_results(
-                    store, structure_changed=structure_changed
-                )
-            )
+                self._publish_realization_metadata(store, capture, bindings)
+                if structure_changed:
+                    from .lifecycle_catalog import publish_lifecycle_catalog
 
-        with store._lock:
+                    publish_lifecycle_catalog(
+                        store._connection,
+                        self._inputs.model_generation,
+                        self.selection,
+                    )
+                staged.update(
+                    self._stage_graph_results(
+                        store, structure_changed=structure_changed
+                    )
+                )
+
             if structure_changed:
                 self._project(
                     store,
@@ -188,6 +182,9 @@ class NativeQueryProjection:
                 with self._transaction(store):
                     publish(store._projection.graph, self._capture)
             self._finish_graph_results(store, staged)
+
+        with store._lock:
+            store._result_sessions.publish(publish_generation)
 
     def graph_basis(self, batch):
         store = self._owner()
@@ -246,8 +243,9 @@ class NativeQueryProjection:
             if not isinstance(result, dict):
                 raise ValueError("Invalid trace publication result")
             connection = store._connection
-            staged = {}
-            with store._lock:
+
+            def publish_traces():
+                staged = {}
                 with self._transaction(store):
                     nodes = realization_helpers.trace_nodes(
                         connection, self._root, paths
@@ -268,6 +266,9 @@ class NativeQueryProjection:
                     )
                     staged.update(self._stage_graph_results(store))
                 self._finish_graph_results(store, staged)
+
+            with store._lock:
+                store._result_sessions.publish(publish_traces)
         else:
             if not isinstance(result, dict):
                 raise ValueError("Invalid graph publication result")
@@ -550,22 +551,26 @@ class NativeQueryProjection:
         generation=None,
         archive=False,
     ):
+        options = {
+            "incremental": incremental,
+            "coverage": coverage,
+            "generation": generation,
+            "archive": archive,
+        }
         with store._lock:
-            return publish_atom_capture(
-                self,
-                store,
-                capture,
-                selection,
-                {
-                    "incremental": incremental,
-                    "coverage": coverage,
-                    "generation": generation,
-                    "archive": archive,
-                },
+            return store._result_sessions.publish(
+                lambda: publish_atom_capture(
+                    self, store, capture, selection, options
+                )
             )
 
     @staticmethod
     def _record_atom_failure(store, capture, error):
+        if (
+            store._result_sessions is not None
+            and store._result_sessions.needs_rebase(error)
+        ):
+            return
         with store._lock:
             try:
                 record_atom_failure(store._connection, capture, error)

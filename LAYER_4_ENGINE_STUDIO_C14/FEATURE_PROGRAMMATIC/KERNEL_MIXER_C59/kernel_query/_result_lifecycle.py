@@ -57,6 +57,9 @@ class ResultLifecycle:
         tables: set[str] | None = None,
     ) -> dict[str, tuple[str, runtime._Result]]:
         """Stage replacement tables under the caller's transaction and lock."""
+        if self._result_sessions is not None:
+            self._result_sessions.seal()
+            self._require_available()
         selected = (
             self.resolve_result_selector(query_id)
             if query_id is not None

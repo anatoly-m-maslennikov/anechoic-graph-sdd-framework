@@ -290,13 +290,26 @@ class NativeQueryStartup:
             relative in (change.get("old_path"), change.get("new_path"))
             for change in batch
         ):
-            try:
-                with store._lock, self._transaction(store):
+
+            def publish():
+                with self._transaction(store):
                     _write_component_seeds(store._connection, self.selection)
                     publish_lifecycle_catalog(
                         store._connection,
                         self._inputs.model_generation,
                         self.selection,
                     )
+                    staged = store.prepare_result_rebuild(
+                        tables={
+                            "component_seeds",
+                            "int_lifecycle_generation",
+                            "mrt_project_structure",
+                        }
+                    )
+                self._finish_graph_results(store, staged)
+
+            try:
+                with store._lock:
+                    store._result_sessions.publish(publish)
             except Exception as error:
                 print(f"Structure refresh failed: {error}", file=sys.stderr)

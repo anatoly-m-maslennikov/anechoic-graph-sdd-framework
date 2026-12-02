@@ -1,6 +1,8 @@
 """Check retained results when watched Atom facts are published."""
 
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from threading import Barrier, Event
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -100,6 +102,66 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             alias["query_id"], store.resolve_result_selector(alias["query_id"])
         )
         self.assertEqual([[42]], store.page(alias["query_id"], 0)["rows"])
+        owner._workspaces.replace_result_ids.assert_called_once()
+
+    def test_late_runs_refresh_in_the_same_atom_publication(self):
+        owner, store = self.owner, self.store
+        owner._workspaces = SimpleNamespace(replace_result_ids=Mock())
+        owner._capture = owner._project(
+            store, capture=capture_project(self.selection)
+        )
+        sql = (
+            "SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) "
+            "COLUMNS (v.ref)) WHERE ref = 'AN-S-3'"
+        )
+        self._write_atom(
+            self.selection.control_root / "AN-S-3--new.md",
+            "New",
+            atom_id="AN-S-3",
+        )
+        capture = capture_project(self.selection)
+        staged, resume = Event(), Event()
+        both_leased = Barrier(2)
+        attempts = []
+        original = owner._stage_atom_capture
+
+        def stage(*args, **kwargs):
+            original(*args, **kwargs)
+            attempts.append(True)
+            staged.set()
+            self.assertTrue(resume.wait(8))
+
+        def run():
+            with store._result_sessions.lease(store) as session:
+                both_leased.wait(8)
+                result = session.run(sql)
+                store._result_sessions.retain(
+                    store, session, result["query_id"]
+                )
+                return result
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            with patch.object(owner, "_stage_atom_capture", side_effect=stage):
+                writer = pool.submit(
+                    owner._publish_atom_capture, store, capture, self.selection
+                )
+                try:
+                    self.assertTrue(staged.wait(8))
+                    readers = [pool.submit(run), pool.submit(run)]
+                    results = [reader.result(8) for reader in readers]
+                    self.assertEqual(
+                        [[], []], [result["rows"] for result in results]
+                    )
+                    self.assertFalse(writer.done())
+                finally:
+                    resume.set()
+                writer.result(8)
+
+        self.assertEqual(2, len(attempts))
+        for result in results:
+            self.assertEqual(
+                [["AN-S-3"]], store.page(result["query_id"], 0)["rows"]
+            )
         owner._workspaces.replace_result_ids.assert_called_once()
 
     def test_atom_result_refresh_failure_rolls_back(self):

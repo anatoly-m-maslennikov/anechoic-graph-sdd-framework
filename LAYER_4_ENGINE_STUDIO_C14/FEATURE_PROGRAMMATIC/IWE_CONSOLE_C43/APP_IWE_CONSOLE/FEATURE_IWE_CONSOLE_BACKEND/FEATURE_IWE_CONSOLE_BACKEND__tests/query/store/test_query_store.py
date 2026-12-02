@@ -7,7 +7,6 @@ from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     QueryExecutionError,
-    WorkbenchUnavailableError,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
     FEATURE_IWE_CONSOLE_BACKEND__tests.query.query_store_test_support \
@@ -236,7 +235,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         self.store.drop(second)
         self.assertFalse(self.store._results)
 
-    def test_native_rebuild_failure_after_graph_drop_fails_closed(
+    def test_native_rebuild_failure_after_graph_drop_restores_projection(
         self,
     ) -> None:
         self.store._native = True
@@ -258,7 +257,7 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
         stderr = StringIO()
         with (
             redirect_stderr(stderr),
-            self.assertRaises(WorkbenchUnavailableError),
+            self.assertRaisesRegex(RuntimeError, "rebuild failed"),
         ):
             self.store.replace(
                 [], [], reuse=True, before_commit=fail_after_drop
@@ -270,8 +269,13 @@ class QueryStoreTest(QueryStoreFixture, unittest.TestCase):
                 "SELECT * FROM rollback_evidence"
             ).fetchall(),
         )
-        with self.assertRaises(WorkbenchUnavailableError):
-            self.store.run("SELECT 1")
+        self.assertEqual(
+            [[0]],
+            self.store.run(
+                "SELECT count(*) FROM GRAPH_TABLE(anechoic "
+                "MATCH (v:Reference) COLUMNS (v.ref))"
+            )["rows"],
+        )
 
     def test_query_log_expiry_applies_to_backing_rows(self) -> None:
         self.store._connection.execute(

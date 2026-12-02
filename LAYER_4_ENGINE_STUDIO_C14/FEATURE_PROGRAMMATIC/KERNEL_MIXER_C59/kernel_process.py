@@ -322,6 +322,28 @@ def _authorized(write_grant, request):
     )
 
 
+def _call_operation(owner, methods, method, args, kwargs):
+    if method == methods["status"] or (
+        method == methods["run"] and not kwargs.get("save")
+    ):
+        return method(*args, **kwargs)
+    with owner._interface_lock:
+        store = owner._store
+        if (
+            store is not None
+            and store._result_sessions is not None
+            and method
+            in (
+                methods["run"],
+                methods["page"],
+                methods["interface_call"],
+            )
+        ):
+            with store._lock, store._result_sessions.exclusive():
+                return method(*args, **kwargs)
+        return method(*args, **kwargs)
+
+
 def create_app(owner, *, write_grant=None):
     methods = _operations(owner)
     instance_id = owner.selection.instance_id
@@ -340,14 +362,10 @@ def create_app(owner, *, write_grant=None):
                 authorized=authorized(request),
             )
 
-            def call():
-                if method == methods["status"]:
-                    return method(*args, **kwargs)
-                with owner._interface_lock:
-                    return method(*args, **kwargs)
-
             with anyio.CancelScope(shield=True):
-                result = await anyio.to_thread.run_sync(call)
+                result = await anyio.to_thread.run_sync(
+                    _call_operation, owner, methods, method, args, kwargs
+                )
             return JSONResponse({"result": result})
         except ExplicitBlockingRuntimeFailure as error:
             return _error(error.code, str(error))

@@ -6,7 +6,7 @@ from ..audit_tables import TABLES as AUDIT_TABLES
 from ..native_projection import project_native_delta
 
 
-_AFFECTED = {
+ATOM_RESULT_INPUTS = {
     "atoms",
     "relations",
     "native_references",
@@ -55,7 +55,7 @@ def publish_atom_capture(owner, store, capture, selection, options):
     staged = {}
 
     def refresh_results():
-        staged.update(store.prepare_result_rebuild(tables=_AFFECTED))
+        staged.update(store.prepare_result_rebuild(tables=ATOM_RESULT_INPUTS))
 
     def finish(graph):
         owner._stage_atom_capture(store, capture, selection, **scope)

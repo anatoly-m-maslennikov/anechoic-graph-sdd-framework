@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import sys
+from contextlib import contextmanager
 from typing import Any
 from ._interface_dispatch import InterfaceDispatch
 from ..errors import QueryExecutionError, WorkbenchUnavailableError
@@ -41,16 +42,16 @@ class ServiceInterface(InterfaceDispatch):
             name = SavedQueryStore._name(name)
         selected = select_statement(sql, cursor_position)
         try:
-            result = self._run_store(
-                selected,
-                page_size=page_size,
-                preview=preview,
-                include_rows=True,
-            )
-            if save:
-                result = self._save_run_result(sql, name, result)
-            self._log_attempt(sql, result_metadata(result))
-            return self._deliver_run(result, result_delivery, result_format)
+            with self._run_session(save) as session:
+                result = self._run_selected(
+                    selected, page_size, preview, session
+                )
+                if save:
+                    result = self._save_run_result(sql, name, result)
+                self._log_attempt(sql, result_metadata(result))
+                return self._deliver_run(
+                    result, result_delivery, result_format, session
+                )
         except (
             ValueError,
             QueryExecutionError,
@@ -59,10 +60,38 @@ class ServiceInterface(InterfaceDispatch):
             self._log_attempt(sql, failed_metadata(error))
             raise
 
-    def _deliver_run(self, result, result_delivery, result_format):
+    @contextmanager
+    def _run_session(self, save):
+        store = self._store
+        if store is None or store._result_sessions is None or save:
+            yield None
+            return
+        self._owner()
+        sessions = store._result_sessions
+        sessions.prune_expired(store)
+        with sessions.lease(store) as session:
+            yield session
+
+    def _run_selected(self, selected, page_size, preview, session):
+        if session is None:
+            return self._run_store(
+                selected,
+                page_size=page_size,
+                preview=preview,
+                include_rows=True,
+            )
+        store = self._owner()
+        store.sync_journal_on(session._connection, self._root)
+        result = session.run(selected, page_size=page_size, preview=preview)
+        store._result_sessions.retain(store, session, result["query_id"])
+        return result
+
+    def _deliver_run(
+        self, result, result_delivery, result_format, session=None
+    ):
         assert self._store is not None
         return deliver(
-            self._store,
+            self._store if session is None else session,
             self._root,
             result,
             result_delivery,

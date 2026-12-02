@@ -86,11 +86,13 @@ class QueryStoreAccess:
                         file=runtime.sys.stderr,
                     )
             self._retain_legacy = False
+            if self._result_sessions is not None:
+                self._result_sessions.close()
             self._connection.close()
 
 
 def _initialize_connection(
-    connection, database_path, journal_path, journal_disk
+    connection, database_path, journal_path, journal_disk, readers=None
 ):
     try:
         connection.execute("LOAD duckpgq")
@@ -117,11 +119,18 @@ def _initialize_connection(
             f"Framework database initialization failed: {exc}"
         ) from exc
     try:
+        if readers is not None:
+            for _ in range(2):
+                reader = connection.cursor()
+                readers.append(reader)
+                reader.execute("SET active_grammar_extensions = ['duckpgq']")
         connection.execute("SET enable_external_access = false")
         connection.execute("SET autoinstall_known_extensions = false")
         connection.execute("SET autoload_known_extensions = false")
         connection.execute("SET lock_configuration = true")
     except Exception as exc:
+        for reader in readers or ():
+            reader.close()
         connection.close()
         raise runtime.WorkbenchUnavailableError(
             "DuckPGQ runtime initialization failed"
@@ -156,7 +165,9 @@ def _legacy_projection_fingerprint(
 
 
 def _create_runtime_tables(self):
-    temporary = "" if self._database_path is not None else "TEMP "
+    temporary = (
+        "" if self._native or self._database_path is not None else "TEMP "
+    )
     self._connection.execute("CREATE SCHEMA workbench_results")
     self._connection.execute(
         "CREATE TABLE main.change_log (observed_at TIMESTAMPTZ NOT NULL, "

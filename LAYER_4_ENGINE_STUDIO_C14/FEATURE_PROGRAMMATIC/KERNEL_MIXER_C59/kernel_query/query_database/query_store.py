@@ -14,6 +14,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 
 from . import database_file_adapter
+from .result_sessions import ResultSessions
 from ._query_store_access import (
     QueryStoreAccess,
     _create_runtime_tables,
@@ -46,12 +47,14 @@ def _connect(
     database_path: Path | None,
     journal_path: Path | None = None,
     journal_disk: bool = False,
+    *,
+    readers=None,
 ) -> Any:
     connection = database_file_adapter.open_database(
         extension_directory, database_path
     )
     _initialize_connection(
-        connection, database_path, journal_path, journal_disk
+        connection, database_path, journal_path, journal_disk, readers
     )
     return connection
 
@@ -113,11 +116,18 @@ class QueryStore(
         self._schema_mode = schema_mode
         self.inline_result_limit_bytes = inline_result_limit_kib * 1024
         self._lock = threading.RLock()
+        self._journal_lock = threading.Lock()
         self._journal_path = journal_path
         self._journal_disk = journal_disk
+        readers = [] if native else None
         self._connection = _connect(
-            extension_directory, database_path, journal_path, journal_disk
+            extension_directory,
+            database_path,
+            journal_path,
+            journal_disk,
+            readers=readers,
         )
+        self._result_sessions = ResultSessions(readers) if native else None
         self._initialize_tracking()
         self._projection: ProjectionSnapshot | None = None
         self._header_state = HeaderSchemaState()
@@ -127,9 +137,13 @@ class QueryStore(
         self._retain_legacy = (
             retain_legacy and not native and database_path is not None
         )
-        self._legacy_frontier = self._take_legacy_frontier()
-        self._clear_startup_projection()
-        self._start_projection()
+        try:
+            self._legacy_frontier = self._take_legacy_frontier()
+            self._clear_startup_projection()
+            self._start_projection()
+        except BaseException:
+            self.close(retain_projection=False)
+            raise
 
     def _initialize_tracking(self):
         self._available = True
@@ -192,11 +206,12 @@ class QueryStore(
                 "live_runs",
                 "query_log_records",
                 "runtime_diagnostics",
+                "int_lifecycle_generation",
+                "mrt_project_structure",
             ):
                 self._connection.execute(f"DROP TABLE IF EXISTS main.{table}")
             self._create_runtime_tables()
         except Exception as exc:
-            self._connection.close()
             raise WorkbenchUnavailableError(
                 "query store initialization failed"
             ) from exc
