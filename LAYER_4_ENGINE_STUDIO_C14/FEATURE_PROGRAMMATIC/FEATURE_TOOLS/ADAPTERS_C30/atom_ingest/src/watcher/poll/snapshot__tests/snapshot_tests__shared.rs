@@ -146,3 +146,27 @@ fn ambiguous_hard_links_and_large_batches_request_reconciliation() {
         .collect();
     assert_eq!(changes(&Snapshot::new(), &many), (Vec::new(), true));
 }
+
+#[test]
+fn project_snapshot_includes_sources_and_skips_excluded_directories()
+-> io::Result<()> {
+    let dir = std::env::temp_dir().join(format!(
+        "poll-project-{}-{}",
+        std::process::id(),
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_nanos()
+    ));
+    let control = dir.join("control");
+    fs::create_dir_all(&control)?;
+    fs::create_dir_all(dir.join("src"))?;
+    fs::create_dir_all(dir.join("node_modules/lib"))?;
+    fs::write(dir.join("src/a.py"), "pass")?;
+    fs::write(dir.join("node_modules/lib/a.py"), "private")?;
+    let snapshot = scan_extra(&dir, &control, None)?.1;
+    assert!(snapshot.contains_key("src/a.py"));
+    assert!(!snapshot.keys().any(|path| path.starts_with("node_modules")));
+    fs::remove_dir_all(dir)?;
+    Ok(())
+}

@@ -31,6 +31,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     PROJECT_SELECTION,
     SOURCE_EVENTS,
     AtomBasisRequest,
+    GraphBasisRequest,
     KernelBinding,
     QueryExecutionError,
     StaleProjectionBasis,
@@ -173,7 +174,9 @@ def _source_events(value):
 
 _SOURCE_ARGUMENTS = {
     "source_events": _source_events,
-    "graph_basis": _source_events,
+    "graph_basis": lambda data: GraphBasisRequest.model_validate(
+        {"events": data} if isinstance(data, list) else data
+    ),
     "complete_lifecycle": None,
     "atom_basis": lambda data: AtomBasisRequest.model_validate_json(
         json.dumps(data)
