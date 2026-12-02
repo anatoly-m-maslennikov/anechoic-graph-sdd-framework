@@ -21,6 +21,7 @@ from .analysis.analysis__shared import (
     read_python_code_units,
 )
 from .realization_graph_cli import main as run_graph_build
+from .call_graph import project_call_sites
 from .RESOLUTION.graph_inputs import graph_input_signature
 from .web_analysis.web_analysis__shared import (
     web_export_aliases,
@@ -151,7 +152,9 @@ def _derive_rows(
     root, sources, occurrences, read_source, ownership, *, analysis
 ):
     python, web = _call_inputs(sources, read_source)
-    units, calls = _call_rows(python, web, occurrences, analysis)
+    units, calls, web_sites = _call_rows(
+        python, web, occurrences, analysis, include_sites=True
+    )
     findings = [
         *python_import_order(python, occurrences),
         *python_context_restoration(python),
@@ -162,6 +165,9 @@ def _derive_rows(
     return {
         "code_units": units,
         "code_unit_calls": calls,
+        "call_sites": project_call_sites(
+            python, units, calls, ownership, web_sites=web_sites
+        ),
         "antipattern_findings": findings,
     }
 

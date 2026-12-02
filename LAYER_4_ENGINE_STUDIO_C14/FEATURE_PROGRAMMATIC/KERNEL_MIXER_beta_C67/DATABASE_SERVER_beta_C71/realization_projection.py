@@ -2,6 +2,9 @@
 
 import sys
 
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    CALL_SITES,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model import (
     analysis_projection as analysis_projection,
 )
@@ -58,6 +61,25 @@ _TABLES = {
     "code_unit_calls": (
         "mrt_real_graph_code_unit_calls",
         (str, str, int, int),
+    ),
+    "call_sites": (
+        "mrt_real_graph_call_sites",
+        (
+            str,
+            str,
+            (str, type(None)),
+            str,
+            int,
+            int,
+            str,
+            str,
+            str,
+            (str, type(None)),
+            (str, type(None)),
+            (str, type(None)),
+            (str, type(None)),
+            (str, type(None)),
+        ),
     ),
     "code_access_findings": (
         "mrt_diag_code_access",
@@ -172,12 +194,14 @@ def _validate_endpoints(graph, nodes, occurrences, components):
 def validate(graph, components):
     if graph is None:
         return None
+    has_call_sites = isinstance(graph, dict) and "call_sites" in graph
     required = set(_TABLES) - {
         "state_effect_findings",
         "code_access_findings",
         "code_units",
         "code_unit_calls",
         "antipattern_findings",
+        "call_sites",
     }
     if (
         not isinstance(graph, dict)
@@ -191,6 +215,13 @@ def validate(graph, components):
         key: graph[key] for key in _ANALYSIS & graph.keys()
     }
     _validate_rows(graph)
+    CALL_SITES.validate_python(graph["call_sites"])
+    if len({row[0] for row in graph["call_sites"]}) != len(
+        graph["call_sites"]
+    ):
+        raise ValueError("Duplicate call site identity")
+    if not has_call_sites:
+        del graph["call_sites"]
     if len({row[0] for row in graph["read_issues"]}) != len(
         graph["read_issues"]
     ):
@@ -269,6 +300,14 @@ def replace(connection, graph, components):
         restore_property_graph(connection)
         return
     prepare(connection)
+    if "call_sites" in graph:
+        connection.execute(
+            'CREATE TABLE IF NOT EXISTS mrt_real_graph_call_sites (occurrence_key VARCHAR PRIMARY KEY, source_key VARCHAR NOT NULL, target_key VARCHAR, relative_path VARCHAR NOT NULL, line BIGINT NOT NULL, "column" BIGINT NOT NULL, written_target VARCHAR NOT NULL, transport VARCHAR NOT NULL, resolution_status VARCHAR NOT NULL, caller_component VARCHAR, caller_runtime VARCHAR, provider_component VARCHAR, provider_runtime VARCHAR, interface_name VARCHAR)'
+        )
+    else:
+        connection.execute("DROP VIEW IF EXISTS call_sites")
+        connection.execute("DROP VIEW IF EXISTS mrt_call_sites")
+        connection.execute("DROP TABLE IF EXISTS mrt_real_graph_call_sites")
     ingestion_issues.replace_issues(
         connection,
         "realization",
@@ -284,7 +323,7 @@ def replace(connection, graph, components):
         ],
     )
     for key, (table, types) in _TABLES.items():
-        if key == "read_issues":
+        if key == "read_issues" or key not in graph:
             continue
         connection.execute(f"DELETE FROM {table}")
         rows = graph[key]

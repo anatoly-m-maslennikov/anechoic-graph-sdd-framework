@@ -31,6 +31,40 @@ def _graph():
             ["c", "m", "class", "C", 2, 0],
         ],
         "code_unit_calls": [["a", "b", 3, 2]],
+        "call_sites": [
+            [
+                "call:1",
+                "a",
+                "b",
+                "pkg/m.py",
+                3,
+                2,
+                "C.b",
+                "in_process",
+                "resolved",
+                None,
+                None,
+                None,
+                None,
+                None,
+            ],
+            [
+                "call:2",
+                "a",
+                None,
+                "pkg/m.py",
+                4,
+                2,
+                "callback",
+                "in_process",
+                "unresolved",
+                None,
+                None,
+                None,
+                None,
+                None,
+            ],
+        ],
     }
 
 
@@ -63,6 +97,14 @@ class CodeUnitsTest(unittest.TestCase):
                     "code_unit_calls", schema.json()["result"]["tables"]
                 )
                 self.assert_graph(client)
+                response = _query(
+                    client, "SELECT * FROM call_sites ORDER BY occurrence_key"
+                )
+                self.assertEqual(200, response.status_code, response.text)
+                self.assertEqual(
+                    graph["call_sites"],
+                    response.json()["result"]["rows"],
+                )
                 for bad in self.invalid_graphs(graph):
                     self.assertEqual(400, admit(client, bad).status_code)
                 self.assert_graph(client)
@@ -78,12 +120,21 @@ class CodeUnitsTest(unittest.TestCase):
                         "result"
                     ]["rows"],
                 )
+                del replacement["call_sites"]
+                self.assertEqual(200, admit(client, replacement).status_code)
+                self.assertEqual(
+                    400, _query(client, "SELECT * FROM call_sites").status_code
+                )
                 self.assertEqual(200, admit(client, None).status_code)
                 self.assertEqual(
                     400, _query(client, "SELECT * FROM code_units").status_code
                 )
 
     def invalid_graphs(self, graph):
+        yield graph | {"call_sites": [graph["call_sites"][0]] * 2}
+        invalid = deepcopy(graph["call_sites"])
+        invalid[0][7] = "unknown"
+        yield graph | {"call_sites": invalid}
         for key in ("code_units", "code_unit_calls"):
             yield {name: rows for name, rows in graph.items() if name != key}
         for row in (
