@@ -23,8 +23,12 @@ def publish_metadata(
         refresh_spec_sizes,
     )
 
+    from .realization_issues import create_realization_issues
+
     connection = store._connection
     if self._realization_options is None:
+        connection.execute("DROP VIEW IF EXISTS mrt.issues_packages")
+        connection.execute("DROP VIEW IF EXISTS mrt.issues_realization")
         connection.execute("DROP VIEW IF EXISTS main.component_metrics")
         connection.execute("DROP VIEW IF EXISTS main.package_audit")
         connection.execute("DROP VIEW IF EXISTS mrt.packages")
@@ -45,6 +49,7 @@ def publish_metadata(
     replace_package_audit(
         connection, self.selection, capture, nodes, binding_states, tests=tests
     )
+    create_realization_issues(connection)
     if sizes is None:
         measurements = refresh_spec_sizes(
             connection, capture, self.selection.project_prefix

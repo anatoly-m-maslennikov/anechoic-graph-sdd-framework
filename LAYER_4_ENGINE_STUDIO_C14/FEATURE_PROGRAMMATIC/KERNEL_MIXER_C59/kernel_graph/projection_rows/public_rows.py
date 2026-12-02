@@ -17,6 +17,15 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 
 
+from .atom_roles import (
+    CARRIER_FIELDS,
+    carrier_key as carrier_key,
+    create_atom_tables,
+    drop_atom_roles as drop_atom_roles,
+    migrate_atom_roles as migrate_atom_roles,
+)
+
+
 ATOM_METADATA_FIELDS = (
     "relative_path",
     "filename",
@@ -201,7 +210,7 @@ def insert_public_rows(
         placeholders = ",".join("?" for _ in fields)
         if len(rows) <= 8:
             connection.executemany(
-                f"INSERT INTO main.{name} VALUES ({placeholders})",
+                f"INSERT INTO {name} VALUES ({placeholders})",
                 [
                     tuple(
                         canonical(row[field])
@@ -214,7 +223,7 @@ def insert_public_rows(
             )
             return
         operands = ",".join("unnest(?)" for _ in fields)
-        statement = f"INSERT INTO main.{name} SELECT {operands}"
+        statement = f"INSERT INTO {name} SELECT {operands}"
         for offset in range(0, len(rows), 1000):
             batch = rows[offset : offset + 1000]
             columns = [
@@ -229,26 +238,49 @@ def insert_public_rows(
             connection.execute(statement, columns)
 
 
+def insert_atom_rows(connection, fields, rows, *, json_fields):
+    keyed = [
+        {
+            "carrier_key": carrier_key(row["relative_path"], row["filename"]),
+            **row,
+        }
+        for row in rows
+    ]
+    insert_public_rows(
+        connection,
+        "int.atom_projection_carriers",
+        ("carrier_key", *CARRIER_FIELDS),
+        keyed,
+        json_fields=frozenset(),
+    )
+    insert_public_rows(
+        connection,
+        "mrt.atoms",
+        (
+            "carrier_key",
+            *(field for field in fields if field not in CARRIER_FIELDS),
+        ),
+        keyed,
+        json_fields=json_fields,
+    )
+
+
 def _create_public_tables(connection, header_schema, content_schema):
-    header_ddl = [
-        f"{quote_identifier(column.name)} {column.format}"
-        for column in header_schema.columns
-    ]
-    content_ddl = [
-        f"{quote_identifier(name)} VARCHAR" for name in content_schema.names
-    ]
     columns = [
-        '"relative_path" VARCHAR NOT NULL',
-        "filename VARCHAR NOT NULL",
         "status_group VARCHAR NOT NULL",
-        "reference VARCHAR",
-        *header_ddl,
-        *content_ddl,
+        *(
+            f"{quote_identifier(column.name)} {column.format}"
+            for column in header_schema.columns
+        ),
+        *(
+            f"{quote_identifier(name)} VARCHAR"
+            for name in content_schema.names
+        ),
         '"header.relations" JSON NOT NULL',
-        "hash VARCHAR NOT NULL",
-        'PRIMARY KEY("relative_path", filename)',
     ]
-    connection.execute(f"CREATE TABLE main.atoms({', '.join(columns)})")
+    create_atom_tables(
+        connection, atom_fields(header_schema, content_schema), columns
+    )
     connection.execute(
         "CREATE TABLE main.scope_units(\n"
         "        name VARCHAR PRIMARY KEY, scope_unit_id VARCHAR UNIQUE, "
@@ -283,9 +315,8 @@ def insert_rows(
             _atom(row, outgoing, header_schema, content_schema)
             for row in atoms[offset : offset + 1000]
         ]
-        insert_public_rows(
+        insert_atom_rows(
             connection,
-            "atoms",
             fields,
             batch,
             json_fields=header_schema.json_names | {"header.relations"},
@@ -293,7 +324,7 @@ def insert_rows(
         atom_rows.extend(_snapshot_atom(row) for row in batch)
     insert_public_rows(
         connection,
-        "scope_units",
+        "main.scope_units",
         SCOPE_FIELDS,
         scope_rows,
         json_fields=frozenset({"relations"}),

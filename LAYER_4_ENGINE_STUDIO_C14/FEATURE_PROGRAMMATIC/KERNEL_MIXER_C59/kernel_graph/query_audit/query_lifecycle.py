@@ -145,8 +145,9 @@ class QueryLifecycle:
         ).fetchall()[0][0]:
             return
         source = revision_query(self._connection, stable_only=False)
+        self._connection.execute("CREATE SCHEMA IF NOT EXISTS int")
         self._connection.execute(
-            f"CREATE OR REPLACE VIEW main.atom_version_max AS WITH "
+            f"CREATE OR REPLACE VIEW int.atom_version_max AS WITH "
             f"revisions AS ({source}) "
             "SELECT atom_id, arg_max(version, (length(version), version)) "
             "AS max_version FROM ("
@@ -158,6 +159,11 @@ class QueryLifecycle:
             "UNION ALL SELECT atom_id, max_version FROM "
             "main.archive_version_max"
             ") GROUP BY atom_id"
+        )
+
+        self._connection.execute(
+            "CREATE OR REPLACE VIEW main.atom_version_max AS "
+            "SELECT * FROM int.atom_version_max"
         )
 
     def lifecycle_latest_draft_version(

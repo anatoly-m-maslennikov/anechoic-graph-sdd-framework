@@ -22,6 +22,8 @@ from .public_rows import (
     SCOPE_FIELDS,
     _snapshot_atom,
     atom_fields,
+    carrier_key,
+    insert_atom_rows,
     insert_public_rows,
     projected_rows,
 )
@@ -105,16 +107,15 @@ def _write_public_delta(
     deleted_atoms, deleted_scopes = _delete_public_rows(
         connection, previous, changed_atoms, changed_scopes
     )
-    insert_public_rows(
+    insert_atom_rows(
         connection,
-        "atoms",
         atom_fields(current.header_schema, current.content_schema),
         [current.atoms[key] for key in changed_atoms if key in current.atoms],
         json_fields=current.header_schema.json_names | {"header.relations"},
     )
     insert_public_rows(
         connection,
-        "scope_units",
+        "main.scope_units",
         SCOPE_FIELDS,
         [
             current.scopes[key]
@@ -185,10 +186,13 @@ def _delete_public_rows(connection, previous, changed_atoms, changed_scopes):
     deleted_atoms = 0
     for path, filename in changed_atoms:
         if (path, filename) in previous.atoms:
+            key = carrier_key(path, filename)
             connection.execute(
-                'DELETE FROM main.atoms WHERE "relative_path" = ? '
-                "AND filename = ?",
-                [path, filename],
+                "DELETE FROM mrt.atoms WHERE carrier_key = ?", [key]
+            )
+            connection.execute(
+                "DELETE FROM int.atom_projection_carriers WHERE carrier_key = ?",
+                [key],
             )
             deleted_atoms += 1
     deleted_scopes = 0

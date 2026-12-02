@@ -72,6 +72,25 @@ class ImportGraphCases2(NativeGraphBindingCases):
                 ["declared", 7, "external"],
             ],
         )
+        occurrence_query = """
+            SELECT e.source_key, e.target_key, e.occurrence_key, i.line
+            FROM import_edges e JOIN import_nodes s ON s.node_key = e.source_key
+            JOIN import_nodes d ON d.node_key = e.target_key
+            JOIN module_imports i USING (occurrence_key)
+            WHERE s.kind = 'module' AND d.kind = 'module'
+            AND i.written_specifier = 'dep.helper' ORDER BY line
+        """
+        published = await rows("""
+            SELECT e.source_key, e.target_key, e.occurrence_key, e.line
+            FROM mrt.realization_edges e
+            JOIN int.realization_import_occurrences i USING (occurrence_key)
+            WHERE e.relation_type = 'Imports'
+            AND e.source_kind = 'module' AND e.target_kind = 'module'
+            AND i.written_specifier = 'dep.helper' ORDER BY e.line
+        """)
+        self.assertEqual(await rows(occurrence_query), published)
+        self.assertEqual([1, 4], [row[3] for row in published])
+        self.assertEqual(2, len({row[2] for row in published}))
         self.assertEqual(
             await rows("""
             SELECT relative_path, scan_status FROM import_nodes
@@ -158,6 +177,8 @@ class ImportGraphCases2(NativeGraphBindingCases):
         self._source("src/unsupported.go", "package example\n")
         self._source("src/generated/ignored.py", "import dep\n")
         self._source("src/invalid.py", "import\n")
+        self._source("src/binary.py", "").write_bytes(b"\x00\xff")
+        self._source("src/app/app__spec_bind.yaml", "implements: wrong\n")
         gateway = await self._gateway()
         app = Starlette(routes=routes(gateway))
         async with httpx2.AsyncClient(
@@ -179,6 +200,22 @@ class ImportGraphCases2(NativeGraphBindingCases):
                 await rows(
                     "SELECT scan_status FROM import_nodes "
                     "WHERE relative_path = 'src/invalid.py'"
+                ),
+            )
+            self.assertEqual(
+                [
+                    [
+                        "src/app/app__spec_bind.yaml",
+                        "validation",
+                        "invalid_spec_bind",
+                    ],
+                    ["src/binary.py", "parse", "parse_error"],
+                ],
+                await rows(
+                    "SELECT relative_path, stage, code "
+                    "FROM ops.ingestion_issues_realization "
+                    "WHERE relative_path IN ('src/app/app__spec_bind.yaml', "
+                    "'src/binary.py') AND NOT attempted ORDER BY relative_path"
                 ),
             )
             graph, counts = await self._check_graph_schema(client, base, rows)

@@ -157,6 +157,16 @@ class _BoundaryCases:
             ],
             await self._query_boundary_rows(gateway, findings_sql),
         )
+        self.assertEqual(
+            [["forbidden_import", "code access rule", True]],
+            await self._query_boundary_rows(
+                gateway,
+                """
+                SELECT code, diagnostic, package_key IS NOT NULL
+                FROM mrt.issues_realization WHERE code = 'forbidden_import'
+            """,
+            ),
+        )
         return findings_sql
 
     async def _assert_layer_reordering(

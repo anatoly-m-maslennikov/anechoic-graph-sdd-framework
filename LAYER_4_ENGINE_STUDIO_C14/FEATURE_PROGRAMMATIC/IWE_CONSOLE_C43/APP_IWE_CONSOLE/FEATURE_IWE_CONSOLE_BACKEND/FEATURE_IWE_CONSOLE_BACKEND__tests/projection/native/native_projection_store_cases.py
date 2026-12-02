@@ -57,7 +57,7 @@ class NativeProjectionStoreCases:
                 f"CREATE TABLE main.{table} (exact_ref VARCHAR)"
             )
         store._connection.execute(
-            "UPDATE internal.native_frontier SET frontier = 'v4'"
+            "UPDATE ops.atom_projection_checkpoint SET frontier = 'v4'"
         )
         fixtures.project_native(store, capture, use_retained=True, **bindings)
         self.assertEqual(expected, store.run(query)["rows"])

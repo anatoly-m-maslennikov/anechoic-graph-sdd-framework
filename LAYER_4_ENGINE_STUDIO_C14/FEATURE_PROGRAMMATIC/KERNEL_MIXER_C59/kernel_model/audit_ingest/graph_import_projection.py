@@ -11,17 +11,24 @@ def add_import_projection(
         "WHERE table_catalog = current_database() "
         "AND table_schema = 'main' AND table_name = 'import_nodes'"
     ).fetchone()[0]:
-        vertices.append("main.import_nodes LABEL ImportNode")
+        migrated = connection.execute(
+            "SELECT 1 FROM information_schema.tables "
+            "WHERE table_catalog = current_database() "
+            "AND table_schema = 'int' AND table_name = 'realization_nodes'"
+        ).fetchone()
+        nodes = "int.realization_nodes" if migrated else "main.import_nodes"
+        imports = "int.realization_edges" if migrated else "main.import_edges"
+        vertices.append(f"{nodes} LABEL ImportNode")
         edges.append(
-            "main.import_edges SOURCE KEY(source_key) "
-            "REFERENCES main.import_nodes(node_key) "
+            f"{imports} SOURCE KEY(source_key) "
+            f"REFERENCES {nodes}(node_key) "
             "DESTINATION KEY(target_key) "
-            "REFERENCES main.import_nodes(node_key) LABEL Imports"
+            f"REFERENCES {nodes}(node_key) LABEL Imports"
         )
-        _add_test_edges(connection, edges)
+        _add_test_edges(connection, edges, nodes)
 
 
-def _add_test_edges(connection, edges):
+def _add_test_edges(connection, edges, nodes):
     if connection.execute(
         "SELECT count(*) FROM information_schema.tables "
         "WHERE table_catalog = current_database() "
@@ -34,14 +41,14 @@ def _add_test_edges(connection, edges):
         ):
             edges.append(
                 f"realization_internal.{table} SOURCE KEY(source_key) "
-                "REFERENCES main.import_nodes(node_key) "
+                f"REFERENCES {nodes}(node_key) "
                 "DESTINATION KEY(target_key) "
-                f"REFERENCES main.import_nodes(node_key) LABEL {label}"
+                f"REFERENCES {nodes}(node_key) LABEL {label}"
             )
         edges.extend(
             (
                 "realization_internal.component_tests SOURCE KEY(source_key) "
-                "REFERENCES main.import_nodes(node_key) "
+                f"REFERENCES {nodes}(node_key) "
                 "DESTINATION KEY(target_kind, target_key) "
                 "REFERENCES internal.reference(kind, ref) "
                 "LABEL TESTS_COMPONENT",
@@ -49,15 +56,15 @@ def _add_test_edges(connection, edges):
                 "SOURCE KEY(source_kind, source_key) "
                 "REFERENCES internal.reference(kind, ref) "
                 "DESTINATION KEY(target_key) "
-                "REFERENCES main.import_nodes(node_key) "
+                f"REFERENCES {nodes}(node_key) "
                 "LABEL COMPONENT_IS_TESTED_BY",
             )
         )
     else:
-        _add_legacy_test_edges(connection, edges)
+        _add_legacy_test_edges(connection, edges, nodes)
 
 
-def _add_legacy_test_edges(connection, edges):
+def _add_legacy_test_edges(connection, edges, nodes):
     for table, label in (
         ("test_edges", "TESTS"),
         ("tested_by_edges", "IS_TESTED_BY"),
@@ -70,7 +77,7 @@ def _add_legacy_test_edges(connection, edges):
         ).fetchone()[0]:
             edges.append(
                 f"main.{table} SOURCE KEY(source_key) "
-                "REFERENCES main.import_nodes(node_key) "
+                f"REFERENCES {nodes}(node_key) "
                 "DESTINATION KEY(target_key) "
-                f"REFERENCES main.import_nodes(node_key) LABEL {label}"
+                f"REFERENCES {nodes}(node_key) LABEL {label}"
             )
