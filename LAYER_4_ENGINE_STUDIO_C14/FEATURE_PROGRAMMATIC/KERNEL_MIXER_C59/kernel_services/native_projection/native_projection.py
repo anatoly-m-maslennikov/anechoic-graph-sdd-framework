@@ -89,9 +89,9 @@ def _frontier_retained(connection, frontier):
     return connection.execute(
         "SELECT 1 FROM information_schema.tables "
         "WHERE table_catalog = current_database() "
-        "AND table_schema = 'internal' AND table_name = 'native_frontier'"
+        "AND table_schema = 'ops' AND table_name = 'atom_projection_checkpoint'"
     ).fetchone() is not None and connection.execute(
-        "SELECT frontier FROM internal.native_frontier"
+        "SELECT frontier FROM ops.atom_projection_checkpoint"
     ).fetchall() == [(frontier,)]
 
 
@@ -312,9 +312,9 @@ def _apply_native_tables(
         )
     if components_changed:
         _write_components(connection, rows, selection)
-    connection.execute("DELETE FROM internal.native_frontier")
+    connection.execute("DELETE FROM ops.atom_projection_checkpoint")
     connection.execute(
-        "INSERT INTO internal.native_frontier VALUES (?)", [frontier]
+        "INSERT INTO ops.atom_projection_checkpoint VALUES (?)", [frontier]
     )
 
 
@@ -348,9 +348,14 @@ def _replace_native_tables(connection, rows, selection, frontier):
     connection.execute("DROP TABLE IF EXISTS main.native_legacy_references")
     connection.execute("DROP TABLE IF EXISTS main.native_migration_paths")
     _write_components(connection, rows, selection)
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
     connection.execute(
-        "CREATE TABLE internal.native_frontier(frontier VARCHAR NOT NULL)"
+        "CREATE OR REPLACE TABLE ops.atom_projection_checkpoint(frontier VARCHAR NOT NULL)"
     )
     connection.execute(
-        "INSERT INTO internal.native_frontier VALUES (?)", [frontier]
+        "CREATE OR REPLACE VIEW internal.native_frontier AS "
+        "SELECT frontier FROM ops.atom_projection_checkpoint"
+    )
+    connection.execute(
+        "INSERT INTO ops.atom_projection_checkpoint VALUES (?)", [frontier]
     )

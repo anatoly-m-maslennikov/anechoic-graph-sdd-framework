@@ -22,20 +22,28 @@ class ArchiveCatalog:
                     "BOOLEAN)"
                 )
             )
-            connection.execute("DROP TABLE IF EXISTS main.archive_version_max")
-            connection.execute(
+            connection.execute("CREATE SCHEMA IF NOT EXISTS int")
+            for name, columns in (
+                (ARCHIVE_VERSION_MAX, "atom_id VARCHAR, max_version VARCHAR"),
                 (
-                    "CREATE TABLE main.archive_version_max (atom_id VARCHAR, "
-                    "max_version VARCHAR)"
+                    ARCHIVE_ROLE_MAX,
+                    "role_marker VARCHAR, max_id_number VARCHAR",
+                ),
+            ):
+                if connection.execute(
+                    "SELECT 1 FROM information_schema.tables "
+                    "WHERE table_catalog = current_database() "
+                    "AND table_schema = 'main' AND table_name = ? "
+                    "AND table_type = 'BASE TABLE'",
+                    [name],
+                ).fetchone():
+                    connection.execute(f"DROP TABLE main.{name}")
+                connection.execute(
+                    f"CREATE OR REPLACE TABLE int.{name} ({columns})"
                 )
-            )
-            connection.execute("DROP TABLE IF EXISTS main.archive_role_max")
-            connection.execute(
-                (
-                    "CREATE TABLE main.archive_role_max (role_marker VARCHAR, "
-                    "max_id_number VARCHAR)"
+                connection.execute(
+                    f"CREATE OR REPLACE VIEW main.{name} AS SELECT * FROM int.{name}"
                 )
-            )
 
     def begin(self):
         self.batch = {}
@@ -132,18 +140,18 @@ class ArchiveCatalog:
         if not self.dirty:
             return
         with self.lock:
-            self.connection.execute("DELETE FROM main.archive_role_max")
+            self.connection.execute("DELETE FROM int.archive_role_max")
             self.connection.execute(
                 (
-                    "INSERT INTO main.archive_role_max SELECT role_marker, "
+                    "INSERT INTO int.archive_role_max SELECT role_marker, "
                     "arg_max(id_number, (length(id_number), id_number)) FROM "
                     "temp.main.workbench_filename_catalog WHERE archived "
                     "GROUP BY role_marker"
                 )
             )
-            self.connection.execute("DELETE FROM main.archive_version_max")
+            self.connection.execute("DELETE FROM int.archive_version_max")
             self.connection.execute(
-                "INSERT INTO main.archive_version_max "
+                "INSERT INTO int.archive_version_max "
                 "SELECT atom_id, arg_max(version, (length(version), version)) "
                 "FROM temp.main.workbench_filename_catalog WHERE archived "
                 "AND version IS NOT NULL GROUP BY atom_id"

@@ -120,6 +120,21 @@ class _PackageAuditCases:
             [[package, 1], [f"{package}/service_CS1__tests", 1]],
             packages.structured_content["rows"],
         )
+        issues = await gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT relative_path, diagnostic FROM mrt.issues_packages "
+                    "WHERE code = 'missing_spec_target'",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
+        self.assertFalse(issues.is_error, issues.structured_content)
+        self.assertEqual(
+            [[package, "AN-S-999@1"]], issues.structured_content["rows"]
+        )
         self.assertEqual(
             [
                 False,

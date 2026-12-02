@@ -13,6 +13,9 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
     QueryStoreFixture,
     extension_directory,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.archive_catalog import (
+    ArchiveCatalog,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.saved_queries import SavedQueryStore
 
 _EXTENSIONS = extension_directory(Path(__file__).resolve().parents[8])
@@ -143,6 +146,53 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                     reopened.run("SELECT * FROM mrt.packages")["rows"],
                 )
 
+    def test_archive_allocation_retains_aliases_on_reopen(self):
+        with closing(self._open_store(native=False)) as old:
+            old._connection.execute(
+                "CREATE TABLE main.archive_version_max (atom_id VARCHAR, max_version VARCHAR)"
+            )
+            old._connection.execute(
+                "INSERT INTO main.archive_version_max VALUES ('AN-T-7', '11')"
+            )
+
+        with closing(self._open_store(native=False)) as reopened:
+            self.assertEqual(
+                [["AN-T-7", "11"]],
+                reopened.run("SELECT * FROM int.archive_version_max")["rows"],
+            )
+            root = self.database.parent
+            archive = ArchiveCatalog(
+                reopened._connection, reopened._lock, root
+            )
+            for version in ("9", "12"):
+                archive.remember(
+                    root / f"AN-T-7@{version}.md",
+                    ("AN-T-7", "T", "7"),
+                    version,
+                    True,
+                )
+            archive.refresh_summaries()
+            reopened.replace([self.atom("A")], [])
+            for schema in ("main", "int"):
+                self.assertEqual(
+                    [["AN-T-7", "12"]],
+                    reopened.run(
+                        f"SELECT * FROM {schema}.archive_version_max"
+                    )["rows"],
+                )
+                self.assertEqual(
+                    [["T", "7"]],
+                    reopened.run(f"SELECT * FROM {schema}.archive_role_max")[
+                        "rows"
+                    ],
+                )
+                self.assertEqual(
+                    [["AN-T-7", "12"]],
+                    reopened.run(
+                        f"SELECT * FROM {schema}.atom_version_max WHERE atom_id = 'AN-T-7'"
+                    )["rows"],
+                )
+
     def test_observations_rebuild_without_resetting_the_failure_ledger(self):
         with duckdb.connect(str(self.database)) as old:
             old.execute("CREATE TABLE main.live_runs (run_id VARCHAR)")
@@ -196,11 +246,72 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                 ],
             )
 
-    def _open_store(self, journal_path=None):
+    def test_atom_roles_keep_legacy_schema_and_delta_parity(self):
+        with closing(self._open_store()) as store:
+            ticket = self.atom("AN-T-1", body="## Summary\n\nFirst\n")
+            spec = self.atom("AN-S-2")
+            store.replace([ticket, spec], [])
+            edited = self.atom("AN-T-1", body="## Summary\n\nSecond\n")
+            edited["version"] = 2
+            edited["header_json"]["version"] = 2
+            self.assertTrue(
+                store.apply([edited, spec], [], relation_types=set())
+            )
+            queries = (
+                "SELECT * FROM main.atoms ORDER BY reference",
+                "SELECT * FROM mrt.atoms ORDER BY carrier_key",
+                "SELECT * FROM mrt.tickets",
+            )
+            delta = [store.run(sql)["rows"] for sql in queries]
+            self.assertEqual(2, len(delta[1]))
+            self.assertEqual(1, len(delta[2]))
+            fields = [
+                column["name"]
+                for column in store.schema()["tables"]["mrt.atoms"]
+            ]
+            self.assertTrue(
+                {"relative_path", "filename", "reference", "hash"}.isdisjoint(
+                    fields
+                )
+            )
+            store.replace([edited, spec], [])
+            self.assertEqual(
+                delta, [store.run(sql)["rows"] for sql in queries]
+            )
+
+    def test_old_atom_table_keeps_order_and_rows_after_role_migration(self):
+        with duckdb.connect(str(self.database)) as old:
+            old.execute("""
+                CREATE TABLE main.atoms (
+                    relative_path VARCHAR NOT NULL, filename VARCHAR NOT NULL,
+                    status_group VARCHAR NOT NULL, reference VARCHAR,
+                    "header.relations" JSON NOT NULL, hash VARCHAR NOT NULL,
+                    PRIMARY KEY (relative_path, filename)
+                )
+            """)
+            old.execute(
+                "INSERT INTO main.atoms VALUES ('é', 't.md', 'Current', 'AN-T-1', '{}', 'hash')"
+            )
+            expected = old.execute("SELECT * FROM main.atoms").fetchall()
+            fields = [c[0] for c in old.description]
+
+        with closing(self._open_store()) as store:
+            result = store.run("SELECT * FROM main.atoms")
+            self.assertEqual([list(row) for row in expected], result["rows"])
+            self.assertEqual(fields, [c["name"] for c in result["columns"]])
+            self.assertEqual(
+                [["AN-T-1"]],
+                store.run(
+                    "SELECT reference FROM int.atom_projection_carriers "
+                    "JOIN mrt.tickets USING (carrier_key)"
+                )["rows"],
+            )
+
+    def _open_store(self, journal_path=None, *, native=True):
         return QueryStore(
             extension_directory=_EXTENSIONS,
             database_path=self.database,
-            native=True,
+            native=native,
             journal_path=journal_path,
             journal_disk=journal_path is not None,
         )

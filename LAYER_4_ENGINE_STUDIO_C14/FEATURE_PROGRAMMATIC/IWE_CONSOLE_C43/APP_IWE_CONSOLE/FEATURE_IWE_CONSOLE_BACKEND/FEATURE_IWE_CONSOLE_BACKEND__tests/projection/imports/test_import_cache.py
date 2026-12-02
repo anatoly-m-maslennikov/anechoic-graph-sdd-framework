@@ -153,7 +153,7 @@ class ImportCacheTests(unittest.TestCase):
             replace_import_sources(connection, updated, sources)
             self.assertEqual(updated, read_import_sources(connection))
             connection.execute(
-                "UPDATE _anechoic_import_cache.version SET version = -1"
+                "UPDATE ops.realization_scan_cache_version SET version = -1"
             )
             self.assertEqual({}, read_import_sources(connection))
             replace_import_sources(connection, {"a.js": sources["a.js"]})
