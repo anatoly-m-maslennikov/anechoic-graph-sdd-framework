@@ -323,6 +323,66 @@ def _commit_watcher(upload, *, rebuild_target=None):
         ) from error
 
 
+def _continuation_selection(selection):
+    record = PROJECT_SELECTION.dump_python(selection, mode="json")
+    return {**record, "structure_snapshot": None}
+
+
+class SelectedContinuity:
+    def __init__(self, predecessor, expected, root_identity):
+        if predecessor.committed_launch_id is None:
+            raise WorkbenchUnavailableError("Predecessor startup is unconfirmed")
+        self._observations = predecessor._observations
+        self.authority = self._observations.continuity_handle
+        self._expected = _continuation_selection(expected)
+        self._root_identity = root_identity
+        self._predecessor_catalog = predecessor.catalog_id
+        self._predecessor_launch = predecessor.committed_launch_id
+        self._handoff_id = str(uuid4())
+        self._record = None
+
+    def status(self):
+        return self._observations.continuity_status()["state"]
+
+    def bind(self, binding, catalog_id, structure):
+        root = binding.selection.root
+        info = root.stat()
+        selected = _continuation_selection(binding.selection)
+        if (
+            selected != self._expected
+            or root.resolve(strict=True) != root
+            or (info.st_dev, info.st_ino) != self._root_identity
+        ):
+            raise WorkbenchUnavailableError("Selected successor binding changed")
+        encoded = json.dumps(
+            selected, sort_keys=True, ensure_ascii=False, allow_nan=False,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        successor = {
+            "selection_sha256": sha256(encoded).hexdigest(),
+            "manifest_sha256": binding.selection.manifest_sha256,
+            "model_fingerprint": binding.model_pin[1],
+            "model_descriptor_sha256": binding.model_pin[2],
+            "structure_sha256": sha256(structure).hexdigest(),
+            "catalog_generation": catalog_id,
+            "root_device": info.st_dev,
+            "root_inode": info.st_ino,
+        }
+        if self._record is not None:
+            if self.status() != "pending" or self._record["successor"] != successor:
+                raise WorkbenchUnavailableError("Selected handoff cannot be reused")
+            return self._record
+        witness = self._observations.seal_continuation(self._handoff_id, successor)
+        self._record = {
+            "handoff_id": self._handoff_id,
+            "predecessor_catalog": self._predecessor_catalog,
+            "predecessor_launch_id": self._predecessor_launch,
+            "successor": successor,
+            "witness": witness,
+        }
+        return self._record
+
+
 class SelectedPublication:
     def __init__(self, socket, binding, *, continuation=None):
         self.socket = socket
@@ -335,12 +395,19 @@ class SelectedPublication:
         ).hexdigest()
         self._startup_generation = str(uuid4())
         self.committed_launch_id = None
+        self.catalog_check = None
+        continuation_options = {}
+        if continuation is not None:
+            continuation_options = {
+                "continuity_authority": continuation.authority,
+                "continuation": continuation.bind(binding, self.catalog_id, structure),
+            }
         self._observations = selected_observation_owner(
             binding.selection,
             self.catalog_id,
             launch_id=self._startup_generation,
             model_pin=binding.model_pin,
-            continuation=continuation,
+            **continuation_options,
         )
         self._continuation = continuation
         self.selection = PROJECT_SELECTION.dump_python(
@@ -517,6 +584,12 @@ class SelectedPublication:
             self._continuation = None
         self.committed_launch_id = self._startup_generation
         self.catalog = None
+
+    def prepare_continuation(self, expected, root_identity):
+        return SelectedContinuity(self, expected, root_identity)
+
+    def close_continuity(self):
+        self._observations.close_continuity()
 
     def workbench_operation(self, operation, args, kwargs):
         effective = _effective_operation(operation, args, kwargs)
@@ -785,6 +858,8 @@ class SelectedPublication:
             if capture is not None:
                 source.transfer_atoms(capture, upload.append)
             upload.seal(submission, fact_prefix=facts is not None)
+            if self.catalog_check is not None:
+                self.catalog_check()
             if watcher_commit or (facts is not None and "batch" in facts):
                 return _commit_watcher(upload, rebuild_target=rebuild_target)
             return upload.commit(rebuild_target=rebuild_target)

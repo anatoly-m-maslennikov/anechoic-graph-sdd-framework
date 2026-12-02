@@ -118,6 +118,10 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
 }
 
 
+class SelectedStartupUnexposed(WorkbenchUnavailableError):
+    """Selected startup failed before its owner could receive any dispatch."""
+
+
 class KernelClient:
     typed_publication = False
 
@@ -133,12 +137,14 @@ class KernelClient:
         source,
         *,
         publication=None,
+        selected_launch=None,
     ):
         self.selection = selection
         self._process, self._bootstrap = process
         self._http = http
         self._source = source
         self._publication = publication
+        self._selected_launch = selected_launch
         self.typed_publication = publication is not None
         self.lifecycle_catalog_grant = (
             publication.lifecycle_catalog_grant if publication else None
@@ -176,6 +182,8 @@ class KernelClient:
         self._current_selection = current_selection
         self._model = model
         if self.typed_publication:
+            if self._selected_launch is not None:
+                self._publication.catalog_check = self._check_selected_manifest
             self._publication.start(self._source, self._process)
             return
         self._watcher_owner_epoch = str(uuid4())
@@ -684,12 +692,61 @@ class KernelClient:
         return answer.receipt
 
     def _selected_source_events(self, batch, watcher_batch_id, coverage_lost):
+        self._require_selected_catalog()
         if watcher_batch_id is not None and batch:
             return self._publish_selected_watcher(
                 batch, watcher_batch_id, coverage_lost
             )
+        if coverage_lost:
+            self._check_selected_manifest()
         atoms, _ = partition_source_events(self._admitted, batch)
         return self.publish_pending_atoms(atoms, full=coverage_lost)
+
+    def _require_selected_catalog(self):
+        if self._selected_launch is not None and self._selected_launch.drift.is_set():
+            raise WorkbenchUnavailableError("Selected catalog is fenced")
+
+    def _check_selected_manifest(self):
+        launch = self._selected_launch
+        if launch is None or not launch.drift.is_set():
+            try:
+                live = resolve_changed_project(self._admitted, self._model)
+                if live.manifest_sha256 == self._admitted.manifest_sha256:
+                    return
+            except (OSError, ValueError, RuntimeError):
+                pass
+            if launch is not None:
+                launch.catalog_drift()
+        raise WorkbenchUnavailableError("Selected watcher requires a catalog transition")
+
+    def selected_replacement(self):
+        old = self._admitted
+        live = resolve_changed_project(old, self._model)
+        if (
+            live.manifest_sha256 == old.manifest_sha256
+            or live.manifest_path != old.manifest_path
+            or live.control_relative != old.control_relative
+        ):
+            raise WorkbenchUnavailableError("Selected successor Manifest is unavailable")
+        return pin_selected_schema_mode(with_storage_defaults(
+            live,
+            self.selection.default_workbench_storage,
+            self.selection.default_journal_storage,
+        ))
+
+    def selected_continuation(self, selection, root_identity):
+        if self.available:
+            raise WorkbenchUnavailableError("Selected predecessor is still live")
+        if self._selected_watcher is not None:
+            receipt, sql, graph, *_ = self._selected_watcher
+            if sql == "unknown" or graph == "unknown":
+                raise WorkbenchUnavailableError("Selected watcher publication is unresolved")
+            self._publication.acknowledge_watcher(receipt, "fenced")
+            self._selected_watcher = None
+        return self._publication.prepare_continuation(selection, root_identity)
+
+    def close_selected_continuity(self):
+        self._publication.close_continuity()
 
     def _publish_selected_watcher(self, batch, batch_id, coverage_lost):
         identity = (batch_id, json.dumps(batch, sort_keys=True), coverage_lost)
@@ -704,8 +761,8 @@ class KernelClient:
         if admitted_identity != identity:
             raise WorkbenchUnavailableError("Previous selected watcher delivery is unresolved")
 
-        if manifest_updated(self._admitted, batch):
-            raise WorkbenchUnavailableError("Selected watcher requires a catalog transition")
+        if manifest_updated(self._admitted, batch) or coverage_lost:
+            self._check_selected_manifest()
         if sql != "committed":
             if sql == "unknown":
                 self._publication.mark_watcher_sql(receipt, "unknown")
@@ -919,6 +976,7 @@ class KernelClient:
         watcher_receipt=None,
     ):
         if self.typed_publication:
+            self._require_selected_catalog()
             events = [] if full or archive else batch
             return self._publication.publish_atoms(
                 self._source,
@@ -1144,6 +1202,7 @@ class KernelClient:
                 return self._publish_rebuild(target)
 
     def _rebuild_selected(self, target, *, watcher_receipt=None):
+        self._require_selected_catalog()
         return self._orchestrator.rebuild_projection(
             target,
             instance_id=self.selection.instance_id,
@@ -1246,26 +1305,32 @@ class KernelClient:
         return self._process.wait()
 
     def close(self):
-        self._orchestrator.stop_formal_rebuilds()
-        if self._formal_host is not None:
-            self._formal_host.close()
         try:
-            self._http.close()
+            self._orchestrator.stop_formal_rebuilds()
+            if self._formal_host is not None:
+                self._formal_host.close()
         finally:
-            if self._bootstrap is not None:
-                self._bootstrap.close()
-            elif self.available:
-                with suppress(ProcessLookupError):
-                    self._process.terminate()
             try:
-                self._process.wait(timeout=runtime_timeout("drain"))
-            except subprocess.TimeoutExpired:
-                self._process.terminate()
-                try:
-                    self._process.wait(timeout=runtime_timeout("shutdown"))
-                except subprocess.TimeoutExpired:
-                    self._process.kill()
-                    self._process.wait()
+                self._http.close()
+            finally:
+                _close_kernel_process(self._process, self._bootstrap)
+
+
+def _close_kernel_process(process, bootstrap):
+    if bootstrap is not None:
+        bootstrap.close()
+    elif process.poll() is None:
+        with suppress(ProcessLookupError):
+            process.terminate()
+    try:
+        process.wait(timeout=runtime_timeout("drain"))
+    except subprocess.TimeoutExpired:
+        process.terminate()
+        try:
+            process.wait(timeout=runtime_timeout("shutdown"))
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
 
 
 def _start(
@@ -1440,8 +1505,10 @@ def _kernel_binding(args, *, kernel="Current"):
 
 
 @contextmanager
-def kernel_client(args):
+def kernel_client(args, *, selected_launch=None):
     kernel = selected_kernel()
+    if selected_launch is not None and kernel != "C115":
+        raise WorkbenchUnavailableError("Selected restart cannot change kernel mode")
     options = {"kernel": kernel} if kernel == "C115" else {}
     with _kernel_binding(args, **options) as (
         binding,
@@ -1465,6 +1532,7 @@ def kernel_client(args):
                 model,
                 orchestrator,
                 current_selection=current_selection,
+                selected_launch=selected_launch,
                 **options,
             ) as client:
                 stopped, thread = relay_source_events(
@@ -1497,13 +1565,16 @@ def _open_kernel(
     *,
     current_selection=None,
     kernel="Current",
-    continuation=None,
+    selected_launch=None,
 ):
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
         publication = (
-            SelectedPublication(socket, binding, continuation=continuation)
+            SelectedPublication(
+                socket, binding, continuation=selected_launch.continuation
+                if selected_launch is not None else None,
+            )
             if kernel == "C115"
             else None
         )
@@ -1535,21 +1606,33 @@ def _open_kernel(
             else:
                 writer = None
                 process = publication.launch()
-            client = KernelClient(
-                args,
-                process,
-                http,
-                socket,
-                writer,
-                orchestrator,
-                snapshot,
-                source,
-                publication=publication,
-            )
+                if selected_launch is not None:
+                    selected_launch.process = process[0]
+            client = None
             try:
-                client.start(
-                    binding, model, current_selection=current_selection
+                client = KernelClient(
+                    args,
+                    process,
+                    http,
+                    socket,
+                    writer,
+                    orchestrator,
+                    snapshot,
+                    source,
+                    publication=publication,
+                    selected_launch=selected_launch,
                 )
+                try:
+                    client.start(
+                        binding, model, current_selection=current_selection
+                    )
+                except Exception as error:
+                    if selected_launch is None:
+                        raise
+                    raise SelectedStartupUnexposed("Selected startup failed") from error
                 yield client
             finally:
-                client.close()
+                if client is None:
+                    _close_kernel_process(*process)
+                else:
+                    client.close()

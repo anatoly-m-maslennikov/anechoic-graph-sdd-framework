@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 import hmac
 import logging
@@ -31,7 +33,8 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     WorkbenchUnavailableError,
 )
 
-from ....kernel_client import kernel_client
+from ..kernel_client import SelectedStartupUnexposed, kernel_client
+from ..selected_publication import selected_kernel
 from ....backend_tool_api import BackendToolAPI
 from ....workbench_operations import WorkbenchOperations
 from ...providers._package__shared import dispatch_lifecycle
@@ -243,10 +246,14 @@ class SelectedLaunchGate:
         self.lease = lease
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["path"] not in {"/", "/workbench"}:
+        if scope["type"] != "http" or scope["path"] == "/health":
             await self.app(scope, receive, send)
             return
-        error = self.lease.acquire(Headers(scope=scope).getlist(SELECTED_LAUNCH_HEADER))
+        identity = (
+            Headers(scope=scope).getlist(SELECTED_LAUNCH_HEADER)
+            if scope["path"] in {"/", "/workbench"} else [self.lease.identity]
+        )
+        error = self.lease.acquire(identity)
         if error is not None:
             message = (
                 "Selected launch changed" if error == "tool_registry_stale"
@@ -390,6 +397,190 @@ def create_app(owner, *, selected_lease=None):
     return app
 
 
+class SelectedLaunch:
+    def __init__(self, continuation=None):
+        self.continuation = continuation
+        self.process = None
+        self.drift = threading.Event()
+        self._lock = threading.Lock()
+        self.lease = None
+        self.owner = None
+        self.kernel = None
+        self.app = None
+        self.lifespan = None
+
+    def catalog_drift(self):
+        with self._lock:
+            self.drift.set()
+            if self.lease is not None:
+                self.lease.fence()
+
+    def attach(self, lease):
+        with self._lock:
+            if self.drift.is_set():
+                lease.fence()
+            self.lease = lease
+
+    def disposed(self):
+        return self.process is None or self.process.poll() is not None
+
+
+class SelectedBackend:
+    """Keep the private Backend and socket while replacing its selected owner."""
+
+    def __init__(self, args, stopped):
+        self._args = args
+        self._root = Path(args.project_root)
+        self._root_identity = self._project_identity()
+        self._stopped = stopped
+        self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="selected-owner")
+        self._active = None
+        self._history_owner = None
+        self._app = Starlette(lifespan=self._lifespan)
+
+    def _project_identity(self):
+        if self._root.resolve(strict=True) != self._root:
+            raise WorkbenchUnavailableError("Selected Project root changed")
+        info = self._root.stat()
+        return info.st_dev, info.st_ino
+
+    async def _work(self, work, *args):
+        operation = asyncio.get_running_loop().run_in_executor(
+            self._worker, partial(work, *args)
+        )
+        try:
+            return await asyncio.shield(operation)
+        except asyncio.CancelledError:
+            await asyncio.gather(operation, return_exceptions=True)
+            raise
+
+    def _enter(self, args, launch):
+        if self._project_identity() != self._root_identity:
+            raise WorkbenchUnavailableError("Selected Project root changed")
+        kernel = kernel_client(args, selected_launch=launch)
+        owner = kernel.__enter__()
+        launch.kernel, launch.owner = kernel, owner
+
+    async def _install(self, args, launch):
+        try:
+            await self._work(self._enter, args, launch)
+            self._history_owner = launch.owner
+            launch.attach(SelectedLaunchLease(launch.owner))
+            if not launch.lease.ready() or self._project_identity() != self._root_identity:
+                raise WorkbenchUnavailableError("Selected startup binding changed")
+            launch.app = create_app(launch.owner, selected_lease=launch.lease)
+            lifespan = launch.app.router.lifespan_context(launch.app)
+            await lifespan.__aenter__()
+            launch.lifespan = lifespan
+            if self._stopped.is_set() or not launch.lease.ready():
+                raise WorkbenchUnavailableError("Selected launch was fenced before install")
+            launch.continuation = None
+            self._active = launch
+        except BaseException:
+            await self._dispose(launch)
+            raise
+
+    async def _dispose(self, launch):
+        if self._active is launch:
+            self._active = None
+        try:
+            if launch.lease is not None:
+                launch.lease.fence()
+                await self._work(launch.lease.drain)
+            if launch.lifespan is not None:
+                await launch.lifespan.__aexit__(None, None, None)
+                launch.lifespan = None
+        finally:
+            if launch.kernel is not None:
+                kernel, launch.kernel = launch.kernel, None
+                await self._work(kernel.__exit__, None, None, None)
+        if not launch.disposed():
+            raise WorkbenchUnavailableError("Selected child disposal is unconfirmed")
+
+    async def _close_authority(self):
+        if self._history_owner is not None:
+            owner, self._history_owner = self._history_owner, None
+            await self._work(owner.close_selected_continuity)
+
+    async def _replace(self, old):
+        old.lease.fence()
+        try:
+            await self._work(old.lease.drain)
+            selection = await self._work(old.owner.selected_replacement)
+        finally:
+            await self._dispose(old)
+        continuation = await self._work(
+            old.owner.selected_continuation, selection, self._root_identity
+        )
+        args = argparse.Namespace(**vars(self._args))
+        args.manifest_sha256 = selection.manifest_sha256
+        while not self._stopped.is_set():
+            launch = SelectedLaunch(continuation)
+            try:
+                await self._install(args, launch)
+            except SelectedStartupUnexposed:
+                if (
+                    launch.process is None or not launch.disposed() or launch.drift.is_set()
+                    or await self._work(continuation.status) != "pending"
+                ):
+                    raise
+                _LOG.warning("Selected successor startup failed while handoff is pending")
+                await asyncio.sleep(0.1)
+                continue
+            return
+
+    async def _monitor(self):
+        try:
+            while not self._stopped.is_set() and self._active is not None:
+                launch = self._active
+                if launch.drift.is_set():
+                    await self._replace(launch)
+                elif not launch.owner.available:
+                    await self._dispose(launch)
+                    await self._close_authority()
+                    return
+                else:
+                    await asyncio.sleep(0.1)
+        except Exception as error:
+            _LOG.warning("Selected Project owner fenced: %s", type(error).__name__)
+            if self._active is not None:
+                await self._dispose(self._active)
+            await self._close_authority()
+
+    @asynccontextmanager
+    async def _lifespan(self, _app):
+        try:
+            await self._install(self._args, SelectedLaunch())
+            monitor = asyncio.create_task(self._monitor())
+            try:
+                yield
+            finally:
+                self._stopped.set()
+                await monitor
+        finally:
+            try:
+                try:
+                    if self._active is not None:
+                        await self._dispose(self._active)
+                finally:
+                    await self._close_authority()
+            finally:
+                self._worker.shutdown()
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self._app(scope, receive, send)
+        elif self._active is not None:
+            await self._active.app(scope, receive, send)
+        else:
+            response = (
+                JSONResponse({"ready": False}, status_code=503)
+                if scope["path"] == "/health"
+                else _error("workbench_unavailable", "Selected launch unavailable")
+            )
+            await response(scope, receive, send)
+
+
 def _watch_parent(state, stopped):
     while os.read(sys.stdin.fileno(), 4096):
         pass
@@ -426,6 +617,17 @@ def main(argv=None):
         target=_watch_parent, args=(state, stopped), daemon=True
     )
     watcher.start()
+    if selected_kernel() == "C115":
+        server = uvicorn.Server(uvicorn.Config(
+            SelectedBackend(args, stopped),
+            uds=str(socket),
+            log_level="warning",
+            timeout_graceful_shutdown=runtime_timeout("drain"),
+        ))
+        state["server"] = server
+        if not stopped.is_set():
+            server.run()
+        return
     with kernel_client(args) as owner:
         server = uvicorn.Server(
             uvicorn.Config(
