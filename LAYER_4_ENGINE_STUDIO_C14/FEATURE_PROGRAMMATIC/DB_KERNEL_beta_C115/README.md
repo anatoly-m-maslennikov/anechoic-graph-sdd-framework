@@ -2,8 +2,9 @@
 
 DB Kernel Beta is an isolated process. Its own tests are its only callers in
 this scope. It imports no other Component and makes no calls to one. It is not
-selected by the running product. It has no admitted Model Runtime or server
-interface. Use only disposable fixture databases.
+selected by the running product. Its Draft specifies a future Runtime and
+RO and RW server interfaces. The fixture launch supplies no Component
+bindings. Use only disposable fixture databases.
 
 The executable takes a database path, socket path, fixture instance ID,
 private grant file, and DuckPGQ extension directory. An optional final

@@ -32,29 +32,47 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'process': {'runtime': False},
+{'process': {'runtime': True, 'layer': 0, 'peer_access': 'peer-closed',
+             'entry_points': ['database_read', 'database_write']},
  'code': {'peer_access': 'peer-closed', 'imports': {'only': []}, 'exports': {}},
- 'io': {'server': {}, 'client': []},
+ 'io': {'server': {'database_read': {'transport': 'http',
+                                     'socket': 'private Unix socket',
+                                     'routes': {'select': 'POST /database/read'},
+                                     'excluded_callers': ['C21', 'C46']},
+                   'database_write': {'transport': 'http',
+                                      'socket': 'private Unix socket',
+                                      'routes': {'transaction': 'POST /database/write',
+                                                 'operation': 'POST /database',
+                                                 'startup_publication': 'POST /database/startup-publication',
+                                                 'atom_publication': 'POST /database/atom-publication',
+                                                 'rebuild_publication': 'POST /database/rebuild-publication'},
+                                      'excluded_callers': ['C21', 'C46']}},
+        'client': []},
  'state': {'channels': {'RUNTIME_SCRATCH': 'rw'},
-           'reads': ['C115-owned fixture database, private grant and DuckPGQ extension'],
-           'writes': ['fixture database, WAL, temporary data and retained Results within the private fixture directory']}}
+           'reads': ['admitted Project database, scoped grant and DuckPGQ extension'],
+           'writes': ['admitted Project database, WAL, temporary data and retained Results']}}
 ```
 
 ## Component Contract
 
-### Serve one isolated fixture
+### Serve one Project database
 
 #### Guarantee
 
-Run the standalone process with its own fixture binding. Admit SQL through
-its private socket and reject a different fixture identity. Preserve committed
-data when a write fails. C115-owned tests are its only callers in this scope.
+Own one admitted Project database. Provide RO and RW SQL services to
+authorized non-frontend Components through the corresponding DB adapter
+library. Require a declared client interface and a grant for the Project
+and operation. Treat the caller as the Component that uses the library.
 
-Admit zero Component clients. Declare no cross-Component imports, exports,
-grants, or calls in either direction. Only C115-owned disposable tests may
-launch or call this process. The executable is a test-owned OS process, not
-an admitted Model Runtime or server interface. Studio does not launch or
-select it. Current remains selected.
+MCP (C21) and the IWE Console frontend (C46) may call the API Backend. They must not
+import the DB adapters for database access, receive a DB grant, or call
+either DB interface. The IWE Backend (C45) can use the same admission
+rules as any other non-frontend Component.
 
-Project and Model admission, integration, selection, and cutover require
-separate authorization and are not established by these Drafts.
+Import no other Component and export no code symbols. Make no outbound
+Component calls. RO and RW are in-process libraries. They have no Runtime,
+entry point, server, or separately granted caller identity.
+
+This Draft defines the target boundary. The current C115 executable remains
+a standalone test fixture. Studio keeps Current selected. Connecting a
+client or selecting C115 needs separate authorization.

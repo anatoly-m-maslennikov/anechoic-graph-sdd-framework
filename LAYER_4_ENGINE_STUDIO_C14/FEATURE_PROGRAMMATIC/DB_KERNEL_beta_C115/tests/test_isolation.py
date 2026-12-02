@@ -23,19 +23,28 @@ class Isolation(unittest.TestCase):
         identity = re.search(r"component_id='(C\d+)'", blocks[0]).group(1)
         self.assertEqual(identity, "C115")
         boundary = ast.literal_eval(blocks[1].split("```", 1)[0].strip())
-        self.assertEqual(boundary["process"], {"runtime": False})
+        self.assertEqual(boundary["process"], {
+            "runtime": True, "layer": 0, "peer_access": "peer-closed",
+            "entry_points": ["database_read", "database_write"],
+        })
         self.assertEqual(boundary["code"], {"peer_access": "peer-closed", "imports": {"only": []}, "exports": {}})
-        self.assertEqual(boundary["io"], {"server": {}, "client": []})
+        self.assertEqual(boundary["io"]["client"], [])
+        self.assertEqual(set(boundary["io"]["server"]), {"database_read", "database_write"})
+        self.assertEqual(boundary["io"]["server"]["database_read"]["routes"], {"select": "POST /database/read"})
+        self.assertIn("POST /database/write", boundary["io"]["server"]["database_write"]["routes"].values())
+        for endpoint in boundary["io"]["server"].values():
+            self.assertEqual(endpoint["excluded_callers"], ["C21", "C46"])
         self.assertEqual(boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"})
-        self.assertIn("Admit zero Component clients", text)
-        self.assertIn("Studio does not launch or select it", " ".join(text.split()))
+        self.assertIn("MCP (C21) and the IWE Console frontend (C46)", text)
+        self.assertIn("Studio keeps Current selected", text)
         drafts = FORMAL / "DB_KERNEL_beta_C115/01_draft"
         contract = (drafts / "AN-S-5260@1-draft-SPEC-COMPONENT_CONTRACT--serve-one-project-database.md").read_text()
         solution = (drafts / "AN-S-5261@1-draft-DES-SOLUTION--serve-project-sql-through-rust.md").read_text()
         for draft in (contract, solution):
             self.assertIn("component: C115", draft)
-            self.assertIn("zero Component clients", draft)
-            self.assertIn("Studio does not", draft)
+            self.assertIn("MCP", draft)
+            self.assertIn("IWE Console frontend", draft)
+            self.assertIn("Current", draft)
         self.assertIn("AN-S-5259@1-draft", contract)
         self.assertIn("AN-S-5260@1-draft", solution)
         for path in (ROOT / "_anechoic_anechoic").rglob("*MANIFEST*.md"):
