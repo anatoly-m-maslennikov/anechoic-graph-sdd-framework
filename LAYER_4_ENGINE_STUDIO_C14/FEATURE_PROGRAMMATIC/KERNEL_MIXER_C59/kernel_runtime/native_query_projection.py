@@ -118,7 +118,15 @@ class NativeQueryProjection:
             return store.prepare_result_rebuild()
         return store.prepare_result_rebuild(
             tables=set(REALIZATION_TARGETS)
-            | {"anechoic", "realization_source_generation"}
+            | {
+                "anechoic",
+                "realization_sources",
+                "realization_files",
+                "realization_bindings",
+                "realization_binding_generation",
+                "realization_source_generation",
+                "ingestion_issues_realization",
+            }
         )
 
     def _finish_graph_results(self, store, staged):

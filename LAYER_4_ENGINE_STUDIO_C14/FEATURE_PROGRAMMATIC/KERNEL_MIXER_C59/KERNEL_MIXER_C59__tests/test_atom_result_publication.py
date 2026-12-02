@@ -147,11 +147,18 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
         store._connection.execute(
             "CREATE TABLE main.import_nodes (name VARCHAR)"
         )
+        store._connection.execute(
+            "CREATE TABLE stg.realization_files (name VARCHAR)"
+        )
         result = store.run("SELECT name FROM import_nodes ORDER BY name")
+        staged_result = store.run("SELECT name FROM stg.realization_files")
 
         def publish(*args, **kwargs):
             store._connection.execute(
                 "INSERT INTO main.import_nodes VALUES ('new')"
+            )
+            store._connection.execute(
+                "INSERT INTO stg.realization_files VALUES ('new')"
             )
             return None
 
@@ -163,6 +170,9 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             owner._publish_watched_graph(store, {}, False)
             self.assertEqual(
                 [["new"]], store.page(result["query_id"], 0)["rows"]
+            )
+            self.assertEqual(
+                [["new"]], store.page(staged_result["query_id"], 0)["rows"]
             )
             original = store.prepare_result_rebuild
 
@@ -178,6 +188,9 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
                 ):
                     owner._publish_watched_graph(store, {}, False)
         self.assertEqual([["new"]], store.page(result["query_id"], 0)["rows"])
+        self.assertEqual(
+            [["new"]], store.page(staged_result["query_id"], 0)["rows"]
+        )
         self.assertEqual(
             [("new",)],
             store._connection.execute("SELECT * FROM import_nodes").fetchall(),
