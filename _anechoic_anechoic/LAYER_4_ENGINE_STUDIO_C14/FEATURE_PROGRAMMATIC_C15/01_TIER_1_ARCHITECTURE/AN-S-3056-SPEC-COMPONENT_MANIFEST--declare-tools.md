@@ -9,12 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3056@77
-  - AN-S-3056@76
+  - AN-S-3056@78
 state:
   status: active
-  version: 78
-  updated_at: '2026-12-01T13:30:44.166787+00:00'
+  version: 79
+  updated_at: '2026-12-02T10:25:33.575383+00:00'
 ---
 ## Summary
 
@@ -803,12 +802,6 @@ ComponentManifest(
                       'settings.project.native_workflow_definition__pub.NativeWorkflowDefinitionError',
                       'settings.project.native_workflow_definition__pub.bind_native_workflow',
                       'settings.project.native_workflow_definition__pub.bind_status_specifications']},
- 'io': {'server': {'legacy_model_io': {
-     'transport': 'json_lines', 'runner': 'managed_python',
-     'module': 'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.legacy_model_io',
-     'operations': {'select': {'arguments': ['project_root'],
-                               'result': ['root', 'control_root', 'authority_paths']},
-                    'write': {'arguments': ['path', 'source'], 'result': None}}}}},
  'state': {'channels': {},
            'reads': ['admitted Project carriers and declarations',
                      'applicable framework sources'],
