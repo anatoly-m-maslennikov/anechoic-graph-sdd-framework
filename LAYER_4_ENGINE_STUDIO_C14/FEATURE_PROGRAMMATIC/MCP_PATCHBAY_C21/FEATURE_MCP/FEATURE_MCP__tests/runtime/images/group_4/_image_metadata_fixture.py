@@ -162,11 +162,11 @@ def write_fixture(self, version, env):
     for relative, content in (
         *((name, "fixture license\n") for name in LICENSE_INPUTS),
         (
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py",
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND/__init__.py",
             "",
         ),
         (
-            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py",
+            "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND/openapi.py",
             "",
         ),
         (DOCKERFILE, "FROM scratch\n"),

@@ -38,7 +38,7 @@ class ReleaseImagesTests(ReleaseImageFixture):
         before = manager.identity(use_packaged_assets=True)
         exporter = (
             self.package
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND/openapi.py"
         )
         exporter.write_text("changed exporter")
         after = manager.identity(use_packaged_assets=True)

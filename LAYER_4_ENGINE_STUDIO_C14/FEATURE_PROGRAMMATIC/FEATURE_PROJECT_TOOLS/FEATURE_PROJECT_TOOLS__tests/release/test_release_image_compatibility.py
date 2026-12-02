@@ -52,9 +52,9 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             + "/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/Dockerfile.dockerignore": "ignore",
             TOOL_REGISTRY: '{"tools":[]}',
             ENGINE
-            + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/__init__.py": "",
+            + "/FEATURE_PROGRAMMATIC/API_BACKEND/__init__.py": "",
             ENGINE
-            + "/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/openapi.py": "pass\n",
+            + "/FEATURE_PROGRAMMATIC/API_BACKEND/openapi.py": "pass\n",
             ENGINE + "/mod/code.py": "pass\n",
             ENGINE + "/mod/имя.txt": "unicode",
             ENGINE + "/mod/.pyc": "C21 includes this filename",

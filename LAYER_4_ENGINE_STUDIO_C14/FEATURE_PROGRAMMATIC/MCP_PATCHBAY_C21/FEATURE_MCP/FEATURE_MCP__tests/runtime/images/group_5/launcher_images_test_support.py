@@ -143,7 +143,7 @@ class ImageFixture:
         )
         exporter = (
             root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91"
+            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND"
         )
         exporter.mkdir()
         for name in ("__init__.py", "openapi.py"):

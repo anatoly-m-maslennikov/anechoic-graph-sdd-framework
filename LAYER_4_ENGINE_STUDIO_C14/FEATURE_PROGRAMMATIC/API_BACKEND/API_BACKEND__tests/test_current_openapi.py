@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
 from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
 
-ENGINE = Path(__file__).resolve().parents[5]
+ENGINE = Path(__file__).resolve().parents[3]
 REGISTRY = (
     ENGINE / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
     "FEATURE_IWE_CONSOLE_BACKEND/tool_registry.json"
@@ -28,7 +28,7 @@ class CurrentOpenApiTest(unittest.TestCase):
                     sys.executable,
                     "-B",
                     "-m",
-                    "FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.openapi",
+                    "FEATURE_PROGRAMMATIC.API_BACKEND.openapi",
                     "--registry",
                     str(REGISTRY),
                     "--version-file",
