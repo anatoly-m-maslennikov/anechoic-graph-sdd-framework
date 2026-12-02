@@ -111,7 +111,12 @@ def _project(root, stack, *, admit_reference, storage="disk"):
         manifest_ref="AN-S-1@1",
         manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
         structure_snapshot=root / ".structure.json",
-        parameters={"runtime": {"iwe_console": {"storage": storage}}},
+        parameters={
+            "runtime": {
+                "iwe_console": {"storage": storage},
+                "journal": {"storage": "duckdb"},
+            }
+        },
     )
     types = frozenset({"CONTAINED_BY", "CONTAINS"})
     if admit_reference:
@@ -160,7 +165,7 @@ def _model(runtime):
 def _reference_edges(db):
     return _rows(
         db,
-        "SELECT source_ref, target_ref FROM main.relations "
+        "SELECT source_ref, target_ref FROM mrt.atom_graph_relations "
         "WHERE relation_type = 'REFERENCES' ORDER BY ALL",
     )
 
@@ -182,6 +187,12 @@ def _admitted(db):
             "SELECT source_ref, relation_type, target_ref FROM main.relations ORDER BY ALL",
             "SELECT node_key, relative_path FROM main.import_nodes ORDER BY ALL",
             "SELECT * FROM main.package_audit ORDER BY ALL",
+            "SELECT * FROM ontology.applicable_model ORDER BY ALL",
+            "SELECT * FROM mrt.project_structure ORDER BY ALL",
+            "SELECT * FROM mrt.realization_edges ORDER BY ALL",
+            "SELECT * FROM mrt.packages ORDER BY ALL",
+            "SELECT * FROM mrt.issues_realization ORDER BY ALL",
+            "SELECT * FROM mrt.issues_packages ORDER BY ALL",
         )
     )
 
@@ -296,11 +307,16 @@ def test_failed_capture_retry_move_remove_and_recovery(projects, monkeypatch):
 
         moved = root / "pkg/moved.py"
         source.rename(moved)
-        _rebuild(a)
+        _rebuild(
+            a, changes=[{"old_path": "pkg/bad.py", "new_path": "pkg/moved.py"}]
+        )
         assert _issues(left, "realization") == [
-            ("pkg/moved.py", "parse", "parse_error")
+            issue,
+            ("pkg/moved.py", "parse", "parse_error"),
         ]
         moved.unlink()
+        _rebuild(a, changes=[{"old_path": "pkg/moved.py", "new_path": None}])
+        assert _issues(left, "realization") == [issue]
         _rebuild(a)
         assert _issues(left, "realization") == []
         moved.write_bytes(b"\x00\xff")

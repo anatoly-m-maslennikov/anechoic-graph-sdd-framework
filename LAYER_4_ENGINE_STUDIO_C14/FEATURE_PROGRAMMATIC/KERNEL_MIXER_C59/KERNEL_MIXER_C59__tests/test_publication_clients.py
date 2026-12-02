@@ -122,13 +122,31 @@ def _assert_sql_admission(client, instance):
 
 
 def _assert_lifecycle_readback(client, instance, owner):
+    model = owner._inputs.model_generation[1]
     assert _read(
         client,
         instance,
-        "SELECT json_extract_string(model, '$.model_sha256'), "
-        "(SELECT count(*) FROM main.mrt_project_structure WHERE component_id = 'C00') "
-        "FROM main.int_lifecycle_generation",
-    ) == {"result": {"rows": [[owner._inputs.model_generation[1], 1]]}}
+        "SELECT json_extract_string(legacy.model, '$.model_sha256'), current.model_sha256, "
+        "current.instance_id, legacy.id = structure.generation, "
+        "(SELECT count(*) FROM main.mrt_project_structure WHERE component_id = 'C00'), "
+        "(SELECT count(*) FROM main.work_journal), (SELECT count(*) FROM ops.work_journal) "
+        "FROM main.int_lifecycle_generation legacy, ontology.applicable_model current, "
+        "mrt.project_structure structure WHERE structure.component_id = 'C00'",
+    ) == {"result": {"rows": [[model, model, instance, True, 1, 0, 0]]}}
+    if owner._owner()._database_path is None:
+        assert _read(
+            client,
+            instance,
+            "SELECT count(*) FROM journal_store.main.work_journal",
+        ) == {"result": {"rows": [[0]]}}
+        assert (
+            _read(
+                client,
+                instance,
+                "SELECT * FROM journal_store.ontology.applicable_model",
+            )["error"]["code"]
+            == "query_error"
+        )
 
 
 def _write(client, instance, *, grant=None):
@@ -330,6 +348,7 @@ def test_two_kernel_clients_read_committed_generation_during_rollback(
         assert (
             _publish(writer, generation).json()["result"]["status"] == "ready"
         )
+        _assert_lifecycle_readback(clients[1], instance, owner)
         for index, client in enumerate(clients):
             observed = _query(client, instance, f"client-{index}")
             assert observed == {
