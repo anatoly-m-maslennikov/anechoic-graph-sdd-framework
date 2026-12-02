@@ -252,6 +252,7 @@ class BackendToolAPI:
         binding = {
             "root": str(selected.root),
             "control_root": str(selected.control_root),
+            "manifest_path": str(selected.manifest_path),
             "project_prefix": selected.project_prefix,
             "manifest_sha256": selected.manifest_sha256,
         }

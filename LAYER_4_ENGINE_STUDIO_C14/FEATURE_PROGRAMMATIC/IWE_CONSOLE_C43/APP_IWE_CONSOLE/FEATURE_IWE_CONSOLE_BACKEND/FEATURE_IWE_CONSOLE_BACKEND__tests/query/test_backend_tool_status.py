@@ -1,6 +1,6 @@
 """Exercise the actual Tool callback across the HTTP boundary."""
 
-from unittest.mock import Mock, NonCallableMock
+from unittest.mock import AsyncMock, Mock, NonCallableMock
 
 import os
 from pathlib import Path
@@ -78,6 +78,34 @@ def envelope(name):
 
 
 class ToolStatusTests(unittest.IsolatedAsyncioTestCase):
+    async def test_direct_lifecycle_binding_includes_selected_manifest(self):
+        from types import SimpleNamespace
+
+        selection = SimpleNamespace(
+            root=Path("/project"),
+            host_root=None,
+            control_root=Path("/project/.anechoic"),
+            manifest_path=Path("/project/.anechoic/manifest.md"),
+            project_prefix="AN",
+            manifest_sha256="a" * 64,
+            instance_id="test",
+        )
+        api = BackendToolAPI(SimpleNamespace(selection=selection), {})
+        api._selection = selection
+        api._database_socket = "/tmp/database.sock"
+        invoke = AsyncMock(return_value={"result": {}})
+        with patch.object(
+            sys.modules[BackendToolAPI.__module__], "invoke_lifecycle", invoke
+        ):
+            await api._direct_lifecycle(
+                "atom_lifecycle_change_atom_status",
+                envelope("atom_lifecycle_change_atom_status"),
+            )
+        self.assertEqual(
+            str(selection.manifest_path),
+            invoke.await_args.args[3]["manifest_path"],
+        )
+
     def test_console_interface_does_not_import_kernel_modules(self):
         engine = Path(__file__).resolve().parents[6]
         script = """
