@@ -1019,143 +1019,19 @@ if __name__ == "__main__":
 )
 class CurrentStartupWire(CurrentStartupSupport, unittest.TestCase):
     def test_current_wire_with_null_selection(self):
-        self.start()
-        header = self.specimens["submission.json"].decode()
-        self.assertEqual(
-            self.publish(header, self.stream),
-            (200, {"result": {"accepted": True}}),
-        )
-        self.assertEqual(
-            self.read("SELECT reference FROM main.atoms"),
-            (200, {"result": {"rows": [["AN-S-1"]]}}),
-        )
+        self._run_current_wire_with_null_selection()
 
     def test_bound_selection_rolls_back_and_pins_model(self):
-        self.start()
-        header = json.dumps(self.header)
-        self.rejected(
-            header, self.stream + "{}\n", "did not match any variant"
-        )
-        self.stop()
-        self.start(await_startup=False)
-        self.assertEqual(
-            self.read(
-                "SELECT table_name FROM information_schema.tables "
-                "WHERE table_name IN ('atoms', 'source_generations', 'c115_model_pin')"
-            ),
-            (200, {"result": {"rows": []}}),
-        )
-        self.stop()
-        self.start()
-        self.assertEqual(
-            self.publish(header, self.stream),
-            (200, {"result": {"accepted": True}}),
-        )
-        self.stop()
-        self.start()
-        different = json.loads(header)
-        different["model_pin"][2] = "f" * 64
-        self.rejected(
-            json.dumps(different),
-            self.stream,
-            "Project or Model binding differs",
-        )
-        self.assertEqual(
-            self.publish(header, self.stream),
-            (200, {"result": {"accepted": True}}),
-        )
-        self.assertEqual(
-            self.read(
-                "SELECT model_path, digest, generation_digest FROM ops.c115_model_pin"
-            ),
-            (200, {"result": {"rows": [self.header["model_pin"]]}}),
-        )
+        self._run_bound_selection_rolls_back_and_pins_model()
 
     def test_rejects_foreign_project_manifest_and_model_reference(self):
-        self.start()
-        for key, value, message in (
-            ("instance_id", "f" * 64, "Project or Model binding differs"),
-            ("root", "/foreign", "Project or Model binding differs"),
-            ("manifest_sha256", "f" * 64, "Manifest binding differs"),
-            ("manifest_ref", "AN-S-1@99", "Manifest binding differs"),
-            (
-                "structure_snapshot",
-                "/foreign/structure.json",
-                "Project or Model binding differs",
-            ),
-        ):
-            with self.subTest(key=key):
-                selection = {**self.header["selection"], key: value}
-                self.rejected(
-                    json.dumps({**self.header, "selection": selection}),
-                    self.stream,
-                    message,
-                )
+        self._run_rejects_foreign_project_manifest_and_model_reference()
 
     def test_rejects_malformed_and_foreign_status(self):
-        self.start()
-        raw, remaining = self.stream.split("\n", 1)
-        domains = json.loads(raw)[1]
-        header = json.dumps(self.header)
-        for changed, message in (
-            ({**domains, "X": ["active"]}, "unknown field"),
-            ({**domains, "P": "active"}, "invalid type"),
-            (
-                {**domains, "T": ["active", "active"]},
-                "Invalid Atom capture Status domain",
-            ),
-            (
-                {**domains, "S": ["archived"]},
-                "outside its capture family domain",
-            ),
-        ):
-            with self.subTest(message=message):
-                self.rejected(
-                    header,
-                    json.dumps(["status_domains", changed]) + "\n" + remaining,
-                    message,
-                )
+        self._run_rejects_malformed_and_foreign_status()
 
     def test_rejects_ticket_status_on_a_spec_carrier(self):
-        self.start()
-        frames = [json.loads(line) for line in self.stream.splitlines()]
-        atom = next(
-            frame[1] for frame in frames if frame and frame[0] == "atoms"
-        )
-        atom["status"] = atom["header_json"]["state"]["status"] = "done"
-        changed_stream = "".join(json.dumps(frame) + "\n" for frame in frames)
-        self.rejected(
-            json.dumps(self.header),
-            changed_stream,
-            "outside its capture family domain",
-        )
+        self._run_rejects_ticket_status_on_a_spec_carrier()
 
     def test_scoped_runtime_still_blocks_pre_ready_writes(self):
-        self.grant.write_text(
-            json.dumps(
-                {
-                    "instance_id": self.instance,
-                    "grants": [
-                        {
-                            "component": "C68",
-                            "token": self.token,
-                            "operations": ["transaction"],
-                        }
-                    ],
-                }
-            )
-        )
-        self.start(fixture=False)
-        status, response = request(
-            self.socket,
-            "/database/write",
-            {
-                "instance_id": self.instance,
-                "statements": [
-                    {"sql": "CREATE TABLE premature(i INT)", "parameters": []}
-                ],
-            },
-            self.token,
-            caller="C68",
-        )
-        self.assertEqual(status, 503, response)
+        self._run_scoped_runtime_still_blocks_pre_ready_writes()
