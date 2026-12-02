@@ -1046,6 +1046,8 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
                                            if isinstance(frame, list) and frame[0] == "deferred_archives")
                     for sql, rows in (
                         ("SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis", [[1, 0]]),
+                        ("SELECT model_path, digest, generation_digest FROM ops.c115_model_pin",
+                         [manifest["model_pin"]]),
                         ("SELECT capture_mode, deferred FROM ops.source_generations WHERE scope='atoms'",
                          [["foreground", expected_scopes]]),
                     ):

@@ -949,11 +949,11 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
     header["atom_epoch"] = json!(2);
     let original = atom["source_path"].as_str().unwrap();
     let mut edited = atom.clone();
-    edited["header_json"]["relations"]["REFERENCES"] = json!(["AN-S-2@7", "AN-S-1"]);
+    edited["header_json"]["relations"]["REFERENCES"] = json!(["AN-S-2@7", "AN-S-1", "AN-S-999@1"]);
     let source = fs::read_to_string(artifact.join("source-after-edit").join(original)).unwrap();
-    let changed_source = source.replace("[AN-S-1]", "[AN-S-1, AN-S-2@7]");
+    let changed_source = source.replace("[AN-S-1]", "[AN-S-1, AN-S-2@7, AN-S-999@1]");
     assert_ne!(source, changed_source);
-    let (edited, _, observed_version, digest) =
+    let (edited, _, observed_version, edited_digest) =
         capture_row(original, edited, &changed_source, "\n## Summary\n\nLink\n");
     let mut with_references = with_archive.clone();
     for frame in &mut with_references {
@@ -961,7 +961,7 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
             frame[1] = edited.clone();
         }
         if frame[0] == "carrier_hashes" && frame[1][0] == original {
-            *frame = digest.clone();
+            *frame = edited_digest.clone();
         }
         if frame[0] == "versions" && frame[1][0].as_str().is_some_and(|p| p.ends_with(original)) {
             *frame = observed_version.clone();
@@ -971,13 +971,13 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
     assert_eq!(status, 200, "{response}");
     assert_eq!(rows(&socket, "SELECT dst_ref FROM GRAPH_TABLE(anechoic
         MATCH (a:Reference)-[e:\"REFERENCES\"]->(b:Reference) COLUMNS (a.ref AS src_ref, b.ref AS dst_ref))
-        WHERE src_ref = 'AN-S-2' ORDER BY dst_ref"), json!([["AN-S-1"],["AN-S-2@7"]]));
+        WHERE src_ref = 'AN-S-2' ORDER BY dst_ref"), json!([["AN-S-1"],["AN-S-2@7"],["AN-S-999@1"]]));
     assert_eq!(
         rows(
             &socket,
             "SELECT json_array_length(\"header.relations\", '$.REFERENCES') FROM atoms WHERE reference = 'AN-S-2'"
         ),
-        json!([[2]])
+        json!([[3]])
     );
 
     header["atom_epoch"] = json!(3);
@@ -986,7 +986,7 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
     assert_eq!(
         rows(
             &socket,
-            "SELECT count(*) FROM internal.reference WHERE kind='Atom' AND ref='AN-S-2@7'"
+            "SELECT count(*) FROM internal.reference WHERE kind='Atom' AND ref IN ('AN-S-2@7', 'AN-S-999@1')"
         ),
         json!([[0]])
     );
@@ -1224,6 +1224,97 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
         response["error"]["message"],
         "Archive publication scope has changed"
     );
+    let manifest = "_anechoic_test/AN-S-1-PROJECT_MANIFEST--manifest.md";
+    let witness = json!(["versions", [manifest, manifest_version[1][1]]]);
+    let delta_header = |epoch, path| {
+        json!({"instance_id":INSTANCE,"model_pin":header["model_pin"],
+        "epoch":epoch,"operation":"capture_delta","paths":[path],"archive":false,"selection":null})
+    };
+    let new_version = observed_version[1][1].clone();
+    let rejection = |code, text| {
+        [
+            json!(["scopes", original]),
+            json!(["addressed", original]),
+            witness.clone(),
+            json!(["errors", [original, text]]),
+            json!(["issues", {"relative_path":original,"code":code,"message":text,"atom_ref":null,"related_paths":[]}]),
+            Value::Null,
+        ]
+    };
+    let parse = rejection("parse_error", "Owned invalid header");
+    let (_, status, reply) = submit_at(route, &delta_header(7, original), &parse);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT code, stage FROM ops.ingestion_issues_atoms ORDER BY ordinal"
+        ),
+        json!([["parse_error", "parse"]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT reference FROM atoms ORDER BY reference"),
+        json!([["AN-S-1"], ["AN-S-2@7"]])
+    );
+    let read = rejection("read_error", "Owned unreadable carrier");
+    let (_, status, reply) = submit_at(route, &delta_header(8, original), &read);
+    assert_eq!(status, 200, "{reply}");
+    let read_proof =
+        format!("SELECT read_error FROM src.atom_carriers WHERE relative_path='{original}'");
+    assert_eq!(
+        rows(&socket, &read_proof),
+        json!([["Owned unreadable carrier"]])
+    );
+    let recover = [
+        json!(["scopes", original]),
+        json!(["addressed", original]),
+        witness.clone(),
+        json!(["candidates", [original, {"@":["tuple",[edited,original_edge]]}]]),
+        json!(["hashes", edited_digest[1]]),
+        json!(["versions", [original, new_version]]),
+        Value::Null,
+    ];
+    let (_, status, reply) = submit_at(route, &delta_header(9, original), &recover);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(
+        rows(&socket, "SELECT count(*) FROM ops.ingestion_issues_atoms"),
+        json!([[0]])
+    );
+    assert_eq!(rows(&socket, "SELECT count(*) FROM atoms"), json!([[3]]));
+    let duplicate_capture = [
+        json!(["scopes", duplicate]),
+        json!(["addressed", duplicate]),
+        witness.clone(),
+        json!(["candidates", [duplicate, {"@":["tuple",[candidate,edge]]}]]),
+        json!(["hashes", [duplicate, candidate["_source_sha256"]]]),
+        json!(["versions", [duplicate, {"@":["tuple",[1,2,candidate["_source_bytes"],0,0]]}]]),
+        Value::Null,
+    ];
+    let (_, status, reply) = submit_at(route, &delta_header(10, duplicate), &duplicate_capture);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(
+        rows(&socket, "SELECT count(*) FROM stg.atoms WHERE NOT admitted"),
+        json!([[2]])
+    );
+    let mut recovered = recover[..recover.len() - 1].to_vec();
+    recovered.extend([
+        json!(["scopes", duplicate]),
+        json!(["addressed", duplicate]),
+        json!(["removed", duplicate]),
+        Value::Null,
+    ]);
+    let mut recovery_header = delta_header(11, original);
+    recovery_header["paths"] = json!([original, duplicate]);
+    let (_, status, reply) = submit_at(route, &recovery_header, &recovered);
+    assert_eq!(status, 200, "{reply}");
+    assert_eq!(
+        rows(&socket, "SELECT count(*) FROM stg.atoms WHERE NOT admitted"),
+        json!([[0]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT count(*) FROM ops.ingestion_issues_atoms"),
+        json!([[0]])
+    );
+    assert_eq!(rows(&socket, "SELECT count(*) FROM atoms"), json!([[3]]));
 }
 
 #[test]
@@ -1276,7 +1367,7 @@ fn failed_startup_rolls_back_cold_schema_before_retry() {
     let reader = state.readers[0].lock().unwrap();
     assert_eq!(reader.read("SELECT table_name FROM information_schema.tables
      WHERE table_catalog=current_database() AND table_name IN
-     ('atoms', 'source_generations', 'c115_rebuild_basis', 'realization_sources', '__duckpgq_internal')").unwrap(), Vec::<Vec<Value>>::new());
+     ('atoms', 'source_generations', 'c115_rebuild_basis', 'realization_sources', '__duckpgq_internal', 'c115_model_pin')").unwrap(), Vec::<Vec<Value>>::new());
     drop(reader);
     let (status, reply) = call(
         &socket,

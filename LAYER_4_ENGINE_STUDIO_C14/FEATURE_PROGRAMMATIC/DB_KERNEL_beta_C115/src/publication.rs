@@ -234,6 +234,20 @@ pub fn startup(state: &State, body: &[u8]) -> (u16, Value) {
     }
 }
 
+pub(crate) fn model_pin_matches(conn: &Connection, pin: &(String, String, String)) -> Result<bool> {
+    let present = conn.read_in_transaction(
+        "SELECT count(*) FROM information_schema.tables WHERE table_catalog=current_database()
+         AND table_schema='ops' AND table_name='c115_model_pin'",
+    )? == vec![vec![json!(1)]];
+    if !present {
+        // A legacy frozen checkpoint records only the Model content digest.
+        return Ok(true);
+    }
+    Ok(conn.read_in_transaction(
+        "SELECT model_path, digest, generation_digest FROM ops.c115_model_pin",
+    )? == vec![vec![json!(pin.0), json!(pin.1), json!(pin.2)]])
+}
+
 fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<()> {
     let (header, stream) = upload(conn, generation)?;
     let header: Startup = serde_json::from_str(&header)?;
@@ -252,6 +266,7 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
     };
     if header.instance_id != instance
         || !model_matches
+        || !model_pin_matches(conn, &header.model_pin)?
         || !std::path::Path::new(&header.model_pin.0).is_absolute()
     {
         return Err("Publication Project or Model binding differs".into());
@@ -303,6 +318,18 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
         None => {}
     }
     if cold {
+        conn.exec(
+            "CREATE TABLE ops.c115_model_pin (model_path VARCHAR NOT NULL, digest VARCHAR NOT NULL,
+         generation_digest VARCHAR NOT NULL)",
+        )?;
+        conn.execute_write(
+            "INSERT INTO ops.c115_model_pin VALUES (?, ?, ?)",
+            &[
+                json!(header.model_pin.0),
+                json!(header.model_pin.1),
+                json!(header.model_pin.2),
+            ],
+        )?;
         atom_capture::startup::register_graph(conn)?;
     }
     conn.execute_write(
@@ -399,7 +426,9 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
     let model = conn.read_in_transaction(
         "SELECT model_sha256 FROM ops.source_generations WHERE scope = 'atoms'",
     )?;
-    if model != vec![vec![json!(submission.model_pin.1)]] {
+    if model != vec![vec![json!(submission.model_pin.1)]]
+        || !model_pin_matches(conn, &submission.model_pin)?
+    {
         return Err("Publication Model digest differs from the fixture".into());
     }
 
