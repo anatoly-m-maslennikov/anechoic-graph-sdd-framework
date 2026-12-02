@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3394@23
 state:
   status: "active"
-  version: 23
-  updated_at: "2026-11-30T09:07:53.926301+00:00"
+  version: 24
+  updated_at: '2026-12-02T06:45:56.817630+00:00'
 ---
 ## Summary
 
@@ -74,7 +77,8 @@ ComponentManifest(
                                        'C73']},
                       'formal_runtime_client.read_http_contract': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/http']},
                       'formal_runtime_client.verify_formal_chain': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/IMPLEMENTATION_VERIFICATION_C74__tests/functional/shape_comparison']}},
-          'imports': {'only': [
+          'imports': {'only': ['realization_contracts.source_graph.source_graph__shared.python_code_units',
+
                                'CS7',
                                'components__shared.component_contract_fences', 'components__shared.parse_component_manifest', 'content__shared.formal_claim_fences', 'content__shared.frontmatter_bounds', 'content__shared.parse_carrier', 'content__shared.source_body',
                                'ADAPTERS_C30__shared.frontmatter_bounds',

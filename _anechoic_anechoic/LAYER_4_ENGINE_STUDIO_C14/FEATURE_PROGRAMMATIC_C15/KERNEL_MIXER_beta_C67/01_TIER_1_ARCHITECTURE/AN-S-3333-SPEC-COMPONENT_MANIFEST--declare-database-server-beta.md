@@ -9,14 +9,15 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@48
   - AN-S-3333@47
   - AN-S-3333@46
   - AN-S-3333@45
   - AN-S-3333@44
 state:
   status: active
-  version: 48
-  updated_at: '2026-12-02T06:35:10.900851+00:00'
+  version: 49
+  updated_at: '2026-12-02T06:56:54.051168+00:00'
 ---
 ## Summary
 
@@ -188,7 +189,7 @@ ComponentManifest(
  'storage.checkpoint.checkpoint__shared.fold_checkpoint': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage']},
  'realization_support.model.model_entity_tree.MODEL_TREE_COLUMNS': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage']},
  'analysis_sql.query.table_names.migrate_legacy_names': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage']},
- 'realization_support.realization_support__shared': {'shared': ['C71']},
+ 'realization_support.realization_support__shared': {'shared': ['C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/model']},
  'realization_support.realization_support__shared.prepare_dependency_review': {'shared': ['C71']},
  'server_runtime.server_runtime__shared': {'shared': ['C71']},
  'analysis_sql.projection_sql__shared._LARGEST': {'shared': ['C71',
@@ -636,7 +637,7 @@ ComponentManifest(
                                     'rebuild_fields': ['instance_id', 'target'],
                                     'workspace_fields': ['instance_id', 'operation', 'arguments'],
                                     'analysis_basis_fields': ['instance_id'],
-                                    'analysis_publish_fields': ['instance_id', 'basis', 'code', 'specs', 'bindings'],
+                                    'analysis_publish_fields': ['instance_id', 'basis', 'code', 'specs', 'bindings', 'optional state'],
                                     'analysis_basis': ['generation', 'graph_revision'],
                                     'query_history_operations': ['query_log_list', 'query_log_get'],
                                     'saved_query_operations': ['query_load',
@@ -752,7 +753,7 @@ Publish Code Access findings, declared bypasses, `code_units`,
 `code_unit_calls`, `call_sites`, `import_cycles`, `package_coupling`, and
 `antipattern_findings` with the Graph. Omit Graph tables when disabled.
 Publish analysis only against the same committed generation and Graph revision.
-Reject stale analysis atomically and preserve the current Graph.
+Reject stale analysis atomically and preserve the current Graph. Keep state findings unavailable while analysis is pending.
 Expose imports, Package and Component tests, Module membership and calls
 through DuckPGQ. Preserve source Module on propagated effects.
 

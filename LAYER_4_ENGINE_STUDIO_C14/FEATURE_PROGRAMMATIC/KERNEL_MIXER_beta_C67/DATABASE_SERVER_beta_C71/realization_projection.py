@@ -207,11 +207,20 @@ def validate(graph, components):
     if (
         not isinstance(graph, dict)
         or not required <= set(graph)
-        or set(graph) - set(_TABLES) - _ANALYSIS
+        or set(graph) - set(_TABLES) - _ANALYSIS - {"analysis_pending"}
+        or (
+            "analysis_pending" in graph
+            and graph["analysis_pending"] is not True
+        )
+        or (
+            graph.get("analysis_pending")
+            and (set(graph) & (_ANALYSIS | {"state_effect_findings"}))
+        )
         or (set(graph) & _ANALYSIS and not _ANALYSIS <= set(graph))
         or (("code_units" in graph) != ("code_unit_calls" in graph))
     ):
         raise ValueError("Invalid graph fields")
+    pending = graph.get("analysis_pending", False)
     graph = {key: graph.get(key, []) for key in _TABLES} | {
         key: graph[key] for key in _ANALYSIS & graph.keys()
     }
@@ -236,6 +245,8 @@ def validate(graph, components):
     _validate_endpoints(graph, nodes, occurrences, components)
     _validate_units(graph, nodes)
     _validate_findings(graph, nodes)
+    if pending:
+        del graph["state_effect_findings"]
     return graph
 
 
@@ -309,6 +320,10 @@ def replace(connection, graph, components):
         restore_property_graph(connection)
         return
     prepare(connection)
+    if "state_effect_findings" not in graph:
+        connection.execute("DROP VIEW IF EXISTS state_effect_findings")
+        connection.execute("DROP VIEW IF EXISTS mrt_state_effect_findings")
+        connection.execute("DROP TABLE IF EXISTS mrt_diag_state_effects")
     if "call_sites" in graph:
         connection.execute(
             'CREATE TABLE IF NOT EXISTS mrt_real_graph_call_sites (occurrence_key VARCHAR PRIMARY KEY, source_key VARCHAR NOT NULL, target_key VARCHAR, relative_path VARCHAR NOT NULL, line BIGINT NOT NULL, "column" BIGINT NOT NULL, written_target VARCHAR NOT NULL, transport VARCHAR NOT NULL, resolution_status VARCHAR NOT NULL, caller_component VARCHAR, caller_runtime VARCHAR, provider_component VARCHAR, provider_runtime VARCHAR, interface_name VARCHAR)'

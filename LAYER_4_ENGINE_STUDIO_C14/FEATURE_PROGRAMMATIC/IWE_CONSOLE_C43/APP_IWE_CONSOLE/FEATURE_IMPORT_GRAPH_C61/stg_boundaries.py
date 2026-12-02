@@ -1,6 +1,5 @@
 """Prepare governing declarations and findings for one source snapshot."""
 
-from contextlib import closing
 from functools import cache
 import json
 
@@ -12,7 +11,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         build_code_access_ownership,
     )  # fmt: skip
 
-from .analysis.analysis__shared import open_analysis
 from .call_graph import project_call_sites
 from .realization_graph import _call_inputs, _call_rows
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
@@ -85,10 +83,9 @@ def prepare_boundaries(
 
 def collect_call_sites(sources, occurrences, ownership, read_source):
     python, web = _call_inputs(sources, read_source)
-    with closing(open_analysis()) as analysis:
-        units, calls, web_sites = _call_rows(
-            python, web, occurrences, analysis, include_sites=True
-        )
+    units, calls, web_sites = _call_rows(
+        python, web, occurrences, include_sites=True
+    )
     return project_call_sites(
         python, units, calls, ownership, web_sites=web_sites
     )

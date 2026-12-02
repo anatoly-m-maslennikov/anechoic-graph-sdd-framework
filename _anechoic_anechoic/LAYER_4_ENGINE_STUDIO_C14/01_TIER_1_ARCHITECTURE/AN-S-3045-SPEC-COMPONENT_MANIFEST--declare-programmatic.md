@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3045@48
+  - AN-S-3045@49
 state:
   status: active
-  version: 49
-  updated_at: '2026-12-02T09:30:00Z'
+  version: 50
+  updated_at: '2026-12-02T09:31:00Z'
 ---
 ## Summary
 
@@ -351,6 +351,7 @@ ComponentManifest(
                                        'C59',
                                        'C61',
                                        'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/projection/trace']},
+                      'realization_contracts.source_graph.source_graph__shared.python_code_units': {'private': ['C61', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/source_analysis']},
                       'realization_contracts.realization_sources__shared.CALL_SITES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'C71']},
                       'realization_contracts.realization_sources__shared.REALIZATION_PROJECTION_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',
                                        'C59',

@@ -63,3 +63,34 @@ def test_exact_entry_is_granted_only_to_named_consumers():
         exports,
         inherited_imports=(imports,),
     )
+
+
+def test_source_graph_extractor_has_only_its_two_consumers():
+    entry = "realization_contracts.source_graph.source_graph__shared.python_code_units"
+    c61 = (
+        ROOT
+        / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/IWE_CONSOLE_C43/01_TIER_1_ARCHITECTURE/AN-S-3082-SPEC-COMPONENT_MANIFEST--declare-import-graph.md"
+    )
+    c74 = (
+        ROOT
+        / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/ARCHITECTURE_ANALYSIS_C73/01_TIER_1_ARCHITECTURE/AN-S-3394-SPEC-COMPONENT_MANIFEST--declare-implementation-verification.md"
+    )
+    package = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/IMPLEMENTATION_VERIFICATION_C74/source_analysis"
+    _, exports = parse_code_access(boundaries(C15))
+    assert exports[entry][1] == {"C61", package}
+    for path, caller in ((c61, "C61"), (c74, package)):
+        imports, _ = parse_code_access(boundaries(path))
+        assert entry in imports[1]
+        assert allows_import(
+            entry,
+            {"id": caller, "parent": "other"},
+            {"id": "C15", "parent": "C14"},
+            exports,
+            inherited_imports=(imports,),
+        )
+    assert not allows_import(
+        entry,
+        {"id": "C71", "parent": "C67"},
+        {"id": "C15", "parent": "C14"},
+        exports,
+    )

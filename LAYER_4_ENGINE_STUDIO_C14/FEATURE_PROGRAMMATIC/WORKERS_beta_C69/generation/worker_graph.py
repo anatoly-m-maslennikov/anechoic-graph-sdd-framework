@@ -19,7 +19,9 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_compile import (
 from .worker_compile import REALIZATION_GRAPH_MODULE
 
 
-def _build_graph(binding, config, structure, *, replay_graph=False):
+def _build_graph(
+    binding, config, structure, *, replay_graph=False, graph_only=True
+):
     if config is None:
         mark_startup_timing("realization_graph_ready", mode="disabled")
         return None
@@ -29,7 +31,9 @@ def _build_graph(binding, config, structure, *, replay_graph=False):
         "control_root": binding["control_root"],
         "structure": structure,
     }
-    arguments = ("--watcher-replay",) if replay_graph else ()
+    arguments = (("--watcher-replay",) if replay_graph else ()) + (
+        ("--graph-only",) if graph_only else ()
+    )
     try:
         graph = _run_job(REALIZATION_GRAPH_MODULE, payload, *arguments)
         mark_startup_timing("realization_graph_ready", mode="built")
@@ -68,6 +72,7 @@ def _rebuild_graph(
     watcher_guarded=False,
     replay_graph=False,
     domains=None,
+    analysis=False,
 ):
     from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         ADAPTERS_C30__shared import (
@@ -82,7 +87,13 @@ def _rebuild_graph(
     )
     if current_config != config:
         return None
-    graph = _build_graph(binding, config, structure, replay_graph=replay_graph)
+    graph = _build_graph(
+        binding,
+        config,
+        structure,
+        replay_graph=replay_graph,
+        graph_only=not analysis,
+    )
     if graph is None:
         return None
     snapshot, hashes = finish_snapshot(endpoints)
@@ -109,7 +120,7 @@ def _graph_only(binding, reuse, structure, guarded, force=False):
     if before == reuse.inputs and not force:
         mark_startup_timing("realization_graph_ready", mode="reused")
         return {"base_generation": reuse.base_generation, "unchanged": True}
-    graph = _build_graph(binding, config, structure)
+    graph = _build_graph(binding, config, structure, graph_only=True)
     if (
         not reusable_graph(graph)
         or artifact_inputs(binding, config, watcher_guarded=guarded) != before
@@ -124,4 +135,43 @@ def _graph_only(binding, reuse, structure, guarded, force=False):
             "graph_config": config,
             "endpoints": reuse.endpoints,
         },
+    }
+
+
+def _analysis_only(binding, reuse, structure, guarded, domains):
+    if (
+        reuse is None
+        or reuse.graph_config is None
+        or not isinstance(structure, dict)
+    ):
+        raise ValueError("Analysis requires an admitted Graph basis")
+    before = artifact_inputs(
+        binding, reuse.graph_config, watcher_guarded=guarded
+    )
+    if before != reuse.inputs:
+        raise ValueError("Graph inputs changed before analysis")
+    result = _rebuild_graph(
+        binding,
+        reuse.graph_config,
+        structure,
+        reuse.endpoints,
+        watcher_guarded=guarded,
+        domains=domains,
+        analysis=True,
+    )
+    if result is None:
+        raise ValueError("Graph configuration changed during analysis")
+    snapshot, graph, _ = result
+    if (
+        artifact_inputs(binding, reuse.graph_config, watcher_guarded=guarded)
+        != before
+    ):
+        raise ValueError("Graph inputs changed during analysis")
+    if not reusable_graph(graph):
+        raise ValueError("Analysis has unresolved Lean failure")
+    return {
+        "code": graph["analysis_code"],
+        "bindings": graph["analysis_bindings"],
+        "specs": snapshot["spec_sizes"],
+        "state": graph["state_effect_findings"],
     }

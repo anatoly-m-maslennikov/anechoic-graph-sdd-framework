@@ -219,7 +219,21 @@ def graph_basis(connection):
     return tuple(rows[0])
 
 
-def publish_analysis(connection, basis, code, specs, bindings):
+def analysis_current(connection, basis):
+    exists = connection.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'main' "
+        "AND table_name = 'ops_analysis_revision'"
+    ).fetchone()
+    return bool(
+        exists
+        and connection.execute(
+            "SELECT 1 FROM ops_analysis_revision WHERE generation = ? AND graph_revision = ?",
+            list(basis),
+        ).fetchone()
+    )
+
+
+def publish_analysis(connection, basis, code, specs, bindings, state=None):
     """Publish analysis only if its Graph and generation are still current."""
     from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
         sync_query_views,
@@ -233,6 +247,75 @@ def publish_analysis(connection, basis, code, specs, bindings):
         replace_code(connection, code)
         replace_spec(connection, specs)
         replace_bindings(connection, bindings)
+        if state is not None:
+            from .. import realization_support__shared as validation
+
+            types = (
+                str,
+                str,
+                str,
+                str,
+                int,
+                (str, type(None)),
+                str,
+                bool,
+                str,
+                str,
+                (str, type(None)),
+            )
+            if not isinstance(state, list) or any(
+                not isinstance(row, list)
+                or len(row) != len(types)
+                or any(
+                    type(value)
+                    not in (
+                        allowed if isinstance(allowed, tuple) else (allowed,)
+                    )
+                    for value, allowed in zip(row, types, strict=False)
+                )
+                for row in state
+            ):
+                raise ValueError("Invalid state finding rows")
+            nodes = {
+                row[0]: row
+                for row in connection.execute(
+                    "SELECT * FROM mrt_real_graph_import_nodes"
+                ).fetchall()
+            }
+
+            def reject_constant(value):
+                raise ValueError(f"Invalid JSON constant: {value}")
+
+            validation._validate_state(
+                {"state_effect_findings": state},
+                nodes,
+                lambda inputs, events, violations, status, nodes: (
+                    validation.state_json(
+                        inputs,
+                        events,
+                        violations,
+                        status,
+                        nodes,
+                        reject_constant,
+                    )
+                ),
+            )
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS mrt_diag_state_effects (source_key VARCHAR NOT NULL, relative_path VARCHAR NOT NULL, language VARCHAR NOT NULL, action VARCHAR NOT NULL, line BIGINT NOT NULL, input JSON, status VARCHAR NOT NULL, dead_end BOOLEAN NOT NULL, events JSON NOT NULL, violations JSON NOT NULL, detail VARCHAR)"
+            )
+            connection.execute("DELETE FROM mrt_diag_state_effects")
+            if state:
+                connection.executemany(
+                    "INSERT INTO mrt_diag_state_effects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    state,
+                )
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS ops_analysis_revision (generation VARCHAR, graph_revision VARCHAR)"
+            )
+            connection.execute("DELETE FROM ops_analysis_revision")
+            connection.execute(
+                "INSERT INTO ops_analysis_revision VALUES (?, ?)", list(basis)
+            )
         sync_query_views(connection)
         connection.execute("COMMIT")
     except BaseException:

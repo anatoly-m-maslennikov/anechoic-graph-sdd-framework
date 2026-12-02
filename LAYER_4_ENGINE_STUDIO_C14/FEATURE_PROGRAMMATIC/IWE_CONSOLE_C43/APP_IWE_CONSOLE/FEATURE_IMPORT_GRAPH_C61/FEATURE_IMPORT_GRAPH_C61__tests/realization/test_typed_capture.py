@@ -1,8 +1,8 @@
 from hashlib import sha256
 from pathlib import Path
-from functools import partial
-from contextlib import closing
 import json
+import io
+import sys
 
 import pytest
 
@@ -34,16 +34,38 @@ def test_beta_call_sites_match_current_capture(tmp_path, monkeypatch):
         "def known():\n    return 1\n\ndef run(callback):\n    known()\n    callback()\n"
     )
     current = projection._prepare(tmp_path, request(tmp_path))
-    with closing(realization_graph.open_analysis()) as analysis:
-        beta = realization_graph_cli._build(
-            {"root": str(tmp_path), "config": {}},
-            partial(realization_graph._derive_rows, analysis=analysis),
-        )
+    beta = realization_graph_cli._build(
+        {"root": str(tmp_path), "config": {}},
+        realization_graph._derive_rows,
+    )
     assert beta["call_sites"] == sorted(
         current["call_sites"],
         key=lambda row: json.dumps(row, ensure_ascii=True),
     )
     assert {row[8] for row in beta["call_sites"]} == {"resolved", "unresolved"}
+
+
+def test_graph_only_producer_does_not_start_analysis(
+    tmp_path, monkeypatch, capsys
+):
+    (tmp_path / "a.py").write_text("def run(callback):\n    callback()\n")
+    monkeypatch.setattr(sys, "argv", ["realization_graph", "--graph-only"])
+    monkeypatch.setattr(
+        sys,
+        "stdin",
+        io.StringIO(json.dumps({"root": str(tmp_path), "config": {}})),
+    )
+
+    def paused(*args, **kwargs):
+        raise AssertionError("analysis must not start during graph capture")
+
+    monkeypatch.setattr(realization_graph, "open_analysis", paused)
+    monkeypatch.setattr(realization_graph_cli, "analyze_state", paused)
+    assert realization_graph.main() == 0
+    graph = json.loads(capsys.readouterr().out)
+    assert graph["call_sites"][0][8] == "unresolved"
+    assert "analysis_code" not in graph
+    assert "state_effect_findings" not in graph
 
 
 def test_full_incremental_move_and_offline_reuse(tmp_path, monkeypatch):

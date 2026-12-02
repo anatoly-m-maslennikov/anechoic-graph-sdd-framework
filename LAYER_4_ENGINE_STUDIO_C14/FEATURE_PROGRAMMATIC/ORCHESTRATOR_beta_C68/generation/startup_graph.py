@@ -4,6 +4,11 @@ import os
 import signal
 import tempfile
 import threading
+import json
+from urllib.parse import urlencode
+from contextlib import closing
+
+from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import UnixConnection
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.generation import (
     admit_generation,
@@ -67,6 +72,8 @@ class StartupGraphJobs:
                 "base_generation": self.live_generation,
             }
         )
+        self.analysis_queued = True
+        self.watcher.queue.put({})
         return {"state": "succeeded", **admitted, "result_ids": {}}
 
     def _check_explicit_graph_fence(self, epoch):
@@ -85,6 +92,9 @@ class StartupGraphJobs:
         self.graph_thread = None
         self.graph_process = None
         self.graph_result = None
+        self.analysis_queued = False
+        self.analysis_thread = None
+        self.analysis_process = None
 
     def _run_startup_graph(self):
         if (
@@ -98,6 +108,7 @@ class StartupGraphJobs:
                 return
             self.graph_thread = None
             self._finish_startup_graph()
+        self._run_graph_analysis()
         if not self.graph_queued:
             return
         if (
@@ -170,6 +181,7 @@ class StartupGraphJobs:
             if isinstance(payload, Exception):
                 raise payload
             if payload.get("unchanged") is True:
+                self.analysis_queued = True
                 return
             admitted = admit_generation(
                 self.database_socket, self.instance_id, None, payload, None
@@ -181,6 +193,7 @@ class StartupGraphJobs:
                     "base_generation": self.live_generation,
                 }
             )
+            self.analysis_queued = True
         except GENERATION_ERRORS as error:
             emit_record(
                 "ERROR",
@@ -190,15 +203,112 @@ class StartupGraphJobs:
                 details={"message": str(error)[-2048:]},
             )
 
+    def _run_graph_analysis(self):
+        if self.analysis_thread is not None:
+            if self.analysis_thread.is_alive():
+                return
+            self.analysis_thread = None
+        if not self.analysis_queued or self.graph_queued:
+            return
+        witness = self.generation_reuse
+        if witness is None or witness.graph_config is None:
+            self.analysis_queued = False
+            return
+        epoch = self.watcher.capture_epoch()
+        if epoch is None:
+            return
+        self.analysis_queued = False
+        self.analysis_thread = threading.Thread(
+            target=self._capture_graph_analysis,
+            args=(witness.model_dump(exclude_unset=True), epoch),
+            daemon=True,
+        )
+        self.analysis_thread.start()
+
+    def _capture_graph_analysis(self, reuse, epoch):
+        try:
+            with closing(UnixConnection(self.database_socket)) as connection:
+                connection.request(
+                    "GET",
+                    "/generation/analysis?"
+                    + urlencode({"instance_id": self.instance_id}),
+                )
+                response = connection.getresponse()
+                if response.status != 200:
+                    raise ValueError("Graph analysis basis is unavailable")
+                status = json.loads(response.read())["result"]
+            if status["current"]:
+                return
+            basis = status["basis"]
+            if basis[0] != reuse["base_generation"]:
+                raise ValueError("Graph analysis generation changed")
+            request = worker_request(
+                self.binding,
+                self.database_socket,
+                self.instance_id,
+                reuse,
+                None,
+            )
+            if "structure" not in request:
+                raise ValueError("Graph analysis Structure is unavailable")
+            request.update(analysis_only=True, watcher_guarded=True)
+            with tempfile.TemporaryDirectory(
+                prefix="anechoic-analysis-"
+            ) as directory:
+                payload = json.loads(
+                    self._communicate_worker(directory, request, analysis=True)
+                )
+            if not isinstance(payload, dict) or set(payload) != {
+                "code",
+                "specs",
+                "bindings",
+                "state",
+            }:
+                raise ValueError("Invalid Graph analysis Worker result")
+            if (
+                self.watcher.replay_fence(
+                    epoch, timeout=runtime_timeout("request")
+                )
+                is not True
+            ):
+                raise ValueError("Graph analysis lost watcher coverage")
+            with closing(UnixConnection(self.database_socket)) as connection:
+                connection.request(
+                    "PUT",
+                    "/generation/analysis",
+                    json.dumps(
+                        {
+                            "instance_id": self.instance_id,
+                            "basis": basis,
+                            **payload,
+                        }
+                    ).encode(),
+                    {"Content-Type": "application/json"},
+                )
+                response = connection.getresponse()
+                if response.status != 200:
+                    raise ValueError("Graph analysis publication rejected")
+                response.read()
+        except GENERATION_ERRORS as error:
+            emit_record(
+                "ERROR",
+                "graph_analysis_failed",
+                "analysis",
+                "failed",
+                details={"message": str(error)[-2048:]},
+            )
+        finally:
+            self.watcher.queue.put({})
+
     def _close_startup_graph(self):
         with self.lock:
-            if (
-                self.graph_process is not None
-                and self.graph_process.poll() is None
-            ):
-                try:
-                    os.killpg(self.graph_process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+            for process in (self.graph_process, self.analysis_process):
+                if process is not None and process.poll() is None:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
         if self.graph_thread is not None:
             self.graph_thread.join(runtime_timeout("shutdown"))
+        if self.analysis_thread is not None:
+            self.analysis_thread.join(runtime_timeout("shutdown"))

@@ -9,14 +9,15 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3082@43
   - AN-S-3082@42
   - AN-S-3082@41
   - AN-S-3082@39
   - AN-S-3082@40
 state:
   status: active
-  version: 43
-  updated_at: '2026-12-01T16:33:59.349794+00:00'
+  version: 44
+  updated_at: '2026-12-02T06:45:56.816768+00:00'
 ---
 ## Summary
 
@@ -142,7 +143,8 @@ ComponentManifest(
                       'stg_projection__pub': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
                       'realization_graph_cli.main': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization']},
                      },
-          'imports': {'only': ['CS7',
+          'imports': {'only': ['realization_contracts.source_graph.source_graph__shared.python_code_units',
+                               'CS7',
                                'ADAPTERS_C30__shared.UniqueSafeLoader',
                                'ADAPTERS_C30__shared.check_yaml_resources',
                                'ADAPTERS_C30__shared.parse_structure',

@@ -385,11 +385,17 @@ def _analysis_route(s, c):
                     )
                 with c.lock:
                     basis = s.analysis_projection.graph_basis(c.connection)
-                return s.JSONResponse({"result": {"basis": basis}})
+                    current = s.analysis_projection.analysis_current(
+                        c.connection, basis
+                    )
+                return s.JSONResponse(
+                    {"result": {"basis": basis, "current": current}}
+                )
             data = await s._read_object(
                 request,
                 64 * 1024 * 1024,
                 {"instance_id", "basis", "code", "specs", "bindings"},
+                {"instance_id", "basis", "code", "specs", "bindings", "state"},
             )
             if data["instance_id"] != c.instance_id:
                 return s._error(
@@ -402,6 +408,7 @@ def _analysis_route(s, c):
                     data["code"],
                     data["specs"],
                     data["bindings"],
+                    data.get("state"),
                 )
             return s.JSONResponse({"result": {"published": True}})
         except (ValueError, TypeError, s.duckdb.Error) as error:

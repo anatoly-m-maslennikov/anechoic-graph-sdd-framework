@@ -76,6 +76,7 @@ class CodeUnitsTest(unittest.TestCase):
         with _server() as client:
             payload = _native_generation()
             graph = _graph()
+            graph["analysis_pending"] = True
 
             def admit(value):
                 payload["graph"] = value
@@ -87,6 +88,12 @@ class CodeUnitsTest(unittest.TestCase):
                 return client.put("/generation", json=payload)
 
             self.assertEqual(200, admit(graph).status_code)
+            self.assertEqual(
+                400,
+                _query(
+                    client, "SELECT * FROM state_effect_findings"
+                ).status_code,
+            )
             basis = client.get("/generation/analysis", params=BINDING).json()[
                 "result"
             ]["basis"]
@@ -105,6 +112,7 @@ class CodeUnitsTest(unittest.TestCase):
                 "code": [],
                 "specs": [],
                 "bindings": [],
+                "state": [],
             }
             self.assertEqual(
                 409,
@@ -121,6 +129,12 @@ class CodeUnitsTest(unittest.TestCase):
             ).json()["result"]["basis"]
             published = client.put("/generation/analysis", json=delayed)
             self.assertEqual(200, published.status_code, published.text)
+            self.assertEqual(
+                200,
+                _query(
+                    client, "SELECT * FROM state_effect_findings"
+                ).status_code,
+            )
             self.assertEqual(
                 [["call:1"]],
                 _query(

@@ -26,6 +26,7 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_generation import (
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_graph import (
     _build_graph as _build_graph,
     _graph_only,
+    _analysis_only,
     _rebuild_graph,
 )
 from .worker_compile import (
@@ -226,6 +227,16 @@ def _run(request, output):
     if admitted.graph_only:
         return _graph_only(
             binding, reuse, admitted.structure, guarded, admitted.force_graph
+        )
+    if admitted.analysis_only:
+        return _analysis_only(
+            binding,
+            reuse,
+            admitted.structure,
+            guarded,
+            _domain_option(reuse).get("domains")
+            if reuse is not None
+            else None,
         )
     if "archive" in admitted.model_fields_set:
         return _run_archive(

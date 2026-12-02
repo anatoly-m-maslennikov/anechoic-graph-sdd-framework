@@ -187,6 +187,7 @@ class GenerationLiveCapture:
                 outcome="succeeded",
                 detail={"reuse_proof_present": witness is not None},
             )
+        self.analysis_queued = True
         return admitted
 
     def _record_load_timing(self, result, admitted, mark_startup_timing):
