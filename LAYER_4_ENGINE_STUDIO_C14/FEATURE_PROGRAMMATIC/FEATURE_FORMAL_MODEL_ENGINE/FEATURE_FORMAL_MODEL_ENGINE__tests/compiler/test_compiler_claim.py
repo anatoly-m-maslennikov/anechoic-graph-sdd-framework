@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.claim_compiler.compiler_cl
 from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGINE__shared import (  # noqa: E402
     compile_python_model_claim,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     INSTANCE_CHECK,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared import (  # noqa: E402

@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 43
+  version: 44
   updated_at: "2026-11-30T03:44:00.853100+00:00"
 ---
+
 ## Summary
 
 Declare Database Server Beta
@@ -39,7 +40,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'realization_support.archive_generation.archive_generation__shared.archive_pending': {'private': ['C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/checkpoint']},
+{'code': {'peer_access': 'peer-closed', 'exports': {'realization_support.archive_generation.archive_generation__shared.archive_pending': {'private': ['C71', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/checkpoint']},
                       'realization_support.archive_generation.archive_generation__shared.archive_route': {'private': ['C71']},
                       'storage.checkpoint.checkpoint__shared.archive_checkpoint_paths': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/archive_generation']},
                       'storage.generation.generation_batch.unpack_batch': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/archive_generation']},

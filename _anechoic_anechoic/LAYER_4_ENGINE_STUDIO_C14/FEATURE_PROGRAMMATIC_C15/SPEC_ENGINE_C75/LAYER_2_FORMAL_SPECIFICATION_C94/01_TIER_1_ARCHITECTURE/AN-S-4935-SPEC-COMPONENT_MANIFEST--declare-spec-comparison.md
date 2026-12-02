@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 4
+  version: 5
   updated_at: "2026-11-30T17:53:34.216006+00:00"
 ---
+
 ## Summary
 
 Declare Spec Comparison
@@ -31,7 +32,7 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {
+{'code': {'peer_access': 'peer-closed', 'exports': {
                       '_direct_comparison._operation_claims': {'private': ['C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/cli_facts']},
                       'cli_selection._cli_profiles': {'private': ['C89']},
                       'cli_selection._initial_trigger': {'private': ['C89']},

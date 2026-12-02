@@ -20,7 +20,7 @@ from ._project_spec_validation import (
     project_spec_template as _project_spec_template,
     validate_project_spec as _validate_project_spec,
 )
-from ._reviewed_claim_hashes import _PRIOR_SEED_CHECK, _REVIEWED_CHECKS
+from ._reviewed_claim_hashes import _PRIOR_CHECKS, _REVIEWED_CHECKS
 from ..model_declaration_bindings import bind_model_declarations
 from ..model_relation_validation import effective_relation_constraints
 from .reviewed_instance_check import bind_reviewed_instance_check
@@ -29,9 +29,7 @@ from ..validate_model_instance import validate_model_instance
 
 def is_reviewed_claim(name: str, claim: str) -> bool:
     digest = sha256(claim.encode()).hexdigest()
-    return digest == _REVIEWED_CHECKS.get(name) or (
-        name == "check_component_seed_manifest" and digest == _PRIOR_SEED_CHECK
-    )
+    return digest in (_REVIEWED_CHECKS.get(name), _PRIOR_CHECKS.get(name))
 
 
 def normalize_reviewed_claim(claim: str) -> str:

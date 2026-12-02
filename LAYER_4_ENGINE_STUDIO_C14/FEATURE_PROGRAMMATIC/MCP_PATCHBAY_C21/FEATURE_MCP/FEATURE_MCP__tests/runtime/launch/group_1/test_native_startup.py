@@ -15,8 +15,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared impor
     project_admission,
     select_runtime_project,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     write_scope_unit_declarations,
 )  # fmt: skip
 

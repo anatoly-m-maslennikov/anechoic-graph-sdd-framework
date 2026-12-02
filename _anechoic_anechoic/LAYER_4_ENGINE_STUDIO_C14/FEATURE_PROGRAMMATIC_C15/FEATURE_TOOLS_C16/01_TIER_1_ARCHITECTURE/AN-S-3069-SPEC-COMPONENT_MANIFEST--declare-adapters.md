@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 76
+  version: 77
   updated_at: "2026-11-30T18:52:22.163383+00:00"
 ---
+
 ## Summary
 
 Declare ADAPTERS
@@ -28,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C30',
+    layer=1,
     name='ADAPTERS',
     lens_whitelist=['SWD'],
 )
@@ -37,7 +39,7 @@ ComponentManifest(
 
 ```python
 {'state': 'local',
- 'code': {'exports': {
+ 'code': {'peer_access': 'peer-closed', 'exports': {
                       'carriers.status_values.StatusModelError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/content']},
                       'carriers.status_values.canonical_status': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/content']},
                       'carriers.status_values.carrier_status_folder': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/content']},
@@ -343,14 +345,14 @@ ComponentManifest(
                       'carriers.content.carrier_compat__pub.GROUP_ORDER': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.ROLE_FIELDS': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.canonical_role_name': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'carriers.content.carrier_compat__pub.carrier_read_view': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/sources/inventory', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure/scope', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle/sources',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'carriers.content.carrier_compat__pub.equal_values': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.header_field_paths': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.header_path': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.header_value': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/lifecycle',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'carriers.content.carrier_compat__pub.is_current_requirement_declaration': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model']},
                       'carriers.content.carrier_compat__pub.is_logical_container': {'private': ['C30']},
                       'carriers.content.carrier_compat__pub.matches_carrier_label': {'private': ['C30']},
@@ -526,7 +528,7 @@ ComponentManifest(
                       'model.claims.native_model_claim__pub.NativeModelClaimError': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure/scope']},
                       'model.claims.native_model_claim__pub.parse_manifest_declaration': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/settings/project', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure/components']},
                       'model.claims.native_model_claim__pub.parse_native_model_claim': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure/scope', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.claims.native_model_claim__pub.validate_aspect_hierarchy': {'private': ['C30']},
                       'model.claims.native_model_claim__pub.validate_aspect_instance': {'private': ['C30']},
                       'model.claims.native_model_claim_aspects.validate_aspect_hierarchy': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/claims/validation']},
@@ -553,7 +555,7 @@ ComponentManifest(
                       'model.formal_claim__pub.formal_claim': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/settings/project', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure/components']},
                       'model.formal_claim__pub.formal_manifest': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/settings/project']},
                       'model.formal_claim__pub.iter_formal_claims': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests/declarations',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.legacy_relation__pub.emits_instance_inverse': 'public',
                       'model.model__shared.bindings_from_workbench_rows': 'public',
                       'model.model__shared.canonical_model_address': 'public',
@@ -568,7 +570,7 @@ ComponentManifest(
                       'model.model__shared.simple_model_address': 'public',
                       'model.model_capture.model_inputs': {'private': ['C30', 'C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/concern_model', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/source_rows', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
                       'model.model_catalog__pub.bindings_from_workbench_rows': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.model_catalog__pub.class_bindings': {'private': ['C30']},
                       'model.model_class_subject__pub.canonical_model_address': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/structure']},
                       'model.model_class_subject__pub.model_class_target': {'private': ['C30', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/header']},
@@ -629,13 +631,13 @@ ComponentManifest(
                       'model.notation.subject_notation_expression': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/notation/legacy']},
                       'model.notation.subject_notation_expression._ExpressionParser': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/concern']},
                       'model.notation.subject_notation_expression.parse_subject_expression': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.notation.subject_notation_profiles.get_profile': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/notation/legacy']},
                       'model.notation.subject_notation_render.render_subject': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.notation.subject_notation_types.InitialAtomSelector': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/notation/legacy']},
                       'model.notation.subject_notation_types.SubjectNotationError': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/notation/legacy', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_TOOLS__tests',
-                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/test_support']},
+                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/test_support/legacy_candidate_schema']},
                       'model.notation.subject_notation_types.SubjectProfile': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/model/notation/legacy']},
                       'model.placement_claim__pub.parse_placement_claim': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35/sources/placement']},
                       'model.placement_claim__pub.parse_placement_rules': 'public', 'model.python.dataclass_field_contract__pub.has_dataclass_field_contracts': 'public',

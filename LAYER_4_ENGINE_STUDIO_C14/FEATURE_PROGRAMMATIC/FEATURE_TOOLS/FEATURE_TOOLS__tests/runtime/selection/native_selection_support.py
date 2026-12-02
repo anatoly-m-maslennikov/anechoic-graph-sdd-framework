@@ -8,8 +8,7 @@ from unittest.mock import NonCallableMock
 import yaml
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
-    .test_support__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (  # noqa: E402
         validate_manifest,
     )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project

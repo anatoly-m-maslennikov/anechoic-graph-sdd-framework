@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 6
+  version: 7
   updated_at: "2026-11-30T17:51:14.241099+00:00"
 ---
+
 ## Summary
 
 Declare Specification Model
@@ -41,7 +42,7 @@ declare_entity(
 
 ```python
 {
-            'code': {'exports': {'_package__shared.HTTP_BINDING_INPUTS': {'shared': ['C89']},
+            'code': {'peer_access': 'peer-closed', 'exports': {'_package__shared.HTTP_BINDING_INPUTS': {'shared': ['C89']},
                          '_package__shared.HTTP_CHECKS': {'shared': ['C88']},
                                                                                           '_package__shared._HTTP_TRACE_BINDING': {'shared': ['C88', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/trace_facts_impl']},
                          '_package__shared._IN_PROCESS_TRACE_BINDING': {'shared': ['C88', 'C89', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_SPEC_COMPARISON_C88/trace_facts_impl']},

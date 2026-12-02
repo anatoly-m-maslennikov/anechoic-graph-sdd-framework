@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 1
+  version: 3
   updated_at: '2026-11-26T20:51:22.387413+00:00'
 ---
+
 ## Summary
 
 Declare Test Generation
@@ -41,7 +42,7 @@ declare_entity(
 
 ```python
 {
-    'code': {
+    'code': {'peer_access': 'peer-closed',
         'imports': ['C85'],
         'exports': {
             '_package__shared.build_python_framing_cases': {'shared': ['C75']},

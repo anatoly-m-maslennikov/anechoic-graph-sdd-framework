@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 6
+  version: 7
   updated_at: "2026-11-30T07:17:24.278013+00:00"
 ---
 
@@ -29,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C32',
+    layer=2,
     name='SCHEDULERS',
     lens_whitelist=['DES', 'SPEC', 'SWD'],
 )
@@ -37,7 +38,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [], 'exports': {}},
+{'code': {'peer_access': 'peer-closed', 'imports': [], 'exports': {}},
  'io': {'server': {}},
  'state': {'reads': [], 'writes': []}}
 ```

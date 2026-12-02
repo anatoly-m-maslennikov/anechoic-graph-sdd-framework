@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.test_support__shared import (  # noqa: E402
     compile_candidate_schema,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.sources.placement.placement_sources import (  # noqa: E402

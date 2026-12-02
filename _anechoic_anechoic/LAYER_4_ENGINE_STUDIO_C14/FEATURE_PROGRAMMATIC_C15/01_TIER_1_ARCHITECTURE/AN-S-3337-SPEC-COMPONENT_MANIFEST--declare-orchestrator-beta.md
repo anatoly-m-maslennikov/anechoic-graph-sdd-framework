@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 42
+  version: 43
   updated_at: "2026-11-30T10:24:00.952059+00:00"
 ---
+
 ## Summary
 
 Declare Orchestrator Beta
@@ -28,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C68',
+    layer=5,
     name='Orchestrator Beta',
     lens_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
 )
@@ -36,7 +38,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'watching.poll_coverage.poll_coverage__shared.PollingProof': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']},
+{'code': {'peer_access': 'peer-closed', 'exports': {'watching.poll_coverage.poll_coverage__shared.PollingProof': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']},
                       'watching.poll_coverage.poll_coverage__shared.ArchiveCoverage': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']},
                       'archive_operations.archive_operations__shared.ArchiveInputsChanged': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68__tests/archive_operations']},
                       'archive_operations.archive_operations__shared.ArchiveCoverageLost': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68__tests/archive_operations']},

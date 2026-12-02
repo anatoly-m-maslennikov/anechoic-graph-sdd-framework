@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 13
+  version: 14
   updated_at: "2026-11-30T11:03:48.592046+00:00"
 ---
 
@@ -29,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C91',
+    layer=5,
     name='API Mixer Beta',
     lens_whitelist=['DES', 'SPEC'],
 )

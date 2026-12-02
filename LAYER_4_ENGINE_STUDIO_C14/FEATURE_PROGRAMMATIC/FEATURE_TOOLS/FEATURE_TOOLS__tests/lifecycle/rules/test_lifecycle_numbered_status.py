@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(TOOLS := Path(__file__).resolve().parents[3]))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.test_support__shared import (  # noqa: E402
     compile_candidate_schema,
     load_candidate_schema,
 )

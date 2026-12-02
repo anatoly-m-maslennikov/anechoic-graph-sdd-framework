@@ -16,7 +16,7 @@ relations:
   - AN-S-3395@7
 state:
   status: active
-  version: 10
+  version: 11
   updated_at: "2026-11-28T12:01:43.800347+00:00"
 ---
 ## Summary
@@ -57,7 +57,7 @@ component_workflow(component='C75', action='prepare_spec_engine', machine={
             'error': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'failed'}},
         }},
         'ingestion': {'on': {
-            'read_snapshot': {'to': 'model', 'expect': {'kind': 'effect', 'detail': {'component': 'C95', 'action': 'read_spec_snapshot', 'output': 'ready', 'manifest': 'AN-S-5021@3'}, 'target': 'C95.source_snapshot', 'outcome': 'ready', 'bind': {'snapshot': 'snapshot_id'}}},
+            'read_snapshot': {'to': 'model', 'expect': {'kind': 'effect', 'detail': {'component': 'C95', 'action': 'read_spec_snapshot', 'output': 'ready', 'manifest': 'AN-S-5021@5'}, 'target': 'C95.source_snapshot', 'outcome': 'ready', 'bind': {'snapshot': 'snapshot_id'}}},
             'error': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'failed'}},
         }},
         'model': {'on': {
@@ -94,7 +94,7 @@ component_workflow(component='C75', action='prepare_spec_engine', machine={
 component_workflow(component='C75', action='verify_formal_chain', machine={
     'id': 'c75_verify_formal_chain', 'initial': 'verify', 'states': {
         'verify': {'on': {
-            'verify_specs': {'to': 'return', 'expect': {'kind': 'effect', 'detail': {'component': 'C94', 'action': 'verify_pinned_specs', 'output': 'compared', 'manifest': 'AN-S-5020@5'}, 'target': 'C94.formal_verification', 'outcome': 'compared'}},
+            'verify_specs': {'to': 'return', 'expect': {'kind': 'effect', 'detail': {'component': 'C94', 'action': 'verify_pinned_specs', 'output': 'compared', 'manifest': 'AN-S-5020@7'}, 'target': 'C94.formal_verification', 'outcome': 'compared'}},
             'error': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'incomplete'}},
         }},
         'return': {'on': {'result': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'compared'}}}},
@@ -107,7 +107,7 @@ component_workflow(component='C75', action='verify_formal_chain', machine={
 component_workflow(component='C75', action='generate_framing_cases', machine={
     'id': 'c75_generate_framing_cases', 'initial': 'generate', 'states': {
         'generate': {'on': {
-            'generate_cases': {'to': 'return', 'expect': {'kind': 'effect', 'detail': {'component': 'C94', 'action': 'generate_pinned_cases', 'output': 'generated', 'manifest': 'AN-S-5020@5'}, 'target': 'C94.generated_cases', 'outcome': 'ready'}},
+            'generate_cases': {'to': 'return', 'expect': {'kind': 'effect', 'detail': {'component': 'C94', 'action': 'generate_pinned_cases', 'output': 'generated', 'manifest': 'AN-S-5020@7'}, 'target': 'C94.generated_cases', 'outcome': 'ready'}},
             'error': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'invalid'}},
         }},
         'return': {'on': {'result': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'generated'}}}},

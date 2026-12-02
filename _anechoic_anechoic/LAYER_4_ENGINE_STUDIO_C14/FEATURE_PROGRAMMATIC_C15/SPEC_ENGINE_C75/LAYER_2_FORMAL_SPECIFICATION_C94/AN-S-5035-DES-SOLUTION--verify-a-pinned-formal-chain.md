@@ -13,10 +13,10 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-5020@5
+  - AN-S-5020@7
 state:
   status: active
-  version: 6
+  version: 7
   updated_at: "2026-11-27T16:19:44.298791+00:00"
 ---
 ## Summary
@@ -69,11 +69,11 @@ component_workflow(component='C94', action='verify_pinned_specs', machine={
             'target': 'C87.mermaid_diagram', 'outcome': 'rendered',
             'same_as': {'solution_pin': 'selected_solution'},
             'detail': {'component': 'C87', 'action': 'render_solution',
-                       'output': 'rendered', 'manifest': 'AN-S-4934@1'}}},
+                       'output': 'rendered', 'manifest': 'AN-S-4934@3'}}},
             'error': {'to': 'diagnose', 'expect': {'kind': 'effect',
                 'target': 'C94.source_diagnostic', 'outcome': 'reported'}}}},
         'render': {'on': {
-            'render': {'to': 'compare', 'expect': {'kind': 'effect', 'detail': {'component': 'C87', 'action': 'render_solution', 'output': 'rendered', 'manifest': 'AN-S-4934@1'}, 'target': 'C87.mermaid_diagram', 'outcome': 'rendered',
+            'render': {'to': 'compare', 'expect': {'kind': 'effect', 'detail': {'component': 'C87', 'action': 'render_solution', 'output': 'rendered', 'manifest': 'AN-S-4934@3'}, 'target': 'C87.mermaid_diagram', 'outcome': 'rendered',
                 'same_as': {'solution_pin': 'selected_solution'}}},
             'error': {'to': 'diagnose', 'expect': {'kind': 'effect',
                 'target': 'C94.source_diagnostic', 'outcome': 'reported'}},
@@ -110,7 +110,7 @@ component_workflow(component='C94', action='generate_pinned_cases', machine={
             'derive': {'to': 'publish', 'expect': {'kind': 'effect',
                 'target': 'test_cases', 'outcome': 'derived',
                 'detail': {'component': 'C92', 'action': 'generate_framing_cases',
-                           'output': 'generated', 'manifest': 'AN-S-5016@1',
+                           'output': 'generated', 'manifest': 'AN-S-5016@3',
                            'interface': 'framing_cases', 'transport': 'in_process'}}},
             'invalid': {'to': 'end', 'expect': {'kind': 'output', 'outcome': 'invalid'}},
         }},

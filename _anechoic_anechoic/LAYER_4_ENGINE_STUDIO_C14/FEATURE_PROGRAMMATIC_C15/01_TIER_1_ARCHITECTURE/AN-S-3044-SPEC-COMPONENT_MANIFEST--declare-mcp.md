@@ -9,12 +9,13 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 80
+  version: 81
   updated_at: "2026-11-30T14:31:07.267734+00:00"
 relations:
   CONTRIBUTES_TO:
   - AN-S-3329
 ---
+
 ## Summary
 
 Declare MCP
@@ -34,6 +35,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C21',
+    layer=6,
     name='MCP',
     lens_whitelist=['DES', 'DevOps', 'QA', 'SWD'],
 )
@@ -681,10 +683,10 @@ ComponentManifest(
                                'FEATURE_MCP.runtime_request_context.RuntimeRequestContext',
                                'FEATURE_MCP.runtime_request_context.bind_request_context',
                                'FEATURE_MCP.runtime_request_context.current_request_context',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.extension_directory',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.polling_source_watcher',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.validate_manifest',
-                               'FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared.write_scope_unit_declarations',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.extension_directory',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.polling_source_watcher',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.validate_manifest',
+                               'FEATURE_PROGRAMMATIC.test_support.test_support__shared.write_scope_unit_declarations',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.native_carrier_header__pub.canonical_native_header',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.CONTAINER_SETTINGS_FILENAME',
                                'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.container_settings__pub.parse_container_settings',

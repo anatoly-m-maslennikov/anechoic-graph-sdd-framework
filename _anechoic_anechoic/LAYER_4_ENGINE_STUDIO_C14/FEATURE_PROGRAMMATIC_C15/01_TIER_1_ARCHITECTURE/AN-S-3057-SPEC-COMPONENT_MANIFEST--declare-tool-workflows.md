@@ -9,9 +9,10 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 7
+  version: 8
   updated_at: "2026-11-30T08:16:54.123415+00:00"
 ---
+
 ## Summary
 
 Declare TOOL_WORKFLOWS
@@ -28,6 +29,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C18',
+    layer=3,
     name='TOOL_WORKFLOWS',
     lens_whitelist=['DES', 'DES/DOM', 'DevOps', 'QA', 'SWD'],
 )

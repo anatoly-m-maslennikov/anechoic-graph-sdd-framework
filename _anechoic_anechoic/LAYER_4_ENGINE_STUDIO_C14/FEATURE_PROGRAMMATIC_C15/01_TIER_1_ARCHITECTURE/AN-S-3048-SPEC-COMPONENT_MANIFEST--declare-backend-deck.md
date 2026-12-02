@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 6
+  version: 7
   updated_at: '2026-11-29T13:58:44+00:00'
 ---
 
@@ -24,6 +24,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C60',
+    layer=2,
     name='Backend Deck',
     lens_whitelist=['SPEC'],
 )
