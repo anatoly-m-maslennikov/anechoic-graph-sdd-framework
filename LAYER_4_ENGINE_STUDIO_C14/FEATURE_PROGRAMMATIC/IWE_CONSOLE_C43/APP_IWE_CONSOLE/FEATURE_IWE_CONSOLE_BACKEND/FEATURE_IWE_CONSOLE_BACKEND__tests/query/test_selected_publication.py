@@ -64,7 +64,7 @@ def sealed(monkeypatch):
         )
     specimen, binary, _, _ = map(Path, paths)
     assert sha256(binary.read_bytes()).hexdigest() == (
-        "ffc5ccf5655643dd8c7b47f68ddcda8f230254d592e279103e17308850d1f60c"
+        "53994ede96ef57204d89ad528ad29b8c7d88b04dc94e43abdf211f4eb892c0a9"
     )
     ledger = (specimen / "sha256.txt").read_bytes()
     assert sha256(ledger).hexdigest() == (
@@ -389,6 +389,52 @@ async def _view_operations(call, interface, *, root, rows):
     return saved_run, saved_view
 
 
+async def _routed_rebuilds(call, atom_result):
+    async def rebuild(target):
+        receipt = await call("rebuild", {"target": target})
+        assert receipt["target"] == target
+        assert receipt["status"] == "ready"
+        return receipt["result_ids"]
+
+    old_id = atom_result["query_id"]
+    for target in (
+        f"workbench_results.query_{old_id}",
+        "mrt.atoms",
+        "workbench_results",
+    ):
+        new_id = (await rebuild(target))[old_id]
+        assert new_id != old_id
+        await call("page", {"query_id": old_id, **_INLINE}, 400)
+        page = await call("page", {"query_id": new_id, **_INLINE})
+        assert page["rows"] == atom_result["rows"]
+        old_id = new_id
+    assert old_id not in await rebuild("ops.query_log_records")
+
+    await rebuild("mrt.realization_edges")
+    sql = (
+        "SELECT s.relative_path, t.relative_path "
+        "FROM import_edges e JOIN import_nodes s ON e.source_key = s.node_key "
+        "JOIN import_nodes t ON e.target_key = t.node_key "
+        "WHERE NOT e.derived ORDER BY ALL"
+    )
+    graph = await call("run", {"sql": sql, **_INLINE})
+    expected = [["src/pkg/entry.py", "src/pkg/helper.py"]]
+    assert graph["rows"] == expected
+    new_ids = await rebuild("int.realization_import_sites")
+    assert old_id not in new_ids
+    page = await call(
+        "page", {"query_id": new_ids[graph["query_id"]], **_INLINE}
+    )
+    assert page["rows"] == expected
+    final = await rebuild("all")
+    assert old_id in final
+    assert new_ids[graph["query_id"]] in final
+    refusal = await call("rebuild", {"target": "unknown_table"}, 400)
+    assert refusal["code"] == "value_error"
+    assert "Unknown Workbench rebuild target" in refusal["error"]
+    return graph["rows"]
+
+
 async def _routed_workbench(args, *, selected):
     async with _public_workbench(args) as client:
 
@@ -451,18 +497,7 @@ async def _routed_workbench(args, *, selected):
         assert malformed["code"] == "tool_input_invalid"
         external = await call("page", {"query_id": "unknown", **_INLINE}, 400)
         assert external["code"] == "value_error"
-        for target in ("atoms", "unknown_table"):
-            permitted = not selected and target == "atoms"
-            rebuild = await call(
-                "rebuild", {"target": target}, 200 if permitted else 400
-            )
-            if permitted:
-                assert rebuild["target"] == "atoms"
-                assert run["query_id"] in rebuild["result_ids"]
-            else:
-                assert rebuild["code"] == (
-                    "workbench_unavailable" if selected else "value_error"
-                )
+        graph_rows = await _routed_rebuilds(call, run)
 
         effect = await client.post(
             "/",
@@ -488,7 +523,20 @@ async def _routed_workbench(args, *, selected):
             {key: value for key, value in run.items() if key != "query_id"},
             check,
             receipt["source"],
+            graph_rows,
         )
+
+
+def _configure_graph(control, args, config):
+    path = next(control.glob("*PROJECT_MANIFEST*.md"))
+    original = path.read_text(encoding="utf-8")
+    parameters = {"runtime": {"workbench": {"import_graph": config}}}
+    updated = original.replace(
+        "prefix='AN'))", f"prefix='AN', parameters={parameters!r}))"
+    )
+    assert updated != original
+    path.write_text(updated, encoding="utf-8")
+    args.manifest_sha256 = sha256(path.read_bytes()).hexdigest()
 
 
 def test_public_c116_workbench_selected_and_current(
@@ -505,7 +553,34 @@ def test_public_c116_workbench_selected_and_current(
             monkeypatch.delenv("ANECHOIC_DATABASE_KERNEL", raising=False)
         control, args = _project(tmp_path / kernel, sealed)
         _carrier(control, 2)
+        _configure_graph(control, args, {"python_roots": ["src"]})
+        package = tmp_path / kernel / "src/pkg"
+        package.mkdir(parents=True)
+        (package / "__init__.py").write_text("")
+        (package / "entry.py").write_text("import pkg.helper\n")
+        (package / "helper.py").write_text("VALUE = 1\n")
         outcomes.append(
             asyncio.run(_routed_workbench(args, selected=selected))
         )
     assert outcomes[0] == outcomes[1]
+
+
+def test_public_c116_disabled_graph(tmp_path, sealed, monkeypatch):
+    monkeypatch.setenv("ANECHOIC_WORKBENCH_STORAGE", "memory")
+    monkeypatch.setenv("ANECHOIC_JOURNAL_STORAGE", "files")
+
+    async def refusal(args):
+        async with _public_workbench(args) as client:
+            reply = await client.post(
+                "/anechoic/Example/api/rebuild",
+                json={"target": "realization_graph"},
+            )
+            assert reply.status_code == 400
+            assert reply.json()["code"] == "value_error"
+            assert reply.json()["error"] == "Realization Graph is disabled"
+
+    for kernel in ("Current", "C115"):
+        monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", kernel)
+        control, args = _project(tmp_path / kernel, sealed)
+        _configure_graph(control, args, False)
+        asyncio.run(refusal(args))

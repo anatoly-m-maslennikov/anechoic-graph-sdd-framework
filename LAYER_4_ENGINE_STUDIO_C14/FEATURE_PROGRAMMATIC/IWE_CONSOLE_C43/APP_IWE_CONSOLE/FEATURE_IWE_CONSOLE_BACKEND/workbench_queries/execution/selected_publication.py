@@ -4,7 +4,6 @@ import json
 import logging
 import os
 import subprocess
-from functools import partial
 from hashlib import sha256
 from pathlib import Path
 from time import sleep
@@ -28,6 +27,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     ATOM_PUBLICATION_PATH,
     PROJECT_SELECTION,
     QueryExecutionError,
+    REBUILD_PUBLICATION_PATH,
     STARTUP_PUBLICATION_PATH,
     StaleProjectionBasis,
     WorkbenchUnavailableError,
@@ -43,6 +43,8 @@ _OPERATIONS = {
     "startup_publication": "C45",
     "atom_publication": "C45",
     "atom_basis": "C45",
+    "rebuild_basis": "C45",
+    "rebuild_publication": "C45",
     "select": "C111",
 }
 
@@ -162,6 +164,20 @@ class SelectedPublication:
             for operation, component in _OPERATIONS.items()
         }
         self.lifecycle_catalog_grant = self._grants["select"]
+        options = binding.model_dump(
+            mode="json", include={"realization_options"}
+        )["realization_options"]
+        self._graph_options = (
+            dict(
+                zip(
+                    ("python_roots", "include", "python_image_imports"),
+                    options,
+                    strict=True,
+                )
+            )
+            if options is not None
+            else None
+        )
         self._workbench_grants = {
             operations: DatabaseGrant("C45", self.instance, token_urlsafe(32))
             for operations in (
@@ -173,6 +189,12 @@ class SelectedPublication:
             socket,
             self.instance,
             grant=self._grants["atom_basis"],
+            timeout=runtime_timeout("request"),
+        )
+        self._rebuild_basis = KernelRead(
+            socket,
+            self.instance,
+            grant=self._grants["rebuild_basis"],
             timeout=runtime_timeout("request"),
         )
         self._catalog_reader = KernelRead(
@@ -213,6 +235,11 @@ class SelectedPublication:
                 "structure_sha256": sha256(
                     self.catalog["structure"].encode("utf-8")
                 ).hexdigest(),
+                **(
+                    {"realization_options": self._graph_options}
+                    if self._graph_options is not None
+                    else {}
+                ),
                 "status_domains": {
                     family: sorted(values)
                     for family, values in self.binding.status_domains.items()
@@ -371,7 +398,53 @@ class SelectedPublication:
                 raise StaleProjectionBasis(str(error)) from error
             raise WorkbenchUnavailableError(str(error)) from error
 
-    def _publish(self, source, operation, path, capture, submission):
+    def rebuild_basis(self, target):
+        try:
+            return self._rebuild_basis.rebuild_basis(target)
+        except KernelReadError as error:
+            if error.code == "value_error":
+                raise ValueError(str(error)) from error
+            raise WorkbenchUnavailableError(str(error)) from error
+
+    def publish_rebuild(self, source, submission, *, capture, graph):
+        if graph is not None:
+            if (
+                self._graph_options is None
+                or graph["options"] != self._graph_options
+            ):
+                raise WorkbenchUnavailableError(
+                    "Rebuild Graph options differ from the Runtime pin"
+                )
+            graph = {**graph, "options": self.binding.realization_options}
+        try:
+            return self._publish(
+                source,
+                "rebuild_publication",
+                REBUILD_PUBLICATION_PATH,
+                capture,
+                submission,
+                graph=graph,
+                rebuild_target=submission["basis"]["target"],
+            )
+        except KernelWriteError as error:
+            code = error.receipt.get("code")
+            if code == "stale_projection_basis":
+                raise StaleProjectionBasis(str(error)) from error
+            if code == "value_error":
+                raise ValueError(str(error)) from error
+            raise WorkbenchUnavailableError(str(error)) from error
+
+    def _publish(
+        self,
+        source,
+        operation,
+        path,
+        capture,
+        submission,
+        *,
+        graph=None,
+        rebuild_target=None,
+    ):
         generation = str(uuid4())
         writer = KernelWrite(
             self.socket,
@@ -381,11 +454,12 @@ class SelectedPublication:
         )
         upload = PublicationUpload(writer, path, generation)
         try:
-            count = source.transfer_atoms(
-                capture, partial(upload.append, start=0)
-            )
-            upload.seal(submission, count)
-            return upload.commit()
+            if graph is not None:
+                source.transfer_graph(graph, upload.append)
+            if capture is not None:
+                source.transfer_atoms(capture, upload.append)
+            upload.seal(submission)
+            return upload.commit(rebuild_target=rebuild_target)
         except BaseException:
             try:
                 upload.discard()

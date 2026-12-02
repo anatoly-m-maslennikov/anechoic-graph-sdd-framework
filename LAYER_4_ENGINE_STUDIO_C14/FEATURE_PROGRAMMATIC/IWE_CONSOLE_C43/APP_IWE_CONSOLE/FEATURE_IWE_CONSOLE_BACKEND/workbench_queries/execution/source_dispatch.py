@@ -63,6 +63,14 @@ class SourceProviders:
         self._snapshot = str(snapshot)
 
     def stage_graph(self, request, writer, generation, *, start):
+        return self.transfer_graph(
+            request,
+            lambda frames: append_capture(
+                writer, generation, frames, start=start
+            ),
+        )
+
+    def transfer_graph(self, request, transfer):
         if (
             request.get("control_root", f"{self._root}/{self._control}")
             != f"{self._root}/{self._control}"
@@ -74,9 +82,7 @@ class SourceProviders:
             request = {**request, "include_capture": True}
 
         def stage(source):
-            return append_capture(
-                writer, generation, _graph_record(source), start=start
-            )
+            return transfer(_graph_record(source))
 
         return self._graph.request(request, copy_response=stage)
 

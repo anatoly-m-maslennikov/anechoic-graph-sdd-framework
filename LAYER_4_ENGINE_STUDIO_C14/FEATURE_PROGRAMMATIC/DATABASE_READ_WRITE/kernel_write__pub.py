@@ -1,10 +1,13 @@
 """Submit an authorized SQL batch to the Project Kernel."""
 
+from hashlib import sha256
 from http.client import HTTPException
+from itertools import chain
 import json
 
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import post_json
 from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    CAPTURE_PART_BYTES,
     capture_parts,
 )
 
@@ -138,6 +141,10 @@ class PublicationUpload:
         self._writer = writer
         self._path = path
         self._generation = generation
+        self._count = 0
+        self._bytes = 0
+        self._digest = sha256()
+        self._tail = b""
 
     def _call(self, action, **fields):
         return self._writer._write(
@@ -156,23 +163,55 @@ class PublicationUpload:
         }:
             raise KernelWriteError(f"Invalid publication {action} receipt")
 
-    def append(self, frames, *, start):
-        count = start
-        for part in capture_parts(frames):
-            if count >= 32:
-                raise KernelWriteError(
-                    "Capture exceeds the 2 MiB publication upload limit"
-                )
-            self._phase("stage", "staged", ordinal=count, payload=list(part))
-            count += 1
-        return count
+    def _stage(self, part):
+        if self._count >= 8192:
+            raise KernelWriteError(
+                "Capture exceeds the 512 MiB publication upload limit"
+            )
+        fields = {"ordinal": self._count, "payload": list(part)}
+        try:
+            self._phase("stage", "staged", **fields)
+        except KernelWriteError as error:
+            if error.receipt:
+                raise
+            self._phase("stage", "staged", **fields)
+        self._count += 1
+        self._bytes += len(part)
+        self._digest.update(part)
 
-    def seal(self, submission, count):
-        self._phase("seal", "sealed", submission=submission, part_count=count)
+    def append(self, frames):
+        pending, self._tail = self._tail, b""
+        for part in capture_parts(chain((pending,), frames)):
+            if len(part) == CAPTURE_PART_BYTES:
+                self._stage(part)
+            else:
+                self._tail = part
 
-    def commit(self):
+    def seal(self, submission):
+        if self._tail:
+            self._stage(self._tail)
+            self._tail = b""
+        self._phase(
+            "seal",
+            "sealed",
+            submission=submission,
+            part_count=self._count,
+            byte_count=self._bytes,
+            stream_sha256=self._digest.hexdigest(),
+        )
+
+    def commit(self, *, rebuild_target=None):
         receipt = self._call("commit")
-        if (
+        if rebuild_target is not None:
+            ids = receipt.get("result_ids")
+            if (
+                receipt.get("status") != "ready"
+                or receipt.get("target") != rebuild_target
+                or not isinstance(ids, dict)
+                or any(not isinstance(new, str) for new in ids.values())
+            ):
+                raise KernelWriteError("Invalid rebuild commit receipt")
+        elif (
             receipt.get("generation") != self._generation
             or receipt.get("accepted") is not True
             or not isinstance(receipt.get("catalog_generation"), str)

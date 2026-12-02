@@ -96,6 +96,12 @@ class KernelRead:
             path="/database/atom-basis",
         )
 
+    def rebuild_basis(self, target):
+        return self._read(
+            {"instance_id": self.instance_id, "target": target},
+            path="/database/rebuild-basis",
+        )
+
     def lifecycle_catalog(self):
         return self._read(
             {"instance_id": self.instance_id},

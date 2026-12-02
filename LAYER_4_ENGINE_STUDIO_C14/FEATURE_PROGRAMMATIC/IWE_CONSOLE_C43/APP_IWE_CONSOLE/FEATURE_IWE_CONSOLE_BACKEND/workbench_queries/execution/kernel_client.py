@@ -778,11 +778,19 @@ class KernelClient:
         return fields
 
     def rebuild(self, target):
-        if self.typed_publication:
-            raise WorkbenchUnavailableError(
-                "C115 rebuild publication is unavailable"
-            )
         with self._interface_lock:
+            if self.typed_publication:
+                return self._orchestrator.rebuild_projection(
+                    target,
+                    instance_id=self.selection.instance_id,
+                    model_pin=self._model_pin,
+                    selection=self._admitted,
+                    read_basis=self._publication.rebuild_basis,
+                    publish=partial(
+                        self._publication.publish_rebuild, self._source
+                    ),
+                    typed=True,
+                )
             try:
                 return self._publish_rebuild(target)
             except NativeManifestChanged:

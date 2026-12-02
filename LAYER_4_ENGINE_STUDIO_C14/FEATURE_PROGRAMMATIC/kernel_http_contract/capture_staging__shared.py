@@ -3,7 +3,7 @@
 from base64 import b64encode
 from itertools import batched
 
-_PART_BYTES = 64 * 1024
+CAPTURE_PART_BYTES = 64 * 1024
 _BATCH_PARTS = 32
 _INSERT = """
 INSERT INTO stg.capture_parts (generation, ordinal, payload)
@@ -61,10 +61,10 @@ def capture_parts(frames):
     for frame in frames:
         remaining = memoryview(frame)
         while remaining:
-            length = min(len(remaining), _PART_BYTES - len(part))
+            length = min(len(remaining), CAPTURE_PART_BYTES - len(part))
             part.extend(remaining[:length])
             remaining = remaining[length:]
-            if len(part) == _PART_BYTES:
+            if len(part) == CAPTURE_PART_BYTES:
                 yield bytes(part)
                 part.clear()
     if part:
