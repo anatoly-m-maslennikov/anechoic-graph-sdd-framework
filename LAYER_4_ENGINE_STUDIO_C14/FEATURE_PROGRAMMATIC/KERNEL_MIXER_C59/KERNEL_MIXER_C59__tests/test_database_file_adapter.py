@@ -24,7 +24,7 @@ class DatabaseFileAdapterTests(TestCase):
             ":memory:",
             config={"temp_directory": "", "memory_limit": "256MB"},
         )
-        initialize.assert_called_once_with(connection, None, None, False)
+        initialize.assert_called_once_with(connection, None, None, False, None)
 
     def test_disk_connection_uses_same_spill_and_extension_settings(self):
         with TemporaryDirectory() as directory:
@@ -53,7 +53,7 @@ class DatabaseFileAdapterTests(TestCase):
                 },
             )
             initialize.assert_called_once_with(
-                connection, database, journal, True
+                connection, database, journal, True, None
             )
 
     def test_raw_open_does_not_initialize_project_state(self):

@@ -71,6 +71,18 @@ REALIZATION_RESULT_INPUTS = REALIZATION_TARGETS | {
     "realization_binding_generation",
     "realization_source_generation",
     "ingestion_issues_realization",
+    "packages",
+    "spec_bind_entries",
+    "realization_import_occurrences",
+    "realization_import_sites",
+    "realization_scan_cache_version",
+    "realization_nodes",
+    "realization_test_edges",
+    "realization_tested_by_edges",
+    "legacy_realization_read_issues",
+    "realization_edges",
+    "issues_packages",
+    "issues_realization",
 }
 FORCE_PARSE_TARGETS = IMPORT_CACHE_TABLES | {"all", REALIZATION_TARGET}
 QUERY_LOG_TABLES = {"query_log", "query_log_records"}
@@ -178,17 +190,7 @@ class NativeQueryRebuild:
             return (
                 table,
                 "atoms",
-                atom_tables
-                | ATOM_RESULT_INPUTS
-                | {
-                    "atom_graph_relations",
-                    "tickets",
-                    "atom_reference_lookup",
-                    "atom_projection_checkpoint",
-                    "atom_references",
-                    "issues_atoms",
-                    "packages",
-                },
+                atom_tables | ATOM_RESULT_INPUTS,
             )
         if table == REALIZATION_TARGET or table in REALIZATION_TARGETS:
             if self._realization_options is None:
@@ -196,18 +198,7 @@ class NativeQueryRebuild:
             return (
                 table,
                 "realization",
-                REALIZATION_RESULT_INPUTS
-                | {
-                    "packages",
-                    "spec_bind_entries",
-                    "realization_edges",
-                    "realization_import_occurrences",
-                    "realization_import_sites",
-                    "realization_scan_cache_version",
-                    "realization_nodes",
-                    "issues_packages",
-                    "issues_realization",
-                },
+                set(REALIZATION_RESULT_INPUTS),
             )
         if table in QUERY_LOG_TABLES:
             return "query_log", "observation", QUERY_LOG_TABLES

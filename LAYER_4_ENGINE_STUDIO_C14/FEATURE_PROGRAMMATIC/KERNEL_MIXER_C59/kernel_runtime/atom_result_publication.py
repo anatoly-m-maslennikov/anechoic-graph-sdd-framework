@@ -23,6 +23,16 @@ ATOM_RESULT_INPUTS = {
     "reference",
     "native_exact_refs",
     "native_frontier",
+    "atom_projection_carriers",
+    "atom_projection_checkpoint",
+    "atom_reference_lookup",
+    "atom_references",
+    "atom_graph_relations",
+    "tickets",
+    "packages",
+    "issues_atoms",
+    "issues_packages",
+    "issues_realization",
 } | set(AUDIT_TABLES)
 
 
