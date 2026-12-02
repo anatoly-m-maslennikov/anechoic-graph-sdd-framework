@@ -5,6 +5,7 @@ from hashlib import sha256
 from importlib import import_module
 from pathlib import PurePosixPath
 from threading import Event
+from types import SimpleNamespace
 
 import duckdb
 import pytest
@@ -13,7 +14,6 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS.co
     rename_component,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.formal_rebuild_store import (
-    PENDING_SQL,
     create_formal_rebuild_store,
     publish_formal_result,
     stage_formal_inputs,
@@ -60,46 +60,43 @@ def transaction(connection):
 
 def stage(connection, inputs, *, project="first", basis="1"):
     with transaction(connection):
-        stage_formal_inputs(connection, project, inputs)
+        stage_formal_inputs(connection, project, basis, inputs)
         connection.execute(
-            "INSERT OR REPLACE INTO fixture_basis VALUES (?, ?)",
+            "INSERT INTO ontology.applicable_model VALUES (?, ?, ?, 'model') "
+            "ON CONFLICT (instance_id) DO NOTHING",
+            [project, "bootstrap", project],
+        )
+        connection.execute(
+            "INSERT OR REPLACE INTO ops.source_generations VALUES ('atoms', ?, 'model', ?)",
             [project, basis],
         )
 
 
 def pending(connection, project="first"):
-    basis = connection.execute(
-        "SELECT generation FROM fixture_basis WHERE project = ?", [project]
-    ).fetchone()[0]
-    return [
-        rebuilds.FormalJob(project, kind, scope, digest, basis)
-        for kind, scope, digest in connection.execute(
-            PENDING_SQL, [project]
-        ).fetchall()
-    ]
-
-
-def current(connection, project, kind, scope):
-    return next(
-        (
-            job
-            for job in pending(connection, project)
-            if (job.rebuilder, job.scope) == (kind, scope)
-        ),
-        None,
+    reader = SimpleNamespace(
+        instance_id=project,
+        select=lambda sql: connection.execute(
+            f"SELECT * FROM ({sql}) WHERE project = ?", [project]
+        ).fetchall(),
     )
+    return rebuilds.read_committed_jobs(reader)
 
 
-def publish(connection, job, output):
+def publish(connection, job, output, *, generation=None):
     def write_output(reader):
         reader.execute(
             "INSERT OR REPLACE INTO fixture_output VALUES (?, ?, ?, ?)",
             [job.project, job.rebuilder, job.scope, output],
         )
+        if generation is not None:
+            reader.execute(
+                "UPDATE ontology.applicable_model SET id = ? WHERE instance_id = ?",
+                [generation, job.project],
+            )
         return True
 
     with transaction(connection):
-        return publish_formal_result(connection, job, current, write_output)
+        return publish_formal_result(connection, job, write_output)
 
 
 def open_database(path):
@@ -110,10 +107,19 @@ def open_database(path):
 def database(tmp_path):
     path = tmp_path / "fixture.duckdb"
     with open_database(path) as connection:
+        connection.execute("CREATE SCHEMA ontology")
+        connection.execute("CREATE SCHEMA ops")
+        connection.execute("""
+            CREATE TABLE ontology.applicable_model (
+                instance_id VARCHAR PRIMARY KEY, id VARCHAR, manifest_sha256 VARCHAR,
+                model_sha256 VARCHAR)
+            """)
+        connection.execute("""
+            CREATE TABLE ops.source_generations (
+                scope VARCHAR, manifest_sha256 VARCHAR, model_sha256 VARCHAR,
+                generation VARCHAR, PRIMARY KEY (scope, manifest_sha256))
+            """)
         create_formal_rebuild_store(connection)
-        connection.execute(
-            "CREATE TABLE fixture_basis (project VARCHAR PRIMARY KEY, generation VARCHAR)"
-        )
         connection.execute("""
             CREATE TABLE fixture_output (project VARCHAR, rebuilder VARCHAR,
                 scope VARCHAR, value VARCHAR, PRIMARY KEY (project, rebuilder, scope))
@@ -159,6 +165,76 @@ def test_prose_skip_removal_coverage_and_restart(database):
             """).fetchall() == [("second result",)]
 
 
+def test_only_formal_inputs_for_the_committed_atom_generation_are_visible(
+    database,
+):
+    with (
+        open_database(database) as connection,
+        open_database(database) as reader,
+    ):
+        stage(connection, [(*MODEL, "first")])
+        original = pending(reader)
+        assert len(original) == 1
+        with transaction(connection):
+            connection.execute(
+                "UPDATE ops.source_generations SET generation = '2'"
+            )
+            assert pending(connection) == []
+            assert pending(reader) == original
+            stage_formal_inputs(connection, "first", "2", [(*MODEL, "second")])
+            assert pending(reader) == original
+        (committed,) = pending(reader)
+        assert (
+            committed.basis[0] == "2"
+            and committed.digest != original[0].digest
+        )
+        assert not publish(connection, original[0], "stale")
+        assert publish(connection, committed, "admitted")
+
+
+def test_restart_requires_applied_hashes_to_match_the_admitted_catalog(
+    database,
+):
+    with open_database(database) as connection:
+        stage(connection, [(*MODEL, "model"), (*STRUCTURE, "component")])
+        model, component = pending(connection)
+        assert publish(
+            connection, model, "prior model", generation="catalog-1"
+        )
+        assert not publish(
+            connection, component, "stale structure", generation="ignored"
+        )
+        assert publish(
+            connection,
+            pending(connection)[0],
+            "prior structure",
+            generation="catalog-2",
+        )
+
+    with open_database(database) as connection:
+        assert pending(connection) == []
+        # The released startup drops and then re-admits the lifecycle catalog.
+        connection.execute("DELETE FROM ontology.applicable_model")
+        assert pending(connection) == []
+        connection.execute(
+            "INSERT INTO ontology.applicable_model VALUES ('first', 'other-catalog', 'first', 'model')"
+        )
+        model, component = pending(connection)
+        assert publish(
+            connection, model, "fresh model", generation="catalog-3"
+        )
+        (fresh_component,) = pending(connection)
+        assert fresh_component.scope == component.scope
+        assert fresh_component.basis != component.basis
+        assert publish(
+            connection,
+            fresh_component,
+            "fresh structure",
+            generation="catalog-4",
+        )
+        assert pending(connection) == []
+
+
 def test_stale_publication_and_failed_marker_keep_prior_result(database):
     with open_database(database) as connection:
         stage(connection, [(*MODEL, "first")])
@@ -181,7 +257,7 @@ def test_stale_publication_and_failed_marker_keep_prior_result(database):
             ),
             transaction(connection),
         ):
-            publish_formal_result(connection, job, current, fail_at_marker)
+            publish_formal_result(connection, job, fail_at_marker)
         assert connection.execute(
             "SELECT value FROM fixture_output"
         ).fetchall() == [("first",)]
@@ -190,15 +266,15 @@ def test_stale_publication_and_failed_marker_keep_prior_result(database):
             pytest.raises(ValueError, match="output was not admitted"),
             transaction(connection),
         ):
-            publish_formal_result(connection, job, current, lambda _: False)
+            publish_formal_result(connection, job, lambda _: False)
         assert pending(connection) == [job]
         assert publish(connection, job, "second")
         assert pending(connection) == []
 
 
 def test_watcher_polls_while_running_and_dispatches_model_first():
-    model = rebuilds.FormalJob("first", *MODEL, "m1", "1")
-    component = rebuilds.FormalJob("first", *STRUCTURE, "s1", "1")
+    model = rebuilds.FormalJob("first", *MODEL, "m1", ("1", "catalog"))
+    component = rebuilds.FormalJob("first", *STRUCTURE, "s1", ("1", "catalog"))
     entered, polled, release, completed = (Event() for _ in range(4))
     calls = []
 
@@ -234,7 +310,7 @@ def test_watcher_polls_while_running_and_dispatches_model_first():
 
 
 def test_watcher_retries_a_failed_job_until_the_applied_read_changes():
-    job = rebuilds.FormalJob("first", *MODEL, "m1", "1")
+    job = rebuilds.FormalJob("first", *MODEL, "m1", ("1", "catalog"))
     completed = Event()
     calls = []
 

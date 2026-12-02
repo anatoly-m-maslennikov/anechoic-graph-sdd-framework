@@ -16,7 +16,22 @@ class FormalJob:
     rebuilder: Literal["model_build", "structure_refresh"]
     scope: str
     digest: str | None
-    basis: object
+    basis: tuple[str, str]
+
+
+def read_committed_jobs(reader):
+    """Read the Project-scoped pending hashes and their basis in one SELECT."""
+    rows = reader.select(
+        "SELECT * FROM int.pending_formal_rebuilds ORDER BY rebuilder, scope"
+    )
+    jobs = []
+    for project, rebuilder, scope, digest, source, catalog in rows:
+        if project != reader.instance_id:
+            raise ValueError("Formal rebuild belongs to a different Project")
+        jobs.append(
+            FormalJob(project, rebuilder, scope, digest, (source, catalog))
+        )
+    return jobs
 
 
 @dataclass(frozen=True)
