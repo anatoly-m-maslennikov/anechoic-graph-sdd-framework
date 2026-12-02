@@ -1,6 +1,7 @@
 pub mod delta;
 mod evidence;
 mod projection;
+pub(crate) mod startup;
 
 use evidence::{Issue, stage_atom, stage_carrier};
 
@@ -11,11 +12,17 @@ use std::{
     path::Path,
 };
 
+pub enum CaptureMode<'a> {
+    Complete,
+    Startup(Option<(&'a str, &'a str, &'a str)>),
+}
+
 pub fn publish<'a>(
     conn: &Connection,
     model_path: &str,
     mut frames: impl Iterator<Item = &'a [u8]>,
-) -> Result<()> {
+    mode: CaptureMode<'_>,
+) -> Result<Option<BTreeSet<String>>> {
     let header = frames
         .next()
         .map(serde_json::from_slice::<Value>)
@@ -40,6 +47,7 @@ pub fn publish<'a>(
     let mut templates = BTreeMap::new();
     let mut issues: Vec<Issue> = Vec::new();
     let mut complete = false;
+    let mut deferred = None;
     for frame in frames.by_ref() {
         let frame: Value = serde_json::from_slice(frame)?;
         if frame.is_null() {
@@ -61,9 +69,24 @@ pub fn publish<'a>(
                 continue;
             }
             Some("deferred_archives") => {
-                return Err(Box::new(InvalidCapture(
-                    "Atom rebuild requires a complete capture",
-                )));
+                if matches!(mode, CaptureMode::Complete) {
+                    return Err(Box::new(InvalidCapture(
+                        "Atom rebuild requires a complete capture",
+                    )));
+                }
+                let paths: Vec<String> = serde_json::from_value(record.clone())?;
+                let scopes: BTreeSet<_> = paths.iter().cloned().collect();
+                if deferred.is_some() || scopes.len() != paths.len() {
+                    return Err("Invalid deferred Archive coverage".into());
+                }
+                for scope in &scopes {
+                    validate_path(scope, false)?;
+                    if scope.rsplit('/').next() != Some("09_archived") {
+                        return Err("Invalid deferred Archive directory".into());
+                    }
+                }
+                deferred = Some(scopes);
+                continue;
             }
             Some("versions") => {
                 let path = record[0].as_str().ok_or("Invalid Atom carrier path")?;
@@ -86,6 +109,29 @@ pub fn publish<'a>(
         return Err("Incomplete Atom capture or trailing frames".into());
     }
 
+    let cold = if let CaptureMode::Startup(Some((generation, instance, model))) = mode {
+        let mut manifests = atoms
+            .iter()
+            .filter(|(_, atom)| atom["header_json"]["context"]["template"] == "project_manifest");
+        let (path, manifest) = manifests.next().ok_or("Missing startup Project Manifest")?;
+        if manifests.next().is_some() || is_archive(path) || manifest["status_group"] != "Current" {
+            return Err("Invalid startup Project Manifest".into());
+        }
+        let reference = manifest["ref"]
+            .as_str()
+            .ok_or("Missing Manifest reference")?;
+        let edge = containment
+            .get(reference)
+            .ok_or("Missing Manifest containment")?;
+        let summary = projection::manifest_summary(conn, manifest)?;
+        startup::initialize(conn, generation, instance, model, manifest, edge, &summary)?;
+        Some((
+            path.as_str(),
+            manifest["id"].as_str().ok_or("Missing Manifest identity")?,
+        ))
+    } else {
+        None
+    };
     let committed_rows = conn.read_in_transaction(
         "SELECT c.relative_path, c.sha256, coalesce(s.admitted, false)
           FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)",
@@ -102,25 +148,47 @@ pub fn publish<'a>(
             ))
         })
         .collect::<Result<_>>()?;
+    if deferred.is_some() && committed.keys().any(|path| is_archive(path)) {
+        return Err("Retained Atom generation requires a complete startup capture".into());
+    }
     let manifests = conn.read_in_transaction(
         "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted
          AND json_extract_string(parsed, '$.header_json.context.template') = 'project_manifest'",
     )?;
-    let [manifest] = manifests.as_slice() else {
-        return Err("Invalid Project Manifest basis".into());
+    let (manifest_path, manifest_id) = if let Some(cold) = cold {
+        cold
+    } else {
+        let [manifest] = manifests.as_slice() else {
+            return Err("Invalid Project Manifest basis".into());
+        };
+        let path = manifest[0]
+            .as_str()
+            .ok_or("Invalid Project Manifest path")?;
+        if hashes.get(path).and_then(Value::as_str)
+            != committed.get(path).and_then(|(digest, _)| *digest)
+        {
+            return Err("Project Manifest changed in standalone capture".into());
+        }
+        (
+            path,
+            manifest[1]
+                .as_str()
+                .ok_or("Invalid Project Manifest identity")?,
+        )
     };
-    let manifest_path = manifest[0]
-        .as_str()
-        .ok_or("Invalid Project Manifest path")?;
-    let prefix = manifest[1]
-        .as_str()
-        .and_then(|id| id.split_once("-S-"))
-        .map(|(prefix, _)| prefix)
+    let (prefix, _) = manifest_id
+        .split_once("-S-")
         .ok_or("Invalid Project Manifest identity")?;
-    if hashes.get(manifest_path).and_then(Value::as_str)
-        != committed.get(manifest_path).and_then(|(digest, _)| *digest)
-    {
-        return Err("Project Manifest changed in standalone capture".into());
+    if let Some(scopes) = &deferred {
+        let control = Path::new(manifest_path)
+            .parent()
+            .ok_or("Missing Manifest directory")?;
+        if scopes
+            .iter()
+            .any(|scope| !Path::new(scope).starts_with(control))
+        {
+            return Err("Deferred Archive directory is outside the fixture control root".into());
+        }
     }
     if containment.len() != atoms.len() {
         return Err("Inconsistent Atom carrier frames".into());
@@ -133,6 +201,9 @@ pub fn publish<'a>(
         .collect();
     for path in &paths {
         validate_path(path, false)?;
+        if deferred.is_some() && is_archive(path) {
+            return Err("Foreground capture contains an Archive carrier".into());
+        }
         if !atoms.contains_key(*path) && !errors.contains_key(*path) {
             return Err("Carrier lacks admission or diagnostic evidence".into());
         }
@@ -156,7 +227,10 @@ pub fn publish<'a>(
             .get(path)
             .and_then(Value::as_str)
             .ok_or("Missing Atom digest")?;
-        if (atom["status_group"] == "Archived") != is_archive(path) || errors.contains_key(path) {
+        if (atom["status_group"] == "Archived") != is_archive(path)
+            || deferred.is_some() && is_archive(path)
+            || errors.contains_key(path)
+        {
             return Err("Atom carrier has inconsistent Archive or error classification".into());
         }
         let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
@@ -228,17 +302,32 @@ pub fn publish<'a>(
             projection::register_reference(conn, reference)?;
         }
     }
-    for (path, atom) in atoms {
-        let hash = hashes[&path].as_str().ok_or("Invalid Atom digest")?;
+    for (path, atom) in &atoms {
+        let hash = hashes[path].as_str().ok_or("Invalid Atom digest")?;
         let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
         let edge = &containment[reference];
-        let version = &versions[&path];
+        let version = &versions[path];
         match committed.get(path.as_str()).copied() {
             Some((Some(previous), true)) if previous == hash => continue,
             Some((_, true)) => {
-                projection::replace_summary(conn, &path, &atom, edge, version, hash, prefix)?
+                projection::replace_summary(conn, path, atom, edge, version, hash, prefix)?
             }
-            _ => projection::add_atom(conn, &path, &atom, edge, version, hash, prefix)?,
+            _ => projection::add_atom(
+                conn,
+                path,
+                atom,
+                edge,
+                version,
+                hash,
+                prefix,
+                if cold.is_some() {
+                    projection::Admission::Startup {
+                        manifest: path == manifest_path,
+                    }
+                } else {
+                    projection::Admission::Retained
+                },
+            )?,
         }
         changed = true;
     }
@@ -246,9 +335,16 @@ pub fn publish<'a>(
         // Current's native frontier also depends on its Model relation catalog.
         conn.exec("DELETE FROM internal.native_frontier")?;
     }
-    evidence::publish_issues(conn, &issues)?;
+    if deferred.is_some()
+        && issues
+            .iter()
+            .any(|issue| issue.relative_path.as_deref().is_some_and(is_archive))
+    {
+        return Err("Foreground capture contains an Archive diagnostic".into());
+    }
+    evidence::publish_issues(conn, &issues, deferred.is_some())?;
     conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
-    Ok(())
+    Ok(deferred)
 }
 
 #[derive(Debug)]
@@ -271,7 +367,7 @@ fn parse_version(value: &Value) -> Result<Value> {
     Ok(Value::Array(version.clone()))
 }
 
-fn valid_digest(hash: &str) -> bool {
+pub(crate) fn valid_digest(hash: &str) -> bool {
     hash.len() == 64
         && hash
             .bytes()
@@ -371,4 +467,26 @@ pub fn full_receipts(conn: &Connection, generation: &str) -> Result<()> {
         &["."],
         &["."],
     )
+}
+
+pub fn startup_receipts(
+    conn: &Connection,
+    generation: &str,
+    deferred: Option<BTreeSet<String>>,
+) -> Result<()> {
+    match deferred {
+        Some(paths) => {
+            conn.exec("DELETE FROM ops.source_generations WHERE scope = 'atoms_archive'")?;
+            evidence::publish_generations(
+                conn,
+                generation,
+                "foreground",
+                json!(["."]),
+                json!(paths),
+                &["."],
+                &[],
+            )
+        }
+        None => full_receipts(conn, generation),
+    }
 }

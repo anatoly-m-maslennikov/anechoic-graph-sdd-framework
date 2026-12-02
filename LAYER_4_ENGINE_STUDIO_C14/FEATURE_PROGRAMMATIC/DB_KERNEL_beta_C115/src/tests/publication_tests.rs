@@ -1225,3 +1225,71 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
         "Archive publication scope has changed"
     );
 }
+
+#[test]
+#[ignore = "requires the hash-verified cold startup checkpoint and upload"]
+fn failed_startup_rolls_back_cold_schema_before_retry() {
+    let packet = std::path::PathBuf::from(env::var("C115_ATOM_STARTUP_PACKET").unwrap());
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(packet.join("manifest.json")).unwrap()).unwrap();
+    let instance = manifest["instance_id"].as_str().unwrap();
+    let startup = &manifest["startup"];
+    let root = env::temp_dir().join(format!("c115-start-{}", uuid::Uuid::new_v4().simple()));
+    fs::create_dir(&root).unwrap();
+    let db = root.join("project.duckdb");
+    fs::copy(
+        packet.join(startup["before_database"].as_str().unwrap()),
+        &db,
+    )
+    .unwrap();
+    let state = fixture_base(instance, db.to_str().unwrap(), false);
+    let socket = start(Arc::clone(&state));
+    let stream = fs::read_to_string(packet.join(startup["stream"].as_str().unwrap())).unwrap();
+    let (atoms, graph) = stream.split_once("\nnull\n").unwrap();
+    let mut graph: Value = serde_json::from_str(graph).unwrap();
+    // Fail after the Atom and schema writes, during Realization publication.
+    graph["result"]["facts"][4] = json!(["missing package"]);
+    let broken = format!("{atoms}\nnull\n{graph}\n");
+    let submission =
+        fs::read_to_string(packet.join(startup["submission"].as_str().unwrap())).unwrap();
+    let failed_generation = uuid::Uuid::new_v4().to_string();
+    let route = "/database/startup-publication";
+    assert_eq!(write(&socket, instance, json!([
+        {"sql":"INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)", "parameters":[failed_generation, submission.trim_end()]},
+        {"sql":"INSERT INTO stg.capture_parts VALUES (?::UUID, 0, encode(?))", "parameters":[failed_generation, broken]}
+    ]), Some("secret")).0, 200);
+    state.await_startup.store(true, Ordering::Release);
+    let (status, reply) = call(
+        &socket,
+        route,
+        json!({"generation":failed_generation}),
+        Some("secret"),
+    );
+    assert_eq!(
+        (status, reply),
+        (
+            400,
+            json!({"error":{"code":"value_error","message":"Test package has no captured package node"}})
+        )
+    );
+    assert_eq!(read(&socket, instance, "SELECT 1").0, 503);
+    let reader = state.readers[0].lock().unwrap();
+    assert_eq!(reader.read("SELECT table_name FROM information_schema.tables
+     WHERE table_catalog=current_database() AND table_name IN
+     ('atoms', 'source_generations', 'c115_rebuild_basis', 'realization_sources', '__duckpgq_internal')").unwrap(), Vec::<Vec<Value>>::new());
+    drop(reader);
+    let (status, reply) = call(
+        &socket,
+        route,
+        json!({"generation":startup["generation"]}),
+        Some("secret"),
+    );
+    assert_eq!((status, reply), (200, json!({"result":{"accepted":true}})));
+    assert_eq!(
+        read(&socket, instance, "SELECT count(*) FROM atoms"),
+        (200, json!({"result":{"rows":[[2]]}}))
+    );
+    drop(socket);
+    drop(state);
+    fs::remove_dir_all(root).unwrap();
+}

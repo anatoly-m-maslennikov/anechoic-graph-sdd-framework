@@ -5,9 +5,9 @@ this scope. It imports no other Component and makes no calls to one. It is not
 selected by the running product. It has no admitted Model Runtime or server
 interface. Use only disposable fixture databases.
 
-The executable takes five positional arguments: database path, socket path,
-fixture instance ID, private grant file, and DuckPGQ extension directory. The
-grant file and socket directory must be owned by the process user and deny
+The executable takes a database path, socket path, fixture instance ID,
+private grant file, and DuckPGQ extension directory. An optional final
+`--await-startup` flag enables staged startup. The grant file and socket directory must be owned by the process user and deny
 group and other access. The socket must not exist. The database must be a
 direct child of the private socket directory.
 
@@ -39,6 +39,22 @@ ownership record in the fixture database.
 
 Project Manifest and Model admission, production generation publication, and
 release qualification remain outside standalone operation.
+
+## Staged startup
+
+Start with an owned prepared database containing an upload in
+`ops.capture_uploads` and `stg.capture_parts`. With `--await-startup` the
+private socket returns 503 for normal requests until the grant-authorized
+`POST /database/startup-publication` commits its staged generation. The
+upload provides a fixture-bound Manifest, the foreground or full Atom
+capture, and optional Realization facts. It can initialize its supported
+schema and register DuckPGQ before admitting reads. The cold path preserves
+the deferred Archive directories for a later Atom publication.
+
+The cold path supports the synthetic single-Component fixtures and trusts
+their staged Model pin. It does not read model or carrier files. It admits
+the fixed Atom and Relation shapes documented below. A retained C115
+checkpoint requires a complete staged startup capture.
 
 ## Staged rebuild
 
@@ -81,9 +97,8 @@ duplicate can reject a previously admitted carrier outside the addressed
 paths. A complete capture can resolve the rejection. Atom publication
 preserves retained Result snapshots.
 
-Deferred startup publication, deltas from an already rejected duplicate
-basis, and parse or read errors in a delta remain outside this fixture
-admission. Governing headers, arbitrary Relation declarations, and broader
+Deltas from an already rejected duplicate basis, and parse or read errors
+in a delta remain outside this fixture admission. Governing headers, arbitrary Relation declarations, and broader
 parsed Atom shapes also remain open.
 
 An Atom discovery failure records attempted evidence after rollback.
@@ -116,7 +131,8 @@ Set `C115_ATOM_PACKET` and `C115_ATOM_PACKET_SHA256` to replay a sealed
 publication packet. C115 copies the first checkpoint, verifies the original
 staged bytes, and applies its four ordered requests to that disposable copy.
 The test compares raw HTTP bodies and the ordered SQL evidence before and
-after each request.
+after each request. For a packet with a prepared startup database, the
+test starts in gated mode and replays startup first.
 
 The ignored Rust test `frozen_rebuild_publishes_graph_and_results_atomically`
 uses the staged upload and copies of the frozen database and the rebuilt

@@ -124,8 +124,13 @@ pub(super) fn duplicates<'a>(
     Ok(parsed)
 }
 
-pub(super) fn publish_issues(conn: &Connection, issues: &[Issue]) -> Result<()> {
-    conn.exec("DELETE FROM ops.ingestion_issues_atoms")?;
+pub(super) fn publish_issues(conn: &Connection, issues: &[Issue], foreground: bool) -> Result<()> {
+    conn.exec(if foreground {
+        "DELETE FROM ops.ingestion_issues_atoms WHERE NOT attempted OR NOT
+          coalesce(list_contains(string_split(relative_path, '/'), '09_archived'), false)"
+    } else {
+        "DELETE FROM ops.ingestion_issues_atoms"
+    })?;
     for (ordinal, issue) in issues.iter().enumerate() {
         if let Some(path) = &issue.relative_path {
             validate_path(path, false)?;

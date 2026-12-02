@@ -56,6 +56,7 @@ struct State {
     writer: Mutex<Connection>,
     readers: Vec<Mutex<Connection>>,
     next: AtomicUsize,
+    await_startup: std::sync::atomic::AtomicBool,
     active: AtomicUsize,
     instance: String,
     fixture_directory: Option<std::path::PathBuf>,
@@ -111,6 +112,22 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
             json!({"error":{"code":"query_error","message":"SQL request failed"}}),
         )
     };
+    if path == "/database/startup-publication" {
+        let expected = format!("Bearer {}", state.grant);
+        if !authorization.is_some_and(|value| equal(value.as_bytes(), expected.as_bytes())) {
+            return (
+                403,
+                json!({"error":{"code":"value_error","message":"Publication grant denied"}}),
+            );
+        }
+        return publication::startup(state, body);
+    }
+    if state.await_startup.load(Ordering::Acquire) {
+        return (
+            503,
+            json!({"error":{"code":"workbench_unavailable","message":"Workbench unavailable"}}),
+        );
+    }
     if path == "/database" {
         return (200, results::operation(state, body));
     }
@@ -303,8 +320,9 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
 }
 fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 6 {
-        return Err("usage: anechoic-db-kernel-beta DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY".into());
+    let await_startup = args.get(6).is_some_and(|arg| arg == "--await-startup");
+    if args.len() != 6 + usize::from(await_startup) {
+        return Err("usage: anechoic-db-kernel-beta DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY [--await-startup]".into());
     }
     let meta = fs::symlink_metadata(&args[4])?;
     if !meta.file_type().is_file()
@@ -375,6 +393,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         writer: Mutex::new(writer),
         readers: vec![Mutex::new(r1), Mutex::new(r2)],
         next: AtomicUsize::new(0),
+        await_startup: std::sync::atomic::AtomicBool::new(await_startup),
         active: AtomicUsize::new(0),
         instance: args[3].clone(),
         fixture_directory: Some(parent.to_owned()),
@@ -461,6 +480,7 @@ mod tests {
             writer: Mutex::new(writer),
             readers: vec![Mutex::new(a), Mutex::new(b)],
             next: AtomicUsize::new(0),
+            await_startup: std::sync::atomic::AtomicBool::new(false),
             active: AtomicUsize::new(0),
             instance: instance.into(),
             fixture_directory: None,
