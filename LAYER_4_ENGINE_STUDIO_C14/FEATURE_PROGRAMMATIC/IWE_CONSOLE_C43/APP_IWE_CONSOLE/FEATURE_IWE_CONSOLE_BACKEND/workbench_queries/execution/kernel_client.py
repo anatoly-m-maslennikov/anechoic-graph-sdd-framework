@@ -6,7 +6,7 @@ import os
 import subprocess
 import sys
 import threading
-from contextlib import closing, contextmanager
+from contextlib import closing, contextmanager, suppress
 from dataclasses import replace
 from functools import partial
 from hashlib import sha256
@@ -96,6 +96,7 @@ from .project_events import (
 )
 from .rust_events import RustEvents, relay_rust_events
 from .source_dispatch import SourceProviders
+from .selected_publication import SelectedPublication, selected_kernel
 
 _LOG = logging.getLogger(__name__)
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
@@ -108,6 +109,8 @@ _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
 
 
 class KernelClient:
+    typed_publication = False
+
     def __init__(
         self,
         selection,
@@ -118,17 +121,25 @@ class KernelClient:
         orchestrator,
         snapshot,
         source,
+        *,
+        publication=None,
     ):
         self.selection = selection
         self._process, self._bootstrap = process
         self._http = http
         self._source = source
+        self._publication = publication
+        self.typed_publication = publication is not None
+        self.lifecycle_catalog_grant = (
+            publication.lifecycle_catalog_grant if publication else None
+        )
         self.database_socket = database_socket
         self.sql_writer = sql_writer
         self._orchestrator = orchestrator
         self.lifecycle_snapshot = snapshot
         self._interface_lock = threading.RLock()
         self._pending_atom_events = {}
+        self._atom_reconcile_pending = False
         self._rust_batch = None
         self._archive_complete = False
         self._formal_host = None
@@ -146,6 +157,9 @@ class KernelClient:
         self._model_pin = binding.model_pin
         self._current_selection = current_selection
         self._model = model
+        if self.typed_publication:
+            self._publication.start(self._source, self._process)
+            return
         self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
         self._await_kernel(ready=False)
         prepare_capture_staging(self.sql_writer)
@@ -410,6 +424,10 @@ class KernelClient:
         return partial(self._request, name)
 
     def _request(self, operation, *args, **kwargs):
+        if self.typed_publication:
+            raise WorkbenchUnavailableError(
+                "C115 Workbench operations are unavailable"
+            )
         return self._call(
             "POST",
             DATABASE_PATH,
@@ -426,6 +444,10 @@ class KernelClient:
 
     @contextmanager
     def lifecycle_request(self, name, arguments):
+        if self.typed_publication:
+            raise WorkbenchUnavailableError(
+                "C115 requires direct Atom Lifecycle"
+            )
         with self._http.stream(
             "POST",
             LIFECYCLE_REQUEST_PATH,
@@ -459,6 +481,11 @@ class KernelClient:
     ):
         with self._interface_lock:
             if atom_source:
+                if self.typed_publication:
+                    atoms, _ = partition_source_events(self._admitted, batch)
+                    return self.publish_pending_atoms(
+                        atoms, full=coverage_lost
+                    )
                 key = (
                     json.dumps(batch, sort_keys=True),
                     reconcile,
@@ -485,6 +512,47 @@ class KernelClient:
                 self._rust_batch = None
                 return
             return self.write_request("source_events", batch)
+
+    def publish_pending_atoms(self, events=(), *, full=False):
+        with self._interface_lock:
+            self._atom_reconcile_pending |= full
+            self._pending_atom_events.update(
+                {
+                    (
+                        event["operation"],
+                        event["old_path"],
+                        event["new_path"],
+                    ): event
+                    for event in events
+                }
+            )
+            self.complete_startup_archive()
+            if not self._archive_complete:
+                raise WorkbenchUnavailableError(
+                    "Archive Atom publication is pending"
+                )
+            if (
+                not self._pending_atom_events
+                and not self._atom_reconcile_pending
+            ):
+                return None
+            pending = list(self._pending_atom_events.values())
+            try:
+                try:
+                    result = self._publish_watched_atoms(
+                        pending, full=self._atom_reconcile_pending
+                    )
+                except StaleProjectionBasis:
+                    result = self._publish_watched_atoms(
+                        pending, full=self._atom_reconcile_pending
+                    )
+            except WorkbenchUnavailableError:
+                raise
+            except (OSError, ValueError, RuntimeError) as error:
+                raise WorkbenchUnavailableError(str(error)) from error
+            self._pending_atom_events.clear()
+            self._atom_reconcile_pending = False
+            return result
 
     def _reconcile_atom_events(self, batch):
         self._pending_atom_events.update(
@@ -592,6 +660,19 @@ class KernelClient:
                 self._archive_complete = True
 
     def _publish_watched_atoms(self, batch, *, full=False, archive=False):
+        if self.typed_publication:
+            events = [] if full or archive else batch
+            return self._publication.publish_atoms(
+                self._source,
+                {
+                    "events": events,
+                    "directories": sorted(
+                        changed_project_directories(self._admitted, events)
+                    ),
+                    "full": full,
+                    "archive": archive,
+                },
+            )
         selection = self._current_selection
         scope = AtomBasisRequest(
             events=batch,
@@ -728,6 +809,10 @@ class KernelClient:
         )
 
     def write_request(self, operation, *args, **kwargs):
+        if self.typed_publication:
+            raise WorkbenchUnavailableError(
+                "C115 Workbench operations are unavailable"
+            )
         return self._call(
             "POST",
             DATABASE_PATH,
@@ -794,7 +879,11 @@ class KernelClient:
         try:
             self._http.close()
         finally:
-            self._bootstrap.close()
+            if self._bootstrap is not None:
+                self._bootstrap.close()
+            elif self.available:
+                with suppress(ProcessLookupError):
+                    self._process.terminate()
             try:
                 self._process.wait(timeout=runtime_timeout("drain"))
             except subprocess.TimeoutExpired:
@@ -935,7 +1024,7 @@ def _retained_selection(retained, selected):
 
 
 @contextmanager
-def _kernel_binding(args):
+def _kernel_binding(args, *, kernel="Current"):
     orchestrator = Orchestrator()
     selection = select_project(args, reviewed_native_model())
     selected = with_storage_defaults(
@@ -947,7 +1036,7 @@ def _kernel_binding(args):
     workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
     retained = (
         _retained_catalog(selected)
-        if workbench.get("storage", "disk") == "disk"
+        if kernel == "Current" and workbench.get("storage", "disk") == "disk"
         else None
     )
     prior = _retained_selection(retained, selected)
@@ -977,14 +1066,19 @@ def _kernel_binding(args):
 
 @contextmanager
 def kernel_client(args):
-    with _kernel_binding(args) as (
+    kernel = selected_kernel()
+    options = {"kernel": kernel} if kernel == "C115" else {}
+    with _kernel_binding(args, **options) as (
         binding,
         orchestrator,
         model,
         current_selection,
     ):
         selection = binding.selection
-        journal = journal_storage(selection.parameters) == "duckdb"
+        journal = (
+            kernel == "Current"
+            and journal_storage(selection.parameters) == "duckdb"
+        )
         thread = None
         rust_watcher = None
         rust_thread = None
@@ -996,6 +1090,7 @@ def kernel_client(args):
                 model,
                 orchestrator,
                 current_selection=current_selection,
+                **options,
             ) as client:
                 stopped, thread = relay_source_events(
                     client, None, journal=journal
@@ -1004,8 +1099,9 @@ def kernel_client(args):
                     rust_thread = relay_rust_events(
                         client, rust_watcher, stopped, _send_events
                     )
-                    client._formal_host = FormalHost(client, _bind_model)
-                    client._formal_host.start()
+                    if kernel == "Current":
+                        client._formal_host = FormalHost(client, _bind_model)
+                        client._formal_host.start()
                     yield client
                 finally:
                     stopped.set()
@@ -1019,12 +1115,20 @@ def kernel_client(args):
 
 @contextmanager
 def _open_kernel(
-    args, binding, model, orchestrator, *, current_selection=None
+    args,
+    binding,
+    model,
+    orchestrator,
+    *,
+    current_selection=None,
+    kernel="Current",
 ):
     snapshot = binding.selection.structure_snapshot
     with TemporaryDirectory(prefix="anechoic-db-", dir="/tmp") as directory:
         socket = Path(directory).resolve() / "db.sock"
-        write_grant = token_urlsafe(32)
+        publication = (
+            SelectedPublication(socket, binding) if kernel == "C115" else None
+        )
         with (
             closing(SourceProviders(args, snapshot)) as source,
             httpx2.Client(
@@ -1034,28 +1138,35 @@ def _open_kernel(
                 timeout=None,
             ) as http,
         ):
-            writer = KernelWrite(
-                socket,
-                args.instance_id,
-                write_grant=write_grant,
-                timeout=runtime_timeout("request"),
-            )
-            client = KernelClient(
-                args,
-                _start(
+            if publication is None:
+                write_grant = token_urlsafe(32)
+                writer = KernelWrite(
+                    socket,
+                    args.instance_id,
+                    write_grant=write_grant,
+                    timeout=runtime_timeout("request"),
+                )
+                process = _start(
                     args,
                     socket,
                     write_grant,
                     binding.model_pin,
                     snapshot,
                     manifest_sha256=binding.selection.manifest_sha256,
-                ),
+                )
+            else:
+                writer = None
+                process = publication.launch()
+            client = KernelClient(
+                args,
+                process,
                 http,
                 socket,
                 writer,
                 orchestrator,
                 snapshot,
                 source,
+                publication=publication,
             )
             try:
                 client.start(

@@ -1,0 +1,517 @@
+"""C115 opt-in publication admission and replay of real Current carrier wire."""
+
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+import time
+import unittest
+from copy import deepcopy
+from pathlib import Path
+from uuid import uuid4
+
+from test_process import request
+
+STARTUP = "/database/startup-publication"
+ATOM = "/database/atom-publication"
+BASIS = "/database/atom-basis"
+CATALOG = "/database/lifecycle-catalog"
+LOOKUP = "/database/lifecycle-atom-path"
+
+CREDENTIALS = {
+    STARTUP: ("C45", "startup_publication", "1" * 32),
+    ATOM: ("C45", "atom_publication", "2" * 32),
+    BASIS: ("C45", "atom_basis", "3" * 32),
+    CATALOG: ("C111", "select", "4" * 32),
+}
+
+
+def event(operation, old_path=None, new_path=None):
+    return {"operation": operation, "old_path": old_path, "new_path": new_path}
+
+
+def scope(*events, directories=(), full=False, archive=False):
+    return {
+        "events": list(events),
+        "directories": list(directories),
+        "full": full,
+        "archive": archive,
+    }
+
+
+@unittest.skipUnless(
+    os.environ.get("C115_TYPED_SPECIMEN"), "no typed publication specimen"
+)
+class TypedPublication(unittest.TestCase):
+    def setUp(self):
+        specimen = Path(os.environ["C115_TYPED_SPECIMEN"])
+        ledger = (specimen / "sha256.txt").read_bytes()
+        self.assertEqual(
+            hashlib.sha256(ledger).hexdigest(), os.environ["C115_TYPED_SHA256"]
+        )
+        self.inputs = {}
+        for entry in ledger.decode().splitlines():
+            digest, name = entry.split("  ")
+            content = (specimen / name).read_bytes()
+            self.assertEqual(hashlib.sha256(content).hexdigest(), digest, name)
+            self.inputs[name] = content
+        self.header = json.loads(self.inputs["bound-submission.json"])
+        self.catalog = json.loads(self.inputs["catalog.json"])
+        self.delta = json.loads(self.inputs["delta-request.json"])
+        self.instance = self.header["instance_id"]
+        self.control = self.header["selection"]["control_relative"]
+        self.manifest = self.delta["binding"]["manifest_path"]
+        self.added = self.delta["paths"][0]
+        self.domains = json.loads(self.inputs["stream.jsonl"].splitlines()[0])[1]
+
+        root = Path(
+            self.enterContext(
+                tempfile.TemporaryDirectory(prefix="c115-", dir="/private/tmp")
+            )
+        )
+        self.socket = root / "s"
+        self.db = root / "db"
+        self.grant = root / "grant"
+        self.stderr = root / "server.stderr"
+        self.grant.touch(mode=0o600)
+        self.addCleanup(self.stop)
+        self.config = {
+            "instance_id": self.instance,
+            "grants": [
+                {"component": caller, "token": token, "operations": [operation]}
+                for caller, operation, token in CREDENTIALS.values()
+            ],
+            "publication": {
+                "kernel": "C115",
+                "socket": str(self.socket),
+                "selection": self.header["selection"],
+                "model_pin": self.header["model_pin"],
+                "structure_sha256": hashlib.sha256(
+                    self.catalog["structure"].encode()
+                ).hexdigest(),
+                "status_domains": self.domains,
+            },
+        }
+
+    def start(self, *, config=None, fixture=False, awaiting=True, rejected=False):
+        self.grant.write_text(
+            "fixture-only-token"
+            if fixture
+            else json.dumps(config if config is not None else self.config)
+        )
+        self.assertFalse(self.socket.exists())
+        with self.stderr.open("w") as stderr:
+            self.process = subprocess.Popen(
+                [
+                    os.environ["DB_KERNEL_BETA_BINARY"],
+                    *(["--fixture-grant"] if fixture else []),
+                    str(self.db),
+                    str(self.socket),
+                    self.instance,
+                    str(self.grant),
+                    os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                    *(["--await-startup"] if awaiting else []),
+                ],
+                stderr=stderr,
+            )
+        if rejected:
+            self.assertNotEqual(self.process.wait(timeout=5), 0)
+            self.assertFalse(self.socket.exists())
+            return
+        for _ in range(150):
+            if self.socket.exists() or self.process.poll() is not None:
+                break
+            time.sleep(0.02)
+        self.assertTrue(self.socket.exists(), self.stderr.read_text())
+
+    def stop(self):
+        process = getattr(self, "process", None)
+        if process is not None and process.poll() is None:
+            process.terminate()
+            process.wait(timeout=5)
+        self.socket.unlink(missing_ok=True)
+
+    def call(self, route, body=None, *, credential=None, expected=200):
+        base = next((r for r in (STARTUP, ATOM) if route.startswith(r + "/")), route)
+        caller, _, token = CREDENTIALS[
+            credential or (CATALOG if base == LOOKUP else base)
+        ]
+        status, reply = request(
+            self.socket,
+            route,
+            {"instance_id": self.instance, **(body or {})},
+            token,
+            caller=caller,
+        )
+        self.assertEqual(status, expected, (route, reply))
+        return reply.get("result", reply.get("error"))
+
+    def stage(self, route, stream, generation=None):
+        generation = generation or str(uuid4())
+        # Split at a non-frame boundary to exercise ordered, byte-exact assembly.
+        chunks = (stream[:113], stream[113:])
+        for ordinal, chunk in enumerate(chunks):
+            self.assertEqual(
+                self.call(
+                    route + "/stage",
+                    {
+                        "generation": generation,
+                        "ordinal": ordinal,
+                        "payload": list(chunk),
+                    },
+                ),
+                {"status": "staged", "generation": generation},
+            )
+        return generation
+
+    def seal(self, route, generation, submission, expected=200):
+        result = self.call(
+            route + "/seal",
+            {
+                "generation": generation,
+                "part_count": 2,
+                "submission": submission,
+            },
+            expected=expected,
+        )
+        if expected == 200:
+            self.assertEqual(result, {"status": "sealed", "generation": generation})
+        return result
+
+    def commit(self, route, generation, expected=200):
+        return self.call(
+            route + "/commit", {"generation": generation}, expected=expected
+        )
+
+    def startup(self, stream="stream.jsonl", **catalog):
+        generation = self.stage(STARTUP, self.inputs[stream])
+        self.seal(
+            STARTUP,
+            generation,
+            {"capture": self.header, "catalog": {**self.catalog, **catalog}},
+        )
+        return self.commit(STARTUP, generation)
+
+    def atom_basis(self, value, expected=200):
+        return self.call(BASIS, {"scope": value}, expected=expected)
+
+    def atom_submission(self, basis, value):
+        return {
+            "catalog_generation": basis["catalog_generation"],
+            "atom_epoch": basis["atom_epoch"],
+            "scope": value,
+            "operation": basis["capture"]["operation"],
+            "paths": basis["capture"].get("paths", []),
+        }
+
+    def lookup(self, pins, atom_id, version=None, **kw):
+        return self.call(
+            LOOKUP,
+            {
+                "catalog_generation": pins["catalog_generation"],
+                "atom_id": atom_id,
+                "version": version,
+                **kw,
+            },
+        )["rows"]
+
+    def test_runtime_binding_and_route_separation(self):
+        for mutation in (
+            lambda config: config.pop("publication"),
+            lambda config: config["publication"].update(kernel="Current"),
+            lambda config: config["publication"].update(socket="/private/tmp/foreign"),
+            lambda config: config["publication"]["selection"].update(
+                structure_snapshot=None
+            ),
+            lambda config: config["publication"]["selection"].update(root="/foreign"),
+            lambda config: config["publication"]["selection"].update(
+                control_root="/foreign"
+            ),
+            lambda config: config["grants"][0]["operations"].append("transaction"),
+            lambda config: config["grants"][0].update(component="C111"),
+            lambda config: config["grants"][0].update(component="C46"),
+            lambda config: config["grants"][1].update(
+                token=config["grants"][0]["token"]
+            ),
+            lambda config: config["grants"][-1]["operations"].append("run_save"),
+        ):
+            config = deepcopy(self.config)
+            mutation(config)
+            self.start(config=config, rejected=True)
+        self.start(awaiting=False, rejected=True)
+        self.start()
+        self.call(CATALOG, expected=503)
+        self.atom_basis(scope(), expected=503)
+        generation = self.stage(STARTUP, self.inputs["stream.jsonl"])
+        self.call(STARTUP + "/commit", {"generation": generation}, expected=409)
+        self.call(ATOM + "/discard", {"generation": generation}, expected=403)
+        self.call(
+            STARTUP + "/discard",
+            {"generation": generation},
+            credential=ATOM,
+            expected=403,
+        )
+        self.call(
+            STARTUP + "/discard",
+            {"generation": generation, "instance_id": "foreign"},
+            expected=403,
+        )
+        for caller in ("C21", "C46", "C111", "C0111", None):
+            status, _ = request(
+                self.socket,
+                STARTUP + "/discard",
+                {
+                    "generation": generation,
+                    "instance_id": self.instance,
+                },
+                CREDENTIALS[STARTUP][2],
+                caller=caller,
+            )
+            self.assertEqual(status, 403)
+        for route in (
+            "/database/write",
+            "/database/read",
+            "/database",
+            "/database/rebuild-publication",
+            "/database/graph-publication",
+            STARTUP,
+            ATOM,
+        ):
+            for caller, _, token in CREDENTIALS.values():
+                status, _ = request(
+                    self.socket,
+                    route,
+                    {"instance_id": self.instance},
+                    token,
+                    caller=caller,
+                )
+                self.assertEqual(status, 403, (route, caller))
+        self.assertEqual(
+            self.call(STARTUP + "/discard", {"generation": generation})["status"],
+            "discarded",
+        )
+        self.commit(STARTUP, generation, expected=409)
+
+    def test_cold_activation_rolls_back_and_retries(self):
+        self.start()
+        stream = self.inputs["stream.jsonl"]
+        generation = self.stage(STARTUP, stream)
+        for key, value in (
+            ("selection", None),
+            ("instance_id", "foreign"),
+            ("model_pin", [self.header["model_pin"][0], "0" * 64, "0" * 64]),
+        ):
+            receipt = self.seal(
+                STARTUP,
+                generation,
+                {
+                    "catalog": self.catalog,
+                    "capture": {**self.header, key: value},
+                },
+                expected=403,
+            )
+            self.assertEqual(receipt["code"], "database_grant_denied")
+        for key, value in (
+            ("manifest_ref", "AN-S-1@9"),
+            ("manifest_sha256", "f" * 64),
+            ("structure_snapshot", "/foreign/structure.json"),
+        ):
+            capture = {
+                **self.header,
+                "selection": {**self.header["selection"], key: value},
+            }
+            self.seal(
+                STARTUP,
+                generation,
+                {"catalog": self.catalog, "capture": capture},
+                expected=403,
+            )
+        self.seal(
+            STARTUP,
+            generation,
+            {
+                "capture": self.header,
+                "catalog": {
+                    **self.catalog,
+                    "structure": self.catalog["structure"] + " ",
+                },
+            },
+        )
+        self.assertIn(
+            "Runtime pin", self.commit(STARTUP, generation, expected=400)["message"]
+        )
+        self.call(CATALOG, expected=503)
+
+        generation = self.stage(STARTUP, stream + b"{}\n")
+        self.seal(
+            STARTUP, generation, {"capture": self.header, "catalog": self.catalog}
+        )
+        self.commit(STARTUP, generation, expected=400)
+        self.call(CATALOG, expected=503)
+        self.stop()
+        self.start(fixture=True, awaiting=False)
+        status, response = request(
+            self.socket,
+            "/database/read",
+            {
+                "instance_id": self.instance,
+                "sql": "SELECT table_name FROM information_schema.tables WHERE table_name IN "
+                "('applicable_model', 'project_structure', 'int_lifecycle_generation', "
+                "'atoms', 'source_generations', 'c115_model_pin')",
+            },
+        )
+        self.assertEqual((status, response), (200, {"result": {"rows": []}}))
+        self.stop()
+
+        self.start()
+        pins = self.startup()
+        expected_generation = hashlib.sha256(
+            self.header["model_pin"][2].encode() + self.catalog["structure"].encode()
+        ).hexdigest()
+        self.assertEqual(pins["catalog_generation"], expected_generation)
+        self.assertEqual(pins["atom_epoch"], 1)
+        [(generation, model, structure, membership)] = self.call(CATALOG)["rows"]
+        self.assertEqual(generation, expected_generation)
+        self.assertEqual(json.loads(model), json.loads(self.catalog["model"]))
+        self.assertEqual(structure, self.catalog["structure"])
+        self.assertEqual(
+            [row["component_id"] for row in json.loads(membership)], ["C00"]
+        )
+        self.assertEqual(self.lookup(pins, "AN-S-1"), [[generation, self.manifest]])
+        self.assertEqual(self.lookup(pins, "AN-S-1", 1), [[generation, self.manifest]])
+        self.assertEqual(self.lookup(pins, "AN-S-1", 2), [])
+        self.assertEqual(
+            self.lookup({**pins, "catalog_generation": "f" * 64}, "AN-S-1"), []
+        )
+        self.call(CATALOG, credential=BASIS, expected=403)
+        self.call(BASIS, {"scope": scope()}, credential=CATALOG, expected=403)
+
+    def test_full_reconciliation_and_selected_checkpoint_restart(self):
+        self.start()
+        startup = self.startup()
+        full_scope = scope(full=True)
+        full = self.atom_basis(full_scope)
+        generation = self.stage(ATOM, self.inputs["stream.jsonl"])
+        self.seal(ATOM, generation, self.atom_submission(full, full_scope))
+        self.assertEqual(self.commit(ATOM, generation)["atom_epoch"], 2)
+        self.stop()
+        self.start()
+        self.call(CATALOG, expected=503)
+        restarted = self.startup()
+        self.assertEqual(restarted["catalog_generation"], startup["catalog_generation"])
+        self.assertEqual(restarted["atom_epoch"], 3)
+
+    def test_current_delta_stale_commit_rollback_and_scope(self):
+        self.start()
+        pins = self.startup()
+        self.assertIsNone(
+            self.atom_basis(scope(event("create", new_path="pkg/example.py")))[
+                "capture"
+            ]
+        )
+        generated = f"{self.control}/000_ANECHOIC_framework/AN-S-123.md"
+        self.assertIsNone(
+            self.atom_basis(scope(event("create", new_path=generated)))["capture"]
+        )
+        self.atom_basis(
+            scope(event("create", new_path=f"{self.control}/../foreign")), expected=400
+        )
+        self.atom_basis(
+            scope(event("create", new_path=self.added), directories=[self.control]),
+            expected=400,
+        )
+        root_goal = "AN-S-9-SPEC-PROJECT_GOAL--goal.md"
+        self.assertEqual(
+            self.atom_basis(scope(event("create", new_path=root_goal)))["capture"][
+                "paths"
+            ],
+            [root_goal],
+        )
+
+        selected_scope = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(selected_scope)
+        self.assertEqual(basis["capture"], self.delta)
+        self.assertEqual(basis["atom_epoch"], 1)
+        submission = self.atom_submission(basis, selected_scope)
+        delta = self.inputs["delta.jsonl"]
+        bad = delta.replace(
+            b'"context": {"container": {"component": "C00"}}',
+            b'"context": {"template": "epic", "container": {"component": "C00"}}',
+            1,
+        )
+        self.assertNotEqual(bad, delta)
+        generation = self.stage(ATOM, bad)
+        self.seal(ATOM, generation, submission)
+        failure = self.commit(ATOM, generation, expected=400)
+        self.assertEqual(failure["scope"], [self.added])
+        self.assertEqual(failure["generation"], generation)
+        self.assertIn("direct Component containment", failure["message"])
+        self.assertEqual(self.atom_basis(selected_scope), basis)
+        self.assertEqual(self.lookup(pins, "AN-S-2"), [])
+        generation = self.stage(ATOM, delta)
+        self.seal(
+            ATOM,
+            generation,
+            {**submission, "paths": [self.added, self.manifest]},
+            expected=400,
+        )
+        self.seal(
+            ATOM,
+            generation,
+            {**submission, "catalog_generation": "a" * 64},
+            expected=409,
+        )
+        self.seal(ATOM, generation, submission)
+        rival = self.stage(ATOM, delta)
+        self.seal(ATOM, rival, submission)
+        committed = self.commit(ATOM, generation)
+        self.assertEqual(committed["catalog_generation"], pins["catalog_generation"])
+        self.assertEqual(committed["atom_epoch"], 2)
+        self.assertEqual(
+            self.commit(ATOM, rival, expected=409)["code"], "stale_projection_basis"
+        )
+        self.assertEqual(
+            self.lookup(pins, "AN-S-2"), [[pins["catalog_generation"], self.added]]
+        )
+        replay = self.stage(ATOM, delta, generation)
+        new_basis = self.atom_basis(selected_scope)
+        self.seal(ATOM, replay, self.atom_submission(new_basis, selected_scope))
+        self.assertEqual(
+            self.commit(ATOM, replay, expected=409)["code"],
+            "publication_state_conflict",
+        )
+        self.assertEqual(self.atom_basis(selected_scope), new_basis)
+        old_directory, _ = self.added.rsplit("/", 1)
+        new_directory = f"{self.control}/moved"
+        moved = self.atom_basis(
+            scope(
+                event("move", old_directory, new_directory), directories=[new_directory]
+            )
+        )
+        self.assertEqual(
+            moved["capture"]["paths"], sorted([old_directory, new_directory])
+        )
+        self.assertEqual(moved["capture"]["prior"]["paths"], [self.added])
+        self.assertEqual(
+            self.atom_basis(scope(full=True))["capture"]["operation"], "capture"
+        )
+
+    def test_archive_uses_committed_pending_scope(self):
+        self.start()
+        pins = self.startup("foreground.jsonl")
+        archive_scope = scope(archive=True)
+        archive = self.atom_basis(archive_scope)
+        self.assertEqual(archive["capture"]["paths"], [f"{self.control}/09_archived"])
+        self.assertEqual(self.lookup(pins, "AN-S-3", 1), [])
+        self.atom_basis(scope(full=True), expected=409)
+        self.atom_basis(
+            scope(event("update", new_path=self.added), archive=True), expected=400
+        )
+        generation = self.stage(ATOM, self.inputs["archive.jsonl"])
+        self.seal(ATOM, generation, self.atom_submission(archive, archive_scope))
+        self.assertEqual(self.commit(ATOM, generation)["atom_epoch"], 2)
+        self.assertIsNone(self.atom_basis(archive_scope)["capture"])
+        [(generation, path)] = self.lookup(pins, "AN-S-3", 1)
+        self.assertEqual(generation, pins["catalog_generation"])
+        self.assertTrue(path.startswith(f"{self.control}/09_archived/"))

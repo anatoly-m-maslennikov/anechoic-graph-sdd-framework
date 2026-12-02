@@ -140,7 +140,13 @@ def relay_source_events(client, watcher, *, journal):
         while client.available and not stopped.is_set():
             if stopped.wait(_POLL_SECONDS):
                 break
-            if journal:
+            if getattr(client, "typed_publication", False):
+                try:
+                    client.publish_pending_atoms()
+                except WorkbenchUnavailableError:
+                    if stopped.wait(1):
+                        break
+            elif journal:
                 _send_events(client, stopped, [])
 
     thread = threading.Thread(

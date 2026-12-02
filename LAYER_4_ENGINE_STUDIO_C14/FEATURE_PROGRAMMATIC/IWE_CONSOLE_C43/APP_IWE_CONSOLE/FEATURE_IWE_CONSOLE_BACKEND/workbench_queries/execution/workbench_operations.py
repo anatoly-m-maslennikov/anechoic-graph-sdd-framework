@@ -5,6 +5,11 @@ from __future__ import annotations
 import threading
 from typing import Any
 
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    KernelWrite,
+)
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
+
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     DELIVERY_MODES,
     QueryExecutionError,
@@ -49,6 +54,17 @@ class WorkbenchOperations:
 
     def __init__(self, *, query_owner: Any, lock=None) -> None:
         self._query_owner = query_owner
+        grant = getattr(query_owner, "workbench_database_grant", None)
+        self._database = None
+        if grant is not None:
+            if grant.component != "C45":
+                raise ValueError("Workbench database grant denied")
+            self._database = KernelWrite(
+                query_owner.database_socket,
+                query_owner.selection.instance_id,
+                grant=grant,
+                timeout=runtime_timeout("request"),
+            )
         self._lock = lock if lock is not None else threading.RLock()
 
     def call(self, name: str, arguments: Any) -> dict[str, Any]:  # noqa: C901
@@ -75,7 +91,7 @@ class WorkbenchOperations:
                 return self._run_query(arguments)
             if name == CHECK:
                 sql, cursor = self._sql(arguments, {"sql", "cursor_position"})
-                return self._query_owner.check(sql, cursor_position=cursor)
+                return self._query("check", sql, cursor_position=cursor)
             if name == PAGE:
                 return self._page_query(arguments)
             if name == SCHEMA:
@@ -113,7 +129,8 @@ class WorkbenchOperations:
             delivery,
             result_format,
         ) = self._run(arguments)
-        return self._query_owner.run(
+        return self._query(
+            "run",
             sql,
             page_size=page_size,
             cursor_position=cursor,
@@ -134,7 +151,8 @@ class WorkbenchOperations:
             delivery,
             result_format,
         ) = self._page(arguments)
-        return self._query_owner.page(
+        return self._query(
+            "page",
             query_id,
             offset,
             page_size=page_size,
@@ -143,6 +161,22 @@ class WorkbenchOperations:
             result_delivery=delivery,
             result_format=result_format,
         )
+
+    def _query(self, operation, *args, **kwargs):
+        if self._database is None:
+            return getattr(self._query_owner, operation)(*args, **kwargs)
+        try:
+            return self._database.operation(
+                operation,
+                args,
+                {
+                    key: value
+                    for key, value in kwargs.items()
+                    if value is not None
+                },
+            )
+        except RuntimeError as error:
+            raise QueryExecutionError(str(error)) from error
 
     def _rebuild(self, arguments):
         if (

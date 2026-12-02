@@ -1,0 +1,307 @@
+"""Admit and publish Atom facts to the explicitly selected database process."""
+
+import json
+import logging
+import os
+import subprocess
+from functools import partial
+from hashlib import sha256
+from pathlib import Path
+from time import sleep
+from uuid import uuid4
+from secrets import token_urlsafe
+
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+    DatabaseGrant,
+    KernelRead,
+    KernelReadError,
+)
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    KernelWrite,
+    KernelWriteError,
+    PublicationUpload,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
+    capture_request,
+)
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    ATOM_PUBLICATION_PATH,
+    PROJECT_SELECTION,
+    STARTUP_PUBLICATION_PATH,
+    StaleProjectionBasis,
+    WorkbenchUnavailableError,
+)
+from runtime_settings_CS7.runtime_settings_CS7__public import (
+    remaining_timeout,
+    runtime_deadline,
+    runtime_timeout,
+)
+
+_LOG = logging.getLogger(__name__)
+_OPERATIONS = {
+    "startup_publication": "C45",
+    "atom_publication": "C45",
+    "atom_basis": "C45",
+    "select": "C111",
+}
+
+
+def selected_kernel():
+    kernel = os.environ.get("ANECHOIC_DATABASE_KERNEL", "Current")
+    if kernel not in ("Current", "C115"):
+        raise ValueError("Database kernel must be Current or C115")
+    return kernel
+
+
+def _catalog(binding):
+    directory, fingerprint, digest = binding.model_pin
+    root = Path(directory)
+    model = (root / "model.json").read_bytes()
+    structure = binding.selection.structure_snapshot.read_bytes()
+    descriptor = json.loads(model)
+    if (
+        sha256(model).hexdigest() != digest
+        or descriptor["model_sha256"] != fingerprint
+    ):
+        raise ValueError("Lifecycle Model descriptor differs from Runtime pin")
+    modules = {}
+    if "module_sources" not in descriptor:
+        for name, expected in descriptor["modules"].items():
+            if Path(name).name != name or not name.endswith(".py"):
+                raise ValueError("Invalid lifecycle Model module name")
+            raw = (root / "anechoic_runtime_model" / name).read_bytes()
+            if sha256(raw).hexdigest() != expected:
+                raise ValueError(
+                    "Lifecycle Model module differs from Runtime pin"
+                )
+            modules[name] = raw.decode("utf-8")
+    return {
+        "model": model.decode("utf-8"),
+        "structure": structure.decode("utf-8"),
+        "modules": modules,
+    }
+
+
+def _executable():
+    binary = Path(os.environ.get("ANECHOIC_C115_BINARY", ""))
+    if (
+        not binary.is_absolute()
+        or not binary.is_file()
+        or not os.access(binary, os.X_OK)
+    ):
+        raise WorkbenchUnavailableError(
+            "C115 requires an absolute executable ANECHOIC_C115_BINARY"
+        )
+    return binary
+
+
+class SelectedPublication:
+    def __init__(self, socket, binding):
+        self.socket = socket
+        self.binding = binding
+        self.instance = binding.selection.instance_id
+        self.catalog = _catalog(binding)
+        structure = self.catalog["structure"].encode("utf-8")
+        self.catalog_id = sha256(
+            binding.model_pin[2].encode("ascii") + structure
+        ).hexdigest()
+        self.selection = PROJECT_SELECTION.dump_python(
+            binding.selection, mode="json"
+        )
+        self._grants = {
+            operation: DatabaseGrant(
+                component, self.instance, token_urlsafe(32)
+            )
+            for operation, component in _OPERATIONS.items()
+        }
+        self.lifecycle_catalog_grant = self._grants["select"]
+        self._basis = KernelRead(
+            socket,
+            self.instance,
+            grant=self._grants["atom_basis"],
+            timeout=runtime_timeout("request"),
+        )
+        self._catalog_reader = KernelRead(
+            socket,
+            self.instance,
+            grant=self.lifecycle_catalog_grant,
+            timeout=runtime_timeout("probe"),
+        )
+
+    def launch(self):
+        binary = _executable()
+        extensions = Path(
+            os.environ.get("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", "")
+        )
+        if not extensions.is_absolute() or not extensions.is_dir():
+            raise WorkbenchUnavailableError(
+                "C115 requires an absolute DuckPGQ extension directory"
+            )
+        config = {
+            "instance_id": self.instance,
+            "grants": [
+                {
+                    "component": grant.component,
+                    "token": grant.token,
+                    "operations": [operation],
+                }
+                for operation, grant in self._grants.items()
+            ],
+            "publication": {
+                "kernel": "C115",
+                "socket": str(self.socket),
+                "selection": self.selection,
+                "model_pin": self.binding.model_pin,
+                "structure_sha256": sha256(
+                    self.catalog["structure"].encode("utf-8")
+                ).hexdigest(),
+                "status_domains": {
+                    family: sorted(values)
+                    for family, values in self.binding.status_domains.items()
+                },
+            },
+        }
+        data = json.dumps(config).encode("utf-8")
+        if len(data) > 16384:
+            raise WorkbenchUnavailableError(
+                "C115 Runtime grant exceeds 16 KiB"
+            )
+        parent = self.socket.parent
+        grant_file = parent / "grant.json"
+        fd = os.open(grant_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+        return subprocess.Popen(
+            [
+                binary,
+                parent / "project.duckdb",
+                self.socket,
+                self.instance,
+                grant_file,
+                extensions,
+                "--await-startup",
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=2,
+        ), None
+
+    def start(self, source, process):
+        # The scoped catalog route reports unavailable until startup commits.
+        deadline = runtime_deadline("request")
+        while process.poll() is None and remaining_timeout(deadline) != 0:
+            try:
+                self._catalog_reader.lifecycle_catalog()
+            except KernelReadError as error:
+                if error.code == "workbench_unavailable":
+                    break
+                if error.code is not None:
+                    raise
+                sleep(0.05)
+            else:
+                raise WorkbenchUnavailableError(
+                    "C115 startup was already committed"
+                )
+        else:
+            raise WorkbenchUnavailableError(
+                "C115 did not reach startup admission"
+            )
+
+        capture = capture_request(
+            self.binding.selection, self.binding.status_domains
+        )
+        capture["defer_archives"] = []
+        receipt = self._publish(
+            source,
+            "startup_publication",
+            STARTUP_PUBLICATION_PATH,
+            capture,
+            {
+                "capture": {
+                    "instance_id": self.instance,
+                    "model_pin": self.binding.model_pin,
+                    "selection": self.selection,
+                },
+                "catalog": self.catalog,
+            },
+        )
+        rows = self._catalog_reader.lifecycle_catalog()
+        if (
+            receipt["catalog_generation"] != self.catalog_id
+            or receipt["atom_epoch"] != 1
+            or len(rows) != 1
+            or rows[0][0] != self.catalog_id
+        ):
+            raise WorkbenchUnavailableError(
+                "C115 startup catalog or Atom epoch differs"
+            )
+        self.catalog = None
+
+    def publish_atoms(self, source, scope):
+        try:
+            basis = self._basis.atom_basis(scope)
+            command = basis["capture"]
+            if command is None:
+                return None
+            if (
+                basis["catalog_generation"] != self.catalog_id
+                or basis["model_pin"] != list(self.binding.model_pin)
+                or type(basis["atom_epoch"]) is not int
+            ):
+                raise WorkbenchUnavailableError(
+                    "C115 Atom basis differs from the admitted Runtime"
+                )
+            receipt = self._publish(
+                source,
+                "atom_publication",
+                ATOM_PUBLICATION_PATH,
+                command,
+                {
+                    "catalog_generation": basis["catalog_generation"],
+                    "atom_epoch": basis["atom_epoch"],
+                    "scope": scope,
+                    "operation": command["operation"],
+                    "paths": command.get("paths", []),
+                },
+            )
+            if (
+                receipt["catalog_generation"] != self.catalog_id
+                or receipt["atom_epoch"] != basis["atom_epoch"] + 1
+            ):
+                raise WorkbenchUnavailableError(
+                    "C115 Atom commit receipt differs from its basis"
+                )
+            return receipt
+        except (KernelReadError, KernelWriteError) as error:
+            code = (
+                error.code
+                if isinstance(error, KernelReadError)
+                else error.receipt.get("code")
+            )
+            if code == "stale_projection_basis":
+                raise StaleProjectionBasis(str(error)) from error
+            raise WorkbenchUnavailableError(str(error)) from error
+
+    def _publish(self, source, operation, path, capture, submission):
+        generation = str(uuid4())
+        writer = KernelWrite(
+            self.socket,
+            self.instance,
+            grant=self._grants[operation],
+            timeout=runtime_timeout("request"),
+        )
+        upload = PublicationUpload(writer, path, generation)
+        try:
+            count = source.transfer_atoms(
+                capture, partial(upload.append, start=0)
+            )
+            upload.seal(submission, count)
+            return upload.commit()
+        except BaseException:
+            try:
+                upload.discard()
+            except KernelWriteError as error:
+                if error.receipt.get("code") != "publication_state_conflict":
+                    _LOG.warning(
+                        "Could not discard C115 source upload %s", generation
+                    )
+            raise
