@@ -11,6 +11,7 @@ import sys
 import tomllib
 
 try:
+    from .runtime_images_source_layers import ImageSourceLayers
     from .runtime_images_common import (
         DOCKER_ROOT,
         ENGINE_ROOT,
@@ -24,6 +25,9 @@ try:
         ready_predecessor,
     )
 except ImportError:
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.runtime_images_source_layers import (
+        ImageSourceLayers,
+    )
     from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.docker.image_runtime.runtime_images_common import (
         DOCKER_ROOT,
         ENGINE_ROOT,
@@ -37,12 +41,10 @@ except ImportError:
         ready_predecessor,
     )
 
-_SOURCE_LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
-
 _RELEASE_SELECTOR = "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27/project.toml"
 
 
-class ImageSource:
+class ImageSource(ImageSourceLayers):
     @staticmethod
     def _input_error():
         return ImageError(
@@ -219,34 +221,6 @@ class ImageSource:
                 'project.toml must specify stack = "current"',
             )
         return (path,), sha256(raw).hexdigest()
-
-    def _source_layer_files(self, root, selected, unavailable):
-        for layer in _SOURCE_LAYERS:
-            source = root / layer
-            if source.is_symlink() or not source.is_dir():
-                raise self._input_error()
-            count = 0
-            for current, directories, names in os.walk(
-                source, followlinks=False, onerror=unavailable
-            ):
-                for name in directories:
-                    path = Path(current) / name
-                    if path.is_symlink() or not path.is_dir():
-                        raise self._input_error()
-                for name in names:
-                    if _excluded_file(name):
-                        continue
-                    path = Path(current) / name
-                    if (
-                        path.is_symlink()
-                        or not path.is_file()
-                        or path.suffix != ".md"
-                    ):
-                        raise self._input_error()
-                    selected.add(path)
-                    count += 1
-            if not count:
-                raise self._input_error()
 
     def _engine_directories(self, folder, names, c115):
         retained = []
