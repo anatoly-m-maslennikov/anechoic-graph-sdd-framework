@@ -9,6 +9,9 @@ pub struct Retained {
     columns: Vec<Value>,
     row_count: u64,
     created: Instant,
+    physical_id: String,
+    sql: String,
+    preview: Option<u64>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -87,9 +90,10 @@ fn result_page(
     if !valid_id(id) {
         return Err(());
     }
-    let ordinal = format!("__workbench_snapshot_{id}");
+    let physical = &result.physical_id;
+    let ordinal = format!("__workbench_snapshot_{physical}");
     let sql = format!(
-        "SELECT * EXCLUDE ({ordinal}) FROM workbench_results.query_{id} ORDER BY {ordinal} LIMIT {size} OFFSET {offset}"
+        "SELECT * EXCLUDE ({ordinal}) FROM workbench_results.query_{physical} ORDER BY {ordinal} LIMIT {size} OFFSET {offset}"
     );
     let mut rows = connection.read(&sql).map_err(|_| ())?;
     for row in &mut rows {
@@ -126,8 +130,9 @@ fn drop_expired(state: &State, conn: &Connection) -> Result<(), ()> {
         .map(|(id, _)| id.clone())
         .collect();
     for id in expired {
+        let physical = &registry[&id].physical_id;
         conn.exec(&format!(
-            "DROP TABLE IF EXISTS workbench_results.query_{id}"
+            "DROP TABLE IF EXISTS workbench_results.query_{physical}"
         ))
         .map_err(|_| ())?;
         registry.remove(&id);
@@ -163,7 +168,14 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
             {
                 return fail("value_error", "Run option is not supported by this Beta");
             }
+            let Ok(_capture) = state.publication.read() else {
+                return fail(
+                    "workbench_unavailable",
+                    "Workbench unavailable; restart required",
+                );
+            };
             let id = Uuid::new_v4().simple().to_string();
+            let created = Instant::now();
             let Ok(conn) = reader(state) else {
                 return fail(
                     "workbench_unavailable",
@@ -185,7 +197,10 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
             let result = Retained {
                 columns,
                 row_count,
-                created: Instant::now(),
+                created,
+                physical_id: id.clone(),
+                sql: sql.to_owned(),
+                preview: options.preview,
             };
             let page = result_page(&conn, &id, &result, 0, options.page_size);
             if page.is_err() {
@@ -267,7 +282,9 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
-            if drop_expired(state, &conn).is_err() {
+            if let Ok(_capture) = state.publication.try_read()
+                && drop_expired(state, &conn).is_err()
+            {
                 return fail(
                     "workbench_unavailable",
                     "Result cleanup failed; restart required",
@@ -279,17 +296,44 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
-            let Some(result) = registry.get(id).cloned() else {
+            let Some(result) = registry
+                .get(id)
+                .filter(|r| r.created.elapsed() < Duration::from_secs(3600))
+            else {
                 return fail("value_error", "unknown query_id");
             };
             let size = options
                 .preview
                 .map_or(options.page_size, |n| n.min(options.page_size));
-            match result_page(&conn, id, &result, offset, size) {
+            match result_page(&conn, id, result, offset, size) {
                 Ok(page) => json!({"result":page}),
                 Err(_) => fail("query_error", "query result delivery failed"),
             }
         }
         _ => fail("value_error", "Operation is not supported by this Beta"),
     }
+}
+
+// "all" refreshes every retained Result in dependency creation order.
+pub fn stage_refresh(
+    state: &State,
+    conn: &Connection,
+) -> crate::database::Result<Vec<(String, String, Retained)>> {
+    let mut retained: Vec<_> = state
+        .results
+        .lock()
+        .map_err(|_| "Result registry unavailable")?
+        .iter()
+        .filter(|(_, r)| r.created.elapsed() < Duration::from_secs(3600))
+        .map(|(id, result)| (id.clone(), result.clone()))
+        .collect();
+    retained.sort_by_key(|(_, result)| result.created);
+    retained
+        .into_iter()
+        .map(|(old, mut result)| {
+            (result.columns, result.row_count) =
+                conn.refresh_retained(&result.sql, &result.physical_id, result.preview)?;
+            Ok((old, Uuid::new_v4().simple().to_string(), result))
+        })
+        .collect()
 }
