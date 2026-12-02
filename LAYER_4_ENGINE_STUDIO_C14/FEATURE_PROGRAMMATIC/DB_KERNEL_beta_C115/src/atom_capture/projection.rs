@@ -275,7 +275,12 @@ pub(super) fn add_atom(
     )
 }
 
-pub(super) fn remove_atom(conn: &Connection, path: &str, prefix: &str) -> Result<()> {
+pub(super) fn remove_atom(
+    conn: &Connection,
+    path: &str,
+    prefix: &str,
+    retain_rejected: bool,
+) -> Result<()> {
     let rows = conn.read_params_in_transaction(
         "SELECT parsed::VARCHAR, containment::VARCHAR, decode(body) FROM stg.atoms
          WHERE relative_path = ? AND admitted",
@@ -318,9 +323,22 @@ pub(super) fn remove_atom(conn: &Connection, path: &str, prefix: &str) -> Result
         return Err("Cannot remove a carrier with other admitted Relations".into());
     }
     set_references(conn, reference, &references(&atom)?, &BTreeSet::new())?;
+    if retain_rejected {
+        conn.execute_write(
+            "UPDATE stg.atoms SET admitted = false WHERE relative_path = ?",
+            &[json!(path)],
+        )?;
+    } else {
+        conn.execute_write(
+            "DELETE FROM stg.atoms WHERE relative_path = ?",
+            &[json!(path)],
+        )?;
+        conn.execute_write(
+            "DELETE FROM src.atom_carriers WHERE relative_path = ?",
+            &[json!(path)],
+        )?;
+    }
     for (table, key, value) in [
-        ("src.atom_carriers", "relative_path", path),
-        ("stg.atoms", "relative_path", path),
         ("main.atoms", "reference", reference),
         ("internal.native_exact_refs", "reference", reference),
     ] {
