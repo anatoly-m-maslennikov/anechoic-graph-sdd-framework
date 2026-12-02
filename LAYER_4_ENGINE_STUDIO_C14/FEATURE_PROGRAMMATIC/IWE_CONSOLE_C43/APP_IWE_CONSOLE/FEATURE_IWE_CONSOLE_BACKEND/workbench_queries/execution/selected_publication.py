@@ -5,7 +5,6 @@ import logging
 import os
 import re
 import subprocess
-from base64 import b64encode
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -45,9 +44,11 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
     runtime_timeout,
 )
 
+from ._publication_frames import graph_chunks as _graph_chunks
+from ._publication_frames import observation_frames as _observation_frames
+
 _LOG = logging.getLogger(__name__)
 _NO_UPLOAD_ALLOWANCE = object()
-_GRAPH_CHUNK_BYTES = 1024 * 1024
 _OPERATIONS = {
     "startup_publication": "C45",
     "atom_publication": "C45",
@@ -199,36 +200,6 @@ def _executable():
     return binary
 
 
-def _encode_fact(record):
-    return (
-        json.dumps(
-            record, ensure_ascii=False, separators=(",", ":"), allow_nan=False
-        )
-        + "\n"
-    ).encode("utf-8")
-
-
-def _observation_frames(receipt):
-    watcher_mode, watcher = receipt.get("watcher", (None, ()))
-    yield _encode_fact(
-        (
-            "publication_facts",
-            {
-                "watcher": watcher_mode,
-                "live_runs": "live_runs" in receipt,
-                "runtime_diagnostics": "runtime_diagnostics" in receipt,
-                "audit_roles": [],
-            },
-        )
-    )
-    for row in watcher:
-        yield _encode_fact(("change_log", row))
-    for role in ("live_runs", "runtime_diagnostics"):
-        for row in receipt.get(role, ()):
-            yield _encode_fact((role, row))
-    yield _encode_fact(("publication_facts_end", None))
-
-
 def _checked_rebuild_allowance(allowance, basis, capture, graph, catalog):
     if allowance is _NO_UPLOAD_ALLOWANCE:
         return None
@@ -274,58 +245,6 @@ def _checked_rebuild_allowance(allowance, basis, capture, graph, catalog):
             for key in ("basis_sha256", "max_bytes", "max_parts")
         },
     }
-
-
-def _graph_chunks(pieces):
-    pending = bytearray()
-    digest = sha256()
-    byte_count = 0
-    ordinal = 0
-    finished = False
-
-    def record():
-        return _encode_fact(
-            (
-                "graph_chunk",
-                {
-                    "ordinal": ordinal,
-                    "data": b64encode(pending).decode("ascii"),
-                },
-            )
-        )
-
-    for piece in pieces:
-        if not piece:
-            continue
-        if finished or piece.find(b"\n", 0, len(piece) - 1) != -1:
-            raise KernelWriteError("Unexpected trailing Graph capture bytes")
-        finished = piece.endswith(b"\n")
-        digest.update(piece)
-        byte_count += len(piece)
-        remaining = memoryview(piece)
-        while remaining:
-            length = min(len(remaining), _GRAPH_CHUNK_BYTES - len(pending))
-            pending.extend(remaining[:length])
-            remaining = remaining[length:]
-            if len(pending) == _GRAPH_CHUNK_BYTES:
-                yield record()
-                pending.clear()
-                ordinal += 1
-    if not finished:
-        raise KernelWriteError("Incomplete Graph capture response")
-    if pending:
-        yield record()
-        ordinal += 1
-    yield _encode_fact(
-        (
-            "graph_end",
-            {
-                "chunk_count": ordinal,
-                "byte_count": byte_count,
-                "sha256": digest.hexdigest(),
-            },
-        )
-    )
 
 
 class WatcherCommitUnconfirmed(WorkbenchUnavailableError):
