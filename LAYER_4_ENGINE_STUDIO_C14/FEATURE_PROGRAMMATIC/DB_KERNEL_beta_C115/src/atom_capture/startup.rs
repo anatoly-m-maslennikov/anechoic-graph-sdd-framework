@@ -118,7 +118,7 @@ pub struct Selection {
     pub(crate) manifest_ref: String,
     pub(crate) manifest_sha256: String,
     #[serde(default, rename = "parameters")]
-    _parameters: BTreeMap<String, Value>,
+    parameters: BTreeMap<String, Value>,
     host_root: Option<std::path::PathBuf>,
     pub(crate) structure_snapshot: Option<std::path::PathBuf>,
 }
@@ -143,6 +143,28 @@ pub fn capture_root(model: &str) -> Result<&Path> {
 }
 
 impl Selection {
+    pub(crate) fn check_observed_schema_mode(&self) -> Result<()> {
+        let Some(runtime) = self.parameters.get("runtime") else {
+            return Ok(());
+        };
+        let runtime = runtime
+            .as_object()
+            .ok_or("Invalid Project Runtime settings")?;
+        let settings = runtime
+            .get("iwe_console")
+            .or_else(|| runtime.get("workbench"));
+        if let Some(settings) = settings
+            && let Some(mode) = settings
+                .as_object()
+                .ok_or("Invalid Workbench settings")?
+                .get("schema_mode")
+            && mode.as_u64() != Some(2)
+        {
+            return Err("Selected C115 requires observed Header schema mode 2".into());
+        }
+        Ok(())
+    }
+
     pub fn check_binding(&self, instance: &str, root: &Path, model: &str) -> Result<()> {
         use std::path::Component;
         if self.instance_id != instance

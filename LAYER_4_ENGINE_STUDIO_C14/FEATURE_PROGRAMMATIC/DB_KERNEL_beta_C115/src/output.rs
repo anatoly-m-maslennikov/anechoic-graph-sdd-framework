@@ -100,7 +100,7 @@ impl Layout {
                         9 => unsigned(u128::from(get!(u64)), workbench)?,
                         10 => float(f64::from(get!(f32)))?,
                         11 => float(get!(f64))?,
-                        12 | 20..=22 if workbench => {
+                        12 | 20..=22 | 31 if workbench => {
                             let native = get!(i64);
                             if matches!(native, i64::MIN | i64::MAX) {
                                 return Err("infinite timestamp is unavailable".into());
@@ -114,7 +114,12 @@ impl Layout {
                                 _ => native,
                             };
                             let stamp = d::duckdb_from_timestamp(d::duckdb_timestamp { micros });
-                            json!(format!("{}T{}", date(stamp.date)?, time(stamp.time)?))
+                            let suffix = if *kind == 31 { "+00:00" } else { "" };
+                            json!(format!(
+                                "{}T{}{suffix}",
+                                date(stamp.date)?,
+                                time(stamp.time)?
+                            ))
                         }
                         13 if workbench => {
                             let value = get!(d::duckdb_date);

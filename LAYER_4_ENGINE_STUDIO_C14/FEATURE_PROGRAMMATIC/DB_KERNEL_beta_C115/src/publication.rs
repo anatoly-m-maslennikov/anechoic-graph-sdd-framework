@@ -139,7 +139,7 @@ pub fn handle(state: &State, body: &[u8], atoms: bool) -> (u16, Value) {
     };
     match conn.finish(staged) {
         Ok((target, staged)) => {
-            let ids = results::install_refresh(state, &mut registry, &mut workspace, staged);
+            let ids = results::install_refresh(state, &mut registry, &mut workspace, staged, false);
             (
                 200,
                 json!({"result":{"status":"ready","target":target,"result_ids":ids}}),
@@ -333,7 +333,7 @@ pub(crate) fn seed_startup_capture(
         )?;
         atom_capture::startup::register_graph(
             conn,
-            &atom_capture::native::graph_edges(conn, admitted.is_some())?,
+            &atom_capture::native::graph_edges(conn, admitted)?,
         )?;
     }
     conn.execute_write(

@@ -1,6 +1,7 @@
 pub mod delta;
 mod evidence;
 pub(crate) mod frames;
+mod header_projection;
 pub(crate) mod native;
 mod projection;
 pub(crate) mod startup;
@@ -570,3 +571,9 @@ pub fn startup_receipts(
         None => full_receipts(conn, generation),
     }
 }
+
+pub(crate) fn refresh_issue_revisions(conn: &Connection) -> Result<()> {
+    evidence::refresh_duplicate_audit(conn)
+}
+
+pub(crate) use evidence::{admit_revision_role, revision_role};

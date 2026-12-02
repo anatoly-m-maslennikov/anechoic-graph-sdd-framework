@@ -21,3 +21,7 @@ CREATE TABLE IF NOT EXISTS ops.live_runs(
 CREATE TABLE IF NOT EXISTS ops.runtime_observations(
     observed_at TIMESTAMPTZ, name VARCHAR, outcome VARCHAR, returned_outcome VARCHAR,
     error_category VARCHAR, project_prefix VARCHAR, project_instance_id VARCHAR);
+
+CREATE VIEW IF NOT EXISTS main.change_log AS SELECT * FROM ops.change_log;
+CREATE VIEW IF NOT EXISTS main.live_runs AS SELECT * FROM ops.live_runs;
+CREATE VIEW IF NOT EXISTS main.runtime_diagnostics AS SELECT * FROM ops.runtime_observations;

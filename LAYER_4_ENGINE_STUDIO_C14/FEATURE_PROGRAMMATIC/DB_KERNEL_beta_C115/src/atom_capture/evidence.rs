@@ -179,10 +179,38 @@ impl Issue {
     }
 }
 
-pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {
-    conn.exec("DELETE FROM main.atom_duplicate_revision_issues WHERE issue_category = 'duplicate_atom_revision'")?;
+pub(crate) fn revision_role(conn: &Connection) -> Result<&'static str> {
+    let has_role = !conn
+        .read_in_transaction(
+            "SELECT 1 FROM information_schema.tables WHERE table_catalog=current_database()
+         AND table_schema='mrt' AND table_name='issues_atoms' AND table_type='BASE TABLE'",
+        )?
+        .is_empty();
+    Ok(if has_role {
+        "mrt.issues_atoms"
+    } else {
+        "main.atom_duplicate_revision_issues"
+    })
+}
+
+pub(crate) fn admit_revision_role(conn: &Connection) -> Result<()> {
+    if revision_role(conn)? == "mrt.issues_atoms" {
+        return Ok(());
+    }
     conn.exec(
-        "INSERT INTO main.atom_duplicate_revision_issues
+        "CREATE TABLE mrt.issues_atoms AS SELECT * FROM main.atom_duplicate_revision_issues;
+         DROP TABLE main.atom_duplicate_revision_issues;
+         CREATE VIEW main.atom_duplicate_revision_issues AS SELECT * FROM mrt.issues_atoms",
+    )
+}
+
+pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {
+    let role = revision_role(conn)?;
+    conn.exec(&format!(
+        "DELETE FROM {role} WHERE issue_category = 'duplicate_atom_revision'"
+    ))?;
+    conn.exec(&format!(
+        "INSERT INTO {role}
          WITH revisions AS (
           SELECT a.relative_path, a.filename, a.reference,
                  regexp_replace(r.exact_ref, '@[1-9][0-9]*(-draft)?$', '') AS atom_id,
@@ -198,7 +226,7 @@ pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {
                 'duplicate_atom_revision', 'atom_id,version', atom_id, version,
                 'Multiple Atom files share this Atom ID and Version.'
          FROM revisions JOIN collisions USING (atom_id, version)",
-    )
+    ))
 }
 
 pub(super) fn publish_generations(

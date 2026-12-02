@@ -1,4 +1,6 @@
 mod atom_basis;
+mod audit;
+mod facts;
 mod lifecycle;
 mod rebuild;
 mod storage;
@@ -27,6 +29,8 @@ pub(crate) struct Binding {
     pub(crate) selection: Selection,
     pub(crate) model_pin: (String, String, String),
     structure_sha256: String,
+    #[serde(skip)]
+    pub(crate) audit_facts: bool,
     realization_options: Option<serde_json::Map<String, Value>>,
     pub(crate) status_domains: StatusDomains,
 }
@@ -103,6 +107,7 @@ pub(crate) enum Operation {
     Startup,
     Atom,
     Rebuild,
+    Audit,
 }
 
 impl Operation {
@@ -111,6 +116,7 @@ impl Operation {
             Self::Startup => "startup_publication",
             Self::Atom => "atom_publication",
             Self::Rebuild => "rebuild_publication",
+            Self::Audit => "atom_audit_publication",
         }
     }
 }
@@ -129,6 +135,7 @@ pub(crate) fn route(path: &str) -> Option<(Operation, Action)> {
         "/database/startup-publication" => Operation::Startup,
         "/database/atom-publication" => Operation::Atom,
         "/database/rebuild-publication" => Operation::Rebuild,
+        "/database/atom-audit-publication" => Operation::Audit,
         _ => return None,
     };
     let action = match action {
@@ -165,6 +172,8 @@ struct Seal<T> {
     part_count: usize,
     byte_count: Option<u64>,
     stream_sha256: Option<String>,
+    #[serde(default)]
+    fact_prefix: bool,
     submission: T,
 }
 
@@ -179,17 +188,18 @@ enum Sealed {
     Startup(Box<StartupSubmission>),
     Atom(atom_basis::Submission),
     Rebuild(rebuild::Submission),
+    Audit(audit::Submission),
 }
 
 struct Upload {
     operation: Operation,
     storage: storage::Storage,
-    sealed: Option<Sealed>,
+    sealed: Option<(Sealed, bool)>,
     activity: Instant,
 }
 
 #[derive(Default)]
-pub(crate) struct Uploads(HashMap<Uuid, Upload>);
+pub(crate) struct Uploads(HashMap<Uuid, Upload>, audit::Jobs);
 
 pub(crate) const MAX_STAGE_REQUEST: usize = 5 * storage::MAX_PART_BYTES + 1024;
 
@@ -255,7 +265,7 @@ pub(crate) fn handle(
     if reply.is_err()
         && matches!(action, Action::Seal)
         && let Ok(value) = serde_json::from_slice::<Value>(body)
-        && (operation == Operation::Rebuild
+        && (matches!(operation, Operation::Rebuild | Operation::Audit)
             || value.get("byte_count").is_some()
             || value.get("stream_sha256").is_some())
         && let (Some(instance), Some(raw)) =
@@ -342,7 +352,7 @@ fn run_action(
             Ok(result(id, "staged"))
         }
         Action::Seal => {
-            let (id, count, bytes, digest, submission) = match operation {
+            let (id, count, bytes, digest, fact_prefix, submission) = match operation {
                 Operation::Startup => {
                     let req: Seal<StartupSubmission> =
                         serde_json::from_slice(body).map_err(|_| invalid())?;
@@ -359,6 +369,7 @@ fn run_action(
                         req.part_count,
                         req.byte_count,
                         req.stream_sha256,
+                        req.fact_prefix,
                         Sealed::Startup(Box::new(req.submission)),
                     )
                 }
@@ -374,6 +385,7 @@ fn run_action(
                         req.part_count,
                         req.byte_count,
                         req.stream_sha256,
+                        req.fact_prefix,
                         Sealed::Atom(req.submission),
                     )
                 }
@@ -383,7 +395,7 @@ fn run_action(
                     let id = key(state, &req.instance_id, &req.generation)?;
                     state
                         .read_snapshot(|conn| {
-                            rebuild::check(conn, binding, &req.submission, req.part_count != 0)?;
+                            rebuild::check(conn, binding, &req.submission)?;
                             Ok(())
                         })
                         .map_err(publication_error)?;
@@ -406,7 +418,27 @@ fn run_action(
                         req.part_count,
                         req.byte_count,
                         req.stream_sha256,
+                        req.fact_prefix,
                         Sealed::Rebuild(req.submission),
+                    )
+                }
+                Operation::Audit => {
+                    let req: Seal<audit::Submission> =
+                        serde_json::from_slice(body).map_err(|_| invalid())?;
+                    let id = key(state, &req.instance_id, &req.generation)?;
+                    if !req.fact_prefix || req.part_count == 0 {
+                        return Err(invalid());
+                    }
+                    state
+                        .read_snapshot(|conn| audit::check(conn, &uploads.1, &req.submission))
+                        .map_err(publication_error)?;
+                    (
+                        id,
+                        req.part_count,
+                        req.byte_count,
+                        req.stream_sha256,
+                        true,
+                        Sealed::Audit(req.submission),
                     )
                 }
             };
@@ -418,7 +450,7 @@ fn run_action(
                 count,
                 bytes,
                 digest.as_deref(),
-                operation != Operation::Rebuild,
+                !fact_prefix && !matches!(operation, Operation::Rebuild | Operation::Audit),
             ) {
                 uploads.0.remove(&id);
                 return Err(invalid());
@@ -428,10 +460,11 @@ fn run_action(
                     binding,
                     submission,
                     entry.storage.reader().map_err(publication_error)?,
+                    fact_prefix,
                 )
                 .map_err(publication_error)?;
             }
-            entry.sealed = Some(submission);
+            entry.sealed = Some((submission, fact_prefix));
             entry.activity = Instant::now();
             Ok(result(id, "sealed"))
         }
@@ -448,12 +481,44 @@ fn run_action(
             }
             let entry = uploads.0.remove(&id).unwrap();
             let generation = id.to_string();
-            let has_parts = entry.storage.bytes != 0;
             let stream = entry.storage.into_reader().map_err(publication_error)?;
-            let submission = entry.sealed.unwrap();
-            if let Sealed::Rebuild(submission) = submission {
-                return commit_rebuild(state, binding, &generation, submission, stream, has_parts);
-            }
+            let (submission, fact_prefix) = entry.sealed.unwrap();
+            let submission = match submission {
+                Sealed::Rebuild(submission) => {
+                    return commit_rebuild(
+                        state,
+                        binding,
+                        &generation,
+                        submission,
+                        stream,
+                        fact_prefix,
+                    );
+                }
+                Sealed::Audit(submission) => {
+                    let conn = state.writer.lock().map_err(|_| unavailable())?;
+                    let (job_id, receipt) = conn
+                        .transaction(|| {
+                            reserve_commit(&conn, &generation, operation)?;
+                            audit::publish(
+                                &conn,
+                                &uploads.1,
+                                binding,
+                                &submission,
+                                stream,
+                                fact_prefix,
+                            )
+                        })
+                        .map_err(publication_error)?;
+                    uploads.1.complete(job_id);
+                    return Ok((200, json!({"result":receipt})));
+                }
+                source => source,
+            };
+            let mut workspace = if binding.audit_facts && operation == Operation::Atom {
+                Some(state.workspaces.lock().map_err(|_| unavailable())?)
+            } else {
+                None
+            };
             let _publication = state.publication.write().map_err(|_| unavailable())?;
             let conn = state.writer.lock().map_err(|_| unavailable())?;
             let scope = match &submission {
@@ -462,13 +527,16 @@ fn run_action(
                 }
                 _ => vec![".".to_owned()],
             };
-            let committed = conn.transaction(|| {
+            conn.begin().map_err(publication_error)?;
+            let staged = (|| {
+                let (facts, stream) = facts::Facts::read(stream, fact_prefix)?;
                 if operation == Operation::Startup {
                     check_retained_checkpoint(&conn)?;
                 }
                 reserve_commit(&conn, &generation, operation)?;
                 match submission {
                     Sealed::Startup(submission) => {
+                        facts.check(binding, facts::Phase::Startup)?;
                         let catalog_generation =
                             lifecycle::publish(&conn, binding, &submission.catalog)?;
                         publication::seed_startup_capture(
@@ -483,16 +551,59 @@ fn run_action(
                         if basis.catalog_generation != catalog_generation {
                             return Err("Committed lifecycle generation differs".into());
                         }
-                        Ok(basis)
+                        facts.apply_observations(&conn)?;
+                        facts.apply_audit(&conn, binding, &scope)?;
+                        if binding.audit_facts {
+                            audit::record_source(&conn, basis.atom_epoch, &scope)?;
+                        }
+                        Ok((basis, Vec::new()))
                     }
                     Sealed::Atom(submission) => {
-                        atom_basis::publish(&conn, binding, &generation, submission, stream)
+                        facts.check(
+                            binding,
+                            facts::Phase::Atom {
+                                watcher: submission.mirrors_watcher(),
+                            },
+                        )?;
+                        facts.check_watcher_batch(&submission)?;
+                        facts.apply_observations(&conn)?;
+                        let pins =
+                            atom_basis::publish(&conn, binding, &generation, submission, stream)?;
+                        facts.apply_audit(&conn, binding, &scope)?;
+                        if binding.audit_facts {
+                            audit::record_source(&conn, pins.atom_epoch, &scope)?;
+                        }
+                        let refresh = if workspace.is_some() {
+                            let scope = if facts.has_watcher() {
+                                crate::results::Refresh::AtomsWithWatcher
+                            } else {
+                                crate::results::Refresh::Atoms
+                            };
+                            crate::results::stage_refresh(state, &conn, scope)?
+                        } else {
+                            Vec::new()
+                        };
+                        Ok((pins, refresh))
                     }
-                    Sealed::Rebuild(_) => unreachable!(),
+                    Sealed::Rebuild(_) | Sealed::Audit(_) => unreachable!(),
                 }
-            });
-            match committed {
-                Ok(basis) => {
+            })();
+            let mut registry = if workspace.is_some() {
+                match state.results.lock() {
+                    Ok(registry) => Some(registry),
+                    Err(_) => {
+                        let _ = conn.finish::<()>(Err("Result registry unavailable".into()));
+                        return Err(unavailable());
+                    }
+                }
+            } else {
+                None
+            };
+            match conn.finish(staged) {
+                Ok((basis, refresh)) => {
+                    if let (Some(registry), Some(workspace)) = (&mut registry, &mut workspace) {
+                        crate::results::install_refresh(state, registry, workspace, refresh, true);
+                    }
                     if operation == Operation::Startup {
                         state.await_startup.store(false, Ordering::Release);
                     }
@@ -519,16 +630,25 @@ fn commit_rebuild(
     generation: &str,
     submission: rebuild::Submission,
     stream: impl std::io::BufRead,
-    has_parts: bool,
+    fact_prefix: bool,
 ) -> std::result::Result<Reply, Reply> {
     let mut workspace = state.workspaces.lock().map_err(|_| unavailable())?;
     let _publication = state.publication.write().map_err(|_| unavailable())?;
+    if submission.rebuilds_query_log() && !state.flush_query_attempts() {
+        return Err(unavailable());
+    }
     let conn = state.writer.lock().map_err(|_| unavailable())?;
     conn.begin().map_err(publication_error)?;
     let staged = (|| {
         reserve_commit(&conn, generation, Operation::Rebuild)?;
         rebuild::publish(
-            state, &conn, binding, generation, submission, stream, has_parts,
+            state,
+            &conn,
+            binding,
+            generation,
+            submission,
+            stream,
+            fact_prefix,
         )
     })();
     #[cfg(test)]
@@ -543,7 +663,7 @@ fn commit_rebuild(
         return Err(unavailable());
     };
     let (target, staged) = conn.finish(staged).map_err(publication_error)?;
-    let ids = crate::results::install_refresh(state, &mut registry, &mut workspace, staged);
+    let ids = crate::results::install_refresh(state, &mut registry, &mut workspace, staged, false);
     Ok((
         200,
         json!({"result":{"status":"ready","target":target,"result_ids":ids}}),
@@ -616,3 +736,5 @@ fn active_upload(
 pub(crate) use atom_basis::basis;
 pub(crate) use lifecycle::{catalog, find_atom_path};
 pub(crate) use rebuild::basis as rebuild_basis;
+
+pub(crate) use audit::basis as audit_basis;

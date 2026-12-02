@@ -21,6 +21,33 @@ pub(super) struct Submission {
     pub(super) paths: Vec<String>,
 }
 
+impl Submission {
+    pub(super) fn contains_event(
+        &self,
+        operation: &str,
+        old: Option<&str>,
+        new: Option<&str>,
+    ) -> bool {
+        self.scope.events.iter().any(|event| {
+            let name = match event.operation {
+                Change::Create => "create",
+                Change::Update => "update",
+                Change::Remove => "remove",
+                Change::Rename => "rename",
+                Change::Move => "move",
+            };
+            name == operation
+                && event.new_path.as_deref() == new
+                && (event.old_path.as_deref() == old
+                    || (name == "update" && old.is_none() && event.old_path.as_deref() == new))
+        })
+    }
+
+    pub(super) fn mirrors_watcher(&self) -> bool {
+        !self.scope.events.is_empty()
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BasisRequest {
