@@ -14,7 +14,11 @@ use std::{
 
 pub enum CaptureMode<'a> {
     Complete,
-    Startup(Option<(&'a str, &'a str, &'a str)>),
+    Startup {
+        cold: Option<(&'a str, &'a str, &'a str)>,
+        root: &'a Path,
+        selection: Option<&'a startup::Selection>,
+    },
 }
 
 pub fn publish<'a>(
@@ -23,21 +27,24 @@ pub fn publish<'a>(
     mut frames: impl Iterator<Item = &'a [u8]>,
     mode: CaptureMode<'_>,
 ) -> Result<Option<BTreeSet<String>>> {
-    let header = frames
-        .next()
-        .map(serde_json::from_slice::<Value>)
-        .transpose()?;
-    if let Some(header) = &header
-        && header[0] == "discovery_error"
-    {
+    let raw_header = frames.next().ok_or("Missing Atom capture header")?;
+    let header: Value = serde_json::from_slice(raw_header)?;
+    if header[0] == "discovery_error" {
         return Err(discovery_error(&header[1], frames)?);
     }
-    if header != Some(json!(["status_domains", null])) {
-        return Err("Unsupported Atom capture header".into());
-    }
-    let root = Path::new(model_path)
-        .parent()
-        .ok_or("Capture Model has no fixture root")?;
+    let domains = startup::StatusDomains::from_header(raw_header)?;
+    let (root, selection) = match mode {
+        CaptureMode::Startup {
+            root, selection, ..
+        } => (root, selection),
+        CaptureMode::Complete if domains.is_none() => (
+            Path::new(model_path)
+                .parent()
+                .ok_or("Capture Model has no fixture root")?,
+            None,
+        ),
+        CaptureMode::Complete => return Err("Unsupported Atom capture header".into()),
+    };
     let mut atoms = BTreeMap::new();
     let mut containment = BTreeMap::new();
     let mut hashes = BTreeMap::new();
@@ -109,7 +116,14 @@ pub fn publish<'a>(
         return Err("Incomplete Atom capture or trailing frames".into());
     }
 
-    let cold = if let CaptureMode::Startup(Some((generation, instance, model))) = mode {
+    if let Some(selection) = selection {
+        selection.check_manifest(&atoms)?;
+    }
+    let cold = if let CaptureMode::Startup {
+        cold: Some((generation, instance, model)),
+        ..
+    } = mode
+    {
         let mut manifests = atoms
             .iter()
             .filter(|(_, atom)| atom["header_json"]["context"]["template"] == "project_manifest");
@@ -223,6 +237,9 @@ pub fn publish<'a>(
     let mut refs = BTreeSet::new();
     for (path, atom) in &atoms {
         validate_path(path, false)?;
+        if let Some(domains) = &domains {
+            domains.check_atom(atom)?;
+        }
         let hash = hashes
             .get(path)
             .and_then(Value::as_str)
@@ -283,6 +300,9 @@ pub fn publish<'a>(
                 .then_some(diagnostic),
         )?;
         if let Some((atom, edge)) = rejected.get(path.as_str()) {
+            if let Some(domains) = &domains {
+                domains.check_atom(atom)?;
+            }
             if atom["_source_sha256"].as_str() != hashes.get(path).and_then(Value::as_str)
                 || !versions.contains_key(path)
                 || !hashes.contains_key(path)

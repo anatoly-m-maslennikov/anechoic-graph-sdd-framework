@@ -23,6 +23,7 @@ struct Request {
 struct Startup {
     instance_id: String,
     model_pin: (String, String, String),
+    selection: Option<atom_capture::startup::Selection>,
 }
 
 #[derive(Deserialize)]
@@ -255,21 +256,23 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
         "SELECT count(*) FROM information_schema.tables WHERE table_catalog=current_database()
          AND table_schema='ops' AND table_name='source_generations'",
     )? == vec![vec![json!(0)]];
-    let model_matches = if cold {
-        [&header.model_pin.1, &header.model_pin.2]
-            .iter()
-            .all(|digest| atom_capture::valid_digest(digest))
-    } else {
-        conn.read_in_transaction(
+    let digests_match = [&header.model_pin.1, &header.model_pin.2]
+        .iter()
+        .all(|digest| atom_capture::valid_digest(digest));
+    let model_matches = cold
+        || conn.read_in_transaction(
             "SELECT model_sha256 FROM ops.source_generations WHERE scope = 'atoms'",
-        )? == vec![vec![json!(header.model_pin.1)]]
-    };
+        )? == vec![vec![json!(header.model_pin.1)]];
     if header.instance_id != instance
+        || !digests_match
         || !model_matches
         || !model_pin_matches(conn, &header.model_pin)?
-        || !std::path::Path::new(&header.model_pin.0).is_absolute()
     {
         return Err("Publication Project or Model binding differs".into());
+    }
+    let capture_root = atom_capture::startup::capture_root(&header.model_pin.0)?;
+    if let Some(selection) = &header.selection {
+        selection.check_binding(instance, capture_root, &header.model_pin.0)?;
     }
     let retained = conn.read_in_transaction(
         "SELECT count(*) FROM information_schema.tables
@@ -291,11 +294,11 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
         conn,
         &header.model_pin.0,
         atoms.into_iter(),
-        atom_capture::CaptureMode::Startup(cold.then_some((
-            generation,
-            instance,
-            &header.model_pin.1,
-        ))),
+        atom_capture::CaptureMode::Startup {
+            cold: cold.then_some((generation, instance, &header.model_pin.1)),
+            root: capture_root,
+            selection: header.selection.as_ref(),
+        },
     )?;
     if pending.is_some() && !cold {
         return Err("Retained Atom generation requires a complete startup capture".into());

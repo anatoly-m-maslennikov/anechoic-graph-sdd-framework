@@ -60,12 +60,28 @@ capture, and optional Realization facts. It can initialize its supported
 schema and register DuckPGQ before admitting reads. The cold path preserves
 the deferred Archive directories for a later Atom publication.
 
-The cold path supports the synthetic single-Component fixtures and trusts
-their staged Model pin and preserves all three fields for later publication.
+The fixture grant can stage SQL before startup while normal reads and
+Workbench operations wait for publication. Scoped runtime requests still
+wait for startup. Fixture startup accepts the Current submission envelope
+with an absent, null, or explicit Project selection. It checks a supplied
+selection against the Project instance, Model staging root, and captured
+Manifest reference and digest.
+
+Startup accepts the Current C/P/S/T Status header and checks each
+captured carrier against its family domain and Status group. The legacy
+null header remains supported. The cold path still projects its supported
+single-Component inputs and trusts the fixture's staged Model pin. It
+preserves all three pin fields for later publication.
 Earlier frozen databases provide a recorded Model content digest. The process
 does not read model or carrier files. It admits
 the fixed Atom and Relation shapes documented below. A retained C115
 checkpoint requires a complete staged startup capture.
+
+To replay the native startup wire, set `C115_CURRENT_STARTUP_SPECIMEN` to
+the capture directory and `C115_CURRENT_STARTUP_SHA256` to the sealed digest
+of its `sha256.txt`. Run `CurrentStartupWire` with the separate-process
+tests. The directory must include the original submission, a submission
+with the admitted selection, and the capture stream.
 
 ## Staged rebuild
 

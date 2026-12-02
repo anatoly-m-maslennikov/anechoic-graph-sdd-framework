@@ -85,3 +85,159 @@ pub(crate) fn register_graph(conn: &Connection) -> Result<()> {
 pub(crate) fn prepare_diagnostics(conn: &Connection) -> Result<()> {
     conn.exec(include_str!("startup_diagnostics.sql"))
 }
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Selection {
+    root: std::path::PathBuf,
+    control_root: std::path::PathBuf,
+    control_relative: std::path::PathBuf,
+    instance_id: String,
+    project_name: String,
+    project_prefix: String,
+    manifest_path: std::path::PathBuf,
+    manifest_ref: String,
+    manifest_sha256: String,
+    #[serde(default, rename = "parameters")]
+    _parameters: BTreeMap<String, Value>,
+    host_root: Option<std::path::PathBuf>,
+    structure_snapshot: Option<std::path::PathBuf>,
+}
+
+pub fn capture_root(model: &str) -> Result<&Path> {
+    let path = Path::new(model);
+    if !path.is_absolute()
+        || path
+            .components()
+            .any(|part| part == std::path::Component::ParentDir)
+    {
+        return Err("Invalid startup Model path".into());
+    }
+    let parent = path.parent().ok_or("Capture Model has no Project root")?;
+    if parent.ends_with(".anechoic_tmp/manifest_runtime") {
+        return parent
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| "Capture Model has no Project root".into());
+    }
+    Ok(parent)
+}
+
+impl Selection {
+    pub fn check_binding(&self, instance: &str, root: &Path, model: &str) -> Result<()> {
+        use std::path::Component;
+        if self.instance_id != instance
+            || self.root != root
+            || !matches!(
+                self.control_relative.components().next(),
+                Some(Component::Normal(_))
+            )
+            || self.control_relative.components().count() != 1
+            || self.control_root != root.join(&self.control_relative)
+            || !(self.manifest_path.parent() == Some(root)
+                || self.manifest_path.parent() == Some(&self.control_root))
+            || self
+                .host_root
+                .as_ref()
+                .is_some_and(|path| !path.is_absolute())
+            || self
+                .structure_snapshot
+                .as_ref()
+                .is_some_and(|path| path != &Path::new(model).join("structure.json"))
+            || self.project_name.trim().is_empty()
+            || !valid_digest(&self.manifest_sha256)
+        {
+            return Err("Startup selection Project or Model binding differs".into());
+        }
+        Ok(())
+    }
+
+    pub fn check_manifest(&self, atoms: &BTreeMap<String, Value>) -> Result<()> {
+        let path = self
+            .manifest_path
+            .strip_prefix(&self.root)?
+            .to_str()
+            .ok_or("Invalid startup Manifest path")?;
+        validate_path(path, false)?;
+        let atom = atoms
+            .get(path)
+            .ok_or("Startup selection Manifest is absent")?;
+        let prefix = atom["id"]
+            .as_str()
+            .and_then(|id| id.rsplit_once("-S-"))
+            .map(|(prefix, _)| prefix);
+        if prefix != Some(&self.project_prefix)
+            || atom["header_json"]["context"]["template"] != "project_manifest"
+            || atom["status_group"] != "Current"
+            || atom["_exact_ref"] != self.manifest_ref
+            || atom["_source_sha256"] != self.manifest_sha256
+        {
+            return Err("Startup selection Manifest binding differs".into());
+        }
+        Ok(())
+    }
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatusDomains {
+    #[serde(rename = "C")]
+    c: Vec<String>,
+    #[serde(rename = "P")]
+    p: Vec<String>,
+    #[serde(rename = "S")]
+    s: Vec<String>,
+    #[serde(rename = "T")]
+    t: Vec<String>,
+}
+
+impl StatusDomains {
+    pub fn from_header(raw: &[u8]) -> Result<Option<Self>> {
+        let (field, domains): (&str, Option<Self>) = serde_json::from_slice(raw)?;
+        if field != "status_domains" {
+            return Err("Unsupported Atom capture header".into());
+        }
+        if let Some(domains) = &domains {
+            for family in [&domains.c, &domains.p, &domains.s, &domains.t] {
+                let unique: BTreeSet<_> = family.iter().collect();
+                if family.is_empty()
+                    || unique.len() != family.len()
+                    || family
+                        .iter()
+                        .any(|status| status.is_empty() || status != status.trim())
+                {
+                    return Err("Invalid Atom capture Status domain".into());
+                }
+            }
+        }
+        Ok(domains)
+    }
+
+    pub fn check_atom(&self, atom: &Value) -> Result<()> {
+        let mut id = atom["id"].as_str().unwrap_or_default().rsplitn(3, '-');
+        let number = id.next().unwrap_or_default();
+        let family = match id.next() {
+            Some("C") => &self.c,
+            Some("P") => &self.p,
+            Some("S") => &self.s,
+            Some("T") => &self.t,
+            _ => return Err("Unknown Atom Status family".into()),
+        };
+        let status = atom["status"].as_str().ok_or("Missing Atom Status")?;
+        let group = match status {
+            "draft" => "Draft",
+            "archived" => "Archived",
+            _ => "Current",
+        };
+        if number.is_empty()
+            || !number.bytes().all(|byte| byte.is_ascii_digit())
+            || id.next().is_none_or(str::is_empty)
+            || !family.iter().any(|admitted| admitted == status)
+            || atom["status_group"] != group
+            || atom["header_json"]["state"]["status"] != status
+        {
+            return Err("Atom Status is outside its capture family domain".into());
+        }
+        Ok(())
+    }
+}

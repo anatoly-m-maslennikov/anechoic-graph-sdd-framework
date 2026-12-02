@@ -121,7 +121,10 @@ fn route(
     if path == "/database/startup-publication" {
         return publication::startup(state, body);
     }
-    if state.await_startup.load(Ordering::Acquire) {
+    if state.await_startup.load(Ordering::Acquire)
+        && !(path == "/database/write"
+            && matches!(&state.admission, admission::Admission::Fixture(_)))
+    {
         return (
             503,
             json!({"error":{"code":"workbench_unavailable","message":"Workbench unavailable"}}),
