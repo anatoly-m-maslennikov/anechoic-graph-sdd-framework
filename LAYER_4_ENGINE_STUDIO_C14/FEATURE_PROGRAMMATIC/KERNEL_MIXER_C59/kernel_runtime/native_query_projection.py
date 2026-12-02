@@ -360,40 +360,7 @@ class NativeQueryProjection:
     def atom_basis(self, scope):
         proof = getattr(scope, "watcher_commit", None)
         if proof is not None:
-            if (
-                scope.events
-                or scope.directories
-                or scope.full
-                or scope.archive
-                or scope.selection is not None
-            ):
-                raise ValueError("Mixed watcher commit proof request")
-            with self._interface_lock:
-                self._owner()
-                requested = proof.model_dump(mode="json")
-                entry = self._watcher_batches.lookup(
-                    requested["watcher_receipt"]
-                )
-                recorded = entry.get("atom_commit")
-                if (
-                    entry["sql_state"] != "committed"
-                    or self._watcher_batches.uncertain
-                    or recorded is None
-                    or self._projection_selection.manifest_sha256
-                    != requested["watcher_receipt"]["manifest_sha256"]
-                    or {
-                        key: value
-                        for key, value in recorded.items()
-                        if key != "accepted_epoch"
-                    }
-                    != requested
-                    or tuple(requested["model_pin"])
-                    != self._inputs.model_generation
-                ):
-                    raise ValueError(
-                        "Watcher Atom commit proof is unavailable"
-                    )
-                return {"watcher_commit": deepcopy(recorded)}
+            return self._watcher_commit_basis(scope, proof)
         self._owner()
         selection = scope.selection or self._projection_selection
         self._admit_projection_selection(selection)
@@ -434,6 +401,38 @@ class NativeQueryProjection:
                 domains=self._inputs.status_domains,
             )
         return {"epoch": self._capture_epoch, "capture": request}
+
+    def _watcher_commit_basis(self, scope, proof):
+        if (
+            scope.events
+            or scope.directories
+            or scope.full
+            or scope.archive
+            or scope.selection is not None
+        ):
+            raise ValueError("Mixed watcher commit proof request")
+        with self._interface_lock:
+            self._owner()
+            requested = proof.model_dump(mode="json")
+            entry = self._watcher_batches.lookup(requested["watcher_receipt"])
+            recorded = entry.get("atom_commit")
+            if (
+                entry["sql_state"] != "committed"
+                or self._watcher_batches.uncertain
+                or recorded is None
+                or self._projection_selection.manifest_sha256
+                != requested["watcher_receipt"]["manifest_sha256"]
+                or {
+                    key: value
+                    for key, value in recorded.items()
+                    if key != "accepted_epoch"
+                }
+                != requested
+                or tuple(requested["model_pin"])
+                != self._inputs.model_generation
+            ):
+                raise ValueError("Watcher Atom commit proof is unavailable")
+            return {"watcher_commit": deepcopy(recorded)}
 
     def publish_atoms(self, submission, prepared_capture, *, generation=None):
         with self._interface_lock:

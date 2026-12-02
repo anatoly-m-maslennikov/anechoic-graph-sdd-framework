@@ -16,6 +16,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_
 )
 
 
+from ._project_pool_cleanup import cleanup_gateway, close_gateway
+
+
 class ProjectCapacityError(RuntimeError):
     """A request cannot load another Project without exceeding the host cap."""
 
@@ -75,26 +78,6 @@ class SharedProjectPool:
         if secondary is not None:
             self._stderr("anechoic: technical diagnostics unavailable\n")
 
-    async def _close_gateway(
-        self, selection: Any | None, gateway: Any, operation: str
-    ) -> None:
-        closing = asyncio.create_task(gateway.close())
-        try:
-            await asyncio.shield(closing)
-        except asyncio.CancelledError:
-            await asyncio.shield(closing)
-            raise
-        except FutureCancelledError:
-            raise
-        except Exception as error:
-            self._report(selection, error, operation)
-
-    async def _cleanup_gateway(
-        self, selection: Any, gateway: Any, operation: str
-    ) -> None:
-        if gateway is not None:
-            await self._close_gateway(selection, gateway, operation)
-
     async def _reserve(
         self, selection: Any
     ) -> tuple[str, LoadedProject | None, LoadedProject | None]:
@@ -140,28 +123,38 @@ class SharedProjectPool:
         gateway = None
         try:
             if evicted is not None:
-                await self._close_gateway(
+                await close_gateway(
                     evicted.selection,
                     evicted.gateway,
                     "shared_project_pool.eviction_close",
+                    report=self._report,
                 )
             gateway = self.gateway_factory(selection.root, selection=selection)
             await gateway.initialize()
             return await self._store(selection, key, gateway)
         except asyncio.CancelledError, FutureCancelledError:
-            await self._cleanup_gateway(
-                selection, gateway, "shared_project_pool.cancelled_close"
+            await cleanup_gateway(
+                selection,
+                gateway,
+                "shared_project_pool.cancelled_close",
+                report=self._report,
             )
             raise
         except Exception as error:
-            await self._cleanup_gateway(
-                selection, gateway, "shared_project_pool.failure_close"
+            await cleanup_gateway(
+                selection,
+                gateway,
+                "shared_project_pool.failure_close",
+                report=self._report,
             )
             self._report(selection, error, "shared_project_pool.initialize")
             raise
         except BaseException:
-            await self._cleanup_gateway(
-                selection, gateway, "shared_project_pool.failure_close"
+            await cleanup_gateway(
+                selection,
+                gateway,
+                "shared_project_pool.failure_close",
+                report=self._report,
             )
             raise
         finally:
@@ -253,8 +246,11 @@ class SharedProjectPool:
             self._pending_tasks.clear()
         await asyncio.gather(
             *(
-                self._close_gateway(
-                    entry.selection, entry.gateway, "shared_project_pool.close"
+                close_gateway(
+                    entry.selection,
+                    entry.gateway,
+                    "shared_project_pool.close",
+                    report=self._report,
                 )
                 for entry in entries
             )

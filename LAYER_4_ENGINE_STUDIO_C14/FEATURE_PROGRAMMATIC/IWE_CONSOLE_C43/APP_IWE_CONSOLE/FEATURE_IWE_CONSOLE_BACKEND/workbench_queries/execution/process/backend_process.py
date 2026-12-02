@@ -624,7 +624,7 @@ def _watch_kernel(owner, server):
     server.should_exit = True
 
 
-def main(argv=None):
+def _parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
     parser.add_argument("--project-root", required=True)
@@ -638,7 +638,11 @@ def main(argv=None):
     parser.add_argument(
         "--default-journal-storage", choices=("files", "duckdb")
     )
-    args = parser.parse_args(argv)
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = _parse_args(argv)
     socket = _socket_path(args.socket)
     stopped = threading.Event()
     state = {}

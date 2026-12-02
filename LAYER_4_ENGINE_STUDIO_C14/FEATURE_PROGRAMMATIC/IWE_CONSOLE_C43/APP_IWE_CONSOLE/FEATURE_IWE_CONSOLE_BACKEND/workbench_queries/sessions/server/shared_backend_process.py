@@ -31,9 +31,8 @@ from ....host_runtime_config import (
 )
 from ....project_admission import select_runtime_project
 from ....project_tool_session import ProjectToolSession, ToolProtocolError
+from ..shared_project_catalog import SharedToolFrontier, ToolContract
 from ....shared_project_catalog import (
-    SharedToolFrontier,
-    ToolContract,
     contract_digest,
     discover_frontier,
     native_tools,

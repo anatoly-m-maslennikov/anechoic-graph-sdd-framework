@@ -563,6 +563,21 @@ class KernelClient:
             batch, watcher_batch_id, coverage_lost, atoms
         )
         self.complete_startup_archive()
+        self._confirm_current_watcher_graph(
+            graph, coverage_lost, watcher_batch_id
+        )
+        if batch and not self._rust_batch[5]:
+            self.write_request("source_events", batch)
+            self._rust_batch[5] = True
+        if self._rust_batch[4] is not None:
+            self._ack_current_watcher(self._rust_batch[4])
+            self._watcher_next_sequence += 1
+        self._rust_batch = None
+        return
+
+    def _confirm_current_watcher_graph(
+        self, graph, coverage_lost, watcher_batch_id
+    ):
         if self._rust_batch[2] == "unknown":
             raise WorkbenchUnavailableError(
                 "Watcher Graph commit could not be confirmed"
@@ -578,14 +593,6 @@ class KernelClient:
                     graph, full=coverage_lost, **confirmation
                 )
             self._rust_batch[2] = True
-        if batch and not self._rust_batch[5]:
-            self.write_request("source_events", batch)
-            self._rust_batch[5] = True
-        if self._rust_batch[4] is not None:
-            self._ack_current_watcher(self._rust_batch[4])
-            self._watcher_next_sequence += 1
-        self._rust_batch = None
-        return
 
     def _publish_current_watcher_atoms(
         self, batch, watcher_batch_id, coverage_lost, atoms
@@ -858,6 +865,19 @@ class KernelClient:
             self._publication.mark_watcher_sql(receipt, "committed")
             self._selected_watcher[4] = True
 
+        self._confirm_selected_watcher_graph(
+            batch, coverage_lost, receipt, graph_done
+        )
+
+        self._publication.acknowledge_watcher(receipt, "completed")
+        result = self._selected_watcher[3]
+        self._selected_watcher = None
+        self._watcher_next_sequence += 1
+        return result
+
+    def _confirm_selected_watcher_graph(
+        self, batch, coverage_lost, receipt, graph_done
+    ):
         if graph_done == "unknown":
             raise WorkbenchUnavailableError(
                 "Selected watcher Graph commit is unconfirmed"
@@ -875,12 +895,6 @@ class KernelClient:
                     self._selected_watcher[2] = "unknown"
                     raise
             self._selected_watcher[2] = True
-
-        self._publication.acknowledge_watcher(receipt, "completed")
-        result = self._selected_watcher[3]
-        self._selected_watcher = None
-        self._watcher_next_sequence += 1
-        return result
 
     def _commit_selected_watcher_sql(self, batch, coverage_lost, receipt, sql):
         if sql != "committed":
@@ -1646,7 +1660,6 @@ def kernel_client(args, *, selected_launch=None):
             kernel == "Current"
             and journal_storage(selection.parameters) == "duckdb"
         )
-        thread = None
         rust_watcher = None
         rust_thread = None
         try:
