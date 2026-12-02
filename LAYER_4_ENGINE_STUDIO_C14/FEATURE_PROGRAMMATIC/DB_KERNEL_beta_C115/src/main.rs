@@ -1,0 +1,991 @@
+mod database;
+mod results;
+mod values;
+
+unsafe extern "C" {
+    fn getuid() -> u32;
+}
+use database::{Connection, Database};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{
+    env, fs,
+    io::{Read, Write},
+    os::unix::{
+        fs::{MetadataExt, PermissionsExt},
+        net::{UnixListener, UnixStream},
+    },
+    path::Path,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    thread,
+    time::Duration,
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReadRequest {
+    instance_id: String,
+    sql: String,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SqlStatement {
+    sql: String,
+    parameters: Vec<Value>,
+}
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WriteRequest {
+    instance_id: String,
+    statements: Vec<SqlStatement>,
+}
+struct State {
+    writer: Mutex<Connection>,
+    readers: Vec<Mutex<Connection>>,
+    next: AtomicUsize,
+    active: AtomicUsize,
+    instance: String,
+    grant: String,
+    _database: Database,
+    results: Mutex<std::collections::HashMap<String, results::Retained>>,
+    log_tx: std::sync::mpsc::SyncSender<LogRecord>,
+    #[cfg(test)]
+    pause: Mutex<Option<(std::sync::mpsc::Sender<()>, std::sync::mpsc::Receiver<()>)>>,
+    #[cfg(test)]
+    read_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
+}
+type LogRecord = (String, String, Option<u64>, Option<u64>);
+fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogRecord>) {
+    let weak = Arc::downgrade(state);
+    thread::spawn(move || {
+        for (sql, outcome, rows, columns) in receiver {
+            let Some(state) = weak.upgrade() else {
+                break;
+            };
+            let statement = SqlStatement {
+                sql:
+                    "INSERT INTO query_log_records VALUES (?, current_timestamp, ?, ?, NULL, ?, ?)"
+                        .into(),
+                parameters: vec![
+                    json!(uuid::Uuid::new_v4().simple().to_string()),
+                    json!(sql),
+                    json!(outcome),
+                    json!(rows),
+                    json!(columns),
+                ],
+            };
+            if let Ok(conn) = state.writer.lock() {
+                let _ = conn.write(&[statement], || {});
+            }
+        }
+    });
+}
+fn equal(a: &[u8], b: &[u8]) -> bool {
+    let mut diff = a.len() ^ b.len();
+    for i in 0..a.len().max(b.len()) {
+        diff |= (a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0)) as usize;
+    }
+    diff == 0
+}
+fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) -> (u16, Value) {
+    let fail = || {
+        (
+            400,
+            json!({"error":{"code":"query_error","message":"SQL request failed"}}),
+        )
+    };
+    if path == "/database" {
+        return (200, results::operation(state, body));
+    }
+    if path == "/database/read" {
+        let binding_error = || {
+            (
+                200,
+                json!({"error":{"code":"query_error","message":"Invalid lifecycle SQL binding"}}),
+            )
+        };
+        let Ok(req) = serde_json::from_slice::<ReadRequest>(body) else {
+            return binding_error();
+        };
+        if req.instance_id != state.instance {
+            return binding_error();
+        }
+        let idx = state.next.fetch_add(1, Ordering::Relaxed) % state.readers.len();
+        let Ok(conn) = state.readers[idx].lock() else {
+            return fail();
+        };
+        if matches!(conn.statement_count(&req.sql), Ok(count) if count > 1) {
+            return (
+                200,
+                json!({"error":{"code":"query_error","message":"public SQL must contain exactly one native SELECT statement"}}),
+            );
+        }
+        #[cfg(test)]
+        {
+            let barrier = state.read_barrier.lock().unwrap().clone();
+            if let Some(barrier) = barrier {
+                barrier.wait();
+            }
+        }
+        return match conn.read(&req.sql) {
+            Ok(rows) => (200, json!({"result":{"rows":rows}})),
+            Err(_) => (
+                200,
+                json!({"error":{"code":"query_error","message":"Lifecycle SQL failed"}}),
+            ),
+        };
+    }
+    if path == "/database/write" {
+        let expected = format!("Bearer {}", state.grant);
+        if !authorization.is_some_and(|v| equal(v.as_bytes(), expected.as_bytes())) {
+            return (
+                403,
+                json!({"error":{"code":"write_denied","message":"SQL write grant denied"}}),
+            );
+        }
+        let Ok(req) = serde_json::from_slice::<WriteRequest>(body) else {
+            return fail();
+        };
+        if req.instance_id != state.instance {
+            return (
+                403,
+                json!({"error":{"code":"write_denied","message":"SQL Project binding denied"}}),
+            );
+        }
+        if req.statements.is_empty()
+            || req.statements.len() > 256
+            || req.statements.iter().any(|s| s.sql.is_empty())
+        {
+            return fail();
+        }
+        let Ok(conn) = state.writer.lock() else {
+            return fail();
+        };
+        return match conn.write(&req.statements, || {
+            #[cfg(test)]
+            if let Some((entered, release)) = state.pause.lock().unwrap().take() {
+                entered.send(()).unwrap();
+                release.recv().unwrap();
+            }
+        }) {
+            Ok(()) => (200, json!({"result":{"executed":req.statements.len()}})),
+            Err(_) => (
+                400,
+                json!({"error":{"code":"query_error","message":"SQL batch failed"}}),
+            ),
+        };
+    }
+    (
+        404,
+        json!({"error":{"code":"not_found","message":"Unknown route"}}),
+    )
+}
+fn serve(mut stream: UnixStream, state: Arc<State>) {
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(10)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(10)));
+    let mut bytes = Vec::new();
+    let mut buf = [0; 8192];
+    let response = (|| {
+        let (end, path, auth, length) = loop {
+            if bytes.len() > 16384 {
+                return None;
+            }
+            let n = stream.read(&mut buf).ok()?;
+            if n == 0 {
+                return None;
+            }
+            bytes.extend_from_slice(&buf[..n]);
+            let mut headers = [httparse::EMPTY_HEADER; 32];
+            let mut req = httparse::Request::new(&mut headers);
+            match req.parse(&bytes).ok()? {
+                httparse::Status::Partial => continue,
+                httparse::Status::Complete(end) => {
+                    if req.method != Some("POST") {
+                        return None;
+                    }
+                    let mut len = None;
+                    let mut auth = None;
+                    for h in req.headers.iter() {
+                        if h.name.eq_ignore_ascii_case("transfer-encoding") {
+                            return None;
+                        }
+                        if h.name.eq_ignore_ascii_case("content-length") {
+                            if len.is_some() {
+                                return None;
+                            }
+                            len = Some(std::str::from_utf8(h.value).ok()?.parse::<usize>().ok()?);
+                        }
+                        if h.name.eq_ignore_ascii_case("authorization") {
+                            if auth.is_some() {
+                                return None;
+                            }
+                            auth = Some(std::str::from_utf8(h.value).ok()?.to_owned());
+                        }
+                    }
+                    break (end, req.path?.to_owned(), auth, len?);
+                }
+            }
+        };
+        if length > 16 * 1024 * 1024 {
+            return None;
+        }
+        while bytes.len() < end + length {
+            let n = stream.read(&mut buf).ok()?;
+            if n == 0 {
+                return None;
+            }
+            bytes.extend_from_slice(&buf[..n]);
+        }
+        Some(route(
+            &state,
+            &path,
+            auth.as_deref(),
+            &bytes[end..end + length],
+        ))
+    })()
+    .unwrap_or((
+        400,
+        json!({"error":{"code":"value_error","message":"Invalid request"}}),
+    ));
+    let body = serde_json::to_vec(&response.1).unwrap_or_default();
+    let body = if body.len() > 8 * 1024 * 1024 {
+        b"{\"error\":{\"code\":\"query_error\",\"message\":\"Read result exceeds limit\"}}".to_vec()
+    } else {
+        body
+    };
+    let reason = match response.0 {
+        200 => "OK",
+        403 => "Forbidden",
+        404 => "Not Found",
+        _ => "Bad Request",
+    };
+    let _ = write!(
+        stream,
+        "HTTP/1.1 {} {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+        response.0,
+        reason,
+        body.len()
+    );
+    let _ = stream.write_all(&body);
+    state.active.fetch_sub(1, Ordering::Release);
+}
+fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let args: Vec<String> = env::args().collect();
+    if args.len() != 6 {
+        return Err("usage: anechoic-db-kernel-beta DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY".into());
+    }
+    let meta = fs::symlink_metadata(&args[4])?;
+    if !meta.file_type().is_file()
+        || meta.mode() & 0o077 != 0
+        || meta.uid() != unsafe { getuid() }
+        || meta.len() > 4096
+    {
+        return Err("grant file must be a private regular file".into());
+    }
+    let grant = fs::read_to_string(&args[4])?;
+    let grant = grant.trim_end_matches('\n').to_string();
+    if grant.is_empty() || args[3].is_empty() {
+        return Err("empty Project binding or grant".into());
+    }
+    let socket = Path::new(&args[2]);
+    let parent = socket
+        .parent()
+        .ok_or("socket requires a private parent directory")?;
+    let parent_meta = fs::symlink_metadata(parent)?;
+    if !socket.is_absolute()
+        || !parent_meta.is_dir()
+        || parent_meta.mode() & 0o077 != 0
+        || parent_meta.uid() != unsafe { getuid() }
+        || parent.canonicalize()? != parent
+        || fs::symlink_metadata(socket).is_ok()
+    {
+        return Err("socket directory or path is unavailable or unsafe".into());
+    }
+    let db_path = Path::new(&args[1]);
+    if !db_path.is_absolute() || db_path.parent() != Some(parent) || db_path == socket {
+        return Err("checkpoint database must be inside the private socket directory".into());
+    }
+    match fs::symlink_metadata(db_path) {
+        Ok(info) if !info.file_type().is_file() || info.uid() != unsafe { getuid() } => {
+            return Err("database path must be a regular owned file".into());
+        }
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+    let db = Database::open(&args[1], &args[5])?;
+    let writer = db.connect()?;
+    let r1 = db.connect()?;
+    let r2 = db.connect()?;
+    for conn in [&writer, &r1, &r2] {
+        conn.exec("LOAD duckpgq")?;
+        conn.exec("SET active_grammar_extensions = ['duckpgq']")?;
+    }
+    writer.exec("SET enable_external_access = false")?;
+    writer.exec("SET autoinstall_known_extensions = false")?;
+    writer.exec("SET autoload_known_extensions = false")?;
+    writer.exec("SET lock_configuration = true")?;
+    writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
+    writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)")?;
+    let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
+    let state = Arc::new(State {
+        writer: Mutex::new(writer),
+        readers: vec![Mutex::new(r1), Mutex::new(r2)],
+        next: AtomicUsize::new(0),
+        active: AtomicUsize::new(0),
+        instance: args[3].clone(),
+        grant,
+        _database: db,
+        results: Mutex::new(std::collections::HashMap::new()),
+        log_tx,
+        #[cfg(test)]
+        pause: Mutex::new(None),
+        #[cfg(test)]
+        read_barrier: Mutex::new(None),
+    });
+    start_logging(&state, log_rx);
+    let listener = UnixListener::bind(socket)?;
+    fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
+    for stream in listener.incoming() {
+        let stream = stream?;
+        if state.active.fetch_add(1, Ordering::AcqRel) >= 32 {
+            state.active.fetch_sub(1, Ordering::Release);
+            continue;
+        }
+        let state = Arc::clone(&state);
+        thread::spawn(move || serve(stream, state));
+    }
+    Ok(())
+}
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("DB Kernel Beta failed: {e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc;
+
+    fn fixture(instance: &str) -> Arc<State> {
+        fixture_at(instance, ":memory:")
+    }
+    fn fixture_at(instance: &str, database: &str) -> Arc<State> {
+        fixture_base(instance, database, true)
+    }
+    fn fixture_base(instance: &str, database: &str, seed: bool) -> Arc<State> {
+        let dir = env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
+            .expect("DuckPGQ extension directory required");
+        let db = Database::open(database, &dir).unwrap();
+        let writer = db.connect().unwrap();
+        let a = db.connect().unwrap();
+        let b = db.connect().unwrap();
+        for conn in [&writer, &a, &b] {
+            conn.exec("LOAD duckpgq").unwrap();
+            conn.exec("SET active_grammar_extensions = ['duckpgq']")
+                .unwrap();
+        }
+        if seed {
+            writer.exec("CREATE TABLE data(i INTEGER)").unwrap();
+            writer.exec("INSERT INTO data VALUES (1)").unwrap();
+        }
+        for sql in [
+            "SET enable_external_access = false",
+            "SET autoinstall_known_extensions = false",
+            "SET autoload_known_extensions = false",
+            "SET lock_configuration = true",
+        ] {
+            writer.exec(sql).unwrap();
+        }
+        writer
+            .exec("CREATE SCHEMA IF NOT EXISTS workbench_results")
+            .unwrap();
+        writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
+        let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
+        let state = Arc::new(State {
+            writer: Mutex::new(writer),
+            readers: vec![Mutex::new(a), Mutex::new(b)],
+            next: AtomicUsize::new(0),
+            active: AtomicUsize::new(0),
+            instance: instance.into(),
+            grant: "secret".into(),
+            _database: db,
+            results: Mutex::new(std::collections::HashMap::new()),
+            log_tx,
+            pause: Mutex::new(None),
+            read_barrier: Mutex::new(None),
+        });
+        start_logging(&state, log_rx);
+        state
+    }
+    struct SocketFixture {
+        path: String,
+        stop: Arc<std::sync::atomic::AtomicBool>,
+        listener: Option<thread::JoinHandle<()>>,
+    }
+    impl std::ops::Deref for SocketFixture {
+        type Target = str;
+        fn deref(&self) -> &str {
+            &self.path
+        }
+    }
+    impl Drop for SocketFixture {
+        fn drop(&mut self) {
+            self.stop.store(true, Ordering::Release);
+            self.listener.take().unwrap().join().unwrap();
+            let path = Path::new(&self.path);
+            fs::remove_file(path).unwrap();
+            fs::remove_dir(path.parent().unwrap()).unwrap();
+        }
+    }
+    fn start(state: Arc<State>) -> SocketFixture {
+        let dir = std::env::temp_dir().join(format!(
+            "ane-db-beta-{}-{}",
+            std::process::id(),
+            state.instance
+        ));
+        fs::create_dir(&dir).unwrap();
+        let path = dir.join("s");
+        let listener = UnixListener::bind(&path).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stopping = Arc::clone(&stop);
+        let listener = thread::spawn(move || {
+            while !stopping.load(Ordering::Acquire) {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        stream.set_nonblocking(false).unwrap();
+                        let state = Arc::clone(&state);
+                        state.active.fetch_add(1, Ordering::Relaxed);
+                        thread::spawn(move || serve(stream, state));
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(5))
+                    }
+                    Err(e) => panic!("test listener failed: {e}"),
+                }
+            }
+        });
+        SocketFixture {
+            path: path.to_str().unwrap().into(),
+            stop,
+            listener: Some(listener),
+        }
+    }
+    fn call(socket: &str, path: &str, payload: Value, grant: Option<&str>) -> (u16, Value) {
+        let mut stream = UnixStream::connect(socket).unwrap();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let data = serde_json::to_vec(&payload).unwrap();
+        let auth = grant
+            .map(|v| format!("Authorization: Bearer {v}\r\n"))
+            .unwrap_or_default();
+        write!(
+            stream,
+            "POST {path} HTTP/1.1\r\nHost: private\r\n{auth}Content-Length: {}\r\n\r\n",
+            data.len()
+        )
+        .unwrap();
+        stream.write_all(&data).unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        let (head, body) = response.split_once("\r\n\r\n").unwrap();
+        (
+            head.split_whitespace().nth(1).unwrap().parse().unwrap(),
+            serde_json::from_str(body).unwrap(),
+        )
+    }
+    fn read(socket: &str, instance: &str, sql: &str) -> (u16, Value) {
+        call(
+            socket,
+            "/database/read",
+            json!({"instance_id":instance,"sql":sql}),
+            None,
+        )
+    }
+    fn write(socket: &str, instance: &str, statements: Value, grant: Option<&str>) -> (u16, Value) {
+        call(
+            socket,
+            "/database/write",
+            json!({"instance_id":instance,"statements":statements}),
+            grant,
+        )
+    }
+    #[test]
+    fn reader_transaction_keeps_snapshot_across_commit() {
+        let state = fixture("snapshot");
+        let reader = state.readers[0].lock().unwrap();
+        reader.exec("BEGIN TRANSACTION READ ONLY").unwrap();
+        reader
+            .exec("SELECT CASE WHEN count(*) = 1 THEN 1 ELSE error('wrong snapshot') END FROM data")
+            .unwrap();
+        let writer = state.writer.lock().unwrap();
+        writer.exec("INSERT INTO data VALUES (2)").unwrap();
+        reader
+            .exec(
+                "SELECT CASE WHEN count(*) = 1 THEN 1 ELSE error('snapshot changed') END FROM data",
+            )
+            .unwrap();
+        reader.exec("ROLLBACK").unwrap();
+        reader
+            .exec("SELECT CASE WHEN count(*) = 2 THEN 1 ELSE error('commit missing') END FROM data")
+            .unwrap();
+    }
+    #[test]
+    fn read_snapshot_can_be_materialized_while_writer_is_pending() {
+        let state = fixture("materialization");
+        let writer = state.writer.lock().unwrap();
+        writer.exec("BEGIN TRANSACTION").unwrap();
+        writer.exec("INSERT INTO data VALUES (2)").unwrap();
+        let reader = state.readers[0].lock().unwrap();
+        reader.exec("BEGIN TRANSACTION READ ONLY").unwrap();
+        reader
+            .exec("CREATE TEMP TABLE snapshot_probe AS SELECT i FROM data")
+            .unwrap();
+        reader.exec("COMMIT").unwrap();
+        reader
+            .exec("CREATE TABLE workbench_results.snapshot_probe AS SELECT * FROM snapshot_probe")
+            .unwrap();
+        writer.exec("COMMIT").unwrap();
+        reader.exec("SELECT CASE WHEN (SELECT count(*) FROM workbench_results.snapshot_probe) = 1 AND (SELECT count(*) FROM data) = 2 THEN 1 ELSE error('incomplete snapshot') END").unwrap();
+    }
+    #[test]
+    fn two_readers_materialize_results_during_publication() {
+        let root = std::env::temp_dir().join(format!("ane-db-beta-disk-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("project.duckdb");
+        let state = fixture_at("two-results", path.to_str().unwrap());
+        let writer = state.writer.lock().unwrap();
+        writer.exec("BEGIN TRANSACTION").unwrap();
+        writer.exec("DROP TABLE data").unwrap();
+        writer.exec("CREATE TABLE data(i INTEGER)").unwrap();
+        writer.exec("INSERT INTO data VALUES (2)").unwrap();
+        let barrier = Arc::new(std::sync::Barrier::new(3));
+        let mut threads = Vec::new();
+        for index in 0..2 {
+            let state = Arc::clone(&state);
+            let barrier = Arc::clone(&barrier);
+            threads.push(thread::spawn(move || {
+                let reader = state.readers[index].lock().unwrap();
+                reader.exec("BEGIN TRANSACTION READ ONLY").unwrap();
+                reader
+                    .exec("CREATE TEMP TABLE frozen AS SELECT i FROM data")
+                    .unwrap();
+                reader.exec("COMMIT").unwrap();
+                barrier.wait();
+                reader
+                    .exec(&format!(
+                        "CREATE TABLE workbench_results.result_{index} AS SELECT * FROM frozen"
+                    ))
+                    .unwrap();
+            }));
+        }
+        barrier.wait();
+        for handle in threads {
+            handle.join().unwrap();
+        }
+        writer.exec("COMMIT").unwrap();
+        for index in 0..2 {
+            writer.exec(&format!("SELECT CASE WHEN (SELECT count(*) FROM workbench_results.result_{index} WHERE i = 1) = 1 AND (SELECT count(*) FROM data WHERE i = 2) = 1 THEN 1 ELSE error('wrong result') END")).unwrap();
+        }
+        drop(writer);
+        drop(state);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    #[ignore = "requires the externally hash-verified frozen fixture"]
+    fn frozen_project_independent_readers_during_commit_and_rollback() {
+        let source = env::var("C115_FROZEN_DB").expect("frozen database required");
+        let root = env::temp_dir().join(format!("ane-db-frozen-{}", std::process::id()));
+        fs::create_dir(&root).unwrap();
+        let path = root.join("project.duckdb");
+        fs::copy(&source, &path).unwrap();
+        let state = fixture_base("frozen-overlap", path.to_str().unwrap(), false);
+        let socket = start(Arc::clone(&state));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
+        *state.read_barrier.lock().unwrap() = Some(Arc::new(std::sync::Barrier::new(2)));
+        let writer_socket = socket.path.clone();
+        let writer = thread::spawn(move || {
+            write(
+                &writer_socket,
+                "frozen-overlap",
+                json!([{"sql":"UPDATE atoms SET \"content.summary\" = ? WHERE reference = ?",
+                "parameters":["Candidate", "AN-S-2"]}]),
+                Some("secret"),
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let sql = "SELECT reference, \"content.summary\" FROM atoms ORDER BY reference";
+        let mut readers = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.path.clone();
+            readers.push(thread::spawn(move || read(&socket, "frozen-overlap", sql)));
+        }
+        for reader in readers {
+            assert_eq!(
+                reader.join().unwrap(),
+                (
+                    200,
+                    json!({"result":{"rows":[["AN-S-1","Example"],["AN-S-2","Link"]]}})
+                )
+            );
+        }
+        *state.read_barrier.lock().unwrap() = None;
+        let mut runs = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.path.clone();
+            runs.push(thread::spawn(move || {
+                call(
+                    &socket,
+                    "/database",
+                    json!({
+                        "instance_id":"frozen-overlap", "operation":"run", "args":[sql],
+                        "kwargs":{"page_size":1, "result_delivery":"inline"}
+                    }),
+                    None,
+                )
+            }));
+        }
+        let mut ids = Vec::new();
+        for run in runs {
+            let (status, body) = run.join().unwrap();
+            assert_eq!(status, 200);
+            assert_eq!(body["result"]["rows"], json!([["AN-S-1", "Example"]]));
+            assert_eq!(body["result"]["row_count"], 2);
+            ids.push(body["result"]["query_id"].as_str().unwrap().to_owned());
+        }
+        assert_ne!(ids[0], ids[1]);
+        for id in &ids {
+            let page = call(
+                &socket,
+                "/database",
+                json!({
+                    "instance_id":"frozen-overlap", "operation":"page", "args":[id,1],
+                    "kwargs":{"page_size":1,"result_delivery":"inline"}
+                }),
+                None,
+            );
+            assert_eq!(page.1["result"]["rows"], json!([["AN-S-2", "Link"]]));
+        }
+        release_tx.send(()).unwrap();
+        assert_eq!(writer.join().unwrap().0, 200);
+        assert_eq!(
+            read(&socket, "frozen-overlap", sql).1["result"]["rows"],
+            json!([["AN-S-1", "Example"], ["AN-S-2", "Candidate"]])
+        );
+        let failed = write(
+            &socket,
+            "frozen-overlap",
+            json!([
+            {"sql":"UPDATE atoms SET \"content.summary\" = ? WHERE reference = ?",
+             "parameters":["Must roll back", "AN-S-2"]},
+            {"sql":"INSERT INTO absent_probe VALUES (1)","parameters":[]}]),
+            Some("secret"),
+        );
+        assert_eq!(failed.0, 400);
+        assert_eq!(
+            read(&socket, "frozen-overlap", sql).1["result"]["rows"],
+            json!([["AN-S-1", "Example"], ["AN-S-2", "Candidate"]])
+        );
+        drop(socket);
+        drop(state);
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn workbench_envelope_retains_and_pages_during_writer() {
+        let state = fixture("workbench");
+        state
+            .writer
+            .lock()
+            .unwrap()
+            .exec("INSERT INTO data VALUES (2)")
+            .unwrap();
+        let socket = start(Arc::clone(&state));
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
+        let writer_socket = socket.path.clone();
+        let writer = thread::spawn(move || {
+            write(
+                &writer_socket,
+                "workbench",
+                json!([{"sql":"INSERT INTO data VALUES (3)","parameters":[]}]),
+                Some("secret"),
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let mut runs = Vec::new();
+        for _ in 0..2 {
+            let socket = socket.path.clone();
+            runs.push(thread::spawn(move || call(&socket, "/database", json!({
+                "instance_id":"workbench", "operation":"run", "args":["SELECT i FROM data ORDER BY i"],
+                "kwargs":{"page_size":1,"cursor_position":null,"save":false,"preview":null,"name":null,"result_delivery":"inline","result_format":"json_matrix"}
+            }), None).1));
+        }
+        let mut ids = Vec::new();
+        for handle in runs {
+            let response = handle.join().unwrap();
+            let result = response
+                .get("result")
+                .expect("Run must return a retained result");
+            assert_eq!(result["rows"], json!([[1]]));
+            assert_eq!(
+                result["columns"],
+                json!([{"name":"i","type":"INTEGER","has_values":true}])
+            );
+            assert_eq!(result["row_count"], json!(2));
+            assert_eq!(result["has_more"], json!(true));
+            ids.push(result["query_id"].as_str().unwrap().to_owned());
+        }
+        assert_ne!(ids[0], ids[1]);
+        let page = |id: &str| {
+            call(&socket, "/database", json!({
+            "instance_id":"workbench", "operation":"page", "args":[id,1],
+            "kwargs":{"page_size":1,"grid":null,"preview":null,"result_delivery":"inline","result_format":"json_matrix"}
+        }), None).1
+        };
+        for id in &ids {
+            assert_eq!(page(id)["result"]["rows"], json!([[2]]));
+        }
+        release_tx.send(()).unwrap();
+        assert_eq!(writer.join().unwrap().0, 200);
+        for id in &ids {
+            assert_eq!(page(id)["result"]["rows"], json!([[2]]));
+        }
+        let mut logged = false;
+        for _ in 0..100 {
+            let response = read(
+                &socket,
+                "workbench",
+                "SELECT count(*) FROM query_log_records WHERE outcome = 'success'",
+            );
+            if response.1["result"]["rows"] == json!([[2]]) {
+                logged = true;
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(logged, "both retained Runs must enqueue logging");
+        let foreign = call(&socket, "/database", json!({"instance_id":"other","operation":"page","args":[ids[0],0],"kwargs":{"result_delivery":"inline"}}), None).1;
+        assert!(foreign.get("error").is_some());
+    }
+    #[test]
+    fn workbench_envelope_rejects_writes_and_keeps_preview_metadata() {
+        let state = fixture("result-options");
+        state
+            .writer
+            .lock()
+            .unwrap()
+            .exec("INSERT INTO data VALUES (2)")
+            .unwrap();
+        let socket = start(state);
+        let run = |sql: &str, preview: Value| {
+            call(
+                &socket,
+                "/database",
+                json!({
+                    "instance_id":"result-options", "operation":"run", "args":[sql],
+                    "kwargs":{"page_size":1,"preview":preview,"result_delivery":"inline"}
+                }),
+                None,
+            )
+            .1
+        };
+        let result = run("SELECT i AS x, i AS x FROM data ORDER BY i", json!(1));
+        assert_eq!(result["result"]["row_count"], json!(1));
+        assert_eq!(result["result"]["rows"], json!([[1, 1]]));
+        assert_eq!(
+            result["result"]["columns"],
+            json!([
+                {"name":"x","type":"INTEGER","has_values":true},
+                {"name":"x","type":"INTEGER","has_values":true}
+            ])
+        );
+        assert!(
+            run(
+                "INSERT INTO data VALUES (8); SELECT i FROM data",
+                Value::Null
+            )
+            .get("error")
+            .is_some()
+        );
+        assert!(
+            run("SELECT 'NaN'::DOUBLE", Value::Null)
+                .get("error")
+                .is_some()
+        );
+        assert_eq!(
+            read(&socket, "result-options", "SELECT i FROM data ORDER BY i").1,
+            json!({"result":{"rows":[[1],[2]]}})
+        );
+    }
+    #[test]
+    fn graph_queries_work_on_both_readers() {
+        let state = fixture("graph");
+        {
+            let writer = state.writer.lock().unwrap();
+            writer
+                .exec("CREATE TABLE vertices(id INTEGER PRIMARY KEY, ref VARCHAR)")
+                .unwrap();
+            writer
+                .exec("INSERT INTO vertices VALUES (1, 'AN-S-1')")
+                .unwrap();
+            writer
+                .exec("CREATE PROPERTY GRAPH anechoic VERTEX TABLES (vertices LABEL Reference)")
+                .unwrap();
+        }
+        let socket = start(state);
+        let workbench = call(&socket, "/database", json!({
+            "instance_id":"graph", "operation":"run",
+            "args":["SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) COLUMNS (v.ref))"],
+            "kwargs":{"result_delivery":"inline"}
+        }), None).1;
+        assert_eq!(workbench["result"]["rows"], json!([["AN-S-1"]]));
+        for _ in 0..2 {
+            let result = read(
+                &socket,
+                "graph",
+                "SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) COLUMNS (v.ref))",
+            );
+            assert_eq!(result.1, json!({"result":{"rows":[["AN-S-1"]]}}));
+        }
+    }
+    #[test]
+    fn socket_readers_writer_isolation_and_rollback() {
+        let state = fixture("project-a");
+        let socket = start(Arc::clone(&state));
+        let other = fixture("project-b");
+        let socket_b = start(other);
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        *state.pause.lock().unwrap() = Some((entered_tx, release_rx));
+        let first_socket = socket.path.clone();
+        let first = thread::spawn(move || {
+            write(
+                &first_socket,
+                "project-a",
+                json!([{"sql":"INSERT INTO data VALUES (?)","parameters":[2]}]),
+                Some("secret"),
+            )
+        });
+        entered_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let barrier = Arc::new(std::sync::Barrier::new(3));
+        *state.read_barrier.lock().unwrap() = Some(Arc::clone(&barrier));
+        let x = socket.path.clone();
+        let y = socket.path.clone();
+        let first_read =
+            thread::spawn(move || read(&x, "project-a", "SELECT i FROM data ORDER BY i"));
+        let second_read =
+            thread::spawn(move || read(&y, "project-a", "SELECT i FROM data ORDER BY i"));
+        barrier.wait();
+        *state.read_barrier.lock().unwrap() = None;
+        for r in [first_read.join().unwrap(), second_read.join().unwrap()] {
+            assert_eq!(r.1, json!({"result":{"rows":[[1]]}}));
+        }
+        let (done_tx, done_rx) = mpsc::channel();
+        let second_socket = socket.path.clone();
+        let second = thread::spawn(move || {
+            let r = write(
+                &second_socket,
+                "project-a",
+                json!([{"sql":"INSERT INTO data VALUES (?)","parameters":[3]}]),
+                Some("secret"),
+            );
+            done_tx.send(()).unwrap();
+            r
+        });
+        assert!(done_rx.recv_timeout(Duration::from_millis(200)).is_err());
+        assert_eq!(
+            read(&socket_b, "project-b", "SELECT i FROM data").1,
+            json!({"result":{"rows":[[1]]}})
+        );
+        release_tx.send(()).unwrap();
+        assert_eq!(first.join().unwrap().0, 200);
+        assert_eq!(second.join().unwrap().0, 200);
+        assert_eq!(
+            read(&socket, "project-a", "SELECT i FROM data ORDER BY i").1,
+            json!({"result":{"rows":[[1],[2],[3]]}})
+        );
+        let failed = json!([{"sql":"INSERT INTO data VALUES (4)","parameters":[]},{"sql":"INSERT INTO missing VALUES (5)","parameters":[]}]);
+        assert_eq!(write(&socket, "project-a", failed, Some("secret")).0, 400);
+        assert_eq!(
+            read(&socket, "project-a", "SELECT i FROM data ORDER BY i").1,
+            json!({"result":{"rows":[[1],[2],[3]]}})
+        );
+        assert_eq!(
+            write(
+                &socket,
+                "project-a",
+                json!([{"sql":"INSERT INTO data VALUES (7)","parameters":[]}]),
+                None
+            )
+            .0,
+            403
+        );
+        assert_eq!(
+            write(
+                &socket,
+                "project-b",
+                json!([{"sql":"INSERT INTO data VALUES (7)","parameters":[]}]),
+                Some("secret")
+            )
+            .0,
+            403
+        );
+        assert!(
+            read(&socket, "project-b", "SELECT i FROM data")
+                .1
+                .get("error")
+                .is_some()
+        );
+        assert!(
+            read(
+                &socket,
+                "project-a",
+                "INSERT INTO data VALUES (9); SELECT * FROM data"
+            )
+            .1
+            .get("error")
+            .is_some()
+        );
+        assert_eq!(
+            read(
+                &socket,
+                "project-a",
+                "SELECT array_contains(current_setting('active_grammar_extensions'), 'duckpgq')"
+            )
+            .1,
+            json!({"result":{"rows":[[true]]}})
+        );
+        assert_eq!(
+            read(
+                &socket,
+                "project-a",
+                "SELECT current_setting('enable_external_access')"
+            )
+            .1,
+            json!({"result":{"rows":[[false]]}})
+        );
+        assert!(
+            read(
+                &socket,
+                "project-a",
+                "SELECT * FROM read_csv('/etc/passwd')"
+            )
+            .1
+            .get("error")
+            .is_some()
+        );
+        assert_eq!(
+            read(&socket, "project-a", "SELECT i FROM data ORDER BY i").1,
+            json!({"result":{"rows":[[1],[2],[3]]}})
+        );
+    }
+}

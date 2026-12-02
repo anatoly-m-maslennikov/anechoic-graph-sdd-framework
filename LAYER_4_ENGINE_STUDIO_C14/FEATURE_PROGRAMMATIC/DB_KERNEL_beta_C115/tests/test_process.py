@@ -1,0 +1,546 @@
+"""Exercise the standalone Beta process with C115-owned fixtures."""
+import base64
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+import unittest
+
+
+class UnixConnection(http.client.HTTPConnection):
+    def __init__(self, path):
+        super().__init__("private", timeout=3)
+        self.path = path
+
+    def connect(self):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(self.timeout)
+        self.sock.connect(str(self.path))
+
+
+def request(path, route, payload, grant=None):
+    connection = UnixConnection(path)
+    headers = {"Content-Type": "application/json"}
+    if grant is not None:
+        headers["Authorization"] = f"Bearer {grant}"
+    try:
+        connection.request("POST", route, json.dumps(payload), headers)
+        response = connection.getresponse()
+        return response.status, json.loads(response.read())
+    finally:
+        connection.close()
+
+
+class ProcessBoundary(unittest.TestCase):
+    def test_unsafe_socket_is_rejected_before_database_open(self):
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            grant = root / "grant"
+            grant.write_text("private-test-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            root.chmod(0o755)
+            database = root / "project.duckdb"
+            result = subprocess.run(
+                [
+                    os.environ["DB_KERNEL_BETA_BINARY"], str(database), str(root / "s"),
+                    "project-a", str(grant), os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                ],
+                capture_output=True,
+                timeout=5,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(database.exists())
+
+    def test_missing_extension_does_not_start_the_server(self):
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            grant = root / "grant"
+            grant.write_text("private-test-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            extensions = root / "empty-extensions"
+            extensions.mkdir()
+            result = subprocess.run(
+                [os.environ["DB_KERNEL_BETA_BINARY"], str(root / "project.duckdb"),
+                 str(root / "s"), "project-a", str(grant), str(extensions)],
+                capture_output=True,
+                timeout=10,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse((root / "s").exists())
+
+    def test_private_socket_and_transactions(self):
+        with tempfile.TemporaryDirectory(prefix="an-db-beta-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            socket_path = root / "s"
+            grant = root / "grant"
+            grant.write_text("private-test-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            process = subprocess.Popen(
+                [
+                    os.environ["DB_KERNEL_BETA_BINARY"], str(root / "project.duckdb"),
+                    str(socket_path), "project-a", str(grant),
+                    os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                ]
+            )
+            try:
+                for _ in range(100):
+                    if socket_path.exists():
+                        break
+                    if process.poll() is not None:
+                        self.fail("Beta process exited before opening its socket")
+                    time.sleep(0.05)
+                def write(statements, project="project-a", token="private-test-grant"):
+                    return request(socket_path, "/database/write", {"instance_id": project, "statements": statements}, token)
+                def read(sql, project="project-a"):
+                    return request(socket_path, "/database/read", {"instance_id": project, "sql": sql})
+
+                statements = [
+                    {"sql": "CREATE TABLE facts(i INTEGER)", "parameters": []},
+                    {"sql": "INSERT INTO facts VALUES (?)", "parameters": [4]},
+                ]
+                self.assertEqual(write(statements), (200, {"result": {"executed": 2}}))
+                self.assertEqual(read("SELECT i FROM facts"), (200, {"result": {"rows": [[4]]}}))
+                settings = read("SELECT current_setting('temp_directory'), current_setting('enable_external_access'), current_setting('autoinstall_known_extensions'), current_setting('autoload_known_extensions')")[1]["result"]["rows"][0]
+                self.assertEqual(settings, [str(root / "project.duckdb.tmp"), False, False, False])
+                nested = [
+                    {"sql": "CREATE TABLE batches(ordinal BIGINT, payload VARCHAR)", "parameters": []},
+                    {"sql": "INSERT INTO batches SELECT part.ordinal, part.payload FROM unnest(?::STRUCT(ordinal BIGINT, payload VARCHAR)[]) AS t(part)",
+                     "parameters": [[{"ordinal": 0, "payload": "standalone"}]]},
+                ]
+                self.assertEqual(write(nested), (200, {"result": {"executed": 2}}))
+                self.assertEqual(read("SELECT ordinal, payload FROM batches"), (200, {"result": {"rows": [[0, "standalone"]]}}))
+                status, body = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "run", "args": ["SELECT i FROM facts"],
+                    "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                })
+                self.assertEqual(status, 200)
+                result = body["result"]
+                self.assertEqual(result["rows"], [[4]])
+                status, body = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "page", "args": [result["query_id"], 0],
+                    "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                })
+                self.assertEqual((status, body["result"]["rows"]), (200, [[4]]))
+                status, body = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "check",
+                    "args": ["SELECT i FROM facts"], "kwargs": {},
+                })
+                self.assertEqual((status, body), (200, {"result": {"valid": True,
+                    "column_count": 1, "columns": [{"name": "i", "type": "INTEGER",
+                    "has_values": True}], "row_count": 1}}))
+                _, checked = request(socket_path, "/database/read", {
+                    "instance_id": "project-a",
+                    "sql": "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'workbench_results'",
+                })
+                self.assertEqual(checked["result"]["rows"], [[1]])
+                _, rejected_check = request(socket_path, "/database", {
+                    "instance_id": "project-a", "operation": "check",
+                    "args": ["INSERT INTO facts VALUES (9)"], "kwargs": {},
+                })
+                self.assertIn("error", rejected_check)
+                self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
+                failed = [
+                    {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
+                    {"sql": "INSERT INTO absent VALUES (6)", "parameters": []},
+                ]
+                self.assertEqual(write(failed), (400, {"error": {"code": "query_error", "message": "SQL batch failed"}}))
+                self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
+                self.assertEqual(read("SELECT i FROM facts", "project-b"),
+                    (200, {"error": {"code": "query_error", "message": "Invalid lifecycle SQL binding"}}))
+                self.assertEqual(read("INSERT INTO facts VALUES (8); SELECT i FROM facts"),
+                    (200, {"error": {"code": "query_error", "message": "public SQL must contain exactly one native SELECT statement"}}))
+                self.assertIn("error", read("SELECT * FROM read_csv('/etc/passwd')")[1])
+                self.assertEqual(read("SELECT i FROM facts")[1]["result"]["rows"], [[4]])
+                self.assertEqual(write(statements, token="wrong")[0], 403)
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+
+
+SQL = ('SELECT reference, "content.summary" FROM atoms '
+       "WHERE reference IN ('EX-S-1','EX-T-1') ORDER BY reference")
+COLUMNS = [
+    {"name": "reference", "type": "VARCHAR", "has_values": True},
+    {"name": "content.summary", "type": "VARCHAR", "has_values": True},
+]
+
+
+
+class CapturedProjection(unittest.TestCase):
+    def test_two_fixture_projects_and_transaction_recovery(self):
+        with tempfile.TemporaryDirectory(prefix="c115-fixture-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            processes = []
+            sockets = []
+            try:
+                for name, second in (("alpha", "Example task"), ("beta", "Second task")):
+                    project = root / name
+                    project.mkdir(mode=0o700)
+                    grant = project / "grant"
+                    grant.write_text("fixture-grant", encoding="utf-8")
+                    grant.chmod(0o600)
+                    sock = project / "s"
+                    process = subprocess.Popen([
+                        os.environ["DB_KERNEL_BETA_BINARY"], str(project / "data.duckdb"),
+                        str(sock), name, str(grant),
+                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                    ])
+                    processes.append(process)
+                    sockets.append(sock)
+                    for _ in range(200):
+                        if sock.exists():
+                            break
+                        if process.poll() is not None:
+                            self.fail(f"{name} exited before readiness")
+                        time.sleep(0.025)
+                    else:
+                        self.fail(f"{name} did not become ready")
+                    status, body = request(sock, "/database/write", {
+                        "instance_id": name, "statements": [
+                            {"sql": 'CREATE TABLE atoms(reference VARCHAR, "content.summary" VARCHAR)', "parameters": []},
+                            {"sql": "INSERT INTO atoms VALUES (?, ?), (?, ?)",
+                             "parameters": ["EX-S-1", "Declare Example", "EX-T-1", second]},
+                        ]}, "fixture-grant")
+                    self.assertEqual((status, body), (200, {"result": {"executed": 2}}))
+
+                def run(sock, name):
+                    status, body = request(sock, "/database", {
+                        "instance_id": name, "operation": "run", "args": [SQL],
+                        "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                    })
+                    self.assertEqual(status, 200)
+                    self.assertIn("result", body)
+                    return body["result"]
+
+                for sock, name, second in zip(sockets, ("alpha", "beta"), ("Example task", "Second task")):
+                    result = run(sock, name)
+                    query_id = result.pop("query_id")
+                    self.assertEqual(result, {"columns": COLUMNS, "rows": [["EX-S-1", "Declare Example"]],
+                        "row_count": 2, "source_row_count": 2, "column_count": 2,
+                        "offset": 0, "page_size": 1, "has_more": True})
+                    status, body = request(sock, "/database", {
+                        "instance_id": name, "operation": "page", "args": [query_id, 1],
+                        "kwargs": {"page_size": 1, "result_delivery": "inline"},
+                    })
+                    self.assertEqual(status, 200)
+                    page = body["result"]
+                    self.assertEqual(page.pop("query_id"), query_id)
+                    self.assertEqual(page, {"columns": COLUMNS, "rows": [["EX-T-1", second]],
+                        "row_count": 2, "source_row_count": 2, "column_count": 2,
+                        "offset": 1, "page_size": 1, "has_more": False})
+
+                sock = sockets[0]
+                def update(statements):
+                    return request(sock, "/database/write", {"instance_id": "alpha", "statements": statements}, "fixture-grant")
+                change = {"sql": 'UPDATE atoms SET "content.summary" = ? WHERE reference = ?',
+                          "parameters": ["Changed task", "EX-T-1"]}
+                self.assertEqual(update([change])[1], {"result": {"executed": 1}})
+                failed = update([{**change, "parameters": ["Must roll back", "EX-T-1"]},
+                                 {"sql": "INSERT INTO missing VALUES (1)", "parameters": []}])
+                self.assertIn("error", failed[1])
+                for path, name, expected in ((sock, "alpha", "Changed task"), (sockets[1], "beta", "Second task")):
+                    result = run(path, name)
+                    _, body = request(path, "/database", {"instance_id": name, "operation": "page",
+                        "args": [result["query_id"], 1], "kwargs": {"page_size": 1, "result_delivery": "inline"}})
+                    self.assertEqual(body["result"]["rows"], [["EX-T-1", expected]])
+            finally:
+                for process in processes:
+                    process.terminate()
+                for process in processes:
+                    process.wait(timeout=5)
+
+
+
+
+class FrozenProjectProbe(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("C115_FROZEN_DB"), "no frozen database supplied")
+    def test_disposable_copy_of_frozen_database(self):
+        source = Path(os.environ["C115_FROZEN_DB"])
+        expected = os.environ["C115_FROZEN_DB_SHA256"]
+        sql = os.environ["C115_FROZEN_SQL"]
+        def digest(path):
+            with path.open("rb") as file:
+                return hashlib.file_digest(file, "sha256").hexdigest()
+        self.assertFalse(Path(str(source) + ".wal").exists(), "checkpoint the source database first")
+        self.assertEqual(digest(source), expected)
+        with tempfile.TemporaryDirectory(prefix="c115-frozen-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            database, sock, grant = root / "project.duckdb", root / "s", root / "grant"
+            shutil.copyfile(source, database)
+            self.assertEqual(digest(database), expected)
+            grant.write_text("disposable-fixture-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            started = time.perf_counter_ns()
+            process = subprocess.Popen([os.environ["DB_KERNEL_BETA_BINARY"], str(database),
+                str(sock), "frozen", str(grant),
+                os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+            try:
+                for _ in range(400):
+                    if sock.exists():
+                        break
+                    if process.poll() is not None:
+                        self.fail("frozen database process exited before readiness")
+                    time.sleep(0.025)
+                else:
+                    self.fail("frozen database process did not become ready")
+                ready = time.perf_counter_ns()
+                barrier = threading.Barrier(3)
+                observations = [None, None]
+                def run(index):
+                    try:
+                        barrier.wait(timeout=10)
+                        start = time.perf_counter_ns()
+                        response = request(sock, "/database", {"instance_id": "frozen",
+                            "operation": "run", "args": [sql],
+                            "kwargs": {"page_size": 1, "result_delivery": "inline"}})
+                        observations[index] = {"elapsed_ns": time.perf_counter_ns() - start,
+                                               "status": response[0], "body": response[1]}
+                    except Exception as error:
+                        observations[index] = {"failure": repr(error)}
+                threads = [threading.Thread(target=run, args=(index,)) for index in range(2)]
+                for thread in threads:
+                    thread.start()
+                barrier.wait(timeout=10)
+                for thread in threads:
+                    thread.join(timeout=15)
+                self.assertTrue(all(not thread.is_alive() for thread in threads))
+                for observation in observations:
+                    self.assertIsNotNone(observation)
+                    self.assertEqual(observation.get("status"), 200, observation)
+                    self.assertIn("result", observation["body"])
+                self.assertNotEqual(observations[0]["body"]["result"]["query_id"],
+                                    observations[1]["body"]["result"]["query_id"])
+                pages = []
+                for observation in observations:
+                    result = observation["body"]["result"]
+                    before = time.perf_counter_ns()
+                    status, body = request(sock, "/database", {"instance_id": "frozen",
+                        "operation": "page", "args": [result["query_id"], 1],
+                        "kwargs": {"page_size": 1, "result_delivery": "inline"}})
+                    pages.append({"elapsed_ns": time.perf_counter_ns() - before,
+                                  "status": status, "body": body})
+                    self.assertEqual(status, 200)
+                    self.assertIn("result", body)
+                before = time.perf_counter_ns()
+                status, body = request(sock, "/database", {"instance_id": "frozen",
+                    "operation": "check", "args": [sql], "kwargs": {}})
+                check = {"elapsed_ns": time.perf_counter_ns() - before, "status": status, "body": body}
+                self.assertEqual(status, 200)
+                self.assertIn("result", body)
+                print("C115_FROZEN_EVIDENCE=" + json.dumps({
+                    "database_sha256": expected, "binary_sha256": digest(Path(os.environ["DB_KERNEL_BETA_BINARY"])),
+                    "sql": sql, "startup_ns": ready - started, "runs": observations, "pages": pages, "check": check,
+                    "limitations": "one sample; client concurrency does not prove server overlap"}, sort_keys=True), flush=True)
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+        self.assertEqual(digest(source), expected)
+
+
+
+class FrozenTiming(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("C115_TIMING"), "timing run not requested")
+    def test_repeat_private_snapshot_timings(self):
+        source = Path(os.environ["C115_FROZEN_DB"])
+        binary = Path(os.environ["DB_KERNEL_BETA_BINARY"])
+        def digest(path):
+            with path.open("rb") as file:
+                return hashlib.file_digest(file, "sha256").hexdigest()
+        expected = os.environ["C115_FROZEN_DB_SHA256"]
+        self.assertEqual(digest(source), expected)
+        self.assertFalse(Path(str(source) + ".wal").exists())
+        sql = os.environ["C115_FROZEN_SQL"]
+        samples = []
+        for sample in range(5):
+            with tempfile.TemporaryDirectory(prefix="c115-timing-", dir="/private/tmp") as tmp:
+                root = Path(tmp)
+                db, sock, grant = root / "project.duckdb", root / "s", root / "grant"
+                shutil.copyfile(source, db)
+                self.assertEqual(digest(db), expected)
+                grant.write_text("disposable-fixture-grant", encoding="utf-8")
+                grant.chmod(0o600)
+                start = time.perf_counter_ns()
+                process = subprocess.Popen([str(binary), str(db), str(sock), "frozen",
+                    str(grant), os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+                try:
+                    for _ in range(400):
+                        if sock.exists():
+                            break
+                        if process.poll() is not None:
+                            self.fail("timing process exited before readiness")
+                        time.sleep(0.005)
+                    else:
+                        self.fail("timing process did not become ready")
+                    startup = time.perf_counter_ns() - start
+                    records = [None, None]
+                    barrier = threading.Barrier(3)
+                    def timed(label, route, payload):
+                        before = time.perf_counter_ns()
+                        status, body = request(sock, route, payload)
+                        return {"label": label, "route": route, "request_json": payload,
+                            "status": status, "response_json": body,
+                            "elapsed_ns": time.perf_counter_ns() - before}
+                    def read(index):
+                        try:
+                            barrier.wait(timeout=10)
+                            records[index] = timed(f"read-{index + 1}", "/database/read",
+                                {"instance_id": "frozen", "sql": sql})
+                        except Exception as error:
+                            records[index] = {"failure": repr(error)}
+                    threads = [threading.Thread(target=read, args=(index,)) for index in range(2)]
+                    for thread in threads:
+                        thread.start()
+                    barrier.wait(timeout=10)
+                    for thread in threads:
+                        thread.join(timeout=15)
+                    self.assertTrue(all(not thread.is_alive() for thread in threads))
+                    for record in records:
+                        self.assertEqual(record.get("status"), 200, record)
+                        self.assertEqual(record["response_json"]["result"]["rows"],
+                            [["AN-S-1", "Example"], ["AN-S-2", "Link"]])
+                    def operation(name, args, kwargs):
+                        return {"instance_id": "frozen", "operation": name, "args": args, "kwargs": kwargs}
+                    run = timed("run", "/database", operation("run", [sql], {"page_size": 1, "result_delivery": "inline"}))
+                    self.assertEqual(run["status"], 200)
+                    self.assertEqual(run["response_json"]["result"]["rows"], [["AN-S-1", "Example"]])
+                    query_id = run["response_json"]["result"]["query_id"]
+                    page = timed("page", "/database", operation("page", [query_id, 1], {"page_size": 1, "result_delivery": "inline"}))
+                    self.assertEqual(page["response_json"]["result"]["rows"], [["AN-S-2", "Link"]])
+                    check = timed("check", "/database", operation("check", [sql], {}))
+                    self.assertTrue(check["response_json"]["result"]["valid"])
+                    records.extend([run, page, check])
+                    samples.append({"sample": sample + 1, "startup_elapsed_ns": startup,
+                        "snapshot_sha256_before_open": expected, "records": records})
+                finally:
+                    process.terminate()
+                    process.wait(timeout=5)
+        self.assertEqual(digest(source), expected)
+        print("C115_TIMING_EVIDENCE=" + json.dumps({"database_sha256": expected,
+            "binary_sha256": digest(binary), "samples": samples,
+            "limits": "five sequential fresh copies; socket readiness startup includes subprocess; clients start together but overlap is not asserted"}, sort_keys=True), flush=True)
+
+
+class FrozenWireReplay(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("C115_CURRENT_WIRE"), "no Current wire capture supplied")
+    def test_replay_captured_wire_on_private_copy(self):
+        source = Path(os.environ["C115_FROZEN_DB"])
+        capture_path = Path(os.environ["C115_CURRENT_WIRE"])
+        def digest(path):
+            with path.open("rb") as file:
+                return hashlib.file_digest(file, "sha256").hexdigest()
+        expected_hash = os.environ["C115_FROZEN_DB_SHA256"]
+        self.assertEqual(digest(source), expected_hash)
+        self.assertEqual(digest(capture_path), os.environ["C115_CURRENT_WIRE_SHA256"])
+        self.assertFalse(Path(str(source) + ".wal").exists())
+        captured = json.loads(capture_path.read_text(encoding="utf-8"))
+        records = []
+        differences = []
+        current_instance = next(row["request_json"]["instance_id"] for row in captured
+                                if row["label"] == "read-1")
+        def normalize(value):
+            if isinstance(value, dict):
+                return {key: ("<query-id>" if key == "query_id" else normalize(item))
+                        for key, item in value.items()}
+            if isinstance(value, list):
+                return [normalize(item) for item in value]
+            return value
+        with tempfile.TemporaryDirectory(prefix="c115-wire-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            db, sock, grant = root / "project.duckdb", root / "s", root / "grant"
+            shutil.copyfile(source, db)
+            self.assertEqual(digest(db), expected_hash)
+            grant.write_text("disposable-fixture-grant", encoding="utf-8")
+            grant.chmod(0o600)
+            process = subprocess.Popen([os.environ["DB_KERNEL_BETA_BINARY"], str(db), str(sock),
+                "frozen", str(grant), os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+            try:
+                for _ in range(400):
+                    if sock.exists():
+                        break
+                    if process.poll() is not None:
+                        self.fail("wire replay exited before readiness")
+                    time.sleep(0.025)
+                else:
+                    self.fail("wire replay did not become ready")
+                query_id = None
+                staged = None
+                for reference in captured:
+                    label = reference["label"]
+                    payload = json.loads(json.dumps(reference["request_json"]))
+                    if payload.get("instance_id") == current_instance:
+                        payload["instance_id"] = "frozen"
+                    if label == "page" and query_id is not None:
+                        payload["args"][0] = query_id
+                    if label == "incremental-rebuild" and os.environ.get("C115_REBUILD_ARTIFACT"):
+                        artifact = Path(os.environ["C115_REBUILD_ARTIFACT"])
+                        stream_path = artifact / "upload-stream.bin"
+                        submission_path = artifact / "submission.json"
+                        manifest = artifact / "sha256.txt"
+                        self.assertEqual(digest(manifest), os.environ["C115_REBUILD_MANIFEST_SHA256"])
+                        for line in manifest.read_text(encoding="utf-8").splitlines():
+                            expected_file_hash, name = line.split("  ", 1)
+                            if name.startswith("source-after-edit/"):
+                                path = Path(name)
+                                self.assertNotIn("..", path.parts)
+                                self.assertEqual(digest(artifact / path), expected_file_hash)
+                        self.assertEqual(digest(stream_path), os.environ["C115_REBUILD_STREAM_SHA256"])
+                        self.assertEqual(digest(submission_path), os.environ["C115_REBUILD_SUBMISSION_SHA256"])
+                        submission = json.loads(submission_path.read_text(encoding="utf-8"))
+                        old_root = str(Path(submission["model_pin"][0]).parent)
+                        new_root = str(root / "source")
+                        shutil.copytree(artifact / "source-after-edit", new_root)
+                        # Rebind fixture paths; keep the original staged bytes untouched.
+                        stream = stream_path.read_bytes().replace(old_root.encode(), new_root.encode())
+                        submission["instance_id"] = "frozen"
+                        submission["model_pin"][0] = submission["model_pin"][0].replace(old_root, new_root, 1)
+                        generation = payload["generation"]
+                        statements = [
+                            {"sql": "CREATE SCHEMA IF NOT EXISTS stg", "parameters": []},
+                            {"sql": "CREATE SCHEMA IF NOT EXISTS ops", "parameters": []},
+                            {"sql": "CREATE TABLE IF NOT EXISTS stg.capture_parts (generation UUID NOT NULL, ordinal BIGINT NOT NULL CHECK (ordinal >= 0), payload BLOB NOT NULL, PRIMARY KEY (generation, ordinal))", "parameters": []},
+                            {"sql": "CREATE TABLE IF NOT EXISTS ops.capture_uploads (generation UUID PRIMARY KEY, part_count BIGINT NOT NULL CHECK (part_count >= 0), submission VARCHAR NOT NULL)", "parameters": []},
+                            {"sql": "INSERT INTO stg.capture_parts VALUES (?::UUID, 0, from_base64(?))",
+                             "parameters": [generation, base64.b64encode(stream).decode("ascii")]},
+                            {"sql": "INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)",
+                             "parameters": [generation, json.dumps(submission, separators=(",", ":"))]},
+                        ]
+                        staged_status, staged_body = request(sock, "/database/write",
+                            {"instance_id": "frozen", "statements": statements}, "disposable-fixture-grant")
+                        staged = {"status": staged_status, "body": staged_body,
+                            "original_stream_sha256": digest(stream_path),
+                            "rebound_stream_sha256": hashlib.sha256(stream).hexdigest()}
+                        self.assertEqual(staged_status, 200, staged_body)
+                        self.assertEqual(staged_body, {"result": {"executed": len(statements)}})
+                    start = time.perf_counter_ns()
+                    status, body = request(sock, reference["route"], payload,
+                        "disposable-fixture-grant" if reference["route"] == "/database/write" else None)
+                    elapsed = time.perf_counter_ns() - start
+                    if label == "run" and "result" in body:
+                        query_id = body["result"].get("query_id")
+                    same = (status == reference["status"] and
+                            normalize(body) == normalize(reference["response_json"]))
+                    records.append({"label": label, "status": status, "body": body,
+                                    "elapsed_ns": elapsed, "same_as_current": same})
+                    if not same:
+                        differences.append(label)
+                print("C115_WIRE_REPLAY=" + json.dumps({"database_sha256": expected_hash,
+                    "current_wire_sha256": digest(capture_path),
+                    "binary_sha256": digest(Path(os.environ["DB_KERNEL_BETA_BINARY"])),
+                    "records": records, "staged_rebuild": staged,
+                    "limits": "sequential replay; connection-local catalog parity not established"},
+                    sort_keys=True), flush=True)
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+        self.assertEqual(digest(source), expected_hash)
+        self.assertEqual(differences, [], "wire differences: " + ", ".join(differences))
+
+if __name__ == "__main__":
+    unittest.main()
