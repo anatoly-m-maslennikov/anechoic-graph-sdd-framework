@@ -85,6 +85,7 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
         selected = SimpleNamespace(
             root=tmp_path,
             control_root=tmp_path / ".anechoic",
+            manifest_path=tmp_path / ".anechoic" / "AN-S-1.md",
             project_prefix="AN",
             manifest_sha256="digest",
         )
@@ -112,6 +113,9 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
                 )
                 assert good.json()["result"]["binding"]["root"] == str(
                     tmp_path
+                )
+                assert good.json()["result"]["binding"]["manifest_path"] == str(
+                    selected.manifest_path
                 )
                 denied = await client.get(
                     "/tool-context",

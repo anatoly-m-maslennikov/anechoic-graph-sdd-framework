@@ -240,6 +240,7 @@ def _tool_context_route(owner, instance_id):
                     "binding": {
                         "root": str(selection.root),
                         "control_root": str(selection.control_root),
+                        "manifest_path": str(selection.manifest_path),
                         "project_prefix": selection.project_prefix,
                         "manifest_sha256": selection.manifest_sha256,
                     },

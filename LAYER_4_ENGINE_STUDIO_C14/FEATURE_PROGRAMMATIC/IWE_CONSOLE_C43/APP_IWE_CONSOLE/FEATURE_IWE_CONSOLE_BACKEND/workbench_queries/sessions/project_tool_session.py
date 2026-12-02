@@ -255,6 +255,7 @@ class ProjectToolSession:
             expected = {
                 "root": str(self.selection.root),
                 "control_root": str(self.selection.control_root),
+                "manifest_path": str(self.selection.manifest_path),
                 "project_prefix": self.selection.project_prefix,
                 "manifest_sha256": self.selection.manifest_sha256,
             }
