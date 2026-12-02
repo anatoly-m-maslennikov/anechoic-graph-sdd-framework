@@ -235,7 +235,7 @@ def sealed(monkeypatch):
         )
     specimen, binary, _, _ = map(Path, paths)
     assert sha256(binary.read_bytes()).hexdigest() == (
-        "e67e6e7d39e93454ebf43cd7f8f305fb9371552e71d6407e7ebe66850bbeb5a5"
+        "2d380e2540f16dfb7f00ab3cd00c2bff1ac6c308ad68daa41a241a1646ae832a"
     )
     ledger = (specimen / "sha256.txt").read_bytes()
     assert sha256(ledger).hexdigest() == (
