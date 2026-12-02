@@ -938,6 +938,69 @@ mod tests {
         assert!(foreign.get("error").is_some());
     }
     #[test]
+    fn retained_column_visibility_matches_current() {
+        let socket = start(fixture("visibility"));
+        let run = |sql: &str| {
+            let response = call(
+                &socket,
+                "/database",
+                json!({
+                    "instance_id":"visibility", "operation":"run", "args":[sql],
+                    "kwargs":{"page_size":1,"result_delivery":"inline"}
+                }),
+                None,
+            )
+            .1;
+            assert!(response.get("result").is_some(), "{response}");
+            response["result"].clone()
+        };
+        let result = run(concat!(
+            "SELECT ['.'] AS coverage, []::VARCHAR[] AS deferred, NULL AS nil, ",
+            "'' AS blank, 0 AS zero, false AS flag, ' { } '::JSON AS object, ",
+            "' [ ] '::JSON AS array, 'null'::JSON AS json_null, ",
+            "'\"\"'::JSON AS json_blank, MAP()::MAP(VARCHAR, INTEGER) AS empty_map, ",
+            "'[null]'::JSON AS nested, [NULL]::INTEGER[] AS one_item, '[]' AS text"
+        ));
+        let flags = result["columns"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|column| column["has_values"].as_bool().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            flags,
+            vec![
+                true, false, false, false, true, true, false, false, false, false, false, true,
+                true, true
+            ]
+        );
+        assert_eq!(result["rows"][0][1], json!([]));
+        let empty = run("SELECT NULL AS nil, []::VARCHAR[] AS deferred WHERE false");
+        assert!(
+            empty["columns"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|c| c["has_values"] == true)
+        );
+        let later = run(
+            "SELECT CASE WHEN range = 1 THEN ['later'] ELSE []::VARCHAR[] END AS items FROM range(2)",
+        );
+        assert_eq!(later["columns"][0]["has_values"], true);
+        let id = later["query_id"].as_str().unwrap();
+        let page = call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":"visibility", "operation":"page", "args":[id,1],
+                "kwargs":{"page_size":1,"result_delivery":"inline"}
+            }),
+            None,
+        )
+        .1;
+        assert_eq!(page["result"]["rows"], json!([[["later"]]]));
+    }
+    #[test]
     fn workbench_envelope_rejects_writes_and_keeps_preview_metadata() {
         let state = fixture("result-options");
         state

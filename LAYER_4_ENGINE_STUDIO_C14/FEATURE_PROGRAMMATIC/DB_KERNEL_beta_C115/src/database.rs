@@ -384,13 +384,20 @@ impl Connection {
             return Err(error());
         }
         let mut expressions = Vec::new();
-        for ((name, kind), _) in stored.iter().skip(1).zip(columns) {
+        for ((name, _), (_, kind)) in stored.iter().skip(1).zip(columns) {
             let quoted = format!("\"{}\"", name.replace('"', "\"\""));
-            let condition = if kind == "VARCHAR" {
-                format!("{quoted} IS NOT NULL AND {quoted} != ''")
-            } else {
-                format!("{quoted} IS NOT NULL")
-            };
+            let mut condition = format!("{quoted} IS NOT NULL");
+            if kind == "VARCHAR" || kind.starts_with("ENUM(") {
+                condition.push_str(&format!(" AND {quoted}::VARCHAR != ''"));
+            } else if kind == "JSON" {
+                condition.push_str(&format!(
+                    " AND json({quoted})::VARCHAR NOT IN ('null', '\"\"', '[]', '{{}}')"
+                ));
+            } else if kind.ends_with(']') {
+                condition.push_str(&format!(" AND len({quoted}) > 0"));
+            } else if kind.starts_with("MAP(") {
+                condition.push_str(&format!(" AND cardinality({quoted}) > 0"));
+            }
             expressions.push(format!(
                 "count(*) = 0 OR count(*) FILTER (WHERE {condition}) > 0"
             ));
