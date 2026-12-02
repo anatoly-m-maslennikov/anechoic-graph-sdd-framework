@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from shutil import copytree
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -28,6 +29,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared i
 from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     extension_directory,
 )  # noqa: E402
+from ....FEATURE_MCP__tests__shared import project as native_project
 from ..group_1 import test_native_startup as fixture
 
 
@@ -38,17 +40,16 @@ PROGRAMMATIC = MCP.parents[1] / "FEATURE_PROGRAMMATIC"
 class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
     def _add_analysis_asset(self):
         self.asset = self.root / (
-            ".anechoic_anechoic/__TKT/ASSETS/AN-T-009-ANALYSIS_REPORT--verify."
+            ".anechoic_anechoic/__TICKETS/ASSETS/AN-T-009-ANALYSIS_REPORT--verify."
             "md"
         )
         self.asset.parent.mkdir(parents=True)
         header = {
-            "identity": {"atom_id": "AN-T-009"},
-            "context": {
-                "container": {"component": "C00"},
-                "template": "ANALYSIS_REPORT",
-                "tier": 0,
-            },
+            "atom_family": "TKT",
+            "atom_id": "AN-T-009",
+            "priority": 2,
+            "container": {"component": "C00"},
+            "context": {"template": "analysis_report"},
             "state": {
                 "version": 2,
                 "status": "active",
@@ -71,6 +72,15 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
             self, self.root / ".anechoic_anechoic", component="C00"
         )
         self._add_analysis_asset()
+        self.typed_draft = self.asset.parent / (
+            "01_draft/AN-T-012@2-draft-ANALYSIS_REPORT--verify.md"
+        )
+        self.typed_draft.parent.mkdir()
+        self.typed_draft.write_text(
+            self.asset.read_text()
+            .replace("AN-T-009", "AN-T-012")
+            .replace("status: active", "status: draft")
+        )
         self._add_untyped_asset()
         self.archived_asset = self.asset.parent / (
             "09_archived/AN-T-011@2-ANALYSIS_REPORT--verify.md"
@@ -79,6 +89,7 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         self.archived_asset.write_text(
             self.asset.read_text(encoding="utf-8")
             .replace("AN-T-009", "AN-T-011")
+            .replace("status: active", "status: archived")
             .replace("status: active", "status: archived"),
             encoding="utf-8",
         )
@@ -137,8 +148,8 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(
             {
                 "query_run",
-                "atom_lifecycle_update",
-                "atom_lifecycle_direct_update",
+                "atom_lifecycle_create_update_atom",
+                "atom_lifecycle_change_atom_status",
             }
             <= tools
         )
@@ -154,20 +165,19 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
 
     async def _assert_native_update(self, client):
         updated = await client.call_tool(
-            "atom_lifecycle_direct_update",
+            "atom_lifecycle_create_update_atom",
             {
-                "target": {"ref_id": "AN-T-009", "version": 2},
-                "changes": {
-                    "body": (
-                        "## Summary\n\nFixture.\n\n## Work\n\nUpdated "
-                        "through MCP.\n"
-                    )
-                },
+                "atom_id": "AN-T-009@2",
+                "edit": True,
+                "content": (
+                    "## Summary\n\nFixture.\n\n## Work\n\nUpdated "
+                    "through MCP.\n"
+                ),
             },
         )
-        await self._update_untyped_asset(client)
-        self.assertFalse(updated.is_error, updated.structured_content)
-        self.assertEqual({"status": "completed"}, updated.structured_content)
+        await self._assert_untyped_asset_is_immutable(client)
+        self.assertFalse(updated.is_error, updated)
+        self.assertEqual("completed", updated.structured_content["status"])
         visible = await client.call_tool(
             "query_run",
             {
@@ -189,12 +199,22 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def test_production_http_uses_native_model_without_alias_map(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prepared = native_project(Path(directory).resolve())
+            control = self.root / ".anechoic_anechoic"
+            (control / "AN-S-001-PROJECT_MANIFEST--declare.md").unlink()
+            (self.root / prepared.manifest_path.name).write_text(
+                prepared.manifest_path.read_text().replace(
+                    "'prefix': 'underscore'", "'prefix': 'dot'"
+                )
+            )
+            copytree(prepared.control_root, control, dirs_exist_ok=True)
         self.alias_path.unlink()
         before = self.legacy_digests()
         selection = startup_selection(self.root)
         self.assertIsInstance(selection, ProjectBinding)
         self.assertEqual(
-            ("AN-S-001@1", self.root / ".anechoic_anechoic"),
+            (prepared.manifest_ref, self.root / ".anechoic_anechoic"),
             (selection.manifest_ref, selection.control_root),
         )
         cache = extension_directory(MCP.parents[2])
@@ -223,41 +243,55 @@ class NativeProductionStartupTests(unittest.IsolatedAsyncioTestCase):
                     ):
                         await self._assert_native_catalog(client)
                         await self._assert_native_update(client)
+                        await self._assert_typed_draft_asset_edit(client)
                         await self._assert_archived_asset_is_immutable(client)
         self.assertEqual(before, self.legacy_digests())
 
-    async def _update_untyped_asset(self, client):
-        before = self.untyped_asset.read_bytes().split(b"---\n", 2)[1]
+    async def _assert_typed_draft_asset_edit(self, client):
+        reference = "AN-T-012@2-draft"
+        content = "## Summary\n\nFixture.\n\n## Work\n\nUpdated Draft Asset.\n"
         updated = await client.call_tool(
-            "atom_lifecycle_direct_update",
+            "atom_lifecycle_create_update_atom",
+            {"atom_id": reference, "edit": True, "content": content},
+        )
+        self.assertFalse(updated.is_error, updated)
+        source = updated.structured_content["source"]
+        self.assertEqual(
+            (reference, "draft", 2),
+            (source["ref_id"], source["status"], source["version"]),
+        )
+        self.assertIn(
+            "Updated Draft Asset.", (self.root / source["path"]).read_text()
+        )
+
+    async def _assert_untyped_asset_is_immutable(self, client):
+        before = self.untyped_asset.read_bytes()
+        updated = await client.call_tool(
+            "atom_lifecycle_create_update_atom",
             {
-                "target": {"ref_id": "AN-T-010@1-draft", "version": 1},
-                "changes": {
-                    "body": (
-                        "## Summary\n\nFixture.\n\n## Work\n\nUpdated through "
-                        "MCP.\n"
-                    )
-                },
+                "atom_id": "AN-T-010@1-draft",
+                "edit": True,
+                "content": (
+                    "## Summary\n\nFixture.\n\n## Work\n\nUpdated through "
+                    "MCP.\n"
+                ),
             },
         )
-        self.assertFalse(updated.is_error, updated.structured_content)
-        self.assertEqual({"status": "completed"}, updated.structured_content)
-        self.assertEqual(
-            before, self.untyped_asset.read_bytes().split(b"---\n", 2)[1]
-        )
-        self.assertIn(b"Updated through MCP.", self.untyped_asset.read_bytes())
+        self.assertTrue(updated.is_error, updated)
+        self.assertEqual(before, self.untyped_asset.read_bytes())
 
     async def _assert_archived_asset_is_immutable(self, client):
         before = self.archived_asset.read_bytes()
         reply = await client.call_tool(
-            "atom_lifecycle_direct_update",
+            "atom_lifecycle_create_update_atom",
             {
-                "target": {"ref_id": "AN-T-011@2", "version": 2},
-                "changes": {"body": "## Summary\n\nFixture.\n\nEdit.\n"},
+                "atom_id": "AN-T-011@2",
+                "edit": True,
+                "content": "## Summary\n\nFixture.\n\nEdit.\n",
             },
         )
-        self.assertEqual("failed", reply.structured_content["status"])
-        self.assertEqual([], reply.structured_content["effects"])
+        self.assertTrue(reply.is_error, reply.structured_content)
+        self.assertNotIn("source", reply.structured_content)
         self.assertEqual(before, self.archived_asset.read_bytes())
 
     def test_bad_migration_map_is_outside_startup_inputs(self):

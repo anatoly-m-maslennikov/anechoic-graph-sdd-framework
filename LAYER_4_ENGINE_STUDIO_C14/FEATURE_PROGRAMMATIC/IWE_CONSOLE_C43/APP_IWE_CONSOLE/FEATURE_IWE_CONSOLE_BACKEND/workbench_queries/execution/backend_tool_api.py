@@ -24,9 +24,6 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_li
     descriptors as lifecycle_descriptors,
     invoke as invoke_lifecycle,
 )
-from runtime_settings_CS7.runtime_settings_CS7__public import (
-    atom_lifecycle_routing,
-)
 
 from ...project_admission import pinned_project, project_tool_policy
 from ...tool_registry_runtime import (
@@ -238,13 +235,7 @@ class BackendToolAPI:
         return value
 
     def _routes_lifecycle_directly(self, name):
-        return self._database_socket is not None and (
-            name in _DIRECT_LIFECYCLE
-            or (
-                name.startswith("atom_lifecycle_")
-                and atom_lifecycle_routing() == "direct"
-            )
-        )
+        return self._database_socket is not None and name in _DIRECT_LIFECYCLE
 
     async def _direct_lifecycle(self, name, envelope):
         _context(envelope, self._selection)
@@ -252,7 +243,6 @@ class BackendToolAPI:
         binding = {
             "root": str(selected.root),
             "control_root": str(selected.control_root),
-            "manifest_path": str(selected.manifest_path),
             "project_prefix": selected.project_prefix,
             "manifest_path": str(selected.manifest_path),
             "manifest_sha256": selected.manifest_sha256,

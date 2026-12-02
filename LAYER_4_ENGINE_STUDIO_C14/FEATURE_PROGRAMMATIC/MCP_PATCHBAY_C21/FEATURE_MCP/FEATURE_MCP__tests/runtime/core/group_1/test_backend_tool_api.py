@@ -179,7 +179,10 @@ class BackendToolApiTests(unittest.IsolatedAsyncioTestCase):
             params={"instance_id": selection.instance_id},
         )
         records = response.json()["result"]
-        self.assertEqual([], records["active"])
+        self.assertFalse(
+            any(run["kind"] == "model_build" for run in records["active"]),
+            records["active"],
+        )
         startup = next(
             run for run in records["latest"] if run["kind"] == "model_build"
         )

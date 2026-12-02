@@ -18,9 +18,12 @@ from LAYER_2_LOCAL_RELEASE_C63.release_preparation.local_release_package_phases 
     stage_active_sources,
 )
 
-from test_an_t_4191_current_status import _change, _draft, _prepare
-
-pytest_plugins = ("test_an_t_4191_current_status",)
+from test_an_t_4191_current_status import (
+    _change,
+    _draft,
+    _prepare,
+    admitted as admitted,
+)
 
 ROOT = Path(__file__).resolve().parent
 PROJECT = ROOT / "_anechoic_anechoic"

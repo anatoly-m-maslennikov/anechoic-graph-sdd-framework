@@ -233,6 +233,7 @@ def test_direct_atom_tool_uses_a_held_workbench_lease():
             "/private/tmp/db.sock",
             context["binding"],
             INSTANCE,
+            current=True,
         )
 
     asyncio.run(check())

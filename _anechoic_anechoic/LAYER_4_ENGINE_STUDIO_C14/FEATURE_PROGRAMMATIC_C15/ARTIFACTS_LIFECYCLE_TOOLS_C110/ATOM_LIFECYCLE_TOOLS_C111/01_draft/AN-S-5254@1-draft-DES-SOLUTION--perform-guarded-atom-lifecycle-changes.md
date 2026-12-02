@@ -25,7 +25,7 @@ Perform guarded Atom lifecycle changes
 
 Apply the rules in AN-T-4172. Get current Template schemas, transitions, and Structure from a pinned Project catalog through the Programmatic L0 Database Read-only Adapter. Database mode can resolve a source from indexed facts. Read its actual Header and Content under the write guard. Use file lookup if the projection cannot establish the exact revision.
 
-Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next occupied Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. A Draft edit requires an exact Draft reference and keeps its ID and Version. A Current Ticket Asset edit requires its exact reference and keeps its Summary, path, ID, and Version. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
+Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next occupied Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. A Draft edit requires an exact Draft reference and keeps its ID and Version. A Current Ticket Asset edit requires its exact reference and keeps its Summary, path, ID, and Version. Untyped legacy Draft Assets are ineligible for edits. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
 
 Use filenames to allocate IDs and Versions. Read Headers only when a matching filename omits its Version. Hold the Project write guard across selection, allocation, publication, and readback.
 

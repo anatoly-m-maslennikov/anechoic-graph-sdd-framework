@@ -272,3 +272,24 @@ def test_failed_readback_rolls_back_archive_and_publication(
     assert active.read_bytes() == old_raw
     assert draft.read_bytes() == draft_raw
     assert not list((reader.root / COMPONENT / "09_archived").glob("*.md"))
+
+
+def test_promotion_refuses_duplicate_exact_predecessor_without_effects(
+    project,
+):
+    original = seed(project, "AN-T-9", 1, "archived", "Original", TASK)
+    duplicate = seed(project, "AN-T-9", 1, "archived", "Duplicate", TASK)
+    draft = seed(
+        project,
+        "AN-T-10",
+        1,
+        "draft",
+        "Revision",
+        TASK,
+        replaces=("AN-T-9@1",),
+    )
+    paths = original, duplicate, draft
+    before = [path.read_bytes() for path in paths]
+    with pytest.raises(ValueError, match="Ambiguous"):
+        _change(project, "AN-T-10@1-draft", "in_queue")
+    assert [path.read_bytes() for path in paths] == before

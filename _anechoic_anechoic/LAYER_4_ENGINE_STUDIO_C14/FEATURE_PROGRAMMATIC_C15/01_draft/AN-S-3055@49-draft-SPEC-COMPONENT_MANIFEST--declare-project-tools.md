@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: draft
-  version: 47
+  version: 49
   updated_at: '2026-12-02T12:01:47.586118+00:00'
 relations:
   IS_REPLACEMENT_FOR:
@@ -151,7 +151,9 @@ ComponentManifest(
                       'FEATURE_PROJECT_TOOLS__shared.prune_private_tmp']},
  'io': {'client': [{'component': 'C63', 'interface': 'test_packaged_image_identity'},
                    {'component': 'C21', 'interface': 'host_mcp'},
-                   {'component': 'C21', 'interface': 'workbench_http'},
+                   {'component': 'C116', 'interface': 'workbench_http'},
+                   {'component': 'C116', 'interface': 'current_openapi_export',
+                    'transport': 'cli'},
                    {'component': 'C21', 'interface': 'project_mcp'},
                    {'component': 'C53', 'interface': 'project_admission'},
                    {'component': 'C75',
@@ -172,3 +174,10 @@ ComponentManifest(
 
 Serve the C96 Test Gate canary request in a Studio process. Use the admitted
 Project and exact candidate input. Return the canary outcome and evidence.
+
+
+For the candidate canary, read the packaged OpenAPI document from the
+container after confirming its immutable image ID. Require the Current
+Tool REST operations. Compare the document with the API Backend export
+from the selected build source. Report the document digest and image ID
+before admitting canary success.

@@ -17,7 +17,7 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 )
 
 
-_NAME = "atom_lifecycle_update"
+_NAME = "atom_lifecycle_create_update_atom"
 
 
 def _project(parent, name):

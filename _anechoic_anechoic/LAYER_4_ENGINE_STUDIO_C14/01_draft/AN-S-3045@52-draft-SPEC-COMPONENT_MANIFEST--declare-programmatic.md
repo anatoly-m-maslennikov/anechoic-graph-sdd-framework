@@ -9,11 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3045@49
-  - AN-S-3045@50
+  - AN-S-3045@51
 state:
   status: draft
-  version: 51
+  version: 52
   updated_at: '2026-12-02T13:16:23.544445+00:00'
 ---
 ## Summary
@@ -424,8 +423,10 @@ ComponentManifest(
                                                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit',
                                                                                                             'C59']},
                       'realization_contracts.realization_sources__shared.text_line_count': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services',
-                                                                                                        'C59',
-                                                                                                        'C61']},
+                                       'C59',
+                                       'C61']},
+                      'runtime_contracts.runtime_contracts__shared.http_log_config': {'private': ['C116', 'C117', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/STUDIO_INGRESS_C117/STUDIO_INGRESS_C117__tests']},
+                      'runtime_contracts.runtime_contracts__shared.http_log_level': {'private': ['C116', 'C117']},
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient': {'private': ['C45',
                                                                                                   'C68',
                                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/release_image',
@@ -476,23 +477,13 @@ ComponentManifest(
                                                                                                      'C62',
                                                                                                      'C31']},
                       'runtime_contracts.runtime_contracts__shared.open_serialized_model_binding': {'private': ['C31']},
-                      'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C91',
-                                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
-                      'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C91',
-                                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP',
-                                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway',
-                                                                                                   'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
-                      'tool_http_contract.tool_http_contract__shared.public_tool': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_MIXER_beta_C91/API_MIXER_beta_C91__tests/api_cases/static',
-                                                                                                'C91',
-                                                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions']},
-                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_OPERATIONS': {'private': ['C59',
-                                                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_PATH': {'private': ['C59',
-                                                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.DELIVERY_MODES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution',
-                                                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
-                      'kernel_http_contract.kernel_http_contract__shared.HEALTH_PATH': {'private': ['C59',
-                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'tool_http_contract.tool_http_contract__shared.Invocation': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.TOOL_REST_PATH': {'private': ['C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/gateway', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support']},
+                      'tool_http_contract.tool_http_contract__shared.public_tool': {'private': ['C116', 'C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/transport_support', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/API_BACKEND_C116/API_BACKEND_C116__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_OPERATIONS': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.DATABASE_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.DELIVERY_MODES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_query/query_database']},
+                      'kernel_http_contract.kernel_http_contract__shared.HEALTH_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.KERNEL_PROCESS_MODULE': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.QueryExecutionError': {'private': ['C59',
                                                                                                             'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution',
@@ -546,16 +537,11 @@ ComponentManifest(
                       'kernel_http_contract.capture_staging__shared.prepare_capture_staging': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.capture_staging__shared.discard_capture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.GraphBasisRequest': {'private': ['C59']},
-                      'kernel_http_contract.kernel_http_contract__shared.GraphPublication': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution',
-                                                                                                         'C59']},
-                      'kernel_http_contract.kernel_http_contract__shared.KernelBinding': {'private': ['C59',
-                                                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.PROJECT_SELECTION': {'private': ['C59',
-                                                                                                          'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.REBUILD_PUBLICATION_PATH': {'private': ['C59',
-                                                                                                                 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
-                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication': {'private': ['C59',
-                                                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.GraphPublication': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'C59']},
+                      'kernel_http_contract.kernel_http_contract__shared.KernelBinding': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.PROJECT_SELECTION': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.REBUILD_PUBLICATION_PATH': {'private': ['C59', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'kernel_http_contract.kernel_http_contract__shared.RebuildPublication': {'private': ['C59', 'C66', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
                       'kernel_http_contract.kernel_http_contract__shared.SOURCE_EVENTS': {'private': ['C59']},
                       'kernel_http_contract.kernel_http_contract__shared.StaleProjectionBasis': {'private': ['C59',
                                                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime',

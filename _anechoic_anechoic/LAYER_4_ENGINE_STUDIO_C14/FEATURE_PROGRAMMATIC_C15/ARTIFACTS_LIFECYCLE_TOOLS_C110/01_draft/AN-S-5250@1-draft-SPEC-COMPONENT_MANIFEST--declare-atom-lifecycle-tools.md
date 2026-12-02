@@ -38,14 +38,14 @@ ComponentManifest(
                       'runtime_contracts.model_runtime_client',
                       'runtime_contracts.runtime_contracts__shared.formal_spec_request'],
           'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke': {'private': ['C45',
-                                                                                                                                              'C91']},
+                                                                                                                                              'C116']},
                       'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors': {'private': ['C45',
-                                                                                                                                                   'C91']}}}}
+                                                                                                                                                   'C116']}}}}
 ```
 
 ## Component Contract
 
-Provide one Tool dispatch entry for the Current and Beta Backend. It owns direct request admission and the C75 validation call.
+Provide one Tool dispatch entry for the Current Backend. It owns direct request admission and the C75 validation call.
 
 Create Update Atom creates, revises, copies, or edits one Draft. It also edits the Content of an exact Current Ticket Asset. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
 

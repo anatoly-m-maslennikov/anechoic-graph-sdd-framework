@@ -6,7 +6,7 @@ import os as os
 from pathlib import Path
 import subprocess
 import tempfile
-from time import monotonic, sleep as sleep
+from time import sleep as sleep
 from uuid import uuid4
 
 from mcp.client.session import ClientSession
@@ -156,7 +156,7 @@ class DockerBrowserAndMcpCases:
 
         asyncio.run(exercise())
 
-    def test_archive_requires_replacement_and_immediately_refreshes(self):
+    def test_direct_archive_without_replacement_refreshes_workbench(self):
         async def exercise():
             async with (
                 image_mcp_transport(project.url + MCP_PATH) as streams,
@@ -170,29 +170,12 @@ class DockerBrowserAndMcpCases:
                     self.assertEqual(status, value["status"], value)
                     return value
 
-                (
-                    original,
-                    atom,
-                    arguments,
-                    sql,
-                ) = await helpers.assert_archive_refused(
-                    self, project, call, monotonic
-                )
-                await helpers.assert_archive_replacement(
-                    self,
-                    project,
-                    call,
-                    original,
-                    atom,
-                    arguments,
-                    sql,
-                    asyncio,
-                )
+                await helpers.assert_direct_archive(self, project, call)
 
         with archive_project(self) as project:
             asyncio.run(exercise())
 
-    def test_promotion_immediately_refreshes_workbench(self):
+    def test_promotion_and_revision_refresh_workbench(self):
         async def exercise():
             async with (
                 image_mcp_transport(self.url + MCP_PATH) as streams,

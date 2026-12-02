@@ -227,6 +227,7 @@ async def _invoke_direct(request, data, content, forwarded, headers):
                     database,
                     binding,
                     project["instance_id"],
+                    current=True,
                 )
                 if "result" in result:
                     return JSONResponse(
