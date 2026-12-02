@@ -87,7 +87,7 @@ def save_restart_selection(connection, selection):
 
 
 def publish_lifecycle_catalog(connection, pin, selection):
-    """Publish the admitted binding in the catalog shared by all sessions."""
+    """Publish the admitted catalog and return the compiler candidate digest."""
     snapshot = selection.structure_snapshot
     if pin is None or snapshot is None:
         return
@@ -115,6 +115,7 @@ def publish_lifecycle_catalog(connection, pin, selection):
             # A missing Status authority cannot suppress ordinary lifecycle reads.
             pass
     identity = sha256(pin[2].encode("ascii") + structure)
+    candidate_sha256 = identity.hexdigest()
     if framework is not None:
         model["framework_status_authority"] = framework
         identity.update(json.dumps(framework, sort_keys=True).encode("utf-8"))
@@ -131,7 +132,7 @@ def publish_lifecycle_catalog(connection, pin, selection):
         if prior is not None and prior[1] != selection.instance_id:
             raise ValueError("Lifecycle Project instance changed")
         if prior == (generation, selection.instance_id):
-            return
+            return candidate_sha256
 
     connection.execute("CREATE SCHEMA IF NOT EXISTS ontology")
     connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
@@ -204,6 +205,7 @@ def publish_lifecycle_catalog(connection, pin, selection):
         "component_id, parent, source_path, fields, component_extra, ref, sha256 "
         "FROM mrt.project_structure"
     )
+    return candidate_sha256
 
 
 def publish_status_authority_view(connection):
@@ -303,9 +305,9 @@ def publish_formal_catalog(
         )
 
     def admit(writer):
-        publish_lifecycle_catalog(writer, pin, selection)
+        candidate_sha256 = publish_lifecycle_catalog(writer, pin, selection)
         _confirm_formal_destination(writer, job, selection)
-        return publish_dependents(writer) is True
+        return candidate_sha256 if publish_dependents(writer) is True else None
 
     return publish_formal_result(
         connection,

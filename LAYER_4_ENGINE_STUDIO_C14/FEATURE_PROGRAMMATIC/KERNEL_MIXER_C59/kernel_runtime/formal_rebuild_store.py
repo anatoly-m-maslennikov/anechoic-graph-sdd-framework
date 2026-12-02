@@ -27,6 +27,10 @@ _SCHEMA = (
     )
     """,
     """
+    ALTER TABLE ops.formal_publication_receipts
+    ADD COLUMN IF NOT EXISTS candidate_sha256 VARCHAR
+    """,
+    """
     CREATE TABLE IF NOT EXISTS ops.formal_component_renames (
         project VARCHAR, scope VARCHAR, digest VARCHAR NOT NULL,
         source VARCHAR NOT NULL, destination VARCHAR NOT NULL, witness VARCHAR NOT NULL,
@@ -248,7 +252,8 @@ def publish_formal_result(
     peers = (
         _pending_structure_peers(connection, job) if include_structure else ()
     )
-    if publish_output(connection) is not True:
+    candidate_sha256 = publish_output(connection)
+    if candidate_sha256 is None:
         raise ValueError("Formal rebuild output was not admitted")
     generation = _catalog_generation(connection, job.project)
     if generation != prior_generation:
@@ -266,8 +271,8 @@ def publish_formal_result(
         )
     _write_applied(connection, key, job.digest, generation)
     connection.execute(
-        "INSERT OR REPLACE INTO ops.formal_publication_receipts VALUES (?, ?, ?, ?, ?, ?, ?)",
-        [*key, job.digest, *job.basis, generation],
+        "INSERT OR REPLACE INTO ops.formal_publication_receipts VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [*key, job.digest, *job.basis, generation, candidate_sha256],
     )
     if rename is not None:
         connection.execute(

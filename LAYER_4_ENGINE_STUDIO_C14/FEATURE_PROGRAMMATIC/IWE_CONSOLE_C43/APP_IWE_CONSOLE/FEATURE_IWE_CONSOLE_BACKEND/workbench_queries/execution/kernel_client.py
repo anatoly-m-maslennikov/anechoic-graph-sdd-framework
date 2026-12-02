@@ -205,7 +205,7 @@ class KernelClient:
             binding=binding,
             realization_generation=realization_generation,
         )
-        generation = sha256(
+        candidate_sha256 = sha256(
             binding.model_pin[2].encode("ascii")
             + selection.structure_snapshot.read_bytes()
         ).hexdigest()
@@ -230,16 +230,20 @@ class KernelClient:
                 StaleProjectionBasis,
                 WorkbenchUnavailableError,
             ):
-                receipt = self._recover_formal_publication(job)
+                receipt = self._recover_formal_publication(
+                    job, candidate_sha256
+                )
                 if receipt is None:
                     raise
-            if (
-                receipt.get("instance_id") != selection.instance_id
-                or receipt.get("catalog_generation") != generation
-            ):
-                raise WorkbenchUnavailableError(
-                    "Formal publication receipt differs"
+            else:
+                # The committed catalog may include delivered Status authority.
+                committed = self._recover_formal_publication(
+                    job, candidate_sha256
                 )
+                if committed is None or receipt != committed:
+                    raise WorkbenchUnavailableError(
+                        "Formal publication receipt differs"
+                    )
             self._source.rebind_structure(selection.structure_snapshot)
             self._admitted = selection
             self._current_selection = None
@@ -298,7 +302,7 @@ class KernelClient:
             raise StaleProjectionBasis("Compiler source generation advanced")
         return rows
 
-    def _recover_formal_publication(self, job):
+    def _recover_formal_publication(self, job, candidate_sha256):
         reader = KernelRead(
             self.database_socket,
             self.selection.instance_id,
@@ -306,7 +310,9 @@ class KernelClient:
         )
         rows = reader.select("""
             SELECT r.project, r.rebuilder, r.scope, r.digest, r.source_generation,
-                   r.prior_catalog_generation, r.catalog_generation
+                   r.prior_catalog_generation,
+                   coalesce(r.candidate_sha256, r.catalog_generation),
+                   r.catalog_generation
             FROM ops.formal_publication_receipts r
             JOIN ontology.applicable_model a ON a.instance_id = r.project
                 AND a.id = r.catalog_generation
@@ -317,6 +323,7 @@ class KernelClient:
             job.scope,
             job.digest,
             *job.basis,
+            candidate_sha256,
         )
         for row in rows:
             if tuple(row[:-1]) == requested:
