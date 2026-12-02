@@ -177,7 +177,10 @@ class NativeQueryStartup:
     def _startup_projection(
         self, store, capture, graph_input, generation=None
     ):
-        from .formal_rebuild_store import create_formal_rebuild_store
+        from .formal_rebuild_store import (
+            create_formal_rebuild_store,
+            create_formal_source_view,
+        )
         from .lifecycle_catalog import publish_lifecycle_catalog
 
         prepared = None
@@ -216,6 +219,7 @@ class NativeQueryStartup:
         def initialize_formal_store():
             if capture is not None:
                 create_formal_rebuild_store(store._connection)
+                create_formal_source_view(store._connection)
 
         return self._project(
             store,

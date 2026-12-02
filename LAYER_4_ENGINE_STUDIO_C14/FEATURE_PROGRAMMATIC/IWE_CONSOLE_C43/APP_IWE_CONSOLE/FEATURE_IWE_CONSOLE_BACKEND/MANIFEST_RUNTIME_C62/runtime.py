@@ -36,8 +36,11 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 _COMPONENT_PATH = re.compile(r"(?!__).+_C[0-9]+$")
 
 
-def _compile(selection, generation, *options, orchestrator):
-    kind = "model_build" if "--build-model" in options else "structure_refresh"
+def _compile(selection, generation, *options, orchestrator, committed=None):
+    model_build = "--build-model" in options or (
+        committed is not None and committed["model_inputs"] is not None
+    )
+    kind = "model_build" if model_build else "structure_refresh"
     timeout = (
         runtime_timeout("request") if kind == "structure_refresh" else None
     )
@@ -56,6 +59,11 @@ def _compile(selection, generation, *options, orchestrator):
         cwd=_CODE_ROOT,
         env=_environment(),
         timeout=timeout,
+        **(
+            {"input_bytes": json.dumps(committed).encode("utf-8")}
+            if committed is not None
+            else {}
+        ),
     )
     if result.returncode:
         detail = result.stderr.decode(errors="replace").strip().splitlines()
@@ -63,6 +71,24 @@ def _compile(selection, generation, *options, orchestrator):
             detail[-1] if detail else "Manifest Compiler failed"
         )
     return result.stdout
+
+
+def compile_committed_generation(
+    selection, generation, basis, inputs, *, orchestrator
+):
+    """Dispatch only the admitted snapshot to the short-lived C75 worker."""
+    request = {**inputs, "basis": list(basis)}
+    output = _compile(
+        selection,
+        generation,
+        "--committed-catalog",
+        orchestrator=orchestrator,
+        committed=request,
+    )
+    result = json.loads(output)
+    if result.pop("basis") != list(basis):
+        raise ValueError("Compiler receipt differs from the committed basis")
+    return result
 
 
 def _relevant(relative, control, manifest):

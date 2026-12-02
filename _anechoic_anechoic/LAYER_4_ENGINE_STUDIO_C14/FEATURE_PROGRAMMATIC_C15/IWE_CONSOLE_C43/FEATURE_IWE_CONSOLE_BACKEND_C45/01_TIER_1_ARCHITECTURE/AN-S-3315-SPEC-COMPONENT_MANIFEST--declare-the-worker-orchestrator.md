@@ -9,10 +9,10 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3315@6
+  - AN-S-3315@8
 state:
-  status: "active"
-  version: 8
+  status: active
+  version: 9
   updated_at: '2026-12-01T13:02:40.088262+00:00'
 ---
 ## Summary
@@ -38,13 +38,14 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': []},
+{'code': {'imports': {'only': ['component_rename__pub.rename_component_directory']},
           'exports': {'ORCHESTRATOR_C66__shared.Orchestrator': {'private': ['C45', 'C62', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']}}},
  'io': {'server': {'compiler_worker': {'transport': 'in_process',
                                        'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.run_worker'},
                    'worker_runs': {'transport': 'in_process',
                                    'entry': 'ORCHESTRATOR_C66__shared.Orchestrator.worker_runs'}},
-        'client': [{'component': 'C75', 'interface': 'compile_project'}]},
+        'client': [{'component': 'C75', 'interface': 'compile_project'},
+                   {'component': 'C114', 'interface': 'component_directory_rename'}]},
  'state': {'reads': ['compiler exit status and process identity'],
            'writes': ['active Worker runs',
                       'latest terminal Worker run per kind']}}

@@ -19,6 +19,14 @@ _SCHEMA = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS ops.formal_publication_receipts (
+        project VARCHAR, rebuilder VARCHAR, scope VARCHAR, digest VARCHAR,
+        source_generation VARCHAR NOT NULL, prior_catalog_generation VARCHAR NOT NULL,
+        catalog_generation VARCHAR NOT NULL,
+        PRIMARY KEY (project, rebuilder, scope)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS ops.formal_component_renames (
         project VARCHAR, scope VARCHAR, digest VARCHAR NOT NULL,
         source VARCHAR NOT NULL, destination VARCHAR NOT NULL, witness VARCHAR NOT NULL,
@@ -38,23 +46,38 @@ _SCHEMA = (
     FROM int.formal_rebuild_inputs WHERE rebuilder = 'structure_refresh'
     """,
     """
+    CREATE TABLE IF NOT EXISTS ops.formal_manifest_sources (
+         project VARCHAR PRIMARY KEY, source_generation VARCHAR NOT NULL,
+         manifest_sha256 VARCHAR NOT NULL
+    )
+    """,
+    """
+    CREATE VIEW IF NOT EXISTS int.formal_committed_basis AS
+    SELECT a.instance_id, s.generation::VARCHAR AS source_generation,
+           a.id AS catalog_generation, s.manifest_sha256
+    FROM ontology.applicable_model a
+    JOIN ops.source_generations s
+      ON s.scope = 'atoms' AND s.model_sha256 = a.model_sha256
+    LEFT JOIN ops.formal_manifest_sources m ON m.project = a.instance_id
+      AND m.source_generation = s.generation::VARCHAR
+      AND m.manifest_sha256 = s.manifest_sha256
+    WHERE s.manifest_sha256 = a.manifest_sha256 OR m.project IS NOT NULL
+    """,
+    """
     CREATE VIEW IF NOT EXISTS int.pending_formal_rebuilds AS
     SELECT f.project, f.rebuilder, f.scope, f.digest, f.source_generation,
-           admitted.id AS catalog_generation
+           admitted.catalog_generation
     FROM (
         SELECT * FROM int.formal_model_hashes
         UNION ALL
         SELECT * FROM int.formal_structure_hashes
     ) f
-    JOIN ontology.applicable_model admitted ON admitted.instance_id = f.project
-    JOIN ops.source_generations source ON source.scope = 'atoms'
-         AND source.manifest_sha256 = admitted.manifest_sha256
-         AND source.model_sha256 = admitted.model_sha256
-         AND source.generation::VARCHAR = f.source_generation
+    JOIN int.formal_committed_basis admitted ON admitted.instance_id = f.project
+         AND admitted.source_generation = f.source_generation
     LEFT JOIN ops.formal_rebuild_applied a ON a.project = f.project
         AND a.rebuilder = f.rebuilder AND a.scope = f.scope
     WHERE f.digest IS DISTINCT FROM a.digest
-       OR (f.digest IS NOT NULL AND a.catalog_generation IS DISTINCT FROM admitted.id)
+       OR (f.digest IS NOT NULL AND a.catalog_generation IS DISTINCT FROM admitted.catalog_generation)
     """,
 )
 
@@ -62,6 +85,34 @@ _SCHEMA = (
 def create_formal_rebuild_store(connection):
     for statement in _SCHEMA:
         connection.execute(statement)
+
+
+def create_formal_source_view(connection):
+    connection.execute("""
+        CREATE VIEW IF NOT EXISTS int.formal_committed_specs AS
+        SELECT a.instance_id, a.source_generation,
+               a.catalog_generation, row.relative_path, row.exact_ref,
+               json_extract(row.parsed, '$.header_json')::VARCHAR AS metadata,
+               decode(row.body) AS body, file.sha256
+        FROM stg.atoms row
+        JOIN src.atom_carriers file USING (relative_path)
+        CROSS JOIN int.formal_committed_basis a
+        WHERE row.admitted AND row.status_group = 'Current'
+          AND (contains(row.atom_id, '-S-') OR contains(row.atom_id, '-C-'))
+          AND file.sha256 IS NOT NULL
+    """)
+
+
+def record_formal_manifest_source(connection, selection):
+    """Bind a capture of a newer Project Manifest while its old catalog remains readable."""
+    connection.execute(
+        """
+        INSERT OR REPLACE INTO ops.formal_manifest_sources
+        SELECT ?, generation::VARCHAR, manifest_sha256
+        FROM ops.source_generations WHERE scope = 'atoms' AND manifest_sha256 = ?
+        """,
+        [selection.instance_id, selection.manifest_sha256],
+    )
 
 
 def stage_formal_inputs(connection, project, source_generation, inputs):
@@ -183,6 +234,10 @@ def publish_formal_result(
             "INSERT OR REPLACE INTO ops.formal_rebuild_applied VALUES (?, ?, ?, ?, ?)",
             [*key, job.digest, generation],
         )
+    connection.execute(
+        "INSERT OR REPLACE INTO ops.formal_publication_receipts VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [*key, job.digest, *job.basis, generation],
+    )
     if rename is not None:
         connection.execute(
             "DELETE FROM ops.formal_component_renames WHERE project = ? AND scope = ?",
@@ -210,10 +265,9 @@ def _rename_ready(connection, job, rename, realization_generation):
     rows = connection.execute(
         """
         SELECT g.coverage, g.deferred
-        FROM ops.source_generations g, ontology.applicable_model a
-        WHERE g.scope = 'atoms' AND g.generation::VARCHAR = ?
-          AND a.instance_id = ? AND g.manifest_sha256 = a.manifest_sha256
-          AND g.model_sha256 = a.model_sha256
+        FROM ops.source_generations g JOIN int.formal_committed_basis a
+          ON a.source_generation = g.generation::VARCHAR
+        WHERE g.scope = 'atoms' AND a.source_generation = ? AND a.instance_id = ?
         """,
         [job.basis[0], job.project],
     ).fetchmany(2)

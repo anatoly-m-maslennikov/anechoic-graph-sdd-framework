@@ -79,7 +79,7 @@ class Orchestrator:
         if watcher is not None:
             watcher.stop()
 
-    def _start(self, run, command, cwd, env):
+    def _start(self, run, command, cwd, env, input_bytes):
         with self._lock:
             if self._stopped:
                 raise RuntimeError("Orchestrator is stopped")
@@ -88,7 +88,9 @@ class Orchestrator:
                     command,
                     cwd=cwd,
                     env=env,
-                    stdin=subprocess.DEVNULL,
+                    stdin=subprocess.DEVNULL
+                    if input_bytes is None
+                    else subprocess.PIPE,
                     stdout=subprocess.PIPE,
                     stderr=subprocess.PIPE,
                 )
@@ -101,16 +103,20 @@ class Orchestrator:
             self._processes[run.id] = process
         return process
 
-    def run_worker(self, kind, command, *, cwd, env, timeout):
+    def run_worker(
+        self, kind, command, *, cwd, env, timeout, input_bytes=None
+    ):
         "Run a trusted compiler command with the runtime's process settings."
         if kind not in ("model_build", "structure_refresh"):
             raise ValueError(f"Unknown worker kind: {kind}")
         run = _WorkerRun(id=uuid4().hex, kind=kind, pid=None, status="running")
-        process = self._start(run, command, cwd, env)
+        process = self._start(run, command, cwd, env, input_bytes)
         status = "failed"
         try:
             try:
-                stdout, stderr = process.communicate(timeout=timeout)
+                stdout, stderr = process.communicate(
+                    input=input_bytes, timeout=timeout
+                )
             except subprocess.TimeoutExpired as error:
                 process.kill()
                 error.stdout, error.stderr = process.communicate()

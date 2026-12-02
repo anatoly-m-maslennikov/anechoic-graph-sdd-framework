@@ -389,7 +389,7 @@ def test_kernel_client_restages_project_scopes_and_reads_committed_receipts(
     )
 
     def select(query):
-        if "ops.source_generations" in query:
+        if "int.formal_committed_basis" in query:
             return [["project", "catalog", "atom-next"]]
         assert "ops.realization_source_generation" in query
         return [["graph-next"]]

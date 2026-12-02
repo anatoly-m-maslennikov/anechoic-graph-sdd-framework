@@ -3,13 +3,16 @@
 import json
 from dataclasses import replace
 from hashlib import sha256
+from importlib import import_module
 from io import BytesIO
 from os import environ
 from pathlib import Path
 from shutil import copytree
+from threading import RLock
 from types import SimpleNamespace
 from uuid import uuid4
 
+import httpx2
 import pytest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     resolve_native_project,
@@ -142,7 +145,9 @@ def test_released_catalog_binding_and_applied_marker_commit_together(
         assert pending(reader) == []
 
 
-def test_native_owner_keeps_prior_binding_on_rollback(project, accepted):
+def test_native_owner_keeps_prior_binding_on_rollback(
+    project, accepted, monkeypatch
+):
     _, stage_dir, outcome, model = accepted
     with open_serialized_model(model) as compiled:
         selected = resolve_native_project(
@@ -254,20 +259,88 @@ def test_native_owner_keeps_prior_binding_on_rollback(project, accepted):
                 realization_options=None,
             ),
         )
-        stream = BytesIO(
-            b"".join(
-                json.dumps(row).encode() + b"\n"
-                for row in lifecycle_capture_records(capture)
+        backend = import_module(
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+            "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
+        )
+        reader = SimpleNamespace(
+            instance_id=selected.instance_id,
+            select=lambda sql: writer.execute(sql).fetchall(),
+        )
+        monkeypatch.setattr(backend, "KernelRead", lambda *a, **kw: reader)
+        monkeypatch.setattr(
+            backend,
+            "SourceProviders",
+            lambda *a: SimpleNamespace(close=lambda: None),
+        )
+        rebounds = []
+        calls = []
+
+        def lost_reply(path, submitted, **_):
+            stream = BytesIO(
+                b"".join(
+                    json.dumps(row).encode() + b"\n"
+                    for row in lifecycle_capture_records(capture)
+                )
+                + b"null\n"
             )
-            + b"null\n"
+            receipt = _receive_formal(
+                owner,
+                uuid4(),
+                submitted.model_dump_json(),
+                stream,
+                make_inputs=lambda _: candidate_inputs,
+            )
+            calls.append((path, receipt))
+            raise httpx2.ReadError("Reply lost after commit")
+
+        client = backend.KernelClient.__new__(backend.KernelClient)
+        client.selection = selected
+        client.database_socket = "fixture"
+        client._interface_lock = RLock()
+        client._model_pin = prior_inputs.model_generation
+        client._publish_capture = lost_reply
+        client._source = SimpleNamespace(rebind_structure=rebounds.append)
+        assert client._recover_formal_publication(job) is None
+        rows = client.read_committed_specs(job)
+        assert [row["exact_ref"] for row in rows] == [selected.manifest_ref]
+        runtime = import_module(
+            "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+            "FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.runtime"
         )
-        receipt = _receive_formal(
-            owner,
-            uuid4(),
-            submission.model_dump_json(),
-            stream,
-            make_inputs=lambda _: candidate_inputs,
+        compiler = runtime.Orchestrator()
+        compiled = runtime.compile_committed_generation(
+            selected,
+            updated.structure_snapshot.parent,
+            job.basis,
+            {
+                "spec_rows": rows,
+                "manifest_path": selected.manifest_path.relative_to(
+                    selected.root
+                ).as_posix(),
+                "accepted_model": model,
+                "model_inputs": None,
+                "alias_issues": [],
+            },
+            orchestrator=compiler,
         )
+        assert (
+            compiled["structure"]["project"]["sha256"]
+            == selected.manifest_sha256
+        )
+        assert (
+            compiler.worker_runs()["latest"][0]["kind"] == "structure_refresh"
+        )
+        receipt = client.publish_formal_rebuild(job, submission.binding, model)
+        assert len(calls) == 1 and calls[0][1] == receipt
+        assert rebounds == [updated.structure_snapshot]
+        assert client._model_pin == candidate_inputs.model_generation
+        assert (
+            client._recover_formal_publication(replace(job, digest="0" * 64))
+            is None
+        )
+        with pytest.raises(backend.StaleProjectionBasis, match="source"):
+            client.read_committed_specs(job)
         assert receipt["instance_id"] == selected.instance_id
         assert receipt["catalog_generation"] != prior_catalog
         assert owner.selection == updated and owner._inputs is candidate_inputs

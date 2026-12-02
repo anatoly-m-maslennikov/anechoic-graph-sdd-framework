@@ -11,6 +11,7 @@ import pytest
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.formal_rebuild_store import (
     create_formal_rebuild_store,
     publish_formal_result,
+    record_formal_manifest_source,
     stage_formal_inputs,
 )
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.compile_project__pub import (
@@ -202,6 +203,28 @@ def test_only_formal_inputs_for_the_committed_atom_generation_are_visible(
         )
         assert not publish(connection, original[0], "stale")
         assert publish(connection, committed, "admitted")
+
+
+def test_new_manifest_capture_has_a_basis_while_prior_catalog_remains_readable(
+    database,
+):
+    with open_database(database) as connection:
+        stage(connection, [(*MODEL, "old")])
+        with transaction(connection):
+            connection.execute(
+                "UPDATE ops.source_generations SET manifest_sha256 = 'next', generation = '2'"
+            )
+            stage_formal_inputs(connection, "first", "2", [(*MODEL, "new")])
+            assert pending(connection) == []
+            record_formal_manifest_source(
+                connection,
+                SimpleNamespace(instance_id="first", manifest_sha256="next"),
+            )
+        (job,) = pending(connection)
+        assert job.basis == ("2", "bootstrap")
+        assert connection.execute(
+            "SELECT manifest_sha256 FROM ontology.applicable_model"
+        ).fetchone() == ("first",)
 
 
 def test_restart_requires_applied_hashes_to_match_the_admitted_catalog(

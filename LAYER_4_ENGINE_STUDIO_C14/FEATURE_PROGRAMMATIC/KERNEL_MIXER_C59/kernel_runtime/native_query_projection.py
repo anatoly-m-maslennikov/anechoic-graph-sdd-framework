@@ -60,6 +60,7 @@ from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
 from .atom_staging import record_atom_failure, stage_atoms
 from .atom_result_publication import publish_atom_capture
+from .formal_rebuild_store import record_formal_manifest_source
 
 
 class NativeQueryProjection:
@@ -551,6 +552,8 @@ class NativeQueryProjection:
             model_sha256=model_pin[1] if model_pin is not None else None,
             **scope,
         )
+        if selection.manifest_sha256 != self.selection.manifest_sha256:
+            record_formal_manifest_source(store._connection, selection)
 
     def _publish_atom_capture(
         self,

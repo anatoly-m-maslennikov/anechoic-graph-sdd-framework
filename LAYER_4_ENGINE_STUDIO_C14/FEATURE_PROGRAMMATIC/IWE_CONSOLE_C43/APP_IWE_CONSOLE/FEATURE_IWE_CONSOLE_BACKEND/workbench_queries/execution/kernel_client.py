@@ -9,6 +9,7 @@ import threading
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from functools import partial
+from hashlib import sha256
 from pathlib import Path
 from secrets import token_urlsafe
 from socket import socketpair
@@ -201,21 +202,37 @@ class KernelClient:
                 binding=binding,
                 realization_generation=realization_generation,
             )
-            with closing(
-                SourceProviders(self.selection, selection.structure_snapshot)
-            ) as source:
-                receipt = self._publish_capture(
-                    FORMAL_PUBLICATION_PATH,
-                    submission,
-                    capture=capture_request(selection, binding.status_domains),
-                    graph=graph,
-                    graph_after_atoms=True,
-                    source=source,
-                )
+            generation = sha256(
+                binding.model_pin[2].encode("ascii")
+                + selection.structure_snapshot.read_bytes()
+            ).hexdigest()
+            try:
+                with closing(
+                    SourceProviders(
+                        self.selection, selection.structure_snapshot
+                    )
+                ) as source:
+                    receipt = self._publish_capture(
+                        FORMAL_PUBLICATION_PATH,
+                        submission,
+                        capture=capture_request(
+                            selection, binding.status_domains
+                        ),
+                        graph=graph,
+                        graph_after_atoms=True,
+                        source=source,
+                    )
+            except (
+                httpx2.TransportError,
+                StaleProjectionBasis,
+                WorkbenchUnavailableError,
+            ):
+                receipt = self._recover_formal_publication(job)
+                if receipt is None:
+                    raise
             if (
                 receipt.get("instance_id") != selection.instance_id
-                or not isinstance(receipt.get("catalog_generation"), str)
-                or not receipt["catalog_generation"]
+                or receipt.get("catalog_generation") != generation
             ):
                 raise WorkbenchUnavailableError(
                     "Formal publication receipt differs"
@@ -227,6 +244,84 @@ class KernelClient:
             self._model = model
             self.lifecycle_snapshot = selection.structure_snapshot
             return receipt
+
+    def read_committed_specs(self, job):
+        """Page through just the admitted source generation selected for this job."""
+        reader = KernelRead(
+            self.database_socket,
+            self.selection.instance_id,
+            timeout=runtime_timeout("request"),
+        )
+        if job.project != reader.instance_id:
+            raise ValueError("Compiler job belongs to another Project")
+        basis = (job.project, *job.basis)
+        rows = []
+        limit = 24
+        query = """
+            SELECT instance_id, source_generation, catalog_generation,
+                   relative_path, exact_ref, metadata, body, sha256
+            FROM int.formal_committed_specs ORDER BY relative_path
+        """
+        while True:
+            page = reader.select(f"{query} LIMIT {limit} OFFSET {len(rows)}")
+            for (
+                project,
+                source,
+                catalog,
+                path,
+                ref,
+                header,
+                body,
+                digest,
+            ) in page:
+                if (project, source, catalog) != basis:
+                    raise StaleProjectionBasis("Compiler source page advanced")
+                rows.append(
+                    {
+                        "source_path": path,
+                        "exact_ref": ref,
+                        "metadata": json.loads(header),
+                        "body": body,
+                        "sha256": digest,
+                    }
+                )
+            if len(page) < limit:
+                break
+        current = reader.select("""
+            SELECT instance_id, source_generation, catalog_generation
+            FROM int.formal_committed_basis
+        """)
+        if len(current) != 1 or tuple(current[0]) != basis:
+            raise StaleProjectionBasis("Compiler source generation advanced")
+        return rows
+
+    def _recover_formal_publication(self, job):
+        reader = KernelRead(
+            self.database_socket,
+            self.selection.instance_id,
+            timeout=runtime_timeout("request"),
+        )
+        rows = reader.select("""
+            SELECT r.project, r.rebuilder, r.scope, r.digest, r.source_generation,
+                   r.prior_catalog_generation, r.catalog_generation
+            FROM ops.formal_publication_receipts r
+            JOIN ontology.applicable_model a ON a.instance_id = r.project
+                AND a.id = r.catalog_generation
+        """)
+        requested = (
+            job.project,
+            job.rebuilder,
+            job.scope,
+            job.digest,
+            *job.basis,
+        )
+        for row in rows:
+            if tuple(row[:-1]) == requested:
+                return {
+                    "instance_id": job.project,
+                    "catalog_generation": row[-1],
+                }
+        return None
 
     def restage_formal_rename(self, receipt):
         """Recapture both scopes through their released Project adapters."""
@@ -250,10 +345,8 @@ class KernelClient:
                 timeout=runtime_timeout("request"),
             )
             query = """
-                SELECT a.instance_id, a.id, s.generation::VARCHAR
-                FROM ontology.applicable_model a JOIN ops.source_generations s
-                    ON s.scope = 'atoms' AND s.manifest_sha256 = a.manifest_sha256
-                    AND s.model_sha256 = a.model_sha256
+                SELECT instance_id, catalog_generation, source_generation
+                FROM int.formal_committed_basis
             """
             rows = reader.select(query)
             if len(rows) != 1:

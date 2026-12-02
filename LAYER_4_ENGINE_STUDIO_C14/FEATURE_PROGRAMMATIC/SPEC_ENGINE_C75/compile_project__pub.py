@@ -143,12 +143,21 @@ def _parse_args():
     parser.add_argument("generation", type=Path)
     parser.add_argument("--build-model", action="store_true")
     parser.add_argument("--ingested-model", action="store_true")
+    parser.add_argument("--committed-catalog", action="store_true")
     parser.add_argument("--verify-lean", action="store_true")
     parser.add_argument("--attest-model", action="store_true")
     parser.add_argument("--model-descriptor-sha256")
     args = parser.parse_args()
     if args.verify_lean and not args.build_model:
         parser.error("--verify-lean requires --build-model")
+    if args.committed_catalog and (
+        args.build_model
+        or args.ingested_model
+        or args.verify_lean
+        or args.attest_model
+        or args.model_descriptor_sha256 is not None
+    ):
+        parser.error("--committed-catalog requires a separate input snapshot")
     if args.ingested_model and (
         args.build_model
         or args.verify_lean
@@ -160,6 +169,7 @@ def _parse_args():
     if (
         not args.build_model
         and not args.ingested_model
+        and not args.committed_catalog
         and args.model_descriptor_sha256 is None
     ):
         parser.error(
@@ -236,8 +246,36 @@ def _assert_snapshot_sources(control_root, model_rows, snapshot, snapshot_id):
             )
 
 
+def _compile_committed_cli(args):
+    request = json.load(sys.stdin)
+    if not isinstance(request, dict) or set(request) != {
+        "basis",
+        "spec_rows",
+        "manifest_path",
+        "accepted_model",
+        "model_inputs",
+        "alias_issues",
+    }:
+        raise ValueError("Invalid committed compiler request")
+    basis = request.pop("basis")
+    if (
+        not isinstance(basis, list)
+        or len(basis) != 2
+        or any(not isinstance(part, str) or not part for part in basis)
+    ):
+        raise ValueError("Committed compiler needs a Project input basis")
+    result = compile_committed_catalog(args, **request)
+    print(
+        json.dumps(
+            {"basis": basis, **result}, separators=(",", ":"), sort_keys=True
+        )
+    )
+
+
 def main() -> None:
     args = _parse_args()
+    if args.committed_catalog:
+        return _compile_committed_cli(args)
     if args.ingested_model:
         _compile_ingested(args)
         return
