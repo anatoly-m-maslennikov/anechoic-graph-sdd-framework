@@ -31,7 +31,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 from ....kernel_client import kernel_client
 from ....backend_tool_api import BackendToolAPI
 from ....workbench_operations import WorkbenchOperations
-from ...providers._package__shared import dispatch_lifecycle
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _LOG = logging.getLogger(__name__)
@@ -66,7 +65,6 @@ def _operations(owner):
     )
     return {
         "workbench": workbench.call,
-        "lifecycle": partial(dispatch_lifecycle, owner),
         "release_command": partial(_pinned_release_command, owner.selection),
     }
 

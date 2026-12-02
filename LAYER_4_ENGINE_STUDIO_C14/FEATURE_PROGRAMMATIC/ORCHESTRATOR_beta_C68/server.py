@@ -55,7 +55,6 @@ class Handler(BaseHTTPRequestHandler):
 
         if self.path not in {
             "/jobs/build",
-            "/jobs/lifecycle",
             "/jobs/abort",
             "/jobs/atom-document",
         }:
@@ -87,7 +86,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def _dispatch_post(self, request, GenerationJobs):
         if self.path in {
-            "/jobs/lifecycle",
             "/jobs/abort",
             "/jobs/atom-document",
         } and not isinstance(self.server.jobs, GenerationJobs):
@@ -96,7 +94,7 @@ class Handler(BaseHTTPRequestHandler):
                 {
                     "error": {
                         "code": "unavailable",
-                        "message": "Lifecycle is unavailable",
+                        "message": "Operation is unavailable",
                     }
                 },
             )
@@ -107,9 +105,7 @@ class Handler(BaseHTTPRequestHandler):
 
             return self.respond(*document(self.server.jobs, request))
         status, body = (
-            self.server.jobs.lifecycle(request)
-            if self.path == "/jobs/lifecycle"
-            else self.server.jobs.abort(request)
+            self.server.jobs.abort(request)
             if self.path == "/jobs/abort"
             else self.server.jobs.build(request)
         )

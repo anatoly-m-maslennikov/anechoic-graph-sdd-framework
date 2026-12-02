@@ -165,7 +165,6 @@ class ArchiveCapturePlan:
             self._accept_deferred_archive(
                 deferred if "archive_pending" in result else None
             )
-            self.unconfirmed_lifecycle_write = False
 
     def _accept_deferred_archive(self, deferred):
         previous = self.deferred_archive

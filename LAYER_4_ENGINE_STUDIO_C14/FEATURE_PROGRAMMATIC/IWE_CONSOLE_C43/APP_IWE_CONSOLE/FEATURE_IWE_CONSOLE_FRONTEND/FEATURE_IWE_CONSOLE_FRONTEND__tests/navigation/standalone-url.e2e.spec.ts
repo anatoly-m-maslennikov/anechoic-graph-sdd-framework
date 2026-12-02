@@ -203,23 +203,23 @@ const initialLifecycleBody = '## Summary\n\nDisposable lifecycle Ticket\n';
 
 async function createCurrentTicket(page: Page, publishStatus: string) {
   await page.getByText('Create Atom', { exact: true }).click();
-  await page.getByPlaceholder('C00').fill('C00');
+  await page.getByPlaceholder('C00 or Ticket ID').fill('C00');
   await page.getByLabel('Body', { exact: true }).fill(initialLifecycleBody);
   const initialCreation = page.waitForResponse(reply =>
-    isToolRequest(reply.request(), 'atom_lifecycle_create_draft'));
+    isToolRequest(reply.request(), 'atom_lifecycle_create_update_atom'));
   await page.getByRole('button', { name: 'Create Draft' }).click();
   const initialResponse = await initialCreation;
   const initialEnvelope = await initialResponse.json();
   const initialResult = initialEnvelope.result?.value;
   expect(initialResponse.ok(), JSON.stringify(initialEnvelope)).toBeTruthy();
   expect(initialResult?.status, JSON.stringify(initialEnvelope)).toBe('completed');
-  const initialDraft = initialResult.savedDraft.ref_id as string;
+  const initialDraft = initialResult.source.ref_id as string;
   const stable = initialDraft.split('@')[0];
   const dialog = page.getByRole('dialog', { name: 'Atom document' });
   await expect(dialog).toContainText(initialDraft);
   await dialog.getByRole('combobox', { name: 'Status' }).selectOption(publishStatus);
   const initialPromotion = page.waitForResponse(reply =>
-    isToolRequest(reply.request(), 'atom_lifecycle_promote_draft'));
+    isToolRequest(reply.request(), 'atom_lifecycle_change_atom_status'));
   await dialog.getByRole('button', { name: 'Promote Draft' }).click();
   const initialPromoteResponse = await initialPromotion;
   const initialPromoteEnvelope = await initialPromoteResponse.json();
@@ -235,19 +235,19 @@ async function createCurrentTicket(page: Page, publishStatus: string) {
 async function reopenDraft(page: Page, stable: string) {
   const dialog = page.getByRole('dialog', { name: 'Atom document' });
   const created = page.waitForResponse(reply =>
-    isToolRequest(reply.request(), 'atom_lifecycle_create_draft'));
+    isToolRequest(reply.request(), 'atom_lifecycle_create_update_atom'));
   await dialog.getByRole('button', { name: 'Edit Draft' }).click();
   const createResponse = await created;
   expect(createResponse.ok()).toBeTruthy();
   const createEnvelope = await createResponse.json();
   const createResult = createEnvelope.result?.value;
   expect(createResult?.status, JSON.stringify(createEnvelope)).toBe('completed');
-  const draft = createResult.savedDraft.ref_id as string;
+  const draft = createResult.source.ref_id as string;
   await expect(dialog).toContainText(draft);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   let additionalCreations = 0;
   page.on('request', request => {
-    if (isToolRequest(request, 'atom_lifecycle_create_draft')) additionalCreations++;
+    if (isToolRequest(request, 'atom_lifecycle_create_update_atom')) additionalCreations++;
   });
   await page.getByRole('grid').getByRole('button',
     { name: stable, exact: true }).click();
@@ -262,7 +262,7 @@ async function saveDraftBody(
 ) {
   const dialog = page.getByRole('dialog', { name: 'Atom document' });
   const sent = page.waitForRequest(request =>
-    isToolRequest(request, 'atom_lifecycle_update'),
+    isToolRequest(request, 'atom_lifecycle_create_update_atom'),
     { timeout: browserTimeout((autosaveSeconds + 15) * 1000) });
   await dialog.getByLabel('Body', { exact: true }).fill(body);
   const response = await (await sent).response();
@@ -270,7 +270,7 @@ async function saveDraftBody(
   const envelope = await response.json();
   expect(response.ok(), JSON.stringify(envelope)).toBeTruthy();
   expect(envelope.result?.value, JSON.stringify(envelope)).toMatchObject({
-    status: 'completed', artifact: { ref_id: draft },
+    status: 'completed', source: { ref_id: draft },
   });
   await expect(dialog.getByText('Saved', { exact: true })).toBeVisible();
 }
@@ -306,11 +306,11 @@ test('edits and promotes an existing Ticket in disposable Studio',
   await saveDraftBody(page, draft, body, expected.autosave_seconds!);
   await dialog.getByRole('combobox', { name: 'Status' }).selectOption(expected.publish_status!);
   const promoted = page.waitForResponse(reply =>
-    isToolRequest(reply.request(), 'atom_lifecycle_promote_draft'));
+    isToolRequest(reply.request(), 'atom_lifecycle_change_atom_status'));
   await dialog.getByRole('button', { name: 'Promote Draft' }).click();
   const promoteResponse = await promoted;
   expect(promoteResponse.request().postDataJSON(
-    ).arguments.targetStatus).toBe(expected.publish_status);
+    ).arguments.target_status).toBe(expected.publish_status);
   expect(promoteResponse.ok()).toBeTruthy();
   const promoteEnvelope = await promoteResponse.json();
   expect(promoteEnvelope.result?.value?.status, JSON.stringify(promoteEnvelope)).toBe('completed');

@@ -36,9 +36,6 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs import (
     Jobs,
     QueuedJobs,
 )
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.lifecycle.lifecycle import (
-    LifecycleJobs,
-)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 
@@ -50,7 +47,6 @@ class GenerationJobs(
     StartupGraphJobs,
     GenerationWorker,
     AbortJobs,
-    LifecycleJobs,
     QueuedJobs,
     Jobs,
 ):
@@ -109,7 +105,7 @@ class GenerationJobs(
     def close(self):
         self.stopping.set()
         with self.lock:
-            for job in (self.pending, self.inflight, self.lifecycle_job):
+            for job in (self.pending, self.inflight):
                 if job is not None:
                     job.event.set()
         self.watcher.close()

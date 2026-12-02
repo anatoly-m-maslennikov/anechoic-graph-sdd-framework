@@ -300,7 +300,7 @@ class WorkerAbortTests(unittest.TestCase):
             jobs.abort({"instance_id": "instance", "run_id": run_id})[0],
         )
 
-    def test_abort_rejects_lifecycle_and_admission(self):
+    def test_abort_rejects_run_without_an_active_worker(self):
         with tempfile.TemporaryDirectory() as directory:
             binding = {
                 "root": directory,
@@ -313,12 +313,6 @@ class WorkerAbortTests(unittest.TestCase):
             jobs.active = RunFixture(
                 state="running", started_at=0, run_id="run"
             )
-            jobs.lifecycle_job = object()
-            self.assertEqual(
-                409,
-                jobs.abort({"instance_id": "instance", "run_id": "run"})[0],
-            )
-            jobs.lifecycle_job = None
             self.assertEqual(
                 409,
                 jobs.abort({"instance_id": "instance", "run_id": "run"})[0],

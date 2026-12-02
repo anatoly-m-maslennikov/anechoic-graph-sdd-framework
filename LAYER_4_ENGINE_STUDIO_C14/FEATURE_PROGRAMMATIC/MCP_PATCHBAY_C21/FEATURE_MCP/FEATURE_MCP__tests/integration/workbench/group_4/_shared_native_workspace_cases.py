@@ -57,7 +57,7 @@ async def assert_schema_routes(self, session, asyncio):
     self.assertIn(
         "project_root", tools["query_schema"].input_schema["required"]
     )
-    self.assertIn("atom_lifecycle_update", tools)
+    self.assertIn("atom_lifecycle_create_update_atom", tools)
     self.assertNotIn("workbench_archive_load", tools)
     await self._assert_missing_and_outside_roots(session)
     retired = await session.call_tool(

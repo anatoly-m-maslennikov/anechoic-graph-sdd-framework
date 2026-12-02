@@ -46,7 +46,7 @@ function lifecycleDocuments(family: string, hasDraft:
       status: 'draft', filename: 'draft.md' },
   ].filter((revision) => hasDraft || revision.status !== 'draft');
   const document = (ref: string) => ({ ref_id:
-    stable, exact_ref: ref === exact ? exact : stable,
+    stable, exact_ref: ref === exact ? exact : `${stable}@1`,
     version: ref === exact ? draftVersion :
       1, status: ref === exact ? 'draft' :
       currentStatus, filename: ref === exact ? 'draft.md' : 'current.md',
@@ -59,17 +59,17 @@ function lifecycleDocuments(family: string, hasDraft:
       { ...authoredRelation, direction: 'outgoing',
         derived: false }, ...readOnlyRelations,
     ] });
-  function save(changes: { body?: string;
-    removeRelations?: unknown[] }, refuse?: boolean) {
+  function save(changes: { content?: string;
+    remove_relations?: unknown[] }, refuse?: boolean) {
     if (refuse) {
       body = '## Summary\n\nCreated\n\nChanged on server\n'; stamp = 'newer';
       return { status: 'failed', errors: [{ code: 'source_changed', message:
         'Draft updated_at does not match the expected timestamp.' }] };
     }
-    if (changes.body) body = changes.body;
-    if (changes.removeRelations) removed = true;
+    if (changes.content) body = changes.content;
+    if (changes.remove_relations) removed = true;
     stamp = 'two'; return { status: 'completed',
-      artifact: { ref_id: exact, updated_at: stamp } };
+      source: { ref_id: exact, updated_at: stamp } };
   }
   return { stable, exact, draftVersion, publishStatus, document, save,
     changeStatus(status: string) { currentStatus = status; } };
@@ -93,7 +93,7 @@ function lifecycleSaver(docs: ReturnType<typeof lifecycleDocuments>,
   return async (args: Record<string, unknown>) => {
     const save = ++saves;
     if (save === 1 && options.waitForFirstSave) await options.waitForFirstSave;
-    return docs.save(args.changes as Parameters<typeof docs.save>[0],
+    return docs.save(args as Parameters<typeof docs.save>[0],
       options.refuseSave || (save === 2 && options.refuseSecondSave));
   };
 }
@@ -127,19 +127,17 @@ export async function lifecycleFixture(page: Page,
       case 'view_fetch': result = table.result; break;
       case 'iwe_console_atom_document': result =
         docs.document(args.ref_id as string); break;
-      case 'atom_lifecycle_create_draft': result = options.refuseCreate ?
-        { status: 'failed', errors: [{ message: 'fixture stop' }] }
-        : { status: 'completed', savedDraft: { ref_id:
-          exact, version: draftVersion } }; break;
-      case 'atom_lifecycle_update': result = await save(args); break;
-      case 'atom_lifecycle_promote_draft':
-        expect(args.targetStatus).toBe(publishStatus);
-        docs.changeStatus(publishStatus);
-        result = { status: 'completed', artifact: { ref_id: stable } }; break;
-      case 'atom_lifecycle_change_status':
-        expect(args.targetStatus).toBe(ticketStatuses?.[1] ?? 'active');
-        docs.changeStatus(args.targetStatus as string);
-        result = { status: 'completed', artifact: { ref_id: stable } }; break;
+      case 'atom_lifecycle_create_update_atom':
+        result = args.edit ? await save(args) : options.refuseCreate ?
+          { status: 'failed', errors: [{ message: 'fixture stop' }] } :
+          { status: 'completed', source: { ref_id: exact, version: draftVersion } };
+        break;
+      case 'atom_lifecycle_change_atom_status':
+        expect(args.target_status).toBe(args.atom_id === exact ? publishStatus :
+          ticketStatuses?.[1] ?? 'active');
+        docs.changeStatus(args.target_status as string);
+        result = { status: 'completed', source: { saved: { ref_id: stable } } };
+        break;
       case 'query_log_list': result = { items: [] }; break;
       default: return route.fallback();
     }
@@ -187,7 +185,8 @@ export async function observeLifecycle(page: Page, trackSavePhase = false) {
     const operation = requestedTool(request);
     if (!operation) return;
     const effect: Effect = [`C21.${operation}`, 'requested'];
-    if (trackSavePhase && operation === 'atom_lifecycle_update') {
+    if (trackSavePhase && operation === 'atom_lifecycle_create_update_atom' &&
+      request.postDataJSON().arguments.edit) {
       const phase = savePhases.size === 0 ? 'pending' : 'latest';
       savePhases.set(request, phase);
       effect[2] = { phase };
@@ -196,8 +195,7 @@ export async function observeLifecycle(page: Page, trackSavePhase = false) {
   });
   page.on('response', response => {
     const operation = requestedTool(response.request());
-    if (operation && ['atom_lifecycle_create_draft',
-      'atom_lifecycle_update', 'view_rename'].includes(operation)) {
+    if (operation && ['atom_lifecycle_create_update_atom', 'view_rename'].includes(operation)) {
       const phase = savePhases.get(response.request());
       observations.push(observeReply(operation, response).then(effect => {
         if (effect && phase) effect[2] = { phase };

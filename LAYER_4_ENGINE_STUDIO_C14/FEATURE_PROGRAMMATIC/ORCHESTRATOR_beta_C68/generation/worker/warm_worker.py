@@ -13,10 +13,6 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 MAX_REPLY_BYTES = 16 * 1024 * 1024
 
 
-class WarmLifecycleUnavailable(RuntimeError):
-    """The worker did not accept a lifecycle write."""
-
-
 class WarmCapture:
     def __init__(self, socket, pid):
         self.socket = socket
@@ -95,39 +91,6 @@ def request(socket_path, load_seconds, binding, reuse, paths, register):
             return reply["result"]
     except OSError, ValueError, TypeError, OverflowError:
         return None
-
-
-def run_lifecycle(socket_path, load_seconds, request, register, timeout):
-    load_seconds = runtime_timeout("request")
-    start_by = (
-        None if load_seconds is None else time.monotonic() + load_seconds
-    )
-    payload = {
-        "kind": "indexed_lifecycle",
-        "start_by": start_by,
-        "request": request,
-    }
-    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-        sock.settimeout(load_seconds)
-        try:
-            sock.connect(socket_path)
-        except OSError as error:
-            raise WarmLifecycleUnavailable(
-                "Warm lifecycle Worker is unavailable"
-            ) from error
-        sock.sendall(json.dumps(payload, allow_nan=False).encode() + b"\n")
-        ack = _line(sock, 1024, deadline=start_by, single_byte=True)
-        if ack == {"accepted": False}:
-            raise WarmLifecycleUnavailable(
-                "Warm lifecycle Worker refused the request"
-            )
-        if not register(_accepted_capture(sock, ack)):
-            raise RuntimeError("Orchestrator stopped during lifecycle write")
-        sock.settimeout(timeout)
-        reply = _line(sock, MAX_REPLY_BYTES)
-        if not isinstance(reply, dict) or set(reply) != {"result"}:
-            raise ValueError("Invalid warm lifecycle Worker reply")
-        return reply["result"]
 
 
 def validated_result(

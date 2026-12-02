@@ -13,7 +13,7 @@ relations:
 state:
   status: draft
   version: 1
-  updated_at: '2026-12-01T00:14:00+00:00'
+  updated_at: '2026-12-02T11:19:51.728399+00:00'
 ---
 ## Summary
 
@@ -25,13 +25,13 @@ Perform guarded Atom lifecycle changes
 
 Apply the rules in AN-T-4172. Get current Template schemas, transitions, and Structure from a pinned Project catalog through the Programmatic L0 Database Read-only Adapter. Database mode can resolve a source from indexed facts. Read its actual Header and Content under the write guard. Use file lookup if the projection cannot establish the exact revision.
 
-Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next occupied Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. An edit requires an exact Draft reference and keeps its ID and Version. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
+Create a new Draft at Version 1 when there is no input ID. A Revision keeps the ID, uses the next occupied Version, and names its exact source under IS_REPLACEMENT_FOR. A Copy uses a new ID and inherits authored Relations. A Draft edit requires an exact Draft reference and keeps its ID and Version. A Current Ticket Asset edit requires its exact reference and keeps its Summary, path, ID, and Version. Check the expected Updated At when the caller supplies it. Change Updated At only when an edit changes the Draft.
 
 Use filenames to allocate IDs and Versions. Read Headers only when a matching filename omits its Version. Hold the Project write guard across selection, allocation, publication, and readback.
 
 Apply a Status transition only when the Project Model admits it. Preserve Version and Updated At on ordinary Status moves. Validate the Header and filename before publication. On publication, archive the eligible predecessors, including an existing Active or Current revision of the same ID. A Summary change can allocate a new ID at Version 1. A historical replacement does not cause an identity change by itself.
 
-Use an Epic's actual companion folder for Tasks. Reject direct Epic archival while its tree has a nonterminal descendant. On Done or Canceled, cancel unfinished descendant Tasks at every depth. When replacement gives an Epic a new ID, move the children and update their direct Container references.
+Use an Epic's actual companion folder for Tasks. If the Epic has no Current revision, a unique Draft may own a new Draft Task. Reject direct Epic archival while its tree has a nonterminal descendant. On Done or Canceled, cancel unfinished descendant Tasks at every depth. When replacement gives an Epic a new ID, move the children and update their direct Container references.
 
 Retry Archive filename conflicts at the next free Version, up to 100 Version increases. Return both references. Report other collisions explicitly. Stage related writes and companion moves together. Verify changed carriers before committing. Restore the original files after a failed write or readback. Recover interrupted writes under the next Project guard.
 

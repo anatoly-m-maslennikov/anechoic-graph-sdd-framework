@@ -1,5 +1,6 @@
 import asyncio
 from dataclasses import replace
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -40,6 +41,9 @@ def tool_app(tmp_path, monkeypatch):
     control = tmp_path / ".anechoic_fixture"
     control.mkdir()
     queries = []
+    manifest = tmp_path / "manifest"
+    manifest.write_bytes(b"Bound Project Manifest\n")
+    digest = sha256(manifest.read_bytes()).hexdigest()
 
     class Kernel:
         def __init__(self, path, instance, *, timeout):
@@ -61,7 +65,7 @@ def tool_app(tmp_path, monkeypatch):
                                 "fields": None,
                                 "extra": None,
                                 "ref": "AN-S-1@1",
-                                "sha256": "manifest-1",
+                                "sha256": digest,
                             }
                         ]
                     ),
@@ -82,7 +86,8 @@ def tool_app(tmp_path, monkeypatch):
         "root": str(tmp_path),
         "control_root": str(control),
         "project_prefix": "AN",
-        "manifest_sha256": "manifest-1",
+        "manifest_path": manifest.name,
+        "manifest_sha256": digest,
     }
 
     def app(name, arguments):

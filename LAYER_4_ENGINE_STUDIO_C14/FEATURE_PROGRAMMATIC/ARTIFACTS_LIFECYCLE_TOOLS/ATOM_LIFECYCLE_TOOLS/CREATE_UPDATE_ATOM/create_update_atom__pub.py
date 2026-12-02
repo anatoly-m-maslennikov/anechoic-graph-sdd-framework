@@ -27,7 +27,7 @@ from .edit_asset import edit_ticket_asset
 
 
 def run_create_update(
-    binding, database_connection, args, *, write_grant=None, edit_asset=False
+    binding, database_connection, args, *, write_grant=None
 ):
     """Open the Project Adapters and return the verified effect and catalog ID."""
     require_project_grant(
@@ -45,8 +45,7 @@ def run_create_update(
         tier_one=catalog.tier_one_directory(),
         write_grant=write_grant,
     )
-    action = edit_ticket_asset if edit_asset else create_update_atom
-    receipt = action(reader, writer, database, **args)
+    receipt = create_update_atom(reader, writer, database, **args)
     return receipt, catalog.generation
 
 

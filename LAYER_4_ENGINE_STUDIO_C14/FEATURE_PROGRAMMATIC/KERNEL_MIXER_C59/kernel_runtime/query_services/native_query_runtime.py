@@ -122,50 +122,6 @@ class NativeQueryRuntime(
             | None
         ) = None
 
-    def _lifecycle_atom_paths(self, effects) -> set[PurePosixPath] | None:
-        changes = []
-        for effect in effects:
-            if not isinstance(effect, dict):
-                return None
-            operation, target = (
-                effect.get("operation"),
-                effect.get("target"),
-            )
-            if (
-                operation not in ("create", "modify", "remove")
-                or effect.get("state") != "known"
-                or not isinstance(target, str)
-                or not target
-            ):
-                return None
-            path = PurePosixPath(target)
-            if path.is_absolute() or ".." in path.parts:
-                return None
-            if effect.get("evidence") in (
-                "directory",
-                "directory created",
-                "directory absent after removal",
-            ):
-                continue
-            key = "old_path" if operation == "remove" else "new_path"
-            changes.append({key: target})
-        return self._atom_source_paths(changes)
-
-    def _refresh_after_write(self, store: QueryStore, effects=None) -> None:
-        try:
-            paths = (
-                self._lifecycle_atom_paths(effects)
-                if effects is not None
-                else None
-            )
-            if paths is None or paths:
-                self._retain_capture(self._refresh_atom_sources(store, paths))
-        except Exception:
-            self._capture = None
-            with store._lock:
-                store._available = False
-            raise
-
     @staticmethod
     @contextmanager
     def _transaction(store: QueryStore):

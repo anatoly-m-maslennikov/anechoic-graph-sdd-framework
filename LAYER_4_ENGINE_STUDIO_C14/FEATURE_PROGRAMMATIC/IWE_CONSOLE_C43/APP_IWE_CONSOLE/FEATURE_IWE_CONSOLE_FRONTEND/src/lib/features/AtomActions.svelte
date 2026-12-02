@@ -74,8 +74,8 @@
         entry.status.toLowerCase() === 'draft');
       if (existing) onOpen((await load(existing.ref_id)).exact_ref, 'modal');
       else await onChanged(lifecycleResult(
-        await call('atom_lifecycle_create_draft', {
-        sourceCurrent: { ref_id: document.ref_id, version: document.version },
+        await call('atom_lifecycle_create_update_atom', {
+        atom_id: document.exact_ref,
       })), 'draft');
     } catch (e) { error = e instanceof Error ?
       e.message : 'Could not open Draft'; }
@@ -85,11 +85,9 @@
     busy = true; error = '';
     try {
       if (draft && editor && !await editor.flush()) return;
-      const result = lifecycleResult(await call(draft ?
-        'atom_lifecycle_promote_draft' : 'atom_lifecycle_change_status', {
-        target: { ref_id: draft ? document.exact_ref :
-          document.ref_id, version: document.version },
-        targetStatus,
+      const result = lifecycleResult(await call(
+        'atom_lifecycle_change_atom_status', {
+        atom_id: document.exact_ref, target_status: targetStatus,
       }));
       await onChanged(result, targetStatus);
     } catch (e) { error = e instanceof Error ?

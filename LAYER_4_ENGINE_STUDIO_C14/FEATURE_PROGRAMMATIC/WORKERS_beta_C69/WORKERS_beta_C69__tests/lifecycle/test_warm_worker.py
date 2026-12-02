@@ -11,8 +11,6 @@ from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
-from .._worker_fixtures import generation_fixture
-
 
 def exchange(address, request):
     with socket.socket(socket.AF_UNIX) as client:
@@ -168,7 +166,6 @@ class WarmWorkerTest(unittest.TestCase):
             ack, reply = exchange(address, {**request, "paths": ["../bad.md"]})
             self.assertTrue(ack["accepted"])
             self.assertEqual({"result": None}, reply)
-            self._check_indexed(tmp_path, address, process.pid)
 
     def _check_rejections(self, address, request, reply, reuse):
         for invalid in (
@@ -188,70 +185,4 @@ class WarmWorkerTest(unittest.TestCase):
         checkpoint = reuse | {"carrier_hashes": {}, "folder_hashes": {}}
         self.assertEqual(
             reply, exchange(address, request | {"reuse": checkpoint})[1]
-        )
-
-    def _check_indexed(self, tmp_path, address, parent_pid):
-        project = tmp_path / "indexed"
-        project.mkdir()
-        binding, _, manifest = generation_fixture(str(project))
-        manifest.unlink()
-        indexed = {
-            "max_number": "100",
-            "manifest_ref": "AN-S-1@1",
-            "component_ids": ["C00"],
-            "ticket_labels": ["Task"],
-            "endpoints": {
-                "CONTAINED_BY": [{"inverse_alias": "CONTAINS"}, False],
-                "CONTAINS": [{}, True],
-            },
-        }
-        job = {
-            "binding": binding,
-            "name": "atom_lifecycle_create_draft",
-            "base_generation": "base",
-            "structure_sha256": "admitted",
-            "indexed_task": indexed,
-            "arguments": {
-                "newAtom": {
-                    "template": "task",
-                    "container": {"component": "C00"},
-                    "body": "## Summary\n\nWarm canary.\n",
-                }
-            },
-        }
-        envelope = {
-            "kind": "indexed_lifecycle",
-            "start_by": time.monotonic() + 20,
-            "request": job,
-        }
-        ack, reply = exchange(address, envelope)
-        self._check_indexed_reply(
-            binding, address, parent_pid, envelope, ack, reply
-        )
-
-    def _check_indexed_reply(
-        self, binding, address, parent_pid, envelope, ack, reply
-    ):
-        self.assertTrue(ack["accepted"])
-        self.assertNotEqual(parent_pid, ack["pid"])
-        result = reply["result"]
-        self.assertIsNone(result["projection_error"])
-        draft = result["lifecycle"]["savedDraft"]
-        self.assertEqual("AN-T-101@1-draft", draft["ref_id"])
-        path = Path(binding["root"]) / draft["path"]
-        self.assertEqual(
-            {draft["path"]: sha256(path.read_bytes()).hexdigest()},
-            result["delta"]["carrier_hashes"],
-        )
-        self.assertEqual(
-            {"ready": True, "pid": parent_pid},
-            exchange(address, {"kind": "health"})[0],
-        )
-        self.assertEqual(
-            ({"accepted": False}, None),
-            exchange(address, {**envelope, "request": {}}),
-        )
-        self.assertEqual(
-            ({"accepted": False}, None),
-            exchange(address, envelope | {"extra": True}),
         )
