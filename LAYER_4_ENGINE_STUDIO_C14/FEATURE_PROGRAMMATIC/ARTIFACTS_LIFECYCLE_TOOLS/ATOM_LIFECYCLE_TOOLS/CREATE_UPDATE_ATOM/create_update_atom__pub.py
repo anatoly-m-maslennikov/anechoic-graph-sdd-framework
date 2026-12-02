@@ -46,7 +46,8 @@ def run_create_update(
         write_grant=write_grant,
     )
     action = edit_ticket_asset if edit_asset else create_update_atom
-    return action(reader, writer, database, **args), catalog.generation
+    receipt = action(reader, writer, database, **args)
+    return receipt, catalog.generation
 
 
 def create_update_atom(
@@ -75,6 +76,13 @@ def create_update_atom(
     )
     reference = reader.reference(atom_id) if atom_id else None
     _validate_selection(reference, copy, edit, expected_updated_at)
+    if edit and not reference.draft:
+        if changes or summary is not None or remove_relations:
+            raise ValueError("A Current Ticket Asset edit accepts Content only")
+        return edit_ticket_asset(
+            reader, writer, database, atom_id=atom_id, content=content,
+            read_mode=read_mode, expected_updated_at=expected_updated_at,
+        )
 
     def prepare(*, validate):
         source, next_version = _source(
@@ -168,12 +176,14 @@ def _validate_selection(reference, copy, edit, expected_updated_at):
         raise ValueError("Choose at most one of Copy or Edit")
     if copy and reference is None:
         raise ValueError("Copy requires a source reference")
-    if edit and (reference is None or not reference.draft):
-        raise ValueError("Edit requires an exact ID@Version-draft reference")
+    if edit and (reference is None or reference.version is None):
+        raise ValueError(
+            "Edit requires an exact Draft or Ticket Asset reference"
+        )
     if expected_updated_at is not None and (
         not edit or not isinstance(expected_updated_at, str)
     ):
-        raise ValueError("Expected Updated At requires an exact Draft edit")
+        raise ValueError("Expected Updated At requires an exact edit")
 
 
 def _source(reader, database, reference, copy, edit, read_mode):
@@ -263,7 +273,9 @@ def _owner(reader, database, container, *, source=None):
             else None
         )
         if parent is None:
-            parent, _ = reader.select(reference, owner=True)
+            parent, _ = reader.select(
+                reference, owner=True, allow_draft_owner=True
+            )
         return parent.path.with_suffix(""), parent.header.get("context", {})
     raise ValueError("Container needs one Component or Atom ID")
 
