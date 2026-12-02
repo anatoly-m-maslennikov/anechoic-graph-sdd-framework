@@ -16,7 +16,8 @@ PROGRAMMATIC = TOOLS.parent
 STUDIO = PROGRAMMATIC.parent
 sys.path[:0] = [str(TOOLS), str(PROGRAMMATIC)]
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
+    native_workflow_definition__pub import (
     NativeDefinitionPin,
     NativeWorkflowDefinitionError,
     bind_native_workflow,

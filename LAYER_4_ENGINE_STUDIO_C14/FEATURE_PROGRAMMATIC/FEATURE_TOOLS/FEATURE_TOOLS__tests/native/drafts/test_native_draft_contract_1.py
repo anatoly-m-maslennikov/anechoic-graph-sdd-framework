@@ -18,10 +18,10 @@ sys.path.insert(0, str(TOOLS))
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.native_source_rows__pub import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.ATOM_LIFECYCLE__shared import (
     InputError,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.native_draft__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.native_draft__shared import (
     create_draft,
 )
 
@@ -105,7 +105,7 @@ class ComponentContractLifecycleTests(
         self,
     ):
         import json
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.drafts.sources.native_draft_source__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.drafts.sources.native_draft_source__shared import (
             _revision_root,
         )
 
@@ -142,7 +142,7 @@ class ComponentContractLifecycleTests(
     def test_archive_spec_draft_preserves_body_and_allocates_unused_version(
         self,
     ):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.updates.spec.native_spec_archive import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_spec_archive import (
             archive_spec_draft,
         )
 
@@ -183,7 +183,7 @@ class ComponentContractLifecycleTests(
 
     def test_archive_draft_retries_real_collisions_and_preserves_source(self):
         from unittest.mock import Mock, patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.updates.spec.native_spec_archive import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_spec_archive import (
             archive_spec_draft,
         )
 
@@ -196,7 +196,7 @@ class ComponentContractLifecycleTests(
         with (
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.updates.spec.native_update_spec__shared.revalidate_native'
+                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_update_spec__shared.revalidate_native'
                 ),
                 return_value=indexed,
             ),
@@ -223,7 +223,7 @@ class ComponentContractLifecycleTests(
 
     def test_archive_draft_does_not_retry_other_write_errors(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.updates.spec.native_spec_archive import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_spec_archive import (
             archive_spec_draft,
         )
 
@@ -240,7 +240,7 @@ class ComponentContractLifecycleTests(
         self.assertTrue(draft.exists())
 
     def test_activation_is_refused_and_archival_remains_available(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.updates.spec.native_update_spec__shared import (
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.spec.native_update_spec__shared import (
             change_spec_status,
         )
 

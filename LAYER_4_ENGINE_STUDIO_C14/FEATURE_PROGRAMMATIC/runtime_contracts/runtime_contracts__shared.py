@@ -17,6 +17,7 @@ from .lifecycle_contract import (
 
 from .model_runtime_client import (
     open_model_binding as open_model_binding,
+    open_serialized_model_binding as open_serialized_model_binding,
 )
 
 from .project_admission_client import (

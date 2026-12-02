@@ -137,7 +137,6 @@ ComponentManifest(
                                'ADAPTERS_C30__shared.status_domains',
                                'ADAPTERS_C30__shared.capture_carrier_delta',
                                'ADAPTERS_C30__shared.UnrepresentableCarrierDelta',
-                               'FEATURE_TOOLS__shared.indexed_draft_runner',
                                'ADAPTERS_C30__shared.capture_ticket_delta',
                                'ADAPTERS_C30__shared.prepare_generation_snapshot',
                                'ADAPTERS_C30__shared.NativeSnapshotChanged',
@@ -252,7 +251,7 @@ ComponentManifest(
                                                      'atom_lifecycle_create_asset'],
                                       'output': 'native lifecycle outcome '
                                                 'and effects on stdout'}},
-        'client': {'task_lifecycle': {'component': 'C16',
+        'client': {'task_lifecycle': {'component': 'C31',
                                       'interface': 'task_lifecycle'},
                    'manifest_build': {'component_seed': 'CS4',
                                       'transport': 'cli'},

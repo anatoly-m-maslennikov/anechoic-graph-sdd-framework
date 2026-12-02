@@ -639,7 +639,8 @@ ComponentManifest(
                       'settings.selection.selection__shared.NativeProjectSelection',
                       'runtime_contracts.runtime_contracts__shared.AdmissionClient',
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
-                      'settings.selection.selection__shared.is_native_control_name']},
+                      'settings.selection.selection__shared.is_native_control_name',
+                      'settings.project.native_workflow_definition__pub.declared_release_entrypoint']},
  'io': {'server': {'project_admission': {'transport': 'stdio',
                                          'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission',
                                          'protocol': 'newline-delimited '

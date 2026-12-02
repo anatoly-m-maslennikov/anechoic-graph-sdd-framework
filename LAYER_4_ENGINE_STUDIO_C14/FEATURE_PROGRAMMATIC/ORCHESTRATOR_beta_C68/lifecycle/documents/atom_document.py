@@ -6,6 +6,9 @@ import re
 
 from importlib import import_module
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    carriers.header.header__shared import ticket_status_options  # fmt: skip
+
 _adapters = import_module(
     "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared"
 )
@@ -15,10 +18,6 @@ native_carrier_path = _adapters.native_carrier_path
 native_header_view = _adapters.native_header_view
 parse_carrier = _adapters.parse_carrier
 source_body = _adapters.source_body
-_lifecycle = import_module(
-    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared"
-)
-ticket_status_options = _lifecycle.ticket_status_options
 
 
 FIELDS = import_module("FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.jobs").FIELDS

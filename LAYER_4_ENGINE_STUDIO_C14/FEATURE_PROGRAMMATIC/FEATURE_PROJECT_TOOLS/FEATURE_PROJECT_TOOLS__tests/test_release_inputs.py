@@ -10,9 +10,8 @@ import unittest
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared \
     import capture_native  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import discover_native_project
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    ATOM_LIFECYCLE.NATIVE_LIFECYCLE.\
-    NATIVE_LIFECYCLE__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
+    native_workflow_definition__pub import (
     bind_status_specifications,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.MANIFEST_RUNTIME_C62.model_host_CS2.\

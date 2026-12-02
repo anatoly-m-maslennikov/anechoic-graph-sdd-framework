@@ -8,10 +8,10 @@ import yaml
 TOOLS = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(TOOLS))
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.carriers.carrier__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.carriers.carrier__shared import (  # noqa: E402
     render_carrier,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.carriers.header_ordering import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.carriers.header_ordering import (  # noqa: E402
     load_header_ordering,
     validate_header_order,
 )

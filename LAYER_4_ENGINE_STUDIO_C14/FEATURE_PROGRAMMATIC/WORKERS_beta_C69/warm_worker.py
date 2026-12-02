@@ -71,7 +71,7 @@ def _admit(request):
     return admitted if _within_start_window(admitted.start_by) else None
 
 
-def _capture(connection, request, read_fd, write_fd, indexed_draft):
+def _capture(connection, request, read_fd, write_fd):
     try:
         os.setpgid(0, 0)
         signal.set_wakeup_fd(-1)
@@ -80,9 +80,7 @@ def _capture(connection, request, read_fd, write_fd, indexed_draft):
         connection.close()
         os.close(read_fd)
         if isinstance(request, _IndexedLifecycle):
-            result = lifecycle_run(
-                request.request, indexed_draft=indexed_draft
-            )
+            result = lifecycle_run(request.request)
         else:
             result = _ticket_delta(
                 request.binding.model_dump(),
@@ -108,13 +106,13 @@ def _collect(connection, read_fd, stop):
         chunks.append(chunk)
 
 
-def _job(connection, request, stop, indexed_draft):
+def _job(connection, request, stop):
     read_fd, write_fd = os.pipe()
     pid = None
     try:
         pid = os.fork()
         if pid == 0:
-            _capture(connection, request, read_fd, write_fd, indexed_draft)
+            _capture(connection, request, read_fd, write_fd)
         os.setpgid(pid, pid)
         os.close(write_fd)
         write_fd = None
@@ -144,7 +142,7 @@ def _send(connection, value):
     )
 
 
-def _serve(connection, stop, indexed_draft):
+def _serve(connection, stop):
     connection.settimeout(runtime_timeout("shutdown"))
     try:
         with connection.makefile("rb") as source:
@@ -156,7 +154,7 @@ def _serve(connection, stop, indexed_draft):
             _send(connection, {"ready": True, "pid": os.getpid()})
         elif (admitted := _admit(request)) is not None:
             try:
-                result = _job(connection, admitted, stop, indexed_draft)
+                result = _job(connection, admitted, stop)
             except OSError, RuntimeError, TypeError, ValueError:
                 result = None
             _send(connection, {"result": result})
@@ -171,11 +169,6 @@ def _wake_on_signal(_signal, _frame):
 
 
 def main():
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
-        indexed_draft_runner,
-    )
-
-    indexed_draft = indexed_draft_runner()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--socket", required=True)
     args = parser.parse_args()
@@ -208,7 +201,7 @@ def main():
             while stop not in select.select([stop, server], [], [])[0]:
                 connection, _ = server.accept()
                 with connection:
-                    _serve(connection, stop, indexed_draft)
+                    _serve(connection, stop)
         finally:
             signal.set_wakeup_fd(-1)
             path.unlink(missing_ok=True)

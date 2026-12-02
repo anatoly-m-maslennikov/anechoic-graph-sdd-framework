@@ -7,7 +7,7 @@ sys.path.insert(0, str(TOOLS))
 sys.path.insert(
     0, str(TOOLS.parent.parent / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE")
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.carriers.role_form_schema import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.carriers.role_form_schema import (  # noqa: E402
     compile_role_form,
     load_role_form,
 )
