@@ -58,6 +58,9 @@ Implement the target runtime and database changes in this order.
 12. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
 13. AN-T-4189 · Qualify shared Projects through real Studio interfaces
 
+The Operator approved this execution order for the remaining work:
+AN-T-4190 → AN-T-4188 → AN-T-4191 → AN-T-4189.
+
 AN-T-4190 first qualifies C115 as an isolated DB Kernel Beta, then qualifies explicit selected-mode integration through the in-process DB RO and RW libraries. Current is the default. C115 has zero cross-Component code imports and exports and zero outbound Component calls.
 
 In selected mode only, admit inbound requests through those libraries for the exact Project, caller and named operation. C45 has only the approved startup, Atom, Workbench/save and rebuild capabilities. C111 has only the approved lifecycle catalog RO operations. C21 and C46 have no DB adapter access or grants.
@@ -80,6 +83,39 @@ semantics implemented here.
 The referenced design is AN-T-4179@1, the Spec Proposal in the AN-T-3463 ASSETS path. Its exact carrier is Git blob `2b6a70acac6761e0a174073b5cd0957da84f5afd`, SHA-256 `bd62d9fa6a92fcd6de470789bc34de10ec0cad0e8f5c732c7c6fe1000887d7a8`, from primary checkpoint `8c1fe9d9f99c3372f9f57fa5a27b0c532b1e3e62`.
 
 This Sub-epic incorporates its Project data-role and publication rules. AN-T-4183 and AN-T-4184 record their own evidence scopes. The carrier retains its proposal status; its inclusion does not accept the wider AN-T-3463 Epic or establish completion of remaining Tasks.
+
+## Spec validation and evidence
+
+Use this flow for new or remaining work. The 21 delivered Tasks and their
+recorded evidence stand. Use each Task's existing acceptance criteria.
+
+1. At intake, pin the accepted baseline and governing Spec revisions. The
+   Task owner supplies the pins and contradictions to AN0. Review scope,
+   authority and acceptance evidence with AN0 before implementation.
+   AN0 reviews and fixes all Specs and owns interpretation and authority
+   decisions. The Task owner implements and validates against the Specs
+   that AN0 reviewed or corrected.
+2. Use one compact Task ledger with a row per existing requirement. Record
+   the requirement, relevant check, exact pin and evidence status. Where
+   applicable, use C61, compiled Structure and Code Access to confirm
+   realized and forbidden edges. Use routed controls to establish runtime
+   outcomes. Treat prose and compilation as declaration and build checks.
+3. Compare Static early with the dependency-complete baseline in the same
+   configuration. Separate inherited findings from new or worsened findings.
+   Keep existing thresholds and report existing exceptions as recorded.
+   Batch related test-only changes. Preserve test IDs and coverage where
+   applicable.
+4. Re-run the evidence affected by the diff. For test-only changes, re-run
+   collection and the affected fixtures. For authority or dispatch changes,
+   re-run the exact compile and Code Access checks and the affected routed
+   controls. When required, qualify the largest representative workload
+   early with AN2 under existing host safeguards.
+5. One owner per Task executes the work and hands it off. For AN1 review,
+   bind required evidence and remaining gaps to the exact candidate and
+   route. AN1 reviews and authorizes the exact guarded merge. AN2 owns the
+   execution window, packaged release and exact C63 receipt as already
+   required. Record the scope of formal, bounded fixture, full-size and
+   packaged checks separately.
 
 ## Definition of Done
 

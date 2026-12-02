@@ -20,6 +20,16 @@ Migrate Project tables and views to the AN-T-4179 data roles
 
 Implement AN-T-4179 under the existing AN-T-3463 data-pipeline Epic by linkage. Map every Current table and view to a target or retirement. Migrate ontology, src, stg, int, mrt, biz, ops and Workbench result data, and preserve required main compatibility views. Inventory scope_units and implementation_objects callers before retirement. Preserve Work Journal durability, saved SQL, Workbench result identities and DuckPGQ registration.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Use AN-T-4179 to map Current tables and views and trace compatibility
+callers. Compare SQL and schema discovery, stable import occurrences and
+Package attribution. Check Workbench result identities and DuckPGQ traversal.
+
 ## Definition of Done
 
 - Compare old and new SQL results and schema discovery. Verify full and incremental Atom and Package rows, graph edges, issue routing, stable import occurrences and Package attribution. Verify DuckPGQ registration and traversal.

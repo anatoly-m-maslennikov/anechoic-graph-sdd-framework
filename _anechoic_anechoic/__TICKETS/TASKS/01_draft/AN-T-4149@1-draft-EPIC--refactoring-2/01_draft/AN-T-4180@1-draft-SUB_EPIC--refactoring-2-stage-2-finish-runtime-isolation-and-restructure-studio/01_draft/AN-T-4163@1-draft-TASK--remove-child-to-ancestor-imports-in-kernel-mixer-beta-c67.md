@@ -26,6 +26,16 @@ The isolation Task is AN-T-4123. Keep its process contracts
 and Manifest grants in force. Coordinate any required grant
 change and C63 Local Release with the Stage 1 owner.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Compare the resolved C67 Static result for the affected Test Packages.
+Preserve test IDs and coverage through the supported C71 interfaces and
+helpers. Re-run collection and the fixtures that use the real database entry.
+
 ## Definition of Done
 
 - The resolved Static report shows zero child-to-ancestor

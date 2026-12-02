@@ -23,6 +23,17 @@ Compare realized calls with admitted Runtime hosts, ranks, peer
 policies and named contracts. Correct invalid calls through the
 appropriate interface or move responsibility to the declared owner.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Use the admitted Runtime Model to review resolved edges and retain source
+evidence for unresolved calls. Use the cross-process and IWE Web and MCP
+controls to check the actual routes. Record foreground Ready and Archive
+completion separately.
+
 ## Definition of Done
 
 - All resolved inter-Runtime calls follow the admitted direction,

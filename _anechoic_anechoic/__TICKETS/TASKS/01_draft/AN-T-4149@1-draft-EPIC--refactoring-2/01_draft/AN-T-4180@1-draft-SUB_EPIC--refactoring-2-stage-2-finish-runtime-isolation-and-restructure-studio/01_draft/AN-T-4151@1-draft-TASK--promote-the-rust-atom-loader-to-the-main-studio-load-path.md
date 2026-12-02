@@ -23,6 +23,16 @@ Use the existing Rust Atom Loader on Studio's main Atom load path
 through the C30 boundary. Use the parity and Workbench readiness
 criteria in AN-T-4153. Keep the existing Graph flow for this checkpoint.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Use AN-T-4153 to check main-path Rust loading through C30 at startup and on
+incremental updates. Check standalone isolation, Workbench results and
+source errors, and the existing Graph behavior.
+
 ## Definition of Done
 
 - Main-path startup and incremental loads use the Rust Atom Loader.

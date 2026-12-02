@@ -22,6 +22,17 @@ Use the same watcher introduced by AN-T-4200. Add the Realization scope to the e
 
 Route a batch to each applicable loader once. Preserve code changes, rename and move pairs, trace updates, and relevant Component and binding changes. Coalesce repeated events without losing source coverage. Use AN-T-4183 through AN-T-4185 for downstream publication and derived database work.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Trace Atom-only, Realization-only and mixed batches through the shared
+Rust watcher and C45 to each applicable loader on host and in packaged
+Studio. Check stage coverage after restart and missed events, and isolation
+between the two Projects.
+
 ## Definition of Done
 
 - On host and in the packaged runtime, show both loaders using the same Rust watcher. Verify Atom-only, Realization-only and mixed batches.
