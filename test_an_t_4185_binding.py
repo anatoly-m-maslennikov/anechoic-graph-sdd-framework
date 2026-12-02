@@ -353,3 +353,320 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         )
     finally:
         owner.close()
+
+
+@pytest.mark.parametrize("move", [False, True])
+def test_graph_enabled_kernel_recovers_lost_formal_reply(
+    project, accepted, monkeypatch, move
+):
+    from contextlib import ExitStack
+    from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+        KernelRead,
+    )
+
+    _, stage, result, descriptor = accepted
+    backend = import_module(
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client"
+    )
+    if move:
+        source_path, destination_path = _graph_rename_fixture(project)
+    with ExitStack() as stack:
+        model = stack.enter_context(open_serialized_model(descriptor))
+        selected = resolve_native_project(
+            project.root,
+            project.control_root.name,
+            validate_manifest=model.validate_manifest,
+        )
+        if move:
+            result = _compile_graph_fixture(selected, model)
+        args = SimpleNamespace(
+            project_root=str(selected.root),
+            control_root=selected.control_relative.as_posix(),
+            instance_id=selected.instance_id,
+            manifest_sha256=selected.manifest_sha256,
+            host_project_root=None,
+            default_workbench_storage="memory",
+            default_journal_storage=None,
+        )
+        generations = selected.root / ".anechoic_tmp" / "manifest_runtime"
+        initial, updated = [
+            _graph_candidate(
+                generations / name, stage, selected, result, model
+            )
+            for name in ("first", "second")
+        ]
+        orchestrator = backend.Orchestrator()
+        stack.callback(orchestrator.stop)
+        client = stack.enter_context(
+            backend._open_kernel(args, initial, model, orchestrator)
+        )
+        reader = KernelRead(client.database_socket, selected.instance_id)
+        (source, catalog) = reader.select(
+            "SELECT source_generation, catalog_generation FROM int.formal_committed_basis"
+        )[0]
+        scope = ("structure_refresh", "C14") if move else MODEL
+        client.sql_writer.execute(
+            [
+                {
+                    "sql": "INSERT INTO int.formal_rebuild_inputs VALUES (?, ?, ?, ?, ?)",
+                    "parameters": [
+                        selected.instance_id,
+                        *scope,
+                        "input",
+                        source,
+                    ],
+                }
+            ]
+        )
+        job = backend.FormalJobBasis(
+            project=selected.instance_id,
+            rebuilder=scope[0],
+            scope=scope[1],
+            digest=sha256(b"input").hexdigest(),
+            basis=(source, catalog),
+        )
+        if move:
+            basis, realization = _graph_rename_and_restage(
+                client,
+                reader,
+                job,
+                selected,
+                model,
+                source_path,
+                destination_path,
+            )
+            job = job.model_copy(update={"basis": basis})
+            compiled = _compile_graph_committed(
+                client,
+                orchestrator,
+                job,
+                selected,
+                descriptor,
+                generations,
+            )
+            assert (
+                compiled["structure"]["components"]["C14"]["spec_directory"]
+                == destination_path.name
+            )
+            updated = _graph_candidate(
+                generations / "after-move", stage, selected, compiled, model
+            )
+        graph = client.write_request(
+            "graph_basis", {"events": [], "full": True}
+        )["graph"]
+        assert graph is not None
+        graph["structure_snapshot"] = str(updated.selection.structure_snapshot)
+        ((staged_realization,),) = reader.select(
+            "SELECT generation::VARCHAR FROM ops.realization_source_generation WHERE scope = 'realization'"
+        )
+        if move:
+            assert realization == staged_realization
+        call = client._call
+        dropped = []
+
+        def lose_reply(method, path, **kwargs):
+            response = call(method, path, **kwargs)
+            if path == backend.FORMAL_PUBLICATION_PATH:
+                dropped.append(response)
+                raise httpx2.ReadError("Formal reply lost")
+            return response
+
+        monkeypatch.setattr(client, "_call", lose_reply)
+        receipt = client.publish_formal_rebuild(
+            job,
+            updated,
+            model,
+            graph=graph,
+            realization_generation=staged_realization,
+        )
+        assert dropped == [receipt]
+        assert receipt["catalog_generation"] != catalog
+        assert reader.select("SELECT * FROM int.pending_formal_rebuilds") == []
+        assert reader.select(
+            "SELECT generation::VARCHAR FROM ops.realization_source_generation WHERE scope = 'realization'"
+        ) != [(staged_realization,)]
+
+
+def _graph_candidate(generation, stage, selected, result, model):
+    copytree(stage, generation)
+    snapshot = generation / "structure.json"
+    structure = result["structure"]
+    snapshot.write_text(
+        json.dumps(
+            {
+                **structure,
+                "project": {
+                    **structure["project"],
+                    "purpose": generation.name,
+                },
+            }
+        )
+    )
+    fingerprint = sha256((generation / "model.json").read_bytes()).hexdigest()
+    return KernelBinding(
+        selection=replace(selected, structure_snapshot=snapshot),
+        model_pin=(str(generation), model.fingerprint, fingerprint),
+        relation_types=model.relation_types,
+        inverses=model.inverses,
+        requires_atom_state=model.requires_atom_state,
+        requires_atom_header=model.requires_atom_header,
+        requires_manifest_summary=model.declares_summary("Project Manifest"),
+        ticket_labels=model.ticket_labels,
+        status_domains=model.status_domains,
+        realization_options=(None, (), {}),
+    )
+
+
+def _graph_rename_fixture(project):
+    from pathlib import PurePosixPath
+    from test_an_t_4185_baseline import (
+        CANONICAL_BODY,
+        COMPONENT,
+        LEGACY_COMPONENT,
+        model_sources,
+    )
+
+    before = PurePosixPath(project.control_root.name, "OLD_C14")
+    after = before.with_name("NEW_C14")
+    (project.root / before).mkdir()
+    (project.root / "code").mkdir()
+    (project.root / "code/engine.py").write_text("VALUE = 5\n")
+    (project.root / before / "AN-S-2-SPEC--probe.md").write_text(
+        model_sources.carrier(identifier="AN-S-2").replace(
+            "component: C9", "component: C14"
+        )
+    )
+    folder = project.control_root / "01_TIER_1_ARCHITECTURE"
+    folder.mkdir()
+    _, header, _ = LEGACY_COMPONENT.split("---", 2)
+    (folder / COMPONENT.name).write_text(
+        "---"
+        + header.replace("tier: 4", "tier: 1")
+        + "---\n\n"
+        + CANONICAL_BODY
+    )
+    old = "prefix='AN'))"
+    new = "prefix='AN', parameters={'project': {'component_destinations': {'C14': 'NEW_C14'}}}))"
+    text = project.manifest_path.read_text()
+    assert old in text
+    project.manifest_path.write_text(text.replace(old, new))
+    return before, after
+
+
+def _compile_graph_fixture(selection, model):
+    from test_an_t_4185_baseline import compile_structure_rows, model_inputs
+
+    inputs = model_inputs(
+        selection, capture_native(selection), include_spec_rows=True
+    )
+    return {
+        "structure": compile_structure_rows(
+            selection.root,
+            selection.control_relative.as_posix(),
+            selection.manifest_sha256,
+            model,
+            inputs["spec_rows"],
+            manifest_path=inputs["manifest_path"],
+        )
+    }
+
+
+def _graph_rename_and_restage(
+    client, reader, job, selection, model, source, destination
+):
+    from test_an_t_4185_rename import (
+        ComponentDirectoryGrant,
+        component_rename_plan,
+        directory_witness,
+        rename_component_directory,
+    )
+
+    declaration = _compile_graph_fixture(selection, model)["structure"][
+        "components"
+    ]["C14"]
+    witness = directory_witness(selection.root / source)
+    plan = component_rename_plan(
+        selection, "C14", declaration, declaration, witness
+    )
+    assert (plan.source, plan.destination) == (source, destination)
+    client.sql_writer.execute(
+        [
+            {
+                "sql": "INSERT INTO ops.formal_component_renames VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "parameters": [
+                    job.project,
+                    job.scope,
+                    job.digest,
+                    source.as_posix(),
+                    destination.as_posix(),
+                    witness,
+                    True,
+                    ["code/engine.py"],
+                    job.basis[0],
+                ],
+            }
+        ]
+    )
+    grant = ComponentDirectoryGrant(
+        selection.root,
+        job.project,
+        selection.manifest_sha256,
+        job.scope,
+        source,
+        destination,
+        job.basis,
+    )
+    receipt = rename_component_directory(
+        plan, job.basis, grant=grant, selection=selection
+    )
+    assert (
+        rename_component_directory(
+            plan, job.basis, grant=grant, selection=selection
+        )
+        == receipt
+    )
+    assert not (selection.root / source).exists()
+    assert directory_witness(selection.root / destination) == witness
+    basis, realization = client.restage_formal_rename(receipt)
+    client.sql_writer.execute(
+        [
+            {
+                "sql": "UPDATE int.formal_rebuild_inputs SET source_generation = ? WHERE project = ?",
+                "parameters": [basis[0], job.project],
+            }
+        ]
+    )
+    rows = client.read_committed_specs(job.model_copy(update={"basis": basis}))
+    assert any(
+        row["source_path"].startswith(destination.as_posix() + "/")
+        for row in rows
+    )
+    assert not any(
+        row["source_path"].startswith(source.as_posix() + "/") for row in rows
+    )
+    return basis, realization
+
+
+def _compile_graph_committed(
+    client, orchestrator, job, selection, descriptor, parent
+):
+    runtime = import_module(
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IWE_CONSOLE_BACKEND.MANIFEST_RUNTIME_C62.runtime"
+    )
+    return runtime.compile_committed_generation(
+        selection,
+        parent / "after-move",
+        job.basis,
+        {
+            "spec_rows": client.read_committed_specs(job),
+            "manifest_path": selection.manifest_path.relative_to(
+                selection.root
+            ).as_posix(),
+            "accepted_model": descriptor,
+            "model_inputs": None,
+            "alias_issues": [],
+        },
+        orchestrator=orchestrator,
+    )

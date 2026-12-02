@@ -39,7 +39,9 @@ def _admit_candidate(owner, selection, inputs, capture):
         raise ValueError("Runtime configuration changed during formal rebuild")
     pin = inputs.model_generation
     if pin is None:
-        raise ValueError("Formal binding requires an attested Model generation")
+        raise ValueError(
+            "Formal binding requires an attested Model generation"
+        )
     directory = Path(pin[0])
     snapshot = selection.structure_snapshot
     if (
@@ -48,7 +50,9 @@ def _admit_candidate(owner, selection, inputs, capture):
         or snapshot != directory / "structure.json"
         or snapshot.resolve(strict=True) != snapshot
     ):
-        raise ValueError("Formal candidate is outside its Project compiler directory")
+        raise ValueError(
+            "Formal candidate is outside its Project compiler directory"
+        )
     require_capture_binding(capture, selection, inputs.status_domains)
     return pin
 
@@ -90,7 +94,9 @@ def publish_formal_binding(
                     )
                 if stage_projections(connection, graph) is not True:
                     return False
-                stage_atoms(connection, capture, selection, model_sha256=pin[1])
+                stage_atoms(
+                    connection, capture, selection, model_sha256=pin[1]
+                )
                 staged_results.update(store.prepare_result_rebuild())
                 return True
 
@@ -102,7 +108,9 @@ def publish_formal_binding(
                 publish_dependents,
                 realization_generation=realization_generation,
             ):
-                raise StaleProjectionBasis("Formal publication basis has changed")
+                raise StaleProjectionBasis(
+                    "Formal publication basis has changed"
+                )
 
         def attempt():
             staged_results.clear()
