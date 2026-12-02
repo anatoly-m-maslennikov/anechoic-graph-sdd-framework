@@ -1090,6 +1090,115 @@ class TypedPublication(unittest.TestCase):
             )
             return generation, reply
 
+        self._check_rebuild_admission(basis, call)
+
+        def check_rebuild_basis():
+            disabled_all = basis("all")
+            self.assertIsNotNone(disabled_all["capture"])
+            self.assertIsNone(disabled_all["graph"])
+            self.assertEqual(
+                basis("ops.query_log_records")["basis"]["resolved_target"],
+                "query_log",
+            )
+
+            atoms = basis("mrt.atoms")
+            self.assertEqual(atoms["basis"]["resolved_target"], "atoms")
+            good = self.inputs["stream.jsonl"]
+            bad_id, _ = seal(atoms, good, expected=400, digest="0" * 64)
+            call(REBUILD + "/discard", {"generation": bad_id}, expected=409)
+            wrong_scope, _ = seal(
+                basis("workbench_results"), b"null\n", expected=400
+            )
+            call(
+                REBUILD + "/discard", {"generation": wrong_scope}, expected=409
+            )
+            seal(atoms, b"", expected=400)
+
+            return atoms, good
+
+        atoms, good = check_rebuild_basis()
+
+        inline = {"result_delivery": "inline"}
+        atom_id = self.workbench(
+            "run", ["SELECT count(*) FROM atoms"], inline
+        )["result"]["query_id"]
+        independent = self.workbench("run", ["SELECT 19"], inline)["result"][
+            "query_id"
+        ]
+
+        def check_rebuild_remap():
+            stale_generation, _ = seal(atoms, good)
+            generation, _ = seal(atoms, good)
+            committed = call(REBUILD + "/commit", {"generation": generation})
+            self.assertEqual(committed["target"], "mrt.atoms")
+            self.assertEqual(set(committed["result_ids"]), {atom_id})
+            new_id = committed["result_ids"][atom_id]
+            self.assertEqual(
+                self.workbench("page", [new_id, 0], inline)["result"]["rows"],
+                [[1]],
+            )
+            self.assertEqual(
+                self.workbench("page", [independent, 0], inline)["result"][
+                    "rows"
+                ],
+                [[19]],
+            )
+            self.assertEqual(
+                call(
+                    REBUILD + "/commit",
+                    {"generation": stale_generation},
+                    expected=409,
+                )["code"],
+                "stale_projection_basis",
+            )
+
+            return new_id
+
+        new_id = check_rebuild_remap()
+
+        def check_named_rebuilds():
+            result_basis = basis("workbench_results.query_" + atom_id)
+            self.assertIsNone(result_basis["capture"])
+            generation, _ = seal(result_basis, b"")
+            named = call(REBUILD + "/commit", {"generation": generation})
+            self.assertEqual(set(named["result_ids"]), {new_id})
+            generation, _ = seal(basis("main.all"), good)
+            all_results = call(REBUILD + "/commit", {"generation": generation})
+            self.assertIn(independent, all_results["result_ids"])
+
+        check_named_rebuilds()
+
+        def check_failed_refresh():
+            area = scope(event("create", new_path=self.added))
+            delta_basis = self.atom_basis(area)
+            delta_gen = self.stage(ATOM, self.inputs["delta.jsonl"])
+            self.seal(ATOM, delta_gen, self.atom_submission(delta_basis, area))
+            self.commit(ATOM, delta_gen)
+            risky = self.workbench(
+                "run",
+                [
+                    "SELECT CASE WHEN count(*) = 2 THEN 2 ELSE error('late refresh') END FROM atoms"
+                ],
+                inline,
+            )["result"]["query_id"]
+            atom_before = basis("atoms")
+            generation, _ = seal(atom_before, good)
+            call(REBUILD + "/commit", {"generation": generation}, expected=400)
+            self.assertEqual(basis("atoms"), atom_before)
+            self.assertEqual(
+                self.workbench("page", [risky, 0], inline)["result"]["rows"],
+                [[2]],
+            )
+            self.assertEqual(
+                self.workbench("run", ["SELECT count(*) FROM atoms"], inline)[
+                    "result"
+                ]["rows"],
+                [[2]],
+            )
+
+        check_failed_refresh()
+
+    def _check_rebuild_admission(self, basis, call):
         self.assertEqual(
             basis("realization_graph", expected=400)["message"],
             "Realization Graph is disabled",
@@ -1130,91 +1239,6 @@ class TypedPublication(unittest.TestCase):
                 "payload": [10],
             },
             expected=403,
-        )
-
-        disabled_all = basis("all")
-        self.assertIsNotNone(disabled_all["capture"])
-        self.assertIsNone(disabled_all["graph"])
-        self.assertEqual(
-            basis("ops.query_log_records")["basis"]["resolved_target"],
-            "query_log",
-        )
-
-        atoms = basis("mrt.atoms")
-        self.assertEqual(atoms["basis"]["resolved_target"], "atoms")
-        good = self.inputs["stream.jsonl"]
-        bad_id, _ = seal(atoms, good, expected=400, digest="0" * 64)
-        call(REBUILD + "/discard", {"generation": bad_id}, expected=409)
-        wrong_scope, _ = seal(
-            basis("workbench_results"), b"null\n", expected=400
-        )
-        call(REBUILD + "/discard", {"generation": wrong_scope}, expected=409)
-        seal(atoms, b"", expected=400)
-
-        inline = {"result_delivery": "inline"}
-        atom_id = self.workbench(
-            "run", ["SELECT count(*) FROM atoms"], inline
-        )["result"]["query_id"]
-        independent = self.workbench("run", ["SELECT 19"], inline)["result"][
-            "query_id"
-        ]
-
-        stale_generation, _ = seal(atoms, good)
-        generation, _ = seal(atoms, good)
-        committed = call(REBUILD + "/commit", {"generation": generation})
-        self.assertEqual(committed["target"], "mrt.atoms")
-        self.assertEqual(set(committed["result_ids"]), {atom_id})
-        new_id = committed["result_ids"][atom_id]
-        self.assertEqual(
-            self.workbench("page", [new_id, 0], inline)["result"]["rows"],
-            [[1]],
-        )
-        self.assertEqual(
-            self.workbench("page", [independent, 0], inline)["result"]["rows"],
-            [[19]],
-        )
-        self.assertEqual(
-            call(
-                REBUILD + "/commit",
-                {"generation": stale_generation},
-                expected=409,
-            )["code"],
-            "stale_projection_basis",
-        )
-
-        result_basis = basis("workbench_results.query_" + atom_id)
-        self.assertIsNone(result_basis["capture"])
-        generation, _ = seal(result_basis, b"")
-        named = call(REBUILD + "/commit", {"generation": generation})
-        self.assertEqual(set(named["result_ids"]), {new_id})
-        generation, _ = seal(basis("main.all"), good)
-        all_results = call(REBUILD + "/commit", {"generation": generation})
-        self.assertIn(independent, all_results["result_ids"])
-
-        area = scope(event("create", new_path=self.added))
-        delta_basis = self.atom_basis(area)
-        delta_gen = self.stage(ATOM, self.inputs["delta.jsonl"])
-        self.seal(ATOM, delta_gen, self.atom_submission(delta_basis, area))
-        self.commit(ATOM, delta_gen)
-        risky = self.workbench(
-            "run",
-            [
-                "SELECT CASE WHEN count(*) = 2 THEN 2 ELSE error('late refresh') END FROM atoms"
-            ],
-            inline,
-        )["result"]["query_id"]
-        atom_before = basis("atoms")
-        generation, _ = seal(atom_before, good)
-        call(REBUILD + "/commit", {"generation": generation}, expected=400)
-        self.assertEqual(basis("atoms"), atom_before)
-        self.assertEqual(
-            self.workbench("page", [risky, 0], inline)["result"]["rows"], [[2]]
-        )
-        self.assertEqual(
-            self.workbench("run", ["SELECT count(*) FROM atoms"], inline)[
-                "result"
-            ]["rows"],
-            [[2]],
         )
 
     def test_graph_rebuild_keeps_atoms_structure_and_unrelated_results(self):
