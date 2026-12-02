@@ -56,6 +56,11 @@ class ImageCredentialCases:
     def _populate_source(source):
         docker = source / images.DOCKER_ROOT
         docker.mkdir(parents=True)
+        for relative in images._REQUIRED:
+            if "/DB_KERNEL_beta_C115/" in relative:
+                path = source / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture")
         (source / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine").mkdir(
             parents=True
         )

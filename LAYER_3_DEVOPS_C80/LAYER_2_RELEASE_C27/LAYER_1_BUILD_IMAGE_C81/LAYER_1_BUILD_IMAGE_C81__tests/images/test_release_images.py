@@ -119,6 +119,46 @@ class ReleaseImagesTests(ReleaseImageFixture):
         )
         self.assertNotIn("--target", self.build_args)
 
+    def test_current_image_copies_and_hashes_only_c115_build_inputs(self):
+        manager = self.make_manager()
+        relative = images.ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        kernel = self.package / relative
+        source = ("src/typed_publication/audit.sql", "src/typed_publication.rs")
+        excluded = ("README.md", "src/notes.txt", "target/generated.rs", "tests/smoke.rs")
+        for name in (*source, *excluded):
+            path = kernel / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("initial")
+        required = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/main.rs")
+        baseline = manager.identity()
+        for name in (*required, *source):
+            with self.subTest(input=name):
+                file = kernel / name
+                original = file.read_text()
+                file.write_text("changed")
+                self.assertNotEqual(baseline.fingerprint, manager.identity().fingerprint)
+                file.write_text(original)
+        for name in excluded:
+            (kernel / name).write_text("changed")
+        self.assertEqual(baseline, manager.identity())
+        manager.resolve()
+        self.assertEqual(
+            {f"{relative}/{name}" for name in (*required, *source)},
+            {name for name in self.captured if name.startswith(relative + "/")},
+        )
+
+    def test_current_image_refuses_missing_or_linked_c115_inputs(self):
+        manager = self.make_manager()
+        kernel = self.package / images.ENGINE / "FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        lock = kernel / "Cargo.lock"
+        lock.unlink()
+        with self.assertRaisesRegex(ValueError, "image input unavailable: .*Cargo.lock"):
+            manager.resolve()
+        lock.symlink_to(kernel / "Cargo.toml")
+        with self.assertRaisesRegex(ValueError, "image input unavailable: .*Cargo.lock"):
+            manager.resolve()
+        self.assertEqual([], self.commands)
+
     def test_invalid_and_retired_selectors_fail_before_docker(self):
         manager = self.make_manager()
         selector = (

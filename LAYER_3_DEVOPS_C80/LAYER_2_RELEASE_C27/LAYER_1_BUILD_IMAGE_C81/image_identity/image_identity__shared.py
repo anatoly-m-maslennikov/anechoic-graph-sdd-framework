@@ -26,6 +26,7 @@ from ._image_identity_constants import (
     TOOL_REGISTRY as TOOL_REGISTRY,
     _EXCLUDED as _EXCLUDED,
     _SECRETS as _SECRETS,
+    _C115_ROOT,
     _REQUIRED as _REQUIRED,
     _BETA_DIRECTORY as _BETA_DIRECTORY,
 )
@@ -87,6 +88,7 @@ class ImageIdentity:
 
 def _engine_files(root, fail):
     engine = root / ENGINE
+    c115 = root / _C115_ROOT
     paths = []
     for current, directories, names in os.walk(
         engine, followlinks=False, onerror=fail
@@ -95,7 +97,13 @@ def _engine_files(root, fail):
         directories[:] = sorted(
             name
             for name in directories
-            if not _excluded(name) and _BETA_DIRECTORY.search(name) is None
+            if not _excluded(name)
+            and (directory != c115 or name == "src")
+            and ((directory / name) == c115 or not _BETA_DIRECTORY.search(name))
+            and (
+                not directory.is_relative_to(c115)
+                or name not in {"target", "tests", "fixtures"}
+            )
         )
         if any(
             name == ".runtime" or name.startswith(".env")
@@ -107,7 +115,14 @@ def _engine_files(root, fail):
             if path.is_symlink() or not path.is_dir():
                 raise ValueError("unsafe image input")
         for name in sorted(names):
-            if _excluded(name):
+            if (
+                _excluded(name)
+                or directory == c115
+                or (
+                    directory.is_relative_to(c115)
+                    and Path(name).suffix not in {".rs", ".sql"}
+                )
+            ):
                 continue
             if name == ".runtime" or name.startswith(".env"):
                 raise ValueError("unsafe image input")
