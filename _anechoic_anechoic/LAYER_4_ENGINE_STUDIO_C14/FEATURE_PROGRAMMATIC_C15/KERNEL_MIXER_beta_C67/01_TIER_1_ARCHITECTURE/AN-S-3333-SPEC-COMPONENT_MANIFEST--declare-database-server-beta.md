@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@46
   - AN-S-3333@45
   - AN-S-3333@44
 state:
   status: active
-  version: 46
-  updated_at: '2026-12-01T16:33:59.349794+00:00'
+  version: 47
+  updated_at: '2026-12-02T06:19:05.669805+00:00'
 ---
 ## Summary
 
@@ -369,7 +370,8 @@ ComponentManifest(
  'DATABASE_SERVER_beta_C71__tests.native.refresh.native_refresh_cases_1.NativeRefreshCases': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/refresh']},
  'DATABASE_SERVER_beta_C71__tests.native.refresh.native_refresh_cases_2.PendingGraphCases': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/refresh']},
  'DATABASE_SERVER_beta_C71__tests.native.refresh.test_native_refresh': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/refresh']}},
-          'imports': {'only': ['realization_support.archive_generation.archive_generation__shared.archive_pending',
+          'imports': {'only': ['realization_contracts.realization_sources__shared.CALL_SITES',
+                               'realization_support.archive_generation.archive_generation__shared.archive_pending',
                                'realization_support.archive_generation.archive_generation__shared.archive_route',
                                'realization_support.archive_generation.archive_generation__shared.backfill_archive_versions',
                                'realization_support.archive_generation.archive_generation__shared.change_archive_pending',
@@ -741,7 +743,7 @@ mutating carriers.
 Apply AN-S-5193 to query result delivery and exports.
 
 Publish Code Access findings, declared bypasses, `code_units`,
-`code_unit_calls`, `import_cycles`, `package_coupling`, and
+`code_unit_calls`, `call_sites`, `import_cycles`, `package_coupling`, and
 `antipattern_findings` with the Graph. Omit Graph tables when disabled.
 Expose imports, Package and Component tests, Module membership and calls
 through DuckPGQ. Preserve source Module on propagated effects.
