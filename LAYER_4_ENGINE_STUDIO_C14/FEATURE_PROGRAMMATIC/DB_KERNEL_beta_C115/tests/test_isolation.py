@@ -53,20 +53,28 @@ class Isolation(unittest.TestCase):
         self.assertEqual(
             boundary["io"]["server"]["database_read"]["routes"],
             {
-                name: "POST /database/" + name.replace("_", "-")
-                for name in (
-                    "atom_basis",
-                    "lifecycle_catalog",
-                    "lifecycle_atom_path",
-                )
+                "atom_basis": "POST /database/atom-basis",
+                "rebuild_basis": "POST /database/rebuild-basis",
+                "lifecycle_catalog": "POST /database/lifecycle-catalog",
+                "lifecycle_atom_path": "POST /database/lifecycle-atom-path",
             },
         )
         self.assertEqual(
             boundary["io"]["server"]["database_write"]["routes"],
             {
-                f"{operation}_{action}": f"POST /database/{operation.replace('_', '-')}/{action}"
-                for operation in ("startup_publication", "atom_publication")
-                for action in ("stage", "seal", "commit", "discard")
+                "workbench_operations": "POST /database",
+                "startup_publication_stage": "POST /database/startup-publication/stage",
+                "startup_publication_seal": "POST /database/startup-publication/seal",
+                "startup_publication_commit": "POST /database/startup-publication/commit",
+                "startup_publication_discard": "POST /database/startup-publication/discard",
+                "atom_publication_stage": "POST /database/atom-publication/stage",
+                "atom_publication_seal": "POST /database/atom-publication/seal",
+                "atom_publication_commit": "POST /database/atom-publication/commit",
+                "atom_publication_discard": "POST /database/atom-publication/discard",
+                "rebuild_publication_stage": "POST /database/rebuild-publication/stage",
+                "rebuild_publication_seal": "POST /database/rebuild-publication/seal",
+                "rebuild_publication_commit": "POST /database/rebuild-publication/commit",
+                "rebuild_publication_discard": "POST /database/rebuild-publication/discard",
             },
         )
         for endpoint in boundary["io"]["server"].values():
@@ -74,8 +82,11 @@ class Isolation(unittest.TestCase):
         self.assertEqual(
             boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"}
         )
-        self.assertIn("MCP (C21) and the IWE Console frontend (C46)", text)
-        self.assertIn("Studio keeps Current selected", text)
+        self.assertIn(
+            "C21 and C46 use the C116 HTTP API mediated by C45.", text
+        )
+        self.assertIn("They have no DB grant,", text)
+        self.assertIn("Current remains the default.", text)
         drafts = FORMAL / "DB_KERNEL_beta_C115/01_draft"
         contract = (
             drafts
@@ -87,9 +98,17 @@ class Isolation(unittest.TestCase):
         ).read_text()
         for draft in (contract, solution):
             self.assertIn("component: C115", draft)
-            self.assertIn("MCP", draft)
-            self.assertIn("IWE Console frontend", draft)
             self.assertIn("Current", draft)
+        self.assertIn(
+            "C21 and C46 use the C116 HTTP API mediated by C45.", contract
+        )
+        self.assertIn("DB client declaration or DB grant.", contract)
+        self.assertIn("Only C45 may read `rebuild_basis`", contract)
+        self.assertIn("C111 may not obtain or call a write handle.", text)
+        self.assertIn(
+            "Do not grant either interface to MCP or the IWE Console frontend.",
+            solution,
+        )
         self.assertIn("AN-S-5259@1-draft", contract)
         self.assertIn("AN-S-5260@1-draft", solution)
         for path in (ROOT / "_anechoic_anechoic").rglob("*MANIFEST*.md"):
