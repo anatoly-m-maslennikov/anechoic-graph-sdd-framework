@@ -96,10 +96,10 @@ class WatcherChangeLog:
         return dt.datetime.now(dt.UTC)
 
     def _read(self) -> list[dict[str, str | None]]:
-        if not self._path.exists():
-            return []
         try:
             lines = self._path.read_text(encoding="utf-8").splitlines()
+        except FileNotFoundError:
+            return []
         except (OSError, UnicodeError) as error:
             raise ValueError("watcher change log is unavailable") from error
         try:
@@ -166,6 +166,8 @@ class WatcherChangeLog:
     def append_delta(
         self,
         events: object,
+        *,
+        atomic=False,
     ) -> tuple[list[dict[str, str | None]], list[dict[str, str | None]], bool]:
         "Append a batch, reporting whether retention required a full replacement."
         if not isinstance(events, list):
@@ -198,7 +200,7 @@ class WatcherChangeLog:
             )
         retained = self._retain(before + additions, now)
         replace_required = replace_required or retained != before + additions
-        if replace_required:
+        if replace_required or (atomic and additions):
             self._write(retained)
         elif additions:
             self._append(additions)
@@ -222,6 +224,81 @@ class WatcherChangeLog:
             self._write(retained)
         self._set_rows(retained)
         return retained, changed
+
+
+def _append_selected_batch(history, batch, events, previous):
+    if not batch or not events:
+        raise ValueError("Watcher batch evidence is unavailable")
+    key = batch, json.dumps(events, sort_keys=True)
+    if previous is not None and previous[0][0] == batch:
+        if previous[0] != key:
+            raise ValueError("Watcher batch identity changed")
+        return previous
+    history._set_rows(history._read())
+    retained, additions, replace = history.append_delta(events, atomic=True)
+    return (
+        (key, "snapshot", retained) if replace else (key, "delta", additions)
+    )
+
+
+def selected_observation_owner(selection, catalog_generation):
+    """Bind the selected Runtime to the C59 observation sources."""
+    history = WatcherChangeLog(selection.root)
+    last_batch = None
+
+    def observe(instance, catalog, epoch, target, *, batch=None, events=None):
+        nonlocal last_batch
+        if (
+            instance != selection.instance_id
+            or catalog != catalog_generation
+            or type(epoch) is not int
+            or epoch < 0
+            or (epoch == 0) != (target == "startup")
+            or target
+            not in {
+                "startup",
+                "all",
+                "change_log",
+                "live_runs",
+                "runtime_diagnostics",
+                "watcher_batch",
+            }
+        ):
+            raise WorkbenchUnavailableError(
+                "Foreign or stale observation basis"
+            )
+
+        receipt = {"basis": (instance, catalog, epoch, target)}
+        try:
+            if target in {"startup", "all", "change_log", "watcher_batch"}:
+                if history._path.resolve() != history._path:
+                    raise ValueError(
+                        "Watcher history path differs from its Project"
+                    )
+            if target == "watcher_batch":
+                last_batch = _append_selected_batch(
+                    history, batch, events, last_batch
+                )
+                _key, mode, rows = last_batch
+                receipt["watcher"] = mode, rows
+                receipt["batch"] = batch
+            elif target in {"startup", "all", "change_log"}:
+                history._set_rows(history._read())
+                rows, _ = history.prune()
+                receipt["watcher"] = "snapshot", rows
+        except (OSError, ValueError, RuntimeError) as error:
+            raise WorkbenchUnavailableError(
+                "Watcher history unavailable"
+            ) from error
+
+        # The reviewed Current store initializes these owner-local snapshots
+        # as empty. Its setter inputs have no production caller on this basis.
+        for role in ("live_runs", "runtime_diagnostics"):
+            if target in {"all", role}:
+                receipt[role] = ()
+        return receipt
+
+    return observe
 
 
 def mirror_change_log(

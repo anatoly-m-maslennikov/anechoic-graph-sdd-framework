@@ -102,13 +102,6 @@ class KernelRead:
             path="/database/rebuild-basis",
         )
 
-    def atom_audit_basis(self, mode, *, cursor=None):
-        payload = {"instance_id": self.instance_id, "mode": mode}
-        if cursor is not None:
-            job_id, after = cursor
-            payload.update(job_id=job_id, after=after)
-        return self._read(payload, path="/database/atom-audit-basis")
-
     def lifecycle_catalog(self):
         return self._read(
             {"instance_id": self.instance_id},

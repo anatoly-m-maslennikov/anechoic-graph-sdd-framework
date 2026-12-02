@@ -23,12 +23,16 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
     KernelRead,
     KernelReadError,
 )
+from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+    KernelWriteError,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     _instance_id,
     select_project,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
+    selected_publication as publication_module,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client import (
     kernel_client,
@@ -100,6 +104,118 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
         ):
             pytest.fail("Ineligible kernel reached startup")
     start.assert_not_called()
+
+
+def test_selected_observation_coverage_and_watch_retry(tmp_path):
+    owner = publication_module.selected_observation_owner(
+        SimpleNamespace(root=tmp_path, instance_id="project"), "catalog"
+    )
+    startup = owner("project", "catalog", 0, "startup")
+    assert startup["watcher"] == ("snapshot", [])
+    assert "live_runs" not in startup
+    event = {
+        "operation": "move",
+        "old_path": "source/a.md",
+        "new_path": "target/a.md",
+    }
+    first = owner(
+        "project", "catalog", 1, "watcher_batch", batch="batch", events=[event]
+    )
+    again = owner(
+        "project", "catalog", 2, "watcher_batch", batch="batch", events=[event]
+    )
+    assert again["watcher"] == first["watcher"]
+    mode, rows = first["watcher"]
+    assert mode == "delta"
+    assert [{key: row[key] for key in event} for row in rows] == [event]
+    assert rows[0]["observed_at"]
+    receipt = owner("project", "catalog", 2, "all")
+    assert receipt["watcher"] == ("snapshot", rows)
+    assert receipt["live_runs"] == receipt["runtime_diagnostics"] == ()
+    facts = [
+        json.loads(frame)
+        for frame in publication_module._observation_frames(receipt)
+    ]
+    assert facts == [
+        [
+            "publication_facts",
+            {
+                "watcher": "snapshot",
+                "live_runs": True,
+                "runtime_diagnostics": True,
+                "audit_roles": [],
+            },
+        ],
+        ["change_log", rows[0]],
+        ["publication_facts_end", None],
+    ]
+    with pytest.raises(WorkbenchUnavailableError, match="Foreign or stale"):
+        owner("foreign", "catalog", 2, "all")
+    (history,) = tmp_path.rglob("watcher-change-log.ndjson")
+    history.write_text("malformed\n")
+    with pytest.raises(
+        WorkbenchUnavailableError, match="Watcher history unavailable"
+    ):
+        owner("project", "catalog", 2, "change_log")
+    runtime = owner("project", "catalog", 2, "runtime_diagnostics")
+    assert "live_runs" not in runtime
+    assert runtime["runtime_diagnostics"] == ()
+
+
+def test_watcher_commit_checks_same_upload_after_transport_failure():
+    upload = Mock()
+    receipt = {"accepted": True}
+    upload.commit.side_effect = [KernelWriteError("transport"), receipt]
+    assert publication_module._commit_watcher(upload) is receipt
+    assert upload.commit.call_count == 2
+
+    upload.reset_mock()
+    upload.commit.side_effect = [
+        KernelWriteError("transport"),
+        KernelWriteError(
+            "consumed", receipt={"code": "publication_state_conflict"}
+        ),
+    ]
+    with pytest.raises(publication_module.WatcherCommitUnconfirmed):
+        publication_module._commit_watcher(upload)
+    assert upload.commit.call_count == 2
+
+
+def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
+    client = kernel_module.KernelClient(
+        None,
+        (Mock(), None),
+        None,
+        None,
+        None,
+        None,
+        None,
+        None,
+        publication=Mock(),
+    )
+    client._admitted = SimpleNamespace(
+        root=tmp_path,
+        control_relative=Path("control"),
+        manifest_path=tmp_path / "control/manifest.md",
+        structure_snapshot=None,
+    )
+    client._archive_complete = True
+    client._publish_watched_atoms = Mock(
+        side_effect=publication_module.WatcherCommitUnconfirmed("unknown")
+    )
+    client.publish_pending_atoms = Mock()
+    client._rebuild_selected = Mock()
+    batch = [_creation(tmp_path, tmp_path / "control/a.md")]
+    with pytest.raises(publication_module.WatcherCommitUnconfirmed):
+        client.source_events(batch, atom_source=True, watcher_batch_id="batch")
+    client.source_events(batch, atom_source=True, watcher_batch_id="batch")
+    client._publish_watched_atoms.assert_called_once_with(
+        batch, watcher_batch_id="batch"
+    )
+    client.publish_pending_atoms.assert_called_once_with(full=True)
+    client._rebuild_selected.assert_called_once_with(
+        "change_log", watcher_batch=("batch", batch)
+    )
 
 
 @pytest.fixture
@@ -502,6 +618,93 @@ async def _routed_rebuilds(call, atom_result):
     assert refusal["code"] == "value_error"
     assert "Unknown Workbench rebuild target" in refusal["error"]
     return graph["rows"], observation_remapped
+
+
+async def _routed_native_audits(args, carrier, corrected):
+    async with _public_workbench(args) as client:
+
+        async def call(route, arguments):
+            reply = await client.post(
+                f"/anechoic/Example/api/{route}", json=arguments
+            )
+            assert reply.status_code == 200, (route, arguments, reply.text)
+            return reply.json()
+
+        async def run(sql):
+            return await call("run", {"sql": sql, **_INLINE})
+
+        summary = await run(
+            'SELECT reference, "content.summary" FROM atoms '
+            "WHERE reference IN ('AN-S-2', 'AN-S-4') ORDER BY reference"
+        )
+        assert summary["rows"] == [["AN-S-2", "Link"], ["AN-S-4", "Link"]]
+        unsupported = await call(
+            "check", {"sql": 'SELECT "content.claim" FROM atoms'}
+        )
+        assert unsupported["valid"] is False
+
+        for alias in ("ops.live_runs", "ops.runtime_observations"):
+            receipt = await call("rebuild", {"target": alias})
+            assert receipt["status"] == "ready"
+            assert (await run(f"SELECT * FROM {alias}"))["rows"] == []
+
+        sql = (
+            "SELECT reference, filename, observed FROM atom_schema_issues "
+            "WHERE issue_category = 'undeclared_relation' ORDER BY reference"
+        )
+        retained = await run(sql)
+        first = ["AN-S-2@1", carrier.name, "IS_REFERENCE"]
+        other = ["AN-S-4@1", "AN-S-4-DES-SOLUTION--link.md", "IS_REFERENCE"]
+        assert retained["rows"] == [first, other]
+        carrier.write_text(corrected, encoding="utf-8")
+        deadline = monotonic() + 20
+        while True:
+            page = await call(
+                "page", {"query_id": retained["query_id"], **_INLINE}
+            )
+            if page["rows"] == [other]:
+                break
+            assert monotonic() < deadline, page
+            await asyncio.sleep(0.1)
+
+        receipt = await call("rebuild", {"target": "main.atom_schema_issues"})
+        assert receipt["status"] == "ready"
+        new_id = receipt["result_ids"][retained["query_id"]]
+        assert new_id != retained["query_id"]
+        assert (await call("page", {"query_id": new_id, **_INLINE}))[
+            "rows"
+        ] == [other]
+        for target in (
+            "atom_parse_issues",
+            "atom_declared_carrier_issues",
+            "atom_physical_carrier_issues",
+            "mrt.issues_atoms",
+        ):
+            assert (await call("rebuild", {"target": target}))[
+                "status"
+            ] == "ready"
+            assert (await run(f"SELECT * FROM {target}"))["rows"] == []
+
+
+def test_public_c116_native_audits_and_summary(tmp_path, sealed, monkeypatch):
+    monkeypatch.setenv("ANECHOIC_WORKBENCH_STORAGE", "memory")
+    monkeypatch.setenv("ANECHOIC_JOURNAL_STORAGE", "files")
+    for kernel in ("Current", "C115"):
+        monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", kernel)
+        control, args = _project(tmp_path / kernel, sealed)
+        _configure_graph(control, args, False)
+        first = _carrier(control, 2)
+        corrected = first.read_text(encoding="utf-8")
+        for carrier in (first, _carrier(control, 4)):
+            text = carrier.read_text(encoding="utf-8")
+            carrier.write_text(
+                text.replace(
+                    "REFERENCES: [AN-S-1]",
+                    "REFERENCES: [AN-S-1], IS_REFERENCE: [AN-S-1]",
+                ),
+                encoding="utf-8",
+            )
+        asyncio.run(_routed_native_audits(args, first, corrected))
 
 
 async def _routed_workbench(args, *, selected):

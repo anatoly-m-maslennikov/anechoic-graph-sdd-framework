@@ -24,6 +24,9 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
     capture_request,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
+    selected_observation_owner,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     PROJECT_SELECTION,
@@ -174,6 +177,54 @@ def _executable():
     return binary
 
 
+def _encode_fact(record):
+    return (
+        json.dumps(
+            record, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+        )
+        + "\n"
+    ).encode("utf-8")
+
+
+def _observation_frames(receipt):
+    watcher_mode, watcher = receipt.get("watcher", (None, ()))
+    yield _encode_fact(
+        (
+            "publication_facts",
+            {
+                "watcher": watcher_mode,
+                "live_runs": "live_runs" in receipt,
+                "runtime_diagnostics": "runtime_diagnostics" in receipt,
+                "audit_roles": [],
+            },
+        )
+    )
+    for row in watcher:
+        yield _encode_fact(("change_log", row))
+    for role in ("live_runs", "runtime_diagnostics"):
+        for row in receipt.get(role, ()):
+            yield _encode_fact((role, row))
+    yield _encode_fact(("publication_facts_end", None))
+
+
+class WatcherCommitUnconfirmed(WorkbenchUnavailableError):
+    """The exact commit may have reached C115."""
+
+
+def _commit_watcher(upload):
+    try:
+        return upload.commit()
+    except KernelWriteError as error:
+        if error.receipt.get("code"):
+            raise
+    try:
+        return upload.commit()
+    except KernelWriteError as error:
+        raise WatcherCommitUnconfirmed(
+            "C115 watcher commit could not be confirmed"
+        ) from error
+
+
 class SelectedPublication:
     def __init__(self, socket, binding):
         self.socket = socket
@@ -184,6 +235,9 @@ class SelectedPublication:
         self.catalog_id = sha256(
             binding.model_pin[2].encode("ascii") + structure
         ).hexdigest()
+        self._observations = selected_observation_owner(
+            binding.selection, self.catalog_id
+        )
         self.selection = PROJECT_SELECTION.dump_python(
             binding.selection, mode="json"
         )
@@ -338,6 +392,9 @@ class SelectedPublication:
                 },
                 "catalog": self.catalog,
             },
+            facts=self._observations(
+                self.instance, self.catalog_id, 0, "startup"
+            ),
         )
         rows = self._catalog_reader.lifecycle_catalog()
         if (
@@ -383,7 +440,7 @@ class SelectedPublication:
             artifact["path"] = str(self.socket.parent / path)
         return value
 
-    def publish_atoms(self, source, scope):
+    def publish_atoms(self, source, scope, *, watcher_batch_id=None):
         try:
             basis = self._basis.atom_basis(scope)
             command = basis["capture"]
@@ -397,6 +454,16 @@ class SelectedPublication:
                 raise WorkbenchUnavailableError(
                     "C115 Atom basis differs from the admitted Runtime"
                 )
+            facts = None
+            if watcher_batch_id is not None:
+                facts = self._observations(
+                    self.instance,
+                    self.catalog_id,
+                    basis["atom_epoch"],
+                    "watcher_batch",
+                    batch=watcher_batch_id,
+                    events=scope["events"],
+                )
             receipt = self._publish(
                 source,
                 "atom_publication",
@@ -409,14 +476,18 @@ class SelectedPublication:
                     "operation": command["operation"],
                     "paths": command.get("paths", []),
                 },
+                facts=facts,
             )
             if (
                 receipt["catalog_generation"] != self.catalog_id
                 or receipt["atom_epoch"] != basis["atom_epoch"] + 1
             ):
-                raise WorkbenchUnavailableError(
-                    "C115 Atom commit receipt differs from its basis"
+                error = (
+                    WatcherCommitUnconfirmed
+                    if watcher_batch_id is not None
+                    else WorkbenchUnavailableError
                 )
+                raise error("C115 Atom commit receipt differs from its basis")
             return receipt
         except (KernelReadError, KernelWriteError) as error:
             code = (
@@ -436,7 +507,9 @@ class SelectedPublication:
                 raise ValueError(str(error)) from error
             raise WorkbenchUnavailableError(str(error)) from error
 
-    def publish_rebuild(self, source, submission, *, capture, graph):
+    def publish_rebuild(
+        self, source, submission, *, capture, graph, watcher_batch=None
+    ):
         if graph is not None:
             if (
                 self._graph_options is None
@@ -446,6 +519,30 @@ class SelectedPublication:
                     "Rebuild Graph options differ from the Runtime pin"
                 )
             graph = {**graph, "options": self.binding.realization_options}
+        basis = submission["basis"]
+        target = basis["resolved_target"]
+        facts = None
+        if watcher_batch is not None:
+            if target != "change_log":
+                raise WorkbenchUnavailableError(
+                    "Invalid watcher reconciliation target"
+                )
+            batch, events = watcher_batch
+            self._observations(
+                self.instance,
+                basis["catalog_generation"],
+                basis["atom_epoch"],
+                "watcher_batch",
+                batch=batch,
+                events=events,
+            )
+        if target in {"all", "change_log", "live_runs", "runtime_diagnostics"}:
+            facts = self._observations(
+                self.instance,
+                basis["catalog_generation"],
+                basis["atom_epoch"],
+                target,
+            )
         try:
             return self._publish(
                 source,
@@ -454,7 +551,8 @@ class SelectedPublication:
                 capture,
                 submission,
                 graph=graph,
-                rebuild_target=submission["basis"]["target"],
+                rebuild_target=basis["target"],
+                facts=facts,
             )
         except KernelWriteError as error:
             code = error.receipt.get("code")
@@ -474,6 +572,7 @@ class SelectedPublication:
         *,
         graph=None,
         rebuild_target=None,
+        facts=None,
     ):
         generation = str(uuid4())
         writer = KernelWrite(
@@ -484,11 +583,15 @@ class SelectedPublication:
         )
         upload = PublicationUpload(writer, path, generation)
         try:
+            if facts is not None:
+                upload.append(_observation_frames(facts))
             if graph is not None:
                 source.transfer_graph(graph, upload.append)
             if capture is not None:
                 source.transfer_atoms(capture, upload.append)
-            upload.seal(submission)
+            upload.seal(submission, fact_prefix=facts is not None)
+            if facts is not None and "batch" in facts:
+                return _commit_watcher(upload)
             return upload.commit(rebuild_target=rebuild_target)
         except BaseException:
             try:

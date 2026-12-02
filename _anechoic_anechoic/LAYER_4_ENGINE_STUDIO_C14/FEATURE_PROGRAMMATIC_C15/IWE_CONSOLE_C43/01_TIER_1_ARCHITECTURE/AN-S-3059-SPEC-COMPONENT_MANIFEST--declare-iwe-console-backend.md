@@ -189,6 +189,7 @@ ComponentManifest(
                       'test_support.legacy_candidate_schema._candidate_schema_read.load_candidate_schema',
                       'PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared.ExplicitBlockingRuntimeFailure',
                       'FEATURE_IWE_CONSOLE_BACKEND__tests.query.test_backend_tool_status.make_tool_app',
+                      'watcher_change_log.selected_observation_owner',
                       'KERNEL_MIXER_C59__shared.NativeQueryInputs',
                       'KERNEL_MIXER_C59__shared.NativeQueryOwner',
                       'DATABASE_SERVER_beta_C71__shared.connect',

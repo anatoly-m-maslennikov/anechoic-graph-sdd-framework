@@ -703,6 +703,7 @@ ComponentManifest(
                       'native_realization_helpers': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
                       'package_audit.replace_package_audit': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
                       'audit_tables.create_tables': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
+                      'watcher_change_log.selected_observation_owner': {'private': ['C45']},
                       'watcher_change_log.mirror_change_log': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_runtime']},
                       'kernel_runtime.relations_data.relations_data__shared.relation_values': {'private': ['C59']},
                       'kernel_runtime.relations_data.relations_data__shared.relations': {'private': ['C59']},

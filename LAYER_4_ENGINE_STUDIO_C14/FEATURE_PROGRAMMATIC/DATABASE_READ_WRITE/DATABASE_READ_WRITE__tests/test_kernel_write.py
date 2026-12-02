@@ -11,7 +11,6 @@ import unittest
 from unittest.mock import Mock
 
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
-    DatabaseGrant,
     KernelRead,
     KernelReadError,
 )
@@ -19,10 +18,6 @@ from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
     KernelWrite,
     KernelWriteError,
     PublicationUpload,
-)
-
-from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    ATOM_AUDIT_PUBLICATION_PATH,
 )
 
 
@@ -96,37 +91,6 @@ class KernelWriteTests(unittest.TestCase):
             self.server.requests[1],
         )
 
-    def test_reads_atom_audit_pages_on_one_job(self):
-        basis = {"job_id": "job", "atom_epoch": 2}
-        self.server.responses = [
-            (200, {"result": {"basis": basis, "rows": [], "next": "path"}}),
-            (200, {"result": {"basis": basis, "rows": [], "next": None}}),
-        ]
-        client = KernelRead(
-            self.path,
-            "project",
-            timeout=2,
-            grant=DatabaseGrant("C45", "project", "audit-reader"),
-        )
-        page = client.atom_audit_basis("delta")
-        final = client.atom_audit_basis(
-            "delta", cursor=(page["basis"]["job_id"], page["next"])
-        )
-        self.assertEqual(final["basis"], basis)
-        self.assertIsNone(final["next"])
-        first = {"instance_id": "project", "mode": "delta"}
-        self.assertEqual(
-            self.server.requests,
-            [
-                ("/database/atom-audit-basis", "Bearer audit-reader", first),
-                (
-                    "/database/atom-audit-basis",
-                    "Bearer audit-reader",
-                    {**first, "job_id": "job", "after": "path"},
-                ),
-            ],
-        )
-
     def test_rejection_and_invalid_count(self):
         self.server.responses = [
             (403, {"error": {"message": "Denied"}}),
@@ -164,7 +128,7 @@ class PublicationUploadTests(unittest.TestCase):
         atom = b"null\n"
         upload.append(iter([graph[:-1]]))
         upload.append(iter([graph[-1:], atom]))
-        upload.seal({"basis": {}})
+        upload.seal({"basis": {}}, fact_prefix=True)
         calls = writer._write.call_args_list
         self.assertEqual(calls[0], calls[1])
         self.assertEqual(calls[0].args[0]["payload"], list(graph))
@@ -175,42 +139,12 @@ class PublicationUploadTests(unittest.TestCase):
                 "instance_id": "project",
                 "generation": generation,
                 "submission": {"basis": {}},
+                "fact_prefix": True,
                 "part_count": 2,
                 "byte_count": len(graph) + len(atom),
                 "stream_sha256": sha256(graph + atom).hexdigest(),
             },
         )
-
-    def test_audit_seal_includes_facts_and_checks_commit_basis(self):
-        writer = Mock(instance_id="project")
-        basis = {"job_id": "job", "atom_epoch": 5}
-        expected = {"status": "ready", **basis, "pending": True}
-        writer._write.side_effect = [
-            {"status": "staged", "generation": "audit"},
-            {"status": "sealed", "generation": "audit"},
-            expected,
-            {**expected, "atom_epoch": 6},
-        ]
-        upload = PublicationUpload(
-            writer, ATOM_AUDIT_PUBLICATION_PATH, "audit"
-        )
-        prefix = (
-            b'["publication_facts",{"watcher":null,"live_runs":false,'
-            b'"runtime_diagnostics":false,"audit_roles":["atom_parse_issues",'
-            b'"atom_schema_issues","atom_declared_carrier_issues",'
-            b'"atom_physical_carrier_issues"]}]\n["publication_facts_end",null]\n'
-        )
-        upload.append([prefix])
-        upload.seal({"basis": basis}, fact_prefix=True)
-        seal = writer._write.call_args.args[0]
-        self.assertIs(seal["fact_prefix"], True)
-        self.assertEqual(seal["stream_sha256"], sha256(prefix).hexdigest())
-        self.assertEqual(seal["submission"], {"basis": basis})
-        self.assertEqual(upload.commit(audit_basis=basis), expected)
-        with self.assertRaisesRegex(
-            KernelWriteError, "Invalid Atom audit commit receipt"
-        ):
-            upload.commit(audit_basis=basis)
 
     def test_empty_rebuild_seals_without_staging(self):
         writer = Mock(instance_id="project")

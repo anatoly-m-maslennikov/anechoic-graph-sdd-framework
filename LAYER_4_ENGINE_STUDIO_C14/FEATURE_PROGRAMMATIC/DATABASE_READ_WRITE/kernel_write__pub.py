@@ -201,18 +201,9 @@ class PublicationUpload:
             stream_sha256=self._digest.hexdigest(),
         )
 
-    def commit(self, *, rebuild_target=None, audit_basis=None):
+    def commit(self, *, rebuild_target=None):
         receipt = self._call("commit")
-        if audit_basis is not None:
-            if (
-                receipt.get("status") != "ready"
-                or receipt.get("job_id") != audit_basis["job_id"]
-                or type(receipt.get("atom_epoch")) is not int
-                or receipt["atom_epoch"] != audit_basis["atom_epoch"]
-                or type(receipt.get("pending")) is not bool
-            ):
-                raise KernelWriteError("Invalid Atom audit commit receipt")
-        elif rebuild_target is not None:
+        if rebuild_target is not None:
             ids = receipt.get("result_ids")
             if (
                 receipt.get("status") != "ready"

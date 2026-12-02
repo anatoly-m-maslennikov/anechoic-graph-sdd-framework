@@ -4,6 +4,7 @@ from dataclasses import replace
 import logging
 from pathlib import PurePosixPath
 import threading
+from uuid import uuid4
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     rebind_native_selection,
@@ -106,6 +107,11 @@ def _send_events(
     reconcile=False,
     coverage_lost=False,
 ):
+    watcher = (
+        {"watcher_batch_id": str(uuid4())}
+        if atom_source and getattr(client, "typed_publication", False) is True
+        else {}
+    )
     first_attempt = True
     while client.available and not stopped.is_set():
         try:
@@ -115,6 +121,7 @@ def _send_events(
                     atom_source=True,
                     reconcile=reconcile,
                     coverage_lost=coverage_lost,
+                    **watcher,
                 )
             else:
                 client.source_events(batch)

@@ -98,6 +98,7 @@ from .rust_events import RustEvents, relay_rust_events
 from .source_dispatch import SourceProviders
 from .selected_publication import (
     SelectedPublication,
+    WatcherCommitUnconfirmed,
     pin_selected_schema_mode,
     selected_kernel,
 )
@@ -145,6 +146,7 @@ class KernelClient:
         self._pending_atom_events = {}
         self._atom_reconcile_pending = False
         self._rust_batch = None
+        self._watcher_unconfirmed = None
         self._archive_complete = False
         self._formal_host = None
 
@@ -481,14 +483,19 @@ class KernelClient:
         return complete_lifecycle(self, outcome)
 
     def source_events(
-        self, batch, *, atom_source=False, reconcile=False, coverage_lost=False
+        self,
+        batch,
+        *,
+        atom_source=False,
+        reconcile=False,
+        coverage_lost=False,
+        watcher_batch_id=None,
     ):
         with self._interface_lock:
             if atom_source:
                 if self.typed_publication:
-                    atoms, _ = partition_source_events(self._admitted, batch)
-                    return self.publish_pending_atoms(
-                        atoms, full=coverage_lost
+                    return self._selected_source_events(
+                        batch, watcher_batch_id, coverage_lost
                     )
                 key = (
                     json.dumps(batch, sort_keys=True),
@@ -516,6 +523,47 @@ class KernelClient:
                 self._rust_batch = None
                 return
             return self.write_request("source_events", batch)
+
+    def _selected_source_events(self, batch, watcher_batch_id, coverage_lost):
+        if watcher_batch_id is not None and batch:
+            return self._publish_selected_watcher(
+                batch, watcher_batch_id, coverage_lost
+            )
+        atoms, _ = partition_source_events(self._admitted, batch)
+        return self.publish_pending_atoms(atoms, full=coverage_lost)
+
+    def _publish_selected_watcher(self, batch, batch_id, coverage_lost):
+        atoms, _ = partition_source_events(self._admitted, batch)
+        unconfirmed = self._watcher_unconfirmed == batch_id
+        if coverage_lost or unconfirmed or not atoms:
+            if coverage_lost or unconfirmed:
+                self.publish_pending_atoms(full=True)
+            result = self._rebuild_selected(
+                "change_log", watcher_batch=(batch_id, batch)
+            )
+            self._watcher_unconfirmed = None
+            return result
+        self.complete_startup_archive()
+        if not self._archive_complete:
+            raise WorkbenchUnavailableError(
+                "Archive Atom publication is pending"
+            )
+        try:
+            result = self._publish_watched_atoms(
+                batch, watcher_batch_id=batch_id
+            )
+            if result is not None:
+                return result
+            return self._rebuild_selected(
+                "change_log", watcher_batch=(batch_id, batch)
+            )
+        except WatcherCommitUnconfirmed:
+            self._watcher_unconfirmed = batch_id
+            raise
+        except StaleProjectionBasis as error:
+            raise WorkbenchUnavailableError(
+                "Atom source basis advanced"
+            ) from error
 
     def publish_pending_atoms(self, events=(), *, full=False):
         with self._interface_lock:
@@ -663,7 +711,9 @@ class KernelClient:
             else:
                 self._archive_complete = True
 
-    def _publish_watched_atoms(self, batch, *, full=False, archive=False):
+    def _publish_watched_atoms(
+        self, batch, *, full=False, archive=False, watcher_batch_id=None
+    ):
         if self.typed_publication:
             events = [] if full or archive else batch
             return self._publication.publish_atoms(
@@ -676,6 +726,7 @@ class KernelClient:
                     "full": full,
                     "archive": archive,
                 },
+                watcher_batch_id=watcher_batch_id,
             )
         selection = self._current_selection
         scope = AtomBasisRequest(
@@ -784,22 +835,27 @@ class KernelClient:
     def rebuild(self, target):
         with self._interface_lock:
             if self.typed_publication:
-                return self._orchestrator.rebuild_projection(
-                    target,
-                    instance_id=self.selection.instance_id,
-                    model_pin=self._model_pin,
-                    selection=self._admitted,
-                    read_basis=self._publication.rebuild_basis,
-                    publish=partial(
-                        self._publication.publish_rebuild, self._source
-                    ),
-                    typed=True,
-                )
+                return self._rebuild_selected(target)
             try:
                 return self._publish_rebuild(target)
             except NativeManifestChanged:
                 self._refresh_manifest()
                 return self._publish_rebuild(target)
+
+    def _rebuild_selected(self, target, *, watcher_batch=None):
+        return self._orchestrator.rebuild_projection(
+            target,
+            instance_id=self.selection.instance_id,
+            model_pin=self._model_pin,
+            selection=self._admitted,
+            read_basis=self._publication.rebuild_basis,
+            publish=partial(
+                self._publication.publish_rebuild,
+                self._source,
+                watcher_batch=watcher_batch,
+            ),
+            typed=True,
+        )
 
     def _publish_rebuild(self, target):
         def read_basis(value):

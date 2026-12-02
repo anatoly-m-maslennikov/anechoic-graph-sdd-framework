@@ -62,7 +62,9 @@ AN-T-4190 first qualifies C115 as an isolated DB Kernel Beta, then qualifies exp
 
 In selected mode only, admit inbound requests through those libraries for the exact Project, caller and named operation. C45 has only the approved startup, Atom, Workbench/save and rebuild capabilities. C111 has only the approved lifecycle catalog RO operations. C21 and C46 have no DB adapter access or grants.
 
-Its separate C45-only Atom audit grants are the singleton RO `atom_audit_basis` and RW `atom_audit_publication`.
+Standalone controls may use the separate C45-only singleton grants RO `atom_audit_basis` and RW `atom_audit_publication`. Normal selected startup issues neither grant.
+
+Native Current and selected mode use only `content.summary` on this basis. Generalized declared Content and background Atom audit remain open within the AN-S-2565 and CA-D-715 Spec scope. Standalone controls do not qualify those production paths.
 
 Selected C115 is eligible only for observed Header schema mode 2. Use Current's effective Runtime Workbench setting, including its mode-2 default, and pin that setting at admission. Refuse explicit mode 1 before selected startup.
 
