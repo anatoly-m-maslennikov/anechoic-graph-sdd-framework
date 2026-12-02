@@ -23,6 +23,8 @@ _HOP = frozenset(
     }
 )
 _PROJECT_API = re.compile(r"^/anechoic/[^/]+/api(?:/.*)?$")
+_HOST = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\Z")
+_ORIGIN = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\Z")
 
 
 def _destination(path):
@@ -41,7 +43,9 @@ def _headers(headers):
     connection = set()
     for name, value in headers:
         if name.lower() == b"connection":
-            connection.update(part.strip().lower() for part in value.split(b","))
+            connection.update(
+                part.strip().lower() for part in value.split(b",")
+            )
     return [
         (name, value)
         for name, value in headers
@@ -70,6 +74,14 @@ def create_app(mcp_socket, backend_socket):
             yield
 
     async def forward(request):
+        hosts = request.headers.getlist("host")
+        origins = request.headers.getlist("origin")
+        if len(hosts) != 1 or not _HOST.fullmatch(hosts[0]):
+            return Response(status_code=421)
+        if origins and (
+            len(origins) != 1 or not _ORIGIN.fullmatch(origins[0])
+        ):
+            return Response(status_code=403)
         destination = _destination(request.url.path)
         if destination is None:
             return Response(status_code=404)
@@ -107,7 +119,15 @@ def create_app(mcp_socket, backend_socket):
             Route(
                 "/{path:path}",
                 forward,
-                methods=["GET", "POST", "DELETE", "PUT", "PATCH", "OPTIONS", "HEAD"],
+                methods=[
+                    "GET",
+                    "POST",
+                    "DELETE",
+                    "PUT",
+                    "PATCH",
+                    "OPTIONS",
+                    "HEAD",
+                ],
             )
         ],
     )

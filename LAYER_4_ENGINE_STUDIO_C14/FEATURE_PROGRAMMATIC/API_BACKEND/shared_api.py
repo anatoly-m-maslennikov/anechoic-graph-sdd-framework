@@ -1,0 +1,294 @@
+"""Expose the shared Tool contract through the pinned Workbench peer."""
+
+import argparse
+import json
+import os
+import re
+import stat
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx2
+import uvicorn
+from mcp import types
+from pydantic import ValidationError
+from starlette.applications import Starlette
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
+    Invocation,
+)
+
+_LIMIT = 65536
+_INSTANCE = re.compile(r"[0-9a-f]{64}\Z")
+_LOOPBACK = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\Z")
+
+
+def _fault(code, status=200):
+    return JSONResponse(
+        {
+            "error": {"code": code, "message": code, "scope": "project"},
+            "project": None,
+        },
+        status_code=status,
+    )
+
+
+def _receipt_mismatch():
+    code = "project_receipt_mismatch"
+    message = "The API receipt does not identify the selected Project."
+    return JSONResponse(
+        {
+            "error": {
+                "code": code,
+                "message": message,
+                "scope": "tool",
+                "tool_result": {
+                    "outcome": "failed",
+                    "diagnostics": [f"{code}: {message}"],
+                },
+            },
+            "project": None,
+        },
+        status_code=502,
+    )
+
+
+def _receipt(value, expected):
+    return (
+        isinstance(value, dict)
+        and set(value) == {"prefix", "instance_id"}
+        and isinstance(value["prefix"], str)
+        and bool(value["prefix"])
+        and isinstance(value["instance_id"], str)
+        and _INSTANCE.fullmatch(value["instance_id"]) is not None
+        and (expected is None or value["instance_id"] == expected)
+    )
+
+
+def _result(value, expected):
+    if not isinstance(value, dict):
+        return False
+    project = value.get("project")
+    if project is not None and not _receipt(project, expected):
+        return False
+    if set(value) == {"result", "project"}:
+        result = value["result"]
+        return (
+            project is not None
+            and isinstance(result, dict)
+            and set(result) == {"value", "text"}
+            and isinstance(result["value"], dict)
+            and (result["text"] is None or isinstance(result["text"], str))
+        )
+    if set(value) != {"error", "project"} or not isinstance(
+        value["error"], dict
+    ):
+        return False
+    error = value["error"]
+    if not all(
+        isinstance(error.get(key), str) for key in ("code", "message", "scope")
+    ):
+        return False
+    if error["scope"] == "project":
+        return set(error) == {"code", "message", "scope"}
+    return (
+        error["scope"] == "tool"
+        and set(error) == {"code", "message", "scope", "tool_result"}
+        and (
+            error["tool_result"] is None
+            or isinstance(error["tool_result"], dict)
+        )
+    )
+
+
+async def _body(request):
+    types = request.headers.getlist("content-type")
+    if (
+        len(types) != 1
+        or types[0].partition(";")[0].strip().lower() != "application/json"
+    ):
+        raise ValueError("application/json required")
+    result = bytearray()
+    async for part in request.stream():
+        if len(result) + len(part) > _LIMIT:
+            raise ValueError("request too large")
+        result.extend(part)
+    return result
+
+
+def _origin(request):
+    host = request.headers.get("host", "")
+    if not _LOOPBACK.fullmatch(host):
+        return None
+    origin = f"{request.url.scheme}://{host}"
+    sent = request.headers.getlist("origin")
+    if sent and sent != [origin]:
+        return None
+    if not sent and request.headers.get("sec-fetch-site") in {
+        "cross-site",
+        "same-site",
+    }:
+        return None
+    return origin
+
+
+def create_app(workbench_socket):
+    @asynccontextmanager
+    async def lifespan(app):
+        async with httpx2.AsyncClient(
+            transport=httpx2.AsyncHTTPTransport(uds=str(workbench_socket)),
+            base_url="http://workbench",
+            trust_env=False,
+            timeout=None,
+        ) as peer:
+            app.state.peer = peer
+            yield
+
+    async def exchange(
+        request, method, path, *, expected=None, validate=False, **kwargs
+    ):
+        try:
+            response = await request.app.state.peer.request(
+                method, path, **kwargs
+            )
+            value = response.json()
+            if not isinstance(value, dict):
+                raise ValueError("Invalid Workbench response")
+            if validate:
+                project = value.get("project")
+                if (
+                    project is not None and not _receipt(project, expected)
+                ) or ("result" in value and project is None):
+                    return _receipt_mismatch()
+                if "result" in value and not response.is_success:
+                    raise ValueError("Invalid Workbench Tool response")
+                if not _result(value, expected):
+                    raise ValueError("Invalid Workbench Tool response")
+            return JSONResponse(value, status_code=response.status_code)
+        except (httpx2.HTTPError, ValueError):
+            return _fault("shared_gateway_failure", status=503)
+
+    async def health(request):
+        return await exchange(request, "GET", "/health")
+
+    async def select(request):
+        try:
+            data = await _body(request)
+        except ValueError:
+            return _fault("invalid_project_root")
+        return await exchange(
+            request,
+            "POST",
+            "/selection",
+            content=bytes(data),
+            headers={"content-type": "application/json"},
+        )
+
+    async def catalog(request):
+        try:
+            response = await request.app.state.peer.get("/")
+            value = response.json()
+            if not isinstance(value, dict):
+                raise ValueError("Invalid Tool catalog")
+            if "error" in value and _result(value, None):
+                return JSONResponse(value, status_code=response.status_code)
+            result = value.get("result")
+            if (
+                not response.is_success
+                or set(value) != {"result"}
+                or not isinstance(result, dict)
+                or set(result) != {"tools"}
+                or not isinstance(result["tools"], list)
+            ):
+                raise ValueError("Invalid Tool catalog")
+            for tool in result["tools"]:
+                types.Tool.model_validate(tool)
+            return JSONResponse(value, status_code=response.status_code)
+        except (httpx2.HTTPError, ValueError, TypeError, ValidationError):
+            return _fault("shared_gateway_failure", status=503)
+
+    async def invoke(request):
+        host = request.headers.get("host", "")
+        internal = host == "anechoic-backend"
+        origin = _origin(request) if not internal else None
+        if not internal and origin is None:
+            return _fault("origin_rejected", status=403)
+        headers = request.headers.getlist("x-anechoic-project-instance")
+        if headers and (
+            len(headers) != 1 or not _INSTANCE.fullmatch(headers[0])
+        ):
+            return _fault("project_declarations_stale")
+        try:
+            data = Invocation.model_validate_json(await _body(request))
+            if any(
+                value is not None and not value.strip()
+                for value in (data.session_id, data.public_base_url)
+            ):
+                raise ValueError("invalid Tool request")
+            if origin is not None:
+                data.public_base_url = origin + "/"
+            content = json.dumps(
+                data.model_dump(),
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode()
+            if len(content) > _LIMIT:
+                raise ValueError("request too large")
+        except (ValueError, ValidationError, RecursionError):
+            return _fault("invalid_tool_request")
+        forwarded = {"content-type": "application/json"}
+        if headers:
+            forwarded["x-anechoic-project-instance"] = headers[0]
+        return await exchange(
+            request,
+            "POST",
+            "/",
+            content=content,
+            headers=forwarded,
+            expected=headers[0] if headers else None,
+            validate=True,
+        )
+
+    return Starlette(
+        lifespan=lifespan,
+        routes=[
+            Route("/health", health),
+            Route("/selection", select, methods=["POST"]),
+            Route("/", catalog),
+            Route("/", invoke, methods=["POST"]),
+        ],
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--socket", required=True)
+    parser.add_argument("--workbench-socket", required=True)
+    args = parser.parse_args()
+    path, peer = Path(args.socket), Path(args.workbench_socket)
+    parent = path.parent
+    info = parent.stat()
+    peer_info = peer.lstat()
+    if (
+        not path.is_absolute()
+        or str(path) != args.socket
+        or path.exists()
+        or path.is_symlink()
+        or parent.resolve(strict=True) != parent
+        or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) & 0o077
+        or peer.parent != parent
+        or peer_info.st_uid != os.getuid()
+        or not stat.S_ISSOCK(peer_info.st_mode)
+    ):
+        raise ValueError("Private socket directory is unavailable or unsafe")
+    uvicorn.run(
+        create_app(args.workbench_socket), uds=args.socket, access_log=False
+    )
+
+
+if __name__ == "__main__":
+    main()

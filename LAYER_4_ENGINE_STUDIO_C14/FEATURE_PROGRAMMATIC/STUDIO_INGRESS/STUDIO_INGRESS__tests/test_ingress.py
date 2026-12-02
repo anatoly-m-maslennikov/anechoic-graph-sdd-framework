@@ -113,6 +113,7 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
     from mcp.client.streamable_http import streamable_http_client
 
     calls = []
+    invocations = []
     instance = "a" * 64
     descriptor = {
         "name": "example",
@@ -132,6 +133,7 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
             return JSONResponse({"result": {"instance_id": instance}})
         if request.method == "GET":
             return JSONResponse({"result": {"tools": [descriptor]}})
+        invocations.append(await request.json())
         return JSONResponse(
             {
                 "result": {"value": {"ok": True}, "text": None},
@@ -142,32 +144,35 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
     api = Starlette(
         routes=[Route("/{path:path}", backend, methods=["GET", "POST"])]
     )
+    workbench_path = tmp_path / "workbench.sock"
     api_path, mcp_path = tmp_path / "api.sock", tmp_path / "mcp.sock"
-    api_sock = unix_socket(api_path)
+    workbench_sock = unix_socket(workbench_path)
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.bind(("127.0.0.1", 0))
     listener.listen()
     port = listener.getsockname()[1]
 
     @asynccontextmanager
-    async def mcp_process():
+    async def peer_process(module, own_socket, peer_flag, peer_socket):
         process = await asyncio.create_subprocess_exec(
             sys.executable,
             "-B",
             "-m",
-            "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
+            module,
             "--socket",
-            str(mcp_path),
-            "--backend-socket",
-            str(api_path),
+            str(own_socket),
+            peer_flag,
+            str(peer_socket),
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
         )
         try:
             async with asyncio.timeout(10):
-                while not mcp_path.exists():
+                while not own_socket.exists():
                     if process.returncode is not None:
-                        raise RuntimeError("MCP process exited during startup")
+                        raise RuntimeError(
+                            "Peer process exited during startup"
+                        )
                     await asyncio.sleep(0.02)
             yield process
         finally:
@@ -177,15 +182,36 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
                 await process.wait()
 
     async with (
-        server(api, api_sock),
-        mcp_process() as process,
+        server(api, workbench_sock),
+        peer_process(
+            "FEATURE_PROGRAMMATIC.API_BACKEND.shared_api",
+            api_path,
+            "--workbench-socket",
+            workbench_path,
+        ) as backend_process,
+        peer_process(
+            "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
+            mcp_path,
+            "--backend-socket",
+            api_path,
+        ) as process,
         server(create_app(str(mcp_path), str(api_path)), listener),
         httpx2.AsyncClient(
             base_url=f"http://127.0.0.1:{port}", trust_env=False
         ) as client,
     ):
         assert process.pid != os.getpid()
-        browser = await client.post("/", json={"name": "example"})
+        assert backend_process.pid not in {os.getpid(), process.pid}
+        browser = await client.post(
+            "/",
+            json={
+                "name": "example",
+                "arguments": {"project_root": "/project"},
+                "session_id": None,
+                "public_base_url": None,
+            },
+            headers={"X-Anechoic-Project-Instance": instance},
+        )
         assert browser.json()["result"]["value"] == {"ok": True}
         async with (
             streamable_http_client(
@@ -203,3 +229,23 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
             assert result.structured_content == {"ok": True}
         assert ("POST", "/selection") in calls
         assert calls.count(("POST", "/")) == 2
+        assert [(item["name"], item["arguments"]) for item in invocations] == [
+            ("example", {"project_root": "/project"}),
+            ("example", {"project_root": "/project"}),
+        ]
+        rejected = await client.post(
+            "/",
+            json={
+                "name": "example",
+                "arguments": {},
+                "session_id": None,
+                "public_base_url": None,
+            },
+            headers={"Origin": "http://evil.example"},
+        )
+        assert rejected.status_code == 403
+        spoofed = await client.post(
+            "/", json={}, headers={"Host": "anechoic-backend"}
+        )
+        assert spoofed.status_code == 421
+        assert len(invocations) == 2
