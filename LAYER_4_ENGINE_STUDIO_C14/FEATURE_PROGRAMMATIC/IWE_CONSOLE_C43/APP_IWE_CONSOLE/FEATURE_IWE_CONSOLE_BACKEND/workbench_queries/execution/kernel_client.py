@@ -18,10 +18,10 @@ from time import sleep
 from uuid import uuid4
 
 import httpx2
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelRead,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelWrite,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.journal.journal__shared import (

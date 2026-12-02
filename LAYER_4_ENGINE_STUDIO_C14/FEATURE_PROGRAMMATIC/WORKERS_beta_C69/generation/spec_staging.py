@@ -6,10 +6,10 @@ import os
 from pathlib import PurePosixPath
 from uuid import uuid4
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     read_spec_page,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     stage_spec_batch,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout

@@ -8,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from threading import Condition
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility import (
     KernelRead,
 )
 from ...MANIFEST_RUNTIME_C62.MANIFEST_RUNTIME_C62__shared import (
