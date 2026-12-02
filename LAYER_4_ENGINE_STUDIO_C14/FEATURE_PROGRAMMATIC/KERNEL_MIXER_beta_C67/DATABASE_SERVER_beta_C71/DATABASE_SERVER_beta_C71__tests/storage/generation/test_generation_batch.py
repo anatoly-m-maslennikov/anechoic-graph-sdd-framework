@@ -53,6 +53,22 @@ def _frames(data):
 
 
 class BatchGenerationTest(unittest.TestCase):
+    def test_analysis_frames_reject_duplicate_keys_and_unknown_fields(self):
+        header = generation_batch._header({
+            "snapshot": {}, "carrier_hashes": {}, "graph": {
+                "analysis_pending": True,
+                "analysis_inputs": {
+                    "state": {"languages": {}, "problems": {}, "actions": [], "graph_mode": True},
+                    "component_paths": {}, "sizes": {}, "test_assets": {}, "bindings": [],
+                },
+            },
+        })
+        generation_batch._append(header, ["graph_analysis", "sizes", [["a.py", [1, 1]]]], 20)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            generation_batch._append(header, ["graph_analysis", "sizes", [["a.py", [2, 1]]]], 20)
+        with self.assertRaisesRegex(ValueError, "section"):
+            generation_batch._append(header, ["graph_analysis", "unknown", []], 20)
+
     def test_reads_serve_the_admitted_generation_during_batch_preparation(
         self,
     ):

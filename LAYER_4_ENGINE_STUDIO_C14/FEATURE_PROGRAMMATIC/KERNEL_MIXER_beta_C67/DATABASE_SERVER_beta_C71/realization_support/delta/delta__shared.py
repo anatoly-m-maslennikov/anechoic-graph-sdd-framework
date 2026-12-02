@@ -316,6 +316,8 @@ def _request_fields(delta):
             "reuse",
         }
         alternatives += (graph_only, graph_only | {"force_graph"})
+        batched_graph = (graph_only - {"graph"}) | {"batch_artifact"}
+        alternatives += (batched_graph, batched_graph | {"force_graph"})
     if delta:
         alternatives += (allowed | {"carrier_hashes", "archive_pending"},)
     return alternatives
@@ -334,6 +336,16 @@ def native_generation_route(
                 return error_response(
                     "foreign_instance", "Instance does not match", 403
                 )
+            if "batch_artifact" in data:
+                from starlette.concurrency import run_in_threadpool
+                from ...storage.generation.generation_batch import read_batch
+
+                batch = await run_in_threadpool(
+                    read_batch, data.pop("batch_artifact"), "anechoic-graph-"
+                )
+                if batch["snapshot"] != {} or batch["carrier_hashes"] != {} or not isinstance(batch["graph"], dict):
+                    raise ValueError("Invalid graph batch contents")
+                data["graph"] = batch["graph"]
             with lock:
                 generation = (
                     replace_pending_graph(connection, data)
@@ -349,7 +361,7 @@ def native_generation_route(
             return error_response("generation_base_changed", str(error), 409)
         except DeltaReconciliationRequired as error:
             return error_response("delta_full_reconciliation", str(error), 409)
-        except (ValueError, TypeError, UnicodeError, duckdb.Error) as error:
+        except (OSError, ValueError, TypeError, UnicodeError, duckdb.Error) as error:
             return error_response("invalid_generation", str(error), 400)
 
     return admit_native

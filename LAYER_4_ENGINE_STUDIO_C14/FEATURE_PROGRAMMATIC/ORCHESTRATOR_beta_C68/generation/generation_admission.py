@@ -92,7 +92,7 @@ def _admission_route(result, archive):
     if "base_generation" in result:
         return (
             "/generation/native",
-            "graph_refresh" if "graph" in result else "native_refresh",
+            "graph_refresh" if "graph" in result or "batch_artifact" in result else "native_refresh",
         )
     return "/generation", "full"
 
@@ -156,8 +156,8 @@ def _admission_payload(
                 .read_bytes()
                 .decode("utf-8")
             )
-    if kind in ("full", "archive") and "batch_artifact" in payload:
-        artifact = Path(directory) / "generation-batches.jsonl"
+    if kind in ("full", "archive", "graph_refresh") and "batch_artifact" in payload:
+        artifact = Path(directory).resolve() / "generation-batches.jsonl"
         payload["batch_artifact"] = payload["batch_artifact"] | {
             "path": str(artifact)
         }

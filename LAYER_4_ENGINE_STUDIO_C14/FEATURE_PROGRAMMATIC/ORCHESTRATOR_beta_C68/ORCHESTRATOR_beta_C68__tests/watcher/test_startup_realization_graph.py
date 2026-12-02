@@ -96,6 +96,77 @@ class StartupRealizationGraphTests(unittest.TestCase):
         self.assertEqual({"force_graph": True}, admit.call_args.kwargs)
         self.assertEqual("next", jobs.generation_reuse.base_generation)
 
+    def test_batched_graph_file_survives_until_admission(self):
+        jobs = self.jobs
+        batched = {
+            key: value for key, value in self.graph.items() if key != "graph"
+        } | {"batch_artifact": {"sha256": "a" * 64, "bytes": 5}}
+        paths = []
+
+        def worker(directory, request, **options):
+            artifact = Path(directory) / "generation-batches.jsonl"
+            artifact.write_text("frame")
+            paths.append(artifact)
+            return json.dumps(batched)
+
+        def admit(_socket, _instance, directory, _payload, _target):
+            self.assertEqual(paths[0].parent, Path(directory))
+            self.assertTrue(paths[0].is_file())
+            return {"generation": "core"}
+
+        with (
+            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
+            patch.object(jobs, "_communicate_worker", side_effect=worker),
+            patch(f"{STARTUP_GRAPH}.admit_generation", side_effect=admit),
+        ):
+            jobs._capture_startup_graph(
+                jobs.generation_reuse.model_dump(exclude_unset=True), 1, 0
+            )
+            self.assertTrue(paths[0].is_file())
+            jobs._finish_startup_graph()
+        self.assertFalse(paths[0].exists())
+
+    def test_batched_analysis_file_survives_until_publication(self):
+        jobs = self.jobs
+        paths = []
+
+        class Connection:
+            def __init__(self, _socket):
+                self.method = None
+
+            def request(self, method, _path, body=None, headers=None):
+                self.method = method
+                if method == "PUT":
+                    artifact = Path(json.loads(body)["batch_artifact"]["path"])
+                    self.assert_file = artifact.is_file()
+                    paths.append(artifact)
+
+            def getresponse(self):
+                if self.method == "PUT":
+                    assert self.assert_file
+                value = (
+                    {"result": {"basis": ["core", "graph"], "current": False,
+                                "inputs": {"graph": {}, "specs": []}}}
+                    if self.method == "GET" else {"result": {"published": True}}
+                )
+                return Mock(status=200, read=Mock(return_value=json.dumps(value).encode()))
+
+            def close(self):
+                pass
+
+        def worker(directory, _request, **_options):
+            (Path(directory) / "generation-batches.jsonl").write_text("frame")
+            return json.dumps({"batch_artifact": {"sha256": "a" * 64, "bytes": 5}})
+
+        with (
+            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
+            patch(f"{STARTUP_GRAPH}.UnixConnection", Connection),
+            patch.object(jobs, "_communicate_worker", side_effect=worker),
+        ):
+            jobs._capture_graph_analysis(jobs.generation_reuse.model_dump(exclude_unset=True), 1)
+        self.assertEqual(1, len(paths))
+        self.assertFalse(paths[0].exists())
+
     def test_background_graph_does_not_hold_startup_replay_open(self):
         jobs = self.jobs
         jobs.graph_queued = jobs.startup_replay = True

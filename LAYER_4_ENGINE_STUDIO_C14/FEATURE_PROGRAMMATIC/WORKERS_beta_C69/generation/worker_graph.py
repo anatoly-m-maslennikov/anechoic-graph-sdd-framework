@@ -2,6 +2,7 @@
 
 import json
 import sys
+from pathlib import Path
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
     mark_startup_timing,
@@ -17,6 +18,17 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
 )
 
 from .worker_compile import REALIZATION_GRAPH_MODULE
+
+_GRAPH_BATCH_BYTES = 8 * 1024 * 1024
+
+
+def _needs_batch(graph):
+    total = 0
+    for part in json.JSONEncoder(ensure_ascii=False).iterencode(graph):
+        total += len(part.encode("utf-8"))
+        if total > _GRAPH_BATCH_BYTES:
+            return True
+    return False
 
 
 def _build_graph(binding, config, structure, *, replay_graph=False, graph_only=True):
@@ -98,7 +110,7 @@ def _rebuild_graph(
     return snapshot, graph, hashes
 
 
-def _graph_only(binding, reuse, structure, guarded, force=False):
+def _graph_only(binding, reuse, structure, guarded, force=False, output=None):
     if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
         raise ValueError(
             "Graph-only capture requires reuse, graph config, and structure"
@@ -120,9 +132,8 @@ def _graph_only(binding, reuse, structure, guarded, force=False):
         or artifact_inputs(binding, config, watcher_guarded=guarded) != before
     ):
         raise ValueError("Graph inputs changed during capture")
-    return {
+    result = {
         "base_generation": reuse.base_generation,
-        "graph": graph,
         "graph_sha256": digest(graph),
         "reuse": {
             "inputs": before,
@@ -130,15 +141,32 @@ def _graph_only(binding, reuse, structure, guarded, force=False):
             "endpoints": reuse.endpoints,
         },
     }
+    if output is not None and _needs_batch(graph):
+        from .generation_batches import _write_generation_batches
+
+        result["batch_artifact"] = _write_generation_batches(Path(output), {}, graph, {})
+    else:
+        result["graph"] = graph
+    return result
 
 
-def _analysis_only(binding, reuse, structure, guarded, domains, inputs):
+def _analysis_only(binding, reuse, structure, guarded, domains, inputs, output=None):
     if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
         raise ValueError("Analysis requires an admitted Graph basis")
     if not isinstance(inputs, dict) or set(inputs) != {"graph", "specs"}:
         raise ValueError("Committed analysis inputs are unavailable")
-    return _run_job(
+    result = _run_job(
         "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
         "FEATURE_IMPORT_GRAPH_C61.analysis.deferred_analysis",
         inputs,
     )
+    if output is not None and _needs_batch(result):
+        from .generation_batches import _write_generation_batches
+
+        artifact = _write_generation_batches(
+            Path(output), {"spec_sizes": result["specs"]},
+            {"analysis_code": result["code"], "analysis_bindings": result["bindings"],
+             "state_effect_findings": result["state"]}, {},
+        )
+        return {"batch_artifact": artifact}
+    return result

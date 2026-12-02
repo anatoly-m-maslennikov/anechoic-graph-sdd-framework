@@ -224,15 +224,11 @@ def validate(graph, components):
             or set(inputs)
             != {
                 "state",
-                "nodes",
-                "test_edges",
                 "component_paths",
                 "sizes",
                 "test_assets",
                 "bindings",
             }
-            or inputs["nodes"] != graph["nodes"]
-            or inputs["test_edges"] != graph["test_edges"]
             or not isinstance(inputs["state"], dict)
             or set(inputs["state"])
             != {"languages", "problems", "actions", "graph_mode"}
@@ -318,11 +314,27 @@ def replace(connection, graph, components):
         "CREATE TABLE IF NOT EXISTS ops_graph_analysis_inputs (payload VARCHAR NOT NULL)"
     )
     connection.execute("DELETE FROM ops_graph_analysis_inputs")
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops_graph_analysis_input_parts (ordinal BIGINT PRIMARY KEY, payload VARCHAR NOT NULL)"
+    )
+    connection.execute("DELETE FROM ops_graph_analysis_input_parts")
     if graph is not None and "analysis_inputs" in graph:
-        connection.execute(
-            "INSERT INTO ops_graph_analysis_inputs VALUES (?)",
-            [json.dumps(graph["analysis_inputs"], allow_nan=False)],
-        )
+        rows, buffer, ordinal = [], "", 0
+        for fragment in json.JSONEncoder(allow_nan=False).iterencode(graph["analysis_inputs"]):
+            while fragment:
+                size = min(len(fragment), 65536 - len(buffer))
+                buffer += fragment[:size]
+                fragment = fragment[size:]
+                if len(buffer) == 65536:
+                    rows.append((ordinal, buffer))
+                    ordinal, buffer = ordinal + 1, ""
+                    if len(rows) == 32:
+                        connection.executemany("INSERT INTO ops_graph_analysis_input_parts VALUES (?, ?)", rows)
+                        rows.clear()
+        if buffer:
+            rows.append((ordinal, buffer))
+        if rows:
+            connection.executemany("INSERT INTO ops_graph_analysis_input_parts VALUES (?, ?)", rows)
     connection.execute(
         "CREATE TABLE IF NOT EXISTS ops_graph_revision (revision VARCHAR NOT NULL)"
     )

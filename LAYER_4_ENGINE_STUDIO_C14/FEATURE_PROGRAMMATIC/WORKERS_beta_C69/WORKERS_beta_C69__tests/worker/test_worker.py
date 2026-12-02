@@ -67,6 +67,46 @@ class WorkerTests(unittest.TestCase):
 
 
 class GenerationTests(_WorkerFixture, unittest.TestCase):
+    def test_large_graph_uses_framed_artifact(self):
+        from types import SimpleNamespace
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+
+        inputs = {"manifest": "m", "carrier_schema": "c", "graph": "new"}
+        reuse = SimpleNamespace(
+            graph_config={}, inputs={**inputs, "graph": "old"},
+            endpoints={}, base_generation="base",
+        )
+        graph = {"nodes": [], "analysis_pending": True, "analysis_inputs": {
+            "state": {"languages": {}, "problems": {}, "actions": [], "graph_mode": True},
+            "component_paths": {}, "sizes": {}, "test_assets": {}, "bindings": [],
+        }}
+        with (
+            tempfile.TemporaryDirectory() as output,
+            patch.object(worker_graph, "artifact_inputs", return_value=inputs),
+            patch.object(worker_graph, "_build_graph", return_value=graph),
+            patch.object(worker_graph, "_GRAPH_BATCH_BYTES", 1),
+        ):
+            result = worker_graph._graph_only({}, reuse, {}, True, output=output)
+            self.assertNotIn("graph", result)
+            self.assertTrue((Path(output) / "generation-batches.jsonl").is_file())
+            self.assertIn("batch_artifact", result)
+
+    def test_large_analysis_uses_framed_artifact(self):
+        from types import SimpleNamespace
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+
+        inputs = {"graph": {}, "specs": []}
+        reuse = SimpleNamespace(graph_config={})
+        rows = {"code": [], "specs": [], "bindings": [], "state": []}
+        with (
+            tempfile.TemporaryDirectory() as output,
+            patch.object(worker_graph, "_run_job", return_value=rows),
+            patch.object(worker_graph, "_GRAPH_BATCH_BYTES", 1),
+        ):
+            result = worker_graph._analysis_only({}, reuse, {}, True, None, inputs, output)
+            self.assertEqual({"batch_artifact"}, set(result))
+            self.assertTrue((Path(output) / "generation-batches.jsonl").is_file())
+
     def test_analysis_worker_uses_committed_inputs_without_graph_rebuild(self):
         from types import SimpleNamespace
 

@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3337@45
   - AN-S-3337@44
   - AN-S-3337@43
 state:
   status: active
-  version: 45
-  updated_at: '2026-12-02T06:56:54.049971+00:00'
+  version: 46
+  updated_at: '2026-12-02T09:00:37.208466+00:00'
 ---
 ## Summary
 
@@ -491,6 +492,8 @@ Never repeat a write automatically.
 
 Publish the Graph before code metrics and state analysis. Run analysis in a
 separate Worker against the admitted Graph basis. Reject stale results.
+For a large Graph or analysis result, retain the private framed artifact
+until C71 admits or rejects it. Remove it after admission or shutdown.
 
 Reuse the input proof only after Kernel acceptance. For watcher refresh,
 pin the proof and the matching Structure when needed for non-Ticket work.
