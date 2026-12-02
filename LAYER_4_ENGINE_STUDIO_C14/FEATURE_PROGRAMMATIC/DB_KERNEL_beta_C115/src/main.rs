@@ -67,6 +67,10 @@ struct State {
     uploads: Mutex<typed_publication::Uploads>,
     _database: Database,
     publication: std::sync::RwLock<()>,
+    unsaved_run: std::sync::RwLock<()>,
+    // A completed unsaved Run may enqueue while an Atom writer has the writer mutex.
+    // Query-log rebuild closes Run admission before waiting for these enqueues.
+    run_log: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
     workspaces: Mutex<workspace::WorkspaceResults>,
     log_tx: std::sync::mpsc::SyncSender<LogEvent>,
@@ -489,6 +493,8 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         uploads: Mutex::default(),
         _database: db,
         publication: std::sync::RwLock::new(()),
+        unsaved_run: std::sync::RwLock::new(()),
+        run_log: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
         workspaces: Mutex::new(workspace::WorkspaceResults::default()),
         log_tx,
@@ -577,6 +583,8 @@ mod tests {
             admission: admission::Admission::Fixture("secret".into()),
             _database: db,
             publication: std::sync::RwLock::new(()),
+            unsaved_run: std::sync::RwLock::new(()),
+            run_log: std::sync::RwLock::new(()),
             results: Mutex::new(std::collections::HashMap::new()),
             workspaces: Mutex::new(workspace::WorkspaceResults::default()),
             log_tx,

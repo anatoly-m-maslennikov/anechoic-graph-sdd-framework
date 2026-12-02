@@ -511,13 +511,15 @@ impl Connection {
         self.exec("BEGIN TRANSACTION")
     }
 
+    pub fn rollback(&self) -> Result<()> {
+        self.exec("ROLLBACK").inspect_err(|_| self.1.set(false))
+    }
+
     pub fn finish<T>(&self, result: Result<T>) -> Result<T> {
         match result {
             Ok(value) => {
                 if self.exec("COMMIT").is_err() {
-                    if self.exec("ROLLBACK").is_err() {
-                        self.1.set(false);
-                    }
+                    let _ = self.rollback();
                     return Err(error());
                 }
                 Ok(value)

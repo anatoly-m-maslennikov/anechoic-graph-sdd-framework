@@ -64,7 +64,26 @@ pub(super) enum Phase<'a> {
     AsyncAudit,
 }
 
+fn read_coverage(frame: Option<Result<Vec<u8>>>) -> Result<Coverage> {
+    let (marker, coverage): (String, Coverage) =
+        serde_json::from_slice(&frame.ok_or("Missing publication facts header")??)?;
+    if marker != "publication_facts"
+        || coverage
+            .audit_roles
+            .iter()
+            .any(|role| !AUDIT_ROLES.contains(&role.as_str()))
+    {
+        return Err("Invalid publication facts coverage".into());
+    }
+    Ok(coverage)
+}
+
 impl Facts {
+    pub(super) fn watcher_prefix(stream: impl BufRead) -> Result<bool> {
+        let coverage = read_coverage(atom_capture::frames::read(stream).next())?;
+        Ok(coverage.watcher.is_some())
+    }
+
     pub(super) fn read(
         mut stream: impl BufRead,
         prefixed: bool,
@@ -73,17 +92,7 @@ impl Facts {
         let mut facts = Self::default();
         if prefixed {
             let mut frames = atom_capture::frames::read(&mut stream);
-            let (marker, coverage): (String, Coverage) =
-                serde_json::from_slice(&frames.next().ok_or("Missing publication facts header")??)?;
-            if marker != "publication_facts"
-                || coverage
-                    .audit_roles
-                    .iter()
-                    .any(|role| !AUDIT_ROLES.contains(&role.as_str()))
-            {
-                return Err("Invalid publication facts coverage".into());
-            }
-            facts.coverage = coverage;
+            facts.coverage = read_coverage(frames.next())?;
             let mut content = None::<Content>;
             let mut buffered = Vec::new();
             let mut bytes = 0;
@@ -401,4 +410,21 @@ fn insert_rows<T: Serialize>(
         &format!("INSERT INTO {table} SELECT {fields} FROM unnest(?::JSON[]) t(r)"),
         &[json!(serde_json::to_string(rows)?)],
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Facts;
+
+    #[test]
+    fn watcher_prefix_requires_a_typed_observation_declaration() {
+        for (mode, expected) in [("\"delta\"", true), ("\"snapshot\"", true), ("null", false)] {
+            let header = format!(
+                "[\"publication_facts\",{{\"watcher\":{mode},\"live_runs\":false,\"runtime_diagnostics\":false,\"audit_roles\":[]}}]\n"
+            );
+            assert_eq!(Facts::watcher_prefix(header.as_bytes()).unwrap(), expected);
+        }
+        assert!(Facts::watcher_prefix(&b"[\"publication_facts\",{}]"[..]).is_err());
+        assert!(Facts::watcher_prefix(&b""[..]).is_err());
+    }
 }

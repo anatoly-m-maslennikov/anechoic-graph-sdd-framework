@@ -489,7 +489,7 @@ fn run_action(
             }
             let entry = uploads.0.remove(&id).unwrap();
             let generation = id.to_string();
-            let stream = entry.storage.into_reader().map_err(publication_error)?;
+            let mut storage = entry.storage;
             let (submission, fact_prefix) = entry.sealed.unwrap();
             let submission = match submission {
                 Sealed::Rebuild(submission) => {
@@ -498,11 +498,12 @@ fn run_action(
                         binding,
                         &generation,
                         submission,
-                        stream,
+                        storage.into_reader().map_err(publication_error)?,
                         fact_prefix,
                     );
                 }
                 Sealed::Audit(submission) => {
+                    let stream = storage.into_reader().map_err(publication_error)?;
                     let conn = state.writer.lock().map_err(|_| unavailable())?;
                     let (job_id, receipt) = conn
                         .transaction(|| {
@@ -529,6 +530,20 @@ fn run_action(
                     None
                 };
             let _publication = state.publication.write().map_err(|_| unavailable())?;
+            // A scope with source events can also be an ordinary pending
+            // Atom refresh. Only the sealed watcher facts open Run admission.
+            let overlap = binding.profile == Profile::Native
+                && matches!(&submission, Sealed::Atom(atom) if atom.mirrors_watcher())
+                && fact_prefix
+                && storage
+                    .reader()
+                    .and_then(facts::Facts::watcher_prefix)
+                    .unwrap_or(false);
+            let mut run_fence = if overlap {
+                None
+            } else {
+                Some(state.unsaved_run.write().map_err(|_| unavailable())?)
+            };
             let conn = state.writer.lock().map_err(|_| unavailable())?;
             let scope = match &submission {
                 Sealed::Atom(submission) if !submission.paths.is_empty() => {
@@ -536,14 +551,25 @@ fn run_action(
                 }
                 _ => vec![".".to_owned()],
             };
-            conn.begin().map_err(publication_error)?;
-            let staged = (|| {
+            let scope_error = |error| {
+                let (status, mut body) = publication_error(error);
+                body["error"]["generation"] = json!(generation);
+                body["error"]["scope"] = json!(scope);
+                (status, body)
+            };
+            let before = overlap
+                .then(|| crate::results::membership(state))
+                .transpose()
+                .map_err(|_| unavailable())?;
+
+            let mut stage = || {
+                let stream = storage.reader()?;
                 let (facts, stream) = facts::Facts::read(stream, fact_prefix, Some(&conn))?;
                 if operation == Operation::Startup {
                     check_retained_checkpoint(&conn)?;
                 }
                 reserve_commit(&conn, &generation, operation)?;
-                match submission {
+                match &submission {
                     Sealed::Startup(submission) => {
                         facts.check(binding, facts::Phase::Startup)?;
                         let catalog_generation =
@@ -569,7 +595,7 @@ fn run_action(
                             }
                             Profile::ReducedFixture => {}
                         }
-                        Ok((basis, Vec::new()))
+                        Ok((basis, None))
                     }
                     Sealed::Atom(submission) => {
                         facts.check(
@@ -578,7 +604,7 @@ fn run_action(
                                 watcher: submission.mirrors_watcher(),
                             },
                         )?;
-                        facts.check_watcher_batch(&submission)?;
+                        facts.check_watcher_batch(submission)?;
                         facts.apply_observations(&conn)?;
                         let pins =
                             atom_basis::publish(&conn, binding, &generation, submission, stream)?;
@@ -586,21 +612,51 @@ fn run_action(
                         if binding.profile == Profile::DeclaredContentFixture {
                             audit::record_source(&conn, pins.atom_epoch, &scope)?;
                         }
-                        let refresh = if workspace.is_some() {
-                            let scope = if facts.has_watcher() {
+                        let refresh = workspace.is_some().then(|| {
+                            if facts.has_watcher() {
                                 crate::results::Refresh::AtomsWithWatcher
                             } else {
                                 crate::results::Refresh::Atoms
-                            };
-                            crate::results::stage_refresh(state, &conn, scope)?
-                        } else {
-                            Vec::new()
-                        };
+                            }
+                        });
                         Ok((pins, refresh))
                     }
                     Sealed::Rebuild(_) | Sealed::Audit(_) => unreachable!(),
                 }
-            })();
+            };
+            conn.begin().map_err(publication_error)?;
+            let mut staged = stage();
+            if let Some(before) = before
+                && staged.is_ok()
+            {
+                // Run only needs this fence, a reader, and the Result registry. No
+                // reader or registry guard is held while closing Run admission.
+                let Ok(fence) = state.unsaved_run.write() else {
+                    let _ = conn.rollback();
+                    return Err(unavailable());
+                };
+                run_fence = Some(fence);
+                let Ok(after) = crate::results::membership(state) else {
+                    let _ = conn.rollback();
+                    return Err(unavailable());
+                };
+                if before != after {
+                    // The writer snapshot cannot see a Result table created
+                    // after BEGIN. Replay the same sealed generation once.
+                    conn.rollback().map_err(scope_error)?;
+                    conn.begin().map_err(scope_error)?;
+                    staged = stage();
+                }
+            }
+            let staged = staged.and_then(|(basis, refresh)| {
+                let refresh = match refresh {
+                    Some(scope) => crate::results::stage_refresh(state, &conn, scope)?,
+                    None => Vec::new(),
+                };
+                Ok((basis, refresh))
+            });
+            // Both publication guards must outlive COMMIT and registry install.
+            let _run_fence = run_fence;
             let mut registry = if workspace.is_some() {
                 match state.results.lock() {
                     Ok(registry) => Some(registry),
@@ -626,12 +682,7 @@ fn run_action(
                         "catalog_generation":basis.catalog_generation,"atom_epoch":basis.atom_epoch}}),
                     ))
                 }
-                Err(error) => {
-                    let (status, mut body) = publication_error(error);
-                    body["error"]["generation"] = json!(generation);
-                    body["error"]["scope"] = json!(scope);
-                    Err((status, body))
-                }
+                Err(error) => Err(scope_error(error)),
             }
         }
     }
@@ -647,8 +698,12 @@ fn commit_rebuild(
 ) -> std::result::Result<Reply, Reply> {
     let mut workspace = state.workspaces.lock().map_err(|_| unavailable())?;
     let _publication = state.publication.write().map_err(|_| unavailable())?;
-    if submission.rebuilds_query_log() && !state.flush_query_attempts() {
-        return Err(unavailable());
+    let _unsaved = state.unsaved_run.write().map_err(|_| unavailable())?;
+    if submission.rebuilds_query_log() {
+        let _log = state.run_log.write().map_err(|_| unavailable())?;
+        if !state.flush_query_attempts() {
+            return Err(unavailable());
+        }
     }
     let conn = state.writer.lock().map_err(|_| unavailable())?;
     conn.begin().map_err(publication_error)?;

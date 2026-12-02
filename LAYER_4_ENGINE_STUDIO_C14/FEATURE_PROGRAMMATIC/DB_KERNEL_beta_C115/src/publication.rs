@@ -84,6 +84,9 @@ pub fn handle(state: &State, body: &[u8], atoms: bool) -> (u16, Value) {
     let Ok(_publication) = state.publication.write() else {
         return unavailable();
     };
+    let Ok(_unsaved) = state.unsaved_run.write() else {
+        return unavailable();
+    };
     let Ok(conn) = state.writer.lock() else {
         return unavailable();
     };

@@ -313,10 +313,10 @@ pub(super) fn publish(
     conn: &Connection,
     binding: &Binding,
     generation: &str,
-    submission: Submission,
+    submission: &Submission,
     stream: impl std::io::BufRead,
 ) -> Result<Pins> {
-    let mut pins = check(conn, binding, &submission)?;
+    let mut pins = check(conn, binding, submission)?;
     pins.atom_epoch = delta::publish_admitted(
         conn,
         generation,
