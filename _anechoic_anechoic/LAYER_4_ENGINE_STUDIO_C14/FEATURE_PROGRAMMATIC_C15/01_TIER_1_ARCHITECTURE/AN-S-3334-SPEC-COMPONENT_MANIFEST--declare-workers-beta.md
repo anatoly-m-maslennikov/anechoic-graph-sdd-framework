@@ -9,12 +9,13 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@46
   - AN-S-3334@45
   - AN-S-3334@44
 state:
   status: active
-  version: 46
-  updated_at: '2026-12-01T16:33:59.349794+00:00'
+  version: 47
+  updated_at: '2026-12-02T06:56:54.048748+00:00'
 ---
 ## Summary
 
@@ -70,6 +71,7 @@ ComponentManifest(
                       'generation.worker_generation._build_generation': {'private': ['C69']},
                       'generation.worker_generation._compile_managed_refresh': {'private': ['C69']},
                       'generation.worker_graph._build_graph': {'private': ['C69']},
+                      'generation.worker_graph._analysis_only': {'private': ['C69']},
                       'generation.worker_graph._graph_only': {'private': ['C69']},
                       'generation.worker_graph._rebuild_graph': {'private': ['C69']},
                       'generation_batches._capture_archive': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -138,6 +140,7 @@ ComponentManifest(
                                'generation.worker_generation._build_generation',
                                'generation.worker_generation._compile_managed_refresh',
                                'generation.worker_graph._build_graph',
+                               'generation.worker_graph._analysis_only',
                                'generation.worker_graph._graph_only',
                                'generation.worker_graph._rebuild_graph',
                                'refresh.native_refresh._ReuseHint',

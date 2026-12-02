@@ -9,11 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3337@44
   - AN-S-3337@43
 state:
   status: active
-  version: 44
-  updated_at: '2026-12-01T09:40:01.389363+00:00'
+  version: 45
+  updated_at: '2026-12-02T06:56:54.049971+00:00'
 ---
 ## Summary
 
@@ -420,6 +421,8 @@ ComponentManifest(
                                 'transport': 'http',
                                 'routes': ['GET /health',
                                            'GET /generation/reuse',
+                                           'GET /generation/analysis',
+                                           'PUT /generation/analysis',
                                            'GET /model',
                                            'GET /structure',
                                            'PUT /generation',
@@ -485,6 +488,9 @@ Return the write outcome and native delta admission result. Preserve known
 effects on projection failure. A lost response leaves the effect unknown.
 Block further writes until complete recapture confirms the source.
 Never repeat a write automatically.
+
+Publish the Graph before code metrics and state analysis. Run analysis in a
+separate Worker against the admitted Graph basis. Reject stale results.
 
 Reuse the input proof only after Kernel acceptance. For watcher refresh,
 pin the proof and the matching Structure when needed for non-Ticket work.

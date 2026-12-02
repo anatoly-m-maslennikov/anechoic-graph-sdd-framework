@@ -219,7 +219,7 @@ class GenerationWorker(GenerationWorkerCapture):
             )
 
     def _communicate_worker(
-        self, directory, request, *, archive=False, graph=False
+        self, directory, request, *, archive=False, graph=False, analysis=False
     ):
         env = process_environment()
         env["ANECHOIC_BETA_WORKER_PARENT_PID"] = str(os.getpid())
@@ -227,6 +227,8 @@ class GenerationWorker(GenerationWorkerCapture):
         slot = (
             "archive_process"
             if archive
+            else "analysis_process"
+            if analysis
             else "graph_process"
             if graph
             else "process"
@@ -241,15 +243,22 @@ class GenerationWorker(GenerationWorkerCapture):
                     self.archive_run.state == "aborting"
                     if archive
                     else not graph
+                    and not analysis
                     and self.active is not None
                     and self.aborted_run == self.active.run_id
                 )
         if aborted:
             raise WorkerAborted("Worker aborted")
-        run = self.archive_run if archive else None if graph else self.active
+        run = (
+            self.archive_run
+            if archive
+            else None
+            if graph or analysis
+            else self.active
+        )
         run_id = getattr(run, "run_id", None)
         return self._worker_output(
-            process, stdout, stderr, timed, archive, graph, run_id
+            process, stdout, stderr, timed, archive, graph or analysis, run_id
         )
 
     def _worker_output(

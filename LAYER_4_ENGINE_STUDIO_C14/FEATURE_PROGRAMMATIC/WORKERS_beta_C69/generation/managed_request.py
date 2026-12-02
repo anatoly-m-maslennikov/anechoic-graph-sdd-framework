@@ -51,6 +51,7 @@ class _ManagedRequest(BaseModel):
     replay_graph: bool = False
     defer_graph: bool = False
     graph_only: bool = False
+    analysis_only: bool = False
     force_graph: bool = False
     model_source: dict[str, object] | None = None
 
@@ -66,6 +67,13 @@ class _ManagedRequest(BaseModel):
         if self.force_graph and not self.graph_only:
             raise ValueError(_FIELDS_ERROR)
         if self.graph_only and (self.defer_graph or variant != {"structure"}):
+            raise ValueError(_FIELDS_ERROR)
+        if self.analysis_only and (
+            self.graph_only
+            or self.defer_graph
+            or self.force_graph
+            or variant != {"structure"}
+        ):
             raise ValueError(_FIELDS_ERROR)
         if len(variant) > 1:
             raise ValueError(_FIELDS_ERROR)

@@ -105,7 +105,9 @@ def _request_root(request):
     return root
 
 
-def _state_projection(root, sources, occurrences, ownership, derive_rows):
+def _state_projection(
+    root, sources, occurrences, ownership, derive_rows, include_state
+):
     @cache
     def read_source(path):
         try:
@@ -116,10 +118,14 @@ def _state_projection(root, sources, occurrences, ownership, derive_rows):
             ) from error
 
     if derive_rows is None:
+        if not include_state:
+            return {}, None
         return {}, analyze_state(
             root, sources, ownership, read_source=read_source
         )
     extra = derive_rows(root, sources, occurrences, read_source, ownership)
+    if not include_state:
+        return extra, None
     findings = analyze_state(
         root,
         sources,
@@ -183,7 +189,6 @@ def _rows(
         "occurrences": occurrences,
         "edges": edges,
         "test_edges": test_edges,
-        "state_effect_findings": state_findings,
         "code_access_findings": findings,
         "read_issues": [
             (path, source.error_message)
@@ -192,8 +197,18 @@ def _rows(
             and source.error_message is not None
         ],
     }
+    if state_findings is not None:
+        rows["state_effect_findings"] = state_findings
+    else:
+        rows["analysis_pending"] = True
     return {
-        name: sorted(items, key=lambda row: json.dumps(row, ensure_ascii=True))
+        name: (
+            items
+            if name == "analysis_pending"
+            else sorted(
+                items, key=lambda row: json.dumps(row, ensure_ascii=True)
+            )
+        )
         for name, items in rows.items()
     }
 
@@ -229,7 +244,14 @@ def _measure_nodes(
     return nodes
 
 
-def _build(request, derive_rows=None, measure=None, *, watcher_replay=False):
+def _build(
+    request,
+    derive_rows=None,
+    measure=None,
+    *,
+    watcher_replay=False,
+    include_state=True,
+):
     root = _request_root(request)
     roots, include, images = _options(root, request["config"])
     before = (_git_selection_witness if watcher_replay else _manifests)(root)
@@ -246,7 +268,7 @@ def _build(request, derive_rows=None, measure=None, *, watcher_replay=False):
         root, sources, roots, images, components, snapshot, control, nodes
     )
     extra, state_findings = _state_projection(
-        root, sources, occurrences, ownership, derive_rows
+        root, sources, occurrences, ownership, derive_rows, include_state
     )
     nodes = _measure_nodes(
         root,
@@ -275,13 +297,16 @@ def _build(request, derive_rows=None, measure=None, *, watcher_replay=False):
     )
 
 
-def main(derive_rows=None, measure=None, *, watcher_replay=False):
+def main(
+    derive_rows=None, measure=None, *, watcher_replay=False, include_state=True
+):
     try:
         result = _build(
             json.load(sys.stdin),
             derive_rows,
             measure,
             watcher_replay=watcher_replay,
+            include_state=include_state,
         )
     except _ChangedInputs as error:
         record = {

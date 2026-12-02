@@ -142,6 +142,59 @@ class StartupRealizationGraphTests(unittest.TestCase):
         self.assertEqual(self.graph, admit.call_args.args[3])
         self.assertEqual({"graph": "c" * 64}, jobs.generation_reuse.inputs)
 
+    def test_graph_is_admitted_while_analysis_worker_is_paused(self):
+        jobs = self.jobs
+        jobs.graph_result = ("core", 0, self.graph)
+        jobs.graph_queued = False
+        jobs.watcher.capture_epoch.return_value = 1
+        started, release = Event(), Event()
+        requests = []
+
+        class Connection:
+            def __init__(self, socket):
+                self.method = None
+
+            def request(self, method, path, body=None, headers=None):
+                self.method = method
+                requests.append((method, path, body))
+
+            def getresponse(self):
+                return Mock(
+                    status=200,
+                    read=Mock(return_value=(
+                        b'{"result":{"basis":["next","graph-revision"],"current":false}}'
+                        if self.method == "GET" else b'{"result":{"published":true}}'
+                    )),
+                )
+
+            def close(self):
+                pass
+
+        def paused_worker(directory, request, **kwargs):
+            self.assertTrue(request["analysis_only"])
+            started.set()
+            if not release.wait(5):
+                raise RuntimeError("Analysis fixture did not resume")
+            return json.dumps({"code": [], "specs": [], "bindings": [], "state": []})
+
+        with (
+            patch(f"{STARTUP_GRAPH}.admit_generation", return_value={"generation": "next"}) as admit,
+            patch(f"{STARTUP_GRAPH}.UnixConnection", Connection),
+            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
+            patch.object(jobs, "_communicate_worker", side_effect=paused_worker),
+        ):
+            jobs._finish_startup_graph()
+            self.assertEqual("next", jobs.live_generation)
+            admit.assert_called_once()
+            jobs._run_graph_analysis()
+            self.assertTrue(started.wait(3))
+            self.assertTrue(jobs.analysis_thread.is_alive())
+            self.assertEqual(["GET"], [row[0] for row in requests])
+            release.set()
+            jobs.analysis_thread.join(5)
+        self.assertEqual(["GET", "PUT"], [row[0] for row in requests])
+        self.assertEqual(["next", "graph-revision"], json.loads(requests[-1][2])["basis"])
+
     def test_graph_waits_for_archive_and_queued_reconciliation(self):
         jobs = self.jobs
         jobs.graph_queued = True

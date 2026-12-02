@@ -66,6 +66,28 @@ class WorkerTests(unittest.TestCase):
 
 
 class GenerationTests(_WorkerFixture, unittest.TestCase):
+    def test_analysis_worker_checks_graph_inputs_before_and_after(self):
+        from types import SimpleNamespace
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+
+        inputs = {"manifest": "m", "graph": "g"}
+        reuse = SimpleNamespace(graph_config={}, inputs=inputs, endpoints={})
+        graph = {"analysis_code": [], "analysis_bindings": [], "state_effect_findings": []}
+        with (
+            patch.object(worker_graph, "artifact_inputs", side_effect=[inputs, inputs]),
+            patch.object(worker_graph, "_rebuild_graph", return_value=({"spec_sizes": []}, graph, {})),
+        ):
+            self.assertEqual(
+                {"code": [], "bindings": [], "specs": [], "state": []},
+                worker_graph._analysis_only({}, reuse, {}, True, None),
+            )
+        with (
+            patch.object(worker_graph, "artifact_inputs", side_effect=[inputs, {**inputs, "graph": "new"}]),
+            patch.object(worker_graph, "_rebuild_graph", return_value=({"spec_sizes": []}, graph, {})),
+        ):
+            with self.assertRaisesRegex(ValueError, "changed during analysis"):
+                worker_graph._analysis_only({}, reuse, {}, True, None)
+
     def test_graph_restart_reuses_compilation_and_native_capture(self):
         binding, output, _ = generation_fixture(
             self.enterContext(tempfile.TemporaryDirectory())
@@ -162,7 +184,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             )
         self.assertEqual(0, response.returncode, response.stderr)
         command, _ = scans[0]
-        self.assertEqual("--watcher-replay", command[-1])
+        self.assertEqual(["--watcher-replay", "--graph-only"], command[-2:])
         self.assertEqual(2, fingerprint.call_count)
         self.assertEqual(
             {"AN-S-19": 12},

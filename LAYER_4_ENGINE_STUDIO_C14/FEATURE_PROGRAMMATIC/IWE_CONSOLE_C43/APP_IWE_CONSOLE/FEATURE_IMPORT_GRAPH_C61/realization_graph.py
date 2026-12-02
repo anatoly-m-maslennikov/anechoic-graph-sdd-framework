@@ -18,7 +18,9 @@ from .analysis.analysis__shared import (
     open_analysis,
     python_context_restoration,
     python_import_order,
-    read_python_code_units,
+)
+from FEATURE_PROGRAMMATIC.realization_contracts.source_graph.source_graph__shared import (
+    python_code_units,
 )
 from .realization_graph_cli import main as run_graph_build
 from .call_graph import project_call_sites
@@ -133,9 +135,9 @@ def _call_inputs(sources, read_source):
     return python, web
 
 
-def _call_rows(python, web, occurrences, analysis, *, include_sites=False):
+def _call_rows(python, web, occurrences, *, include_sites=False):
     imports = _imports(python | web, occurrences)
-    units, calls = read_python_code_units(python, imports, analysis=analysis)
+    units, calls = python_code_units(python, imports)
     sites = []
     if web:
         web_units, web_calls, *raw = _web_code_units(
@@ -148,12 +150,10 @@ def _call_rows(python, web, occurrences, analysis, *, include_sites=False):
     return (units, calls, sites) if include_sites else (units, calls)
 
 
-def _derive_rows(
-    root, sources, occurrences, read_source, ownership, *, analysis
-):
+def _derive_rows(root, sources, occurrences, read_source, ownership):
     python, web = _call_inputs(sources, read_source)
     units, calls, web_sites = _call_rows(
-        python, web, occurrences, analysis, include_sites=True
+        python, web, occurrences, include_sites=True
     )
     findings = [
         *python_import_order(python, occurrences),
@@ -192,6 +192,8 @@ def _input_signature(request):
         architecture
         / "IMPLEMENTATION_VERIFICATION_C74"
         / "source_analysis/code_units__shared.py",
+        source.parents[3]
+        / "realization_contracts/source_graph/source_graph__shared.py",
     ]
     for folder, suffix in (
         ("analysis", "*.py"),
@@ -214,6 +216,9 @@ def main():
     mode.add_argument(
         "--watcher-replay", action="store_true", help=argparse.SUPPRESS
     )
+    parser.add_argument(
+        "--graph-only", action="store_true", help=argparse.SUPPRESS
+    )
     args = parser.parse_args()
     if args.input_signature:
         try:
@@ -223,9 +228,16 @@ def main():
             return 1
         print(json.dumps({"signature": signature}))
         return 0
+    if args.graph_only:
+        return run_graph_build(
+            _derive_rows,
+            None,
+            watcher_replay=args.watcher_replay,
+            include_state=False,
+        )
     with closing(open_analysis()) as analysis:
         return run_graph_build(
-            partial(_derive_rows, analysis=analysis),
+            _derive_rows,
             partial(measure_code, analysis=analysis),
             watcher_replay=args.watcher_replay,
         )
