@@ -1,0 +1,462 @@
+mod atom_basis;
+mod lifecycle;
+
+use crate::{
+    State, atom_capture,
+    atom_capture::startup::{Selection, StatusDomains},
+    database::Result,
+    publication::{self, Startup},
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{collections::HashMap, path::Path, sync::atomic::Ordering};
+use uuid::Uuid;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Binding {
+    kernel: String,
+    socket: std::path::PathBuf,
+    pub(crate) selection: Selection,
+    pub(crate) model_pin: (String, String, String),
+    structure_sha256: String,
+    pub(crate) status_domains: StatusDomains,
+}
+
+impl Binding {
+    pub(crate) fn check(&mut self, instance: &str, socket: &Path) -> Result<()> {
+        let root = atom_capture::startup::capture_root(&self.model_pin.0)?;
+        self.selection
+            .check_binding(instance, root, &self.model_pin.0)?;
+        self.status_domains.normalize()?;
+        if self.kernel != "C115"
+            || self.socket != socket
+            || self.selection.structure_snapshot.is_none()
+            || [&self.model_pin.1, &self.model_pin.2, &self.structure_sha256]
+                .iter()
+                .any(|digest| !atom_capture::valid_digest(digest))
+        {
+            return Err("Invalid C115 Runtime publication binding".into());
+        }
+        Ok(())
+    }
+
+    fn capture_binding(&self) -> Value {
+        json!({
+            "root":self.selection.root,
+            "control_root":self.selection.control_relative,
+            "manifest_path":self.manifest_path(),
+            "manifest_sha256":self.selection.manifest_sha256,
+            "project_prefix":self.selection.project_prefix
+        })
+    }
+
+    fn manifest_path(&self) -> &str {
+        // Selection checked the path relationship during launch.
+        self.selection
+            .manifest_path
+            .strip_prefix(&self.selection.root)
+            .unwrap()
+            .to_str()
+            .unwrap()
+    }
+
+    pub(crate) fn source_path(&self, path: &str) -> bool {
+        let path = Path::new(path);
+        let control = &self.selection.control_relative;
+        (path.starts_with(control) && !path.starts_with(control.join("000_ANECHOIC_framework")))
+            || path == Path::new(self.manifest_path())
+            || (path.components().count() == 1 && goal_filename(path.to_str().unwrap_or_default()))
+    }
+}
+
+fn goal_filename(path: &str) -> bool {
+    let Some((id, name)) = path.split_once("-SPEC-PROJECT_GOAL--") else {
+        return false;
+    };
+    let Some((prefix, number)) = id.split_once("-S-") else {
+        return false;
+    };
+    !prefix.is_empty()
+        && prefix.bytes().all(|c| c.is_ascii_uppercase())
+        && !number.is_empty()
+        && number.bytes().all(|c| c.is_ascii_digit())
+        && name
+            .strip_suffix(".md")
+            .is_some_and(|slug| !slug.is_empty())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Operation {
+    Startup,
+    Atom,
+}
+
+impl Operation {
+    pub(crate) fn grant(self) -> &'static str {
+        match self {
+            Self::Startup => "startup_publication",
+            Self::Atom => "atom_publication",
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+pub(crate) enum Action {
+    Stage,
+    Seal,
+    Commit,
+    Discard,
+}
+
+pub(crate) fn route(path: &str) -> Option<(Operation, Action)> {
+    let (route, action) = path.rsplit_once('/')?;
+    let operation = match route {
+        "/database/startup-publication" => Operation::Startup,
+        "/database/atom-publication" => Operation::Atom,
+        _ => return None,
+    };
+    let action = match action {
+        "stage" => Action::Stage,
+        "seal" => Action::Seal,
+        "commit" => Action::Commit,
+        "discard" => Action::Discard,
+        _ => return None,
+    };
+    Some((operation, action))
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Key {
+    instance_id: String,
+    generation: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Stage {
+    instance_id: String,
+    generation: String,
+    ordinal: usize,
+    payload: Vec<u8>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Seal<T> {
+    instance_id: String,
+    generation: String,
+    part_count: usize,
+    submission: T,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StartupSubmission {
+    capture: Startup,
+    catalog: lifecycle::Catalog,
+}
+
+enum Sealed {
+    Startup(Box<StartupSubmission>),
+    Atom(atom_basis::Submission),
+}
+
+struct Upload {
+    operation: Operation,
+    parts: Vec<Vec<u8>>,
+    sealed: Option<Sealed>,
+}
+
+#[derive(Default)]
+pub(crate) struct Uploads(HashMap<Uuid, Upload>);
+
+pub(crate) type Reply = (u16, Value);
+
+pub(crate) fn failure(status: u16, code: &str, message: &str) -> Reply {
+    (status, json!({"error":{"code":code,"message":message}}))
+}
+
+pub(crate) fn unavailable() -> Reply {
+    failure(503, "workbench_unavailable", "Workbench unavailable")
+}
+
+fn invalid() -> Reply {
+    failure(400, "value_error", "Invalid typed publication request")
+}
+
+fn denied() -> Reply {
+    failure(403, "database_grant_denied", "Database grant denied")
+}
+
+fn stale(reason: &str) -> Reply {
+    failure(409, "stale_projection_basis", reason)
+}
+
+fn phase() -> Reply {
+    failure(
+        409,
+        "publication_state_conflict",
+        "Upload is unavailable for this phase",
+    )
+}
+
+fn result(generation: Uuid, status: &str) -> Reply {
+    (
+        200,
+        json!({"result":{"generation":generation.to_string(),"status":status}}),
+    )
+}
+
+fn key(state: &State, instance: &str, raw: &str) -> std::result::Result<Uuid, Reply> {
+    if instance != state.instance {
+        return Err(denied());
+    }
+    let generation = Uuid::parse_str(raw).map_err(|_| invalid())?;
+    if generation.is_nil() || generation.to_string() != raw {
+        return Err(invalid());
+    }
+    Ok(generation)
+}
+
+pub(crate) fn handle(
+    state: &State,
+    binding: &Binding,
+    operation: Operation,
+    action: Action,
+    body: &[u8],
+) -> Reply {
+    run_action(state, binding, operation, action, body).unwrap_or_else(|reply| reply)
+}
+
+fn run_action(
+    state: &State,
+    binding: &Binding,
+    operation: Operation,
+    action: Action,
+    body: &[u8],
+) -> std::result::Result<Reply, Reply> {
+    let mut uploads = state.uploads.lock().map_err(|_| unavailable())?;
+    if !matches!(action, Action::Discard) {
+        let awaiting = state.await_startup.load(Ordering::Acquire);
+        if operation == Operation::Atom && awaiting {
+            return Err(unavailable());
+        }
+        if operation == Operation::Startup && !awaiting {
+            return Err(phase());
+        }
+    }
+
+    match action {
+        Action::Stage => {
+            let request: Stage = serde_json::from_slice(body).map_err(|_| invalid())?;
+            let id = key(state, &request.instance_id, &request.generation)?;
+            if request.ordinal >= 32 || !(1..=65536).contains(&request.payload.len()) {
+                return Err(invalid());
+            }
+            let slots_available = uploads.0.len() < 4;
+            let entry = match uploads.0.entry(id) {
+                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                std::collections::hash_map::Entry::Vacant(entry)
+                    if request.ordinal == 0 && slots_available =>
+                {
+                    entry.insert(Upload {
+                        operation,
+                        parts: Vec::new(),
+                        sealed: None,
+                    })
+                }
+                _ => return Err(phase()),
+            };
+            if entry.operation != operation {
+                return Err(denied());
+            }
+            if entry.sealed.is_some() {
+                return Err(phase());
+            }
+            if let Some(existing) = entry.parts.get(request.ordinal) {
+                if *existing != request.payload {
+                    return Err(phase());
+                }
+            } else if request.ordinal == entry.parts.len() {
+                entry.parts.push(request.payload);
+            } else {
+                return Err(phase());
+            }
+            Ok(result(id, "staged"))
+        }
+        Action::Seal => {
+            let (id, count, submission) = match operation {
+                Operation::Startup => {
+                    let req: Seal<StartupSubmission> =
+                        serde_json::from_slice(body).map_err(|_| invalid())?;
+                    let id = key(state, &req.instance_id, &req.generation)?;
+                    let capture = &req.submission.capture;
+                    if capture.instance_id != req.instance_id
+                        || capture.model_pin != binding.model_pin
+                        || capture.selection.as_ref() != Some(&binding.selection)
+                    {
+                        return Err(denied());
+                    }
+                    (
+                        id,
+                        req.part_count,
+                        Sealed::Startup(Box::new(req.submission)),
+                    )
+                }
+                Operation::Atom => {
+                    let req: Seal<atom_basis::Submission> =
+                        serde_json::from_slice(body).map_err(|_| invalid())?;
+                    let id = key(state, &req.instance_id, &req.generation)?;
+                    state
+                        .read_snapshot(|conn| atom_basis::check(conn, binding, &req.submission))
+                        .map_err(publication_error)?;
+                    (id, req.part_count, Sealed::Atom(req.submission))
+                }
+            };
+            let entry = active_upload(&mut uploads, id, operation)?;
+            if entry.sealed.is_some() || entry.parts.len() != count {
+                return Err(phase());
+            }
+            entry.sealed = Some(submission);
+            Ok(result(id, "sealed"))
+        }
+        Action::Discard | Action::Commit => {
+            let req: Key = serde_json::from_slice(body).map_err(|_| invalid())?;
+            let id = key(state, &req.instance_id, &req.generation)?;
+            let entry = active_upload(&mut uploads, id, operation)?;
+            if matches!(action, Action::Discard) {
+                uploads.0.remove(&id);
+                return Ok(result(id, "discarded"));
+            }
+            if entry.sealed.is_none() {
+                return Err(phase());
+            }
+            let _publication = state.publication.write().map_err(|_| unavailable())?;
+            let conn = state.writer.lock().map_err(|_| unavailable())?;
+            let entry = uploads.0.remove(&id).unwrap();
+            let generation = id.to_string();
+            let stream = entry.parts.concat();
+            let submission = entry.sealed.unwrap();
+            let scope = match &submission {
+                Sealed::Atom(submission) if !submission.paths.is_empty() => {
+                    submission.paths.clone()
+                }
+                _ => vec![".".to_owned()],
+            };
+            let committed = conn.transaction(|| {
+                if operation == Operation::Startup {
+                    check_retained_checkpoint(&conn)?;
+                }
+                reserve_commit(&conn, &generation, operation)?;
+                match submission {
+                    Sealed::Startup(submission) => {
+                        let catalog_generation =
+                            lifecycle::publish(&conn, binding, &submission.catalog)?;
+                        publication::seed_startup_capture(
+                            &conn,
+                            &generation,
+                            &state.instance,
+                            &submission.capture,
+                            &stream,
+                            Some(binding),
+                        )?;
+                        let basis = atom_basis::read_pins(&conn)?;
+                        if basis.catalog_generation != catalog_generation {
+                            return Err("Committed lifecycle generation differs".into());
+                        }
+                        Ok(basis)
+                    }
+                    Sealed::Atom(submission) => {
+                        atom_basis::publish(&conn, binding, &generation, submission, &stream)
+                    }
+                }
+            });
+            match committed {
+                Ok(basis) => {
+                    if operation == Operation::Startup {
+                        state.await_startup.store(false, Ordering::Release);
+                    }
+                    Ok((
+                        200,
+                        json!({"result":{"accepted":true,"generation":generation,
+                        "catalog_generation":basis.catalog_generation,"atom_epoch":basis.atom_epoch}}),
+                    ))
+                }
+                Err(error) => {
+                    let (status, mut body) = publication_error(error);
+                    body["error"]["generation"] = json!(generation);
+                    body["error"]["scope"] = json!(scope);
+                    Err((status, body))
+                }
+            }
+        }
+    }
+}
+
+#[derive(Debug)]
+struct CommittedUpload;
+
+impl std::fmt::Display for CommittedUpload {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str("Publication generation already committed")
+    }
+}
+impl std::error::Error for CommittedUpload {}
+
+fn check_retained_checkpoint(conn: &crate::Connection) -> Result<()> {
+    let rows = conn.read_in_transaction(
+        "SELECT table_name FROM information_schema.tables
+         WHERE table_catalog=current_database() AND table_schema='ops'
+           AND table_name IN ('source_generations', 'c115_publication_commits')
+         ORDER BY table_name",
+    )?;
+    if rows == vec![vec![json!("source_generations")]] {
+        return Err("Retained checkpoint has no admitted C115 publication binding".into());
+    }
+    Ok(())
+}
+
+fn reserve_commit(conn: &crate::Connection, generation: &str, operation: Operation) -> Result<()> {
+    conn.exec(
+        "CREATE SCHEMA IF NOT EXISTS ops;
+        CREATE TABLE IF NOT EXISTS ops.c115_publication_commits (
+           generation UUID PRIMARY KEY, operation VARCHAR NOT NULL)",
+    )?;
+    if !conn.read_params_in_transaction(
+        "SELECT generation::VARCHAR FROM ops.c115_publication_commits WHERE generation = ?::UUID",
+        &[json!(generation)],
+    )?.is_empty() {
+        return Err(Box::new(CommittedUpload));
+    }
+    conn.execute_write(
+        "INSERT INTO ops.c115_publication_commits VALUES (?::UUID, ?)",
+        &[json!(generation), json!(operation.grant())],
+    )
+}
+
+fn publication_error(error: Box<dyn std::error::Error + Send + Sync>) -> Reply {
+    if error.is::<atom_capture::delta::Stale>() {
+        return stale(&error.to_string());
+    }
+    if error.is::<CommittedUpload>() {
+        return phase();
+    }
+    failure(400, "value_error", &error.to_string())
+}
+
+fn active_upload(
+    uploads: &mut Uploads,
+    id: Uuid,
+    operation: Operation,
+) -> std::result::Result<&mut Upload, Reply> {
+    let upload = uploads.0.get_mut(&id).ok_or_else(phase)?;
+    if upload.operation != operation {
+        return Err(denied());
+    }
+    Ok(upload)
+}
+
+pub(crate) use atom_basis::basis;
+pub(crate) use lifecycle::{catalog, find_atom_path};

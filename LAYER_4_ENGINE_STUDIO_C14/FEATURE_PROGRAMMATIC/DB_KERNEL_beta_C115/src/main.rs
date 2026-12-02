@@ -10,6 +10,7 @@ mod realization_capture;
 mod results;
 mod saved;
 mod toon;
+mod typed_publication;
 mod values;
 mod workspace;
 
@@ -63,6 +64,7 @@ struct State {
     fixture_directory: Option<std::path::PathBuf>,
     result_ttl: Duration,
     admission: admission::Admission,
+    uploads: Mutex<typed_publication::Uploads>,
     _database: Database,
     publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
@@ -73,6 +75,17 @@ struct State {
     #[cfg(test)]
     read_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
 }
+impl State {
+    fn read_snapshot<T>(
+        &self,
+        read: impl FnOnce(&Connection) -> database::Result<T>,
+    ) -> database::Result<T> {
+        let idx = self.next.fetch_add(1, Ordering::Relaxed) % self.readers.len();
+        let conn = self.readers[idx].lock().map_err(|_| "Reader unavailable")?;
+        conn.transaction(|| read(&conn))
+    }
+}
+
 type LogRecord = (String, Option<&'static str>, Option<u64>, Option<u64>);
 fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogRecord>) {
     let weak = Arc::downgrade(state);
@@ -118,6 +131,10 @@ fn route(
             json!({"error":{"code":"query_error","message":"SQL request failed"}}),
         )
     };
+    let binding = state.admission.publication();
+    if let (Some(binding), Some((operation, action))) = (binding, typed_publication::route(path)) {
+        return typed_publication::handle(state, binding, operation, action, body);
+    }
     if path == "/database/startup-publication" {
         return publication::startup(state, body);
     }
@@ -129,6 +146,16 @@ fn route(
             503,
             json!({"error":{"code":"workbench_unavailable","message":"Workbench unavailable"}}),
         );
+    }
+    if let Some(binding) = binding {
+        match path {
+            "/database/atom-basis" => return typed_publication::basis(state, binding, body),
+            "/database/lifecycle-catalog" => return typed_publication::catalog(state, body),
+            "/database/lifecycle-atom-path" => {
+                return typed_publication::find_atom_path(state, body);
+            }
+            _ => {}
+        }
     }
     if path == "/database" {
         return (200, results::operation(state, body));
@@ -337,12 +364,12 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if grant.is_empty() || args[3].is_empty() {
         return Err("empty Project binding or grant".into());
     }
+    let socket = Path::new(&args[2]);
     let admission = if fixture {
         admission::Admission::Fixture(grant)
     } else {
-        admission::Admission::scoped(&grant, &args[3])?
+        admission::Admission::scoped(&grant, &args[3], socket, await_startup)?
     };
-    let socket = Path::new(&args[2]);
     let parent = socket
         .parent()
         .ok_or("socket requires a private parent directory")?;
@@ -404,6 +431,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         fixture_directory: Some(parent.to_owned()),
         result_ttl,
         admission,
+        uploads: Mutex::default(),
         _database: db,
         publication: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
@@ -490,6 +518,7 @@ mod tests {
             instance: instance.into(),
             fixture_directory: None,
             result_ttl: Duration::from_secs(3600),
+            uploads: Mutex::default(),
             admission: admission::Admission::Fixture("secret".into()),
             _database: db,
             publication: std::sync::RwLock::new(()),

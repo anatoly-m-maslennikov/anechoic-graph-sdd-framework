@@ -20,10 +20,10 @@ struct Request {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Startup {
-    instance_id: String,
-    model_pin: (String, String, String),
-    selection: Option<atom_capture::startup::Selection>,
+pub(crate) struct Startup {
+    pub(crate) instance_id: String,
+    pub(crate) model_pin: (String, String, String),
+    pub(crate) selection: Option<atom_capture::startup::Selection>,
 }
 
 #[derive(Deserialize)]
@@ -251,7 +251,18 @@ pub(crate) fn model_pin_matches(conn: &Connection, pin: &(String, String, String
 
 fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<()> {
     let (header, stream) = upload(conn, generation)?;
-    let header: Startup = serde_json::from_str(&header)?;
+    let header = serde_json::from_str(&header)?;
+    seed_startup_capture(conn, generation, instance, &header, &stream, None)
+}
+
+pub(crate) fn seed_startup_capture(
+    conn: &Connection,
+    generation: &str,
+    instance: &str,
+    header: &Startup,
+    stream: &[u8],
+    admitted: Option<&crate::typed_publication::Binding>,
+) -> Result<()> {
     let cold = conn.read_in_transaction(
         "SELECT count(*) FROM information_schema.tables WHERE table_catalog=current_database()
          AND table_schema='ops' AND table_name='source_generations'",
@@ -298,6 +309,7 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
             cold: cold.then_some((generation, instance, &header.model_pin.1)),
             root: capture_root,
             selection: header.selection.as_ref(),
+            admitted,
         },
     )?;
     if pending.is_some() && !cold {
@@ -305,8 +317,11 @@ fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<(
     }
     atom_capture::startup_receipts(conn, generation, pending)?;
     init_epochs(conn)?;
-    let graph = frames
-        .next()
+    let graph = frames.next();
+    if admitted.is_some() && graph.is_some() {
+        return Err("Typed startup excludes Graph and trailing frames".into());
+    }
+    let graph = graph
         .map(serde_json::from_slice::<GraphFrame>)
         .transpose()?;
     if frames.next().is_some() {

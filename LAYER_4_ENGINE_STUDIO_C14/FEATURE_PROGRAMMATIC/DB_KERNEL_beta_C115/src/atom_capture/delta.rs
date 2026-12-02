@@ -28,7 +28,7 @@ struct Delta {
 }
 
 #[derive(Debug)]
-pub struct Stale(&'static str);
+pub struct Stale(pub(crate) &'static str);
 
 impl std::fmt::Display for Stale {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -50,6 +50,39 @@ pub fn publish(
     if header.instance_id != instance || !header.selection.is_null() {
         return Err("Publication Project or Model binding differs".into());
     }
+    publish_capture(conn, generation, &header, stream, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn publish_admitted(
+    conn: &Connection,
+    generation: &str,
+    binding: &crate::typed_publication::Binding,
+    epoch: u64,
+    paths: &[String],
+    archive: bool,
+    full: bool,
+    stream: &[u8],
+) -> Result<u64> {
+    let header = Submission {
+        instance_id: binding.selection.instance_id.clone(),
+        model_pin: binding.model_pin.clone(),
+        epoch,
+        operation: (if full { "capture" } else { "capture_delta" }).to_owned(),
+        paths: paths.to_vec(),
+        archive,
+        selection: Value::Null,
+    };
+    publish_capture(conn, generation, &header, stream, Some(binding))
+}
+
+fn publish_capture(
+    conn: &Connection,
+    generation: &str,
+    header: &Submission,
+    stream: &[u8],
+    admitted: Option<&crate::typed_publication::Binding>,
+) -> Result<u64> {
     let totals = conn.read_in_transaction(
         "SELECT model_sha256, deferred FROM ops.source_generations WHERE scope = 'atoms'",
     )?;
@@ -97,7 +130,7 @@ pub fn publish(
             conn,
             &header.model_pin.0,
             frames.split(|byte| *byte == b'\n'),
-            CaptureMode::Complete,
+            admitted.map_or(CaptureMode::Complete, CaptureMode::AdmittedComplete),
         )
         .map_err(|error| {
             if error.is::<InvalidCapture>() {
@@ -115,6 +148,7 @@ pub fn publish(
             &paths,
             pending_paths,
             header.archive,
+            admitted,
         )?;
     } else {
         return Err("Unsupported Atom publication operation".into());
@@ -133,6 +167,7 @@ fn apply(
     paths: &BTreeSet<&str>,
     pending_paths: BTreeSet<&str>,
     is_completion: bool,
+    admitted: Option<&crate::typed_publication::Binding>,
 ) -> Result<()> {
     if paths.is_empty() || paths.contains(".") {
         return Err("Invalid Atom capture delta scopes".into());
@@ -152,7 +187,9 @@ fn apply(
         return Err("Invalid pending Archive directory".into());
     }
     if *paths != delta.scopes.iter().map(String::as_str).collect()
-        || delta.addressed.iter().any(|path| !covered(path, paths))
+        || delta.addressed.iter().any(|path| {
+            !covered(path, paths) || admitted.is_some_and(|binding| !binding.source_path(path))
+        })
     {
         return Err("Capture delta differs from the requested scopes".into());
     }
@@ -275,6 +312,9 @@ fn apply(
     }
     for (path, pair) in &delta.candidates {
         let (atom, _) = carrier(pair)?;
+        if let Some(binding) = admitted {
+            binding.status_domains.check_atom(atom)?;
+        }
         let exact = atom["_exact_ref"]
             .as_str()
             .ok_or("Invalid captured revision")?;

@@ -43,6 +43,32 @@ C115 has zero cross-Component code imports and exports and zero outbound
 Component calls. Each adapter is a library in the caller's process. RO
 imports no Programmatic Component. RW may import only RO.
 
-C111 reads its catalog through RO under its own principal. Its Project file
-validation and write guard apply independently. Its source receipt remains
-separate from projection publication. Current remains the default.
+Runtime admission must explicitly select C115 for production publication.
+The server checks the private endpoint, Project instance, Project and
+control roots, exact Manifest revision and digest, Model descriptor pin,
+and tied Structure snapshot identity and digest.
+
+C45 owns startup and ongoing Atom publication. Each uses its own typed
+RW grant and supports stage, seal, commit, and discard. Bind each upload
+to the endpoint, caller, Project, operation, and upload UUID. C45 uses
+the typed RO Atom basis for publication.
+
+Startup commits the Model and Structure catalog, lifecycle lookup, and
+first Atom generation together before the server becomes ready. A
+failure keeps the server unready and permits a clean retry. Production
+startup requires a non-null admitted selection.
+
+Ongoing Atom publication checks the committed catalog generation, Atom
+epoch, and resolved Project-relative source scope. It commits in one
+transaction. A failure preserves the last committed generation and
+retained Results. Return the reason and affected scope for a rejected
+capture.
+
+C111 uses its own catalog-only RO credential. It can read the committed
+catalog and resolve a unique Current or exact Atom revision in that
+catalog generation. Its source receipt remains independent of
+projection publication. C111 has no RW grant.
+
+Current remains the default. C115 publication authorizes only the typed
+operations above. Explicit fixture mode retains the fixture routes.
+The existing projection rejects unsupported carriers and containment.

@@ -59,6 +59,24 @@ pub(super) fn initialize(
     Ok(())
 }
 
+pub(crate) fn seed_components(conn: &Connection) -> Result<()> {
+    conn.exec("INSERT INTO internal.reference
+        SELECT 'Component', component_id, sha256(component_id) FROM mrt.project_structure c
+        WHERE NOT EXISTS (SELECT 1 FROM internal.reference r WHERE r.kind='Component' AND r.ref=c.component_id)")?;
+    conn.exec(
+        "INSERT INTO main.components
+        SELECT component_id, json_extract_string(fields, '$.summary'), parent, NULL, NULL,
+            NULL, ref, source_path, [], false, NULL
+        FROM mrt.project_structure c
+        WHERE NOT EXISTS (SELECT 1 FROM main.components m WHERE m.component_id=c.component_id)",
+    )?;
+    conn.exec("INSERT INTO main.component_metrics
+        SELECT component_id, kind, 0, 0, 0, 0, 0, NULL, NULL, NULL
+        FROM mrt.project_structure c CROSS JOIN
+        (VALUES ('implementation'), ('test_code'), ('test_assets'), ('tests'), ('implementation_and_tests')) t(kind)
+        WHERE NOT EXISTS (SELECT 1 FROM main.component_metrics m WHERE m.component_id=c.component_id AND m.denominator=t.kind)")
+}
+
 pub(crate) fn register_graph(conn: &Connection) -> Result<()> {
     conn.exec("CREATE PROPERTY GRAPH anechoic VERTEX TABLES (
         internal.reference LABEL Reference, import_nodes LABEL ImportNode
@@ -86,22 +104,22 @@ pub(crate) fn prepare_diagnostics(conn: &Connection) -> Result<()> {
     conn.exec(include_str!("startup_diagnostics.sql"))
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Selection {
-    root: std::path::PathBuf,
+    pub(crate) root: std::path::PathBuf,
     control_root: std::path::PathBuf,
-    control_relative: std::path::PathBuf,
-    instance_id: String,
+    pub(crate) control_relative: std::path::PathBuf,
+    pub(crate) instance_id: String,
     project_name: String,
-    project_prefix: String,
-    manifest_path: std::path::PathBuf,
-    manifest_ref: String,
-    manifest_sha256: String,
+    pub(crate) project_prefix: String,
+    pub(crate) manifest_path: std::path::PathBuf,
+    pub(crate) manifest_ref: String,
+    pub(crate) manifest_sha256: String,
     #[serde(default, rename = "parameters")]
     _parameters: BTreeMap<String, Value>,
     host_root: Option<std::path::PathBuf>,
-    structure_snapshot: Option<std::path::PathBuf>,
+    pub(crate) structure_snapshot: Option<std::path::PathBuf>,
 }
 
 pub fn capture_root(model: &str) -> Result<&Path> {
@@ -178,7 +196,7 @@ impl Selection {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, serde::Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct StatusDomains {
     #[serde(rename = "C")]
@@ -193,24 +211,29 @@ pub struct StatusDomains {
 
 impl StatusDomains {
     pub fn from_header(raw: &[u8]) -> Result<Option<Self>> {
-        let (field, domains): (&str, Option<Self>) = serde_json::from_slice(raw)?;
+        let (field, mut domains): (&str, Option<Self>) = serde_json::from_slice(raw)?;
         if field != "status_domains" {
             return Err("Unsupported Atom capture header".into());
         }
-        if let Some(domains) = &domains {
-            for family in [&domains.c, &domains.p, &domains.s, &domains.t] {
-                let unique: BTreeSet<_> = family.iter().collect();
-                if family.is_empty()
-                    || unique.len() != family.len()
-                    || family
-                        .iter()
-                        .any(|status| status.is_empty() || status != status.trim())
-                {
-                    return Err("Invalid Atom capture Status domain".into());
-                }
-            }
+        if let Some(domains) = &mut domains {
+            domains.normalize()?;
         }
         Ok(domains)
+    }
+
+    pub(crate) fn normalize(&mut self) -> Result<()> {
+        for family in [&mut self.c, &mut self.p, &mut self.s, &mut self.t] {
+            family.sort();
+            if family.is_empty()
+                || family.windows(2).any(|pair| pair[0] == pair[1])
+                || family
+                    .iter()
+                    .any(|value| value.is_empty() || value.trim() != value)
+            {
+                return Err("Invalid Atom capture Status domain".into());
+            }
+        }
+        Ok(())
     }
 
     pub fn check_atom(&self, atom: &Value) -> Result<()> {

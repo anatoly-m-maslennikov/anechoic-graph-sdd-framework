@@ -47,11 +47,28 @@ RO and RW run inside admitted callers. RO has no Programmatic imports.
 RW may import RO for the shared transport. The DB server imports no
 Component, exports no code symbols, and makes no outbound Component calls.
 
-Start the scoped server with a private grant file for the Project instance.
-Supply each adapter with the calling Component's credential. Use distinct
-operations for SELECT, SQL batches, each publication route, and each
-Workbench operation. Require a separate grant for Run with Bookmark save.
-Only explicit standalone fixture runs can use a single fixture token.
+Start the explicitly selected C115 server with a private Runtime grant
+file bound to its socket and Project. The file pins the admitted
+selection, Model descriptor, Structure snapshot, and Status domains.
+The adapters receive the credentials for their own exact operations.
 
-Keep Current as the default. Use disposable projects and frozen Current
-artifacts to qualify the scoped Beta path.
+C45 uses separate credentials for startup and Atom publication. Stage
+ordered parts under an upload UUID, then seal the exact submission.
+Commit consumes the sealed upload in one transaction. Discard releases
+an unused upload. C45 reads the committed Atom basis under a separate RO
+credential and supplies canonical Project-relative events.
+
+For startup, verify the raw Model and module data and the Structure
+snapshot against the Runtime pins. Publish the lifecycle catalog and
+initial Atom projection in the same transaction. Report readiness only
+after commit. For ongoing publication, resolve capture scope from the
+committed basis and check it again when applying the upload.
+
+C111 reads the lifecycle catalog and resolves Atom paths through its
+own RO credential. The selected server offers neither untyped SQL
+batches nor Graph, rebuild, or save publication. Explicit standalone
+fixtures retain the legacy wire.
+
+Keep Current as the default. Use disposable Projects and frozen
+Current artifacts to qualify the scoped Beta path. A rejected capture
+reports its scope and leaves the last complete generation in place.

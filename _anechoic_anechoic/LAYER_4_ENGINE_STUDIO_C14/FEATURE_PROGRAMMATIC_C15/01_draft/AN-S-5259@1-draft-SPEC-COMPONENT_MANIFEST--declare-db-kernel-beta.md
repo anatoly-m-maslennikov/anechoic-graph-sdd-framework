@@ -37,15 +37,20 @@ ComponentManifest(
  'code': {'peer_access': 'peer-closed', 'imports': {'only': []}, 'exports': {}},
  'io': {'server': {'database_read': {'transport': 'http',
                                      'socket': 'private Unix socket',
-                                     'routes': {'select': 'POST /database/read'},
+                                     'routes': {'atom_basis': 'POST /database/atom-basis',
+                                                'lifecycle_catalog': 'POST /database/lifecycle-catalog',
+                                                'lifecycle_atom_path': 'POST /database/lifecycle-atom-path'},
                                      'excluded_callers': ['C21', 'C46']},
                    'database_write': {'transport': 'http',
                                       'socket': 'private Unix socket',
-                                      'routes': {'transaction': 'POST /database/write',
-                                                 'operation': 'POST /database',
-                                                 'startup_publication': 'POST /database/startup-publication',
-                                                 'atom_publication': 'POST /database/atom-publication',
-                                                 'rebuild_publication': 'POST /database/rebuild-publication'},
+                                      'routes': {'startup_publication_stage': 'POST /database/startup-publication/stage',
+                                                 'startup_publication_seal': 'POST /database/startup-publication/seal',
+                                                 'startup_publication_commit': 'POST /database/startup-publication/commit',
+                                                 'startup_publication_discard': 'POST /database/startup-publication/discard',
+                                                 'atom_publication_stage': 'POST /database/atom-publication/stage',
+                                                 'atom_publication_seal': 'POST /database/atom-publication/seal',
+                                                 'atom_publication_commit': 'POST /database/atom-publication/commit',
+                                                 'atom_publication_discard': 'POST /database/atom-publication/discard'},
                                       'excluded_callers': ['C21', 'C46']}},
         'client': []},
  'state': {'channels': {'RUNTIME_SCRATCH': 'rw'},
@@ -66,13 +71,17 @@ and operation. Treat the caller as the Component that uses the library.
 
 MCP (C21) and the IWE Console frontend (C46) may call the API Backend. They must not
 import the DB adapters for database access, receive a DB grant, or call
-either DB interface. The IWE Backend (C45) can use the same admission
-rules as any other non-frontend Component.
+either DB interface.
+
+The IWE Backend (C45) uses the startup publication and Atom publication
+RW grants and the Atom basis RO grant. C111 uses its own catalog-only
+RO grant for the lifecycle catalog and Atom path lookup.
 
 Import no other Component and export no code symbols. Make no outbound
 Component calls. RO and RW are in-process libraries. They have no Runtime,
 entry point, server, or separately granted caller identity.
 
-The scoped server validates each Project grant before it dispatches a request.
-The disposable Beta selection admits C111 for catalog SELECT and C45 for the
-granted Workbench operations. Studio keeps Current selected by default.
+The scoped server validates each Project grant before dispatch. The
+routes above require explicit C115 Runtime selection. The separate
+standalone fixture mode retains its SQL and capture replay wire.
+Studio keeps Current selected by default.

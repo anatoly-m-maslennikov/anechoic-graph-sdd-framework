@@ -14,10 +14,12 @@ use std::{
 
 pub enum CaptureMode<'a> {
     Complete,
+    AdmittedComplete(&'a crate::typed_publication::Binding),
     Startup {
         cold: Option<(&'a str, &'a str, &'a str)>,
         root: &'a Path,
         selection: Option<&'a startup::Selection>,
+        admitted: Option<&'a crate::typed_publication::Binding>,
     },
 }
 
@@ -33,18 +35,32 @@ pub fn publish<'a>(
         return Err(discovery_error(&header[1], frames)?);
     }
     let domains = startup::StatusDomains::from_header(raw_header)?;
-    let (root, selection) = match mode {
+    let (root, selection, admitted) = match mode {
         CaptureMode::Startup {
-            root, selection, ..
-        } => (root, selection),
+            root,
+            selection,
+            admitted,
+            ..
+        } => (root, selection, admitted),
+        CaptureMode::AdmittedComplete(binding) => (
+            &*binding.selection.root,
+            Some(&binding.selection),
+            Some(binding),
+        ),
         CaptureMode::Complete if domains.is_none() => (
             Path::new(model_path)
                 .parent()
                 .ok_or("Capture Model has no fixture root")?,
             None,
+            None,
         ),
         CaptureMode::Complete => return Err("Unsupported Atom capture header".into()),
     };
+    if let Some(binding) = admitted
+        && domains.as_ref() != Some(&binding.status_domains)
+    {
+        return Err("Atom capture differs from admitted Status domains".into());
+    }
     let mut atoms = BTreeMap::new();
     let mut containment = BTreeMap::new();
     let mut hashes = BTreeMap::new();
@@ -76,7 +92,10 @@ pub fn publish<'a>(
                 continue;
             }
             Some("deferred_archives") => {
-                if matches!(mode, CaptureMode::Complete) {
+                if matches!(
+                    mode,
+                    CaptureMode::Complete | CaptureMode::AdmittedComplete(_)
+                ) {
                     return Err(Box::new(InvalidCapture(
                         "Atom rebuild requires a complete capture",
                     )));
@@ -139,6 +158,9 @@ pub fn publish<'a>(
             .ok_or("Missing Manifest containment")?;
         let summary = projection::manifest_summary(conn, manifest)?;
         startup::initialize(conn, generation, instance, model, manifest, edge, &summary)?;
+        if admitted.is_some() {
+            startup::seed_components(conn)?;
+        }
         Some((
             path.as_str(),
             manifest["id"].as_str().ok_or("Missing Manifest identity")?,
@@ -194,13 +216,16 @@ pub fn publish<'a>(
         .split_once("-S-")
         .ok_or("Invalid Project Manifest identity")?;
     if let Some(scopes) = &deferred {
-        let control = Path::new(manifest_path)
-            .parent()
-            .ok_or("Missing Manifest directory")?;
-        if scopes
-            .iter()
-            .any(|scope| !Path::new(scope).starts_with(control))
-        {
+        let control = match admitted {
+            Some(binding) => &binding.selection.control_relative,
+            None => Path::new(manifest_path)
+                .parent()
+                .ok_or("Missing Manifest directory")?,
+        };
+        if scopes.iter().any(|scope| {
+            !Path::new(scope).starts_with(control)
+                || admitted.is_some_and(|binding| !binding.source_path(scope))
+        }) {
             return Err("Deferred Archive directory is outside the fixture control root".into());
         }
     }
@@ -215,6 +240,9 @@ pub fn publish<'a>(
         .collect();
     for path in &paths {
         validate_path(path, false)?;
+        if admitted.is_some_and(|binding| !binding.source_path(path)) {
+            return Err("Atom carrier is outside the admitted Project source scope".into());
+        }
         if deferred.is_some() && is_archive(path) {
             return Err("Foreground capture contains an Archive carrier".into());
         }
@@ -467,7 +495,7 @@ impl DiscoveryFailure {
     }
 }
 
-fn validate_path(path: &str, root: bool) -> Result<()> {
+pub(crate) fn validate_path(path: &str, root: bool) -> Result<()> {
     if root && path == "." {
         return Ok(());
     }
