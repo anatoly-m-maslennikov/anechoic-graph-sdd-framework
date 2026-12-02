@@ -610,6 +610,8 @@ class NativeQueryProjection:
         before_commit=None,
         capture: NativeCapture | None = None,
         read_only=False,
+        publish_lifecycle=False,
+        record_failure=True,
         selection=None,
         stage_scope=None,
         after_stage=None,
@@ -633,6 +635,12 @@ class NativeQueryProjection:
         stage = stage_scope is not None or capture is not self._capture
 
         def finish(graph) -> None:
+            if publish_lifecycle:
+                from .lifecycle_catalog import publish_lifecycle_catalog
+
+                publish_lifecycle_catalog(
+                    store._connection, self._inputs.model_generation, selection
+                )
             if before_commit is None:
                 self._publish_realization_metadata(store, capture)
             else:
@@ -658,7 +666,7 @@ class NativeQueryProjection:
                 before_commit=finish,
             )
         except Exception as error:
-            if stage and stage_scope is None:
+            if stage and record_failure:
                 self._record_atom_failure(store, capture, error)
             raise
         self._projection_selection = selection

@@ -205,13 +205,13 @@ def stage_atoms(
     )
     _write(connection, _CARRIER, (carriers[path] for path in paths))
     paths = _replace_paths(connection, "stg.atoms", parsed, previous_parsed)
-    _write(
-        connection, _ATOM, (_atom_row(path, parsed[path]) for path in paths)
-    )
+    _write(connection, _ATOM, (_atom_row(path, parsed[path]) for path in paths))
 
     issues = [
         issue | {"ordinal": ordinal, "stage": _issue_stage(issue["code"])}
-        for ordinal, issue in enumerate(capture.ingestion_issues)
+        for ordinal, issue in enumerate(
+            _active_atom_issues(capture.ingestion_issues)
+        )
     ]
     connection.execute(
         "DELETE FROM ops.ingestion_issues_atoms WHERE NOT attempted"
@@ -228,6 +228,16 @@ def stage_atoms(
         FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'
         """,
         [len(issues)],
+    )
+    connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms AS failed
+        USING ops.ingestion_issues_atoms AS admitted
+        WHERE failed.attempted AND NOT admitted.attempted
+            AND admitted.relative_path IS NOT DISTINCT FROM failed.relative_path
+            AND admitted.code = failed.code
+            AND (admitted.stage = failed.stage OR failed.stage IS NULL)
+        """
     )
     issue_count = connection.execute(
         "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted"
@@ -379,42 +389,61 @@ def record_atom_failure(connection, capture, error):
                     "related_paths": [],
                 }
             )
-        for batch in batched(issues, _BATCH_ROWS):
-            connection.executemany(
-                """
-                INSERT INTO ops.ingestion_issues_atoms
-                    (ordinal, relative_path, code, message, atom_ref, related_paths, stage, attempted)
-                SELECT least(coalesce(min(ordinal), 0), 0) - 1, ?, ?, ?, ?, ?, ?, true
-                FROM ops.ingestion_issues_atoms
-                HAVING NOT EXISTS (
-                    SELECT 1 FROM ops.ingestion_issues_atoms
-                    WHERE attempted AND relative_path = ? AND code = ? AND message = ?
-                )
-                """,
-                [
-                    (
-                        issue["relative_path"] or ".",
-                        issue["code"],
-                        issue["message"],
-                        issue["atom_ref"],
-                        issue["related_paths"],
-                        _issue_stage(issue["code"]),
-                        issue["relative_path"] or ".",
-                        issue["code"],
-                        issue["message"],
-                    )
-                    for issue in batch
-                ],
+        for issue in _active_atom_issues(issues):
+            _replace_failed_issue(connection, issue)
+        if path is None:
+            connection.execute(
+                "INSERT OR REPLACE INTO ops.runtime_diagnostics "
+                "VALUES ('atom_publication', ?, ?, current_timestamp)",
+                [type(error).__name__, str(error)],
             )
-        connection.execute(
-            "INSERT OR REPLACE INTO ops.runtime_diagnostics "
-            "VALUES ('atom_publication', ?, ?, current_timestamp)",
-            [type(error).__name__, str(error)],
-        )
         connection.execute("COMMIT")
     except BaseException:
         connection.execute("ROLLBACK")
         raise
+
+
+def _active_atom_issues(issues):
+    return {
+        (issue["relative_path"] or ".", issue["code"]): issue
+        for issue in issues
+    }.values()
+
+
+def _replace_failed_issue(connection, issue):
+    path, code = issue["relative_path"] or ".", issue["code"]
+    stage = _issue_stage(code)
+    previous = connection.execute(
+        """
+        DELETE FROM ops.ingestion_issues_atoms
+        WHERE coalesce(relative_path, '.') = ? AND code = ?
+            AND (stage = ? OR stage IS NULL)
+        RETURNING ordinal, attempted
+        """,
+        [path, code, stage],
+    ).fetchall()
+    ordinal, attempted = min(
+        previous, key=lambda row: (bool(row[1]), row[0]), default=(None, True)
+    )
+    connection.execute(
+        """
+        INSERT INTO ops.ingestion_issues_atoms
+            (ordinal, relative_path, code, message, atom_ref, related_paths, stage, attempted)
+        SELECT coalesce(?, least(coalesce(min(ordinal), 0), 0) - 1),
+            ?, ?, ?, ?, ?, ?, ?
+        FROM ops.ingestion_issues_atoms
+        """,
+        [
+            ordinal,
+            path,
+            code,
+            issue["message"],
+            issue["atom_ref"],
+            issue["related_paths"],
+            stage,
+            bool(attempted),
+        ],
+    )
 
 
 def _issue_stage(code):

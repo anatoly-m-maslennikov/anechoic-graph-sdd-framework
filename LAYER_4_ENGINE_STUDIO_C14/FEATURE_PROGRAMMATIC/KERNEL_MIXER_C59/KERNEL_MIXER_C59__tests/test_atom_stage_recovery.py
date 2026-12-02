@@ -13,6 +13,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_pro
     capture_project,
     projection_capture_request,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capture_types import (
+    AtomDiscoveryError,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     capture_native,
 )
@@ -263,6 +266,27 @@ class AtomStageRecoveryTests(TestCase):
             [],
             self.store._connection.execute(
                 "SELECT code FROM ops.ingestion_issues_atoms"
+            ).fetchall(),
+        )
+
+    def test_discovery_retry_updates_active_issue(self):
+        store = self.store
+        path = "_anechoic_test/private"
+        for diagnostic in ("denied", "denied", "still unreadable"):
+            self.owner._record_atom_failure(
+                store, None, AtomDiscoveryError(path, diagnostic)
+            )
+            self.assertEqual(
+                [(path, "discovery", "discovery_error", diagnostic)],
+                store._connection.execute(
+                    "SELECT relative_path, stage, code, message "
+                    "FROM ops.ingestion_issues_atoms"
+                ).fetchall(),
+            )
+        self.assertEqual(
+            [],
+            store._connection.execute(
+                "SELECT code FROM ops.runtime_diagnostics"
             ).fetchall(),
         )
 
