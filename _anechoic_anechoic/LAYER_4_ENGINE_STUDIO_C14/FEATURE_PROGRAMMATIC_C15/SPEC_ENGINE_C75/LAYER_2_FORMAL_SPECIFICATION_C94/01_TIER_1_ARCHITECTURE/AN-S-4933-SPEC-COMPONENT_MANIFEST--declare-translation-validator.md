@@ -37,12 +37,13 @@ declare_entity(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path', 'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.model'],
-          'exports': {'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']},
+{'code': {'exports': {'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']},
                       'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.model': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']},
                       '_package__shared.validate_translation': {'shared': ['C75',
                                                                            'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional',
-                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']}}},
+                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_4_TRANSLATION_VALIDATOR_C86/LAYER_4_TRANSLATION_VALIDATOR_C86__tests/functional/executable_shapes']}},
+          'imports': ['LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.lean_path', 'LAYER_4_TRANSLATION_VALIDATOR_C86__tests.functional.test_translation_validation.model',
+                      'runtime_contracts.runtime_contracts__shared.lean_string']},
  'io': {'server': {'validate_translation': {'outcomes': {'matched': {'must_effect': [('C86.lean_declarations',
                                                                                       'validated',
                                                                                       {'model': 'request_normalized_model'})],

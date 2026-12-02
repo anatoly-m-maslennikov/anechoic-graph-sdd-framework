@@ -3,14 +3,6 @@
 from pathlib import PurePosixPath
 
 
-def is_measurement_input(relative):
-    path = PurePosixPath(relative)
-    return path.name.endswith(("__spec_bind.yaml", ".spec_trace.md")) or (
-        "assets" in path.parts
-        and any(part.endswith("__tests") for part in path.parts[:-1])
-    )
-
-
 def _component(path, component_paths):
     for parent in (PurePosixPath(path), *PurePosixPath(path).parents):
         if parent.as_posix() in component_paths:

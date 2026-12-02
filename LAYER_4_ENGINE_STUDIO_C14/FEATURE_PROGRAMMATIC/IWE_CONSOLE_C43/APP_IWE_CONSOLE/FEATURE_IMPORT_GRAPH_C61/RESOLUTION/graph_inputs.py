@@ -14,8 +14,6 @@ from dulwich.errors import (
     FileFormatException,
 )
 
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76.metrics__shared \
-    import is_measurement_input  # fmt: skip
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
     FEATURE_MODEL_VALIDATION.access._package__shared \
     import check_code_access  # fmt: skip
@@ -29,6 +27,7 @@ from .RESOLUTION__shared import _environment_root, _roots
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     ImportSite,
     Source,
+    is_measurement_input,
 )
 from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _RESOLUTION_INPUTS,

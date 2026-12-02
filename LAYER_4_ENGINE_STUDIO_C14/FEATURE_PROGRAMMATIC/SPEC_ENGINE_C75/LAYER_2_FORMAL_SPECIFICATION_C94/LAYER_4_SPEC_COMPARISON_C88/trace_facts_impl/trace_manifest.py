@@ -11,8 +11,10 @@ from ...LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85.\
 from ...LAYER_3_LEAN_TRANSLATOR_C84._package__shared import (
     _effect,
     _effect_rules,
-    lean_string,
     run_lean_json,
+)
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
 )
 from .http_spec import manifest_http_binding
 from ..top_down__pub import compare_obligations

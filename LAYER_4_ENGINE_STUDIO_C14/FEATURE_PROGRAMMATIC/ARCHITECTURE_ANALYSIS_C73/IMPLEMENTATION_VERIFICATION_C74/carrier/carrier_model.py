@@ -4,9 +4,7 @@ import ast
 import hashlib
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.analysis.analysis__shared import (
-    python_code_units,
-)
+from ..source_analysis.code_units__shared import python_code_units
 
 _SOURCE = (
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/"

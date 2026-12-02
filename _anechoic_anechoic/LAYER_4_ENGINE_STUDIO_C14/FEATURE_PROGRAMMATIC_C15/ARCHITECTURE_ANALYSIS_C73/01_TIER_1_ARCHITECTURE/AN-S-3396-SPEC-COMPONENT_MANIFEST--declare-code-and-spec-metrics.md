@@ -35,10 +35,9 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['metrics__shared.code_rows'],
-          'exports': {'metrics__shared.code_rows': {'shared': ['C69',
-                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/CODE_AND_SPEC_METRICS_C76/CODE_AND_SPEC_METRICS_C76__tests']},
-                      'metrics__shared.is_measurement_input': {'shared': ['C61', 'C68', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ORCHESTRATOR_beta_C68/watching']}}},
+{'code': {'exports': {'metrics__shared.code_rows': {'shared': ['C73',
+                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/ARCHITECTURE_ANALYSIS_C73/CODE_AND_SPEC_METRICS_C76/CODE_AND_SPEC_METRICS_C76__tests']}},
+          'imports': ['metrics__shared.code_rows']},
  'state': {'reads': ['captured code inventory and Current Spec measurements'], 'writes': []}}
 ```
 

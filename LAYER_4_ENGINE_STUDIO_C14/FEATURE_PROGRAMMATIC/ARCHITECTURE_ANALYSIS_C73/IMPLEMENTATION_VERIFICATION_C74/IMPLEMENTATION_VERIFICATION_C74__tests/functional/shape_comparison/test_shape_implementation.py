@@ -11,9 +11,8 @@ from types import SimpleNamespace
 from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
     shape_renderer.shape_implementation \
     import compare  # fmt: skip
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    verify_formal_chain,
-)
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
+    formal_runtime_client import verify_formal_chain  # fmt: skip
 
 ROOT = Path(__file__).resolve().parents[7]
 BASE = (

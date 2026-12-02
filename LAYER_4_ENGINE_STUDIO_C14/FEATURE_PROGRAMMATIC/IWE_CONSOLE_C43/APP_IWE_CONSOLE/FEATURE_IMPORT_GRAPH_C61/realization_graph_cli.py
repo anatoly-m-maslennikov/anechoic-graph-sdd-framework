@@ -6,12 +6,9 @@ from functools import cache
 from pathlib import Path
 import sys
 
-# fmt: off
-from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.CODE_AND_SPEC_METRICS_C76 \
-    .metrics__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     is_measurement_input,
 )
-# fmt: on
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
     .structure.structure__shared import (

@@ -33,15 +33,17 @@ _SOURCES = (
         "01_TIER_1_ARCHITECTURE/"
         "AN-S-4935-SPEC-COMPONENT_MANIFEST--declare-spec-comparison.md",
         "AN-S-4935",
+        3,
         "C94",
-        "929c914afb640966de04ce2f96420b484a3eaaab991066c2eaf3203d10b2d9cd",
+        "9a0704638b0706dbf5cc806d52a1a6da0a2c23683f91de315e1cb08664422eed",
     ),
     (
         "LAYER_4_SPEC_COMPARISON_C88/"
         "AN-S-5030-DES-SOLUTION--compare-formal-spec-obligations.md",
         "AN-S-5030",
+        2,
         "C88",
-        "ad6af299477be8d524d398f808d99acd79b9ebc96361d7bb44a413dfe0d1822d",
+        "5a88695a6b6a1813e91bcc2f98410f7896c8b076f4927890e13c2bd3611d7046",
     ),
 )
 
@@ -53,13 +55,13 @@ class ComparisonDirectionTests(unittest.TestCase):
             self.skipTest("Lean unavailable")
         root = Path(__file__).resolve().parents[7]
         pins = []
-        for relative, atom, component, digest in _SOURCES:
+        for relative, atom, version, component, digest in _SOURCES:
             path = _C94_SPECS / relative
             pins.append(
                 {
                     "path": path.as_posix(),
                     "atom_id": atom,
-                    "version": 1,
+                    "version": version,
                     "status": "active",
                     "container_component": component,
                     "sha256": digest,

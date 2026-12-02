@@ -6,7 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from ..._package__shared import compile_lean, lean_string
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
+from ..._package__shared import compile_lean
 
 
 CONTRACT = (

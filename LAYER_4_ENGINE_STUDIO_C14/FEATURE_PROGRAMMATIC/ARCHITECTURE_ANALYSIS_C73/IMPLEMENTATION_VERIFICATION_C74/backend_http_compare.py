@@ -7,9 +7,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.\
-    LAYER_3_LEAN_TRANSLATOR_C84._package__shared \
-    import lean_string  # fmt: skip
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
 
 from .http.http__shared import extract_backend_checks
 from .http.backend_http_contract import contract_to_lean

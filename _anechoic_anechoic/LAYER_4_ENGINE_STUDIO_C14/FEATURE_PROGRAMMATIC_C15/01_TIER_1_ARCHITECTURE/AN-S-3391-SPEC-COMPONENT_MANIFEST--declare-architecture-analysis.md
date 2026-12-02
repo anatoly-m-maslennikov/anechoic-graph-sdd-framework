@@ -22,7 +22,10 @@ Measure the size of code and the Spec it realizes. Use ownership and dependency 
 
 Delegate measuring code and Spec and reviewing Package boundaries to Code and Spec Metrics. Delegate checking implementation behavior against its formal Spec to Implementation Verification.
 
-This Component delegates implementation to its child Components.
+Architecture Analysis is a peer-open Runtime at Layer 3. It analyzes captured
+source and Graph facts in its own process. Implementation Verification calls
+the Spec Engine process for exact formal verification. Analysis keeps no
+persistent state. Verification can write evidence to an explicit output path.
 
 ## Component Identity
 
@@ -39,7 +42,17 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': [], 'exports': {}}}
+{'code': {'exports': {}, 'imports': ['source_analysis.code_units__shared.python_code_units']},
+ 'io': {'server': {'architecture_analysis': {'transport': 'cli',
+                                             'module': 'FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.analysis_worker',
+                                             'input': 'one newline-delimited JSON operation '
+                                                      'and arguments',
+                                             'output': 'one newline-delimited JSON result or '
+                                                       'error',
+                                             'operations': ['python_code_units',
+                                                            'code_rows']}},
+        'client': {'formal_verification': {'component': 'C75',
+                                           'interface': 'formal_verification'}}}}
 ```
 
 ## Component Contract

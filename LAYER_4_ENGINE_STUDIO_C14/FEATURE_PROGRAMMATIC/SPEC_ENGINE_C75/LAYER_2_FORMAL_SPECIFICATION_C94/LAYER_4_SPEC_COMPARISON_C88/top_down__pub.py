@@ -3,7 +3,9 @@
 import json
 from ..LAYER_1_DIAGNOSTICS_C90._package__shared import verdict
 from ..LAYER_3_LEAN_TRANSLATOR_C84._package__shared import run_lean_json
-from ..LAYER_3_LEAN_TRANSLATOR_C84._package__shared import lean_string
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    lean_string,
+)
 
 
 _DIRECTIONS = (

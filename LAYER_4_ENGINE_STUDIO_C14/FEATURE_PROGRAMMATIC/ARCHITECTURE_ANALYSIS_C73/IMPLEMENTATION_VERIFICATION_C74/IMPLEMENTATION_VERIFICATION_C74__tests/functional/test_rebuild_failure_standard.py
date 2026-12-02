@@ -16,10 +16,15 @@ ROOT = next(
     if (path / "_anechoic_anechoic").is_dir()
 )
 STUDIO = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
-SOURCE = STUDIO / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/native_query_rebuild.py"
+REBUILD = (
+    "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/"
+    "kernel_runtime/native_query_rebuild.py"
+)
+SOURCE = STUDIO / REBUILD
 CLAIM = ROOT / (
     "_anechoic_anechoic/LAYER_4_ENGIN"
-    "E_STUDIO_C14/IWE_CONSOLE_C43/FEA"
+    "E_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+    "IWE_CONSOLE_C43/FEA"
     "TURE_IWE_CONSOLE_BACKEND_C45/01_"
     "TIER_1_ARCHITECTURE/AN-S-3116-DE"
     "S-DECISION--store-native-workben"
@@ -27,8 +32,7 @@ CLAIM = ROOT / (
 )
 OBSERVER = (
     "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEA"
-    "TURE_MCP__tests.native_rebuild_f"
-    "ailure_trace"
+    "TURE_MCP__tests.runtime.project.group_2.native_rebuild_failure_trace"
 )
 EVENTS = {"failed", "diagnostic", "published", "clientError", "clientSuccess"}
 
@@ -151,7 +155,7 @@ class RebuildFailureStandardTests(unittest.TestCase):
             ("missing_diagnostic", silent),
         ):
             overlay = scratch / name
-            mutated = overlay / "FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/native_query_rebuild.py"
+            mutated = overlay / REBUILD
             mutated.parent.mkdir(parents=True)
             mutated.write_text(source.replace(old, replacement))
             overlays[name] = (overlay, mutated)

@@ -128,8 +128,9 @@ class FormalHttpTests(unittest.TestCase):
                     module + "component_contract_fences",
                     return_value=[("python contract", "claim")],
                 ),
-                patch(module + "parse_contract", return_value=claim),
-                patch(module + "manifest_tool_api", return_value=({}, {})),
+                patch(
+                    module + "read_http_contract", return_value=(claim, {}, {})
+                ),
             ):
                 _, expected, *_, sources = _facts(None)
                 self.assertEqual(expected["operation"], ["POST /tools"])

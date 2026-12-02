@@ -212,9 +212,7 @@ def _compare_pinned(root, path, lean, component):
     ):
         raise ValueError("export_sha256 must be a lowercase SHA-256 digest")
 
-    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-        verify_formal_chain,
-    )
+    from .formal_runtime_client import verify_formal_chain
 
     digests = request["implementation_sha256"]
     if component == "C88":

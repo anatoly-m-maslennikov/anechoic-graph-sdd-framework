@@ -172,9 +172,16 @@ class GraphInputsTests(unittest.TestCase):
         self.enterContext(
             patch.object(shutil, "which", return_value=str(binary))
         )
+        settings = self.root / ".anechoic_global_runtime_settings.toml"
+        settings.write_text(
+            "[container]\nhttp_port = 8092\n[timeouts]\nanalysis_seconds = 5\n"
+        )
         self.enterContext(
             patch.dict(
-                os.environ, LEAN_PATH="ignored", LEAN_SRC_PATH="ignored"
+                os.environ,
+                ANECHOIC_HOST_SETTINGS=str(settings),
+                LEAN_PATH="ignored",
+                LEAN_SRC_PATH="ignored",
             )
         )
         replies = {"--print-libdir": str(library), "--deps": str(dependency)}

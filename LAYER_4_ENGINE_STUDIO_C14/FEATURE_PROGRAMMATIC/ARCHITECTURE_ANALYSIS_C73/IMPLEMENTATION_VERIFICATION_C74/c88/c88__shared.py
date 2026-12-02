@@ -18,7 +18,7 @@ _REL = Path(
 )
 C88_SOURCE_PINS = {
     "LAYER_4_SPEC_COMPARISON_C88/top_down__pub.py": (
-        "fc1ebd613ab8098d57aaf5a41a38a60a5439aad9c2e4796b7837fd84e9cadefc"
+        "7818340c89f04f8b713513f8c5789bebb164441239bd2d7c6f357a38d3cc7a9c"
     ),
     "LAYER_1_DIAGNOSTICS_C90/diagnostics__pub.py": (
         "4d947f9f58626c36932676eb569c994fd1eb5d2d5881c64af2a6391fb7838867"
@@ -27,16 +27,16 @@ C88_SOURCE_PINS = {
         "0940be82328ebe15ed38853cb06d54b803f5a93de06bd194815292f856b4991a"
     ),
     "LAYER_3_LEAN_TRANSLATOR_C84/lean_values__pub.py": (
-        "be992a7a0bcf3a76280273738519829de7ef20679cbce5ab6e35b06b08a8c55d"
+        "2c3fb106c68f4feb9885985b513fa914614d69c9aba557d8497468650d969d59"
     ),
     "LAYER_3_LEAN_TRANSLATOR_C84/lean_check__pub.py": (
-        "8a5c3ed0a8a30fd861627acf2179cd1344818a0ee50bb5179d27eb3d2ed0de00"
+        "522f6180c62c1da6f4ecaba924f904af173047da2769b7e5f2bd00a1ee94877d"
     ),
     "LAYER_3_LEAN_TRANSLATOR_C84/_package__shared.py": (
-        "36708a997a3b5f8c26722e43db6398fa6ae56c4e1339025ad73df0f77c28ff61"
+        "3918b45176d98536c8cdaf26cb9b8c15df417fcb383c5c590c14e4e9cd25bcb2"
     ),
     "LAYER_4_SPEC_COMPARISON_C88/_package__shared.py": (
-        "00fc902282bb688d4abefeca45b4ef43343ecd41cc45e5d8c4480fd8335566d0"
+        "f19b02509c932bafb53776c3e7da2ab51634bca05d520f2ced56f98bfe893cb1"
     ),
 }
 _SPEC_BASE = (
@@ -47,24 +47,24 @@ _SPEC_BASE = (
 SPEC_PINS = {
     "manifest": {
         "atom_id": "AN-S-4935",
-        "version": 1,
+        "version": 3,
         "status": "active",
         "container_component": "C94",
         "path": _SPEC_BASE + "01_TIER_1_ARCHITECTURE/"
         "AN-S-4935-SPEC-COMPONENT_MANIFEST--"
         "declare-spec-comparison.md",
-        "sha256": "929c914afb640966de04ce2f96420b48"
-        "4a3eaaab991066c2eaf3203d10b2d9cd",
+        "sha256": "9a0704638b0706dbf5cc806d52a1a6da"
+        "0a2c23683f91de315e1cb08664422eed",
     },
     "solution": {
         "atom_id": "AN-S-5030",
-        "version": 1,
+        "version": 2,
         "status": "active",
         "container_component": "C88",
         "path": _SPEC_BASE + "LAYER_4_SPEC_COMPARISON_C88/"
         "AN-S-5030-DES-SOLUTION--compare-formal-spec-obligations.md",
-        "sha256": "ad6af299477be8d524d398f808d99acd"
-        "79b9ebc96361d7bb44a413dfe0d1822d",
+        "sha256": "5a88695a6b6a1813e91bcc2f98410f78"
+        "96c8b076f4927890e13c2bd3611d7046",
     },
 }
 _DECLS = (

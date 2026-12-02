@@ -15,9 +15,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
     frontmatter_bounds,
     source_body,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
-    generate_framing_cases,
-)
+from FEATURE_PROGRAMMATIC.ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.\
+    formal_runtime_client import generate_framing_cases  # fmt: skip
 
 ROOT = Path(__file__).resolve().parents[6]
 BASE = Path(

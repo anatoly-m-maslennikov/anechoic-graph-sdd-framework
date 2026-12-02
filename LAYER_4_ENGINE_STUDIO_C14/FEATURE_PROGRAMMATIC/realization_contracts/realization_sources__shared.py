@@ -70,6 +70,14 @@ def is_trace_path(relative):
     )
 
 
+def is_measurement_input(relative):
+    path = PurePosixPath(relative)
+    return path.name.endswith(("__spec_bind.yaml", ".spec_trace.md")) or (
+        "assets" in path.parts
+        and any(part.endswith("__tests") for part in path.parts[:-1])
+    )
+
+
 def text_line_count(data):
     try:
         data.decode("utf-8")
