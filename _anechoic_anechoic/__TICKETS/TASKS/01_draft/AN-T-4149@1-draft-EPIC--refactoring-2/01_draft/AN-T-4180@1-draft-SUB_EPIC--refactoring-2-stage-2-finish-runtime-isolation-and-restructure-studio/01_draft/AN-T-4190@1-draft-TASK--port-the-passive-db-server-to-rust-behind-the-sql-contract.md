@@ -22,16 +22,15 @@ Port the passive DB Server to Rust behind the SQL contract
 - Retain the RO and RW library contract, DuckDB Project isolation, transactional publication, error receipts and query behavior.
 - Profile the full path before selecting further Rust ports.
 
-Prepare DB Kernel Beta with its own disposable fixtures and tests. Keep
-Current selected and leave Component bindings disconnected in this phase.
+## Staged C115 boundary
 
-The target is a passive DB Runtime. Authorized non-frontend Components
-use its RO and RW interfaces through the corresponding in-process
-libraries. MCP and the IWE Console frontend are excluded. C115 has zero
-cross-Component code imports and exports and zero outbound calls.
+AN-T-4190 first qualifies C115 as an isolated DB Kernel Beta, then qualifies explicit selected-mode integration through the in-process DB RO and RW libraries. Current is the default. C115 has zero cross-Component code imports and exports and zero outbound Component calls.
 
-Integration and selection require separate authorization. The original
-Definition of Done remains open. See AN-S-5259, AN-S-5260, and AN-S-5261.
+In selected mode only, admit inbound requests through those libraries for the exact Project, caller and named operation. C45 has only the approved startup, Atom, Workbench/save and rebuild capabilities. C111 has only the approved lifecycle catalog RO operations. C21 and C46 have no DB adapter access or grants.
+
+This later authority does not change AN-T-4200's C45 → Current C59 path or its historical release evidence. AN-T-4191 remains independent. AN-T-4190 retains its full parity and exact C63 acceptance requirements.
+
+The Operator established the inbound boundary in @thread:thr_hxi6ijrbbr#msg=3921 and confirmed that DB adapters are libraries, not runtimes, in @thread:thr_hxi6ijrbbr#msg=3943. AN0's Stage 2 closure decision and approved grant scope are recorded at @thread:thr_ubfg8ww4bq#msg=162013.
 
 ## Definition of Done
 
