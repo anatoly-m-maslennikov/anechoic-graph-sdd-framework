@@ -46,6 +46,56 @@ class Isolation(unittest.TestCase):
                 "exports": {},
             },
         )
+        self._assert_database_routes(boundary)
+        self.assertEqual(
+            boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"}
+        )
+        self.assertIn(
+            "C21 and C46 use the C116 HTTP API mediated by C45.", text
+        )
+        self.assertIn("They have no DB grant,", text)
+        self.assertIn("Current remains the default.", text)
+        self._assert_draft_contracts(text)
+        for path in (ROOT / "_anechoic_anechoic").rglob("*MANIFEST*.md"):
+            if path == MANIFEST or "09_archived" in path.parts:
+                continue
+            if (
+                "COMPONENT_MANIFEST" not in path.name
+                and "COMPONENT_SEED_MANIFEST" not in path.name
+            ):
+                continue
+            self.assertNotRegex(
+                path.read_text(errors="replace"),
+                rf"component_id\s*=\s*['\"]{identity}['\"]",
+            )
+
+    def _assert_draft_contracts(self, text):
+        drafts = FORMAL / "DB_KERNEL_beta_C115/01_draft"
+        contract = (
+            drafts
+            / "AN-S-5260@1-draft-SPEC-COMPONENT_CONTRACT--serve-one-project-database.md"
+        ).read_text()
+        solution = (
+            drafts
+            / "AN-S-5261@1-draft-DES-SOLUTION--serve-project-sql-through-rust.md"
+        ).read_text()
+        for draft in (contract, solution):
+            self.assertIn("component: C115", draft)
+            self.assertIn("Current", draft)
+        self.assertIn(
+            "C21 and C46 use the C116 HTTP API mediated by C45.", contract
+        )
+        self.assertIn("DB client declaration or DB grant.", contract)
+        self.assertIn("Only C45 may read `rebuild_basis`", contract)
+        self.assertIn("C111 may not obtain or call a write handle.", text)
+        self.assertIn(
+            "Do not grant either interface to MCP or the IWE Console frontend.",
+            solution,
+        )
+        self.assertIn("AN-S-5259@1-draft", contract)
+        self.assertIn("AN-S-5260@1-draft", solution)
+
+    def _assert_database_routes(self, boundary):
         self.assertEqual(boundary["io"]["client"], [])
         self.assertEqual(
             set(boundary["io"]["server"]), {"database_read", "database_write"}
@@ -79,50 +129,6 @@ class Isolation(unittest.TestCase):
         )
         for endpoint in boundary["io"]["server"].values():
             self.assertEqual(endpoint["excluded_callers"], ["C21", "C46"])
-        self.assertEqual(
-            boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"}
-        )
-        self.assertIn(
-            "C21 and C46 use the C116 HTTP API mediated by C45.", text
-        )
-        self.assertIn("They have no DB grant,", text)
-        self.assertIn("Current remains the default.", text)
-        drafts = FORMAL / "DB_KERNEL_beta_C115/01_draft"
-        contract = (
-            drafts
-            / "AN-S-5260@1-draft-SPEC-COMPONENT_CONTRACT--serve-one-project-database.md"
-        ).read_text()
-        solution = (
-            drafts
-            / "AN-S-5261@1-draft-DES-SOLUTION--serve-project-sql-through-rust.md"
-        ).read_text()
-        for draft in (contract, solution):
-            self.assertIn("component: C115", draft)
-            self.assertIn("Current", draft)
-        self.assertIn(
-            "C21 and C46 use the C116 HTTP API mediated by C45.", contract
-        )
-        self.assertIn("DB client declaration or DB grant.", contract)
-        self.assertIn("Only C45 may read `rebuild_basis`", contract)
-        self.assertIn("C111 may not obtain or call a write handle.", text)
-        self.assertIn(
-            "Do not grant either interface to MCP or the IWE Console frontend.",
-            solution,
-        )
-        self.assertIn("AN-S-5259@1-draft", contract)
-        self.assertIn("AN-S-5260@1-draft", solution)
-        for path in (ROOT / "_anechoic_anechoic").rglob("*MANIFEST*.md"):
-            if path == MANIFEST or "09_archived" in path.parts:
-                continue
-            if (
-                "COMPONENT_MANIFEST" not in path.name
-                and "COMPONENT_SEED_MANIFEST" not in path.name
-            ):
-                continue
-            self.assertNotRegex(
-                path.read_text(errors="replace"),
-                rf"component_id\s*=\s*['\"]{identity}['\"]",
-            )
 
     def test_owned_sources_have_no_component_imports(self):
         standard = {
