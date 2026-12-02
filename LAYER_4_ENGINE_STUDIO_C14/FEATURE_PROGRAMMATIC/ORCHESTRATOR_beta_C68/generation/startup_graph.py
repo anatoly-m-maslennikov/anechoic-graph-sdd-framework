@@ -35,7 +35,9 @@ from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 class StartupGraphJobs:
     def _attempt_explicit_graph(self, reuse):
         if reuse is None or reuse.get("graph_config") is None:
-            raise ValueError("Realization Graph requires an admitted core generation")
+            raise ValueError(
+                "Realization Graph requires an admitted core generation"
+            )
         epoch = self.watcher.capture_epoch()
         if epoch is None:
             raise ForegroundCoverageLost(FOREGROUND_FENCE_MESSAGE)
@@ -43,9 +45,13 @@ class StartupGraphJobs:
             self.binding, self.database_socket, self.instance_id, reuse, None
         )
         if "structure" not in request:
-            raise ValueError("Realization Graph requires an admitted Structure")
+            raise ValueError(
+                "Realization Graph requires an admitted Structure"
+            )
         request.update(graph_only=True, force_graph=True, watcher_guarded=True)
-        with tempfile.TemporaryDirectory(prefix="anechoic-graph-") as directory:
+        with tempfile.TemporaryDirectory(
+            prefix="anechoic-graph-"
+        ) as directory:
             payload = parse_graph_result(
                 self._communicate_worker(directory, request),
                 reuse["base_generation"],
@@ -93,7 +99,11 @@ class StartupGraphJobs:
         self.analysis_process = None
 
     def _run_startup_graph(self):
-        if self.startup_capture or self.startup_replay or self.stopping.is_set():
+        if (
+            self.startup_capture
+            or self.startup_replay
+            or self.stopping.is_set()
+        ):
             return
         if self.graph_thread is not None:
             if self.graph_thread.is_alive():
@@ -147,7 +157,9 @@ class StartupGraphJobs:
                 base,
             )
             if (
-                self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
+                self.watcher.replay_fence(
+                    epoch, timeout=runtime_timeout("request")
+                )
                 is not True
             ):
                 raise ValueError("The startup graph lost watcher coverage")
@@ -181,9 +193,11 @@ class StartupGraphJobs:
                 self.analysis_queued = True
                 return
             admitted = admit_generation(
-                self.database_socket, self.instance_id,
+                self.database_socket,
+                self.instance_id,
                 self.graph_temp if "batch_artifact" in payload else None,
-                payload, None
+                payload,
+                None,
             )
             self.live_generation = admitted["generation"]
             self.generation_reuse = witness.model_copy(
@@ -224,6 +238,44 @@ class StartupGraphJobs:
         )
         self.analysis_thread.start()
 
+    def _validate_analysis_payload(self, payload, directory_guard):
+        if not isinstance(payload, dict) or set(payload) not in (
+            {"code", "specs", "bindings", "state"},
+            {"batch_artifact"},
+        ):
+            raise ValueError("Invalid Graph analysis Worker result")
+        if "batch_artifact" in payload:
+            artifact = payload["batch_artifact"]
+            if not isinstance(artifact, dict) or set(artifact) != {
+                "sha256",
+                "bytes",
+            }:
+                raise ValueError("Invalid Graph analysis artifact")
+            payload["batch_artifact"] = artifact | {
+                "path": str(
+                    Path(directory_guard.name).resolve()
+                    / "generation-batches.jsonl"
+                )
+            }
+
+    def _run_analysis_worker(self, request):
+        for attempt in range(2):
+            directory_guard = tempfile.TemporaryDirectory(
+                prefix="anechoic-analysis-"
+            )
+            try:
+                payload = json.loads(
+                    self._communicate_worker(
+                        directory_guard.name, request, analysis=True
+                    )
+                )
+                return directory_guard, payload
+            except GENERATION_ERRORS:
+                directory_guard.cleanup()
+                directory_guard = None
+                if attempt or self.stopping.wait(1):
+                    raise
+
     def _capture_graph_analysis(self, reuse, epoch):
         directory_guard = None
         try:
@@ -258,31 +310,12 @@ class StartupGraphJobs:
                 watcher_guarded=True,
                 analysis_inputs=status["inputs"],
             )
-            for attempt in range(2):
-                directory_guard = tempfile.TemporaryDirectory(prefix="anechoic-analysis-")
-                try:
-                    payload = json.loads(
-                        self._communicate_worker(directory_guard.name, request, analysis=True)
-                    )
-                    break
-                except GENERATION_ERRORS:
-                    directory_guard.cleanup()
-                    directory_guard = None
-                    if attempt or self.stopping.wait(1):
-                        raise
-            if not isinstance(payload, dict) or set(payload) not in (
-                {"code", "specs", "bindings", "state"}, {"batch_artifact"}
-            ):
-                raise ValueError("Invalid Graph analysis Worker result")
-            if "batch_artifact" in payload:
-                artifact = payload["batch_artifact"]
-                if not isinstance(artifact, dict) or set(artifact) != {"sha256", "bytes"}:
-                    raise ValueError("Invalid Graph analysis artifact")
-                payload["batch_artifact"] = artifact | {
-                    "path": str(Path(directory_guard.name).resolve() / "generation-batches.jsonl")
-                }
+            directory_guard, payload = self._run_analysis_worker(request)
+            self._validate_analysis_payload(payload, directory_guard)
             if (
-                self.watcher.replay_fence(epoch, timeout=runtime_timeout("request"))
+                self.watcher.replay_fence(
+                    epoch, timeout=runtime_timeout("request")
+                )
                 is not True
             ):
                 raise ValueError("Graph analysis lost watcher coverage")

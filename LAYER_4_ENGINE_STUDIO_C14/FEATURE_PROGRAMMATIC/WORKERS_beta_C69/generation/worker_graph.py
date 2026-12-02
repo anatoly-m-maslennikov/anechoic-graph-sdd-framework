@@ -31,7 +31,9 @@ def _needs_batch(graph):
     return False
 
 
-def _build_graph(binding, config, structure, *, replay_graph=False, graph_only=True):
+def _build_graph(
+    binding, config, structure, *, replay_graph=False, graph_only=True
+):
     if config is None:
         mark_startup_timing("realization_graph_ready", mode="disabled")
         return None
@@ -111,7 +113,11 @@ def _rebuild_graph(
 
 
 def _graph_only(binding, reuse, structure, guarded, force=False, output=None):
-    if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
+    if (
+        reuse is None
+        or reuse.graph_config is None
+        or not isinstance(structure, dict)
+    ):
         raise ValueError(
             "Graph-only capture requires reuse, graph config, and structure"
         )
@@ -144,14 +150,22 @@ def _graph_only(binding, reuse, structure, guarded, force=False, output=None):
     if output is not None and _needs_batch(graph):
         from .generation_batches import _write_generation_batches
 
-        result["batch_artifact"] = _write_generation_batches(Path(output), {}, graph, {})
+        result["batch_artifact"] = _write_generation_batches(
+            Path(output), {}, graph, {}
+        )
     else:
         result["graph"] = graph
     return result
 
 
-def _analysis_only(binding, reuse, structure, guarded, domains, inputs, output=None):
-    if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
+def _analysis_only(
+    binding, reuse, structure, guarded, domains, inputs, output=None
+):
+    if (
+        reuse is None
+        or reuse.graph_config is None
+        or not isinstance(structure, dict)
+    ):
         raise ValueError("Analysis requires an admitted Graph basis")
     if not isinstance(inputs, dict) or set(inputs) != {"graph", "specs"}:
         raise ValueError("Committed analysis inputs are unavailable")
@@ -164,9 +178,14 @@ def _analysis_only(binding, reuse, structure, guarded, domains, inputs, output=N
         from .generation_batches import _write_generation_batches
 
         artifact = _write_generation_batches(
-            Path(output), {"spec_sizes": result["specs"]},
-            {"analysis_code": result["code"], "analysis_bindings": result["bindings"],
-             "state_effect_findings": result["state"]}, {},
+            Path(output),
+            {"spec_sizes": result["specs"]},
+            {
+                "analysis_code": result["code"],
+                "analysis_bindings": result["bindings"],
+                "state_effect_findings": result["state"],
+            },
+            {},
         )
         return {"batch_artifact": artifact}
     return result

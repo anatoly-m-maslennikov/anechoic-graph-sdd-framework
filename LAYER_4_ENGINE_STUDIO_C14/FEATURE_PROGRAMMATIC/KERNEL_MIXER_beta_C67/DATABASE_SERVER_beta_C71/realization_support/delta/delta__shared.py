@@ -190,8 +190,12 @@ def apply_native_delta_in_transaction(
 
         old_specs = [exact for _, exact in old if "-S-" in exact]
         sizes = snapshot.get("spec_sizes")
-        if sizes is None and not old_specs and not any(
-            "-S-" in atom["reference"] for atom in snapshot["atoms"]
+        if (
+            sizes is None
+            and not old_specs
+            and not any(
+                "-S-" in atom["reference"] for atom in snapshot["atoms"]
+            )
         ):
             sizes = []
         apply_staged_spec_delta(
@@ -343,7 +347,11 @@ def native_generation_route(
                 batch = await run_in_threadpool(
                     read_batch, data.pop("batch_artifact"), "anechoic-graph-"
                 )
-                if batch["snapshot"] != {} or batch["carrier_hashes"] != {} or not isinstance(batch["graph"], dict):
+                if (
+                    batch["snapshot"] != {}
+                    or batch["carrier_hashes"] != {}
+                    or not isinstance(batch["graph"], dict)
+                ):
                     raise ValueError("Invalid graph batch contents")
                 data["graph"] = batch["graph"]
             with lock:
@@ -361,7 +369,13 @@ def native_generation_route(
             return error_response("generation_base_changed", str(error), 409)
         except DeltaReconciliationRequired as error:
             return error_response("delta_full_reconciliation", str(error), 409)
-        except (OSError, ValueError, TypeError, UnicodeError, duckdb.Error) as error:
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            UnicodeError,
+            duckdb.Error,
+        ) as error:
             return error_response("invalid_generation", str(error), 400)
 
     return admit_native

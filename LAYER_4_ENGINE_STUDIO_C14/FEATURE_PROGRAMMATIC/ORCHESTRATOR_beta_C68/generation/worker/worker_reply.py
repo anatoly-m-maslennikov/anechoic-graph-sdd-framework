@@ -264,7 +264,8 @@ def parse_graph_result(stdout, base):
         return result
     return _validate(
         _BatchedGraphOnly if "batch_artifact" in result else _GraphOnly,
-        result, "Worker returned an invalid startup graph"
+        result,
+        "Worker returned an invalid startup graph",
     ).model_dump()
 
 

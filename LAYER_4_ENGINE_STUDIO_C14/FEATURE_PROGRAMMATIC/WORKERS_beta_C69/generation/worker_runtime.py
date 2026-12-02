@@ -116,7 +116,9 @@ class _ModelAttemptFailure(ValueError):
         self.model_diagnostics = diagnostics
 
 
-def _compile_and_capture(binding, stage, model_inputs, model_source, finish_snapshot):
+def _compile_and_capture(
+    binding, stage, model_inputs, model_source, finish_snapshot
+):
     if model_source is not None and "spec_database" in model_source:
         model_inputs = _stage_spec_rows(
             binding, model_inputs, model_source["spec_database"]
@@ -129,7 +131,9 @@ def _compile_and_capture(binding, stage, model_inputs, model_source, finish_snap
     try:
         captured = finish_snapshot(
             compiled[2],
-            status_domains(json.loads((stage / "model.json").read_text())["bindings"]),
+            status_domains(
+                json.loads((stage / "model.json").read_text())["bindings"]
+            ),
         )
     except NativeSnapshotChanged:
         raise
@@ -211,7 +215,11 @@ def _try_refresh(admitted, binding, reuse, foreground, guarded, incremental):
 
 
 def _is_managed_request(request):
-    return isinstance(request, dict) and "binding" in request and "reuse" in request
+    return (
+        isinstance(request, dict)
+        and "binding" in request
+        and "reuse" in request
+    )
 
 
 def _run(request, output):
@@ -228,7 +236,12 @@ def _run(request, output):
     )
     if admitted.graph_only:
         return _graph_only(
-            binding, reuse, admitted.structure, guarded, admitted.force_graph, output
+            binding,
+            reuse,
+            admitted.structure,
+            guarded,
+            admitted.force_graph,
+            output,
         )
     if admitted.analysis_only:
         return _analysis_only(
@@ -236,18 +249,24 @@ def _run(request, output):
             reuse,
             admitted.structure,
             guarded,
-            _domain_option(reuse).get("domains") if reuse is not None else None,
+            _domain_option(reuse).get("domains")
+            if reuse is not None
+            else None,
             admitted.analysis_inputs,
             output,
         )
     if "archive" in admitted.model_fields_set:
-        return _run_archive(admitted, binding, reuse, guarded, incremental, output)
+        return _run_archive(
+            admitted, binding, reuse, guarded, incremental, output
+        )
     native = _deferred_result(
         admitted, binding, reuse, foreground, guarded, incremental, output
     )
     if native is not None:
         return native
-    native = _try_refresh(admitted, binding, reuse, foreground, guarded, incremental)
+    native = _try_refresh(
+        admitted, binding, reuse, foreground, guarded, incremental
+    )
     if native is not None:
         return native
     return build_generation(

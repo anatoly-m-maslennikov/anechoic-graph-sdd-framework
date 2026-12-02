@@ -59,7 +59,9 @@ class _ManagedRequest(BaseModel):
     def _capture_mode(self):
         variant = self.model_fields_set & {"paths", "structure", "archive"}
         if self.replay_graph and (
-            not self.watcher_guarded or not self.foreground or variant - {"structure"}
+            not self.watcher_guarded
+            or not self.foreground
+            or variant - {"structure"}
         ):
             raise ValueError(_REPLAY_ERROR)
         if self.force_graph and not self.graph_only:

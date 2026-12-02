@@ -29,6 +29,26 @@ def test_empty_full_scope_requests_full_capture():
     assert command.call_args.kwargs["structure_changed"] is True
 
 
+def test_explicit_rebuild_requests_deferred_analysis():
+    owner = Mock()
+    owner._rebuild_scope.return_value = (
+        "realization_graph",
+        "realization",
+        set(),
+    )
+    owner._realization_options = {"enabled": True}
+    owner._inputs.model_generation = ("directory", "model", "descriptor")
+    owner.selection.structure_snapshot = "structure.json"
+    with patch(
+        "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime."
+        "native_query_rebuild.realization_projection.graph_command",
+        return_value={"operation": "prepare"},
+    ) as command:
+        result = NativeQueryOwner.rebuild_basis(owner, "realization_graph")
+    assert result["graph"] == {"operation": "prepare"}
+    assert command.call_args.kwargs["defer_analysis"] is True
+
+
 def test_empty_full_publication_is_accepted():
     import pytest
 

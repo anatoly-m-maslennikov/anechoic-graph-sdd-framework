@@ -20,10 +20,14 @@ def main():
     if set(inputs) == {"state", "sizes", "specs"}:
         with closing(open_analysis()) as analysis:
             metrics = _request(
-                analysis, "component_rows", sizes=inputs["sizes"], specs=inputs["specs"]
+                analysis,
+                "component_rows",
+                sizes=inputs["sizes"],
+                specs=inputs["specs"],
             )
         json.dump(
-            {"measurements": metrics, "state": _state(inputs["state"])}, sys.stdout
+            {"measurements": metrics, "state": _state(inputs["state"])},
+            sys.stdout,
         )
         return
     graph = inputs["graph"]

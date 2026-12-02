@@ -42,7 +42,9 @@ def _declared_state(owner, ownership):
 def _policy(path, ownership):
     owner = ownership.owner(path) if ownership is not None else None
     owner_name = (
-        owner["id"] if owner is not None else PurePosixPath(path).parent.as_posix()
+        owner["id"]
+        if owner is not None
+        else PurePosixPath(path).parent.as_posix()
     )
     value = _declared_state(owner, ownership)
     mode, channels = "local", {}
@@ -61,7 +63,9 @@ def _policy(path, ownership):
         mode not in ("local", "pure")
         or not isinstance(channels, Mapping)
         or any(
-            not isinstance(name, str) or not name or access not in ("r", "w", "rw")
+            not isinstance(name, str)
+            or not name
+            or access not in ("r", "w", "rw")
             for name, access in channels.items()
         )
         or (mode == "pure" and channels)
@@ -71,7 +75,8 @@ def _policy(path, ownership):
         "kind": mode,
         "owner": owner_name,
         "grants": [
-            {"channel": name, "mode": access} for name, access in channels.items()
+            {"channel": name, "mode": access}
+            for name, access in channels.items()
         ],
     }
 
@@ -89,7 +94,9 @@ def _read(root, path, source):
         else:
             content = file.read_text(encoding="utf-8")
     except FileNotFoundError as error:
-        raise _SourceVersionChanged("source removed after graph capture") from error
+        raise _SourceVersionChanged(
+            "source removed after graph capture"
+        ) from error
     if _stat_signature(file) != source.signature:
         raise _SourceVersionChanged("source changed during state analysis")
     return content
@@ -111,7 +118,9 @@ def _no_ops(cases, text, marker):
 def _call_sites(code_units, calls):
     if code_units is None:
         return None
-    paths = {key: module.removeprefix("module:") for key, module, *_ in code_units}
+    paths = {
+        key: module.removeprefix("module:") for key, module, *_ in code_units
+    }
     matches = defaultdict(lambda: defaultdict(set))
     for caller, callee, line, column in calls:
         matches[paths[caller]][line, column].add(callee)
@@ -130,7 +139,8 @@ def _web_cases(web, sites):
         return web_state_cases(web)
     links = {
         path: [
-            [line, column, unit] for (line, column), unit in sites.get(path, {}).items()
+            [line, column, unit]
+            for (line, column), unit in sites.get(path, {}).items()
         ]
         for path in web
     }
@@ -199,7 +209,8 @@ def _check(lean, cases):
         raise ValueError("Lean returned the wrong number of state results")
     for case, row in zip(cases, output, strict=True):
         if not isinstance(row, dict) or any(
-            row.get(key) != case[key] for key in ("sourcePath", "line", "input")
+            row.get(key) != case[key]
+            for key in ("sourcePath", "line", "input")
         ):
             raise ValueError("Lean result does not match its source case")
     return output
@@ -259,7 +270,9 @@ def _check_actions(lean, actions):
     return _check(lean, [case for _, case in actions]) if actions else []
 
 
-def prepare_state_inputs(sources, ownership, read_source, *, code_units=None, calls=()):
+def prepare_state_inputs(
+    sources, ownership, read_source, *, code_units=None, calls=()
+):
     """Capture derived Lean inputs while the Graph source is pinned."""
     selected = {
         path: source
@@ -270,7 +283,9 @@ def prepare_state_inputs(sources, ownership, read_source, *, code_units=None, ca
         selected, ownership, read_source, _call_sites(code_units, calls)
     )
     return {
-        "languages": {path: source.language for path, source in selected.items()},
+        "languages": {
+            path: source.language for path, source in selected.items()
+        },
         "problems": problems,
         "actions": _actions(paths, policies, code_units),
         "graph_mode": code_units is not None,
@@ -330,7 +345,10 @@ def analyze_state(
     lean = _find_lean(selected, require_lean)
     if lean is None:
         detail = "Lean executable unavailable on PATH"
-        return [_unresolved(path, source, detail) for path, source in selected.items()]
+        return [
+            _unresolved(path, source, detail)
+            for path, source in selected.items()
+        ]
     if read_source is None:
         root = Path(root).resolve()
 

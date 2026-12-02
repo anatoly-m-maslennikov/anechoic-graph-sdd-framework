@@ -12,7 +12,9 @@ def _open_sources(s, args, parser, resources):
     if args.journal_relative is not None and root is None:
         parser.error("--journal-relative requires --project-root")
     file_journal = (
-        (root, args.journal_relative) if args.journal_relative is not None else None
+        (root, args.journal_relative)
+        if args.journal_relative is not None
+        else None
     )
     if file_journal is not None:
         s._file_binding(*file_journal)
@@ -33,16 +35,22 @@ def _open_sources(s, args, parser, resources):
         file_journal=file_journal,
     )
     if not native and file_journal is not None:
-        journal_sync = s.partial(s.sync_file_journal, connection, *file_journal)
+        journal_sync = s.partial(
+            s.sync_file_journal, connection, *file_journal
+        )
     saved_queries = (
-        s.SavedQueryJournal(connection, root, args.journal_relative, native=native)
+        s.SavedQueryJournal(
+            connection, root, args.journal_relative, native=native
+        )
         if root is not None
         else None
     )
     return (connection, journal_sync, saved_queries)
 
 
-def _serve(s, connection, socket, args, ttl, journal_sync, saved_queries, level):
+def _serve(
+    s, connection, socket, args, ttl, journal_sync, saved_queries, level
+):
     s.os.umask(63)
     bound = False
     try:
@@ -58,7 +66,9 @@ def _serve(s, connection, socket, args, ttl, journal_sync, saved_queries, level)
                 ttl,
                 journal_sync,
                 saved_queries,
-                spec_write_grant=s.os.environ.get("ANECHOIC_BETA_SPEC_WRITE_GRANT"),
+                spec_write_grant=s.os.environ.get(
+                    "ANECHOIC_BETA_SPEC_WRITE_GRANT"
+                ),
             )
             server = s.uvicorn.Server(
                 s.uvicorn.Config(
@@ -79,13 +89,17 @@ def _workspace_route(s, store, instance_id, lock, history, saved_queries):
 
     async def workspace(request):
         if store is None:
-            return s._error("workspace_unavailable", "Project root is unavailable", 409)
+            return s._error(
+                "workspace_unavailable", "Project root is unavailable", 409
+            )
         try:
             data = await s._read_object(
                 request, 65536, {"instance_id", "operation", "arguments"}
             )
             if data["instance_id"] != instance_id:
-                return s._error("foreign_instance", "Instance does not match", 403)
+                return s._error(
+                    "foreign_instance", "Instance does not match", 403
+                )
             if not isinstance(data["operation"], str) or not isinstance(
                 data["arguments"], dict
             ):
@@ -117,16 +131,24 @@ def _workspace_route(s, store, instance_id, lock, history, saved_queries):
     return workspace
 
 
-def _rebuild_route(s, connection, instance_id, lock, queries, workspaces, journal_sync):
+def _rebuild_route(
+    s, connection, instance_id, lock, queries, workspaces, journal_sync
+):
 
     async def rebuild(request):
         try:
-            data = await s._read_object(request, 65536, {"instance_id", "target"})
+            data = await s._read_object(
+                request, 65536, {"instance_id", "target"}
+            )
             if data["instance_id"] != instance_id:
-                return s._error("foreign_instance", "Instance does not match", 403)
+                return s._error(
+                    "foreign_instance", "Instance does not match", 403
+                )
             with lock:
                 if (
-                    connection.execute("SELECT id FROM ops_generation").fetchone()
+                    connection.execute(
+                        "SELECT id FROM ops_generation"
+                    ).fetchone()
                     is None
                 ):
                     return s._error(
@@ -139,14 +161,18 @@ def _rebuild_route(s, connection, instance_id, lock, queries, workspaces, journa
                 replacements = queries.rebuild(connection, data["target"])
                 if workspaces is not None:
                     workspaces.replace_results(replacements)
-            ids = {key: value["query_id"] for key, value in replacements.items()}
+            ids = {
+                key: value["query_id"] for key, value in replacements.items()
+            }
             return s.JSONResponse({"result": {"result_ids": ids}})
         except s.ProjectGraphPending as error:
             return s._error("project_graph_pending", str(error), 409)
         except (ValueError, TypeError, s.duckdb.Error) as error:
             return s._error("invalid_query", str(error), 400)
         except OSError, RuntimeError:
-            return s._error("journal_unavailable", "Work Journal is unavailable", 409)
+            return s._error(
+                "journal_unavailable", "Work Journal is unavailable", 409
+            )
 
     return rebuild
 
@@ -154,10 +180,15 @@ def _rebuild_route(s, connection, instance_id, lock, queries, workspaces, journa
 def _schema_route(s, connection, instance_id, lock):
 
     async def schema(request):
-        if list(request.query_params.multi_items()) != [("instance_id", instance_id)]:
+        if list(request.query_params.multi_items()) != [
+            ("instance_id", instance_id)
+        ]:
             return s._error("foreign_instance", "Instance does not match", 403)
         with lock:
-            if connection.execute("SELECT id FROM ops_generation").fetchone() is None:
+            if (
+                connection.execute("SELECT id FROM ops_generation").fetchone()
+                is None
+            ):
                 return s._error(
                     "generation_required", "Generation admission required", 409
                 )
@@ -169,7 +200,9 @@ def _schema_route(s, connection, instance_id, lock):
 def _artifact_route(s, connection, instance_id, lock):
 
     async def artifact(request):
-        if list(request.query_params.multi_items()) != [("instance_id", instance_id)]:
+        if list(request.query_params.multi_items()) != [
+            ("instance_id", instance_id)
+        ]:
             return s._error("foreign_instance", "Instance does not match", 403)
         if request.url.path == "/model" and s.managed(connection):
             with lock:
@@ -188,7 +221,9 @@ def _artifact_route(s, connection, instance_id, lock):
             )
             row = reader(connection, lock)
         if row is None:
-            return s._error("generation_required", "Generation admission required", 409)
+            return s._error(
+                "generation_required", "Generation admission required", 409
+            )
         return s.Response(
             row[1],
             media_type="application/json",
@@ -202,7 +237,9 @@ def _health_route(s, connection, instance_id, manifest_sha256, lock):
 
     async def health(request):
         with lock:
-            row = connection.execute("SELECT id FROM ops_generation").fetchone()
+            row = connection.execute(
+                "SELECT id FROM ops_generation"
+            ).fetchone()
             pending = s.archive_pending(connection)
         return s.JSONResponse(
             {
@@ -224,9 +261,13 @@ def _routes_0(s, c):
     return [
         s.Route(
             "/health",
-            s._health_route(c.connection, c.instance_id, c.manifest_sha256, c.lock),
+            s._health_route(
+                c.connection, c.instance_id, c.manifest_sha256, c.lock
+            ),
         ),
-        s.Route("/schema", s._schema_route(c.connection, c.instance_id, c.lock)),
+        s.Route(
+            "/schema", s._schema_route(c.connection, c.instance_id, c.lock)
+        ),
     ]
 
 
@@ -259,7 +300,9 @@ def _routes_2(s, c):
     return [
         s.Route(
             "/flow/events",
-            s.flow_route(c.connection, c.instance_id, c.lock, s._read_object, s._error),
+            s.flow_route(
+                c.connection, c.instance_id, c.lock, s._read_object, s._error
+            ),
             methods=["POST"],
         ),
         s.Route(
@@ -333,43 +376,47 @@ def _routes_4(s, c):
     ]
 
 
+def _analysis_read(s, c):
+    with c.lock:
+        basis = s.analysis_projection.graph_basis(c.connection)
+        current = s.analysis_projection.analysis_current(c.connection, basis)
+        inputs = None
+        if not current:
+            try:
+                graph_rows = c.connection.execute(
+                    "SELECT payload FROM ops_graph_analysis_input_parts ORDER BY ordinal"
+                ).fetchall()
+                spec_rows = c.connection.execute(
+                    "SELECT payload FROM ops_analysis_spec_inputs"
+                ).fetchall()
+                if graph_rows and len(spec_rows) == 1:
+                    graph = json.loads("".join(row[0] for row in graph_rows))
+                    graph["nodes"] = c.connection.execute(
+                        "SELECT * FROM mrt_real_graph_import_nodes ORDER BY ALL"
+                    ).fetchall()
+                    graph["test_edges"] = c.connection.execute(
+                        "SELECT * FROM mrt_real_graph_test_edges ORDER BY ALL"
+                    ).fetchall()
+                    inputs = {
+                        "graph": graph,
+                        "specs": json.loads(spec_rows[0][0]),
+                    }
+            except s.duckdb.CatalogException:
+                pass
+    return s.JSONResponse(
+        {"result": {"basis": basis, "current": current, "inputs": inputs}}
+    )
+
+
 def _analysis_route(s, c):
     async def analysis(request):
         try:
             if request.method == "GET":
                 if request.query_params.get("instance_id") != c.instance_id:
-                    return s._error("foreign_instance", "Instance does not match", 403)
-                with c.lock:
-                    basis = s.analysis_projection.graph_basis(c.connection)
-                    current = s.analysis_projection.analysis_current(
-                        c.connection, basis
+                    return s._error(
+                        "foreign_instance", "Instance does not match", 403
                     )
-                    inputs = None
-                    if not current:
-                        try:
-                            graph_rows = c.connection.execute(
-                                "SELECT payload FROM ops_graph_analysis_input_parts ORDER BY ordinal"
-                            ).fetchall()
-                            spec_rows = c.connection.execute(
-                                "SELECT payload FROM ops_analysis_spec_inputs"
-                            ).fetchall()
-                            if graph_rows and len(spec_rows) == 1:
-                                graph = json.loads("".join(row[0] for row in graph_rows))
-                                graph["nodes"] = c.connection.execute(
-                                    "SELECT * FROM mrt_real_graph_import_nodes ORDER BY ALL"
-                                ).fetchall()
-                                graph["test_edges"] = c.connection.execute(
-                                    "SELECT * FROM mrt_real_graph_test_edges ORDER BY ALL"
-                                ).fetchall()
-                                inputs = {
-                                    "graph": graph,
-                                    "specs": json.loads(spec_rows[0][0]),
-                                }
-                        except s.duckdb.CatalogException:
-                            pass
-                return s.JSONResponse(
-                    {"result": {"basis": basis, "current": current, "inputs": inputs}}
-                )
+                return _analysis_read(s, c)
             data = await s._read_object(
                 request,
                 64 * 1024 * 1024,
@@ -378,7 +425,9 @@ def _analysis_route(s, c):
                 {"instance_id", "basis", "batch_artifact"},
             )
             if data["instance_id"] != c.instance_id:
-                return s._error("foreign_instance", "Instance does not match", 403)
+                return s._error(
+                    "foreign_instance", "Instance does not match", 403
+                )
             if "batch_artifact" in data:
                 from starlette.concurrency import run_in_threadpool
                 from ..storage.generation.generation_batch import read_batch
@@ -390,7 +439,12 @@ def _analysis_route(s, c):
                     batch["carrier_hashes"] != {}
                     or set(batch["snapshot"]) != {"spec_sizes"}
                     or not isinstance(batch["graph"], dict)
-                    or set(batch["graph"]) != {"analysis_code", "analysis_bindings", "state_effect_findings"}
+                    or set(batch["graph"])
+                    != {
+                        "analysis_code",
+                        "analysis_bindings",
+                        "state_effect_findings",
+                    }
                 ):
                     raise ValueError("Invalid analysis batch contents")
                 data = data | {
@@ -497,7 +551,9 @@ def _routes_7(s, c):
             ),
             methods=["POST"],
         ),
-        s.Route("/model", s._artifact_route(c.connection, c.instance_id, c.lock)),
+        s.Route(
+            "/model", s._artifact_route(c.connection, c.instance_id, c.lock)
+        ),
         s.Route(
             "/structure",
             s._artifact_route(c.connection, c.instance_id, c.lock),

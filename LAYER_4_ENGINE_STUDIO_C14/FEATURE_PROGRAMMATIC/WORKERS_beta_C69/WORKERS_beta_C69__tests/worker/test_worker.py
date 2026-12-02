@@ -38,7 +38,9 @@ class WorkerTests(unittest.TestCase):
                 return path
 
             write("__TKT/AN-T-1-task.md", "AN-T-1", "active", 2, "Task")
-            write("__TKT/AN-T-1@3-draft-task.md", "AN-T-1", "draft", 3, "Draft")
+            write(
+                "__TKT/AN-T-1@3-draft-task.md", "AN-T-1", "draft", 3, "Draft"
+            )
 
             def run():
                 return subprocess.run(
@@ -69,31 +71,53 @@ class WorkerTests(unittest.TestCase):
 class GenerationTests(_WorkerFixture, unittest.TestCase):
     def test_large_graph_uses_framed_artifact(self):
         from types import SimpleNamespace
-        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
+            worker_graph,
+        )
 
         inputs = {"manifest": "m", "carrier_schema": "c", "graph": "new"}
         reuse = SimpleNamespace(
-            graph_config={}, inputs={**inputs, "graph": "old"},
-            endpoints={}, base_generation="base",
+            graph_config={},
+            inputs={**inputs, "graph": "old"},
+            endpoints={},
+            base_generation="base",
         )
-        graph = {"nodes": [], "analysis_pending": True, "analysis_inputs": {
-            "state": {"languages": {}, "problems": {}, "actions": [], "graph_mode": True},
-            "component_paths": {}, "sizes": {}, "test_assets": {}, "bindings": [],
-        }}
+        graph = {
+            "nodes": [],
+            "analysis_pending": True,
+            "analysis_inputs": {
+                "state": {
+                    "languages": {},
+                    "problems": {},
+                    "actions": [],
+                    "graph_mode": True,
+                },
+                "component_paths": {},
+                "sizes": {},
+                "test_assets": {},
+                "bindings": [],
+            },
+        }
         with (
             tempfile.TemporaryDirectory() as output,
             patch.object(worker_graph, "artifact_inputs", return_value=inputs),
             patch.object(worker_graph, "_build_graph", return_value=graph),
             patch.object(worker_graph, "_GRAPH_BATCH_BYTES", 1),
         ):
-            result = worker_graph._graph_only({}, reuse, {}, True, output=output)
+            result = worker_graph._graph_only(
+                {}, reuse, {}, True, output=output
+            )
             self.assertNotIn("graph", result)
-            self.assertTrue((Path(output) / "generation-batches.jsonl").is_file())
+            self.assertTrue(
+                (Path(output) / "generation-batches.jsonl").is_file()
+            )
             self.assertIn("batch_artifact", result)
 
     def test_large_analysis_uses_framed_artifact(self):
         from types import SimpleNamespace
-        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
+            worker_graph,
+        )
 
         inputs = {"graph": {}, "specs": []}
         reuse = SimpleNamespace(graph_config={})
@@ -103,14 +127,20 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             patch.object(worker_graph, "_run_job", return_value=rows),
             patch.object(worker_graph, "_GRAPH_BATCH_BYTES", 1),
         ):
-            result = worker_graph._analysis_only({}, reuse, {}, True, None, inputs, output)
+            result = worker_graph._analysis_only(
+                {}, reuse, {}, True, None, inputs, output
+            )
             self.assertEqual({"batch_artifact"}, set(result))
-            self.assertTrue((Path(output) / "generation-batches.jsonl").is_file())
+            self.assertTrue(
+                (Path(output) / "generation-batches.jsonl").is_file()
+            )
 
     def test_analysis_worker_uses_committed_inputs_without_graph_rebuild(self):
         from types import SimpleNamespace
 
-        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
+        from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import (
+            worker_graph,
+        )
 
         inputs = {"graph": {}, "specs": []}
         reuse = SimpleNamespace(graph_config={})
@@ -163,7 +193,10 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         )
         self.assertEqual(
             1,
-            sum(name.endswith(".manifest_build_CS4__shared") for name in modules),
+            sum(
+                name.endswith(".manifest_build_CS4__shared")
+                for name in modules
+            ),
         )
         prepare.assert_called_once()
         bindings = json.loads((output / "model.json").read_text())["bindings"]
@@ -184,9 +217,13 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             ):
                 binding, output, _ = generation_fixture(directory)
                 request = {"binding": binding, "reuse": None}
-                response, _, scans = self._run_graph(request, output, *attempts)
+                response, _, scans = self._run_graph(
+                    request, output, *attempts
+                )
                 self.assertEqual(1, response.returncode)
-                (issue,) = json.loads(response.stdout)["ingestion_failure"]["issues"]
+                (issue,) = json.loads(response.stdout)["ingestion_failure"][
+                    "issues"
+                ]
                 self.assertIn(
                     "realization_graph failed: unrelated failure",
                     issue["message"],
@@ -199,7 +236,9 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         binding, output, _ = generation_fixture(
             self.enterContext(tempfile.TemporaryDirectory())
         )
-        archive = Path(binding["root"]) / binding["control_root"] / "09_archived"
+        archive = (
+            Path(binding["root"]) / binding["control_root"] / "09_archived"
+        )
         archive.mkdir()
         (archive / "AN-S-19@12--broken.md").write_bytes(b"\xff")
         request = {
@@ -213,7 +252,9 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.refresh_inputs."
             "graph_input_signature"
         )
-        with patch(analyzer, return_value="fixture-graph-signature") as fingerprint:
+        with patch(
+            analyzer, return_value="fixture-graph-signature"
+        ) as fingerprint:
             response, _, scans = self._run_graph(
                 request,
                 output,
@@ -225,7 +266,9 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         self.assertEqual(2, fingerprint.call_count)
         self.assertEqual(
             {"AN-S-19": 12},
-            json.loads(response.stdout)["deferred_archive"]["archive_versions"],
+            json.loads(response.stdout)["deferred_archive"][
+                "archive_versions"
+            ],
         )
         witness = json.loads(response.stdout)["reuse"]
         self.assertEqual(

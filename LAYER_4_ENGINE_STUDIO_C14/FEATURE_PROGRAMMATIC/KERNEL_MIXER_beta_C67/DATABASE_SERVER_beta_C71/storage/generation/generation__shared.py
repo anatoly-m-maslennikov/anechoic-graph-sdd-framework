@@ -118,7 +118,9 @@ def _replace_snapshot(
         replace_native_atoms(connection, snapshot)
         if not archive_pending:
             refresh_archive_versions(connection)
-        replace_native_graph(connection, snapshot["relation_types"], components)
+        replace_native_graph(
+            connection, snapshot["relation_types"], components
+        )
     else:
         connection.execute("DELETE FROM mrt_atoms")
         if atoms := snapshot["atoms"]:
@@ -161,7 +163,9 @@ def prepare_generation(data, manifest_sha256):
         and (
             not native
             or "carrier_hashes" not in data
-            or any(row["status_group"] == "Archived" for row in snapshot["atoms"])
+            or any(
+                row["status_group"] == "Archived" for row in snapshot["atoms"]
+            )
         )
     ):
         raise ValueError("Invalid pending archive generation")
@@ -222,7 +226,9 @@ def _replace_generation_projections(connection, prepared):
         archive_versions=prepared.versions,
     )
     replace(connection, prepared.graph, prepared.components)
-    _stage_spec_sizes(connection, prepared.snapshot if prepared.native else None)
+    _stage_spec_sizes(
+        connection, prepared.snapshot if prepared.native else None
+    )
     if prepared.native and has_table(
         connection, "main", "biz_architecture_spec_metrics"
     ):
@@ -287,14 +293,16 @@ def replace_native_generation(connection, data, manifest_sha256):
     connection.execute("BEGIN TRANSACTION")
     graph_dropped = False
     try:
-        model, snapshot, components, graph, generation = _prepare_native_refresh(
-            connection, data, manifest_sha256
+        model, snapshot, components, graph, generation = (
+            _prepare_native_refresh(connection, data, manifest_sha256)
         )
         connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         graph_dropped = True
         replace_native_atoms(connection, snapshot)
         _stage_spec_sizes(connection, snapshot)
-        replace_native_graph(connection, snapshot["relation_types"], components)
+        replace_native_graph(
+            connection, snapshot["relation_types"], components
+        )
         if graph is None:
             restore_property_graph(connection)
         else:

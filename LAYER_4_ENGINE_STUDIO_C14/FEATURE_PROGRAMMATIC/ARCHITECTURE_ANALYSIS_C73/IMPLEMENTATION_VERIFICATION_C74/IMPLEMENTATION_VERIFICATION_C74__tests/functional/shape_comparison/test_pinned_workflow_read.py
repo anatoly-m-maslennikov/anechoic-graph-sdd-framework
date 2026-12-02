@@ -62,7 +62,12 @@ def test_pinned_workflow_is_rendered_and_checked_by_real_lean():
     if lean is None:
         pytest.skip("Lean is not installed")
     result = verify_formal_chain(
-        ROOT, "C71", MANIFEST, solution=SOLUTION, action="run_view_sql", lean=lean
+        ROOT,
+        "C71",
+        MANIFEST,
+        solution=SOLUTION,
+        action="run_view_sql",
+        lean=lean,
     )
     assert result["outcome"] == "compared"
     assert result["translation"]["status"] == "matched"

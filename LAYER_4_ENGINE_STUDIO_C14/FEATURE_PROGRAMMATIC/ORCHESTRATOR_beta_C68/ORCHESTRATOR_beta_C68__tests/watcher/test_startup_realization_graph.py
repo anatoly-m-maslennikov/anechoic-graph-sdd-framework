@@ -20,7 +20,9 @@ from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
     CurrentnessRetry,
 )
 
-STARTUP_GRAPH = "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.startup_graph"
+STARTUP_GRAPH = (
+    "FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.generation.startup_graph"
+)
 
 
 class StartupRealizationGraphTests(unittest.TestCase):
@@ -115,7 +117,10 @@ class StartupRealizationGraphTests(unittest.TestCase):
             return {"generation": "core"}
 
         with (
-            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
+            patch(
+                f"{STARTUP_GRAPH}.worker_request",
+                return_value={"structure": {}},
+            ),
             patch.object(jobs, "_communicate_worker", side_effect=worker),
             patch(f"{STARTUP_GRAPH}.admit_generation", side_effect=admit),
         ):
@@ -145,25 +150,41 @@ class StartupRealizationGraphTests(unittest.TestCase):
                 if self.method == "PUT":
                     assert self.assert_file
                 value = (
-                    {"result": {"basis": ["core", "graph"], "current": False,
-                                "inputs": {"graph": {}, "specs": []}}}
-                    if self.method == "GET" else {"result": {"published": True}}
+                    {
+                        "result": {
+                            "basis": ["core", "graph"],
+                            "current": False,
+                            "inputs": {"graph": {}, "specs": []},
+                        }
+                    }
+                    if self.method == "GET"
+                    else {"result": {"published": True}}
                 )
-                return Mock(status=200, read=Mock(return_value=json.dumps(value).encode()))
+                return Mock(
+                    status=200,
+                    read=Mock(return_value=json.dumps(value).encode()),
+                )
 
             def close(self):
                 pass
 
         def worker(directory, _request, **_options):
             (Path(directory) / "generation-batches.jsonl").write_text("frame")
-            return json.dumps({"batch_artifact": {"sha256": "a" * 64, "bytes": 5}})
+            return json.dumps(
+                {"batch_artifact": {"sha256": "a" * 64, "bytes": 5}}
+            )
 
         with (
-            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
+            patch(
+                f"{STARTUP_GRAPH}.worker_request",
+                return_value={"structure": {}},
+            ),
             patch(f"{STARTUP_GRAPH}.UnixConnection", Connection),
             patch.object(jobs, "_communicate_worker", side_effect=worker),
         ):
-            jobs._capture_graph_analysis(jobs.generation_reuse.model_dump(exclude_unset=True), 1)
+            jobs._capture_graph_analysis(
+                jobs.generation_reuse.model_dump(exclude_unset=True), 1
+            )
         self.assertEqual(1, len(paths))
         self.assertFalse(paths[0].exists())
 
@@ -179,7 +200,9 @@ class StartupRealizationGraphTests(unittest.TestCase):
             return json.dumps(self.graph)
 
         with (
-            patch.object(jobs, "_communicate_worker", side_effect=capture) as worker,
+            patch.object(
+                jobs, "_communicate_worker", side_effect=capture
+            ) as worker,
             patch(
                 f"{STARTUP_GRAPH}.worker_request",
                 return_value={"structure": {}},
@@ -249,15 +272,23 @@ class StartupRealizationGraphTests(unittest.TestCase):
             started.set()
             if not release.wait(5):
                 raise RuntimeError("Analysis fixture did not resume")
-            return json.dumps({"code": [], "specs": [], "bindings": [], "state": []})
+            return json.dumps(
+                {"code": [], "specs": [], "bindings": [], "state": []}
+            )
 
         with (
             patch(
-                f"{STARTUP_GRAPH}.admit_generation", return_value={"generation": "next"}
+                f"{STARTUP_GRAPH}.admit_generation",
+                return_value={"generation": "next"},
             ) as admit,
             patch(f"{STARTUP_GRAPH}.UnixConnection", Connection),
-            patch(f"{STARTUP_GRAPH}.worker_request", return_value={"structure": {}}),
-            patch.object(jobs, "_communicate_worker", side_effect=paused_worker),
+            patch(
+                f"{STARTUP_GRAPH}.worker_request",
+                return_value={"structure": {}},
+            ),
+            patch.object(
+                jobs, "_communicate_worker", side_effect=paused_worker
+            ),
         ):
             jobs._finish_startup_graph()
             self.assertEqual("next", jobs.live_generation)
@@ -335,7 +366,9 @@ class StartupRealizationGraphTests(unittest.TestCase):
         jobs = self.jobs
         jobs.archive_reconciliation_pending = True
         event = {"event_type": ARCHIVE_RECONCILIATION}
-        with patch.object(jobs, "_generate", return_value={"state": "succeeded"}):
+        with patch.object(
+            jobs, "_generate", return_value={"state": "succeeded"}
+        ):
             jobs._run_queued_generation(
                 CurrentnessRetry(),
                 Mock(target="realization_graph"),
@@ -355,7 +388,9 @@ class StartupRealizationGraphTests(unittest.TestCase):
         with patch.object(
             jobs, "_generate", return_value={"state": "succeeded"}
         ) as generate:
-            jobs._run_queued_generation(CurrentnessRetry(), job, [event], False)
+            jobs._run_queued_generation(
+                CurrentnessRetry(), job, [event], False
+            )
         self.assertFalse(jobs.archive_reconciliation_pending)
         generate.assert_called_once_with("all", changes=())
         jobs.graph_queued = True
@@ -365,7 +400,9 @@ class StartupRealizationGraphTests(unittest.TestCase):
 
     def test_explicit_build_preserves_reconciliation_not_in_batch(self):
         self.jobs.archive_reconciliation_pending = True
-        with patch.object(self.jobs, "_generate", return_value={"state": "failed"}):
+        with patch.object(
+            self.jobs, "_generate", return_value={"state": "failed"}
+        ):
             self.jobs._run_queued_generation(
                 CurrentnessRetry(), Mock(target="all"), [], False
             )
@@ -375,7 +412,9 @@ class StartupRealizationGraphTests(unittest.TestCase):
         jobs = self.jobs
         jobs.archive_reconciliation_pending = True
         event = {"event_type": ARCHIVE_RECONCILIATION}
-        with patch.object(jobs, "_attempt_generation", return_value={}) as attempt:
+        with patch.object(
+            jobs, "_attempt_generation", return_value={}
+        ) as attempt:
             jobs._attempt_with_recovery(None, None, [event])
         self.assertFalse(jobs.archive_reconciliation_pending)
         self.assertEqual(

@@ -13,7 +13,9 @@ from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL
 ROOT = next(
     parent
     for parent in Path(__file__).resolve().parents
-    if (parent / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md").is_file()
+    if (
+        parent / "AN-S-3037-SPEC-PROJECT_MANIFEST--declare-anechoic.md"
+    ).is_file()
 )
 C15 = (
     ROOT
@@ -28,7 +30,9 @@ ENTRY = "realization_contracts.realization_sources__shared.CALL_SITES"
 
 def boundaries(path):
     section = path.read_text().split("## Component Boundaries\n", 1)[1]
-    return ast.literal_eval(section.split("```python\n", 1)[1].split("\n```", 1)[0])
+    return ast.literal_eval(
+        section.split("```python\n", 1)[1].split("\n```", 1)[0]
+    )
 
 
 def test_exact_entry_is_granted_only_to_named_consumers():
@@ -42,7 +46,9 @@ def test_exact_entry_is_granted_only_to_named_consumers():
     }
     provider = {"id": "C15", "parent": "C14"}
     caller = {"id": "C71", "parent": "C67"}
-    assert allows_import(ENTRY, caller, provider, exports, inherited_imports=(imports,))
+    assert allows_import(
+        ENTRY, caller, provider, exports, inherited_imports=(imports,)
+    )
     assert not allows_import(
         ENTRY,
         {"id": "C72", "parent": "C67"},
@@ -117,31 +123,50 @@ def test_current_spec_size_grant_is_limited_to_realization_audit():
 
 
 def test_beta_staged_spec_delta_grant_is_limited_to_delta():
-    entry = "realization_support.model.analysis_projection.apply_staged_spec_delta"
+    entry = (
+        "realization_support.model.analysis_projection.apply_staged_spec_delta"
+    )
     delta = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta"
     imports, exports = parse_code_access(boundaries(C71))
     assert exports[entry][1] == {delta}
     assert entry in imports[1]
     assert allows_import(
-        entry, {"id": delta, "parent": "C71"}, {"id": "C71", "parent": "C67"},
-        exports, inherited_imports=(imports,),
+        entry,
+        {"id": delta, "parent": "C71"},
+        {"id": "C71", "parent": "C67"},
+        exports,
+        inherited_imports=(imports,),
     )
     assert not allows_import(
-        entry, {"id": "C72", "parent": "C67"}, {"id": "C71", "parent": "C67"},
-        exports, inherited_imports=(imports,),
+        entry,
+        {"id": "C72", "parent": "C67"},
+        {"id": "C71", "parent": "C67"},
+        exports,
+        inherited_imports=(imports,),
     )
 
 
 def test_beta_batch_reader_has_only_the_two_admission_consumers():
-    entry = 'storage.generation.generation_batch.read_batch'
-    prefix = 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/'
-    consumers = {prefix + 'realization_support/delta', prefix + 'server_runtime'}
+    entry = "storage.generation.generation_batch.read_batch"
+    prefix = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/"
+    consumers = {
+        prefix + "realization_support/delta",
+        prefix + "server_runtime",
+    }
     imports, exports = parse_code_access(boundaries(C71))
     assert exports[entry][1] == consumers
     for consumer in consumers:
-        assert allows_import(entry, {'id': consumer, 'parent': 'C71'},
-                             {'id': 'C71', 'parent': 'C67'}, exports,
-                             inherited_imports=(imports,))
-    assert not allows_import(entry, {'id': 'C72', 'parent': 'C67'},
-                             {'id': 'C71', 'parent': 'C67'}, exports,
-                             inherited_imports=(imports,))
+        assert allows_import(
+            entry,
+            {"id": consumer, "parent": "C71"},
+            {"id": "C71", "parent": "C67"},
+            exports,
+            inherited_imports=(imports,),
+        )
+    assert not allows_import(
+        entry,
+        {"id": "C72", "parent": "C67"},
+        {"id": "C71", "parent": "C67"},
+        exports,
+        inherited_imports=(imports,),
+    )

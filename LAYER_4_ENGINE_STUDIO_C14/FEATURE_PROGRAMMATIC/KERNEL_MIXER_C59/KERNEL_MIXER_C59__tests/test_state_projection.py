@@ -28,11 +28,18 @@ class StateProjectionTests(TestCase):
             connection.execute("SELECT * FROM main.state_effect_findings")
         self.assertEqual(
             [("pending",)],
-            connection.execute("SELECT status FROM int.state_effect_findings").fetchall(),
+            connection.execute(
+                "SELECT status FROM int.state_effect_findings"
+            ).fetchall(),
         )
         current = state_finding_row("new.py", "new", 1, "unresolved")
         boundary_tables.publish_state(connection, [current])
-        self.assertEqual([current], connection.execute("SELECT * FROM state_effect_findings").fetchall())
+        self.assertEqual(
+            [current],
+            connection.execute(
+                "SELECT * FROM state_effect_findings"
+            ).fetchall(),
+        )
 
     def test_publication_rebuild_rollback_and_removal(self):
         connection = duckdb.connect(":memory:")

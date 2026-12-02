@@ -50,7 +50,9 @@ def test_beta_call_sites_match_current_capture(tmp_path, monkeypatch):
     assert sorted(tests) == sorted(beta["test_edges"])
 
 
-def test_graph_only_producer_does_not_start_analysis(tmp_path, monkeypatch, capsys):
+def test_graph_only_producer_does_not_start_analysis(
+    tmp_path, monkeypatch, capsys
+):
     (tmp_path / "a.py").write_text("def run(callback):\n    callback()\n")
     monkeypatch.setattr(sys, "argv", ["realization_graph", "--graph-only"])
     monkeypatch.setattr(
@@ -82,7 +84,9 @@ def test_current_deferred_capture_stages_state_without_starting_lean(
         "analyze_state",
         lambda *args, **kwargs: pytest.fail("Lean ran during capture"),
     )
-    result = projection._prepare(tmp_path, request(tmp_path) | {"defer_analysis": True})
+    result = projection._prepare(
+        tmp_path, request(tmp_path) | {"defer_analysis": True}
+    )
     assert result["boundaries"][2] is None
     assert result["call_sites"][0][8] == "unresolved"
     assert result["analysis_state"]["languages"] == {"a.py": "python"}
@@ -98,7 +102,8 @@ def test_full_incremental_move_and_offline_reuse(tmp_path, monkeypatch):
     assert row["sha256"] == sha256(b"import os\n").hexdigest()
     assert first["capture"]["coverage"]["complete"] == ["."]
     previous = {
-        path: row["source"] for path, row in first["capture"]["sources"].items()
+        path: row["source"]
+        for path, row in first["capture"]["sources"].items()
     }
     (directory / "one.py").write_bytes(b"import pathlib\n")
     directory.rename(tmp_path / "new")
@@ -112,7 +117,8 @@ def test_full_incremental_move_and_offline_reuse(tmp_path, monkeypatch):
     assert incremental["capture"]["actions"]["removed"] == ["old/one.py"]
     assert incremental["capture"]["coverage"]["complete"] == ["new", "old"]
     previous = {
-        path: row["source"] for path, row in fresh["capture"]["sources"].items()
+        path: row["source"]
+        for path, row in fresh["capture"]["sources"].items()
     }
     restart = projection._prepare(tmp_path, request(tmp_path, previous))
     assert restart["capture"]["actions"]["reused"] == ["new/one.py"]
@@ -223,7 +229,8 @@ def test_invalid_binding_has_no_pins_and_typed_failure(tmp_path):
     result = projection._prepare(tmp_path, request(tmp_path))
     failures = result["capture"]["failures"]
     assert any(
-        row["path"] == "pkg/pkg__spec_bind.yaml" and row["code"] == "invalid_spec_bind"
+        row["path"] == "pkg/pkg__spec_bind.yaml"
+        and row["code"] == "invalid_spec_bind"
         for row in failures
     )
     assert result["trace"][0] == []
@@ -242,7 +249,9 @@ def test_invalid_binding_has_no_pins_and_typed_failure(tmp_path):
     }
 
 
-def test_add_edit_rename_directory_move_delete_match_full(tmp_path, monkeypatch):
+def test_add_edit_rename_directory_move_delete_match_full(
+    tmp_path, monkeypatch
+):
     monkeypatch.delenv("ANECHOIC_C61_CAPTURE_BIN", raising=False)
     (tmp_path / "a.py").write_text("import missing\nimport missing\n")
     current = projection._prepare(tmp_path, request(tmp_path))
@@ -270,7 +279,9 @@ def test_add_edit_rename_directory_move_delete_match_full(tmp_path, monkeypatch)
 
     (tmp_path / "b.py").write_text("import a\n")
     compare([{"new_path": "b.py"}])
-    (tmp_path / "a.py").write_text("import missing\nimport missing\nimport os\n")
+    (tmp_path / "a.py").write_text(
+        "import missing\nimport missing\nimport os\n"
+    )
     compare([{"new_path": "a.py"}])
     (tmp_path / "b.py").rename(tmp_path / "c.py")
     compare([{"old_path": "b.py", "new_path": "c.py"}])
@@ -337,15 +348,22 @@ def test_rust_stage_hash_is_carried_only_from_stable_new_stage(tmp_path):
     connection.execute(
         "CREATE TABLE forwarded(path VARCHAR, bound VARCHAR, name VARCHAR, line BIGINT, col BIGINT, ordinal BIGINT)"
     )
-    connection.execute("INSERT INTO sources VALUES ('a.py', 'parsed', ?)", [digest])
+    connection.execute(
+        "INSERT INTO sources VALUES ('a.py', 'parsed', ?)", [digest]
+    )
     hashes = {}
-    result = _read_stage(connection, pending, capture_module._stat_signature, hashes)
+    result = _read_stage(
+        connection, pending, capture_module._stat_signature, hashes
+    )
     assert result["a.py"].status == "parsed"
     assert hashes == {"a.py": digest}
     source.write_text("import pathlib\n")
     hashes = {}
     assert (
-        _read_stage(connection, pending, capture_module._stat_signature, hashes) == {}
+        _read_stage(
+            connection, pending, capture_module._stat_signature, hashes
+        )
+        == {}
     )
     assert hashes == {}
     connection.execute("ALTER TABLE sources DROP COLUMN sha256")
@@ -355,9 +373,9 @@ def test_rust_stage_hash_is_carried_only_from_stable_new_stage(tmp_path):
         "python",
     )
     assert (
-        _read_stage(connection, pending, capture_module._stat_signature, hashes)[
-            "a.py"
-        ].status
+        _read_stage(
+            connection, pending, capture_module._stat_signature, hashes
+        )["a.py"].status
         == "parsed"
     )
     assert hashes == {}

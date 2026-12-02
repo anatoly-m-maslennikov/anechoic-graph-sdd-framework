@@ -71,32 +71,57 @@ def _graph():
 
 
 class CodeUnitsTest(unittest.TestCase):
-    def test_staged_analysis_is_paged_and_reconstructed_from_committed_graph(self):
+    def test_staged_analysis_is_paged_and_reconstructed_from_committed_graph(
+        self,
+    ):
         with TemporaryDirectory(dir="/tmp") as directory:
             path = Path(directory).resolve() / "projection.duckdb"
             payload = _native_generation()
             payload["snapshot"]["spec_sizes"] = []
             payload["receipt"]["snapshot_sha256"] = sha256(
-                json.dumps(payload["snapshot"], ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+                json.dumps(
+                    payload["snapshot"],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode()
             ).hexdigest()
             graph = _graph()
             inputs = {
-                "state": {"languages": {f"path-{i}.py": "python" for i in range(6000)},
-                          "problems": {}, "actions": [], "graph_mode": True},
-                "component_paths": {"pkg": "C00"}, "sizes": {}, "test_assets": {}, "bindings": [],
+                "state": {
+                    "languages": {
+                        f"path-{i}.py": "python" for i in range(6000)
+                    },
+                    "problems": {},
+                    "actions": [],
+                    "graph_mode": True,
+                },
+                "component_paths": {"pkg": "C00"},
+                "sizes": {},
+                "test_assets": {},
+                "bindings": [],
             }
             graph.update(analysis_pending=True, analysis_inputs=inputs)
             payload["graph"] = graph
             payload["receipt"]["graph_sha256"] = sha256(
-                json.dumps(graph, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+                json.dumps(
+                    graph,
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ).encode()
             ).hexdigest()
             with _server(path) as client:
                 admitted = client.put("/generation", json=payload)
                 self.assertEqual(200, admitted.status_code, admitted.text)
-                result = client.get("/generation/analysis", params=BINDING).json()["result"]
+                result = client.get(
+                    "/generation/analysis", params=BINDING
+                ).json()["result"]
                 staged = result["inputs"]["graph"]
                 self.assertEqual(inputs["state"], staged["state"])
-                self.assertEqual(sorted(graph["nodes"]), sorted(staged["nodes"]))
+                self.assertEqual(
+                    sorted(graph["nodes"]), sorted(staged["nodes"])
+                )
                 self.assertEqual(graph["test_edges"], staged["test_edges"])
             with duckdb.connect(str(path), read_only=True) as db:
                 count, largest = db.execute(
@@ -160,20 +185,38 @@ class CodeUnitsTest(unittest.TestCase):
                 ).json()["result"]["rows"],
             )
             with TemporaryDirectory(prefix="anechoic-analysis-") as directory:
-                artifact_path = Path(directory).resolve() / "generation-batches.jsonl"
-                content = json.dumps({
-                    "snapshot": {"spec_sizes": []},
-                    "graph": {"analysis_code": [], "analysis_bindings": [], "state_effect_findings": []},
-                    "carrier_hashes": {},
-                }).encode() + b"\n"
+                artifact_path = (
+                    Path(directory).resolve() / "generation-batches.jsonl"
+                )
+                content = (
+                    json.dumps(
+                        {
+                            "snapshot": {"spec_sizes": []},
+                            "graph": {
+                                "analysis_code": [],
+                                "analysis_bindings": [],
+                                "state_effect_findings": [],
+                            },
+                            "carrier_hashes": {},
+                        }
+                    ).encode()
+                    + b"\n"
+                )
                 artifact_path.write_bytes(content)
                 batch = {
-                    **BINDING, "basis": basis,
-                    "batch_artifact": {"path": str(artifact_path), "bytes": len(content), "sha256": sha256(content).hexdigest()},
+                    **BINDING,
+                    "basis": basis,
+                    "batch_artifact": {
+                        "path": str(artifact_path),
+                        "bytes": len(content),
+                        "sha256": sha256(content).hexdigest(),
+                    },
                 }
                 stale = client.put("/generation/analysis", json=batch)
                 self.assertEqual(409, stale.status_code, stale.text)
-                batch["basis"] = client.get("/generation/analysis", params=BINDING).json()["result"]["basis"]
+                batch["basis"] = client.get(
+                    "/generation/analysis", params=BINDING
+                ).json()["result"]["basis"]
                 published = client.put("/generation/analysis", json=batch)
                 self.assertEqual(200, published.status_code, published.text)
             delayed["basis"] = client.get(

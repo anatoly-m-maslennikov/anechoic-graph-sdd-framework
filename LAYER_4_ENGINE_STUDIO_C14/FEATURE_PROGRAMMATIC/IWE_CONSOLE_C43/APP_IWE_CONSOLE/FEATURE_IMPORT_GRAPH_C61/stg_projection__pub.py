@@ -104,7 +104,9 @@ def _prepare_capture(root, request, evidence):
         snapshot_file = Path(snapshot_path)
         witnesses[snapshot_file] = _stat_signature(snapshot_file)
         if request.get("defer_analysis"):
-            evidence["structure_sha256"] = sha256(snapshot_file.read_bytes()).hexdigest()
+            evidence["structure_sha256"] = sha256(
+                snapshot_file.read_bytes()
+            ).hexdigest()
         snapshot = read_structure(snapshot_file)
         folders = {PurePosixPath(path).parent for path in sources}
         components = realization_component_paths(
@@ -189,16 +191,22 @@ def _prepare_capture(root, request, evidence):
     evidence["hashes_complete"] = all(
         row["sha256"] is not None for row in evidence["sources"].values()
     )
-    return {
-        "capture": evidence,
-        "changed": SOURCE_RECORDS.dump_python(changed, mode="json"),
-        "removed": sorted(previous.keys() - sources.keys()),
-        "facts": (nodes, occurrences, edges, tests, sorted(test_keys)),
-        "boundaries": (declarations, access, None if request.get("defer_analysis") else state),
-        "call_sites": call_sites,
-        "trace": trace,
-    } | ({"measurements": sizes} if sizes is not None else {}) | (
-        {"analysis_state": state} if request.get("defer_analysis") else {}
+    return (
+        {
+            "capture": evidence,
+            "changed": SOURCE_RECORDS.dump_python(changed, mode="json"),
+            "removed": sorted(previous.keys() - sources.keys()),
+            "facts": (nodes, occurrences, edges, tests, sorted(test_keys)),
+            "boundaries": (
+                declarations,
+                access,
+                None if request.get("defer_analysis") else state,
+            ),
+            "call_sites": call_sites,
+            "trace": trace,
+        }
+        | ({"measurements": sizes} if sizes is not None else {})
+        | ({"analysis_state": state} if request.get("defer_analysis") else {})
     )
 
 

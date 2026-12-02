@@ -139,7 +139,9 @@ def refresh_traces(self, store, paths, replace_package_audit, after_stage):
         publish_trace_evidence(
             connection, result, self.selection, self._inputs.model_generation
         )
-        publish_traces(self, connection, nodes, result["trace"], replace_package_audit)
+        publish_traces(
+            self, connection, nodes, result["trace"], replace_package_audit
+        )
         after_stage()
 
 
@@ -158,7 +160,8 @@ def atom_source_paths(self, batch, project_goal_filename, directories=None):
                 and not (
                     len(path.parts) == 1
                     and (
-                        path == self.selection.manifest_path.relative_to(self._root)
+                        path
+                        == self.selection.manifest_path.relative_to(self._root)
                         or project_goal_filename(path.name)
                     )
                 )

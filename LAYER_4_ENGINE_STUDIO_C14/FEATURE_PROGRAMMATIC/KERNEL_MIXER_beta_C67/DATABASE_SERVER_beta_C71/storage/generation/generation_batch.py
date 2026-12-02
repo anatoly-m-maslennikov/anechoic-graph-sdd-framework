@@ -76,14 +76,22 @@ def _header(frame):
         ):
             raise ValueError("Invalid batch header lists")
     graph = frame["graph"]
-    if graph is not None and (inputs := graph.get("analysis_inputs")) is not None:
+    if (
+        graph is not None
+        and (inputs := graph.get("analysis_inputs")) is not None
+    ):
         if (
             not isinstance(inputs, dict)
-            or set(inputs) != {"state", "component_paths", "sizes", "test_assets", "bindings"}
-            or any(inputs[k] != {} for k in ("component_paths", "sizes", "test_assets"))
+            or set(inputs)
+            != {"state", "component_paths", "sizes", "test_assets", "bindings"}
+            or any(
+                inputs[k] != {}
+                for k in ("component_paths", "sizes", "test_assets")
+            )
             or inputs["bindings"] != []
             or not isinstance(inputs["state"], dict)
-            or set(inputs["state"]) != {"languages", "problems", "actions", "graph_mode"}
+            or set(inputs["state"])
+            != {"languages", "problems", "actions", "graph_mode"}
             or inputs["state"]["languages"] != {}
             or inputs["state"]["problems"] != {}
             or inputs["state"]["actions"] != []
@@ -91,6 +99,34 @@ def _header(frame):
         ):
             raise ValueError("Invalid analysis batch header")
     return frame
+
+
+def _append_analysis(header, field, rows):
+    graph = header.get("graph")
+    inputs = graph.get("analysis_inputs") if isinstance(graph, dict) else None
+    if not isinstance(inputs, dict):
+        raise ValueError("Missing analysis batch header")
+    if field in ("component_paths", "sizes", "test_assets"):
+        target = inputs[field]
+    elif field in ("state.languages", "state.problems"):
+        target = inputs["state"][field.split(".", 1)[1]]
+    elif field == "state.actions":
+        inputs["state"]["actions"].extend(rows)
+        return
+    elif field == "bindings":
+        inputs["bindings"].extend(rows)
+        return
+    else:
+        raise ValueError("Invalid analysis batch section")
+    for pair in rows:
+        if (
+            not isinstance(pair, list)
+            or len(pair) != 2
+            or not isinstance(pair[0], str)
+            or pair[0] in target
+        ):
+            raise ValueError("Invalid or duplicate analysis key")
+        target[pair[0]] = pair[1]
 
 
 def _append(header, frame, size):
@@ -115,29 +151,7 @@ def _append(header, frame, size):
                 raise ValueError("Invalid or duplicate carrier path")
             header[section][pair[0]] = pair[1]
     elif section == "graph_analysis":
-        graph = header.get("graph")
-        inputs = graph.get("analysis_inputs") if isinstance(graph, dict) else None
-        if not isinstance(inputs, dict):
-            raise ValueError("Missing analysis batch header")
-        if field in ("component_paths", "sizes", "test_assets"):
-            target = inputs[field]
-        elif field in ("state.languages", "state.problems"):
-            target = inputs["state"][field.split(".", 1)[1]]
-        elif field == "state.actions":
-            inputs["state"]["actions"].extend(rows)
-            return
-        elif field == "bindings":
-            inputs["bindings"].extend(rows)
-            return
-        else:
-            raise ValueError("Invalid analysis batch section")
-        for pair in rows:
-            if (
-                not isinstance(pair, list) or len(pair) != 2
-                or not isinstance(pair[0], str) or pair[0] in target
-            ):
-                raise ValueError("Invalid or duplicate analysis key")
-            target[pair[0]] = pair[1]
+        _append_analysis(header, field, rows)
     elif (
         section in ("snapshot", "graph")
         and isinstance(header[section], dict)

@@ -24,7 +24,9 @@ def test_asset_change(root: Path, relative: str) -> bool:
     parts = (root.name, *PurePosixPath(relative).parts)
     return any(
         test == parent + "__tests" and child == "assets"
-        for parent, test, child in zip(parts, parts[1:], parts[2:], strict=False)
+        for parent, test, child in zip(
+            parts, parts[1:], parts[2:], strict=False
+        )
     )
 
 
@@ -91,7 +93,11 @@ def graph_command(
 def source_basis(store):
     with store._lock:
         staged = realization_staging.sources(store._connection)
-        return read_import_sources(store._connection) if staged is None else staged
+        return (
+            read_import_sources(store._connection)
+            if staged is None
+            else staged
+        )
 
 
 def hash_basis(store):
@@ -122,9 +128,13 @@ def prepared_graph(previous, result, *, generation=None):
     if evidence is None:
         removed = set(result["removed"])
         sources = {
-            path: source for path, source in previous.items() if path not in removed
+            path: source
+            for path, source in previous.items()
+            if path not in removed
         }
-        sources.update(SOURCE_RECORDS.validate_python(result["changed"], strict=False))
+        sources.update(
+            SOURCE_RECORDS.validate_python(result["changed"], strict=False)
+        )
         digests = {}
     elif evidence["mode"] == "noop":
         return None
@@ -153,9 +163,13 @@ def publish(store, graph, prepared, *, selection, model_pin):
         if selection.structure_snapshot is not None
         else None
     )
-    if evidence is not None and "analysis_state" in evidence and (
-        structure_sha256 is None
-        or evidence.get("structure_sha256") != structure_sha256
+    if (
+        evidence is not None
+        and "analysis_state" in evidence
+        and (
+            structure_sha256 is None
+            or evidence.get("structure_sha256") != structure_sha256
+        )
     ):
         raise ValueError("Graph Structure changed after capture")
     connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
@@ -188,11 +202,20 @@ def publish(store, graph, prepared, *, selection, model_pin):
     if evidence is not None and "analysis_state" in evidence:
         connection.execute(
             "INSERT INTO ops.realization_analysis_inputs VALUES (?)",
-            [json.dumps({"state": evidence["analysis_state"], "sizes": measurements})],
+            [
+                json.dumps(
+                    {
+                        "state": evidence["analysis_state"],
+                        "sizes": measurements,
+                    }
+                )
+            ],
         )
     if evidence is not None:
         context = _context(generation, selection, model_pin)
-        realization_staging.publish(connection, context, sources, digests, evidence)
+        realization_staging.publish(
+            connection, context, sources, digests, evidence
+        )
         if "bindings" in evidence:
             realization_staging.publish_bindings(
                 connection, context, evidence["bindings"]
@@ -212,7 +235,9 @@ def publish(store, graph, prepared, *, selection, model_pin):
         mark_graph_changed=store.mark_graph_registration_changed,
     )
     replace_native_traces(connection, traces)
-    boundary_tables.replace_boundaries(connection, boundaries, call_sites=calls)
+    boundary_tables.replace_boundaries(
+        connection, boundaries, call_sites=calls
+    )
     return binding_states, measurements
 
 
@@ -259,7 +284,8 @@ def publish_analysis(connection, basis, measurements, state=None):
             raise ValueError("Invalid Component measurements")
         if state is not None:
             if not isinstance(state, list) or any(
-                not isinstance(row, (tuple, list)) or len(row) != 11 for row in state
+                not isinstance(row, (tuple, list)) or len(row) != 11
+                for row in state
             ):
                 raise ValueError("Invalid state findings")
             boundary_tables.publish_state(connection, state)
@@ -283,7 +309,9 @@ def _context(generation, selection, model_pin):
     )
 
 
-def publish_trace_evidence(connection, result, selection, model_pin, generation=None):
+def publish_trace_evidence(
+    connection, result, selection, model_pin, generation=None
+):
     realization_staging.publish_bindings(
         connection,
         _context(generation, selection, model_pin),

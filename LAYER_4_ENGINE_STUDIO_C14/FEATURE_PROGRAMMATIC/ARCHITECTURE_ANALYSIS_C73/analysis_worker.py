@@ -34,7 +34,10 @@ def _dispatch(request):
                 or len(values) != 6
                 or not isinstance(spec, list)
                 or len(spec) != 3
-                or any(type(value) is not int or value < 0 for value in values + spec)
+                or any(
+                    type(value) is not int or value < 0
+                    for value in values + spec
+                )
             ):
                 raise ValueError("Invalid Component measurements")
             result.append([component, *spec, *values])

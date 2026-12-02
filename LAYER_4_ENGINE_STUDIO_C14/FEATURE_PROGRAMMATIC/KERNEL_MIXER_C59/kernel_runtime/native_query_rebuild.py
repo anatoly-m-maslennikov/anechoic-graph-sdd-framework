@@ -227,6 +227,10 @@ class NativeQueryRebuild:
                 lambda: realization_projection.source_basis(store),
                 lambda: realization_projection.hash_basis(store),
                 force_parse=table in FORCE_PARSE_TARGETS,
+                defer_analysis=bool(
+                    self._inputs.model_generation
+                    and self.selection.structure_snapshot
+                ),
             )
             if scope in ("all", "realization")
             and self._realization_options is not None
@@ -383,9 +387,12 @@ class NativeQueryRebuild:
             return replaced
 
         with observations as query_attempts, store._lock:
-            return store._result_sessions.publish(
+            result = store._result_sessions.publish(
                 lambda: publish(query_attempts)
             )
+        if prepared is not None:
+            self._schedule_analysis()
+        return result
 
     def _rebuild_projection(
         self, store, graph, capture, table, scope, prepared, query_attempts

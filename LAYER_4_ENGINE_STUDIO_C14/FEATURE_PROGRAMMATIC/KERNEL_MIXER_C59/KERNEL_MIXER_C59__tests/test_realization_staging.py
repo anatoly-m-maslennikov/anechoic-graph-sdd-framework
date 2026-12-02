@@ -200,14 +200,22 @@ def test_graph_publication_changes_revision_in_same_transaction(
 def test_graph_rejects_structure_changed_after_capture(tmp_path):
     snapshot = tmp_path / "structure.json"
     snapshot.write_text('{"changed":true}')
-    evidence = {"analysis_state": {}, "structure_sha256": sha256(b"{}").hexdigest()}
+    evidence = {
+        "analysis_state": {},
+        "structure_sha256": sha256(b"{}").hexdigest(),
+    }
     prepared = (None, None, None, None, None, None, None, (None, {}, evidence))
     with duckdb.connect() as db:
         store = SimpleNamespace(_connection=db)
-        with pytest.raises(ValueError, match="Structure changed after capture"):
+        with pytest.raises(
+            ValueError, match="Structure changed after capture"
+        ):
             realization_projection.publish(
-                store, None, prepared,
-                selection=SimpleNamespace(structure_snapshot=snapshot), model_pin=None,
+                store,
+                None,
+                prepared,
+                selection=SimpleNamespace(structure_snapshot=snapshot),
+                model_pin=None,
             )
         assert not db.execute(
             "SELECT 1 FROM information_schema.tables WHERE table_name = 'realization_graph_revision'"
