@@ -165,6 +165,7 @@ class Isolation(unittest.TestCase):
                         "test_process",
                         "c115_test_contract",
                         "c115_startup_cases",
+                        "c115_rebuild_cases",
                         "c115_workbench_receipts",
                     }:
                         continue
