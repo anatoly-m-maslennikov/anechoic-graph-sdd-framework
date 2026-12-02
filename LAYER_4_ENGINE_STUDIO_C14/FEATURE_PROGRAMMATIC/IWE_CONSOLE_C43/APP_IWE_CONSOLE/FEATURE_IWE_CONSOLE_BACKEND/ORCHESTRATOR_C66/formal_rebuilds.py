@@ -52,9 +52,14 @@ class RenameRestage:
     receipt: object
     source_confirmed_absent: bool
     destination_witness: str
+    destination_component: str
+    realization_generation: str | None
+    realization_paths_confirmed: bool
 
 
-def rebuild_formal(job, *, read, build, publish, rename, restage):
+def rebuild_formal(
+    job, *, read, build, publish, rename, restage, remember_rename
+):
     """Publish only the exact candidate accepted for a committed basis."""
     snapshot = read(job)
     if snapshot is None or snapshot.job != job:
@@ -76,8 +81,13 @@ def rebuild_formal(job, *, read, build, publish, rename, restage):
         or candidate.rename.component_id != job.scope
     ):
         return False
-    receipt = rename(candidate.rename)
-    if receipt != candidate.rename:
+    if not remember_rename(job, candidate.rename):
+        return False
+    current = read(job)
+    if current is None or current.job != job:
+        return False
+    receipt = rename(candidate.rename, job.basis)
+    if receipt.plan != candidate.rename or receipt.basis != job.basis:
         return False
     staged = restage(job, receipt)
     if (
@@ -85,6 +95,14 @@ def rebuild_formal(job, *, read, build, publish, rename, restage):
         or staged.receipt != receipt
         or staged.source_confirmed_absent is not True
         or staged.destination_witness != candidate.rename.witness
+        or staged.destination_component != job.scope
+        or (
+            candidate.rename.requires_realization
+            and (
+                not staged.realization_generation
+                or staged.realization_paths_confirmed is not True
+            )
+        )
     ):
         return False
     refreshed = staged.snapshot
@@ -95,7 +113,11 @@ def rebuild_formal(job, *, read, build, publish, rename, restage):
     candidate = build(refreshed)
     if candidate is None or candidate.rename is not None:
         return False
-    return publish(new, candidate.output)
+    return publish(
+        new,
+        candidate.output,
+        realization_generation=staged.realization_generation,
+    )
 
 
 class FormalRebuildWatcher:

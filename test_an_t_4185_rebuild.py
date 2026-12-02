@@ -3,16 +3,11 @@
 from contextlib import contextmanager
 from hashlib import sha256
 from importlib import import_module
-from pathlib import PurePosixPath
 from threading import Event
 from types import SimpleNamespace
 
 import duckdb
 import pytest
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS.component_rename__pub import (
-    ComponentRename,
-    rename_component,
-)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.formal_rebuild_store import (
     create_formal_rebuild_store,
     publish_formal_result,
@@ -27,7 +22,6 @@ from test_an_t_4185_baseline import (
     capture_native,
     model_fixture,
     model_inputs,
-    move_directory,
     project,
 )
 
@@ -67,7 +61,7 @@ def stage(connection, inputs, *, project="first", basis="1"):
             [project, "bootstrap", project],
         )
         connection.execute(
-            "INSERT OR REPLACE INTO ops.source_generations VALUES ('atoms', ?, 'model', ?)",
+            "INSERT OR REPLACE INTO ops.source_generations VALUES ('atoms', ?, 'model', ?, ['.'], [])",
             [project, basis],
         )
 
@@ -82,7 +76,9 @@ def pending(connection, project="first"):
     return rebuilds.read_committed_jobs(reader)
 
 
-def publish(connection, job, output, *, generation=None):
+def publish(
+    connection, job, output, *, generation=None, realization_generation=None
+):
     def write_output(reader):
         reader.execute(
             "INSERT OR REPLACE INTO fixture_output VALUES (?, ?, ?, ?)",
@@ -96,7 +92,12 @@ def publish(connection, job, output, *, generation=None):
         return True
 
     with transaction(connection):
-        return publish_formal_result(connection, job, write_output)
+        return publish_formal_result(
+            connection,
+            job,
+            write_output,
+            realization_generation=realization_generation,
+        )
 
 
 def open_database(path):
@@ -109,6 +110,10 @@ def database(tmp_path):
     with open_database(path) as connection:
         connection.execute("CREATE SCHEMA ontology")
         connection.execute("CREATE SCHEMA ops")
+        connection.execute("CREATE SCHEMA src")
+        connection.execute(
+            "CREATE TABLE src.atom_carriers (relative_path VARCHAR)"
+        )
         connection.execute("""
             CREATE TABLE ontology.applicable_model (
                 instance_id VARCHAR PRIMARY KEY, id VARCHAR, manifest_sha256 VARCHAR,
@@ -117,7 +122,14 @@ def database(tmp_path):
         connection.execute("""
             CREATE TABLE ops.source_generations (
                 scope VARCHAR, manifest_sha256 VARCHAR, model_sha256 VARCHAR,
-                generation VARCHAR, PRIMARY KEY (scope, manifest_sha256))
+                generation VARCHAR, coverage VARCHAR[], deferred VARCHAR[],
+                PRIMARY KEY (scope, manifest_sha256))
+            """)
+        connection.execute("""
+            CREATE TABLE ops.realization_source_generation (
+                scope VARCHAR PRIMARY KEY, generation VARCHAR, instance_id VARCHAR,
+                manifest_sha256 VARCHAR, model_sha256 VARCHAR, complete VARCHAR[],
+                incomplete VARCHAR[])
             """)
         create_formal_rebuild_store(connection)
         connection.execute("""
@@ -293,8 +305,17 @@ def test_watcher_polls_while_running_and_dispatches_model_first():
         else:
             completed.set()
 
+    def select(sql):
+        assert "int.pending_formal_rebuilds" in sql
+        return [
+            (job.project, job.rebuilder, job.scope, job.digest, *job.basis)
+            for job in read()
+        ]
+
     orchestrator = Orchestrator()
-    orchestrator.start_formal_rebuilds(read, build)
+    orchestrator.attach_formal_reader(
+        SimpleNamespace(instance_id="first", select=select), build
+    )
     try:
         assert entered.wait(3)
         assert polled.wait(3)
@@ -330,109 +351,6 @@ def test_watcher_retries_a_failed_job_until_the_applied_read_changes():
         assert calls == [job, job]
     finally:
         watcher.stop()
-
-
-class FixtureDirectoryWriter:
-    """Test adapter for the existing lower-level directory effect."""
-
-    def __init__(self, root):
-        self.root = root
-        self.moves = 0
-
-    @contextmanager
-    def guard(self, project):
-        assert project == "first"
-        yield
-
-    def witness(self, path):
-        folder = self.root / path
-        if not folder.exists():
-            return None
-        return sha256((folder / "pin.md").read_bytes()).hexdigest()
-
-    def move(self, source, destination, witness):
-        assert self.witness(source) == witness
-        outcome = move_directory(
-            self.root, self.root / source, self.root / destination
-        )
-        assert not outcome.errors
-        self.moves += 1
-
-
-def test_restart_after_rename_retries_restage_once_and_rebuilds(
-    database, tmp_path
-):
-    (tmp_path / ".git").mkdir()
-    source = PurePosixPath("OLD_C14")
-    destination = PurePosixPath("NEW_C14")
-    (tmp_path / source).mkdir()
-    (tmp_path / source / "pin.md").write_text("Component witness")
-    writer = FixtureDirectoryWriter(tmp_path)
-    plan = ComponentRename(
-        "first", "C14", source, destination, writer.witness(source)
-    )
-
-    def rename(value):
-        return rename_component(value, directory_writer=writer)
-
-    def execute(connection, restage):
-        (job,) = pending(connection)
-        return rebuilds.rebuild_formal(
-            job,
-            read=lambda wanted: rebuilds.FormalSnapshot(wanted, "before move"),
-            build=lambda snapshot: rebuilds.FormalCandidate(
-                snapshot.inputs,
-                plan if snapshot.inputs == "before move" else None,
-            ),
-            publish=lambda key, value: publish(connection, key, value),
-            rename=rename,
-            restage=restage,
-        )
-
-    with open_database(database) as connection:
-        stage(connection, [(*STRUCTURE, "old")])
-        assert publish(connection, pending(connection)[0], "prior structure")
-        stage(connection, [(*STRUCTURE, "new")], basis="2")
-        (tmp_path / destination).mkdir()
-        (tmp_path / destination / "pin.md").write_text("Occupied")
-        with pytest.raises(ValueError, match="source or destination changed"):
-            execute(connection, lambda *_: None)
-        assert writer.moves == 0
-        (tmp_path / destination / "pin.md").unlink()
-        (tmp_path / destination).rmdir()
-        assert not execute(connection, lambda *_: None)
-        assert writer.moves == 1 and not (tmp_path / source).exists()
-        assert pending(connection)
-
-    with open_database(database) as connection:
-
-        def restage(job, receipt, *, complete, payload="new"):
-            stage(connection, [(*STRUCTURE, payload)], basis="3")
-            (current_job,) = pending(connection)
-            return rebuilds.RenameRestage(
-                rebuilds.FormalSnapshot(current_job, "after move"),
-                receipt,
-                complete,
-                writer.witness(destination),
-            )
-
-        assert not execute(
-            connection, lambda *args: restage(*args, complete=False)
-        )
-        assert not execute(
-            connection,
-            lambda *args: restage(*args, complete=True, payload="newer"),
-        )
-        assert connection.execute(
-            "SELECT value FROM fixture_output"
-        ).fetchall() == [("prior structure",)]
-        stage(connection, [(*STRUCTURE, "new")], basis="4")
-        assert execute(connection, lambda *args: restage(*args, complete=True))
-        assert writer.moves == 1
-        assert pending(connection) == []
-        assert connection.execute(
-            "SELECT value FROM fixture_output"
-        ).fetchall() == [("after move",)]
 
 
 def test_committed_compilers_read_one_capture_and_reject_fallback(

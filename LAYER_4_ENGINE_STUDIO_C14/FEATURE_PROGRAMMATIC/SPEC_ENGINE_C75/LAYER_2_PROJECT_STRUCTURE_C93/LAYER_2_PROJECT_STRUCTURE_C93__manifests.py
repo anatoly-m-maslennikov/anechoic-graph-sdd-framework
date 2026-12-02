@@ -1,6 +1,7 @@
 """Read and validate Component and Seed Manifests for Structure compilation."""
 
 import re
+from pathlib import PurePosixPath
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__shared import (
     CarrierError,
@@ -92,7 +93,31 @@ def _component_inputs(path, carrier, parent, prefix):
     }, purpose
 
 
-def component_formal_input(path, carrier, parent, prefix):
+def apply_component_destinations(project_parameters, components):
+    """Admit explicit, control-relative Component destinations."""
+    destinations = project_parameters.get("component_destinations", {})
+    if not isinstance(destinations, dict):
+        raise ValueError("Project Component destinations must be a mapping")
+    seen = set()
+    for component, relative in destinations.items():
+        if component not in components or not isinstance(relative, str):
+            raise ValueError("Invalid Component destination identity")
+        path = PurePosixPath(relative)
+        if (
+            path.is_absolute()
+            or path.as_posix() != relative
+            or any(part.startswith(".") or "\\" in part for part in path.parts)
+            or not path.name.endswith(f"_{component}")
+            or path in seen
+        ):
+            raise ValueError(f"Invalid intended destination for {component}")
+        seen.add(path)
+        components[component]["intended_spec_directory"] = relative
+
+
+def component_formal_input(
+    path, carrier, parent, prefix, *, intended_directory=None
+):
     """Serialize a selected Component Manifest's formal Structure inputs."""
     inputs = _component_inputs(path, carrier, parent, prefix)
     if inputs is None:
@@ -102,6 +127,7 @@ def component_formal_input(path, carrier, parent, prefix):
         {
             "parent": parent,
             "tier": fields["tier"],
+            "intended_spec_directory": intended_directory,
             "declaration": {
                 name: fields[name]
                 for name in _COMPONENT_FIELDS

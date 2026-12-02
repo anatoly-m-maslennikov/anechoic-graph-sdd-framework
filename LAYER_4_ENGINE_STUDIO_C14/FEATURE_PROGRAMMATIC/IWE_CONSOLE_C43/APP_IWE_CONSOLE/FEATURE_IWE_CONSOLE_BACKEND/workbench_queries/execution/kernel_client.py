@@ -17,6 +17,9 @@ from time import sleep
 from uuid import uuid4
 
 import httpx2
+from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+    KernelRead,
+)
 from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
     KernelWrite,
 )
@@ -159,6 +162,16 @@ class KernelClient:
         if result != {"accepted": True}:
             raise WorkbenchUnavailableError("Startup facts were not published")
         self._await_kernel(ready=True)
+
+    def attach_formal_rebuilds(self, rebuild):
+        """Use the released Project-bound Kernel read lease for the DB Watcher."""
+        self._await_kernel(ready=True)
+        reader = KernelRead(
+            self.database_socket,
+            self.selection.instance_id,
+            timeout=runtime_timeout("request"),
+        )
+        self._orchestrator.attach_formal_reader(reader, rebuild)
 
     def _await_kernel(self, *, ready):
         expected = {
@@ -551,6 +564,7 @@ class KernelClient:
         return self._process.wait()
 
     def close(self):
+        self._orchestrator.stop_formal_rebuilds()
         try:
             self._http.close()
         finally:

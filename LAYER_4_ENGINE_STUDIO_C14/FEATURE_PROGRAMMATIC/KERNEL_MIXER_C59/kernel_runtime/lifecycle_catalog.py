@@ -4,6 +4,8 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
+from .formal_rebuild_store import publish_formal_result
+
 
 def _model(pin):
     directory, fingerprint, digest = pin
@@ -121,7 +123,20 @@ def publish_lifecycle_catalog(connection, pin, selection):
                 item.get("parent"),
                 item.get("source_path"),
                 json.dumps(item.get("fields", {})),
-                json.dumps({"spec_directory": item.get("spec_directory")}),
+                json.dumps(
+                    {
+                        "spec_directory": item.get("spec_directory"),
+                        **(
+                            {
+                                "intended_spec_directory": item[
+                                    "intended_spec_directory"
+                                ]
+                            }
+                            if "intended_spec_directory" in item
+                            else {}
+                        ),
+                    }
+                ),
                 item["ref"],
                 item["sha256"],
                 generation,
@@ -137,4 +152,35 @@ def publish_lifecycle_catalog(connection, pin, selection):
         "CREATE OR REPLACE VIEW main.mrt_project_structure AS SELECT "
         "component_id, parent, source_path, fields, component_extra, ref, sha256 "
         "FROM mrt.project_structure"
+    )
+
+
+def publish_formal_catalog(
+    connection,
+    job,
+    pin,
+    selection,
+    publish_dependents,
+    *,
+    realization_generation=None,
+):
+    """Switch the durable binding and dependent projections in the owner's transaction."""
+    if (
+        selection.instance_id != job.project
+        or pin is None
+        or selection.structure_snapshot is None
+    ):
+        raise ValueError(
+            "Formal catalog candidate differs from its Project binding"
+        )
+
+    def admit(writer):
+        publish_lifecycle_catalog(writer, pin, selection)
+        return publish_dependents(writer) is True
+
+    return publish_formal_result(
+        connection,
+        job,
+        admit,
+        realization_generation=realization_generation,
     )

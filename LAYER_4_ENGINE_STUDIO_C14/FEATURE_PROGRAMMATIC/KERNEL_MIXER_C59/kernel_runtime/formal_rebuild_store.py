@@ -19,6 +19,15 @@ _SCHEMA = (
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS ops.formal_component_renames (
+        project VARCHAR, scope VARCHAR, digest VARCHAR NOT NULL,
+        source VARCHAR NOT NULL, destination VARCHAR NOT NULL, witness VARCHAR NOT NULL,
+        requires_realization BOOLEAN NOT NULL, realization_paths VARCHAR[] NOT NULL,
+        pre_move_generation VARCHAR NOT NULL,
+        PRIMARY KEY (project, scope)
+    )
+    """,
+    """
     CREATE VIEW IF NOT EXISTS int.formal_model_hashes AS
     SELECT project, rebuilder, scope, source_generation, sha256(payload) AS digest
     FROM int.formal_rebuild_inputs WHERE rebuilder = 'model_build'
@@ -84,13 +93,7 @@ def _catalog_generation(connection, project):
     return rows[0][0]
 
 
-def publish_formal_result(connection, job, publish_output):
-    """Join the Project owner's guarded writer transaction.
-
-    Read the pending job and its committed basis on this same connection.
-    The output publisher confirms admission. The caller rolls back if
-    either publication or the marker fails.
-    """
+def _pending(connection, job):
     key = [job.project, job.rebuilder, job.scope]
     pending = connection.execute(
         """
@@ -100,9 +103,64 @@ def publish_formal_result(connection, job, publish_output):
         """,
         key,
     ).fetchmany(2)
-    if pending != [(job.digest, *job.basis)]:
+    return pending == [(job.digest, *job.basis)]
+
+
+def read_formal_rename(connection, project, scope):
+    return connection.execute(
+        """SELECT digest, source, destination, witness, requires_realization,
+                  realization_paths, pre_move_generation
+        FROM ops.formal_component_renames WHERE project = ? AND scope = ?""",
+        [project, scope],
+    ).fetchone()
+
+
+def remember_formal_rename(connection, job, plan):
+    """Retain the folder witness in the Project writer before any file effect."""
+    if (
+        job.rebuilder != "structure_refresh"
+        or job.digest is None
+        or (job.project, job.scope) != (plan.project, plan.component_id)
+        or not _pending(connection, job)
+    ):
         return False
-    _, _, prior_generation = pending[0]
+    pinned = (
+        job.digest,
+        plan.source.as_posix(),
+        plan.destination.as_posix(),
+        plan.witness,
+        plan.requires_realization,
+        [path.as_posix() for path in plan.realization_paths],
+    )
+    existing = read_formal_rename(connection, job.project, job.scope)
+    if existing is not None:
+        if existing[:-1] != pinned:
+            raise ValueError("A different Component rename is already pending")
+        return True
+    connection.execute(
+        "INSERT INTO ops.formal_component_renames VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [job.project, job.scope, *pinned, job.basis[0]],
+    )
+    return True
+
+
+def publish_formal_result(
+    connection, job, publish_output, *, realization_generation=None
+):
+    """Join the owner's guarded transaction for output and applied state."""
+    if not _pending(connection, job):
+        return False
+    prior_generation = job.basis[1]
+    rename = (
+        read_formal_rename(connection, job.project, job.scope)
+        if job.rebuilder == "structure_refresh"
+        else None
+    )
+    if rename is not None and not _rename_ready(
+        connection, job, rename, realization_generation
+    ):
+        return False
+    key = [job.project, job.rebuilder, job.scope]
     if publish_output(connection) is not True:
         raise ValueError("Formal rebuild output was not admitted")
     generation = _catalog_generation(connection, job.project)
@@ -125,4 +183,84 @@ def publish_formal_result(connection, job, publish_output):
             "INSERT OR REPLACE INTO ops.formal_rebuild_applied VALUES (?, ?, ?, ?, ?)",
             [*key, job.digest, generation],
         )
+    if rename is not None:
+        connection.execute(
+            "DELETE FROM ops.formal_component_renames WHERE project = ? AND scope = ?",
+            [job.project, job.scope],
+        )
     return True
+
+
+def _covers(scope, path):
+    return scope == "." or path == scope or path.startswith(scope + "/")
+
+
+def _rename_ready(connection, job, rename, realization_generation):
+    (
+        digest,
+        source,
+        destination,
+        _,
+        requires_realization,
+        realization_paths,
+        pre_move,
+    ) = rename
+    if digest != job.digest or pre_move == job.basis[0]:
+        return False
+    rows = connection.execute(
+        """
+        SELECT g.coverage, g.deferred
+        FROM ops.source_generations g, ontology.applicable_model a
+        WHERE g.scope = 'atoms' AND g.generation::VARCHAR = ?
+          AND a.instance_id = ? AND g.manifest_sha256 = a.manifest_sha256
+          AND g.model_sha256 = a.model_sha256
+        """,
+        [job.basis[0], job.project],
+    ).fetchmany(2)
+    if len(rows) != 1:
+        return False
+    paths = source, destination
+    if not _complete_paths(paths, *rows[0]):
+        return False
+    if connection.execute(
+        """
+        SELECT 1 FROM src.atom_carriers
+        WHERE relative_path = ? OR starts_with(relative_path, ?)
+        LIMIT 1
+        """,
+        [source, source + "/"],
+    ).fetchone():
+        return False
+    return not requires_realization or _restaged_realization(
+        connection, job, realization_generation, (*paths, *realization_paths)
+    )
+
+
+def _restaged_realization(connection, job, generation, paths):
+    if not generation:
+        return False
+    rows = connection.execute(
+        """
+        SELECT r.generation::VARCHAR, r.complete, r.incomplete
+        FROM ops.realization_source_generation r
+        JOIN ontology.applicable_model a ON r.instance_id = a.instance_id
+             AND r.manifest_sha256 = a.manifest_sha256 AND r.model_sha256 = a.model_sha256
+        WHERE r.scope = 'realization' AND a.instance_id = ? AND a.id = ?
+        """,
+        [job.project, job.basis[1]],
+    ).fetchmany(2)
+    if len(rows) != 1 or rows[0][0] != generation:
+        return False
+    _, complete, incomplete = rows[0]
+    return _complete_paths(paths, complete, incomplete)
+
+
+def _complete_paths(paths, complete, incomplete):
+    return all(
+        any(_covers(scope, path) for scope in (complete or ()))
+        and not any(
+            _covers(scope, path) or _covers(path, scope)
+            for scope in (incomplete or ())
+        )
+        for path in paths
+    )

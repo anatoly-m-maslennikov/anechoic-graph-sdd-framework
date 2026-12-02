@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict
 
-from .formal_rebuilds import FormalRebuildWatcher
+from .formal_rebuilds import FormalRebuildWatcher, read_committed_jobs
 
 
 class _WorkerRun(BaseModel):
@@ -33,6 +33,11 @@ class Orchestrator:
         self._cancelled = set()
         self._stopped = False
         self._formal_rebuilds = None
+
+    def attach_formal_reader(self, reader, rebuild):
+        self.start_formal_rebuilds(
+            lambda: read_committed_jobs(reader), rebuild
+        )
 
     def start_formal_rebuilds(self, read_pending, rebuild):
         """Attach the Project-bound database and worker interfaces."""
@@ -65,6 +70,10 @@ class Orchestrator:
                 if process.poll() is None:
                     process.kill()
                     self._cancelled.add(run_id)
+        self.stop_formal_rebuilds()
+
+    def stop_formal_rebuilds(self):
+        with self._lock:
             watcher = self._formal_rebuilds
             self._formal_rebuilds = None
         if watcher is not None:

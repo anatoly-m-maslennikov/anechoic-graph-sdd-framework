@@ -21,6 +21,7 @@ from ...FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
 )
 from .LAYER_2_PROJECT_STRUCTURE_C93__manifests import (
     _validation_fields,
+    apply_component_destinations,
 )
 from .LAYER_2_PROJECT_STRUCTURE_C93__runtime import (
     audit_runtime_calls as audit_runtime_calls,
@@ -133,6 +134,7 @@ def _finish_structure(
     ):
         raise ValueError("Structure sources changed during compilation")
     parameters = project_fields.get("parameters", {}).get("project", {})
+    apply_component_destinations(parameters, components)
     layout = (
         {"project": {"folder_layout": parameters["folder_layout"]}}
         if "folder_layout" in parameters
