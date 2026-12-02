@@ -50,6 +50,65 @@ class AnalysisProjectionTest(unittest.TestCase):
             db, [("p", "AN-1@1"), ("p", "AN-2@1"), ("q", "AN-2@1")]
         )
 
+    def test_delayed_analysis_cannot_replace_a_new_graph(self):
+        db = self.db
+        db.execute("CREATE TABLE ops_generation (id VARCHAR)")
+        db.execute("CREATE TABLE mrt_atoms (reference VARCHAR)")
+        db.execute("INSERT INTO ops_generation VALUES ('generation')")
+        db.execute("CREATE TABLE ops_graph_revision (revision VARCHAR)")
+        db.execute("INSERT INTO ops_graph_revision VALUES ('graph-1')")
+        basis = projection.graph_basis(db)
+        graph = db.execute(
+            "SELECT * FROM mrt_real_graph_package_imports"
+        ).fetchall()
+        code = [("Package", "p", "new.py", "implementation", 4, 1)]
+        specs = [("AN-1@1", 10, 1, 5, 1)]
+        bindings = [("p", "AN-1@1")]
+        db.execute("UPDATE ops_graph_revision SET revision = 'graph-2'")
+        with self.assertRaisesRegex(ValueError, "basis changed"):
+            projection.publish_analysis(db, basis, code, specs, bindings)
+        self.assertEqual(
+            graph,
+            db.execute(
+                "SELECT * FROM mrt_real_graph_package_imports"
+            ).fetchall(),
+        )
+        self.assertEqual(
+            4,
+            db.execute(
+                "SELECT count(*) FROM biz_architecture_code_metrics"
+            ).fetchone()[0],
+        )
+        projection.publish_analysis(
+            db, projection.graph_basis(db), code, specs, bindings
+        )
+        self.assertEqual(
+            graph,
+            db.execute(
+                "SELECT * FROM mrt_real_graph_package_imports"
+            ).fetchall(),
+        )
+        self.assertEqual(
+            [("new.py",)],
+            db.execute(
+                "SELECT relative_path FROM biz_architecture_code_metrics"
+            ).fetchall(),
+        )
+        current = projection.graph_basis(db)
+        db.execute("UPDATE ops_generation SET id = 'next-generation'")
+        with self.assertRaisesRegex(ValueError, "basis changed"):
+            projection.publish_analysis(db, current, code, specs, bindings)
+        with self.assertRaises(ValueError):
+            projection.publish_analysis(
+                db, projection.graph_basis(db), code, specs, bindings * 2
+            )
+        self.assertEqual(
+            [("new.py",)],
+            db.execute(
+                "SELECT relative_path FROM biz_architecture_code_metrics"
+            ).fetchall(),
+        )
+
     def test_ratios_bindings_profiles_and_replacement_validation(self):
         db = self.db
         row = db.execute("""SELECT numerator_bytes, denominator_bytes, bytes_ratio, numerator_lines,

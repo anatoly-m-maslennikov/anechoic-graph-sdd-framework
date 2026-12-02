@@ -1,6 +1,7 @@
 """Validate and replace the public Realization Graph projection."""
 
 import sys
+from uuid import uuid4
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     CALL_SITES,
@@ -293,6 +294,14 @@ def _clear_projection(connection):
 
 
 def replace(connection, graph, components):
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops_graph_revision (revision VARCHAR NOT NULL)"
+    )
+    connection.execute("DELETE FROM ops_graph_revision")
+    if graph is not None:
+        connection.execute(
+            "INSERT INTO ops_graph_revision VALUES (?)", [str(uuid4())]
+        )
     if graph is None or not _ANALYSIS <= graph.keys():
         analysis_projection.drop(connection)
     if graph is None:

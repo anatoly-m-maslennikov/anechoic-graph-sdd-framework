@@ -349,6 +349,11 @@ def _routes_3(s, c):
 def _routes_4(s, c):
     return [
         s.Route(
+            "/generation/analysis",
+            _analysis_route(s, c),
+            methods=["GET", "PUT"],
+        ),
+        s.Route(
             "/generation/reuse",
             s.reuse_route(
                 c.connection, c.instance_id, c.lock, s._read_object, s._error
@@ -368,6 +373,41 @@ def _routes_4(s, c):
             methods=["PUT"],
         ),
     ]
+
+
+def _analysis_route(s, c):
+    async def analysis(request):
+        try:
+            if request.method == "GET":
+                if request.query_params.get("instance_id") != c.instance_id:
+                    return s._error(
+                        "foreign_instance", "Instance does not match", 403
+                    )
+                with c.lock:
+                    basis = s.analysis_projection.graph_basis(c.connection)
+                return s.JSONResponse({"result": {"basis": basis}})
+            data = await s._read_object(
+                request,
+                64 * 1024 * 1024,
+                {"instance_id", "basis", "code", "specs", "bindings"},
+            )
+            if data["instance_id"] != c.instance_id:
+                return s._error(
+                    "foreign_instance", "Instance does not match", 403
+                )
+            with c.lock:
+                s.analysis_projection.publish_analysis(
+                    c.connection,
+                    data["basis"],
+                    data["code"],
+                    data["specs"],
+                    data["bindings"],
+                )
+            return s.JSONResponse({"result": {"published": True}})
+        except (ValueError, TypeError, s.duckdb.Error) as error:
+            return s._error("invalid_analysis", str(error), 409)
+
+    return analysis
 
 
 def _routes_5(s, c):

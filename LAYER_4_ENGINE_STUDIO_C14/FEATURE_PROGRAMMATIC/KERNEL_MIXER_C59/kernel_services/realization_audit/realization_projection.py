@@ -1,6 +1,8 @@
 """Prepare and publish the native Realization Graph."""
 
 from pathlib import Path, PurePosixPath
+from uuid import uuid4
+from hashlib import sha256
 
 from . import realization_staging
 
@@ -151,6 +153,20 @@ def prepared_graph(previous, result, *, generation=None):
 
 def publish(store, graph, prepared, *, selection, model_pin):
     connection = store._connection
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops.realization_graph_revision (revision VARCHAR NOT NULL, structure_sha256 VARCHAR)"
+    )
+    connection.execute("DELETE FROM ops.realization_graph_revision")
+    connection.execute(
+        "INSERT INTO ops.realization_graph_revision VALUES (?, ?)",
+        [
+            str(uuid4()),
+            sha256(selection.structure_snapshot.read_bytes()).hexdigest()
+            if selection.structure_snapshot is not None
+            else None,
+        ],
+    )
     (
         previous,
         sources,
@@ -190,6 +206,44 @@ def publish(store, graph, prepared, *, selection, model_pin):
         connection, boundaries, call_sites=calls
     )
     return binding_states, measurements
+
+
+def analysis_basis(connection):
+    rows = connection.execute(
+        "SELECT c.instance_id, c.id, CAST(s.generation AS VARCHAR), r.revision, "
+        "CAST(a.generation AS VARCHAR), r.structure_sha256, c.structure "
+        "FROM ontology.applicable_model c "
+        "JOIN ops.realization_source_generation s ON s.instance_id = c.instance_id "
+        "AND s.model_sha256 = c.model_sha256 AND s.manifest_sha256 = c.manifest_sha256 "
+        "JOIN ops.source_generations a ON a.scope = 'atoms' "
+        "AND a.model_sha256 = c.model_sha256 AND a.manifest_sha256 = c.manifest_sha256 "
+        "CROSS JOIN ops.realization_graph_revision r "
+        "WHERE s.scope = 'realization' AND EXISTS "
+        "(SELECT 1 FROM information_schema.tables WHERE table_schema = 'main' "
+        "AND table_name = 'import_nodes')"
+    ).fetchall()
+    if (
+        len(rows) != 1
+        or rows[0][5] is None
+        or not isinstance(rows[0][6], str)
+        or sha256(rows[0][6].encode()).hexdigest() != rows[0][5]
+    ):
+        raise ValueError("Committed Graph basis is unavailable")
+    return tuple(rows[0][:5])
+
+
+def publish_analysis(connection, basis, measurements):
+    from ...native_projection import replace_component_metrics
+
+    connection.execute("BEGIN TRANSACTION")
+    try:
+        if analysis_basis(connection) != tuple(basis):
+            raise ValueError("Analysis Graph basis changed")
+        replace_component_metrics(connection, measurements)
+        connection.execute("COMMIT")
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise
 
 
 def record_failure(connection, evidence):

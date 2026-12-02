@@ -4,6 +4,58 @@ from . import test_native_refresh as source
 
 
 class PendingGraphCases:
+    def test_delayed_analysis_rejects_forced_graph_with_same_generation(self):
+        data = source.graph_payload()
+        graph = data["graph"]
+        witness = {
+            "inputs": {"manifest": "a" * 64, "graph": "b" * 64},
+            "graph_config": {},
+            "endpoints": source.json.loads(data["model"])["bindings"][
+                "endpoints"
+            ],
+        }
+        with source._server() as client:
+            response = client.put(
+                "/generation", json=data | {"reuse": witness}
+            )
+            self.assertEqual(200, response.status_code, response.text)
+            generation = response.json()["result"]["generation"]
+            basis = client.get(
+                "/generation/analysis", params=source.BINDING
+            ).json()["result"]["basis"]
+            changed = source.deepcopy(graph)
+            changed["code_access_findings"][0][5] = "uncertain"
+            response = client.put(
+                "/generation/native",
+                json=source.BINDING
+                | {
+                    "base_generation": generation,
+                    "graph": changed,
+                    "graph_sha256": source._digest(changed),
+                    "reuse": witness,
+                    "force_graph": True,
+                },
+            )
+            self.assertEqual(200, response.status_code, response.text)
+            self.assertEqual(
+                generation, response.json()["result"]["generation"]
+            )
+            result = client.put(
+                "/generation/analysis",
+                json=source.BINDING
+                | {
+                    "basis": basis,
+                    "code": [],
+                    "specs": [],
+                    "bindings": [],
+                },
+            )
+            self.assertEqual(409, result.status_code, result.text)
+            rows = source._query(
+                client, "SELECT status FROM code_access_findings"
+            ).json()["result"]["rows"]
+            self.assertEqual([["uncertain"]], rows)
+
     def assert_graph_publish_rejections(self, client, payload):
         self.assertEqual(
             409,

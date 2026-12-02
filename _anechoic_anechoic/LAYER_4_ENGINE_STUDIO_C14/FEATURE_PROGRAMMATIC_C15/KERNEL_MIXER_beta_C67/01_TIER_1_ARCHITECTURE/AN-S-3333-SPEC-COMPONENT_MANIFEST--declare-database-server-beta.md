@@ -9,13 +9,14 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@47
   - AN-S-3333@46
   - AN-S-3333@45
   - AN-S-3333@44
 state:
   status: active
-  version: 47
-  updated_at: '2026-12-02T06:19:05.669805+00:00'
+  version: 48
+  updated_at: '2026-12-02T06:35:10.900851+00:00'
 ---
 ## Summary
 
@@ -608,6 +609,8 @@ ComponentManifest(
                                                'admit': 'PUT /generation',
                                                'reuse': 'GET /generation/reuse',
                                                'flow_events': 'POST /flow/events',
+                                               'analysis_basis': 'GET /generation/analysis',
+                                               'publish_analysis': 'PUT /generation/analysis',
                                                'admit_native': 'PUT /generation/native',
                                                'admit_native_delta': 'PUT /generation/native-delta',
                                                'model': 'GET /model',
@@ -632,6 +635,9 @@ ComponentManifest(
                                                                     'name'],
                                     'rebuild_fields': ['instance_id', 'target'],
                                     'workspace_fields': ['instance_id', 'operation', 'arguments'],
+                                    'analysis_basis_fields': ['instance_id'],
+                                    'analysis_publish_fields': ['instance_id', 'basis', 'code', 'specs', 'bindings'],
+                                    'analysis_basis': ['generation', 'graph_revision'],
                                     'query_history_operations': ['query_log_list', 'query_log_get'],
                                     'saved_query_operations': ['query_load',
                                                                'query_saved_list',
@@ -745,6 +751,8 @@ Apply AN-S-5193 to query result delivery and exports.
 Publish Code Access findings, declared bypasses, `code_units`,
 `code_unit_calls`, `call_sites`, `import_cycles`, `package_coupling`, and
 `antipattern_findings` with the Graph. Omit Graph tables when disabled.
+Publish analysis only against the same committed generation and Graph revision.
+Reject stale analysis atomically and preserve the current Graph.
 Expose imports, Package and Component tests, Module membership and calls
 through DuckPGQ. Preserve source Module on propagated effects.
 
