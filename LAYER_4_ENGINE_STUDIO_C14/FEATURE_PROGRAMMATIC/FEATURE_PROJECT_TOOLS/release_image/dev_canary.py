@@ -11,6 +11,7 @@ from time import monotonic
 from urllib.parse import quote
 
 from ._dev_canary_probe import _Probe
+from ._release_canary_shared_projects import check_shared_projects
 from .dev_e2e.dev_e2e__shared import (
     check_api,
     dev_canary_progress,
@@ -220,6 +221,7 @@ def run_dev_canary(source, root, selection, run_id, report, *, context=None):
     reports.mkdir(parents=True, exist_ok=True)
     artifacts = Path(mkdtemp(dir=reports, prefix="dev-e2e-"))
     report["artifacts"] = str(artifacts)
+    report["shared_projects"] = check_shared_projects(source, artifacts)
     started = monotonic()
     with TemporaryDirectory(dir=artifacts, prefix="project-") as temporary:
         project = Path(temporary).resolve()

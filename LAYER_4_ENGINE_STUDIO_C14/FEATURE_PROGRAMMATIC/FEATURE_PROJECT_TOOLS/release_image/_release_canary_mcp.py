@@ -7,11 +7,15 @@ import re
 from pathlib import Path
 from uuid import uuid4
 
+from httpx2 import HTTPError
 import yaml
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
     native_carrier_path,
 )
+
+
+from ._canary_api import invoke_query, catalog_query_input
 
 
 def _carrier_pattern(prefix):
@@ -148,10 +152,11 @@ async def _query(port, timeout, manifest_ref, seed_ref, inventory):
     from mcp.client.session import ClientSession
     from mcp.client.streamable_http import streamable_http_client
 
+    endpoint = f"http://127.0.0.1:{port}"
     async with AsyncClient(
         trust_env=False, follow_redirects=False, timeout=timeout
     ) as client:
-        url = f"http://127.0.0.1:{port}/anechoic/mcp"
+        url = endpoint + "/anechoic/mcp"
         async with streamable_http_client(url, http_client=client) as streams:
             async with ClientSession(*streams) as session:
                 await session.initialize()
@@ -166,7 +171,9 @@ async def _query(port, timeout, manifest_ref, seed_ref, inventory):
                 state = _archive_status(manifest, manifest_ref)
                 if state != "ready":
                     return state
-                state = await _revisions(session, manifest_ref, seed_ref)
+                state = await _revisions(
+                    session, client, endpoint, manifest_ref, seed_ref
+                )
                 if state == "ready" and inventory is not None:
                     if not await _inventory_matches(session, inventory):
                         return "inventory-mismatch"
@@ -184,7 +191,7 @@ def _archive_status(result, manifest_ref):
     return "ready" if data.get("archive_pending") is False else "failed"
 
 
-async def _revisions(session, manifest_ref, seed_ref):
+async def _revisions(session, client, endpoint, manifest_ref, seed_ref):
     atom_id, version = manifest_ref.split("@")
     references = [atom_id, seed_ref, seed_ref + "@3-draft", seed_ref + "@1"]
     expected = [
@@ -194,25 +201,41 @@ async def _revisions(session, manifest_ref, seed_ref):
         [seed_ref + "@1", 1, "archived"],
     ]
     quoted = ", ".join(f"'{ref}'" for ref in references)
-    result = await session.call_tool(
-        "query_run",
-        {
-            "sql": (
-                'SELECT reference, "header.state.version", "header.state.status" '
-                f"FROM atoms WHERE reference IN ({quoted})"
-            ),
-            "result_delivery": "inline",
-            "result_format": "json_matrix",
-        },
-    )
-    rows = result.structured_content
-    if (
-        result.is_error
-        or not isinstance(rows, dict)
-        or not isinstance(rows.get("rows"), list)
-    ):
+    arguments = {
+        "sql": (
+            'SELECT reference, "header.state.version", "header.state.status" '
+            f"FROM atoms WHERE reference IN ({quoted})"
+        ),
+        "result_delivery": "inline",
+        "result_format": "json_matrix",
+    }
+    result = await session.call_tool("query_run", arguments)
+    if result.is_error or not _same_rows(result.structured_content, expected):
         return "failed"
-    return "ready" if sorted(rows["rows"]) == sorted(expected) else "failed"
+    try:
+        await catalog_query_input(client, endpoint)
+        response = await invoke_query(client, endpoint, arguments)
+        response.raise_for_status()
+        data = response.json()
+        project = data["project"]
+        if (
+            re.fullmatch(r"[0-9a-f]{64}", project["instance_id"])
+            and project["prefix"] == atom_id.split("-", 1)[0]
+            and _same_rows(data["result"]["value"], expected)
+        ):
+            return "ready"
+    except TypeError, ValueError, KeyError, HTTPError:
+        pass
+    return "api-evidence-failed"
+
+
+def _same_rows(data, expected):
+    return (
+        isinstance(data, dict)
+        and isinstance(data.get("rows"), list)
+        and len(data["rows"]) == len(expected)
+        and all(row in data["rows"] for row in expected)
+    )
 
 
 def _seed_canary(control: Path, prefix: str) -> str:

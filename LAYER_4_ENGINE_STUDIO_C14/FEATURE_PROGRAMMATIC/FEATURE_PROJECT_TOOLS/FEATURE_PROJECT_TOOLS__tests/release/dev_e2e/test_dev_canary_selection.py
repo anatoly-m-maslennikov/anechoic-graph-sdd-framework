@@ -200,6 +200,10 @@ class SelectionTests(unittest.TestCase):
                     )
                 self.assertEqual(0, result)
                 overrides["check_api"].assert_called_once()
+                overrides["check_shared_projects"].assert_called_once()
+                self.assertEqual(
+                    {"status": "passed"}, report["shared_projects"]
+                )
                 patches.retain.assert_called_once()
                 self.assertEqual(
                     console != "unchanged", overrides["_check_browser"].called
@@ -219,6 +223,7 @@ class SelectionTests(unittest.TestCase):
 
         return dict(
             dev_canary_progress=progress_fn,
+            check_shared_projects=MagicMock(return_value={"status": "passed"}),
             host_canary=host,
             check_api=MagicMock(return_value={"status": "passed"}),
             _exercise=MagicMock(side_effect=exercise),

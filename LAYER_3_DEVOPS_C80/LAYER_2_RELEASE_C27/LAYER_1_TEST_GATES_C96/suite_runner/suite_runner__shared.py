@@ -126,7 +126,7 @@ def _run_dev_canary(root, arguments, report):
     report.update(step="dev_canary", tools=[])
     try:
         project = (arguments.canary_project_root or root).resolve(strict=True)
-        return run_studio_canary(
+        status = run_studio_canary(
             {
                 "operation": "dev-canary",
                 "source": str(root),
@@ -137,6 +137,12 @@ def _run_dev_canary(root, arguments, report):
             },
             report,
         )
+        if (
+            status == 0
+            and report.get("shared_projects", {}).get("status") != "passed"
+        ):
+            raise ValueError("Dev E2E Canary lacks shared Project evidence")
+        return status
     except Exception as error:
         report["error"] = str(error)
         print(f"Dev E2E Canary failed: {error}", file=sys.stderr)
