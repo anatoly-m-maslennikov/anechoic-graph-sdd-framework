@@ -31,6 +31,7 @@ class AtomFileWriter:
         *,
         tier_one="01_TIER_1_ARCHITECTURE",
         write_grant=None,
+        record_effect=None,
     ):
         self.root = Path(root).resolve(strict=True)
         self.control_root = (
@@ -47,6 +48,7 @@ class AtomFileWriter:
             raise ValueError("Tier 1 directory needs one folder name")
         self.tier_one = tier_one
         self._write_grant = write_grant
+        self._record_effect = record_effect
 
     def destination(self, header, summary, owner_directory, owner_context):
         return carrier_destination(
@@ -99,7 +101,14 @@ class AtomFileWriter:
         with self._directory(_TEMP_ROOT) as staging:
             with self._directory(destination.parent) as parent:
                 _publish(staging, parent, destination.name, raw)
+        self.record_effect("create", destination)
         return self.root / destination
+
+    def record_effect(self, operation, path):
+        if self._record_effect is not None:
+            self._record_effect(
+                {"operation": operation, "target": str(path), "state": "known"}
+            )
 
     def changes(self, changes):
         return move_batch(self, tuple(changes))

@@ -38,7 +38,7 @@ class DatabaseReader:
 
 
 def open_project_database(
-    binding, *, socket, instance, timeout, validate, grant=None
+    binding, *, socket, instance, timeout, validate, grant=None, typed=False
 ):
     kernel = KernelRead(
         socket,
@@ -46,7 +46,9 @@ def open_project_database(
         timeout=timeout,
         **({"grant": grant} if grant is not None else {}),
     )
-    catalog = read_catalog(kernel)
+    catalog = (
+        read_catalog(kernel, typed=True) if typed else read_catalog(kernel)
+    )
     if (
         catalog.components.get("C00", {}).get("sha256")
         != binding["manifest_sha256"]
@@ -55,10 +57,15 @@ def open_project_database(
             "Project Manifest changed before the lifecycle check"
         )
     control = Path(binding["control_root"])
+    lookup = {"project_root": Path(binding["root"])} if typed else {}
     return DatabaseReader(
         lambda *_: lambda header, body: validate(catalog.model, header, body),
         lambda owner: component_directory(catalog, control, owner),
         lambda reference: find_atom_path(
-            kernel, catalog.generation, control, reference
+            kernel,
+            catalog.generation,
+            control,
+            reference,
+            **lookup,
         ),
     ), catalog

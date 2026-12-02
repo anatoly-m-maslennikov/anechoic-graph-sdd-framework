@@ -32,7 +32,9 @@ from .status_policy import (
 )
 
 
-def run_change_status(binding, database_connection, args, *, write_grant=None):
+def run_change_status(
+    binding, database_connection, args, *, write_grant=None, record_effect=None
+):
     """Open the Project Adapters and return the verified effect and catalog ID."""
     require_project_grant(
         write_grant, binding, database_connection["instance"], "change_status"
@@ -48,6 +50,7 @@ def run_change_status(binding, database_connection, args, *, write_grant=None):
         control,
         tier_one=catalog.tier_one_directory(),
         write_grant=write_grant,
+        record_effect=record_effect,
     )
     return change_atom_status(
         reader, writer, database, **args

@@ -56,7 +56,7 @@ def prepare_capture_staging(writer):
     )
 
 
-def _parts(frames):
+def capture_parts(frames):
     part = bytearray()
     for frame in frames:
         remaining = memoryview(frame)
@@ -65,16 +65,18 @@ def _parts(frames):
             part.extend(remaining[:length])
             remaining = remaining[length:]
             if len(part) == _PART_BYTES:
-                yield b64encode(part).decode("ascii")
+                yield bytes(part)
                 part.clear()
     if part:
-        yield b64encode(part).decode("ascii")
+        yield bytes(part)
 
 
 def append_capture(writer, generation, frames, *, start=0):
     """Append bounded batches while the upload remains unlisted."""
     count = start
-    for batch in batched(enumerate(_parts(frames), start), _BATCH_PARTS):
+    for batch in batched(
+        enumerate(capture_parts(frames), start), _BATCH_PARTS
+    ):
         writer.execute(
             [
                 {
@@ -82,7 +84,10 @@ def append_capture(writer, generation, frames, *, start=0):
                     "parameters": [
                         generation,
                         [
-                            {"ordinal": ordinal, "payload": payload}
+                            {
+                                "ordinal": ordinal,
+                                "payload": b64encode(payload).decode("ascii"),
+                            }
                             for ordinal, payload in batch
                         ],
                     ],

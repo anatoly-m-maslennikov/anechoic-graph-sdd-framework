@@ -112,6 +112,7 @@ def invoke_sync(
     instance_id,
     *,
     database_grant=None,
+    complete=None,
 ):
     if database_socket is None or binding is None:
         return failure(
@@ -126,7 +127,12 @@ def invoke_sync(
         )
     if name == "atom_lifecycle_archive" and "targets" in arguments:
         return _archive_many(
-            arguments, database_socket, binding, instance_id, database_grant
+            arguments,
+            database_socket,
+            binding,
+            instance_id,
+            database_grant,
+            complete,
         )
     try:
         command, args = _request(name, arguments)
@@ -134,14 +140,26 @@ def invoke_sync(
         return failure(
             "tool_input_invalid", "Invalid Atom lifecycle arguments"
         )
+    effects = []
+    reply = _invoke_effect(
+        name,
+        command,
+        args,
+        database_socket,
+        binding,
+        instance_id,
+        database_grant,
+        effects.append if complete is not None else None,
+    )
+    return complete(reply, effects) if complete is not None else reply
+
+
+def _invoke_effect(
+    name, command, args, socket, binding, instance, grant, record_effect
+):
     try:
         value = _execute(
-            command,
-            args,
-            database_socket,
-            binding,
-            instance_id,
-            database_grant,
+            command, args, socket, binding, instance, grant, record_effect
         )
     except KernelReadError as error:
         return failure("workbench_unavailable", str(error))
@@ -157,7 +175,9 @@ def invoke_sync(
     return {"result": {"value": value, "text": None}}
 
 
-def _archive_many(arguments, socket, binding, instance, database_grant):
+def _archive_many(
+    arguments, socket, binding, instance, database_grant, complete
+):
     targets = arguments["targets"]
     if (
         set(arguments) != {"targets"}
@@ -191,6 +211,7 @@ def _archive_many(arguments, socket, binding, instance, database_grant):
             binding,
             instance,
             database_grant=database_grant,
+            complete=complete,
         )
         value = reply.get("result", {}).get("value")
         action = value or {"status": "failed", "errors": [reply["error"]]}
@@ -221,11 +242,14 @@ def _request(name, arguments):
     return command, args
 
 
-def _execute(name, args, socket, binding, instance, database_grant):
+def _execute(
+    name, args, socket, binding, instance, database_grant, record_effect
+):
     database_connection = {
         "socket": socket,
         "instance": instance,
         **({"grant": database_grant} if database_grant is not None else {}),
+        **({"typed": True} if record_effect is not None else {}),
         "timeout": runtime_timeout("request"),
         "validate": partial(
             validate_candidate, timeout=runtime_timeout("lifecycle")
@@ -235,7 +259,13 @@ def _execute(name, args, socket, binding, instance, database_grant):
         name,
         binding,
         database_connection,
-        {**args, "read_mode": atom_lifecycle_read_mode()},
+        {
+            **args,
+            "read_mode": "database"
+            if record_effect is not None
+            else atom_lifecycle_read_mode(),
+        },
+        record_effect,
     )
     return {
         "status": "completed",
@@ -247,14 +277,18 @@ def _execute(name, args, socket, binding, instance, database_grant):
     }
 
 
-def _run_tool(name, binding, database_connection, args):
+def _run_tool(name, binding, database_connection, args, record_effect):
     instance = database_connection["instance"]
+    effect_options = (
+        {"record_effect": record_effect} if record_effect is not None else {}
+    )
     if name == CHANGE:
         return run_change_status(
             binding,
             database_connection,
             args,
             write_grant=_write_grant(binding, instance, "change_status"),
+            **effect_options,
         )
     draft, generation = run_create_update(
         binding,
@@ -262,6 +296,7 @@ def _run_tool(name, binding, database_connection, args):
         args,
         edit_asset=name == EDIT_ASSET,
         write_grant=_write_grant(binding, instance, "create_update"),
+        **effect_options,
     )
     if name != CREATE_ASSET:
         return draft, generation
@@ -275,6 +310,7 @@ def _run_tool(name, binding, database_connection, args):
                 "read_mode": args["read_mode"],
             },
             write_grant=_write_grant(binding, instance, "change_status"),
+            **effect_options,
         )
     except (RuntimeError, OSError, ValueError) as error:
         raise RuntimeError(

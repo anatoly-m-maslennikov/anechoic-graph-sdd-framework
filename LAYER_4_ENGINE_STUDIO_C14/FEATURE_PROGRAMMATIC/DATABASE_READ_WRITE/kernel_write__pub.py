@@ -1,12 +1,18 @@
 """Submit an authorized SQL batch to the Project Kernel."""
 
+from http.client import HTTPException
 import json
 
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import post_json
+from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    capture_parts,
+)
 
 
 class KernelWriteError(RuntimeError):
-    pass
+    def __init__(self, message, *, receipt=None):
+        super().__init__(message)
+        self.receipt = receipt or {}
 
 
 class KernelWrite:
@@ -79,19 +85,27 @@ class KernelWrite:
                 self._headers,
             )
             result = json.loads(raw)
+            if not isinstance(result, dict):
+                raise ValueError("Invalid response envelope")
             if status != 200 or "error" in result:
+                fault = result.get("error", {})
+                if not isinstance(fault, dict):
+                    raise ValueError("Invalid error envelope")
                 raise KernelWriteError(
-                    str(
-                        result.get("error", {}).get(
-                            "message", "Kernel write failed"
-                        )
-                    )
+                    str(fault.get("message", "Kernel write failed")),
+                    receipt=fault,
                 )
             value = result["result"]
             if not isinstance(value, dict):
                 raise ValueError("Invalid result")
             return value
-        except (OSError, ValueError, TypeError, KeyError) as error:
+        except (
+            HTTPException,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+        ) as error:
             raise KernelWriteError(
                 "Cannot write the admitted Project through the Kernel"
             ) from error
@@ -115,3 +129,57 @@ def stage_spec_batch(
         )._stage_spec(manifest_sha256, generation, operation, **fields)
     except KernelWriteError as error:
         raise ValueError(str(error)) from error
+
+
+class PublicationUpload:
+    """One typed publication generation, scoped to an operation grant."""
+
+    def __init__(self, writer, path, generation):
+        self._writer = writer
+        self._path = path
+        self._generation = generation
+
+    def _call(self, action, **fields):
+        return self._writer._write(
+            {
+                "instance_id": self._writer.instance_id,
+                "generation": self._generation,
+                **fields,
+            },
+            path=f"{self._path}/{action}",
+        )
+
+    def _phase(self, action, status, **fields):
+        if self._call(action, **fields) != {
+            "generation": self._generation,
+            "status": status,
+        }:
+            raise KernelWriteError(f"Invalid publication {action} receipt")
+
+    def append(self, frames, *, start):
+        count = start
+        for part in capture_parts(frames):
+            if count >= 32:
+                raise KernelWriteError(
+                    "Capture exceeds the 2 MiB publication upload limit"
+                )
+            self._phase("stage", "staged", ordinal=count, payload=list(part))
+            count += 1
+        return count
+
+    def seal(self, submission, count):
+        self._phase("seal", "sealed", submission=submission, part_count=count)
+
+    def commit(self):
+        receipt = self._call("commit")
+        if (
+            receipt.get("generation") != self._generation
+            or receipt.get("accepted") is not True
+            or not isinstance(receipt.get("catalog_generation"), str)
+            or type(receipt.get("atom_epoch")) is not int
+        ):
+            raise KernelWriteError("Invalid publication commit receipt")
+        return receipt
+
+    def discard(self):
+        self._phase("discard", "discarded")

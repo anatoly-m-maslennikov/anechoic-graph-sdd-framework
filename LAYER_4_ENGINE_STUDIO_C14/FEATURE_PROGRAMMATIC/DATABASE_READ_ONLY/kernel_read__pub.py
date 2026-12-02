@@ -2,7 +2,7 @@
 
 from contextlib import closing
 from dataclasses import field
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPException
 import json
 import socket
 
@@ -13,7 +13,9 @@ _RESPONSE_LIMIT = 8 * 1024 * 1024
 
 
 class KernelReadError(RuntimeError):
-    pass
+    def __init__(self, message, *, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 @dataclass(frozen=True)
@@ -88,7 +90,31 @@ class KernelRead:
             raise KernelReadError("Kernel returned invalid read rows")
         return rows
 
-    def _read(self, payload):
+    def atom_basis(self, scope):
+        return self._read(
+            {"instance_id": self.instance_id, "scope": scope},
+            path="/database/atom-basis",
+        )
+
+    def lifecycle_catalog(self):
+        return self._read(
+            {"instance_id": self.instance_id},
+            path="/database/lifecycle-catalog",
+        )["rows"]
+
+    def lifecycle_atom_path(self, generation, reference):
+        return self._read(
+            {
+                "instance_id": self.instance_id,
+                "catalog_generation": generation,
+                "atom_id": reference.atom_id,
+                "version": reference.version,
+                "draft": reference.draft,
+            },
+            path="/database/lifecycle-atom-path",
+        )["rows"]
+
+    def _read(self, payload, *, path="/database/read"):
         request = json.dumps(payload)
         headers = {"Content-Type": "application/json"}
         if self.grant is not None:
@@ -100,7 +126,7 @@ class KernelRead:
             status, raw = post_json(
                 self.socket_path,
                 self.timeout,
-                "/database/read",
+                path,
                 request,
                 headers,
             )
@@ -109,19 +135,27 @@ class KernelRead:
                     "Kernel read response exceeds the lifecycle limit"
                 )
             result = json.loads(raw)
+            if not isinstance(result, dict):
+                raise ValueError("Invalid response envelope")
             if status != 200 or "error" in result:
+                fault = result.get("error", {})
+                if not isinstance(fault, dict):
+                    raise ValueError("Invalid error envelope")
                 raise KernelReadError(
-                    str(
-                        result.get("error", {}).get(
-                            "message", "Kernel read failed"
-                        )
-                    )
+                    str(fault.get("message", "Kernel read failed")),
+                    code=fault.get("code"),
                 )
             value = result["result"]
             if not isinstance(value, dict):
                 raise ValueError("Invalid result")
             return value
-        except (OSError, ValueError, TypeError, KeyError) as error:
+        except (
+            HTTPException,
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+        ) as error:
             raise KernelReadError(
                 "Cannot read the admitted Project from the Kernel"
             ) from error
