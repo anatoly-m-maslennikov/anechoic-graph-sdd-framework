@@ -25,6 +25,11 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
 )
 
 TABLE = "journal_store.main.work_journal"
+_SOURCE_TABLE = "main.work_journal"
+_COLUMNS = (
+    "record_id VARCHAR PRIMARY KEY, position BIGINT NOT NULL, "
+    "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON NOT NULL"
+)
 DATABASE_PATH = Path(".anechoic_runtime/db/project.duckdb")
 MAX_DATABASE_EVENT_BYTES = 16 * 1024 * 1024
 
@@ -136,25 +141,66 @@ def validate_journal_schema(connection, catalog):
         )
 
 
-def initialize_journal(connection: Any, project_root: Path) -> None:
-    """Attach the Project's native journal before external access is locked."""
+def open_journal_source(project_root: Path):
+    import duckdb
+
+    path = journal_database_path(project_root, create=True)
+    previous_umask = os.umask(0o077)
+    try:
+        source = duckdb.connect(
+            str(path),
+            config={
+                "enable_external_access": False,
+                "autoinstall_known_extensions": False,
+                "autoload_known_extensions": False,
+            },
+        )
+    finally:
+        os.umask(previous_umask)
+    try:
+        source.execute(
+            f"CREATE TABLE IF NOT EXISTS {_SOURCE_TABLE} ({_COLUMNS})"
+        )
+        validate_journal_schema(
+            source, source.execute("SELECT current_database()").fetchone()[0]
+        )
+        return source
+    except BaseException:
+        source.close()
+        raise
+
+
+def _refresh_journal(connection, source):
+    position = connection.execute(
+        f"SELECT max(position) FROM {TABLE}"
+    ).fetchone()[0]
+    rows = source.execute(
+        f"SELECT record_id, position, author, local_date, event FROM {_SOURCE_TABLE} "
+        "WHERE ?::BIGINT IS NULL OR position > ?",
+        [position, position],
+    )
+    connection.begin()
+    try:
+        while batch := rows.fetchmany(128):
+            connection.executemany(
+                f"INSERT INTO {TABLE} VALUES (?, ?, ?, ?, ?)", batch
+            )
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
+
+
+def initialize_journal(connection: Any, source: Any) -> None:
+    """Expose only the Work Journal of the separately held Project file."""
     if connection.execute(
         "SELECT 1 FROM information_schema.tables WHERE table_catalog = current_database() "
         "AND table_schema = 'main' AND table_name = 'work_journal'"
     ).fetchone():
         raise ValueError("Database already has a Work Journal object")
-    path = journal_database_path(project_root, create=True)
-    escaped = str(path).replace("'", "''")
-    previous_umask = os.umask(0o077)
-    try:
-        connection.execute(f"ATTACH '{escaped}' AS journal_store")
-    finally:
-        os.umask(previous_umask)
-    connection.execute(
-        f"CREATE TABLE IF NOT EXISTS {TABLE} (record_id VARCHAR PRIMARY KEY, position BIGINT NOT NULL, "
-        "author VARCHAR NOT NULL, local_date VARCHAR NOT NULL, event JSON NOT NULL)"
-    )
-    validate_journal_schema(connection, "journal_store")
+    connection.execute("ATTACH ':memory:' AS journal_store")
+    connection.execute(f"CREATE TABLE {TABLE} ({_COLUMNS})")
+    _refresh_journal(connection, source)
     connection.execute(
         f"CREATE TEMP VIEW ops_work_journal AS SELECT * FROM {TABLE}"
     )
@@ -263,18 +309,16 @@ def _commit_record(connection, table, record_id, row: _JournalRecord):
         raise
 
 
-def sync_journal(connection: Any, project_root: Path) -> None:
+def sync_journal(connection: Any, source: Any, project_root: Path) -> None:
     """Import published records and remove only unchanged committed files."""
     project_root = Path(project_root)
     expected = project_root / DATABASE_PATH
-    attached = connection.execute(
-        (
-            "SELECT path FROM duckdb_databases() WHERE database_name = "
-            "'journal_store'"
-        )
-    ).fetchall()
-    if attached != [(str(expected),)]:
+    actual = source.execute(
+        "SELECT path FROM duckdb_databases() WHERE database_name = current_database()"
+    ).fetchone()
+    if actual != (str(expected),):
         raise ValueError("Work Journal is not bound to this Project")
+    _refresh_journal(connection, source)
     inbox = console_state_path(project_root) / "journal-inbox"
     try:
         directory = _open_directory(
@@ -293,7 +337,8 @@ def sync_journal(connection: Any, project_root: Path) -> None:
             if item is None:
                 continue
             row, fingerprint = item
-            _commit_record(connection, TABLE, record_id, row)
+            _commit_record(source, _SOURCE_TABLE, record_id, row)
+            _refresh_journal(connection, source)
             try:
                 current = os.stat(
                     name, dir_fd=directory, follow_symlinks=False
