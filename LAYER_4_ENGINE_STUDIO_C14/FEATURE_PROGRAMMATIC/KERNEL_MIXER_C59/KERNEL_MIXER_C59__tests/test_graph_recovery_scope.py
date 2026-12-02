@@ -7,6 +7,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     GraphBasisRequest,
+    GraphPublication,
 )
 
 
@@ -29,7 +30,6 @@ def test_empty_full_scope_requests_full_capture():
 
 
 def test_empty_full_publication_is_accepted():
-    from types import SimpleNamespace
     import pytest
 
     owner = Mock()
@@ -39,7 +39,7 @@ def test_empty_full_publication_is_accepted():
     owner._realization_options = {"enabled": True}
     owner._changed_paths.return_value = set()
     owner._received_graph.return_value = {}
-    submission = SimpleNamespace(
+    submission = GraphPublication(
         instance_id="project-a",
         model_pin=("one", "two", "three"),
         epoch=4,
