@@ -11,6 +11,9 @@ import pytest
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.lifecycle_catalog__pub import (
     read_catalog,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
+    parse_carrier,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.formal_claim__pub import (
     formal_claim,
 )
@@ -33,6 +36,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog impo
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.model_generation__pub import (
     open_serialized_model,
 )
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__manifests import (
+    component_formal_input,
+)
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows import (
     compile_structure_rows,
 )
@@ -52,6 +58,7 @@ model_sources = import_module(
     "FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1__tests."
     "sources.test_active_model_sources"
 )
+model_formal_input = model_sources.sources.model_formal_input
 orchestrator = import_module(
     "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
     "FEATURE_IWE_CONSOLE_BACKEND.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared"
@@ -74,7 +81,30 @@ declare_entity(entity_name='Atom')
 """
 
 
-def test_model_claim_differs_from_current_reuse_witness(project):
+@pytest.fixture
+def formal_hash():
+    with duckdb.connect(config={"threads": 1}) as connection:
+        connection.execute(
+            "CREATE TEMP TABLE input_for_test (payload VARCHAR)"
+        )
+        connection.execute(
+            "CREATE TEMP VIEW hash_for_test AS "
+            "SELECT sha256(payload) AS digest FROM input_for_test"
+        )
+
+        def digest(payload):
+            connection.execute("DELETE FROM input_for_test")
+            connection.execute(
+                "INSERT INTO input_for_test VALUES (?)", [payload]
+            )
+            return connection.execute(
+                "SELECT digest FROM hash_for_test"
+            ).fetchone()[0]
+
+        yield digest
+
+
+def test_model_claim_differs_from_current_reuse_witness(project, formal_hash):
     prose = MODEL_BODY.replace("Prose before", "Revised wording before")
     formal = MODEL_BODY.replace("entity_name='Atom'", "entity_name='Other'")
 
@@ -85,8 +115,10 @@ def test_model_claim_differs_from_current_reuse_witness(project):
         "## Claim scope"
     )
 
-    def selected_rows(body):
-        path.write_text(header + body)
+    def selected_rows(body, version=1):
+        path.write_text(
+            header.replace("version: 1", f"version: {version}") + body
+        )
         captured = model_inputs(project, capture_native(project))
         assert captured["has_c9"] and not captured["issues"]
         return list(captured["rows"])
@@ -94,6 +126,18 @@ def test_model_claim_differs_from_current_reuse_witness(project):
     original_rows = selected_rows(MODEL_BODY)
     prose_rows = selected_rows(prose)
     formal_rows = selected_rows(formal)
+    revised_rows = selected_rows(prose, version=2)
+    assert revised_rows[0]["exact_ref"] != original_rows[0]["exact_ref"]
+
+    def model_hash(rows):
+        return formal_hash(model_formal_input(rows, has_c9=True))
+
+    assert (
+        model_hash(original_rows)
+        == model_hash(prose_rows)
+        == model_hash(revised_rows)
+    )
+    assert model_hash(original_rows) != model_hash(formal_rows)
     assert len(original_rows) == len(prose_rows) == len(formal_rows) == 1
     assert formal_claim(original_rows[0]["body"]) == formal_claim(
         prose_rows[0]["body"]
@@ -114,6 +158,7 @@ def test_model_claim_differs_from_current_reuse_witness(project):
     assert witness(inputs) != baseline
     path.unlink()
     assert model_inputs(project, capture_native(project))["rows"] == ()
+    assert model_hash(original_rows) != model_hash(())
 
 
 @pytest.fixture
@@ -131,7 +176,7 @@ def project(tmp_path):
 
 
 def test_structure_prose_formal_and_complete_removal_from_captured_rows(
-    project, accepted
+    project, accepted, formal_hash
 ):
     folder = project.control_root / "01_TIER_1_ARCHITECTURE"
     folder.mkdir()
@@ -164,14 +209,24 @@ def test_structure_prose_formal_and_complete_removal_from_captured_rows(
                 manifest_path=project.manifest_path.name,
             )
 
+    def component_hash():
+        carrier = parse_carrier(path.read_bytes(), path)
+        return formal_hash(component_formal_input(path, carrier, "C00", "AN"))
+
     path.write_text(f"---{header}---\n\n{CANONICAL_BODY}")
     initial = capture()
+    initial_hash = component_hash()
     prose = CANONICAL_BODY.replace("Provide the engine.", "Run the engine.")
     path.write_text(f"---{header}---\n\n{prose}")
     after_prose = compile_captured(capture())["components"]["C14"]
+    assert component_hash() == initial_hash
+    revised = header.replace("version: 4", "version: 5")
+    path.write_text(f"---{revised}---\n\n{prose}")
+    assert component_hash() == initial_hash
     formal = prose.replace("name='Engine Studio'", "name='Engine Workshop'")
     path.write_text(f"---{header}---\n\n{formal}")
     after_formal = compile_captured(capture())["components"]["C14"]
+    assert component_hash() != initial_hash
     path.unlink()
 
     before = compile_captured(initial)["components"]["C14"]
@@ -187,7 +242,17 @@ def test_structure_prose_formal_and_complete_removal_from_captured_rows(
     assert "C14" not in compile_captured(capture())["components"]
 
 
-def test_structure_contract_fence_is_distinct_from_component_fields():
+def test_structure_contract_fence_is_distinct_from_component_fields(
+    tmp_path, formal_hash
+):
+    path = tmp_path / COMPONENT.name
+    _, header, _ = LEGACY_COMPONENT.split("---", 2)
+    header = header.replace("tier: 4", "tier: 1")
+
+    def component_hash(body):
+        carrier = parse_carrier(f"---{header}---\n\n{body}".encode(), path)
+        return formal_hash(component_formal_input(path, carrier, "C00", "AN"))
+
     changed = CANONICAL_BODY.replace("declare_contract()", "declare_other()")
     assert parse_component_manifest(
         CANONICAL_BODY
@@ -195,6 +260,67 @@ def test_structure_contract_fence_is_distinct_from_component_fields():
     assert component_contract_fences(
         CANONICAL_BODY
     ) != component_contract_fences(changed)
+    assert component_hash(CANONICAL_BODY) != component_hash(changed)
+    assert component_hash(CANONICAL_BODY) == component_hash(
+        CANONICAL_BODY.replace(
+            "Declare Engine Studio", "Describe Engine Studio"
+        )
+    )
+
+
+def test_model_typed_and_project_config_inputs(project, formal_hash):
+    typed_dir = project.control_root / "META_ONTOLOGY_C9" / "_DES"
+    custom_dir = project.control_root / "__PROJECT_CONFIG" / "CUSTOM_MODEL"
+    typed_dir.mkdir(parents=True)
+    custom_dir.mkdir(parents=True)
+    typed = typed_dir / "AN-S-2-SPEC--content.md"
+    custom = custom_dir / "AN-C-1-MODEL_MANIFEST--node.md"
+    typed_text = (
+        model_sources.carrier(
+            "AN-S-2", subject="MODEL//ANECHOIC <+ Atom.Content"
+        )
+        .replace("  lens: SPEC", "  lens: DES\n  template: manifest_property")
+        .replace(
+            "## Claim\n\n### Formal Claim\n\n```python\n"
+            + model_sources.CLAIM,
+            "## Purpose\n\nTyped fields.\n\n"
+            "## Formal Manifest\n\n```python anechoic-edsl\n"
+            "from anechoic.model import Atom, Property\n"
+            "class Content(Property):\n    bearer = Atom\n"
+            "    value_cardinality = 0\n",
+        )
+    )
+    custom_text = model_sources.custom_carrier()
+    typed.write_text(typed_text)
+    custom.write_text(custom_text)
+
+    def selected_hash():
+        captured = model_inputs(project, capture_native(project))
+        assert not captured["issues"] and len(captured["rows"]) == 2
+        payload = model_formal_input(captured["rows"], has_c9=True)
+        assert payload == model_formal_input(
+            reversed(captured["rows"]), has_c9=True
+        )
+        return formal_hash(payload)
+
+    initial = selected_hash()
+    typed.write_text(typed_text.replace("Typed fields.", "Revised prose."))
+    custom.write_text(custom_text.replace("Semantics.", "Revised prose."))
+    assert selected_hash() == initial
+    typed.write_text(
+        typed_text.replace("value_cardinality = 0", "value_cardinality = 1")
+    )
+    assert selected_hash() != initial
+    typed.write_text(typed_text)
+    custom.write_text(
+        custom_text.replace(
+            "MODEL//ANECHOIC <+ Node", "MODEL//ANECHOIC <+ Other"
+        )
+    )
+    assert selected_hash() != initial
+    custom.write_text(custom_text.replace("```python", "```javascript"))
+    with pytest.raises(ValueError, match="one Python fence"):
+        selected_hash()
 
 
 @pytest.fixture
