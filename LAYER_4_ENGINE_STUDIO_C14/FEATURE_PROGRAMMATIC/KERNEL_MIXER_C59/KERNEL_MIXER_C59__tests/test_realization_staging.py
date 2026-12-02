@@ -3,6 +3,8 @@
 from hashlib import sha256
 from pathlib import Path
 from uuid import uuid4
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import duckdb
 import pytest
@@ -72,6 +74,127 @@ def _publish(db, evidence):
         evidence,
     )
     return generation
+
+
+def test_analysis_is_fenced_by_current_graph_and_catalog():
+    with duckdb.connect() as db:
+        _publish(db, _capture({"a.py": _SOURCE}))
+        db.execute("CREATE SCHEMA ontology")
+        db.execute(
+            "CREATE TABLE ontology.applicable_model (instance_id VARCHAR, id VARCHAR, model_sha256 VARCHAR, manifest_sha256 VARCHAR, structure VARCHAR)"
+        )
+        db.execute(
+            "INSERT INTO ontology.applicable_model VALUES ('instance', 'catalog', 'model', 'manifest', '{}')"
+        )
+        db.execute(
+            "CREATE TABLE ops.source_generations (scope VARCHAR, generation UUID, manifest_sha256 VARCHAR, model_sha256 VARCHAR)"
+        )
+        db.execute(
+            "INSERT INTO ops.source_generations VALUES ('atoms', ?, 'manifest', 'model')",
+            [str(uuid4())],
+        )
+        db.execute(
+            "CREATE TABLE ops.realization_graph_revision (revision VARCHAR, structure_sha256 VARCHAR)"
+        )
+        db.execute(
+            "INSERT INTO ops.realization_graph_revision VALUES (?, ?)",
+            ["graph-1", sha256(b"{}").hexdigest()],
+        )
+        db.execute("CREATE TABLE import_nodes (node_key VARCHAR)")
+        db.execute("INSERT INTO import_nodes VALUES ('node-1')")
+        basis = realization_projection.analysis_basis(db)
+        assert db.execute("SELECT * FROM import_nodes").fetchall() == [
+            ("node-1",)
+        ]
+        db.execute(
+            "UPDATE ops.realization_graph_revision SET revision = 'graph-2'"
+        )
+        db.execute("INSERT INTO import_nodes VALUES ('node-2')")
+        metrics = [("C1", 1, 1, 1, 1, 1, 1, 1, 1, 1)]
+        with pytest.raises(ValueError, match="basis changed"):
+            realization_projection.publish_analysis(db, basis, metrics)
+        assert db.execute(
+            "SELECT * FROM import_nodes ORDER BY 1"
+        ).fetchall() == [("node-1",), ("node-2",)]
+        current = realization_projection.analysis_basis(db)
+        realization_projection.publish_analysis(db, current, metrics)
+        assert db.execute(
+            "SELECT count(*) FROM component_metrics"
+        ).fetchone() == (5,)
+        db.execute(
+            "UPDATE ops.source_generations SET generation = ?", [str(uuid4())]
+        )
+        with pytest.raises(ValueError, match="basis changed"):
+            realization_projection.publish_analysis(db, current, [])
+        current = realization_projection.analysis_basis(db)
+        db.execute("UPDATE ontology.applicable_model SET id = 'new-catalog'")
+        with pytest.raises(ValueError, match="basis changed"):
+            realization_projection.publish_analysis(db, current, [])
+        db.execute(
+            "UPDATE ontology.applicable_model SET structure = '{\"new\":1}'"
+        )
+        with pytest.raises(ValueError, match="basis is unavailable"):
+            realization_projection.analysis_basis(db)
+        assert db.execute("SELECT count(*) FROM import_nodes").fetchone() == (
+            2,
+        )
+
+
+def test_graph_publication_changes_revision_in_same_transaction(
+    tmp_path, monkeypatch
+):
+    snapshot = tmp_path / "structure.json"
+    snapshot.write_text("{}")
+    for name in (
+        "replace_import_sources",
+        "replace_imports",
+        "replace_native_traces",
+    ):
+        monkeypatch.setattr(realization_projection, name, Mock())
+    monkeypatch.setattr(
+        realization_projection.boundary_tables, "replace_boundaries", Mock()
+    )
+    with duckdb.connect() as db:
+        store = SimpleNamespace(
+            _connection=db, mark_graph_registration_changed=Mock()
+        )
+        selection = SimpleNamespace(structure_snapshot=snapshot)
+        prepared = (
+            {},
+            {},
+            ([], [], [], [], []),
+            ([], {}),
+            ([], [], []),
+            [],
+            None,
+            (None, {}, None),
+        )
+        db.begin()
+        realization_projection.publish(
+            store, None, prepared, selection=selection, model_pin=None
+        )
+        first = db.execute(
+            "SELECT revision, structure_sha256 FROM ops.realization_graph_revision"
+        ).fetchone()
+        db.commit()
+        db.begin()
+        realization_projection.publish(
+            store, None, prepared, selection=selection, model_pin=None
+        )
+        assert (
+            db.execute(
+                "SELECT revision FROM ops.realization_graph_revision"
+            ).fetchone()[0]
+            != first[0]
+        )
+        db.rollback()
+        assert (
+            db.execute(
+                "SELECT revision, structure_sha256 FROM ops.realization_graph_revision"
+            ).fetchone()
+            == first
+        )
+        assert first[1] == sha256(b"{}").hexdigest()
 
 
 def test_typed_staging_retains_rows_and_issues_across_failed_admission(

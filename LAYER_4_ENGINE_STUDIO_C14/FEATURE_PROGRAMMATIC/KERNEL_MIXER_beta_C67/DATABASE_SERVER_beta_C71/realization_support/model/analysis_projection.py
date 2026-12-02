@@ -207,3 +207,34 @@ def replace_bindings(connection, rows):
         result,
         ("VARCHAR", "VARCHAR"),
     )
+
+
+def graph_basis(connection):
+    """Read the committed generation and the exact Graph publication."""
+    rows = connection.execute(
+        "SELECT id, revision FROM ops_generation CROSS JOIN ops_graph_revision"
+    ).fetchall()
+    if len(rows) != 1:
+        raise ValueError("Committed Graph basis is unavailable")
+    return tuple(rows[0])
+
+
+def publish_analysis(connection, basis, code, specs, bindings):
+    """Publish analysis only if its Graph and generation are still current."""
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+        sync_query_views,
+    )
+
+    connection.execute("BEGIN TRANSACTION")
+    try:
+        if graph_basis(connection) != tuple(basis):
+            raise ValueError("Analysis Graph basis changed")
+        prepare(connection)
+        replace_code(connection, code)
+        replace_spec(connection, specs)
+        replace_bindings(connection, bindings)
+        sync_query_views(connection)
+        connection.execute("COMMIT")
+    except BaseException:
+        connection.execute("ROLLBACK")
+        raise

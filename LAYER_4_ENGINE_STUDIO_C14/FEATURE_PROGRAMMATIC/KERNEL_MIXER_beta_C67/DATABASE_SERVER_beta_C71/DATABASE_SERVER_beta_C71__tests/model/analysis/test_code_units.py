@@ -13,6 +13,7 @@ from ..._database_fixture import (
     _query,
     _server,
 )
+from ...native.atoms.test_native_atoms import _native_generation
 
 
 def _graph():
@@ -69,6 +70,64 @@ def _graph():
 
 
 class CodeUnitsTest(unittest.TestCase):
+    def test_graph_is_queryable_before_analysis_and_stale_work_is_rejected(
+        self,
+    ):
+        with _server() as client:
+            payload = _native_generation()
+            graph = _graph()
+
+            def admit(value):
+                payload["graph"] = value
+                payload["receipt"]["graph_sha256"] = sha256(
+                    json.dumps(
+                        value, sort_keys=True, separators=(",", ":")
+                    ).encode()
+                ).hexdigest()
+                return client.put("/generation", json=payload)
+
+            self.assertEqual(200, admit(graph).status_code)
+            basis = client.get("/generation/analysis", params=BINDING).json()[
+                "result"
+            ]["basis"]
+            self.assertEqual(
+                [["call:1"], ["call:2"]],
+                _query(
+                    client, "SELECT occurrence_key FROM call_sites ORDER BY 1"
+                ).json()["result"]["rows"],
+            )
+            replacement = deepcopy(graph)
+            replacement["call_sites"] = replacement["call_sites"][:1]
+            self.assertEqual(200, admit(replacement).status_code)
+            delayed = {
+                **BINDING,
+                "basis": basis,
+                "code": [],
+                "specs": [],
+                "bindings": [],
+            }
+            self.assertEqual(
+                409,
+                client.put("/generation/analysis", json=delayed).status_code,
+            )
+            self.assertEqual(
+                [["call:1"]],
+                _query(
+                    client, "SELECT occurrence_key FROM call_sites ORDER BY 1"
+                ).json()["result"]["rows"],
+            )
+            delayed["basis"] = client.get(
+                "/generation/analysis", params=BINDING
+            ).json()["result"]["basis"]
+            published = client.put("/generation/analysis", json=delayed)
+            self.assertEqual(200, published.status_code, published.text)
+            self.assertEqual(
+                [["call:1"]],
+                _query(
+                    client, "SELECT occurrence_key FROM call_sites ORDER BY 1"
+                ).json()["result"]["rows"],
+            )
+
     def test_admission_replacement_and_reopen(self):
         with TemporaryDirectory(dir="/tmp") as directory:
             path = Path(directory).resolve() / "projection.duckdb"
