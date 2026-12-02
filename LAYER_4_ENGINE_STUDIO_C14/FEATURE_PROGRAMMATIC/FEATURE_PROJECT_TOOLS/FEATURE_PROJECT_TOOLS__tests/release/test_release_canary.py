@@ -6,6 +6,7 @@ from functools import partial
 import io
 import json
 from hashlib import sha256
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,6 +22,126 @@ from .canary_test_support import (
 
 
 class CanaryTests(CanaryProbeCases, unittest.TestCase):
+    def test_packaged_openapi_checks_image_and_exact_export(self):
+        engine = Path(release_canary.__file__).resolve().parents[3]
+        image = "sha256:" + "c" * 64
+        authored = (
+            engine
+            / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
+            / "FEATURE_IWE_CONSOLE_BACKEND/tool_registry.json"
+        )
+        export = subprocess.check_output(
+            [
+                release_canary.sys.executable,
+                "-B",
+                "-m",
+                "FEATURE_PROGRAMMATIC.API_BACKEND_C116.openapi",
+                "--registry",
+                str(authored),
+                "--version-file",
+                str(engine.parent / "version.toml"),
+            ],
+            cwd=engine,
+        )
+        stale = json.loads(export)
+        stale["info"]["version"] = "stale"
+        wrong = json.loads(export)
+        wrong["paths"]["/"]["post"]["operationId"] = "oldTool"
+        for packaged, failure in (
+            (export, None),
+            (b"", "invalid"),
+            (json.dumps(wrong).encode(), "invalid"),
+            (json.dumps(stale).encode(), "stale"),
+            (b"x" * 1048577, "too-large"),
+            (subprocess.CalledProcessError(1, "docker exec"), "unreadable"),
+        ):
+            with self.subTest(failure=failure):
+                self._check_openapi_case(
+                    engine, image, export, packaged, failure
+                )
+        with (
+            patch.object(
+                subprocess, "check_output", return_value="other"
+            ) as run,
+            self.assertRaisesRegex(
+                release_canary.CanaryError, "image-mismatch"
+            ),
+        ):
+            release_canary._verify_packaged_openapi(
+                engine, "b" * 64, image, 30
+            )
+        run.assert_called_once()
+
+    def _check_openapi_case(self, engine, image, export, packaged, failure):
+        with (
+            patch.object(
+                subprocess,
+                "check_output",
+                side_effect=[image, packaged, export],
+            ) as run,
+            patch("sys.stdout", new_callable=io.StringIO) as evidence,
+        ):
+            if failure:
+                with self.assertRaisesRegex(
+                    release_canary.CanaryError, "openapi-" + failure
+                ):
+                    release_canary._verify_packaged_openapi(
+                        engine, "b" * 64, image, 30
+                    )
+                self.assertEqual(evidence.getvalue(), "")
+                return
+            release_canary._verify_packaged_openapi(
+                engine, "b" * 64, image, 30
+            )
+            self.assertEqual(
+                f"ANECHOIC_CANARY_OPENAPI {image} {sha256(export).hexdigest()}\n",
+                evidence.getvalue(),
+            )
+        inspect, read, regenerate = [
+            call.args[0] for call in run.call_args_list
+        ]
+        self.assertEqual(inspect[-2:], ["{{.Image}}", "b" * 64])
+        self.assertEqual(read[:3], ["docker", "exec", "b" * 64])
+        self.assertIn("/usr/local/share/anechoic/openapi.json", read[-1])
+        self.assertIn(
+            "FEATURE_PROGRAMMATIC.API_BACKEND_C116.openapi", regenerate
+        )
+
+    def test_canary_rejects_bad_export_before_success(self):
+        root = Path("/private/tmp")
+        image = "sha256:" + "c" * 64
+        args = (root, {"query_enabled": False}, root, root, image)
+        with (
+            patch.object(release_canary, "_start_canary_container"),
+            patch.object(
+                release_canary,
+                "_published_container",
+                return_value=("b" * 64, 1234),
+            ),
+            patch.object(
+                release_canary, "_await_canary", return_value="endpoint"
+            ),
+            patch.object(release_canary, "require_startup_evidence"),
+            patch.object(
+                release_canary, "_remove_canary_container"
+            ) as cleanup,
+            patch.object(release_canary, "_verify_packaged_openapi") as verify,
+        ):
+            self.assertEqual(
+                release_canary._verify_candidate_image(*args), "endpoint"
+            )
+            verify.assert_called_once_with(
+                root, "b" * 64, image, release_canary.image_timeout(30)
+            )
+            verify.side_effect = release_canary.CanaryError("openapi-stale")
+            with self.assertRaisesRegex(
+                release_canary.CanaryError, "openapi-stale"
+            ):
+                release_canary._verify_candidate_image(*args)
+            self.assertIs(
+                cleanup.call_args.kwargs["failure"], verify.side_effect
+            )
+
     def test_rejects_unsafe_workspace_and_symlinked_copy(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -6,6 +6,7 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 from ._release_canary_support import CanaryError
 from .release_image__shared import IMAGE_DEADLINES, image_deadline_mode
@@ -122,3 +123,103 @@ def _published_port(root: Path, container: str, timeout: float | None) -> int:
     if binding is None or int(binding[1]) > 65535:
         raise CanaryError("local-release-canary-port-invalid")
     return int(binding[1])
+
+
+def _verify_packaged_openapi(root, container, image, timeout):
+    observed = subprocess.check_output(
+        [
+            "docker",
+            "container",
+            "inspect",
+            "--format",
+            "{{.Image}}",
+            container,
+        ],
+        cwd=root,
+        timeout=timeout,
+        text=True,
+    ).strip()
+    if observed != image:
+        raise CanaryError("local-release-canary-openapi-image-mismatch")
+    try:
+        packaged = subprocess.check_output(
+            [
+                "docker",
+                "exec",
+                container,
+                "/opt/venv/bin/python",
+                "-B",
+                "-c",
+                "import sys; sys.stdout.buffer.write(open("
+                "'/usr/local/share/anechoic/openapi.json', 'rb').read(1048577))",
+            ],
+            cwd=root,
+            timeout=timeout,
+            stderr=subprocess.PIPE,
+        )
+    except subprocess.CalledProcessError as error:
+        raise CanaryError("local-release-canary-openapi-unreadable") from error
+    _verify_openapi_document(packaged, image, timeout)
+
+
+def _verify_openapi_document(packaged, image, timeout):
+    if len(packaged) > 1048576:
+        raise CanaryError("local-release-canary-openapi-too-large")
+    try:
+        document = json.loads(packaged)
+        if not _tool_openapi_contract(document):
+            raise ValueError("Unexpected Tool API contract")
+        _validate_openapi(document)
+    except (ValueError, TypeError, KeyError) as error:
+        raise CanaryError("local-release-canary-openapi-invalid") from error
+
+    engine = Path(__file__).resolve().parents[3]
+    expected = subprocess.check_output(
+        [
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            "FEATURE_PROGRAMMATIC.API_BACKEND_C116.openapi",
+            "--registry",
+            "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/"
+            "FEATURE_IWE_CONSOLE_BACKEND/tool_registry.json",
+            "--version-file",
+            str(engine.parent / "version.toml"),
+        ],
+        cwd=engine,
+        env=os.environ | {"PYTHONPATH": str(engine)},
+        timeout=timeout,
+    )
+    if packaged != expected:
+        raise CanaryError("local-release-canary-openapi-stale")
+    print(
+        f"ANECHOIC_CANARY_OPENAPI {image} {sha256(packaged).hexdigest()}",
+        flush=True,
+    )
+
+
+def _tool_openapi_contract(document):
+    return (
+        document["openapi"] == "3.1.0"
+        and set(document["paths"]) == {"/"}
+        and set(document["paths"]["/"]) == {"get", "post"}
+        and document["paths"]["/"]["get"]["operationId"] == "listTools"
+        and document["paths"]["/"]["post"]["operationId"] == "invokeTool"
+    )
+
+
+def _validate_openapi(document):
+    try:
+        from openapi_spec_validator import validate
+        from openapi_spec_validator.validation.exceptions import (
+            OpenAPIValidationError,
+        )
+    except ModuleNotFoundError as error:
+        if error.name != "openapi_spec_validator":
+            raise
+        return
+    try:
+        validate(document)
+    except OpenAPIValidationError as error:
+        raise ValueError("Invalid OpenAPI document") from error

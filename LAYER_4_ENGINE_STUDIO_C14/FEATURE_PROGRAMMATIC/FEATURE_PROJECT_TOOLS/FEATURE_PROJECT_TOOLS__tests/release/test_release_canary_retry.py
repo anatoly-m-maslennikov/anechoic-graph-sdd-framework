@@ -214,8 +214,12 @@ class CanaryRetryTests(unittest.TestCase):
                 "_mcp_ready",
                 return_value="ready" if ready else "failed",
             ) as probe,
+            patch.object(
+                release_canary, "_verify_packaged_openapi"
+            ) as openapi,
         ):
             self._assert_retry_result(root, package, image, selection, ready)
+            self.assertEqual(int(ready), openapi.call_count)
             self.assertEqual(54321, probe.call_args.args[0])
             self.assertIsNone(probe.call_args.args[1])
             self.assertTrue(probe.call_args.kwargs["query_enabled"])

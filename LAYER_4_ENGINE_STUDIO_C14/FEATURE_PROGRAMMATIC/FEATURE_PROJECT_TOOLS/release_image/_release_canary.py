@@ -21,6 +21,7 @@ from ._release_canary_command import (
     _initialize_project,
     _inspect_canary,
     _published_port,
+    _verify_packaged_openapi,
 )
 from ._release_canary_mcp import _seed_canary, _staged_inventory
 from ._canary_copy import _copy_tree
@@ -135,6 +136,7 @@ def _verify_candidate_image(
         require_startup_evidence(
             root, container, reused_database=bool(checkpoint)
         )
+        _verify_packaged_openapi(root, container, image, image_timeout(30))
         return endpoint
     except subprocess.SubprocessError as error:
         raise CanaryError("local-release-canary-command-failed") from error
