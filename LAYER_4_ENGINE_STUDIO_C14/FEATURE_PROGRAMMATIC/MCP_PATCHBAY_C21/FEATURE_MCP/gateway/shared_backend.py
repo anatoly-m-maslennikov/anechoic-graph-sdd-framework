@@ -71,8 +71,9 @@ def _validated_reply(envelope, project_instance_id):
 
 
 class SharedBackendGateway:
-    def __init__(self, config: Any) -> None:
+    def __init__(self, config: Any, *, backend_socket=None) -> None:
         self.config = config
+        self._backend_socket = backend_socket
         self.tools: list[types.Tool] = []
         self.ready = False
         self.health_observations = HealthObservations()
@@ -124,6 +125,8 @@ class SharedBackendGateway:
             await asyncio.sleep(0.05)
 
     async def _start_backend(self):
+        if self._backend_socket is not None:
+            return Path(self._backend_socket)
         self._directory = TemporaryDirectory(
             prefix="anechoic-shared-", dir="/tmp"
         )

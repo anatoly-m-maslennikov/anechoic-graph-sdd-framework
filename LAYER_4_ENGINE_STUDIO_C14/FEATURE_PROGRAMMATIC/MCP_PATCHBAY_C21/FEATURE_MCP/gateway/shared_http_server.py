@@ -18,6 +18,7 @@ from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.health_page import (
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server import (
     PORT,
     _accepts_html,
+    _private_sockets,
     streamable_app,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
@@ -81,25 +82,42 @@ async def health(request: Request, gateway: Any):
 
 
 def create_app(
-    config: Any, *, gateway_factory: Callable[..., Any] = SharedBackendGateway
+    config: Any,
+    *,
+    gateway_factory: Callable[..., Any] = SharedBackendGateway,
+    backend_socket=None,
 ):
     "Create one guarded host app; Project selection stays inside the router."
-    gateway = gateway_factory(config)
+    gateway = (
+        gateway_factory(config, backend_socket=backend_socket)
+        if backend_socket
+        else gateway_factory(config)
+    )
 
     async def health_endpoint(request: Request):
         return await health(request, gateway)
 
-    return streamable_app(gateway, health_endpoint, shared=True)
+    return streamable_app(
+        gateway,
+        health_endpoint,
+        shared=True,
+        mcp_only=backend_socket is not None,
+    )
 
 
 def _serve(args: argparse.Namespace) -> Any:
     import uvicorn
 
-    app = create_app(args.host_settings)
+    if args.socket:
+        _private_sockets(args.socket, args.backend_socket)
+    app = create_app(args.host_settings, backend_socket=args.backend_socket)
     uvicorn.run(
         app,
-        host="0.0.0.0",
-        port=PORT,
+        **(
+            {"uds": args.socket}
+            if args.socket
+            else {"host": "0.0.0.0", "port": PORT}
+        ),
         log_level=runtime_log_level().lower(),
         access_log=False,
         log_config=http_log_config(),
@@ -109,7 +127,11 @@ def _serve(args: argparse.Namespace) -> Any:
 def main(argv: list[str] | None = None) -> Any:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host-settings", type=Path)
+    parser.add_argument("--socket")
+    parser.add_argument("--backend-socket")
     args = parser.parse_args(argv)
+    if bool(args.socket) != bool(args.backend_socket):
+        parser.error("--socket and --backend-socket must be supplied together")
     return run_startup(
         lambda: _serve(args),
         operation="mcp_shared_http_startup",

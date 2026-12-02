@@ -4,8 +4,10 @@ import argparse
 import asyncio
 from concurrent.futures import CancelledError as FutureCancelledError
 from contextlib import ExitStack, asynccontextmanager
+import os
 from pathlib import Path
 import re
+import stat
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
@@ -150,6 +152,7 @@ def create_app(
     gateway_factory=None,
     control_root=None,
     runtime_gateway=None,
+    mcp_only=False,
 ):
     if runtime_gateway is not None:
         gateway = runtime_gateway
@@ -170,10 +173,10 @@ def create_app(
     async def readiness(_request):
         return await health(gateway)
 
-    return streamable_app(gateway, readiness)
+    return streamable_app(gateway, readiness, mcp_only=mcp_only)
 
 
-def streamable_app(gateway, health_endpoint, *, shared=False):
+def streamable_app(gateway, health_endpoint, *, shared=False, mcp_only=False):
     app = gateway.build_server().streamable_http_app(
         streamable_http_path=PATH,
         transport_security=SECURITY,
@@ -181,8 +184,8 @@ def streamable_app(gateway, health_endpoint, *, shared=False):
         host="127.0.0.1",
         custom_starlette_routes=[
             Route(HEALTH_PATH, health_endpoint),
-            *tool_rest_routes(gateway, shared=shared),
-            *workbench_routes(gateway, shared=shared),
+            *([] if mcp_only else tool_rest_routes(gateway, shared=shared)),
+            *([] if mcp_only else workbench_routes(gateway, shared=shared)),
         ],
     )
     inner_lifespan = app.router.lifespan_context
@@ -206,8 +209,31 @@ def streamable_app(gateway, health_endpoint, *, shared=False):
     return guarded
 
 
+def _private_sockets(socket, backend):
+    path, peer = Path(socket), Path(backend)
+    parent = path.parent
+    info = parent.stat()
+    peer_info = peer.lstat()
+    if (
+        not path.is_absolute()
+        or str(path) != socket
+        or path.exists()
+        or path.is_symlink()
+        or parent.resolve(strict=True) != parent
+        or parent.is_symlink()
+        or info.st_uid != os.getuid()
+        or stat.S_IMODE(info.st_mode) & 0o077
+        or peer.parent != parent
+        or peer_info.st_uid != os.getuid()
+        or not stat.S_ISSOCK(peer_info.st_mode)
+    ):
+        raise ValueError("Private socket directory is unavailable or unsafe")
+
+
 def _serve(args, *, gateway_factory=None):
-    if args.host != "0.0.0.0" or args.port != PORT:
+    if args.socket:
+        _private_sockets(args.socket, args.backend_socket)
+    if not args.socket and (args.host != "0.0.0.0" or args.port != PORT):
         raise ValueError("HTTP MCP requires the container bind 0.0.0.0:8092")
     import uvicorn
 
@@ -227,16 +253,24 @@ def _serve(args, *, gateway_factory=None):
                 args.instance_id,
                 args.host_project_root,
             )
-            gateway = stack.enter_context(native_runtime_gateway(selection))
+            gateway = stack.enter_context(
+                native_runtime_gateway(
+                    selection, backend_socket=args.backend_socket
+                )
+            )
             app = create_app(
                 args.project_root,
                 selection=selection,
                 runtime_gateway=gateway,
+                mcp_only=args.socket is not None,
             )
         uvicorn.run(
             app,
-            host=args.host,
-            port=args.port,
+            **(
+                {"uds": args.socket}
+                if args.socket
+                else {"host": args.host, "port": args.port}
+            ),
             log_level=level,
             access_log=False,
             log_config=http_log_config(),
@@ -251,7 +285,13 @@ def main(argv=None, *, gateway_factory=None):
     parser.add_argument("--host-project-root")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", default=PORT, type=int)
+    parser.add_argument("--socket")
+    parser.add_argument("--backend-socket")
     args = parser.parse_args(argv)
+    if bool(args.socket) != bool(args.backend_socket):
+        parser.error("--socket and --backend-socket must be supplied together")
+    if args.socket and gateway_factory is not None:
+        parser.error("Private socket mode requires the native gateway")
     if gateway_factory is not None and (
         not args.control_root
         or args.instance_id is not None

@@ -1,0 +1,69 @@
+import asyncio
+import socket
+
+import httpx2
+import pytest
+from mcp.server.lowlevel import Server
+
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.http_server import (
+    _private_sockets,
+    create_app,
+)
+from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_backend import (
+    SharedBackendGateway,
+)
+
+
+class Gateway:
+    ready = True
+
+    async def initialize(self):
+        pass
+
+    async def close(self):
+        pass
+
+    def build_server(self):
+        return Server("private-test")
+
+
+def test_private_mcp_does_not_publish_browser_or_tool_routes(tmp_path):
+    async def check():
+        app = create_app(tmp_path, runtime_gateway=Gateway(), mcp_only=True)
+        async with (
+            app.starlette_app.router.lifespan_context(app.starlette_app),
+            httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as client,
+        ):
+            assert (await client.get("/")).status_code == 404
+            assert (
+                await client.get("/anechoic/iwe-console/test")
+            ).status_code == 404
+            assert (await client.post("/anechoic/mcp")).status_code != 404
+
+    asyncio.run(check())
+
+
+def test_private_sockets_require_owned_private_directory(tmp_path):
+    tmp_path.chmod(0o700)
+    peer = tmp_path / "api.sock"
+    server = tmp_path / "mcp.sock"
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+        sock.bind(str(peer))
+        _private_sockets(str(server), str(peer))
+        tmp_path.chmod(0o755)
+        with pytest.raises(ValueError):
+            _private_sockets(str(server), str(peer))
+
+
+def test_shared_gateway_attaches_without_owning_the_backend(tmp_path):
+    async def check():
+        peer = tmp_path / "api.sock"
+        gateway = SharedBackendGateway(None, backend_socket=str(peer))
+        assert await gateway._start_backend() == peer
+        assert gateway._process is None
+        await gateway.close()
+
+    asyncio.run(check())

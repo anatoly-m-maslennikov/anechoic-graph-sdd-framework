@@ -12,7 +12,9 @@ from starlette.routing import Route
 
 @asynccontextmanager
 async def server(app, sock):
-    server = uvicorn.Server(uvicorn.Config(app, log_level="critical", lifespan="on"))
+    server = uvicorn.Server(
+        uvicorn.Config(app, log_level="critical", lifespan="on")
+    )
     task = asyncio.create_task(server.serve(sockets=[sock]))
     try:
         async with asyncio.timeout(5):
@@ -55,7 +57,9 @@ async def _routes_and_streams(tmp_path):
         return StreamingResponse(chunks(), media_type="text/event-stream")
 
     async def backend(request):
-        return JSONResponse({"path": request.url.path, "host": request.headers["host"]})
+        return JSONResponse(
+            {"path": request.url.path, "host": request.headers["host"]}
+        )
 
     mcp_app = Starlette(routes=[Route("/anechoic/mcp", mcp)])
     api_app = Starlette(
@@ -77,7 +81,9 @@ async def _routes_and_streams(tmp_path):
     ):
         result = await client.post("/", content=b"{}")
         assert result.json() == {"path": "/", "host": f"127.0.0.1:{port}"}
-        assert (await client.get("/anechoic/iwe-console/demo")).status_code == 200
+        assert (
+            await client.get("/anechoic/iwe-console/demo")
+        ).status_code == 200
         assert (await client.get("/other")).status_code == 404
         async with client.stream("GET", "/anechoic/mcp") as response:
             iterator = response.aiter_bytes()
@@ -88,5 +94,84 @@ async def _routes_and_streams(tmp_path):
 
 def test_connection_headers_are_not_forwarded():
     assert _headers(
-        [(b"connection", b"x-private"), (b"x-private", b"x"), (b"host", b"localhost")]
+        [
+            (b"connection", b"x-private"),
+            (b"x-private", b"x"),
+            (b"host", b"localhost"),
+        ]
     ) == [(b"host", b"localhost")]
+
+
+def test_sdk_mcp_and_browser_paths_use_the_backend(tmp_path):
+    asyncio.run(_sdk_mcp_and_browser_paths(tmp_path))
+
+
+async def _sdk_mcp_and_browser_paths(tmp_path):
+    from mcp import ClientSession
+    from mcp.client.streamable_http import streamable_http_client
+    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server import (
+        create_app as create_mcp,
+    )
+
+    calls = []
+    instance = "a" * 64
+    descriptor = {
+        "name": "example",
+        "description": "Example",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"project_root": {"type": "string"}},
+            "required": ["project_root"],
+        },
+    }
+
+    async def backend(request):
+        calls.append((request.method, request.url.path))
+        if request.url.path == "/health":
+            return JSONResponse({"result": {"pid": 123, "initialized": True}})
+        if request.url.path == "/selection":
+            return JSONResponse({"result": {"instance_id": instance}})
+        if request.method == "GET":
+            return JSONResponse({"result": {"tools": [descriptor]}})
+        return JSONResponse(
+            {
+                "result": {"value": {"ok": True}, "text": None},
+                "project": {"prefix": "AN", "instance_id": instance},
+            }
+        )
+
+    api = Starlette(
+        routes=[Route("/{path:path}", backend, methods=["GET", "POST"])]
+    )
+    api_path, mcp_path = tmp_path / "api.sock", tmp_path / "mcp.sock"
+    api_sock, mcp_sock = unix_socket(api_path), unix_socket(mcp_path)
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    port = listener.getsockname()[1]
+    async with (
+        server(api, api_sock),
+        server(create_mcp(None, backend_socket=str(api_path)), mcp_sock),
+        server(create_app(str(mcp_path), str(api_path)), listener),
+        httpx2.AsyncClient(
+            base_url=f"http://127.0.0.1:{port}", trust_env=False
+        ) as client,
+    ):
+        browser = await client.post("/", json={"name": "example"})
+        assert browser.json()["result"]["value"] == {"ok": True}
+        async with (
+            streamable_http_client(
+                f"http://127.0.0.1:{port}/anechoic/mcp", http_client=client
+            ) as streams,
+            ClientSession(streams[0], streams[1]) as session,
+        ):
+            await session.initialize()
+            assert [
+                tool.name for tool in (await session.list_tools()).tools
+            ] == ["example"]
+            result = await session.call_tool(
+                "example", {"project_root": "/project"}
+            )
+            assert result.structured_content == {"ok": True}
+        assert ("POST", "/selection") in calls
+        assert calls.count(("POST", "/")) == 2
