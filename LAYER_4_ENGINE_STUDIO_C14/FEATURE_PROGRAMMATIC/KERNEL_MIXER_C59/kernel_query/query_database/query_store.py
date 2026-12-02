@@ -26,7 +26,7 @@ from ...graph_store import register_graph
 from ...header_columns import HeaderSchema, HeaderSchemaState
 from ...content_schema import compile_content_schema
 from ...projection_delta import ProjectionSnapshot, snapshot
-from ...public_rows import insert_rows
+from ...public_rows import drop_atom_roles, insert_rows, migrate_atom_roles
 from ...query_admission import (
     is_one_tokenized_read_query as is_one_tokenized_read_query,
 )
@@ -180,7 +180,7 @@ class QueryStore(
                 self._connection.execute(
                     "DROP SCHEMA IF EXISTS internal CASCADE"
                 )
-                self._connection.execute("DROP TABLE IF EXISTS main.atoms")
+                drop_atom_roles(self._connection)
                 self._connection.execute(
                     "DROP TABLE IF EXISTS main.scope_units"
                 )
@@ -193,6 +193,13 @@ class QueryStore(
             self._clear_lifecycle_catalog()
             self._create_runtime_tables()
             query_schema.migrate_retained_roles(self._connection)
+            self._connection.begin()
+            try:
+                migrate_atom_roles(self._connection)
+                self._connection.commit()
+            except BaseException:
+                self._connection.rollback()
+                raise
         except Exception as exc:
             raise WorkbenchUnavailableError(
                 "query store initialization failed"
@@ -272,7 +279,7 @@ class QueryStore(
         self.mark_graph_registration_changed()
         self._connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         self._connection.execute("DROP SCHEMA internal CASCADE")
-        self._connection.execute("DROP TABLE main.atoms")
+        drop_atom_roles(self._connection)
         self._connection.execute("DROP TABLE main.scope_units")
 
     def _legacy_projection(

@@ -73,6 +73,12 @@ class ImportGraphCases4Extra:
             ],
             await rows(issues),
         )
+        published = """
+            SELECT relative_path, code FROM mrt.issues_packages
+            WHERE code IN ('missing_test_target', 'missing_visibility_marker')
+            ORDER BY relative_path
+        """
+        self.assertEqual(await rows(issues), await rows(published))
         implementation.rename(implementation.with_name("main__shared.py"))
         async with origin.asyncio.timeout(6):
             while await rows(issues) != [orphan]:
@@ -81,6 +87,7 @@ class ImportGraphCases4Extra:
         gateway = await self._gateway(structure_snapshot=structure)
         self.assertEqual(expected, await rows(inverse))
         self.assertEqual([orphan], await rows(issues))
+        self.assertEqual([orphan], await rows(published))
 
     async def _assert_component_rows(self, rows):
         self.assertEqual(

@@ -130,8 +130,17 @@ class NativeQueryRebuild:
             "mrt.packages": "package_audit",
             "mrt.atom_graph_relations": "relations",
             "mrt.atom_references": "native_references",
+            "mrt.realization_edges": "import_edges",
+            "mrt.boundary_declarations": "boundary_declarations",
+            "mrt.issues_packages": "package_audit",
+            "mrt.issues_realization": "package_audit",
+            "mrt.atoms": "atoms",
+            "mrt.tickets": "atoms",
             "mrt.issues_atoms": audit_storage.DUPLICATE_REVISION_ISSUES,
             "int.atom_reference_lookup": "internal.native_exact_refs",
+            "ops.atom_projection_checkpoint": "internal.native_frontier",
+            "int.realization_import_sites": "_anechoic_import_cache.sites",
+            "ops.realization_scan_cache_version": "_anechoic_import_cache.version",
             "int.spec_bind_entries": "implementation_rmedo",
             "ops.change_log": "change_log",
             "ops.live_runs": "live_runs",
@@ -164,7 +173,9 @@ class NativeQueryRebuild:
                 | {
                     "anechoic",
                     "atom_graph_relations",
+                    "tickets",
                     "atom_reference_lookup",
+                    "atom_projection_checkpoint",
                     "atom_references",
                     "issues_atoms",
                     "component_metrics",
@@ -180,7 +191,18 @@ class NativeQueryRebuild:
                 "realization",
                 set(
                     REALIZATION_TARGETS
-                    | {"anechoic", "packages", "spec_bind_entries"}
+                    | {
+                        "anechoic",
+                        "packages",
+                        "spec_bind_entries",
+                        "realization_edges",
+                        "realization_import_occurrences",
+                        "realization_import_sites",
+                        "realization_scan_cache_version",
+                        "realization_nodes",
+                        "issues_packages",
+                        "issues_realization",
+                    }
                 ),
             )
         if table in QUERY_LOG_TABLES:

@@ -11,13 +11,23 @@ if TYPE_CHECKING:
     from ...query_store import QueryStore
 
 
-def _exists(connection, name):
+_IMPORT_ROLES = {
+    "import_nodes": "int.realization_nodes",
+    "module_imports": "int.realization_import_occurrences",
+    "import_edges": "int.realization_edges",
+    "test_edges": "int.realization_test_edges",
+    "tested_by_edges": "int.realization_tested_by_edges",
+    "import_read_issues": "int.legacy_realization_read_issues",
+}
+
+
+def _exists(connection, name, schema="main"):
     return bool(
         connection.execute(
             "SELECT count(*) FROM information_schema.tables "
             "WHERE table_catalog = current_database() AND table_schema = "
-            "'main' AND table_name = ?",
-            [name],
+            "? AND table_name = ?",
+            [schema, name],
         ).fetchone()[0]
     )
 
@@ -62,6 +72,13 @@ def replace_imports(
     mark_graph_changed=None,
 ) -> None:
     """Replace a realization snapshot within the caller's transaction."""
+    if _exists(connection, "import_nodes") and not _exists(
+        connection, "realization_nodes", "int"
+    ):
+        if mark_graph_changed is not None:
+            mark_graph_changed()
+        connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
+        _drop_import_tables(connection)
     needs_registration = _prepare_import_tables(connection)
     if test_keys is None:
         test_keys = {source for source, _ in test_edges}
@@ -76,7 +93,7 @@ def replace_imports(
     if needs_registration:
         if mark_graph_changed is not None:
             mark_graph_changed()
-        connection.execute("DROP PROPERTY GRAPH anechoic")
+        connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         register_graph(connection, graph)
 
 
@@ -102,13 +119,20 @@ def _write_import_rows(
             ],
         ),
     ):
-        connection.execute(f"DELETE FROM main.{table}")
+        name = _IMPORT_ROLES.get(table, f"main.{table}")
+        connection.execute(f"DELETE FROM {name}")
         if rows:
             columns = [list(column) for column in zip(*rows, strict=True)]
             operands = ", ".join("unnest(?)" for _ in columns)
             connection.execute(
-                f"INSERT INTO main.{table} SELECT {operands}", columns
+                f"INSERT INTO {name} SELECT {operands}", columns
             )
+
+    connection.execute("DELETE FROM stg.packages")
+    connection.execute(
+        "INSERT INTO stg.packages SELECT node_key, relative_path, language, package_type "
+        "FROM int.realization_nodes WHERE kind = 'package' AND relative_path IS NOT NULL"
+    )
 
 
 def _prepare_import_tables(connection):
@@ -117,23 +141,30 @@ def _prepare_import_tables(connection):
     for table in ("test_edges", "tested_by_edges"):
         if not _exists(connection, table):
             connection.execute(
-                f"CREATE TABLE main.{table} (source_key VARCHAR NOT NULL, "
+                f"CREATE TABLE {_IMPORT_ROLES[table]} (source_key VARCHAR NOT NULL, "
                 f"target_key VARCHAR NOT NULL, "
                 "PRIMARY KEY (source_key, target_key))"
             )
+            connection.execute(
+                f"CREATE VIEW main.{table} AS SELECT * FROM {_IMPORT_ROLES[table]}"
+            )
     if not _exists(connection, "import_read_issues"):
         connection.execute(
-            "CREATE TABLE main.import_read_issues "
+            "CREATE TABLE int.legacy_realization_read_issues "
             "(relative_path VARCHAR PRIMARY KEY, error_message VARCHAR NOT "
             "NULL)"
         )
+        connection.execute(
+            "CREATE VIEW main.import_read_issues AS "
+            "SELECT * FROM int.legacy_realization_read_issues"
+        )
     if not connection.execute(
         "SELECT 1 FROM information_schema.columns WHERE table_catalog = "
-        "current_database() AND table_schema = 'main' "
-        "AND table_name = 'import_nodes' AND column_name = 'package_type'"
+        "current_database() AND table_schema = 'int' "
+        "AND table_name = 'realization_nodes' AND column_name = 'package_type'"
     ).fetchone():
         connection.execute(
-            "ALTER TABLE main.import_nodes ADD COLUMN package_type VARCHAR"
+            "ALTER TABLE int.realization_nodes ADD COLUMN package_type VARCHAR"
         )
         needs_registration = True
     if not connection.execute(
@@ -143,6 +174,7 @@ def _prepare_import_tables(connection):
     ).fetchone():
         _create_test_graph_tables(connection)
         needs_registration = True
+    _create_realization_edges_view(connection)
     return needs_registration
 
 
@@ -164,25 +196,35 @@ def _create_test_graph_tables(connection):
 
 
 def _ensure_import_nodes(connection):
-    if not _exists(connection, "import_nodes"):
+    if not _exists(connection, "realization_nodes", "int"):
+        connection.execute("CREATE SCHEMA IF NOT EXISTS int")
+        connection.execute("CREATE SCHEMA IF NOT EXISTS stg")
         connection.execute(
-            "CREATE TABLE main.import_nodes (node_key VARCHAR PRIMARY KEY, "
+            "CREATE TABLE int.realization_nodes (node_key VARCHAR PRIMARY KEY, "
             "kind VARCHAR NOT NULL, "
             "language VARCHAR, relative_path VARCHAR, scan_status VARCHAR, "
-            "package_key VARCHAR)"
+            "package_key VARCHAR, package_type VARCHAR)"
         )
         connection.execute(
-            "CREATE TABLE main.module_imports (occurrence_key VARCHAR "
+            "CREATE TABLE int.realization_import_occurrences (occurrence_key VARCHAR "
             "PRIMARY KEY, source_key VARCHAR NOT NULL, "
             "target_key VARCHAR, written_specifier VARCHAR NOT NULL, line "
             'BIGINT, "column" BIGINT, '
             "resolution_status VARCHAR NOT NULL, type_only BOOLEAN NOT NULL)"
         )
         connection.execute(
-            "CREATE TABLE main.import_edges (source_key VARCHAR NOT NULL, "
+            "CREATE TABLE int.realization_edges (source_key VARCHAR NOT NULL, "
             "target_key VARCHAR NOT NULL, "
             "occurrence_key VARCHAR NOT NULL, derived BOOLEAN NOT NULL, "
             "PRIMARY KEY (source_key, target_key, occurrence_key))"
+        )
+        for alias in ("import_nodes", "module_imports", "import_edges"):
+            connection.execute(
+                f"CREATE VIEW main.{alias} AS SELECT * FROM {_IMPORT_ROLES[alias]}"
+            )
+        connection.execute(
+            "CREATE TABLE stg.packages (package_key VARCHAR PRIMARY KEY, "
+            "relative_path VARCHAR NOT NULL, language VARCHAR, package_type VARCHAR)"
         )
         connection.execute(
             "CREATE VIEW main.package_imports AS SELECT e.source_key, "
@@ -195,6 +237,32 @@ def _ensure_import_nodes(connection):
             "GROUP BY e.source_key, e.target_key"
         )
     _create_external_imports_view(connection)
+
+
+def _create_realization_edges_view(connection):
+    connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
+    connection.execute("""
+        CREATE OR REPLACE VIEW mrt.realization_edges AS
+        SELECT 'Imports' AS relation_type, s.kind AS source_kind, e.source_key,
+               t.kind AS target_kind, e.target_key, e.occurrence_key,
+               i.line, i."column", e.derived
+          FROM int.realization_edges e
+          JOIN int.realization_nodes s ON s.node_key = e.source_key
+          JOIN int.realization_nodes t ON t.node_key = e.target_key
+          LEFT JOIN int.realization_import_occurrences i USING (occurrence_key)
+        UNION ALL
+        SELECT 'Tests', s.kind, e.source_key, coalesce(t.kind, 'component'),
+               e.target_key, NULL, NULL, NULL, false
+          FROM main.test_edges e
+          JOIN int.realization_nodes s ON s.node_key = e.source_key
+          LEFT JOIN int.realization_nodes t ON t.node_key = e.target_key
+        UNION ALL
+        SELECT 'Is Tested By', coalesce(s.kind, 'component'), e.source_key,
+               t.kind, e.target_key, NULL, NULL, NULL, true
+          FROM main.tested_by_edges e
+          LEFT JOIN int.realization_nodes s ON s.node_key = e.source_key
+          JOIN int.realization_nodes t ON t.node_key = e.target_key
+    """)
 
 
 def _replace_test_edges(connection, graph, nodes, test_edges):
@@ -250,19 +318,24 @@ def remove_imports(connection, graph, *, mark_graph_changed=None) -> None:
         return
     if mark_graph_changed is not None:
         mark_graph_changed()
-    connection.execute("DROP PROPERTY GRAPH anechoic")
+    connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
+    _drop_import_tables(connection)
+    register_graph(connection, graph)
+
+
+def _drop_import_tables(connection):
+    connection.execute("DROP VIEW IF EXISTS mrt.realization_edges")
     connection.execute("DROP SCHEMA IF EXISTS realization_internal CASCADE")
     connection.execute("DROP VIEW IF EXISTS main.package_imports")
-    for table in (
-        "test_edges",
-        "tested_by_edges",
-        "import_edges",
-        "module_imports",
-        "import_nodes",
-        "import_read_issues",
-    ):
-        connection.execute(f"DROP TABLE IF EXISTS main.{table}")
-    register_graph(connection, graph)
+    connection.execute("DROP VIEW IF EXISTS main.package_external_imports")
+    migrated = _exists(connection, "realization_nodes", "int")
+    for alias, table in _IMPORT_ROLES.items():
+        if migrated:
+            connection.execute(f"DROP VIEW IF EXISTS main.{alias}")
+            connection.execute(f"DROP TABLE IF EXISTS {table}")
+        else:
+            connection.execute(f"DROP TABLE IF EXISTS main.{alias}")
+    connection.execute("DROP TABLE IF EXISTS stg.packages")
 
 
 def publish_imports(store: QueryStore, nodes, occurrences, edges) -> None:

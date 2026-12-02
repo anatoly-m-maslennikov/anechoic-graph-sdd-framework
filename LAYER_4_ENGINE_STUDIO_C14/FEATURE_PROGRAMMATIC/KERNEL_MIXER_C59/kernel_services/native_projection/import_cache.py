@@ -10,6 +10,8 @@ from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared impo
 
 _CACHE_VERSION = 5
 _SCHEMA = "_anechoic_import_cache"
+_VERSION = "ops.realization_scan_cache_version"
+_SITES = "int.realization_import_sites"
 
 
 def _exists(connection) -> bool:
@@ -80,28 +82,62 @@ def read_import_sources(connection) -> dict[str, Source]:
 def clear_import_sources(connection) -> None:
     """Remove the snapshot inside the caller's transaction."""
     connection.execute(f"DROP SCHEMA IF EXISTS {_SCHEMA} CASCADE")
+    connection.execute(f"DROP TABLE IF EXISTS {_VERSION}")
+    connection.execute(f"DROP TABLE IF EXISTS {_SITES}")
 
 
 def _create_import_cache(connection):
     connection.execute(f"CREATE SCHEMA {_SCHEMA}")
     connection.execute(
-        f"CREATE TABLE {_SCHEMA}.version (version INTEGER NOT NULL)"
-    )
-    connection.execute(
-        f"INSERT INTO {_SCHEMA}.version VALUES (?)", [_CACHE_VERSION]
-    )
-    connection.execute(
         f"CREATE TABLE {_SCHEMA}.sources (path VARCHAR PRIMARY KEY, "
         "language VARCHAR NOT NULL, status VARCHAR NOT NULL, "
         "signature VARCHAR NOT NULL, error_message VARCHAR)"
     )
+    _create_scan_roles(connection)
+    connection.execute(f"INSERT INTO {_VERSION} VALUES (?)", [_CACHE_VERSION])
+    _cache_aliases(connection)
+
+
+def _create_scan_roles(connection):
+    connection.execute("CREATE SCHEMA IF NOT EXISTS int")
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
+    connection.execute(f"CREATE TABLE {_VERSION} (version INTEGER NOT NULL)")
     connection.execute(
-        f"CREATE TABLE {_SCHEMA}.sites (path VARCHAR NOT NULL, "
+        f"CREATE TABLE {_SITES} (path VARCHAR NOT NULL, "
         "ordinal INTEGER NOT NULL, module VARCHAR NOT NULL, name VARCHAR, "
         "level INTEGER NOT NULL, line INTEGER NOT NULL, "
         '"column" INTEGER NOT NULL, type_only BOOLEAN NOT NULL, '
         "previous_image BOOLEAN NOT NULL, PRIMARY KEY (path, ordinal))"
     )
+
+
+def _cache_aliases(connection):
+    connection.execute(
+        f"CREATE VIEW {_SCHEMA}.version AS SELECT * FROM {_VERSION}"
+    )
+    connection.execute(
+        f"CREATE VIEW {_SCHEMA}.sites AS SELECT * FROM {_SITES}"
+    )
+
+
+def _migrate_scan_roles(connection):
+    legacy = connection.execute(
+        "SELECT 1 FROM information_schema.tables "
+        "WHERE table_catalog = current_database() AND table_schema = ? "
+        "AND table_name = 'version' AND table_type = 'BASE TABLE'",
+        [_SCHEMA],
+    ).fetchone()
+    if legacy:
+        _create_scan_roles(connection)
+        connection.execute(
+            f"INSERT INTO {_VERSION} SELECT * FROM {_SCHEMA}.version"
+        )
+        connection.execute(
+            f"INSERT INTO {_SITES} SELECT * FROM {_SCHEMA}.sites"
+        )
+        connection.execute(f"DROP TABLE {_SCHEMA}.version")
+        connection.execute(f"DROP TABLE {_SCHEMA}.sites")
+        _cache_aliases(connection)
 
 
 def _write_sources(connection, sources, changed):
@@ -143,7 +179,7 @@ def _write_sites(connection, sources, changed):
     ]
     if rows:
         connection.execute(
-            f"INSERT INTO {_SCHEMA}.sites SELECT unnest(?), unnest(?), unnest(?), "
+            f"INSERT INTO {_SITES} SELECT unnest(?), unnest(?), unnest(?), "
             "unnest(?), unnest(?), unnest(?), unnest(?), unnest(?), unnest(?)",
             [list(column) for column in zip(*rows, strict=True)],
         )
@@ -161,6 +197,8 @@ def replace_import_sources(
     if not _exists(connection):
         previous = {}
         _create_import_cache(connection)
+    else:
+        _migrate_scan_roles(connection)
     if previous is None:
         previous = read_import_sources(connection)
     changed = {
@@ -170,9 +208,9 @@ def replace_import_sources(
     }
     if not changed:
         return
-    for table in ("sites", "sources"):
+    for table in (_SITES, f"{_SCHEMA}.sources"):
         connection.execute(
-            f"DELETE FROM {_SCHEMA}.{table} WHERE path IN (SELECT unnest(?))",
+            f"DELETE FROM {table} WHERE path IN (SELECT unnest(?))",
             [list(changed)],
         )
     _write_sources(connection, sources, changed)
