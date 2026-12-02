@@ -26,6 +26,33 @@ def _runtime_parameters(parameters):
     return settings
 
 
+def _admit_candidate(owner, selection, inputs, capture):
+    current = owner.selection
+    owner._admit_projection_selection(
+        replace(selection, structure_snapshot=current.structure_snapshot)
+    )
+    if (
+        _runtime_parameters(selection.parameters)
+        != _runtime_parameters(current.parameters)
+        or inputs.realization_options != owner._inputs.realization_options
+    ):
+        raise ValueError("Runtime configuration changed during formal rebuild")
+    pin = inputs.model_generation
+    if pin is None:
+        raise ValueError("Formal binding requires an attested Model generation")
+    directory = Path(pin[0])
+    snapshot = selection.structure_snapshot
+    if (
+        directory.parent != current.root / ".anechoic_tmp" / "manifest_runtime"
+        or directory.resolve(strict=True) != directory
+        or snapshot != directory / "structure.json"
+        or snapshot.resolve(strict=True) != snapshot
+    ):
+        raise ValueError("Formal candidate is outside its Project compiler directory")
+    require_capture_binding(capture, selection, inputs.status_domains)
+    return pin
+
+
 def publish_formal_binding(
     owner,
     job,
@@ -38,36 +65,8 @@ def publish_formal_binding(
 ):
     """Publish a prepared candidate under the released Project writer locks."""
     with owner._interface_lock:
-        current = owner.selection
-        owner._admit_projection_selection(
-            replace(selection, structure_snapshot=current.structure_snapshot)
-        )
-        if (
-            _runtime_parameters(selection.parameters)
-            != _runtime_parameters(current.parameters)
-            or inputs.realization_options != owner._inputs.realization_options
-        ):
-            raise ValueError(
-                "Runtime configuration changed during formal rebuild"
-            )
-        pin = inputs.model_generation
-        if pin is None:
-            raise ValueError(
-                "Formal binding requires an attested Model generation"
-            )
-        directory = Path(pin[0])
+        pin = _admit_candidate(owner, selection, inputs, capture)
         snapshot = selection.structure_snapshot
-        if (
-            directory.parent
-            != current.root / ".anechoic_tmp" / "manifest_runtime"
-            or directory.resolve(strict=True) != directory
-            or snapshot != directory / "structure.json"
-            or snapshot.resolve(strict=True) != snapshot
-        ):
-            raise ValueError(
-                "Formal candidate is outside its Project compiler directory"
-            )
-        require_capture_binding(capture, selection, inputs.status_domains)
         store = owner._owner()
 
         staged_results = {}
@@ -91,9 +90,7 @@ def publish_formal_binding(
                     )
                 if stage_projections(connection, graph) is not True:
                     return False
-                stage_atoms(
-                    connection, capture, selection, model_sha256=pin[1]
-                )
+                stage_atoms(connection, capture, selection, model_sha256=pin[1])
                 staged_results.update(store.prepare_result_rebuild())
                 return True
 
@@ -105,9 +102,7 @@ def publish_formal_binding(
                 publish_dependents,
                 realization_generation=realization_generation,
             ):
-                raise StaleProjectionBasis(
-                    "Formal publication basis has changed"
-                )
+                raise StaleProjectionBasis("Formal publication basis has changed")
 
         def attempt():
             staged_results.clear()

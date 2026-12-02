@@ -28,9 +28,7 @@ def read_committed_jobs(reader):
     for project, rebuilder, scope, digest, source, catalog in rows:
         if project != reader.instance_id:
             raise ValueError("Formal rebuild belongs to a different Project")
-        jobs.append(
-            FormalJob(project, rebuilder, scope, digest, (source, catalog))
-        )
+        jobs.append(FormalJob(project, rebuilder, scope, digest, (source, catalog)))
     return jobs
 
 
@@ -57,26 +55,19 @@ class RenameRestage:
     realization_paths_confirmed: bool
 
 
-def rebuild_formal(
-    job, *, read, build, publish, rename, restage, remember_rename
-):
+def rebuild_formal(job, *, read, build, publish, rename, restage, remember_rename):
     """Publish only the exact candidate accepted for a committed basis."""
     snapshot = read(job)
     if snapshot is None or snapshot.job != job:
         return False
     candidate = build(snapshot)
-    if (
-        candidate is None
-    ):  # The builder rejected the input, including fallback.
+    if candidate is None:  # The builder rejected the input, including fallback.
         return False
     if candidate.rename is None:
         return publish(job, candidate.output)
 
-    current = read(job)
     if (
-        current is None
-        or current.job != job
-        or job.rebuilder != "structure_refresh"
+        job.rebuilder != "structure_refresh"
         or candidate.rename.project != job.project
         or candidate.rename.component_id != job.scope
     ):
@@ -160,11 +151,7 @@ class FormalRebuildWatcher:
                     jobs = ()
                 if active is None and jobs and not self._stop.is_set():
                     job = next(
-                        (
-                            job
-                            for job in jobs
-                            if job.rebuilder == "model_build"
-                        ),
+                        (job for job in jobs if job.rebuilder == "model_build"),
                         None,
                     )
                     if job is None:
