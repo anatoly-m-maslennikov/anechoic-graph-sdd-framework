@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import sys
 
-TOOLS = Path(__file__).resolve().parents[1]
+TOOLS = Path(__file__).resolve().parents[2] / "FEATURE_TOOLS"
 WORKBENCH = TOOLS.parent.parent / "FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE"
 sys.path.insert(0, str(TOOLS.parents[2]))
 sys.path.insert(0, str(TOOLS.parent))
@@ -86,20 +86,20 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGIN
     dependencies_are_distinct as dependencies_are_distinct,
     verify_packaged_dependencies_check,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.legacy_work_report_model import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.legacy_work_report_model import (  # noqa: E402
     compile_work_report_target,
     verify_work_report_target as verify_work_report_target,
 )
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support._candidate_schema_read import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema._candidate_schema_read import (  # noqa: E402
     CandidateSchema as CandidateSchema,
     _MemoryAsset as _MemoryAsset,
     _canonical as _canonical,
     _validate_dependency_pin as _validate_dependency_pin,
     load_candidate_schema as load_candidate_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support._candidate_schema_declarations import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema._candidate_schema_declarations import (  # noqa: E402
     _candidate_declarations as _candidate_declarations,
     _candidate_row as _candidate_row,
 )

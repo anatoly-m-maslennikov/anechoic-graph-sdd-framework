@@ -7,7 +7,7 @@ import unittest
 sys.path.insert(0, str(TOOLS := Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(PROGRAMMATIC := TOOLS.parent))
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     CONTENT_PROPERTY,
     RECURSIVE_CONTENT,
     NESTED_CONTENT,

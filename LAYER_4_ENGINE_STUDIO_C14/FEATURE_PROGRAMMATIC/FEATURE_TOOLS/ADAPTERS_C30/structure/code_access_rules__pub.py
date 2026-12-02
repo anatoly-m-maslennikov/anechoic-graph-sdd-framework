@@ -47,6 +47,16 @@ def _export(entry, declaration):
     return ("shared" if mode is None else _VISIBILITY_ALIASES[mode]), consumers
 
 
+def _imports(value):
+    if value is None:
+        return None
+    if isinstance(value, Mapping):
+        if set(value) != {"only"}:
+            raise ValueError("imports mapping must contain only only")
+        return True, _selectors(value["only"])
+    return False, _selectors(value)
+
+
 def parse_code_access(boundaries):
     """Normalize the authored Code Access rules for ``allows_import``."""
     if boundaries is None:
@@ -61,17 +71,16 @@ def parse_code_access(boundaries):
     access = boundaries.get("code")
     if access is None:
         return None, None
-    if not isinstance(access, Mapping) or set(access) - {"imports", "exports"}:
-        raise ValueError("code must contain only imports and exports")
+    if not isinstance(access, Mapping) or set(access) - {
+        "imports",
+        "exports",
+        "peer_access",
+    }:
+        raise ValueError("code must map known boundary names")
+    if access.get("peer_access", "peer-open") not in ("peer-open", "peer-closed"):
+        raise ValueError("code peer_access must be peer-open or peer-closed")
 
-    imports = access.get("imports")
-    if imports is not None:
-        if isinstance(imports, Mapping):
-            if set(imports) != {"only"}:
-                raise ValueError("imports mapping must contain only only")
-            imports = (True, _selectors(imports["only"]))
-        else:
-            imports = (False, _selectors(imports))
+    imports = _imports(access.get("imports"))
     exports = access.get("exports")
     if exports is not None:
         if not isinstance(exports, Mapping):

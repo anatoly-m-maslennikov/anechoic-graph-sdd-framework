@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 11
+  version: 12
   updated_at: "2026-11-30T08:44:39.010039+00:00"
 ---
 ## Summary
@@ -27,6 +27,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C75',
+    layer=3,
     name='SPEC_ENGINE',
     lens_whitelist=['DES', 'SPEC'],
 )

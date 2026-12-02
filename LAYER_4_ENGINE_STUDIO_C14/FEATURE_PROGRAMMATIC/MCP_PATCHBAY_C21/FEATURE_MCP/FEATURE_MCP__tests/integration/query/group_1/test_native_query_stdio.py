@@ -28,14 +28,10 @@ from ..group_2.native_query_projection_cases import NativeQueryProjectionCases
 from .native_query_protocol_cases import NativeQueryProtocolCases
 from ....native_query_test_support import create_native_gateway
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     validate_manifest,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     extension_directory,
     polling_source_watcher,
 )

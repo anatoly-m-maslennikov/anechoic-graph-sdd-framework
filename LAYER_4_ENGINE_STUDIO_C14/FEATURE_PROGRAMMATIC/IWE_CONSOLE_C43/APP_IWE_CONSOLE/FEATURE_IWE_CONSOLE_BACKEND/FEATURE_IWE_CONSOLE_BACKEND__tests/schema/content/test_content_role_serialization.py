@@ -23,10 +23,10 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.offline_workbench.offline_workbench__
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.sources._source_reader_fixture import (
     SourceReaderFixture,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     write_scope_unit_declarations,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     source_path,
     write_atom,
     write_settings,

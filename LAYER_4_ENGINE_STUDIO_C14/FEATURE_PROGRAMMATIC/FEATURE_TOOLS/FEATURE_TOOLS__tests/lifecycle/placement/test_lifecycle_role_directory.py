@@ -10,7 +10,7 @@ sys.path.insert(0, str(TOOLS := Path(__file__).resolve().parents[3]))
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_layout__pub import (  # noqa: E402
     compile_role_folders,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.test_support__shared import (  # noqa: E402
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.test_support__shared import (  # noqa: E402
     compile_candidate_schema,
     load_candidate_schema,
 )

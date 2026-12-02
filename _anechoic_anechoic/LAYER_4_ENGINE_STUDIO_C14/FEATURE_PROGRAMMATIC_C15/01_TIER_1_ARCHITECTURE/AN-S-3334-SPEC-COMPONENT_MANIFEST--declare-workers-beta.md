@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 43
+  version: 44
   updated_at: "2026-11-30T09:48:13.454359+00:00"
 ---
 ## Summary
@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C69',
+    layer=4,
     name='Workers Beta',
     lens_whitelist=['DES', 'SPEC'],
 )
@@ -36,7 +37,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+{'code': {'peer_access': 'peer-closed', 'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
                       'WORKERS_beta_C69__shared._compile_ingested': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',

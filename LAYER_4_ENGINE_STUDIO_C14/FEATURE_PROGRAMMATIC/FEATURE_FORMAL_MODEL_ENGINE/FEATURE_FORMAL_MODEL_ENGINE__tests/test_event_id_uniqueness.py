@@ -7,16 +7,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.\
     import (
     lint_python_model_claim,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared \
-    import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     EVENT_CLAIM as CLAIM,
 )  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.\
-    test_support__shared \
-    import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     EVENT_CLASS,
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.model.claims.claims__shared import (

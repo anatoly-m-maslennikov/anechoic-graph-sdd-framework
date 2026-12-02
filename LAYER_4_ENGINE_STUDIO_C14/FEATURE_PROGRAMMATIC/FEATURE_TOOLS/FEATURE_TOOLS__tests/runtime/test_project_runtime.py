@@ -14,9 +14,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     RUNTIME_SUPPORT__shared import (
     repository_root as repository_root,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import write_scope_unit_declarations  # fmt: skip
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import write_scope_unit_declarations  # fmt: skip
 
 
 class ProjectRuntimeBoundaryTests(unittest.TestCase):

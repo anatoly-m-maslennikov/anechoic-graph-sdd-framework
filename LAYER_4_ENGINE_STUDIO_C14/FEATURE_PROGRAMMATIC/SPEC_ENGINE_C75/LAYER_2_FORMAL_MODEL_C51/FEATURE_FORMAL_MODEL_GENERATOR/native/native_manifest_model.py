@@ -46,12 +46,13 @@ _CLAIM_FILES = {
         "69700992be5b44bf0280676e9def93edb1fd2181cb25777d0e7dd7a8816b3ba5"
     ),
     "native-spec-template-claims.json": (
-        "c07981a1e918c478edbf21032270ead06e0d8c6cb769f42700bd245307747cdd"
+        "3df9517ecfe3e0c901aa031570c80dd2ccd9be3de2615aedf2bc41131b90b712"
     ),
 }
 
 _OLD_ATOM = "Node//Artifact//Atom"
 _NEW_ATOM = "Graph/Node//Artifact//SSOT//Prescribed/Content/Atom"
+_OLD_COMPONENT_TARGET = _OLD_ATOM + "//Spec Atom//Manifest//Component Manifest"
 _OLD_SEED_TARGET = _OLD_ATOM + "//Spec Atom//Component Seed Manifest"
 _SEED_SUBJECT = "MODEL//ANECHOIC <+ " + _OLD_SEED_TARGET
 _CHECK_TARGET_MIGRATION = {
@@ -83,6 +84,27 @@ def _previous_seed_claim(claim):
         "and spec.component_seed_id[2:].isdigit() "
         "and spec.purpose.strip() and spec.solution.strip())",
     )
+
+
+def _previous_component_claim(claim):
+    prefix, _, body = claim.partition("def check_component_manifest(")
+    _, marker, declaration = body.partition("\n\ndeclare_entity(")
+    return (
+        prefix
+        + "def check_component_manifest(manifest: ComponentManifest) -> bool:\n"
+        + "    return bool(manifest.component_id.strip() and manifest.name.strip())"
+        + marker
+        + declaration
+    )
+
+
+_PRIOR_CLAIMS = {
+    _OLD_SEED_TARGET: (_SEED_SUBJECT, _previous_seed_claim),
+    _OLD_COMPONENT_TARGET: (
+        "MODEL//ANECHOIC <+ " + _OLD_COMPONENT_TARGET,
+        _previous_component_claim,
+    ),
+}
 
 
 def reviewed_model_records():
@@ -276,8 +298,10 @@ def _validate_reviewed_checks(parsed, checks, targets, originals):
             if check
             else None
         )
-        if actual != expected and original_target == _OLD_SEED_TARGET:
-            previous = _previous_seed_claim(originals[_SEED_SUBJECT])
+        prior = _PRIOR_CLAIMS.get(original_target)
+        if actual != expected and prior:
+            prior_subject, prior_claim = prior
+            previous = prior_claim(originals[prior_subject])
             previous_check = parse_native_model_claim(
                 normalize_reviewed_claim(previous)
             )["instance_check"]
@@ -287,7 +311,7 @@ def _validate_reviewed_checks(parsed, checks, targets, originals):
                 previous_check["source"],
             )
             if actual == expected:
-                originals[_SEED_SUBJECT] = previous
+                originals[prior_subject] = previous
         if actual != expected or (
             check
             and (

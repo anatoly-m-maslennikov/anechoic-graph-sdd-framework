@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 6
+  version: 7
   updated_at: "2026-11-30T06:45:33.107366+00:00"
 ---
 
@@ -28,6 +28,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C31',
+    layer=2,
     name='SINGLE_ACTIONS',
     lens_whitelist=['DES', 'SPEC', 'SWD'],
 )
@@ -36,7 +37,11 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['sources.capture.capture__shared.capture_indexed_lifecycle',
+{'process': {'runtime': True,
+             'layer': 2,
+             'peer_access': 'peer-closed',
+             'entry_points': ['task_lifecycle']},
+ 'code': {'peer_access': 'peer-closed', 'imports': ['sources.capture.capture__shared.capture_indexed_lifecycle',
                       'sources.capture.lifecycle_capture_wire__pub.read_lifecycle_capture',
                       'structure.structure__shared.parse_structure',
                       'runtime_contracts.runtime_contracts__shared.open_model_binding',

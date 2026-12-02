@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 9
+  version: 10
   updated_at: "2026-11-30T03:48:32.049021+00:00"
 ---
 ## Summary
@@ -31,6 +31,7 @@ from anechoic.model import ComponentManifest
 
 ComponentManifest(
     component_id='C67',
+    layer=4,
     name='Kernel Mixer Beta',
     lens_whitelist=['DES', 'SPEC', 'SWD/INTERNAL_API/IPC'],
 )
@@ -39,7 +40,11 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['analysis_sql.query.query_engine.connect']},
+{'process': {'runtime': True,
+             'layer': 1,
+             'peer_access': 'peer-closed',
+             'entry_points': ['database_api']},
+ 'code': {'peer_access': 'peer-closed', 'imports': ['analysis_sql.query.query_engine.connect']},
  'io': {'server': {'previous_image_beta_claim_selection': {
                        'transport': 'cli', 'runner': 'managed_python',
                        'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/model_claim_selection__pub.py',

@@ -1,8 +1,6 @@
 """Shared source fixtures for the Methodology compiler tests."""
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import write_scope_unit_declarations  # fmt: skip
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import write_scope_unit_declarations  # fmt: skip
 
 
 def write_methodology_scope(root):

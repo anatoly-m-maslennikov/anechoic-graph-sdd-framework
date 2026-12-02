@@ -8,7 +8,11 @@ from types import SimpleNamespace
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.realization_ownership__pub import CodeAccessOwnership  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.code_access_rules__pub import (
+    parse_code_access,
+)
 
+from .code_access import allows_import
 from .code_access_check import check_code_access
 
 
@@ -56,6 +60,8 @@ def main():
                 sources = (
                     Path(__file__),
                     Path(check_code_access.__code__.co_filename),
+                    Path(allows_import.__code__.co_filename),
+                    Path(parse_code_access.__code__.co_filename),
                 )
                 hashes = b"".join(
                     sha256(path.read_bytes()).digest() for path in sources

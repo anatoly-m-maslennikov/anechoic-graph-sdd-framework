@@ -1,6 +1,6 @@
 """Named fixture interface for tests in other Packages."""
 
-from .compiler_claim_fixtures__pub import (
+from FEATURE_PROGRAMMATIC.test_support.compiler_claim_fixtures__pub import (
     ANALYSIS,
     BASE,
     CLASSIFICATION_PYTHON_BODY,
@@ -29,17 +29,17 @@ from .compiler_claim_fixtures__pub import (
     THRESHOLD,
     WORKSPACE,
 )
-from .native_manifest_test_support__pub import (
+from FEATURE_PROGRAMMATIC.test_support.native_manifest_test_support__pub import (
     validate_manifest,
 )
-from .scope_declaration_render__pub import (
+from FEATURE_PROGRAMMATIC.test_support.scope_declaration_render__pub import (
     PROJECT,
     render_scope_declaration,
 )
-from .scope_declaration_test_support__pub import (
+from FEATURE_PROGRAMMATIC.test_support.scope_declaration_test_support__pub import (
     write_scope_unit_declarations,
 )
-from .smalltest_support__pub import (
+from FEATURE_PROGRAMMATIC.test_support.smalltest_support__pub import (
     extension_directory,
     polling_source_watcher,
     source_path,

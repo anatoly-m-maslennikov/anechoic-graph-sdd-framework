@@ -8,7 +8,7 @@ import unittest
 from unittest import mock  # noqa: F401
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support.test_support__shared import (
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     write_scope_unit_declarations,
 )  # noqa: E402
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59 import content_schema as content_schema_module  # noqa: F401

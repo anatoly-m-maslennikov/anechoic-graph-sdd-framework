@@ -8,7 +8,7 @@ _REVIEWED_CHECKS = {
         "771c1c72eeae6ea67e1658e647fc3062dc07f725506372ff284d181b3cfe9b39"
     ),
     "check_component_manifest": (
-        "ae53cc8bacccac9d36d5a2d5b40f1a83e723f0ca903bc445e0f8d1e219d39c65"
+        "d753ce2156bf3fc66e5fab2f685a9828fcd3cb05819a4f01c1098020e7ad69f1"
     ),
     "check_purpose": (
         "a080c8a08f9b2f066992045de8183f532eb0aa6fb1dc566e746bc3bed2701a3b"
@@ -21,6 +21,11 @@ _REVIEWED_CHECKS = {
     ),
 }
 
-_PRIOR_SEED_CHECK = (
-    "78cb8f9712a733bfefc74ede375a671b9c7a70635ab972759397725e283a5752"
-)
+_PRIOR_CHECKS = {
+    "check_component_manifest": (
+        "ae53cc8bacccac9d36d5a2d5b40f1a83e723f0ca903bc445e0f8d1e219d39c65"
+    ),
+    "check_component_seed_manifest": (
+        "78cb8f9712a733bfefc74ede375a671b9c7a70635ab972759397725e283a5752"
+    ),
+}

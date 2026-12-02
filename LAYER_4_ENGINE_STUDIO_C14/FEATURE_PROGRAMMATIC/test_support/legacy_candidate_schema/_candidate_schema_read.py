@@ -34,7 +34,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_FORMAL_MODEL_ENGINE.FEATURE_FORMAL_MODEL_ENGIN
     dependencies_are_distinct,
     verify_packaged_dependencies_check,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.test_support.legacy_work_report_model import (
+from FEATURE_PROGRAMMATIC.test_support.legacy_candidate_schema.legacy_work_report_model import (
     verify_work_report_target,
 )
 

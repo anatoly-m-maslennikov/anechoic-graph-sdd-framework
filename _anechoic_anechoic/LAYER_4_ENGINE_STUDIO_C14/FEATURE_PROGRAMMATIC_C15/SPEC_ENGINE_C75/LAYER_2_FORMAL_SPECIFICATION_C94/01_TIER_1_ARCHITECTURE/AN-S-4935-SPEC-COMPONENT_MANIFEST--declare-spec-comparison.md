@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: "active"
-  version: 3
+  version: 4
   updated_at: "2026-11-30T05:37:25.202490+00:00"
 ---
 ## Summary
@@ -31,7 +31,7 @@ declare_entity(entity_name='Component Manifest', instance=ComponentManifest(comp
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'_package__shared._binding_directions': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
+{'code': {'peer_access': 'peer-closed', 'exports': {'_package__shared._binding_directions': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/model',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/workflows/trace_spec']},
                       '_package__shared._cli_profiles': {'shared': ['C89']},

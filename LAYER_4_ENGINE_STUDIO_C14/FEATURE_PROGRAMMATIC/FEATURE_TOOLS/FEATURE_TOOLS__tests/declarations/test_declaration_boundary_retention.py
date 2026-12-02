@@ -15,9 +15,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_manifest__pub import (
     ProjectSelectionError,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.\
-    test_support.test_support__shared \
-    import write_scope_unit_declarations  # fmt: skip
+from FEATURE_PROGRAMMATIC.test_support.test_support__shared import write_scope_unit_declarations  # fmt: skip
 
 
 class DeclarationBoundaryRetentionTests(unittest.TestCase):

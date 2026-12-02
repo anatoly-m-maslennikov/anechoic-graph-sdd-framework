@@ -9,7 +9,7 @@ context:
   lens: SPEC
 state:
   status: active
-  version: 1
+  version: 2
   updated_at: '2026-11-25T20:39:08.202192+00:00'
 ---
 ## Summary
@@ -35,7 +35,7 @@ declare_entity(
 ## Component Boundaries
 
 ```python
-{'code': {'exports': {'_package__shared.framing_to_mermaid': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/framing']},
+{'code': {'peer_access': 'peer-closed', 'exports': {'_package__shared.framing_to_mermaid': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/comparisons/framing']},
                       '_package__shared.group_to_mermaid': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration']},
                       '_package__shared.render_solution': {'shared': ['C75',
                                                                       'C88',
