@@ -1,7 +1,7 @@
 """Qualify lifecycle role storage and public SQL on an isolated Project file."""
 
 import json
-from contextlib import closing, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +17,12 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_query.query_database.sql_read 
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog import (
     publish_lifecycle_catalog,
+)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+    capture_native,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projection import (
+    NativeQueryProjection,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
 from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
@@ -44,6 +50,8 @@ def _binding(root, name):
                         "sha256": name,
                         "parent": "C00",
                         "spec_directory": name,
+                        "fields": {"name": name},
+                        "source_path": "AN-S-2--shared.md",
                     },
                 },
             }
@@ -308,3 +316,119 @@ def test_startup_clears_reviewed_current_legacy_tables(tmp_path):
         )
     finally:
         store.close()
+
+
+def _project_with_relation(stack, root, name, *, allows_relation):
+    pin, selection = _binding(root, name)
+    selection.root = root
+    selection.project_prefix = "AN"
+    selection.project_name = name
+    selection.control_relative = Path("_anechoic_test")
+    selection.control_root = root / selection.control_relative
+    selection.control_root.mkdir()
+    selection.manifest_path = (
+        selection.control_root / "AN-S-1-PROJECT_MANIFEST--manifest.md"
+    )
+    carrier = (
+        "---\nidentity: {atom_id: AN-S-1}\n"
+        "context: {container: {component: C00}}\n"
+        "state: {status: active, version: 1}\n---\n"
+        "\n## Summary\n\nCurrent Project\n"
+    )
+    selection.manifest_path.write_text(
+        "---\natom_family: SPEC\natom_id: AN-S-1\n"
+        "container: {component: C00}\ntier: -1\n"
+        "context: {template: project_manifest, lens: SPEC}\n"
+        "state: {status: active, version: 1, updated_at: '2026-11-19T00:00:00Z'}\n"
+        "---\n\n## Summary\n\nCurrent Project\n\n"
+        "## Claim\n\n### Formal Claim\n\n```python\n"
+        "from anechoic.formal_claims import declare_entity\n"
+        "from anechoic.model import ProjectManifest\n"
+        "declare_entity(entity_name='Project Manifest', "
+        f"instance=ProjectManifest(name='{name}', prefix='AN'))\n```\n"
+    )
+    selection.manifest_sha256 = sha256(
+        selection.manifest_path.read_bytes()
+    ).hexdigest()
+    structure = json.loads(selection.structure_snapshot.read_bytes())
+    structure["project"]["sha256"] = selection.manifest_sha256
+    selection.structure_snapshot.write_text(json.dumps(structure))
+    atom = selection.control_root / "AN-S-2--shared.md"
+    atom.write_text(
+        carrier.replace("AN-S-1}", "AN-S-2}")
+        .replace("state:", "relations: {RELATED: [AN-S-1]}\nstate:")
+        .replace("Current Project", name)
+    )
+    store = stack.enter_context(closing(_open(root / "project.duckdb")))
+    owner = NativeQueryProjection()
+    owner.selection = selection
+    owner._capture = None
+    owner._realization_options = None
+    relations = {"CONTAINED_BY", "CONTAINS"}
+    if allows_relation:
+        relations.add("RELATED")
+    owner._inputs = SimpleNamespace(
+        model_generation=pin,
+        relation_types=relations,
+        inverses={"CONTAINED_BY": "CONTAINS"},
+    )
+
+    def publish(*_):
+        publish_lifecycle_catalog(store._connection, pin, selection)
+
+    owner._capture = owner._project(
+        store, capture=capture_native(selection), before_commit=publish
+    )
+    return store, _Read(store, name), owner, publish
+
+
+def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
+    tmp_path,
+):
+    with ExitStack() as stack:
+        a, read_a, owner, publish_a = _project_with_relation(
+            stack, tmp_path / "alpha", "alpha", allows_relation=False
+        )
+        b, read_b, _, _ = _project_with_relation(
+            stack, tmp_path / "beta", "beta", allows_relation=True
+        )
+        for name, store, reader in (("alpha", a, read_a), ("beta", b, read_b)):
+            assert reader.select(
+                "SELECT model_sha256 FROM ontology.applicable_model"
+            ) == [[name]]
+            assert (
+                read_catalog(reader).components["C1"]["spec_directory"] == name
+            )
+            sql = """SELECT "content.summary" FROM main.atoms WHERE reference = 'AN-S-2'"""
+            assert reader.select(sql) == store.run(sql)["rows"] == [[name]]
+        edge = "SELECT source_ref, target_ref FROM mrt.atom_graph_relations WHERE relation_type = 'RELATED'"
+        issue = "SELECT atom_ref FROM ops.ingestion_issues_atoms WHERE code = 'undeclared_relation'"
+        assert read_a.select(edge) == read_b.select(issue) == []
+        assert read_a.select(issue) == [["AN-S-2@1"]]
+        assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]
+        baseline = read_catalog(read_a)
+        broken = owner.selection.control_root / "AN-S-3--invalid.md"
+        broken.write_text("---\nidentity: [\n---\n")
+        candidate = capture_native(owner.selection)
+        assert len(candidate.ingestion_issues) == 1
+
+        def fail():
+            raise ValueError("fixture admission failure")
+
+        for _ in range(2):
+            with pytest.raises(ValueError, match="fixture admission failure"):
+                owner._project(
+                    a,
+                    capture=candidate,
+                    before_commit=publish_a,
+                    after_stage=fail,
+                )
+        attempted = "SELECT relative_path FROM ops.ingestion_issues_atoms WHERE attempted"
+        assert read_a.select(attempted) == [
+            [broken.relative_to(owner.selection.root).as_posix()]
+        ]
+        assert read_b.select(attempted) == []
+        assert read_catalog(read_a) == baseline
+        assert read_a.select(issue) == [["AN-S-2@1"]]
+        assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]
+        assert read_b.select("SELECT * FROM ops.runtime_diagnostics") == []

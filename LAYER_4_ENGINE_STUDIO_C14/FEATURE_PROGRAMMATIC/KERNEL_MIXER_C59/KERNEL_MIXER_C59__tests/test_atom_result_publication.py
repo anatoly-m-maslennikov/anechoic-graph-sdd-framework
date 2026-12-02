@@ -44,6 +44,10 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             "SELECT relative_path FROM src.atom_carriers "
             "WHERE relative_path LIKE '%AN-S-3--new.md'"
         )
+        role = store.run(
+            "SELECT a.carrier_key FROM mrt.atoms a JOIN int.atom_projection_carriers c "
+            "USING (carrier_key) WHERE c.reference = 'AN-S-3'"
+        )
         graph = store.run(
             "SELECT ref FROM GRAPH_TABLE(anechoic MATCH (v:Reference) "
             "COLUMNS (v.ref)) WHERE ref = 'AN-S-3'"
@@ -85,6 +89,8 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
                 "rows"
             ],
         )
+        self.assertEqual([], role["rows"])
+        self.assertEqual(1, len(store.page(role["query_id"], 0)["rows"]))
         refreshed_generation = store.resolve_result_selector(
             generation["query_id"]
         )
@@ -212,6 +218,10 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
         store._connection.execute(
             "CREATE TABLE stg.realization_files (name VARCHAR)"
         )
+        store._connection.execute(
+            "CREATE TABLE mrt.realization_edges (name VARCHAR)"
+        )
+        role = store.run("SELECT name FROM mrt.realization_edges")
         result = store.run("SELECT name FROM import_nodes ORDER BY name")
         staged_result = store.run("SELECT name FROM stg.realization_files")
 
@@ -221,6 +231,9 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             )
             store._connection.execute(
                 "INSERT INTO stg.realization_files VALUES ('new')"
+            )
+            store._connection.execute(
+                "INSERT INTO mrt.realization_edges VALUES ('new')"
             )
             return None
 
@@ -235,6 +248,9 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             )
             self.assertEqual(
                 [["new"]], store.page(staged_result["query_id"], 0)["rows"]
+            )
+            self.assertEqual(
+                [["new"]], store.page(role["query_id"], 0)["rows"]
             )
             original = store.prepare_result_rebuild
 
