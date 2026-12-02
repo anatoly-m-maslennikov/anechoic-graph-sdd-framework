@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 8
-  updated_at: '2026-11-29T19:27:54.560424+00:00'
+  status: "active"
+  version: 9
+  updated_at: "2026-11-30T03:48:32.049021+00:00"
 ---
 ## Summary
 
@@ -21,6 +21,8 @@ Declare Kernel Mixer Beta
 Contain Beta's Database Server and the read-only Model and Structure Hosts
 in one local Kernel process. The Backend starts and stops that process;
 the Database Server owns its storage and serves the private API.
+C67 is a peer-closed Runtime at layer 1 under C15. C71 is a
+peer-closed Component at layer 0 inside C67.
 
 ## Component Identity
 
@@ -46,7 +48,8 @@ ComponentManifest(
                    'database_api': {'component': 'C71',
                                     'transport': 'http',
                                     'socket': 'private Unix socket',
-                                    'module': 'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared',
+                                    'module': 'FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.'
+                                              'DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared',
                                     'routes': {'health': 'GET /health',
                                                'schema': 'GET /schema',
                                                'ingestion_issues': 'GET '
@@ -61,6 +64,11 @@ ComponentManifest(
                                                'admit': 'PUT /generation',
                                                'reuse': 'GET '
                                                         '/generation/reuse',
+                                               'refresh_reuse': 'PUT /generation/reuse',
+                                               'publish_archive': 'PUT /generation/archive',
+                                               'publish_compiler': 'PUT /generation/compiler',
+                                               'read_spec_snapshot': 'GET /spec-snapshot',
+                                               'publish_spec_snapshot': 'PUT /spec-snapshot',
                                                'flow_events': 'POST '
                                                               '/flow/events',
                                                'admit_native': 'PUT '
@@ -86,6 +94,8 @@ Kernel process. Bind the server to one Project instance. Admit the paired
 artifacts and Project snapshot as one generation; retain the prior generation
 if admission fails.
 
+Validate accepted Model descriptor bytes against the C15 binding
+contract. The Spec Engine owns Model compilation and execution.
 Apply AN-S-5191 to the Model and Structure replies.
 
 #### References

@@ -11,7 +11,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         CEILINGS,
         ReadContext,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.realization_sources__shared import text_line_count
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import text_line_count
 
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _event_path,

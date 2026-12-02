@@ -7,7 +7,7 @@ import io
 import sys
 import tokenize
 
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     ImportSite as ImportSite,
     Source as Source,
 )

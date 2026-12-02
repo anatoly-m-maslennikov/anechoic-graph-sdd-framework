@@ -24,7 +24,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project__s
     owned_temporary_root,
 )
 from ..ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared import Orchestrator
-from .model_host_CS2.model_host_CS2__shared import open_model_binding
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import open_model_binding
 from .process import _CODE_ROOT, _command, _environment
 from .structure_host_CS3.structure_host_CS3__shared import publish_structure
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout

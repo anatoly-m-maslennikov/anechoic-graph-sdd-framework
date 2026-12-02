@@ -25,7 +25,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
 )
 from ...ADAPTERS_C30.model.model_ontology_path__pub import component_path
 from ._native_release_claim import _parse_release_claim
-from ...PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import NativeProjectSelection
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import NativeProjectSelection
 
 
 @dataclass(

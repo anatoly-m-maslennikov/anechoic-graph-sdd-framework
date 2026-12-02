@@ -3,6 +3,8 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock, patch
@@ -30,6 +32,41 @@ def database():
 
 
 class AcceptedModelTests(AcceptedModelHttpCases, unittest.TestCase):
+    def test_server_validates_descriptors_without_other_runtime_code(self):
+        program = """
+import importlib
+import sys
+
+prefix = "FEATURE_PROGRAMMATIC."
+kernel = prefix + "KERNEL_MIXER_beta_C67"
+server = kernel + ".DATABASE_SERVER_beta_C71"
+importlib.import_module(server + ".DATABASE_SERVER_beta_C71__shared")
+accepted = importlib.import_module(server + ".realization_support.model.accepted_model")
+accepted._validate(sys.stdin.read())
+adapters = prefix + "FEATURE_TOOLS.ADAPTERS_C30"
+contracts = {
+    prefix + "FEATURE_TOOLS",
+    prefix + "model_binding",
+    prefix + "model_binding.model_binding__shared",
+}
+unexpected = sorted(
+    name for name in sys.modules
+    if name.startswith(prefix)
+    and name not in {kernel, adapters, *contracts}
+    and not name.startswith((kernel + ".", adapters + "."))
+)
+if unexpected:
+    raise RuntimeError(f"Loaded another runtime: {unexpected}")
+"""
+        result = subprocess.run(
+            [sys.executable, "-B", "-P", "-c", program],
+            input=descriptor(),
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_lifecycle_generation_resolves_only_the_accepted_receipt(self):
         with TemporaryDirectory() as directory, database() as db:
             db.execute(

@@ -19,13 +19,11 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
         validate_manifest,
         write_scope_unit_declarations,
     )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     discover_native_project,
     resolve_native_project,
-    resolve_project,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import resolve_project
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # noqa: E402
     CEILINGS,
 )

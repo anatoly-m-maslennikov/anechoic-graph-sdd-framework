@@ -18,7 +18,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
     TechnicalDiagnosticLogger,
 )
 
-from FEATURE_PROGRAMMATIC.runtime_failure__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
 

@@ -4,7 +4,7 @@ from pathlib import Path, PurePosixPath
 import keyword
 import sys
 
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     PACKAGE_SUFFIX,
     SUFFIX,
     request_realization,

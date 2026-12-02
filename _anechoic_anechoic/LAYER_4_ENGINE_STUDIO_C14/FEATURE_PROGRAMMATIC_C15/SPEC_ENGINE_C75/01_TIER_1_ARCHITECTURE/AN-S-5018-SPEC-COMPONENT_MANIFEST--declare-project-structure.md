@@ -8,9 +8,9 @@ context:
   template: component_manifest
   lens: SPEC
 state:
-  status: active
-  version: 9
-  updated_at: "2026-11-28T15:06:14+00:00"
+  status: "active"
+  version: 10
+  updated_at: "2026-11-30T03:45:10.172368+00:00"
 ---
 
 ## Summary
@@ -38,6 +38,13 @@ ComponentManifest(
 
 ```python
 {'code': {
+    'exports': {'LAYER_2_PROJECT_STRUCTURE_C93__shared._validation_fields': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                                                                                           'C75']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                                                                                       'C75', 'C19']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
+                                                                                          'C75']}},
     'imports': [
                 'PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared.resolve_native_project',
                 'carriers.content.atom_reference__pub.COMPONENT_MANIFEST_FILENAME',
@@ -67,14 +74,8 @@ ComponentManifest(
         'project_manifest__pub.manifest_summary_fields',
         'component_seed_manifest__pub.read_component_seed_manifest',
         'source_row__pub.json_value',
+                'settings.selection.selection__shared.resolve_native_project',
     ],
-    'exports': {'LAYER_2_PROJECT_STRUCTURE_C93__shared._validation_fields': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
-                                                                                           'C75']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
-                                                                                       'C75', 'C19']},
-                'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
-                                                                                          'C75']}},
 }, 'io': {'server': {'compile_project_structure': {
     'transport': 'in_process', 'entry': 'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure',
 }, 'compile_pinned_structure': {

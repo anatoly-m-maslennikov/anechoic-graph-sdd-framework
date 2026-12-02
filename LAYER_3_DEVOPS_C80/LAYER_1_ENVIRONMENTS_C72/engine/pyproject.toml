@@ -76,7 +76,7 @@ follow_imports = "silent"
 enforce_source_languages = true
 enforce_source_size = true
 enforce_source_line_length = false
-enforce_import_analysis = false
+enforce_import_analysis = true
 functional_test_modules = [
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/contracts/boundaries/test_boundary_model.py",
     "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/integration/console/test_c71_console_formal.py",

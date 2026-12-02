@@ -27,16 +27,18 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import
     ReadContext,
     protected,
 )
-from FEATURE_PROGRAMMATIC.model_runtime_client__shared import open_model_binding
-from .ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import (
-    LIFECYCLE_TOOLS, execute_native_lifecycle,
-)
-from .PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import open_model_binding
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import LIFECYCLE_TOOLS
+from .ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_LIFECYCLE__shared import execute_native_lifecycle
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     NativeProjectSelection,
     is_native_control_name,
     resolve_native_project,
 )
-from .PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import _instance_id, _project_root
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    _instance_id,
+    _project_root,
+)
 from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import bind_native_runtime
 
 _FIELDS = {"binding", "name", "arguments", "generation", "receipt"}

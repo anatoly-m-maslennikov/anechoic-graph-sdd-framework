@@ -8,6 +8,10 @@ import re
 import stat
 from uuid import uuid4
 
+from FEATURE_PROGRAMMATIC.model_binding.model_binding__shared import (
+    validate_binding_descriptor,
+)
+
 
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import _open_directory
 
@@ -49,11 +53,7 @@ def _validate(raw):
             or (name == "__init__.py" and source)
         ):
             raise ValueError("Invalid accepted Model module integrity")
-    from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.\
-        FEATURE_MODEL_VALIDATION.model_generation__pub \
-        import _validate_binding_descriptor  # fmt: skip
-
-    _validate_binding_descriptor(doc, hashes)
+    validate_binding_descriptor(doc, hashes)
     return raw
 
 

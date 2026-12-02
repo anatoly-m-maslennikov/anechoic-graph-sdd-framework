@@ -22,7 +22,7 @@ from ._resolution_graph import (
     _nodes as _nodes,
     _packages as _packages,
 )
-from ..SOURCE_CAPTURE.SOURCE_CAPTURE__shared import Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import Source
 from ..SOURCE_CAPTURE.web_imports import _WEB, lookup_web
 from ..dependency_resolution import Dependencies
 

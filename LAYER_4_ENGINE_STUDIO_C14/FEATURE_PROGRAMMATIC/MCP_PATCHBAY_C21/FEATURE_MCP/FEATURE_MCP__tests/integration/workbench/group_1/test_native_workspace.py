@@ -5,10 +5,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 from ...query.group_1 import test_native_query_stdio as fixture
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.\
-    PROJECT_SELECTION.PROJECT_SELECTION__shared import (
-    resolve_native_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import NativeQueryOwner
 
 

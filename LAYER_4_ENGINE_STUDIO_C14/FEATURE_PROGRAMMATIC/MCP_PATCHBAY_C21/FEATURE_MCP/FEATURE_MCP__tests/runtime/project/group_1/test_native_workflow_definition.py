@@ -9,10 +9,7 @@ from importlib import import_module
 
 import yaml
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.\
-    PROJECT_SELECTION.PROJECT_SELECTION__shared import (
-    resolve_native_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
 
 MCP = Path(__file__).resolve().parents[4]
 STUDIO = MCP.parents[1]

@@ -12,11 +12,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_support \
     .test_support__shared import (  # noqa: E402
         validate_manifest,
     )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\
-    PROJECT_SUPPORT.PROJECT_SELECTION.\
-    PROJECT_SELECTION__shared import (
-    resolve_native_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SUPPORT__shared import (
     legacy_settings_to_manifest,
 )

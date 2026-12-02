@@ -10,7 +10,7 @@ from threading import Lock
 
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
-_ENGINE = Path(__file__).resolve().parents[1]
+_ENGINE = Path(__file__).resolve().parents[2]
 
 
 class JsonLineClient:

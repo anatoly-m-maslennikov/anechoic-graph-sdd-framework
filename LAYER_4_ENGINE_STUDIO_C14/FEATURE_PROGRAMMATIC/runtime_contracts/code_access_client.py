@@ -3,7 +3,7 @@
 from contextlib import closing
 from dataclasses import asdict
 
-from .json_line_client__shared import JsonLineClient
+from .json_line_client import JsonLineClient
 
 
 _CODE_ACCESS_RUNTIME = (

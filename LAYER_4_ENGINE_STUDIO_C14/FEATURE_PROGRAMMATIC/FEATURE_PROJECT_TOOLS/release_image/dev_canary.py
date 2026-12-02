@@ -1,6 +1,7 @@
 """Exercise the candidate's MCP surface in a host-only Project copy."""
 
 import asyncio
+from contextlib import closing
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory, mkdtemp
@@ -183,12 +184,13 @@ def _check_browser(
         report["browser_cases"] = previous
         return False
     try:
-        from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-            select_runtime_project,
+        from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+            AdmissionClient,
         )
 
         prepare_browser(source)
-        binding = select_runtime_project(project, selection["control_root"])
+        with closing(AdmissionClient()) as select:
+            binding = select(project, selection["control_root"])
         runtime = binding.parameters.get("runtime", {})
         workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
         project_name = quote(selection["project_name"], safe="")

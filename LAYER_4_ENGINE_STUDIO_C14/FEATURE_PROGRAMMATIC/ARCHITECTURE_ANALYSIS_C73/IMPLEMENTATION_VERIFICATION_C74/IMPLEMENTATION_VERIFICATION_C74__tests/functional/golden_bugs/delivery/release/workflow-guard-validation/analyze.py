@@ -4,13 +4,21 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-if __package__:
-    from .graph_validation import validate_graph
-else:
-    from graph_validation import validate_graph
+if not __package__:
+    directory = Path(__file__).resolve().parent
+    engine = next(
+        parent
+        for parent in directory.parents
+        if parent.name == "LAYER_4_ENGINE_STUDIO_C14"
+    )
+    sys.path.insert(0, str(engine))
+    __package__ = ".".join(directory.relative_to(engine).parts)
+
+from .graph_validation import validate_graph  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SOURCE = (

@@ -12,7 +12,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.content.content__s
         UniqueSafeLoader,
         check_yaml_resources,
     )  # fmt: skip
-from FEATURE_PROGRAMMATIC.realization_sources__shared import (
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     PACKAGE_SUFFIX as PACKAGE_SUFFIX,
     SUFFIX as SUFFIX,
     is_trace_path as is_trace_path,
@@ -22,8 +22,8 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
     _event_path,
     _git_ignored,
     _relative,
-    excluded_source_path,
 )
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import excluded_source_path
 
 PIN = re.compile(r"([A-Z]+-[SP]-[0-9]+)@([0-9]+)")
 

@@ -21,9 +21,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.NATIVE_LIFECYCLE.NATIVE_L
     NativeWorkflowDefinitionError,
     bind_native_workflow,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.PROJECT_SUPPORT.PROJECT_SELECTION.PROJECT_SELECTION__shared import (  # noqa: E402
-    resolve_native_project,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import resolve_native_project  # noqa: E402
 
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.\

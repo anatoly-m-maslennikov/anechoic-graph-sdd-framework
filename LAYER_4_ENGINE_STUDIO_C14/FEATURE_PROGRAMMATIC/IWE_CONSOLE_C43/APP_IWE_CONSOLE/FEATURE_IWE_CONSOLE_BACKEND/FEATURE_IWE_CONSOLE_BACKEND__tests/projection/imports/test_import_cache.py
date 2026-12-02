@@ -16,8 +16,10 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
 )
 
 # fmt: off
-from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
-    .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import ImportSite, Source
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    ImportSite,
+    Source,
+)
 # fmt: on
 
 

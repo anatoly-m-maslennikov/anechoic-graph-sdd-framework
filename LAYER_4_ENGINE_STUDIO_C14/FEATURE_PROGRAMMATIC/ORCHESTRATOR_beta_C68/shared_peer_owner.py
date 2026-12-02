@@ -16,7 +16,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.project_admission import AdmissionClient, _selection
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
+    AdmissionClient,
+    _selection,
+)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.shared_host_config import load
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.shared_project_pool import SharedProjectPool
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.peers.warm_worker_process import open_warm_worker

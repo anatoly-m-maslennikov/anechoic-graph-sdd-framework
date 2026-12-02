@@ -24,7 +24,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
 )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     carriers.header.ticket_transitions__pub import ticket_status_options  # fmt: skip
-from FEATURE_PROGRAMMATIC.runtime_failure__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     ExplicitBlockingRuntimeFailure,
 )
 

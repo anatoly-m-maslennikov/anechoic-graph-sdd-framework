@@ -46,8 +46,7 @@ def _create(path, parse, write):
 def main(argv=None):
     args = _arguments(argv)
     sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-        settings.container_settings__pub import (
+    from runtime_settings_CS7.runtime_settings_CS7__public import (
         CONTAINER_SETTINGS_FILENAME,
         parse_container_settings,
         read_container_settings,

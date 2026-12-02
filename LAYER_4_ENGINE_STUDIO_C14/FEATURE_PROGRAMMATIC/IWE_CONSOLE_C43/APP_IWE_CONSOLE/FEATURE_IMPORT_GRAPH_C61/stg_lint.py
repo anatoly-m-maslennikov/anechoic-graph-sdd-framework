@@ -3,7 +3,7 @@
 from pathlib import PurePosixPath
 import sys
 
-from FEATURE_PROGRAMMATIC.code_access_client__shared import (
+from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     check_realization_access,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.\
