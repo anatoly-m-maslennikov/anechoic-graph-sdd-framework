@@ -683,20 +683,9 @@ class TypedPublication(unittest.TestCase):
     def test_selected_frozen_run_page_check(self):
         self.start(config=self.workbench_config())
         self.startup()
-        selected_scope = scope(event("create", new_path=self.added))
-        basis = self.atom_basis(selected_scope)
-        generation = self.stage(ATOM, self.inputs["delta.jsonl"])
-        self.seal(
-            ATOM, generation, self.atom_submission(basis, selected_scope)
-        )
-        self.commit(ATOM, generation)
+        self._publish_frozen_workbench_delta()
 
-        raw = Path(os.environ["C115_CURRENT_WIRE"]).read_bytes()
-        self.assertEqual(
-            hashlib.sha256(raw).hexdigest(),
-            os.environ["C115_CURRENT_WIRE_SHA256"],
-        )
-        captured = {receipt["label"]: receipt for receipt in json.loads(raw)}
+        captured = self._frozen_workbench_receipts()
         selected_id = None
         current_id = captured["run"]["response_json"]["result"]["query_id"]
         for name in ("run", "page", "check"):
@@ -724,6 +713,24 @@ class TypedPublication(unittest.TestCase):
                     )
                     current["result"]["query_id"] = selected_id
                 self.assertEqual(selected, current)
+
+    def _frozen_workbench_receipts(self):
+        raw = Path(os.environ["C115_CURRENT_WIRE"]).read_bytes()
+        self.assertEqual(
+            hashlib.sha256(raw).hexdigest(),
+            os.environ["C115_CURRENT_WIRE_SHA256"],
+        )
+        captured = {receipt["label"]: receipt for receipt in json.loads(raw)}
+        return captured
+
+    def _publish_frozen_workbench_delta(self):
+        selected_scope = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(selected_scope)
+        generation = self.stage(ATOM, self.inputs["delta.jsonl"])
+        self.seal(
+            ATOM, generation, self.atom_submission(basis, selected_scope)
+        )
+        self.commit(ATOM, generation)
 
     def test_runtime_binding_and_route_separation(self):
         for mutation in (
