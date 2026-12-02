@@ -225,3 +225,70 @@ def test_direct_atom_tool_uses_a_held_workbench_lease():
         )
 
     asyncio.run(check())
+
+
+def test_compatibility_routes_use_the_same_backend_tool_contract(tmp_path):
+    import json
+
+    async def check():
+        sent = []
+        (tmp_path / "index.html").write_text("<html><head></head></html>")
+
+        async def peer(request):
+            if request.url.path == "/selection":
+                return httpx2.Response(
+                    200,
+                    json={
+                        "result": {
+                            "project_name": "demo",
+                            "instance_id": INSTANCE,
+                        }
+                    },
+                )
+            sent.append(json.loads(await request.aread()))
+            return httpx2.Response(
+                200,
+                json={
+                    "result": {"value": {"rows": [[1]]}, "text": None},
+                    "project": {"prefix": "AN", "instance_id": INSTANCE},
+                },
+            )
+
+        app = create_app("/unused", frontend=tmp_path)
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as client:
+                result = await client.post(
+                    "/anechoic/demo/api/run",
+                    json={"project_root": "/project", "sql": "select 1"},
+                )
+                assert result.json() == {"rows": [[1]]}
+                assert sent[-1]["name"] == "query_run"
+                assert sent[-1]["arguments"] == {
+                    "project_root": "/project",
+                    "sql": "select 1",
+                    "result_delivery": "file",
+                }
+                interface = await client.post(
+                    "/anechoic/demo/api/interface",
+                    json={
+                        "operation": "query_schema",
+                        "arguments": {},
+                        "project_root": "/project",
+                    },
+                )
+                assert interface.json() == {"rows": [[1]]}
+                assert sent[-1]["name"] == "query_schema"
+                denied = await client.post(
+                    "/anechoic/demo/api/interface",
+                    json={},
+                    headers={"Origin": "http://evil.test"},
+                )
+                assert denied.status_code == 403
+
+    asyncio.run(check())

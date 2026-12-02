@@ -14,9 +14,8 @@ import anyio
 from mcp import types
 from pydantic import ValidationError
 from starlette.applications import Starlette
-from starlette.responses import HTMLResponse, JSONResponse
-from starlette.routing import Mount, Route
-from starlette.staticfiles import StaticFiles
+from starlette.responses import JSONResponse
+from starlette.routing import Route
 
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     Invocation,
@@ -25,6 +24,9 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_li
     descriptors as lifecycle_descriptors,
     invoke as invoke_lifecycle,
 )
+
+from . import workbench_web
+from .web_support import SharedGatewayRefusal, ToolProtocolError
 
 _LIMIT = 65536
 _INSTANCE = re.compile(r"[0-9a-f]{64}\Z")
@@ -341,57 +343,90 @@ def create_app(workbench_socket, *, frontend=None):
             validate=True,
         )
 
-    async def page(request):
-        try:
-            response = await request.app.state.peer.post(
-                "/selection",
-                json={
-                    "project_root": request.query_params.get(
-                        "project_root", ""
-                    )
-                },
-            )
-            result = response.json().get("result", {})
-            if (
-                result.get("project_name")
-                != request.path_params["project_name"]
-            ):
-                return JSONResponse(
-                    {"error": "unknown Workbench project"}, status_code=404
+    class WebGateway:
+        async def select_project(self, root):
+            try:
+                response = await app.state.peer.post(
+                    "/selection", json={"project_root": root}
                 )
-            instance = result.get("instance_id")
-            if not isinstance(instance, str) or not _INSTANCE.fullmatch(
-                instance
-            ):
-                raise ValueError("Invalid Workbench Project selection")
-            html = (frontend / "index.html").read_text(encoding="utf-8")
-            if "</head>" not in html:
-                raise ValueError("Workbench frontend is unavailable")
-        except (httpx2.HTTPError, ValueError, OSError, UnicodeError):
-            return JSONResponse(
-                {"error": "Workbench frontend is unavailable; build required"},
-                status_code=503,
-            )
-        meta = f'<meta name="anechoic-project-instance" content="{instance}">'
-        return HTMLResponse(
-            html.replace("</head>", f"{meta}</head>", 1),
-            headers={"Cache-Control": "no-store"},
-        )
+                value = response.json()
+                if not isinstance(value, dict):
+                    raise ValueError("Invalid Project selection")
+                if "error" in value:
+                    raise SharedGatewayRefusal(value["error"]["code"])
+                result = value["result"]
+                if not response.is_success or not isinstance(result, dict):
+                    raise ValueError("Invalid Project selection")
+                instance = result.get("instance_id")
+                if not isinstance(instance, str) or not _INSTANCE.fullmatch(
+                    instance
+                ):
+                    raise ValueError("Invalid Project selection")
+                return result
+            except (
+                httpx2.HTTPError,
+                KeyError,
+                TypeError,
+                ValueError,
+            ) as error:
+                if isinstance(error, SharedGatewayRefusal):
+                    raise
+                raise ToolProtocolError(
+                    "tool_runtime_failure", "Backend unavailable"
+                ) from error
 
-    assets = StaticFiles(directory=frontend / "assets", check_dir=False)
-    return Starlette(
+        async def call_tool(
+            self,
+            name,
+            arguments,
+            *,
+            public_base_url=None,
+            project_instance_id=None,
+        ):
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://anechoic-backend",
+            ) as client:
+                response = await client.post(
+                    "/",
+                    json={
+                        "name": name,
+                        "arguments": arguments,
+                        "session_id": None,
+                        "public_base_url": public_base_url,
+                    },
+                    headers={
+                        "X-Anechoic-Project-Instance": project_instance_id
+                    },
+                )
+            value = response.json()
+            if "result" in value:
+                return value["result"]
+            error = value.get("error", {})
+            if error.get("scope") == "project":
+                raise SharedGatewayRefusal(
+                    error.get("code", "shared_gateway_failure")
+                )
+            raise ToolProtocolError(
+                error.get("code", "tool_runtime_failure"),
+                error.get("message", "Backend unavailable"),
+                error.get("tool_result"),
+                status_code=response.status_code,
+            )
+
+    app = Starlette(
         lifespan=lifespan,
         routes=[
             Route("/health", health),
             Route("/selection", select, methods=["POST"]),
             Route("/", catalog),
             Route("/", invoke, methods=["POST"]),
-            Route("/anechoic/iwe-console/{project_name}", page),
-            Route("/anechoic/workbench/{project_name}", page),
-            Mount("/anechoic/iwe-console/assets", app=assets),
-            Mount("/anechoic/workbench/assets", app=assets),
+            *workbench_web.routes(
+                WebGateway(), shared=True, frontend=frontend
+            ),
         ],
     )
+    return app
 
 
 def main():
