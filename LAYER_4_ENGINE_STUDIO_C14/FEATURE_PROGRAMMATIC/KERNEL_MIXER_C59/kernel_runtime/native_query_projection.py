@@ -527,33 +527,36 @@ class NativeQueryProjection:
         def publish_dependents(graph):
             self._publish_realization_metadata(store, capture)
 
+        needs_full = False
         try:
             if capture == previous and selection == self._projection_selection:
                 with store._lock, self._transaction(store):
                     finish(None)
-            elif (
-                selection != self._projection_selection
-                or not project_native_delta(
-                    store,
-                    capture,
-                    paths=_projection_paths(previous, capture),
-                    relation_types=self._inputs.relation_types,
-                    inverses=self._inputs.inverses,
-                    component_ids=self._component_ids(),
-                    selection=selection,
-                    before_commit=publish_dependents,
-                    stage_source=finish,
-                )
-            ):
-                return self._project(
-                    store,
-                    capture=capture,
-                    selection=selection,
-                    stage_scope=scope,
+            else:
+                needs_full = (
+                    selection != self._projection_selection
+                    or not project_native_delta(
+                        store,
+                        capture,
+                        paths=_projection_paths(previous, capture),
+                        relation_types=self._inputs.relation_types,
+                        inverses=self._inputs.inverses,
+                        component_ids=self._component_ids(),
+                        selection=selection,
+                        before_commit=publish_dependents,
+                        stage_source=finish,
+                    )
                 )
         except Exception as error:
             self._record_atom_failure(store, capture, error)
             raise
+        if needs_full:
+            return self._project(
+                store,
+                capture=capture,
+                selection=selection,
+                stage_scope=scope,
+            )
         self._projection_selection = selection
         if archive or not incremental:
             self._archive_pending = ()
@@ -589,6 +592,7 @@ class NativeQueryProjection:
         before_commit=None,
         capture: NativeCapture | None = None,
         read_only=False,
+        publish_lifecycle=False,
         selection=None,
         stage_scope=None,
     ) -> NativeCapture:
@@ -610,6 +614,12 @@ class NativeQueryProjection:
         stage = stage_scope is not None or capture is not self._capture
 
         def finish(graph) -> None:
+            if publish_lifecycle:
+                from .lifecycle_catalog import publish_lifecycle_catalog
+
+                publish_lifecycle_catalog(
+                    store._connection, self._inputs.model_generation, selection
+                )
             if before_commit is None:
                 self._publish_realization_metadata(store, capture)
             else:
@@ -634,7 +644,7 @@ class NativeQueryProjection:
                 before_commit=finish,
             )
         except Exception as error:
-            if stage and stage_scope is None:
+            if stage:
                 self._record_atom_failure(store, capture, error)
             raise
         self._projection_selection = selection

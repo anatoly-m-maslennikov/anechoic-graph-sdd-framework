@@ -220,22 +220,25 @@ def _write_files(connection, current, previous, digests):
 
 
 def _issues(connection, failures, attempted):
-    _write_rows(
-        connection,
-        """
-        INSERT OR IGNORE INTO ops.ingestion_issues_realization VALUES (?, ?, ?, ?, ?)
-    """,
-        (
-            (
-                _path(row["path"], prefix=True),
-                row["stage"],
-                row["code"],
-                row["diagnostic"],
-                attempted,
-            )
-            for row in failures
-        ),
-    )
+    active = {
+        (_path(row["path"], prefix=True), row["stage"], row["code"]): row[
+            "diagnostic"
+        ]
+        for row in failures
+    }
+    for key, diagnostic in active.items():
+        previous = connection.execute(
+            """
+            DELETE FROM ops.ingestion_issues_realization
+            WHERE relative_path = ? AND stage = ? AND code = ?
+            RETURNING attempted
+            """,
+            list(key),
+        ).fetchall()
+        connection.execute(
+            "INSERT INTO ops.ingestion_issues_realization VALUES (?, ?, ?, ?, ?)",
+            [*key, diagnostic, attempted and all(row[0] for row in previous)],
+        )
 
 
 def record_failure(connection, evidence):
