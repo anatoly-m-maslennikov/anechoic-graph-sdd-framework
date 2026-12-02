@@ -187,7 +187,7 @@ class PublicationUpload:
             else:
                 self._tail = part
 
-    def seal(self, submission):
+    def seal(self, submission, *, fact_prefix=False):
         if self._tail:
             self._stage(self._tail)
             self._tail = b""
@@ -195,14 +195,24 @@ class PublicationUpload:
             "seal",
             "sealed",
             submission=submission,
+            **({"fact_prefix": True} if fact_prefix else {}),
             part_count=self._count,
             byte_count=self._bytes,
             stream_sha256=self._digest.hexdigest(),
         )
 
-    def commit(self, *, rebuild_target=None):
+    def commit(self, *, rebuild_target=None, audit_basis=None):
         receipt = self._call("commit")
-        if rebuild_target is not None:
+        if audit_basis is not None:
+            if (
+                receipt.get("status") != "ready"
+                or receipt.get("job_id") != audit_basis["job_id"]
+                or type(receipt.get("atom_epoch")) is not int
+                or receipt["atom_epoch"] != audit_basis["atom_epoch"]
+                or type(receipt.get("pending")) is not bool
+            ):
+                raise KernelWriteError("Invalid Atom audit commit receipt")
+        elif rebuild_target is not None:
             ids = receipt.get("result_ids")
             if (
                 receipt.get("status") != "ready"

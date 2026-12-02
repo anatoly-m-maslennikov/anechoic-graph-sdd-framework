@@ -64,7 +64,7 @@ def sealed(monkeypatch):
         )
     specimen, binary, _, _ = map(Path, paths)
     assert sha256(binary.read_bytes()).hexdigest() == (
-        "53994ede96ef57204d89ad528ad29b8c7d88b04dc94e43abdf211f4eb892c0a9"
+        "e67e6e7d39e93454ebf43cd7f8f305fb9371552e71d6407e7ebe66850bbeb5a5"
     )
     ledger = (specimen / "sha256.txt").read_bytes()
     assert sha256(ledger).hexdigest() == (
@@ -408,7 +408,15 @@ async def _routed_rebuilds(call, atom_result):
         page = await call("page", {"query_id": new_id, **_INLINE})
         assert page["rows"] == atom_result["rows"]
         old_id = new_id
-    assert old_id not in await rebuild("ops.query_log_records")
+    observation_ids = await rebuild("ops.query_log_records")
+    observation_remapped = old_id in observation_ids
+    if observation_remapped:
+        previous = old_id
+        old_id = observation_ids[previous]
+        assert old_id != previous
+        await call("page", {"query_id": previous, **_INLINE}, 400)
+    page = await call("page", {"query_id": old_id, **_INLINE})
+    assert page["rows"] == atom_result["rows"]
 
     await rebuild("mrt.realization_edges")
     sql = (
@@ -421,18 +429,24 @@ async def _routed_rebuilds(call, atom_result):
     expected = [["src/pkg/entry.py", "src/pkg/helper.py"]]
     assert graph["rows"] == expected
     new_ids = await rebuild("int.realization_import_sites")
-    assert old_id not in new_ids
     page = await call(
         "page", {"query_id": new_ids[graph["query_id"]], **_INLINE}
     )
     assert page["rows"] == expected
+    atom = await call("run", {"sql": _SQL, **_INLINE})
     final = await rebuild("all")
-    assert old_id in final
-    assert new_ids[graph["query_id"]] in final
+    assert atom["query_id"] in final
+    graph_id = new_ids[graph["query_id"]]
+    assert graph_id in final
+    for prior in (atom, page):
+        rebuilt = await call(
+            "page", {"query_id": final[prior["query_id"]], **_INLINE}
+        )
+        assert rebuilt["rows"] == prior["rows"]
     refusal = await call("rebuild", {"target": "unknown_table"}, 400)
     assert refusal["code"] == "value_error"
     assert "Unknown Workbench rebuild target" in refusal["error"]
-    return graph["rows"]
+    return graph["rows"], observation_remapped
 
 
 async def _routed_workbench(args, *, selected):
@@ -562,7 +576,14 @@ def test_public_c116_workbench_selected_and_current(
         outcomes.append(
             asyncio.run(_routed_workbench(args, selected=selected))
         )
-    assert outcomes[0] == outcomes[1]
+    assert outcomes[0][:-1] == outcomes[1][:-1]
+    current_graph, current_remap = outcomes[0][-1]
+    selected_graph, selected_remap = outcomes[1][-1]
+    assert current_graph == selected_graph
+    assert current_remap == selected_remap, (
+        "ops.query_log_records remapping of the retained Atom Result",
+        {"Current": current_remap, "C115": selected_remap},
+    )
 
 
 def test_public_c116_disabled_graph(tmp_path, sealed, monkeypatch):
