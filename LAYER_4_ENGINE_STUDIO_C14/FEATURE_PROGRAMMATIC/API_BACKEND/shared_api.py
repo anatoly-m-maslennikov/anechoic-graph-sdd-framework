@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx2
 import uvicorn
+import anyio
 from mcp import types
 from pydantic import ValidationError
 from starlette.applications import Starlette
@@ -19,6 +20,10 @@ from starlette.staticfiles import StaticFiles
 
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     Invocation,
+)
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
+    descriptors as lifecycle_descriptors,
+    invoke as invoke_lifecycle,
 )
 
 _LIMIT = 65536
@@ -249,6 +254,83 @@ def create_app(workbench_socket, *, frontend=None):
         forwarded = {"content-type": "application/json"}
         if headers:
             forwarded["x-anechoic-project-instance"] = headers[0]
+        if data.name in lifecycle_descriptors():
+            try:
+                with anyio.CancelScope(shield=True):
+                    async with request.app.state.peer.stream(
+                        "POST",
+                        "/lifecycle-lease",
+                        content=content,
+                        headers=forwarded,
+                    ) as lease:
+                        lines = lease.aiter_lines()
+                        line = await anext(lines)
+                        if len(line) > _LIMIT:
+                            raise ValueError("Invalid Tool lease")
+                        acquired = json.loads(line)
+                        if "error" in acquired:
+                            if _result(
+                                acquired, headers[0] if headers else None
+                            ):
+                                return JSONResponse(
+                                    acquired, status_code=lease.status_code
+                                )
+                            raise ValueError("Invalid Tool lease")
+                        project, context = (
+                            acquired["project"],
+                            acquired["result"],
+                        )
+                        expected = headers[0] if headers else None
+                        if not _receipt(project, expected) or not isinstance(
+                            context, dict
+                        ):
+                            return _receipt_mismatch()
+                        binding, database = (
+                            context["binding"],
+                            context["database_socket"],
+                        )
+                        if (
+                            context.get("instance_id")
+                            != project["instance_id"]
+                            or not isinstance(binding, dict)
+                            or not isinstance(database, str)
+                            or not Path(database).is_absolute()
+                        ):
+                            raise ValueError("Invalid Tool lease")
+                        arguments = {
+                            key: value
+                            for key, value in data.arguments.items()
+                            if key != "project_root"
+                        }
+                        result = await invoke_lifecycle(
+                            data.name,
+                            arguments,
+                            database,
+                            binding,
+                            project["instance_id"],
+                        )
+                        if "result" in result:
+                            return JSONResponse(
+                                {
+                                    "result": result["result"],
+                                    "project": project,
+                                }
+                            )
+                        error = result["error"]
+                        return JSONResponse(
+                            {
+                                "error": {**error, "scope": "tool"},
+                                "project": project,
+                            }
+                        )
+            except (
+                httpx2.HTTPError,
+                StopAsyncIteration,
+                KeyError,
+                TypeError,
+                ValueError,
+            ):
+                return _fault("shared_gateway_failure", status=503)
         return await exchange(
             request,
             "POST",

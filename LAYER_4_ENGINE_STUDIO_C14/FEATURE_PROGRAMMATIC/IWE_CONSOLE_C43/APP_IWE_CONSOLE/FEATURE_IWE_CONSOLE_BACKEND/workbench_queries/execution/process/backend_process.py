@@ -207,6 +207,40 @@ def _health_route(owner, instance_id):
     return Route("/health", health)
 
 
+def _tool_context_route(owner, instance_id):
+    async def context(request):
+        if list(request.query_params.multi_items()) != [
+            ("instance_id", instance_id)
+        ]:
+            return _error("value_error", "Invalid Tool request binding")
+        if not owner.available or owner.database_socket is None:
+            return _error(
+                "workbench_unavailable", "Project catalog unavailable"
+            )
+        from ....project_admission import pinned_project
+
+        try:
+            selection = pinned_project(owner.selection)
+        except ValueError:
+            return _error("tool_registry_stale", "Project binding changed")
+        return JSONResponse(
+            {
+                "result": {
+                    "instance_id": instance_id,
+                    "database_socket": str(owner.database_socket),
+                    "binding": {
+                        "root": str(selection.root),
+                        "control_root": str(selection.control_root),
+                        "project_prefix": selection.project_prefix,
+                        "manifest_sha256": selection.manifest_sha256,
+                    },
+                }
+            }
+        )
+
+    return Route("/tool-context", context)
+
+
 def _workbench_route(methods, instance_id):
     async def workbench(request: Request):
         try:
@@ -250,6 +284,7 @@ def create_app(owner):
         lifespan=lifespan,
         routes=[
             _health_route(owner, instance_id),
+            _tool_context_route(owner, instance_id),
             _workbench_route(methods, instance_id),
             _worker_runs_route(owner, instance_id),
             Route("/", tools.catalog),

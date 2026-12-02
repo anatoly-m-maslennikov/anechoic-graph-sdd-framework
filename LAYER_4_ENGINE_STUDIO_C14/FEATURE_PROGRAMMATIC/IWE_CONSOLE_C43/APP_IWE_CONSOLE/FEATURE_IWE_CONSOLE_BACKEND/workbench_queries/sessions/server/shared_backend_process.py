@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from functools import partial
 import logging
@@ -11,7 +12,7 @@ import os
 import threading
 
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, StreamingResponse
 from starlette.routing import Route
 import uvicorn
 
@@ -269,6 +270,63 @@ class SharedBackend:
             if entry is not None:
                 await self.pool.release(entry)
 
+    async def lease_tool_context(self, request):
+        entry = None
+        try:
+            envelope = _envelope(await request.json())
+            name, arguments = envelope["name"], envelope["arguments"]
+            if name not in {
+                "atom_lifecycle_create_update_atom",
+                "atom_lifecycle_change_atom_status",
+            }:
+                raise SharedProjectRefusal("tool_unavailable")
+            if self.frontier is None:
+                raise SharedProjectRefusal("shared_gateway_unavailable")
+            entry, selected = await self._lease(
+                arguments["project_root"], name
+            )
+            expected = request.headers.get("X-Anechoic-Project-Instance")
+            if expected is not None and expected != selected.instance_id:
+                raise SharedProjectRefusal("project_declarations_stale")
+            self._current_config()
+            await self._current_tool(entry, selected, name)
+            context = await entry.gateway.tool_context()
+            project = self._remember(selected)
+
+            async def hold():
+                try:
+                    yield (
+                        json.dumps(
+                            {"result": context, "project": project}
+                        ).encode()
+                        + b"\n"
+                    )
+                    await asyncio.Event().wait()
+                finally:
+                    await asyncio.shield(self.pool.release(entry))
+
+            return StreamingResponse(hold(), media_type="application/x-ndjson")
+        except SharedProjectRefusal as error:
+            result = _fault(str(error))
+        except ProjectCapacityError:
+            result = _fault("project_gateway_busy")
+        except ToolProtocolError as error:
+            result = _fault(
+                error.code,
+                message=str(error),
+                scope="tool",
+                tool_result=error.tool_result,
+            )
+        except (OSError, RuntimeError, TypeError, ValueError):
+            result = _fault("shared_gateway_failure")
+        except BaseException:
+            if entry is not None:
+                await asyncio.shield(self.pool.release(entry))
+            raise
+        if entry is not None:
+            await self.pool.release(entry)
+        return result
+
 
 def create_app(config, gateway_factory=None):
     backend = SharedBackend(config, gateway_factory)
@@ -308,6 +366,11 @@ def create_app(config, gateway_factory=None):
             Route("/health", health),
             Route("/", catalog),
             Route("/selection", backend.select_project, methods=["POST"]),
+            Route(
+                "/lifecycle-lease",
+                backend.lease_tool_context,
+                methods=["POST"],
+            ),
             Route("/", invoke, methods=["POST"]),
         ],
     )

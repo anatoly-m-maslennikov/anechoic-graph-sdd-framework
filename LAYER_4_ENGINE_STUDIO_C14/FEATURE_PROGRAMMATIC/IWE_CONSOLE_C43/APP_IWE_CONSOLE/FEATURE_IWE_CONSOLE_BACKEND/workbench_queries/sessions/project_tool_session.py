@@ -235,6 +235,38 @@ class ProjectToolSession:
                 "tool_registry_stale", "Tool registry changed"
             )
 
+    async def tool_context(self):
+        if not self.ready:
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Backend unavailable"
+            )
+        try:
+            response = await self._http.get(
+                "/tool-context",
+                params={"instance_id": self.selection.instance_id},
+            )
+            value = self._response(response)
+            expected = {
+                "root": str(self.selection.root),
+                "control_root": str(self.selection.control_root),
+                "project_prefix": self.selection.project_prefix,
+                "manifest_sha256": self.selection.manifest_sha256,
+            }
+            socket = value.get("database_socket")
+            if (
+                set(value) != {"instance_id", "database_socket", "binding"}
+                or value["instance_id"] != self.selection.instance_id
+                or value["binding"] != expected
+                or not isinstance(socket, str)
+                or not Path(socket).is_absolute()
+            ):
+                raise ValueError("Invalid Tool context")
+            return value
+        except (httpx2.HTTPError, TypeError, ValueError) as error:
+            raise ToolProtocolError(
+                "tool_runtime_failure", "Invalid Backend Tool context"
+            ) from error
+
     def _tool_result(self, response):
         result = self._response(response)
         if (

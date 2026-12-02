@@ -148,3 +148,80 @@ def test_browser_and_mcp_backend_calls_share_refusal():
                 ]
 
     asyncio.run(check())
+
+
+def test_direct_atom_tool_uses_a_held_workbench_lease():
+    import json
+    from unittest.mock import AsyncMock, patch
+
+    async def check():
+        project = {"prefix": "AN", "instance_id": INSTANCE}
+        context = {
+            "instance_id": INSTANCE,
+            "database_socket": "/private/tmp/db.sock",
+            "binding": {
+                "root": "/project",
+                "control_root": "/project/.anechoic",
+                "project_prefix": "AN",
+                "manifest_sha256": "digest",
+            },
+        }
+        calls = []
+
+        async def peer(request):
+            calls.append((request.method, request.url.path))
+            assert request.url.path == "/lifecycle-lease"
+            return httpx2.Response(
+                200,
+                content=(
+                    json.dumps({"result": context, "project": project}) + "\n"
+                ).encode(),
+                headers={"content-type": "application/x-ndjson"},
+            )
+
+        app = create_app("/unused")
+        tool = AsyncMock(
+            return_value={
+                "result": {"value": {"status": "completed"}, "text": None}
+            }
+        )
+        body = {
+            **BODY,
+            "name": "atom_lifecycle_change_atom_status",
+            "arguments": {
+                "project_root": "/project",
+                "atom_id": "AN-T-1",
+                "target_status": "done",
+            },
+        }
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as browser:
+                with patch(
+                    "FEATURE_PROGRAMMATIC.API_BACKEND.shared_api.invoke_lifecycle",
+                    tool,
+                ):
+                    response = await browser.post(
+                        "/",
+                        json=body,
+                        headers={"X-Anechoic-Project-Instance": INSTANCE},
+                    )
+        assert response.json() == {
+            "result": {"value": {"status": "completed"}, "text": None},
+            "project": project,
+        }
+        assert calls == [("POST", "/lifecycle-lease")]
+        tool.assert_awaited_once_with(
+            "atom_lifecycle_change_atom_status",
+            {"atom_id": "AN-T-1", "target_status": "done"},
+            "/private/tmp/db.sock",
+            context["binding"],
+            INSTANCE,
+        )
+
+    asyncio.run(check())

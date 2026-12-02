@@ -1,0 +1,102 @@
+import asyncio
+import json
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.sessions.server.shared_backend_process import (
+    SharedBackend,
+    SharedProjectRefusal,
+)
+
+
+def test_context_lease_is_released_when_reader_closes():
+    async def check():
+        backend = SharedBackend(
+            SimpleNamespace(max_loaded_projects=1),
+            gateway_factory=lambda *_: None,
+        )
+        entry = SimpleNamespace(
+            gateway=SimpleNamespace(
+                tool_context=AsyncMock(
+                    return_value={"database_socket": "/tmp/db"}
+                )
+            )
+        )
+        selection = SimpleNamespace(instance_id="a" * 64)
+        backend.frontier = object()
+        backend._lease = AsyncMock(return_value=(entry, selection))
+        backend._current_config = lambda: None
+        backend._current_tool = AsyncMock()
+        backend._remember = lambda _: {
+            "prefix": "AN",
+            "instance_id": selection.instance_id,
+        }
+        backend.pool.release = AsyncMock()
+        request = SimpleNamespace(
+            json=AsyncMock(
+                return_value={
+                    "name": "atom_lifecycle_change_atom_status",
+                    "arguments": {"project_root": "/project"},
+                    "session_id": None,
+                    "public_base_url": None,
+                }
+            ),
+            headers={"X-Anechoic-Project-Instance": selection.instance_id},
+        )
+        response = await backend.lease_tool_context(request)
+        first = json.loads(await anext(response.body_iterator))
+        assert first["result"]["database_socket"] == "/tmp/db"
+        backend.pool.release.assert_not_awaited()
+        await response.body_iterator.aclose()
+        await asyncio.sleep(0)
+        backend.pool.release.assert_awaited_once_with(entry)
+
+        backend.pool.release.reset_mock()
+        backend._current_tool = AsyncMock(
+            side_effect=SharedProjectRefusal("tool_unavailable")
+        )
+        refused = await backend.lease_tool_context(request)
+        assert json.loads(refused.body)["error"]["code"] == "tool_unavailable"
+        backend.pool.release.assert_awaited_once_with(entry)
+
+    asyncio.run(check())
+
+
+def test_tool_context_uses_the_pinned_project_binding(tmp_path):
+    from unittest.mock import patch
+    import httpx2
+    from starlette.applications import Starlette
+    from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.process.backend_process import (
+        _tool_context_route,
+    )
+
+    async def check():
+        selected = SimpleNamespace(
+            root=tmp_path,
+            control_root=tmp_path / ".anechoic",
+            project_prefix="AN",
+            manifest_sha256="digest",
+        )
+        owner = SimpleNamespace(
+            selection=SimpleNamespace(project_root=str(tmp_path)),
+            available=True,
+            database_socket=tmp_path / "db.sock",
+        )
+        app = Starlette(routes=[_tool_context_route(owner, "instance")])
+        target = "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.pinned_project"
+        async with httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app=app), base_url="http://peer"
+        ) as client:
+            with patch(target, return_value=selected):
+                good = await client.get(
+                    "/tool-context", params={"instance_id": "instance"}
+                )
+                assert good.json()["result"]["binding"]["root"] == str(
+                    tmp_path
+                )
+                denied = await client.get(
+                    "/tool-context", params={"instance_id": "other"}
+                )
+                assert "error" in denied.json()
+
+    asyncio.run(check())
