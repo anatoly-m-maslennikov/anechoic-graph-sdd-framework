@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import json
+import os
+import subprocess
 import sys
+import threading
 from dataclasses import replace
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__pub import (
@@ -49,6 +53,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     is_trace_path,
 )
+from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from .. import boundary_tables, realization_projection
 from .. import native_realization_helpers as realization_helpers
@@ -58,8 +63,8 @@ from ..native_projection import (
 )
 from ..package_audit import replace_package_audit
 from ..query_store import QueryStore
-from .atom_staging import record_atom_failure, stage_atoms
 from .atom_result_publication import publish_atom_capture
+from .atom_staging import record_atom_failure, stage_atoms
 
 
 class NativeQueryProjection:
@@ -84,11 +89,12 @@ class NativeQueryProjection:
             changes=changes,
             force_parse=force_parse,
             structure_changed=structure_changed,
+            defer_analysis=bool(
+                self._inputs.model_generation and self.selection.structure_snapshot
+            ),
         )
 
-    def _publish_realization_metadata(
-        self, store, capture, graph_metadata=None
-    ):
+    def _publish_realization_metadata(self, store, capture, graph_metadata=None):
         return realization_helpers.publish_metadata(
             self,
             store,
@@ -119,9 +125,7 @@ class NativeQueryProjection:
 
         if structure_changed:
             return store.prepare_result_rebuild()
-        return store.prepare_result_rebuild(
-            tables=set(REALIZATION_RESULT_INPUTS)
-        )
+        return store.prepare_result_rebuild(tables=set(REALIZATION_RESULT_INPUTS))
 
     def _finish_graph_results(self, store, staged):
         if staged:
@@ -185,6 +189,7 @@ class NativeQueryProjection:
 
         with store._lock:
             store._result_sessions.publish(publish_generation)
+        self._schedule_analysis()
 
     def graph_basis(self, scope):
         store = self._owner()
@@ -205,9 +210,11 @@ class NativeQueryProjection:
                     lambda: realization_projection.source_basis(store),
                     lambda: realization_projection.hash_basis(store),
                     changes=None if scope.full else batch,
-                    structure_changed=(
-                        scope.full or self._structure_changed(paths)
+                    defer_analysis=bool(
+                        self._inputs.model_generation
+                        and self.selection.structure_snapshot
                     ),
+                    structure_changed=(scope.full or self._structure_changed(paths)),
                 )
         return {"epoch": self._realization_epoch, "graph": command}
 
@@ -221,18 +228,14 @@ class NativeQueryProjection:
                 realization_projection.record_failure(
                     store._connection, response["capture"]
                 )
-        raise ValueError(
-            response.get("error", "Invalid Realization capture response")
-        )
+        raise ValueError(response.get("error", "Invalid Realization capture response"))
 
     def publish_graph(self, submission, response, *, generation=None):
         if (
             submission.instance_id != self.selection.instance_id
             or tuple(submission.model_pin) != self._inputs.model_generation
         ):
-            raise ValueError(
-                "Graph publication Project or Model binding differs"
-            )
+            raise ValueError("Graph publication Project or Model binding differs")
         if submission.epoch != self._realization_epoch:
             raise StaleProjectionBasis("Graph publication basis has changed")
         if (
@@ -241,9 +244,7 @@ class NativeQueryProjection:
             raise ValueError("Graph publication scope is unavailable")
         store = self._owner()
         result = self._received_graph(store, response)
-        paths = self._changed_paths(
-            event.model_dump() for event in submission.events
-        )
+        paths = self._changed_paths(event.model_dump() for event in submission.events)
         if not submission.full and self._only_trace_paths(paths):
             if not isinstance(result, dict):
                 raise ValueError("Invalid trace publication result")
@@ -314,27 +315,19 @@ class NativeQueryProjection:
                 file=sys.stderr,
             )
 
-    def _watch_atom_changes(
-        self, store: QueryStore, batch, pending, selection=None
-    ):
+    def _watch_atom_changes(self, store: QueryStore, batch, pending, selection=None):
         changed = self._atom_source_paths(batch)
         if changed is not None and not changed:
             return pending
-        pending = (
-            None if changed is None or pending is None else pending | changed
-        )
+        pending = None if changed is None or pending is None else pending | changed
         try:
-            self._retain_capture(
-                self._refresh_atom_sources(store, pending, selection)
-            )
+            self._retain_capture(self._refresh_atom_sources(store, pending, selection))
         except Exception as error:
             print(f"Native Atom refresh failed: {error}", file=sys.stderr)
             return pending
         return set()
 
-    def _atom_source_paths(
-        self, batch, directories=None
-    ) -> set[PurePosixPath] | None:
+    def _atom_source_paths(self, batch, directories=None) -> set[PurePosixPath] | None:
         return realization_helpers.atom_source_paths(
             self, batch, project_goal_filename, directories
         )
@@ -349,11 +342,7 @@ class NativeQueryProjection:
                 return {"epoch": self._capture_epoch, "capture": None}
             if scope.events or scope.full or scope.directories:
                 raise ValueError("Invalid Archive capture scope")
-            paths = (
-                set(map(PurePosixPath, self._archive_pending))
-                if same
-                else None
-            )
+            paths = set(map(PurePosixPath, self._archive_pending)) if same else None
             return {
                 "epoch": self._capture_epoch,
                 "capture": projection_capture_request(
@@ -385,9 +374,7 @@ class NativeQueryProjection:
         with self._interface_lock:
             store = self._owner()
             if submission.epoch != self._capture_epoch:
-                raise StaleProjectionBasis(
-                    "Atom publication basis has changed"
-                )
+                raise StaleProjectionBasis("Atom publication basis has changed")
             selection = submission.selection or self._projection_selection
             self._admit_projection_selection(selection)
             if submission.archive and (
@@ -397,9 +384,7 @@ class NativeQueryProjection:
                     and set(submission.paths) != set(self._archive_pending)
                 )
             ):
-                raise StaleProjectionBasis(
-                    "Archive publication scope has changed"
-                )
+                raise StaleProjectionBasis("Archive publication scope has changed")
             if isinstance(prepared_capture, AtomDiscoveryError):
                 self._record_atom_failure(store, None, prepared_capture)
                 raise prepared_capture
@@ -407,9 +392,7 @@ class NativeQueryProjection:
             if submission.operation == "capture":
                 require_capture_binding(prepared_capture, selection, domains)
                 if prepared_capture.deferred_archives is not None:
-                    raise ValueError(
-                        "Atom refresh requires a complete capture"
-                    )
+                    raise ValueError("Atom refresh requires a complete capture")
                 capture = prepared_capture
             else:
                 if selection != self._projection_selection:
@@ -419,9 +402,7 @@ class NativeQueryProjection:
                 manifest = selection.manifest_path.relative_to(
                     selection.root
                 ).as_posix()
-                require_delta_scope(
-                    prepared_capture, submission.paths, manifest
-                )
+                require_delta_scope(prepared_capture, submission.paths, manifest)
                 capture = merge_delta(
                     self._capture,
                     prepared_capture,
@@ -443,9 +424,7 @@ class NativeQueryProjection:
             return {"accepted": True, "epoch": self._capture_epoch}
 
     def _manifest_needs_reload(self, previous: NativeCapture | None) -> bool:
-        reader = ReadContext(
-            roots=[str(self.selection.root)], limits=dict(CEILINGS)
-        )
+        reader = ReadContext(roots=[str(self.selection.root)], limits=dict(CEILINGS))
         try:
             check_native_manifest(reader, self.selection, previous)
         except NativeManifestChanged, OSError:
@@ -533,13 +512,118 @@ class NativeQueryProjection:
             capture,
             selection,
             coverage=paths or (),
-            incremental=paths is not None
-            and selection == self._projection_selection,
+            incremental=paths is not None and selection == self._projection_selection,
         )
 
     def _retain_capture(self, capture):
         self._capture = capture
         self._capture_epoch += 1
+        self._schedule_analysis()
+
+    def _schedule_analysis(self):
+        if (
+            not hasattr(self, "_analysis_lock")
+            or self._store is None
+            or self._watch_stop.is_set()
+        ):
+            return
+        with self._analysis_lock:
+            self._analysis_dirty = True
+            if self._analysis_thread is None:
+                self._analysis_thread = threading.Thread(
+                    target=self._run_deferred_analysis, daemon=True
+                )
+                self._analysis_thread.start()
+
+    def _run_deferred_analysis(self):
+        while True:
+            with self._analysis_lock:
+                if not self._analysis_dirty or self._watch_stop.is_set():
+                    self._analysis_thread = None
+                    return
+                self._analysis_dirty = False
+            store = self._store
+            try:
+                with store._lock:
+                    if not store._connection.execute(
+                        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'ops' "
+                        "AND table_name = 'realization_analysis_inputs'"
+                    ).fetchone():
+                        continue
+                    row = store._connection.execute(
+                        "SELECT payload FROM ops.realization_analysis_inputs"
+                    ).fetchone()
+                    if row is None:
+                        continue
+                    inputs = json.loads(row[0])
+                    if "specs" not in inputs:
+                        continue
+                    basis = realization_projection.analysis_basis(store._connection)
+                engine = Path(__file__).resolve().parents[3]
+                env = {**os.environ, "PYTHONPATH": str(engine)}
+                module = (
+                    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+                    "FEATURE_IMPORT_GRAPH_C61.analysis.deferred_analysis"
+                )
+                for attempt in range(2):
+                    try:
+                        with self._analysis_lock:
+                            if self._watch_stop.is_set():
+                                return
+                            process = subprocess.Popen(
+                                [sys.executable, "-B", "-P", "-m", module],
+                                stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE,
+                                text=True,
+                                cwd=engine,
+                                env=env,
+                                start_new_session=True,
+                            )
+                            self._analysis_process = process
+                        try:
+                            stdout, stderr = process.communicate(
+                                json.dumps(inputs), timeout=runtime_timeout("analysis")
+                            )
+                        except subprocess.TimeoutExpired:
+                            os.killpg(process.pid, 9)
+                            process.communicate()
+                            raise
+                        finally:
+                            with self._analysis_lock:
+                                self._analysis_process = None
+                        if process.returncode:
+                            raise RuntimeError(stderr[-2048:])
+                        result = json.loads(stdout)
+                        break
+                    except (
+                        OSError,
+                        RuntimeError,
+                        ValueError,
+                        subprocess.SubprocessError,
+                    ):
+                        if attempt or self._watch_stop.wait(1):
+                            raise
+                with store._lock:
+
+                    def publish(store=store, basis=basis, result=result):
+                        realization_projection.publish_analysis(
+                            store._connection,
+                            basis,
+                            result["measurements"],
+                            result["state"],
+                        )
+                        self._finish_graph_results(
+                            store, self._stage_graph_results(store)
+                        )
+
+                    store._result_sessions.publish(publish)
+            except Exception as error:  # noqa: BLE001
+                if not self._watch_stop.is_set():
+                    print(
+                        f"Deferred Realization analysis failed: {error}",
+                        file=sys.stderr,
+                    )
 
     def _stage_atom_capture(self, store, capture, selection, **scope):
         model_pin = self._inputs.model_generation
@@ -570,16 +654,13 @@ class NativeQueryProjection:
         }
         with store._lock:
             return store._result_sessions.publish(
-                lambda: publish_atom_capture(
-                    self, store, capture, selection, options
-                )
+                lambda: publish_atom_capture(self, store, capture, selection, options)
             )
 
     @staticmethod
     def _record_atom_failure(store, capture, error):
-        if (
-            store._result_sessions is not None
-            and store._result_sessions.needs_rebase(error)
+        if store._result_sessions is not None and store._result_sessions.needs_rebase(
+            error
         ):
             return
         with store._lock:
@@ -623,9 +704,7 @@ class NativeQueryProjection:
             )
 
             if read_only:
-                capture, selection = self._capture_for_projection(
-                    selection=selection
-                )
+                capture, selection = self._capture_for_projection(selection=selection)
             else:
                 capture = capture_project(
                     selection or self.selection,
@@ -679,8 +758,6 @@ class NativeQueryProjection:
         return bool(paths) and all(
             is_trace_path(path)
             and not realization_projection.test_asset_change(self._root, path)
-            and not PurePosixPath(path).is_relative_to(
-                self.selection.control_relative
-            )
+            and not PurePosixPath(path).is_relative_to(self.selection.control_relative)
             for path in paths
         )

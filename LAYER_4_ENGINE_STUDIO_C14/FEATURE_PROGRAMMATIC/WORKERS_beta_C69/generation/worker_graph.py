@@ -6,22 +6,20 @@ import sys
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.sources__shared import (
     mark_startup_timing,
 )
-
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_compile import (
+    _BuildFailure,
+    _run_job,
+)
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
     artifact_inputs,
     digest,
     reusable_graph,
 )
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_compile import (
-    _BuildFailure,
-    _run_job,
-)
+
 from .worker_compile import REALIZATION_GRAPH_MODULE
 
 
-def _build_graph(
-    binding, config, structure, *, replay_graph=False, graph_only=True
-):
+def _build_graph(binding, config, structure, *, replay_graph=False, graph_only=True):
     if config is None:
         mark_startup_timing("realization_graph_ready", mode="disabled")
         return None
@@ -101,11 +99,7 @@ def _rebuild_graph(
 
 
 def _graph_only(binding, reuse, structure, guarded, force=False):
-    if (
-        reuse is None
-        or reuse.graph_config is None
-        or not isinstance(structure, dict)
-    ):
+    if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
         raise ValueError(
             "Graph-only capture requires reuse, graph config, and structure"
         )
@@ -138,40 +132,13 @@ def _graph_only(binding, reuse, structure, guarded, force=False):
     }
 
 
-def _analysis_only(binding, reuse, structure, guarded, domains):
-    if (
-        reuse is None
-        or reuse.graph_config is None
-        or not isinstance(structure, dict)
-    ):
+def _analysis_only(binding, reuse, structure, guarded, domains, inputs):
+    if reuse is None or reuse.graph_config is None or not isinstance(structure, dict):
         raise ValueError("Analysis requires an admitted Graph basis")
-    before = artifact_inputs(
-        binding, reuse.graph_config, watcher_guarded=guarded
+    if not isinstance(inputs, dict) or set(inputs) != {"graph", "specs"}:
+        raise ValueError("Committed analysis inputs are unavailable")
+    return _run_job(
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+        "FEATURE_IMPORT_GRAPH_C61.analysis.deferred_analysis",
+        inputs,
     )
-    if before != reuse.inputs:
-        raise ValueError("Graph inputs changed before analysis")
-    result = _rebuild_graph(
-        binding,
-        reuse.graph_config,
-        structure,
-        reuse.endpoints,
-        watcher_guarded=guarded,
-        domains=domains,
-        analysis=True,
-    )
-    if result is None:
-        raise ValueError("Graph configuration changed during analysis")
-    snapshot, graph, _ = result
-    if (
-        artifact_inputs(binding, reuse.graph_config, watcher_guarded=guarded)
-        != before
-    ):
-        raise ValueError("Graph inputs changed during analysis")
-    if not reusable_graph(graph):
-        raise ValueError("Analysis has unresolved Lean failure")
-    return {
-        "code": graph["analysis_code"],
-        "bindings": graph["analysis_bindings"],
-        "specs": snapshot["spec_sizes"],
-        "state": graph["state_effect_findings"],
-    }

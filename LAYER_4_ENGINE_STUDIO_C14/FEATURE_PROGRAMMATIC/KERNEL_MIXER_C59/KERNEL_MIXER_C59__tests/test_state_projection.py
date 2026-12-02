@@ -18,6 +18,22 @@ from .KERNEL_MIXER_C59__tests__shared import state_finding_row
 
 
 class StateProjectionTests(TestCase):
+    def test_pending_state_is_not_exposed_as_an_empty_result(self):
+        connection = duckdb.connect(":memory:")
+        self.addCleanup(connection.close)
+        previous = state_finding_row("old.py", "old", 1, "unresolved")
+        boundary_tables.replace_boundaries(connection, ([], [], [previous]))
+        boundary_tables.replace_boundaries(connection, ([], [], None))
+        with self.assertRaises(duckdb.CatalogException):
+            connection.execute("SELECT * FROM main.state_effect_findings")
+        self.assertEqual(
+            [("pending",)],
+            connection.execute("SELECT status FROM int.state_effect_findings").fetchall(),
+        )
+        current = state_finding_row("new.py", "new", 1, "unresolved")
+        boundary_tables.publish_state(connection, [current])
+        self.assertEqual([current], connection.execute("SELECT * FROM state_effect_findings").fetchall())
+
     def test_publication_rebuild_rollback_and_removal(self):
         connection = duckdb.connect(":memory:")
         self.addCleanup(connection.close)

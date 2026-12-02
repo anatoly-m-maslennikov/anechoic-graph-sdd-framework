@@ -1,53 +1,50 @@
 """Build a Realization Graph snapshot from a JSON request on standard input."""
 
-from datetime import datetime, timezone
 import json
+import sys
+from datetime import datetime, timezone
 from functools import cache
 from pathlib import Path
-import sys
-
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
-    is_measurement_input,
-)
 
 # fmt: off
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
     .structure.structure__shared import (
     build_code_access_ownership,
 )
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    is_measurement_input,
+)
+
 # fmt: on
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     check_realization_access,
 )
 
+from .realization_graph_options import _difference, _first_difference, _structure
+from .realization_graph_options import _options as _options
 from .RESOLUTION.analysis_inputs import analysis_inputs
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
 from .RESOLUTION.graph_inputs import _git_selection_witness
-from .realization_graph_options import _difference, _first_difference
-from .realization_graph_options import _options as _options
-from .realization_graph_options import _structure
 from .RESOLUTION.RESOLUTION__shared import resolve_realization
 from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
-    _iter_files,
     _RESOLUTION_INPUTS,
+    _iter_files,
     _stat_signature,
     capture,
 )
 from .STATE_ANALYSIS.STATE_ANALYSIS__shared import (
-    _SourceVersionChanged,
     _read,
+    _SourceVersionChanged,
     analyze_state,
+    prepare_state_inputs,
 )
-
 
 _CONSISTENCY_CODE = "realization_graph_inputs_changed"
 
 
 class _ChangedInputs(RuntimeError):
     def __init__(self, details):
-        super().__init__(
-            "Project source or dependency inputs changed during capture"
-        )
+        super().__init__("Project source or dependency inputs changed during capture")
         self.details = details
 
 
@@ -119,12 +116,25 @@ def _state_projection(
 
     if derive_rows is None:
         if not include_state:
-            return {}, None
-        return {}, analyze_state(
-            root, sources, ownership, read_source=read_source
-        )
+            return {
+                "analysis_inputs": {
+                    "state": prepare_state_inputs(
+                        sources, ownership, read_source
+                    )
+                }
+            }, None
+        return {}, analyze_state(root, sources, ownership, read_source=read_source)
     extra = derive_rows(root, sources, occurrences, read_source, ownership)
     if not include_state:
+        extra["analysis_inputs"] = {
+            "state": prepare_state_inputs(
+                sources,
+                ownership,
+                read_source,
+                code_units=extra.get("code_units"),
+                calls=extra.get("code_unit_calls", ()),
+            )
+        }
         return extra, None
     findings = analyze_state(
         root,
@@ -139,9 +149,7 @@ def _state_projection(
 
 def _measure(root, graph, sources, snapshot, ownership, components, measure):
     nodes, test_edges = graph
-    sizes, assets, bindings = analysis_inputs(
-        root, nodes, sources, snapshot, ownership
-    )
+    sizes, assets, bindings = analysis_inputs(root, nodes, sources, snapshot, ownership)
     return {
         "analysis_code": measure(
             nodes, test_edges, components or {".": "C00"}, sizes, assets
@@ -150,9 +158,7 @@ def _measure(root, graph, sources, snapshot, ownership, components, measure):
     }
 
 
-def _ownership(
-    root, sources, roots, images, components, snapshot, control, nodes
-):
+def _ownership(root, sources, roots, images, components, snapshot, control, nodes):
     ownership, sites = None, ()
     if components is not None:
         packages, sites = code_access_occurrences(
@@ -163,9 +169,7 @@ def _ownership(
             for path in sources
             for parent in (Path(path).parent, *Path(path).parent.parents)
         }
-        paths.update(
-            node[3] for node in nodes if node[1] == "package" and node[3]
-        )
+        paths.update(node[3] for node in nodes if node[1] == "package" and node[3])
         paths.update(set(components) | packages)
         ownership = build_code_access_ownership(
             root, root / control, snapshot, paths, allow_unrealized=True
@@ -193,8 +197,7 @@ def _rows(
         "read_issues": [
             (path, source.error_message)
             for path, source in sources.items()
-            if source.status == "read_error"
-            and source.error_message is not None
+            if source.status == "read_error" and source.error_message is not None
         ],
     }
     if state_findings is not None:
@@ -204,10 +207,8 @@ def _rows(
     return {
         name: (
             items
-            if name == "analysis_pending"
-            else sorted(
-                items, key=lambda row: json.dumps(row, ensure_ascii=True)
-            )
+            if name in ("analysis_pending", "analysis_inputs")
+            else sorted(items, key=lambda row: json.dumps(row, ensure_ascii=True))
         )
         for name, items in rows.items()
     }
@@ -226,8 +227,7 @@ def _measure_nodes(
     extra,
 ):
     nodes = [
-        (*node, "Test Package" if node[0] in test_keys else None)
-        for node in nodes
+        (*node, "Test Package" if node[0] in test_keys else None) for node in nodes
     ]
     if measure is not None:
         extra.update(
@@ -282,9 +282,21 @@ def _build(
         measure,
         extra,
     )
-    _require_stable(
-        before, root, sources, include, watcher_replay=watcher_replay
-    )
+    if not include_state:
+        sizes, assets, bindings = analysis_inputs(
+            root, nodes, sources, snapshot, ownership
+        )
+        extra["analysis_inputs"].update(
+            nodes=sorted(nodes, key=lambda row: json.dumps(row, ensure_ascii=True)),
+            test_edges=sorted(
+                test_edges, key=lambda row: json.dumps(row, ensure_ascii=True)
+            ),
+            component_paths=components or {".": "C00"},
+            sizes=sizes,
+            test_assets=assets,
+            bindings=bindings,
+        )
+    _require_stable(before, root, sources, include, watcher_replay=watcher_replay)
     return _rows(
         extra,
         nodes,
@@ -297,9 +309,7 @@ def _build(
     )
 
 
-def main(
-    derive_rows=None, measure=None, *, watcher_replay=False, include_state=True
-):
+def main(derive_rows=None, measure=None, *, watcher_replay=False, include_state=True):
     try:
         result = _build(
             json.load(sys.stdin),
@@ -310,9 +320,7 @@ def main(
         )
     except _ChangedInputs as error:
         record = {
-            "timestamp": datetime.now(timezone.utc).isoformat(
-                timespec="milliseconds"
-            ),
+            "timestamp": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
             "severity": "ERROR",
             "code": _CONSISTENCY_CODE,
             "event": _CONSISTENCY_CODE,

@@ -9,13 +9,14 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@47
   - AN-S-3334@46
   - AN-S-3334@45
   - AN-S-3334@44
 state:
   status: active
-  version: 47
-  updated_at: '2026-12-02T06:56:54.048748+00:00'
+  version: 48
+  updated_at: '2026-12-02T08:11:11.136584+00:00'
 ---
 ## Summary
 
@@ -256,7 +257,8 @@ ComponentManifest(
                                          'interface': 'build_beta_graph',
                                          'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph',
                                          'transport': 'cli',
-                                         'optional_arguments': ['--watcher-replay']},
+                                         'optional_arguments': ['--watcher-replay', '--graph-only']},
+                   'deferred_graph_analysis': {'component': 'C61', 'interface': 'analyze_committed_graph', 'transport': 'cli'},
                    'graph_input_signature': {'component': 'C61',
                                              'interface': 'graph_input_signature',
                                              'arguments': ['--input-signature'],

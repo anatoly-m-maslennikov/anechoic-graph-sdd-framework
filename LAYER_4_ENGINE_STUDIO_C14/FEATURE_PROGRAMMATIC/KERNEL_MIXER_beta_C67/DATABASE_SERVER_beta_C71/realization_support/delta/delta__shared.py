@@ -185,6 +185,20 @@ def apply_native_delta_in_transaction(
     _write_atoms(connection)
     _finish_delta(connection, data, archive, old)
     _write_relations(connection, new_edges)
+    if not archive:
+        from ..model.analysis_projection import apply_staged_spec_delta
+
+        old_specs = [exact for _, exact in old if "-S-" in exact]
+        sizes = snapshot.get("spec_sizes")
+        if sizes is None and not old_specs and not any(
+            "-S-" in atom["reference"] for atom in snapshot["atoms"]
+        ):
+            sizes = []
+        apply_staged_spec_delta(
+            connection,
+            old_specs,
+            sizes,
+        )
     if not archive and has_table(
         connection, "main", "biz_architecture_spec_metrics"
     ):

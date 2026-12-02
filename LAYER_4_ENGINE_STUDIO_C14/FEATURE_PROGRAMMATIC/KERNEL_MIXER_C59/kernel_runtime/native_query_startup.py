@@ -98,6 +98,7 @@ class NativeQueryStartup:
                 options,
                 lambda: realization_projection.source_basis(store),
                 lambda: realization_projection.hash_basis(store),
+                defer_analysis=bool(self._inputs.model_generation and self.selection.structure_snapshot),
             )
             if options is not None
             else None,
@@ -162,6 +163,7 @@ class NativeQueryStartup:
             raise
         self._store = store
         self._startup_complete = True
+        self._schedule_analysis()
 
     def _start_local_watcher(self):
         from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.watch.watch__shared import (

@@ -1,13 +1,31 @@
+import json
 import unittest
 
 import duckdb
-
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model import (
     analysis_projection as projection,
 )
 
 
 class AnalysisProjectionTest(unittest.TestCase):
+    def test_staged_spec_delta_keeps_unchanged_and_rejects_conflict(self):
+        self.db.execute("CREATE TABLE ops_analysis_spec_inputs (payload VARCHAR)")
+        self.db.execute(
+            "INSERT INTO ops_analysis_spec_inputs VALUES (?)",
+            [json.dumps([["AN-S-1@1", 20, 4, 10, 2], ["AN-S-2@1", 8, 2, 4, 1]])],
+        )
+        projection.apply_staged_spec_delta(
+            self.db, ["AN-S-1@1"], [["AN-S-1@2", 24, 5, 12, 3]]
+        )
+        (payload,) = self.db.execute(
+            "SELECT payload FROM ops_analysis_spec_inputs"
+        ).fetchone()
+        self.assertEqual(
+            {"AN-S-1@2", "AN-S-2@1"}, {row[0] for row in json.loads(payload)}
+        )
+        with self.assertRaisesRegex(ValueError, "conflicts"):
+            projection.apply_staged_spec_delta(self.db, [], [["AN-S-2@1", 8, 2, 4, 1]])
+
     def setUp(self):
         self.db = db = duckdb.connect()
         self.addCleanup(db.close)
@@ -26,9 +44,7 @@ class AnalysisProjectionTest(unittest.TestCase):
         db.execute(
             "CREATE TABLE mrt_real_graph_package_imports (source_key VARCHAR, target_key VARCHAR, occurrence_count BIGINT)"
         )
-        db.execute(
-            "INSERT INTO mrt_real_graph_package_imports VALUES ('p', 'q', 3)"
-        )
+        db.execute("INSERT INTO mrt_real_graph_package_imports VALUES ('p', 'q', 3)")
         projection.prepare(db)
         projection.replace_code(
             db,
@@ -58,9 +74,7 @@ class AnalysisProjectionTest(unittest.TestCase):
         db.execute("CREATE TABLE ops_graph_revision (revision VARCHAR)")
         db.execute("INSERT INTO ops_graph_revision VALUES ('graph-1')")
         basis = projection.graph_basis(db)
-        graph = db.execute(
-            "SELECT * FROM mrt_real_graph_package_imports"
-        ).fetchall()
+        graph = db.execute("SELECT * FROM mrt_real_graph_package_imports").fetchall()
         code = [("Package", "p", "new.py", "implementation", 4, 1)]
         specs = [("AN-1@1", 10, 1, 5, 1)]
         bindings = [("p", "AN-1@1")]
@@ -69,24 +83,20 @@ class AnalysisProjectionTest(unittest.TestCase):
             projection.publish_analysis(db, basis, code, specs, bindings)
         self.assertEqual(
             graph,
-            db.execute(
-                "SELECT * FROM mrt_real_graph_package_imports"
-            ).fetchall(),
+            db.execute("SELECT * FROM mrt_real_graph_package_imports").fetchall(),
         )
         self.assertEqual(
             4,
-            db.execute(
-                "SELECT count(*) FROM biz_architecture_code_metrics"
-            ).fetchone()[0],
+            db.execute("SELECT count(*) FROM biz_architecture_code_metrics").fetchone()[
+                0
+            ],
         )
         projection.publish_analysis(
             db, projection.graph_basis(db), code, specs, bindings
         )
         self.assertEqual(
             graph,
-            db.execute(
-                "SELECT * FROM mrt_real_graph_package_imports"
-            ).fetchall(),
+            db.execute("SELECT * FROM mrt_real_graph_package_imports").fetchall(),
         )
         self.assertEqual(
             [("new.py",)],
@@ -159,9 +169,9 @@ class AnalysisProjectionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             projection.replace_bindings(db, [("p", "AN-1")] * 2)
         self.assertEqual(
-            db.execute(
-                "SELECT count(*) FROM biz_architecture_code_metrics"
-            ).fetchone()[0],
+            db.execute("SELECT count(*) FROM biz_architecture_code_metrics").fetchone()[
+                0
+            ],
             4,
         )
         self.assertEqual(
@@ -194,9 +204,7 @@ class AnalysisProjectionTest(unittest.TestCase):
             "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
         ).fetchall()
         with self.assertRaisesRegex(ValueError, "conflicts"):
-            projection.apply_spec_delta(
-                db, ("AN-1@1",), [("AN-2@1", 1, 1, 1, 1)]
-            )
+            projection.apply_spec_delta(db, ("AN-1@1",), [("AN-2@1", 1, 1, 1, 1)])
         self.assertEqual(
             db.execute(
                 "SELECT * FROM biz_architecture_spec_metrics ORDER BY atom_ref"
@@ -231,9 +239,7 @@ class AnalysisProjectionTest(unittest.TestCase):
         )
         projection.apply_spec_delta(db, ("AN-1@1",), ())
         self.assertEqual(
-            db.execute(
-                "SELECT count(*) FROM biz_architecture_spec_metrics"
-            ).fetchone(),
+            db.execute("SELECT count(*) FROM biz_architecture_spec_metrics").fetchone(),
             (2,),
         )
         projection.replace_code(db, ())
@@ -266,9 +272,7 @@ class AnalysisProjectionTest(unittest.TestCase):
             (40,),
         )
         projection.apply_spec_delta(db, [], [])
-        projection.apply_spec_delta(
-            db, ["AN-1@1"], [("AN-1@2", 60, 12, 30, 6)]
-        )
+        projection.apply_spec_delta(db, ["AN-1@1"], [("AN-1@2", 60, 12, 30, 6)])
         db.execute(
             "UPDATE mrt_atom_references SET exact_ref='AN-1@2' WHERE reference='AN-1'"
         )

@@ -1,20 +1,24 @@
 """Prepare governing declarations and findings for one source snapshot."""
 
-from functools import cache
 import json
+from functools import cache
 
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
+    structure.structure__shared import (
+    build_code_access_ownership,
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
     check_realization_access,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    structure.structure__shared import (
-        build_code_access_ownership,
-    )  # fmt: skip
 
 from .call_graph import project_call_sites
 from .realization_graph import _call_inputs, _call_rows
 from .RESOLUTION.code_access_occurrences import code_access_occurrences
-from .STATE_ANALYSIS.STATE_ANALYSIS__shared import _read, analyze_state
+from .STATE_ANALYSIS.STATE_ANALYSIS__shared import (
+    _read,
+    analyze_state,
+    prepare_state_inputs,
+)
 
 
 def _json(value):
@@ -32,6 +36,7 @@ def prepare_boundaries(
     python_image_imports=None,
     *,
     import_occurrences=None,
+    defer_state=False,
 ):
     """Build rows from the same captured sources used for the import graph."""
     if snapshot is None:
@@ -75,8 +80,12 @@ def prepare_boundaries(
     call_sites = collect_call_sites(
         sources, import_occurrences, ownership, read_source
     )
-    state = analyze_state(
-        root, sources, ownership=ownership, read_source=read_source
+    state = (
+        prepare_state_inputs(sources, ownership, read_source)
+        if defer_state
+        else analyze_state(
+            root, sources, ownership=ownership, read_source=read_source
+        )
     )
     return declarations, access, state, call_sites
 

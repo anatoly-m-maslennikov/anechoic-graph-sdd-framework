@@ -1,15 +1,16 @@
 """Prepare the Studio Realization snapshot for publication by the Kernel."""
 
 import json
-from pathlib import Path, PurePosixPath
+from hashlib import sha256
 import sys
+from pathlib import Path, PurePosixPath
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     structure.structure__shared import (
-        parse_structure,
-        read_structure,
-        realization_component_paths,
-    )  # fmt: skip
+    parse_structure,
+    read_structure,
+    realization_component_paths,
+)  # fmt: skip
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
     SOURCE_RECORDS,
 )
@@ -22,8 +23,8 @@ from .SOURCE_CAPTURE.SOURCE_CAPTURE__shared import (
 )
 from .stg_boundaries import prepare_boundaries
 from .stg_lint import lint_realization
-from .storage_imports import StorageImportOwners
 from .stg_measurements import measure_realization
+from .storage_imports import StorageImportOwners
 from .trace_bindings import native_trace_snapshot
 
 
@@ -102,6 +103,8 @@ def _prepare_capture(root, request, evidence):
     if snapshot_path is not None:
         snapshot_file = Path(snapshot_path)
         witnesses[snapshot_file] = _stat_signature(snapshot_file)
+        if request.get("defer_analysis"):
+            evidence["structure_sha256"] = sha256(snapshot_file.read_bytes()).hexdigest()
         snapshot = read_structure(snapshot_file)
         folders = {PurePosixPath(path).parent for path in sources}
         components = realization_component_paths(
@@ -124,6 +127,7 @@ def _prepare_capture(root, request, evidence):
         components,
         images,
         import_occurrences=occurrences,
+        defer_state=request.get("defer_analysis", False),
     )
     bindings = {}
     trace = native_trace_snapshot(
@@ -190,10 +194,12 @@ def _prepare_capture(root, request, evidence):
         "changed": SOURCE_RECORDS.dump_python(changed, mode="json"),
         "removed": sorted(previous.keys() - sources.keys()),
         "facts": (nodes, occurrences, edges, tests, sorted(test_keys)),
-        "boundaries": (declarations, access, state),
+        "boundaries": (declarations, access, None if request.get("defer_analysis") else state),
         "call_sites": call_sites,
         "trace": trace,
-    } | ({"measurements": sizes} if sizes is not None else {})
+    } | ({"measurements": sizes} if sizes is not None else {}) | (
+        {"analysis_state": state} if request.get("defer_analysis") else {}
+    )
 
 
 def _reuse_hashes(request, evidence, sources, hashes):

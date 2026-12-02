@@ -1,39 +1,21 @@
 """Build a transient, pinned Current Atom snapshot from an admitted binding."""
 
 from __future__ import annotations
-from functools import partial
-from hashlib import sha256 as sha256
+
 import json
 import shutil as shutil
 import subprocess as subprocess
+from functools import partial
+from hashlib import sha256 as sha256
 
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.snapshots.snapshots__shared import (
-    NativeSnapshotChanged,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carriers.header.header__shared import (
     status_domains,
 )
-
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import (
-    _stage_spec_rows,
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.snapshots.snapshots__shared import (
+    NativeSnapshotChanged,
 )
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_generation import (
-    _GenerationOptions,
-    _build_generation,
-    _compile_managed_refresh,
-)
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_graph import (
-    _build_graph as _build_graph,
-    _graph_only,
-    _analysis_only,
-    _rebuild_graph,
-)
-from .worker_compile import (
-    _BuildFailure as _BuildFailure,
-    _compile_ingested,
-    _read_compile_receipt,
-    _run_job,
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import (
+    _capture_archive,
 )
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.graph_consistency import (
     _graph_consistency as _graph_consistency,
@@ -41,19 +23,47 @@ from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.graph_consistency import (
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.managed_request import (
     _managed_request,
 )
-from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.generation_batches import (
-    _capture_archive,
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.spec_staging import (
+    _stage_spec_rows,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_generation import (
+    _build_generation,
+    _compile_managed_refresh,
+    _GenerationOptions,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_graph import (
+    _analysis_only,
+    _graph_only,
+    _rebuild_graph,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation.worker_graph import (
+    _build_graph as _build_graph,
 )
 from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
     _domain_option,
     _reuse_hint,
     _ticket_delta,
-    artifact_inputs as artifact_inputs,
     deferred_incremental,
-    digest as digest,
     refresh,
-    reusable_graph as reusable_graph,
     startup_incremental,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
+    artifact_inputs as artifact_inputs,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
+    digest as digest,
+)
+from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.native_refresh import (
+    reusable_graph as reusable_graph,
+)
+
+from .worker_compile import (
+    _BuildFailure as _BuildFailure,
+)
+from .worker_compile import (
+    _compile_ingested,
+    _read_compile_receipt,
+    _run_job,
 )
 
 
@@ -106,9 +116,7 @@ class _ModelAttemptFailure(ValueError):
         self.model_diagnostics = diagnostics
 
 
-def _compile_and_capture(
-    binding, stage, model_inputs, model_source, finish_snapshot
-):
+def _compile_and_capture(binding, stage, model_inputs, model_source, finish_snapshot):
     if model_source is not None and "spec_database" in model_source:
         model_inputs = _stage_spec_rows(
             binding, model_inputs, model_source["spec_database"]
@@ -121,9 +129,7 @@ def _compile_and_capture(
     try:
         captured = finish_snapshot(
             compiled[2],
-            status_domains(
-                json.loads((stage / "model.json").read_text())["bindings"]
-            ),
+            status_domains(json.loads((stage / "model.json").read_text())["bindings"]),
         )
     except NativeSnapshotChanged:
         raise
@@ -205,11 +211,7 @@ def _try_refresh(admitted, binding, reuse, foreground, guarded, incremental):
 
 
 def _is_managed_request(request):
-    return (
-        isinstance(request, dict)
-        and "binding" in request
-        and "reuse" in request
-    )
+    return isinstance(request, dict) and "binding" in request and "reuse" in request
 
 
 def _run(request, output):
@@ -234,22 +236,17 @@ def _run(request, output):
             reuse,
             admitted.structure,
             guarded,
-            _domain_option(reuse).get("domains")
-            if reuse is not None
-            else None,
+            _domain_option(reuse).get("domains") if reuse is not None else None,
+            admitted.analysis_inputs,
         )
     if "archive" in admitted.model_fields_set:
-        return _run_archive(
-            admitted, binding, reuse, guarded, incremental, output
-        )
+        return _run_archive(admitted, binding, reuse, guarded, incremental, output)
     native = _deferred_result(
         admitted, binding, reuse, foreground, guarded, incremental, output
     )
     if native is not None:
         return native
-    native = _try_refresh(
-        admitted, binding, reuse, foreground, guarded, incremental
-    )
+    native = _try_refresh(admitted, binding, reuse, foreground, guarded, incremental)
     if native is not None:
         return native
     return build_generation(

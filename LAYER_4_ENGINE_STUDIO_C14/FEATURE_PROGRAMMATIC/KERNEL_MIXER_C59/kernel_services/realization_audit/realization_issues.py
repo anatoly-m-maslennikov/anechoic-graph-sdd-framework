@@ -20,6 +20,10 @@ def create_realization_issues(connection):
                CASE WHEN n.kind = 'package' THEN n.node_key ELSE n.package_key END
          WHERE json_array_length(f.violations) > 0
         UNION ALL
+        SELECT NULL, NULL, NULL, NULL, NULL,
+               'analysis_pending', f.detail
+          FROM int.state_effect_findings f WHERE f.status = 'pending'
+        UNION ALL
         SELECT p.package_key, p.package_key, p.relative_path, NULL, NULL,
                a.test_issue, a.test_issue
           FROM int.package_audit a JOIN mrt.packages p USING (package_key)

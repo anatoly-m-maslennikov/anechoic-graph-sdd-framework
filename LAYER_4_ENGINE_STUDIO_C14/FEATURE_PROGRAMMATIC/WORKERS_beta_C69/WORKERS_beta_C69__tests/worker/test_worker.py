@@ -1,20 +1,23 @@
-from hashlib import sha256 as sha256
 import json
 import os as os
-from pathlib import Path
 import signal as signal
-import time as time
 import subprocess
 import sys as sys
 import tempfile
+import time as time
 import unittest
+from hashlib import sha256 as sha256
+from pathlib import Path
 from unittest.mock import Mock, patch
 
-from ._worker_context import WORKER as WORKER, _WorkerFixture as _WorkerFixture
 from .._worker_fixtures import (
     command_with_fixture as command_with_fixture,
+)
+from .._worker_fixtures import (
     generation_fixture,
 )
+from ._worker_context import WORKER as WORKER
+from ._worker_context import _WorkerFixture as _WorkerFixture
 
 
 class WorkerTests(unittest.TestCase):
@@ -35,9 +38,7 @@ class WorkerTests(unittest.TestCase):
                 return path
 
             write("__TKT/AN-T-1-task.md", "AN-T-1", "active", 2, "Task")
-            write(
-                "__TKT/AN-T-1@3-draft-task.md", "AN-T-1", "draft", 3, "Draft"
-            )
+            write("__TKT/AN-T-1@3-draft-task.md", "AN-T-1", "draft", 3, "Draft")
 
             def run():
                 return subprocess.run(
@@ -66,27 +67,34 @@ class WorkerTests(unittest.TestCase):
 
 
 class GenerationTests(_WorkerFixture, unittest.TestCase):
-    def test_analysis_worker_checks_graph_inputs_before_and_after(self):
+    def test_analysis_worker_uses_committed_inputs_without_graph_rebuild(self):
         from types import SimpleNamespace
+
         from FEATURE_PROGRAMMATIC.WORKERS_beta_C69.generation import worker_graph
 
-        inputs = {"manifest": "m", "graph": "g"}
-        reuse = SimpleNamespace(graph_config={}, inputs=inputs, endpoints={})
-        graph = {"analysis_code": [], "analysis_bindings": [], "state_effect_findings": []}
+        inputs = {"graph": {}, "specs": []}
+        reuse = SimpleNamespace(graph_config={})
+        result = {"code": [], "bindings": [], "specs": [], "state": []}
         with (
-            patch.object(worker_graph, "artifact_inputs", side_effect=[inputs, inputs]),
-            patch.object(worker_graph, "_rebuild_graph", return_value=({"spec_sizes": []}, graph, {})),
+            patch.object(
+                worker_graph,
+                "artifact_inputs",
+                side_effect=AssertionError("source read"),
+            ),
+            patch.object(
+                worker_graph,
+                "_rebuild_graph",
+                side_effect=AssertionError("Graph rebuild"),
+            ),
+            patch.object(worker_graph, "_run_job", return_value=result) as run,
         ):
             self.assertEqual(
-                {"code": [], "bindings": [], "specs": [], "state": []},
-                worker_graph._analysis_only({}, reuse, {}, True, None),
+                result,
+                worker_graph._analysis_only({}, reuse, {}, True, None, inputs),
             )
-        with (
-            patch.object(worker_graph, "artifact_inputs", side_effect=[inputs, {**inputs, "graph": "new"}]),
-            patch.object(worker_graph, "_rebuild_graph", return_value=({"spec_sizes": []}, graph, {})),
-        ):
-            with self.assertRaisesRegex(ValueError, "changed during analysis"):
-                worker_graph._analysis_only({}, reuse, {}, True, None)
+        self.assertEqual(inputs, run.call_args.args[1])
+        with self.assertRaisesRegex(ValueError, "inputs are unavailable"):
+            worker_graph._analysis_only({}, reuse, {}, True, None, None)
 
     def test_graph_restart_reuses_compilation_and_native_capture(self):
         binding, output, _ = generation_fixture(
@@ -115,10 +123,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         )
         self.assertEqual(
             1,
-            sum(
-                name.endswith(".manifest_build_CS4__shared")
-                for name in modules
-            ),
+            sum(name.endswith(".manifest_build_CS4__shared") for name in modules),
         )
         prepare.assert_called_once()
         bindings = json.loads((output / "model.json").read_text())["bindings"]
@@ -139,13 +144,9 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             ):
                 binding, output, _ = generation_fixture(directory)
                 request = {"binding": binding, "reuse": None}
-                response, _, scans = self._run_graph(
-                    request, output, *attempts
-                )
+                response, _, scans = self._run_graph(request, output, *attempts)
                 self.assertEqual(1, response.returncode)
-                (issue,) = json.loads(response.stdout)["ingestion_failure"][
-                    "issues"
-                ]
+                (issue,) = json.loads(response.stdout)["ingestion_failure"]["issues"]
                 self.assertIn(
                     "realization_graph failed: unrelated failure",
                     issue["message"],
@@ -158,9 +159,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         binding, output, _ = generation_fixture(
             self.enterContext(tempfile.TemporaryDirectory())
         )
-        archive = (
-            Path(binding["root"]) / binding["control_root"] / "09_archived"
-        )
+        archive = Path(binding["root"]) / binding["control_root"] / "09_archived"
         archive.mkdir()
         (archive / "AN-S-19@12--broken.md").write_bytes(b"\xff")
         request = {
@@ -174,9 +173,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
             "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.refresh.refresh_inputs."
             "graph_input_signature"
         )
-        with patch(
-            analyzer, return_value="fixture-graph-signature"
-        ) as fingerprint:
+        with patch(analyzer, return_value="fixture-graph-signature") as fingerprint:
             response, _, scans = self._run_graph(
                 request,
                 output,
@@ -188,9 +185,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         self.assertEqual(2, fingerprint.call_count)
         self.assertEqual(
             {"AN-S-19": 12},
-            json.loads(response.stdout)["deferred_archive"][
-                "archive_versions"
-            ],
+            json.loads(response.stdout)["deferred_archive"]["archive_versions"],
         )
         witness = json.loads(response.stdout)["reuse"]
         self.assertEqual(
@@ -199,12 +194,7 @@ class GenerationTests(_WorkerFixture, unittest.TestCase):
         self.assertTrue(all(witness["inputs"].values()))
 
 
-setattr(
-    GenerationTests,
-    "test_managed_foreground_passes_replay_to"
-    "_analyzer_and_retains_reuse_witness",
-    GenerationTests._managed_foreground_preserves_reuse_witness,
-)
+GenerationTests.test_managed_foreground_passes_replay_to_analyzer_and_retains_reuse_witness = GenerationTests._managed_foreground_preserves_reuse_witness
 
 
 def _register_split_tests():
