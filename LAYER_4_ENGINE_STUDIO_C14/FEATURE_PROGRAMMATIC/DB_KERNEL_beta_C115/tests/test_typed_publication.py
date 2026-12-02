@@ -1996,20 +1996,7 @@ class TypedPublication(unittest.TestCase):
         )
 
     def test_native_profile_required_facts_and_query_log_remap(self):
-        config = self.workbench_config()
-        config["grants"] += [
-            {"component": c, "operations": [operation], "token": token}
-            for c, operation, token in REBUILD_CREDENTIALS.values()
-        ]
-        invalid = deepcopy(config)
-        invalid["grants"] += [
-            {"component": "C45", "operations": [op], "token": letter * 32}
-            for op, letter in (
-                ("atom_audit_basis", "A"),
-                ("atom_audit_publication", "B"),
-            )
-        ]
-        self.start(config=invalid, profile="native", rejected=True)
+        config = self._native_profile_config()
         self.start(config=config, profile="native")
         inline = {"result_delivery": "inline"}
         startup = {"capture": self.header, "catalog": self.catalog}
@@ -2090,23 +2077,30 @@ class TypedPublication(unittest.TestCase):
         def run(sql):
             return self.workbench("run", [sql], inline)["result"]
 
-        atom = run(
-            "SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference"
-        )
-        independent = run("SELECT 99")
-        basis = self.call(REBUILD_BASIS, {"target": "workbench_results"})
-        rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
-        atom_id = rebuilt[atom["query_id"]]
-        independent_id = rebuilt[independent["query_id"]]
-        basis = self.call(REBUILD_BASIS, {"target": "ops.query_log_records"})
-        rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
-        self.assertIn(atom_id, rebuilt)
-        self.assertNotIn(independent_id, rebuilt)
-        atom_id = rebuilt[atom_id]
-        self.assertEqual(
-            self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
-            atom["rows"],
-        )
+        def check_query_log_remap():
+            atom = run(
+                "SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference"
+            )
+            independent = run("SELECT 99")
+            basis = self.call(REBUILD_BASIS, {"target": "workbench_results"})
+            rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
+            atom_id = rebuilt[atom["query_id"]]
+            independent_id = rebuilt[independent["query_id"]]
+            basis = self.call(
+                REBUILD_BASIS, {"target": "ops.query_log_records"}
+            )
+            rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
+            self.assertIn(atom_id, rebuilt)
+            self.assertNotIn(independent_id, rebuilt)
+            atom_id = rebuilt[atom_id]
+            self.assertEqual(
+                self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
+                atom["rows"],
+            )
+
+            return atom_id, independent_id
+
+        atom_id, independent_id = check_query_log_remap()
 
         area = scope(event("create", new_path=self.added))
         basis = self.atom_basis(area)
@@ -2124,14 +2118,34 @@ class TypedPublication(unittest.TestCase):
             [[99]],
         )
 
-        for target, required in (
-            ("ops.live_runs", {"live_runs": True}),
-            ("ops.runtime_observations", {"runtime_diagnostics": True}),
-            ("ops.change_log", {"watcher": "snapshot"}),
-        ):
-            basis = self.call(REBUILD_BASIS, {"target": target})
-            publish(REBUILD, {"basis": basis["basis"]}, seal=400)
-            publish(REBUILD, {"basis": basis["basis"]}, facts=required)
+        def check_required_facts():
+            for target, required in (
+                ("ops.live_runs", {"live_runs": True}),
+                ("ops.runtime_observations", {"runtime_diagnostics": True}),
+                ("ops.change_log", {"watcher": "snapshot"}),
+            ):
+                basis = self.call(REBUILD_BASIS, {"target": target})
+                publish(REBUILD, {"basis": basis["basis"]}, seal=400)
+                publish(REBUILD, {"basis": basis["basis"]}, facts=required)
+
+        check_required_facts()
+
+    def _native_profile_config(self):
+        config = self.workbench_config()
+        config["grants"] += [
+            {"component": c, "operations": [operation], "token": token}
+            for c, operation, token in REBUILD_CREDENTIALS.values()
+        ]
+        invalid = deepcopy(config)
+        invalid["grants"] += [
+            {"component": "C45", "operations": [op], "token": letter * 32}
+            for op, letter in (
+                ("atom_audit_basis", "A"),
+                ("atom_audit_publication", "B"),
+            )
+        ]
+        self.start(config=invalid, profile="native", rejected=True)
+        return config
 
     def test_selected_requires_observed_header_mode(self):
         config = self.workbench_config()
