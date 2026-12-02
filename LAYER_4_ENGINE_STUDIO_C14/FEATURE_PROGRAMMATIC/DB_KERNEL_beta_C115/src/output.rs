@@ -202,10 +202,18 @@ impl Layout {
                     Ok(Value::Object(fields))
                 }
                 Self::Map(key, value) => {
+                    let entry = get!(d::duckdb_list_entry);
+                    // DuckDB gives untyped MAP() NULL key and value types. It
+                    // has no keys to convert, but Current returns an object.
+                    if entry.length == 0
+                        && matches!(key.as_ref(), Self::Scalar(36))
+                        && matches!(value.as_ref(), Self::Scalar(36))
+                    {
+                        return Ok(Value::Object(Map::new()));
+                    }
                     if !matches!(key.as_ref(), Self::Scalar(17)) {
                         return Err("result mapping keys must be strings".into());
                     }
-                    let entry = get!(d::duckdb_list_entry);
                     let pairs = d::duckdb_list_vector_get_child(vector);
                     let keys = d::duckdb_struct_vector_get_child(pairs, 0);
                     let values = d::duckdb_struct_vector_get_child(pairs, 1);

@@ -7,9 +7,10 @@ edition = "2024"
 fixture-publication = []
 
 [dependencies]
+base64 = "=0.23.1"
 libduckdb-sys = { version = "=1.20000.2", default-features = false, features = ["capi-v1"] }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["raw_value"] }
 sha2 = "0.10"
 tempfile = "3"
 unicase = "2"

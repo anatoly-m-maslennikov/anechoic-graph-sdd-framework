@@ -3,7 +3,9 @@
 import json
 import logging
 import os
+import re
 import subprocess
+from base64 import b64encode
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -27,6 +29,9 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_bas
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
     selected_observation_owner,
 )
+from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
+    CAPTURE_PART_BYTES,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     PROJECT_SELECTION,
@@ -43,6 +48,8 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 )
 
 _LOG = logging.getLogger(__name__)
+_NO_UPLOAD_ALLOWANCE = object()
+_GRAPH_CHUNK_BYTES = 1024 * 1024
 _OPERATIONS = {
     "startup_publication": "C45",
     "atom_publication": "C45",
@@ -205,6 +212,95 @@ def _observation_frames(receipt):
         for row in receipt.get(role, ()):
             yield _encode_fact((role, row))
     yield _encode_fact(("publication_facts_end", None))
+
+
+def _checked_rebuild_allowance(allowance, basis, capture, graph, catalog):
+    if allowance is _NO_UPLOAD_ALLOWANCE:
+        return None
+    if (
+        not isinstance(allowance, dict)
+        or set(allowance) != {
+            "basis_sha256",
+            "max_bytes",
+            "max_parts",
+            "part_bytes",
+            "graph_encoding",
+        }
+        or basis.get("scope") != "all"
+        or basis.get("resolved_target") != "all"
+        or basis.get("target") not in ("all", "main.all")
+        or basis.get("has_capture") is not True
+        or basis.get("has_graph") is not True
+        or basis.get("catalog_generation") != catalog
+        or type(basis.get("atom_epoch")) is not int
+        or type(basis.get("graph_epoch")) is not int
+        or capture is None
+        or graph is None
+        or allowance["graph_encoding"] != "chunked_base64_v1"
+        or type(allowance["part_bytes"]) is not int
+        or allowance["part_bytes"] != CAPTURE_PART_BYTES
+        or type(allowance["max_bytes"]) is not int
+        or allowance["max_bytes"] <= 8192 * CAPTURE_PART_BYTES
+        or type(allowance["max_parts"]) is not int
+        or allowance["max_parts"]
+        != (allowance["max_bytes"] + CAPTURE_PART_BYTES - 1) // CAPTURE_PART_BYTES
+        or not isinstance(allowance["basis_sha256"], str)
+        or re.fullmatch(r"[0-9a-f]{64}", allowance["basis_sha256"]) is None
+    ):
+        raise WorkbenchUnavailableError("Invalid C115 rebuild upload allowance")
+    return {
+        "target": basis["target"],
+        **{key: allowance[key] for key in ("basis_sha256", "max_bytes", "max_parts")},
+    }
+
+
+def _graph_chunks(pieces):
+    pending = bytearray()
+    digest = sha256()
+    byte_count = 0
+    ordinal = 0
+    finished = False
+
+    def record():
+        return _encode_fact(
+            (
+                "graph_chunk",
+                {"ordinal": ordinal, "data": b64encode(pending).decode("ascii")},
+            )
+        )
+
+    for piece in pieces:
+        if not piece:
+            continue
+        if finished or piece.find(b"\n", 0, len(piece) - 1) != -1:
+            raise KernelWriteError("Unexpected trailing Graph capture bytes")
+        finished = piece.endswith(b"\n")
+        digest.update(piece)
+        byte_count += len(piece)
+        remaining = memoryview(piece)
+        while remaining:
+            length = min(len(remaining), _GRAPH_CHUNK_BYTES - len(pending))
+            pending.extend(remaining[:length])
+            remaining = remaining[length:]
+            if len(pending) == _GRAPH_CHUNK_BYTES:
+                yield record()
+                pending.clear()
+                ordinal += 1
+    if not finished:
+        raise KernelWriteError("Incomplete Graph capture response")
+    if pending:
+        yield record()
+        ordinal += 1
+    yield _encode_fact(
+        (
+            "graph_end",
+            {
+                "chunk_count": ordinal,
+                "byte_count": byte_count,
+                "sha256": digest.hexdigest(),
+            },
+        )
+    )
 
 
 class WatcherCommitUnconfirmed(WorkbenchUnavailableError):
@@ -440,20 +536,40 @@ class SelectedPublication:
             artifact["path"] = str(self.socket.parent / path)
         return value
 
+    def _read_atom_basis(self, scope):
+        basis = self._basis.atom_basis(scope)
+        if (
+            basis["catalog_generation"] != self.catalog_id
+            or basis["model_pin"] != list(self.binding.model_pin)
+            or type(basis["atom_epoch"]) is not int
+        ):
+            raise WorkbenchUnavailableError(
+                "C115 Atom basis differs from the admitted Runtime"
+            )
+        return basis
+
+    def admit_watcher(self, batch, events):
+        try:
+            basis = self._read_atom_basis(
+                {"events": [], "directories": [], "full": False, "archive": False}
+            )
+        except KernelReadError as error:
+            raise WorkbenchUnavailableError(str(error)) from error
+        self._observations(
+            self.instance,
+            self.catalog_id,
+            basis["atom_epoch"],
+            "watcher_batch",
+            batch=batch,
+            events=events,
+        )
+
     def publish_atoms(self, source, scope, *, watcher_batch_id=None):
         try:
-            basis = self._basis.atom_basis(scope)
+            basis = self._read_atom_basis(scope)
             command = basis["capture"]
             if command is None:
                 return None
-            if (
-                basis["catalog_generation"] != self.catalog_id
-                or basis["model_pin"] != list(self.binding.model_pin)
-                or type(basis["atom_epoch"]) is not int
-            ):
-                raise WorkbenchUnavailableError(
-                    "C115 Atom basis differs from the admitted Runtime"
-                )
             facts = None
             if watcher_batch_id is not None:
                 facts = self._observations(
@@ -501,14 +617,28 @@ class SelectedPublication:
 
     def rebuild_basis(self, target):
         try:
-            return self._rebuild_basis.rebuild_basis(target)
+            result = self._rebuild_basis.rebuild_basis(target)
+            if "upload_allowance" in result:
+                basis = result.get("basis")
+                if not isinstance(basis, dict) or basis.get("target") != target:
+                    raise WorkbenchUnavailableError(
+                        "C115 rebuild upload target changed"
+                    )
+            return result
         except KernelReadError as error:
             if error.code == "value_error":
                 raise ValueError(str(error)) from error
             raise WorkbenchUnavailableError(str(error)) from error
 
     def publish_rebuild(
-        self, source, submission, *, capture, graph, watcher_batch=None
+        self,
+        source,
+        submission,
+        *,
+        capture,
+        graph,
+        watcher_batch=None,
+        upload_allowance=_NO_UPLOAD_ALLOWANCE,
     ):
         if graph is not None:
             if (
@@ -521,6 +651,9 @@ class SelectedPublication:
             graph = {**graph, "options": self.binding.realization_options}
         basis = submission["basis"]
         target = basis["resolved_target"]
+        allowance = _checked_rebuild_allowance(
+            upload_allowance, basis, capture, graph, self.catalog_id
+        )
         facts = None
         if watcher_batch is not None:
             if target != "change_log":
@@ -553,6 +686,7 @@ class SelectedPublication:
                 graph=graph,
                 rebuild_target=basis["target"],
                 facts=facts,
+                allowance=allowance,
             )
         except KernelWriteError as error:
             code = error.receipt.get("code")
@@ -573,6 +707,7 @@ class SelectedPublication:
         graph=None,
         rebuild_target=None,
         facts=None,
+        allowance=None,
     ):
         generation = str(uuid4())
         writer = KernelWrite(
@@ -581,12 +716,17 @@ class SelectedPublication:
             grant=self._grants[operation],
             timeout=runtime_timeout("request"),
         )
-        upload = PublicationUpload(writer, path, generation)
+        upload = PublicationUpload(writer, path, generation, allowance=allowance)
         try:
             if facts is not None:
                 upload.append(_observation_frames(facts))
             if graph is not None:
-                source.transfer_graph(graph, upload.append)
+                if allowance is None:
+                    source.transfer_graph(graph, upload.append)
+                else:
+                    source.transfer_graph(
+                        graph, lambda pieces: upload.append(_graph_chunks(pieces))
+                    )
             if capture is not None:
                 source.transfer_atoms(capture, upload.append)
             upload.seal(submission, fact_prefix=facts is not None)

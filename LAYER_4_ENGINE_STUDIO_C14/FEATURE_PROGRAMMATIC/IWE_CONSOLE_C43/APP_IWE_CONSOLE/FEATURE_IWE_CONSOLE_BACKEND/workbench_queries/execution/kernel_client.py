@@ -76,6 +76,8 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     QueryExecutionError,
     StaleProjectionBasis,
     StartupPublication,
+    WatcherBatch,
+    WatcherBatchReply,
     WorkbenchUnavailableError,
 )
 from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
@@ -501,28 +503,134 @@ class KernelClient:
                     json.dumps(batch, sort_keys=True),
                     reconcile,
                     coverage_lost,
+                    watcher_batch_id,
                 )
                 if self._rust_batch is None or self._rust_batch[0] != key:
-                    self._rust_batch = [key, False, False]
+                    self._rust_batch = [key, False, False, None]
                 atoms, graph = partition_source_events(
                     self._current_selection or self._admitted, batch
                 )
                 if not self._rust_batch[1]:
+                    receipt = None
+                    if watcher_batch_id is not None and batch:
+                        receipt = self._admit_current_watcher(
+                            batch,
+                            watcher_batch_id,
+                            needs_atoms=bool(atoms or coverage_lost),
+                        )
+                    history = (
+                        {"watcher_receipt": receipt} if receipt is not None else {}
+                    )
                     if coverage_lost:
-                        self._reconcile_atom_events(atoms)
+                        self._reconcile_atom_events(atoms, **history)
                     elif atoms:
-                        self._apply_atom_events(atoms, retry=True)
+                        self._apply_atom_events(atoms, retry=True, **history)
+                    elif receipt is not None:
+                        self._publish_current_watcher_history(receipt)
                     self._rust_batch[1] = True
                 self.complete_startup_archive()
+                if self._rust_batch[2] == "unknown":
+                    raise WorkbenchUnavailableError(
+                        "Watcher Graph commit could not be confirmed"
+                    )
                 if not self._rust_batch[2]:
                     if graph or coverage_lost:
-                        self._publish_watched_graph(graph, full=coverage_lost)
+                        confirmation = (
+                            {"confirm_commit": True}
+                            if watcher_batch_id is not None
+                            else {}
+                        )
+                        self._publish_watched_graph(
+                            graph, full=coverage_lost, **confirmation
+                        )
                     self._rust_batch[2] = True
                 if batch:
                     self.write_request("source_events", batch)
                 self._rust_batch = None
                 return
             return self.write_request("source_events", batch)
+
+    def _current_watcher_reply(
+        self, operation, request, *, instance, manifest, batch
+    ):
+        response = self.write_request(operation, request)
+        try:
+            answer = WatcherBatchReply.model_validate(response)
+        except ValueError as error:
+            raise WorkbenchUnavailableError("Invalid Current watcher receipt") from error
+        receipt = answer.receipt
+        if (receipt.instance_id, receipt.manifest_sha256, receipt.batch_id) != (
+            instance, manifest, batch
+        ):
+            raise WorkbenchUnavailableError("Current watcher receipt binding differs")
+        return answer
+
+    def _admit_current_watcher(self, events, batch, *, needs_atoms):
+        request = self._rust_batch[3]
+        if request is None:
+            selection = self._current_selection or self._admitted
+            request = WatcherBatch(
+                instance_id=selection.instance_id,
+                manifest_sha256=selection.manifest_sha256,
+                batch_id=batch,
+                events=events,
+            ).model_dump(mode="json")
+            self._rust_batch[3] = request
+        if "receipt" in request:
+            instance = request["receipt"]["instance_id"]
+            manifest = request["selection"]["manifest_sha256"]
+        else:
+            instance = request["instance_id"]
+            manifest = request["manifest_sha256"]
+        answer = self._current_watcher_reply(
+            "watcher_batch_admit",
+            request,
+            instance=instance,
+            manifest=manifest,
+            batch=batch,
+        )
+        if needs_atoms and answer.sql_state != "uncommitted":
+            if answer.sql_state == "unknown":
+                self._publish_current_watcher_history(answer.receipt)
+            raise WorkbenchUnavailableError(
+                "Watcher Atom commit could not be confirmed"
+            )
+        return answer.receipt
+
+    def _publish_current_watcher_history(self, receipt):
+        answer = self._current_watcher_reply(
+            "watcher_batch_publish",
+            {"receipt": receipt.model_dump(mode="json")},
+            instance=receipt.instance_id,
+            manifest=receipt.manifest_sha256,
+            batch=receipt.batch_id,
+        )
+        if answer.receipt != receipt or answer.sql_state != "committed":
+            raise WorkbenchUnavailableError("Watcher history commit could not be confirmed")
+
+    def _rebind_current_watcher(self, receipt):
+        self._refresh_manifest()
+        selection = self._current_selection
+        if selection.instance_id != receipt.instance_id:
+            raise WorkbenchUnavailableError("Watcher Project binding changed")
+        request = {
+            "receipt": receipt.model_dump(mode="json"),
+            "selection": PROJECT_SELECTION.dump_python(selection, mode="json"),
+            "model_pin": list(self._model_pin),
+        }
+        self._rust_batch[3] = request
+        answer = self._current_watcher_reply(
+            "watcher_batch_admit",
+            request,
+            instance=receipt.instance_id,
+            manifest=selection.manifest_sha256,
+            batch=receipt.batch_id,
+        )
+        if answer.sql_state != "uncommitted":
+            raise WorkbenchUnavailableError(
+                "Watcher Atom commit could not be confirmed"
+            )
+        return answer.receipt
 
     def _selected_source_events(self, batch, watcher_batch_id, coverage_lost):
         if watcher_batch_id is not None and batch:
@@ -533,6 +641,7 @@ class KernelClient:
         return self.publish_pending_atoms(atoms, full=coverage_lost)
 
     def _publish_selected_watcher(self, batch, batch_id, coverage_lost):
+        self._publication.admit_watcher(batch_id, batch)
         atoms, _ = partition_source_events(self._admitted, batch)
         unconfirmed = self._watcher_unconfirmed == batch_id
         if coverage_lost or unconfirmed or not atoms:
@@ -606,7 +715,7 @@ class KernelClient:
             self._atom_reconcile_pending = False
             return result
 
-    def _reconcile_atom_events(self, batch):
+    def _reconcile_atom_events(self, batch, *, watcher_receipt=None):
         self._pending_atom_events.update(
             {
                 (row["operation"], row["old_path"], row["new_path"]): row
@@ -614,16 +723,19 @@ class KernelClient:
             }
         )
         pending = list(self._pending_atom_events.values())
+        history = (
+            {"watcher_receipt": watcher_receipt} if watcher_receipt is not None else {}
+        )
         try:
             if manifest_updated(
                 self._current_selection or self._admitted, pending
             ):
                 self._refresh_manifest()
             try:
-                self._publish_watched_atoms(pending, full=True)
+                self._publish_watched_atoms(pending, full=True, **history)
             except NativeManifestChanged:
                 self._refresh_manifest()
-                self._publish_watched_atoms(pending, full=True)
+                self._publish_watched_atoms(pending, full=True, **history)
         except WorkbenchUnavailableError:
             raise
         except (ValueError, RuntimeError) as error:
@@ -632,7 +744,9 @@ class KernelClient:
             ) from error
         self._pending_atom_events.clear()
 
-    def _publish_watched_graph(self, batch, *, full=False):
+    def _publish_watched_graph(
+        self, batch, *, full=False, confirm_commit=False
+    ):
         basis = self.write_request(
             "graph_basis", {"events": batch, "full": full}
         )
@@ -648,7 +762,10 @@ class KernelClient:
                 full=full,
             )
             self._publish_capture(
-                GRAPH_PUBLICATION_PATH, submission, graph=command
+                GRAPH_PUBLICATION_PATH,
+                submission,
+                graph=command,
+                **({"confirm_watcher_graph": True} if confirm_commit else {}),
             )
         except StaleProjectionBasis as error:
             raise WorkbenchUnavailableError(
@@ -659,7 +776,7 @@ class KernelClient:
                 f"Graph source update pending: {error}"
             ) from error
 
-    def _apply_atom_events(self, batch, *, retry=False):
+    def _apply_atom_events(self, batch, *, retry=False, watcher_receipt=None):
         self._pending_atom_events.update(
             {
                 (
@@ -671,16 +788,19 @@ class KernelClient:
             }
         )
         pending = list(self._pending_atom_events.values())
+        history = (
+            {"watcher_receipt": watcher_receipt} if watcher_receipt is not None else {}
+        )
         try:
             if manifest_updated(
                 self._current_selection or self._admitted, pending
             ):
                 self._refresh_manifest()
             try:
-                self._publish_watched_atoms(pending)
+                self._publish_watched_atoms(pending, **history)
             except NativeManifestChanged:
                 self._refresh_manifest()
-                self._publish_watched_atoms(pending)
+                self._publish_watched_atoms(pending, **history)
         except StaleProjectionBasis as error:
             raise WorkbenchUnavailableError(
                 "Atom source basis advanced"
@@ -712,7 +832,13 @@ class KernelClient:
                 self._archive_complete = True
 
     def _publish_watched_atoms(
-        self, batch, *, full=False, archive=False, watcher_batch_id=None
+        self,
+        batch,
+        *,
+        full=False,
+        archive=False,
+        watcher_batch_id=None,
+        watcher_receipt=None,
     ):
         if self.typed_publication:
             events = [] if full or archive else batch
@@ -729,6 +855,13 @@ class KernelClient:
                 watcher_batch_id=watcher_batch_id,
             )
         selection = self._current_selection
+        if (
+            watcher_receipt is not None
+            and (selection or self._admitted).manifest_sha256
+            != watcher_receipt.manifest_sha256
+        ):
+            watcher_receipt = self._rebind_current_watcher(watcher_receipt)
+            selection = self._current_selection
         scope = AtomBasisRequest(
             events=batch,
             full=full,
@@ -741,6 +874,8 @@ class KernelClient:
         base = self.write_request("atom_basis", scope.model_dump(mode="json"))
         command = base["capture"]
         if command is None:
+            if watcher_receipt is not None:
+                self._publish_current_watcher_history(watcher_receipt)
             return
         submission = AtomPublication(
             instance_id=self.selection.instance_id,
@@ -750,6 +885,7 @@ class KernelClient:
             paths=command.get("paths", []),
             archive=archive,
             selection=selection,
+            watcher_receipt=watcher_receipt,
         )
         result = self._publish_capture(
             ATOM_PUBLICATION_PATH, submission, capture=command
@@ -766,9 +902,22 @@ class KernelClient:
             headers=self._lifecycle_headers(),
         )
 
-    def _publish_capture(self, path, submission, **sources):
+    def _publish_capture(
+        self, path, submission, *, confirm_watcher_graph=False, **sources
+    ):
         with self._staged_capture(submission, **sources) as generation:
-            return self._send_capture(path, generation)
+            try:
+                result = self._send_capture(path, generation)
+            except (OSError, RuntimeError):
+                if confirm_watcher_graph:
+                    self._rust_batch[2] = "unknown"
+                raise
+            if confirm_watcher_graph and result.get("accepted") is not True:
+                self._rust_batch[2] = "unknown"
+                raise WorkbenchUnavailableError(
+                    "Watcher Graph commit could not be confirmed"
+                )
+            return result
 
     @contextmanager
     def _staged_capture(

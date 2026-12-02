@@ -137,7 +137,7 @@ def stage_spec_batch(
 class PublicationUpload:
     """One typed publication generation, scoped to an operation grant."""
 
-    def __init__(self, writer, path, generation):
+    def __init__(self, writer, path, generation, *, allowance=None):
         self._writer = writer
         self._path = path
         self._generation = generation
@@ -145,6 +145,13 @@ class PublicationUpload:
         self._bytes = 0
         self._digest = sha256()
         self._tail = b""
+        self._allowance = allowance
+        self._max_parts = 8192 if allowance is None else allowance["max_parts"]
+        self._max_bytes = (
+            self._max_parts * CAPTURE_PART_BYTES
+            if allowance is None
+            else allowance["max_bytes"]
+        )
 
     def _call(self, action, **fields):
         return self._writer._write(
@@ -164,11 +171,21 @@ class PublicationUpload:
             raise KernelWriteError(f"Invalid publication {action} receipt")
 
     def _stage(self, part):
-        if self._count >= 8192:
-            raise KernelWriteError(
-                "Capture exceeds the 512 MiB publication upload limit"
+        if (
+            self._count >= self._max_parts
+            or self._bytes + len(part) > self._max_bytes
+        ):
+            limit = (
+                "512 MiB publication upload limit"
+                if self._allowance is None
+                else "admitted rebuild publication upload limit"
             )
+            raise KernelWriteError(f"Capture exceeds the {limit}")
         fields = {"ordinal": self._count, "payload": list(part)}
+        if self._count == 0 and self._allowance is not None:
+            fields["allowance"] = {
+                key: self._allowance[key] for key in ("target", "basis_sha256")
+            }
         try:
             self._phase("stage", "staged", **fields)
         except KernelWriteError as error:

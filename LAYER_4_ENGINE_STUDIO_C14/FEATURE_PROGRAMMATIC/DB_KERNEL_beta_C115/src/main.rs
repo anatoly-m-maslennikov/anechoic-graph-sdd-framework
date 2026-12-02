@@ -65,6 +65,7 @@ struct State {
     result_ttl: Duration,
     admission: admission::Admission,
     uploads: Mutex<typed_publication::Uploads>,
+    expanded_all: Option<typed_publication::ExpandedLimits>,
     _database: Database,
     publication: std::sync::RwLock<()>,
     unsaved_run: std::sync::RwLock<()>,
@@ -491,6 +492,8 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         result_ttl,
         admission,
         uploads: Mutex::default(),
+        // Provision only after routed commit-workspace qualification.
+        expanded_all: None,
         _database: db,
         publication: std::sync::RwLock::new(()),
         unsaved_run: std::sync::RwLock::new(()),
@@ -504,6 +507,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         read_barrier: Mutex::new(None),
     });
     start_logging(&state, log_rx);
+    typed_publication::start_expiry(&state);
     let listener = UnixListener::bind(socket)?;
     fs::set_permissions(socket, fs::Permissions::from_mode(0o600))?;
     for stream in listener.incoming() {
@@ -539,6 +543,14 @@ mod tests {
         fixture_base(instance, database, true)
     }
     fn fixture_base(instance: &str, database: &str, seed: bool) -> Arc<State> {
+        fixture_with_limits(instance, database, seed, None)
+    }
+    fn fixture_with_limits(
+        instance: &str,
+        database: &str,
+        seed: bool,
+        expanded_all: Option<typed_publication::ExpandedLimits>,
+    ) -> Arc<State> {
         let dir = env::var("ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY")
             .expect("DuckPGQ extension directory required");
         let db = Database::open(database, &dir).unwrap();
@@ -580,6 +592,7 @@ mod tests {
             fixture_directory: None,
             result_ttl: Duration::from_secs(3600),
             uploads: Mutex::default(),
+            expanded_all,
             admission: admission::Admission::Fixture("secret".into()),
             _database: db,
             publication: std::sync::RwLock::new(()),
@@ -944,6 +957,71 @@ mod tests {
         assert!(logged, "both retained Runs must enqueue logging");
         let foreign = call(&socket, "/database", json!({"instance_id":"other","operation":"page","args":[ids[0],0],"kwargs":{"result_delivery":"inline"}}), None).1;
         assert!(foreign.get("error").is_some());
+    }
+    #[test]
+    fn untyped_empty_map_matches_current_run_and_page() {
+        let socket = start(fixture("untyped-map"));
+        let run = call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":"untyped-map", "operation":"run",
+                "args":["SELECT MAP() AS empty_map, [NULL] AS one_item, range AS position FROM range(2) ORDER BY range"],
+                "kwargs":{"page_size":1,"result_delivery":"inline"}
+            }),
+            None,
+        );
+        assert_eq!(run.0, 200, "{}", run.1);
+        let result = &run.1["result"];
+        assert_eq!(
+            result["columns"],
+            json!([
+                {"name":"empty_map","type":"MAP(\"NULL\", \"NULL\")","has_values":false},
+                {"name":"one_item","type":"\"NULL\"[]","has_values":true},
+                {"name":"position","type":"BIGINT","has_values":true}
+            ])
+        );
+        assert_eq!(result["rows"], json!([[{}, [null], 0]]));
+        assert_eq!(result["row_count"], 2);
+        assert_eq!(result["has_more"], true);
+        let id = result["query_id"].as_str().unwrap();
+        let page = call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":"untyped-map", "operation":"page", "args":[id,1],
+                "kwargs":{"page_size":1,"result_delivery":"inline"}
+            }),
+            None,
+        );
+        assert_eq!(page.0, 200, "{}", page.1);
+        assert_eq!(page.1["result"]["columns"], result["columns"]);
+        assert_eq!(page.1["result"]["rows"], json!([[{}, [null], 1]]));
+        assert_eq!(page.1["result"]["has_more"], false);
+
+        let typed = call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":"untyped-map", "operation":"run",
+                "args":["SELECT MAP()::MAP(VARCHAR, INTEGER) AS empty_map, MAP(['a'], [7]) AS populated"],
+                "kwargs":{"result_delivery":"inline"}
+            }),
+            None,
+        );
+        assert_eq!(typed.0, 200, "{}", typed.1);
+        assert_eq!(typed.1["result"]["rows"], json!([[{}, {"a": 7}]]));
+        let unsupported = call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":"untyped-map", "operation":"run",
+                "args":["SELECT MAP([1], [2])"],
+                "kwargs":{"result_delivery":"inline"}
+            }),
+            None,
+        );
+        assert!(unsupported.1.get("error").is_some(), "{}", unsupported.1);
     }
     #[test]
     fn retained_column_visibility_matches_current() {

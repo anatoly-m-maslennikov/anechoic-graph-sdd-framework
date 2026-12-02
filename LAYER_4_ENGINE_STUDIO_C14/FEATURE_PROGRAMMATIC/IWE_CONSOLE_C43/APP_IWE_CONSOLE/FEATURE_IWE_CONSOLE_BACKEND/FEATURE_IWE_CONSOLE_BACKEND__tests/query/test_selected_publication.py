@@ -108,15 +108,18 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
 
 def test_selected_observation_coverage_and_watch_retry(tmp_path):
     owner = publication_module.selected_observation_owner(
-        SimpleNamespace(root=tmp_path, instance_id="project"), "catalog"
+        SimpleNamespace(
+            root=tmp_path, instance_id="project", control_relative=Path("control")
+        ),
+        "catalog",
     )
     startup = owner("project", "catalog", 0, "startup")
     assert startup["watcher"] == ("snapshot", [])
     assert "live_runs" not in startup
     event = {
         "operation": "move",
-        "old_path": "source/a.md",
-        "new_path": "target/a.md",
+        "old_path": "control/source/a.md",
+        "new_path": "control/target/a.md",
     }
     first = owner(
         "project", "catalog", 1, "watcher_batch", batch="batch", events=[event]

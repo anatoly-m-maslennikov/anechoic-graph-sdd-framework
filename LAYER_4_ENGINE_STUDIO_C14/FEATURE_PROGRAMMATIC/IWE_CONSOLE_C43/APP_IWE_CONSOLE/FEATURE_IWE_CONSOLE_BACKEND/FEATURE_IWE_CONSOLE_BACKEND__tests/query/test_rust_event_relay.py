@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from threading import Event, RLock
 from unittest import TestCase, skipUnless
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
@@ -570,6 +571,8 @@ class RustEventRelayTest(TestCase):
                             }
                         ],
                     )
+                    batch_id = options.pop("watcher_batch_id")
+                    self.assertEqual(str(UUID(batch_id)), batch_id)
                     self.assertEqual(
                         options,
                         {

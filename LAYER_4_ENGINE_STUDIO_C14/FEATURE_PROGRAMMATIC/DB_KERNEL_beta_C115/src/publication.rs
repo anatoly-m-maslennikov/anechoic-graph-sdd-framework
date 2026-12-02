@@ -512,6 +512,14 @@ pub(crate) fn read_graph(frame: &[u8]) -> Result<Graph> {
     }
 }
 
+pub(crate) fn read_fragmented_graph(input: impl std::io::Read) -> Result<Graph> {
+    // Producer failures on expanded uploads take the typed refusal path.
+    let GraphResult { result } = serde_json::from_reader(input)
+        .map_err(|error| format!("Expected fragmented Graph success: {error}"))?;
+    result.capture.check_rebuild_coverage()?;
+    Ok(result)
+}
+
 pub(crate) fn clear_graph(conn: &Connection) -> Result<()> {
     conn.exec(
         "DELETE FROM main.import_nodes;

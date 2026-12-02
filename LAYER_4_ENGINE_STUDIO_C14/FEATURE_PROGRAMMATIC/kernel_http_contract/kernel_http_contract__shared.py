@@ -12,6 +12,7 @@ from pydantic import (
     AfterValidator,
     BaseModel,
     ConfigDict,
+    Field,
     StrictStr,
     TypeAdapter,
 )
@@ -87,6 +88,42 @@ class _SourceEvent(BaseModel):
 SOURCE_EVENTS = TypeAdapter(list[_SourceEvent])
 
 
+def _watcher_batch_id(value: str) -> str:
+    identifier = UUID(value)
+    if identifier.int == 0 or str(identifier) != value:
+        raise ValueError("Watcher batch ID must be a nonzero canonical UUID")
+    return value
+
+
+type _WatcherBatchId = Annotated[StrictStr, AfterValidator(_watcher_batch_id)]
+type _Sha256 = Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class WatcherBatch(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: _Sha256
+    manifest_sha256: _Sha256
+    batch_id: _WatcherBatchId
+    events: list[_SourceEvent]
+
+
+class WatcherReceipt(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    instance_id: _Sha256
+    manifest_sha256: _Sha256
+    batch_id: _WatcherBatchId
+    payload_sha256: _Sha256
+
+
+class WatcherBatchReply(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    receipt: WatcherReceipt
+    sql_state: Literal["committed", "uncommitted", "unknown"]
+
+
 class AtomBasisRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -128,6 +165,7 @@ class AtomPublication(BaseModel):
     paths: list[_SourcePath]
     archive: bool = False
     selection: NativeProjectSelection | None
+    watcher_receipt: WatcherReceipt | None = None
 
 
 class GraphPublication(BaseModel):

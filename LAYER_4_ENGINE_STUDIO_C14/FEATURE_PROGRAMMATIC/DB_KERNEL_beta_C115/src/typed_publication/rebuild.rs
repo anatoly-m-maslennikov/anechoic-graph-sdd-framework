@@ -1,7 +1,8 @@
 use super::{
-    Binding, Profile, Reply, audit, denied,
+    Binding, ExpandedLimits, Profile, Reply, audit, denied,
     facts::{Facts, Phase},
-    invalid, publication_error,
+    graph_chunks::{self, GraphChunks},
+    invalid, publication_error, storage,
 };
 use crate::{
     State,
@@ -12,6 +13,7 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::io::BufRead;
 
 #[derive(Deserialize)]
@@ -176,6 +178,73 @@ fn witness(
     }))
 }
 
+#[derive(Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Allowance {
+    target: String,
+    basis_sha256: String,
+}
+
+pub(super) struct ExpandedBasis {
+    pub(super) request: Allowance,
+    pub(super) limits: ExpandedLimits,
+    basis: Value,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Wire {
+    pub(super) fact_prefix: bool,
+    pub(super) expanded: Option<ExpandedLimits>,
+}
+
+fn expanded_scope(binding: &Binding, scope: &Scope<'_>) -> bool {
+    binding.profile == Profile::Native && scope.kind == Kind::All && scope.graph(binding)
+}
+
+fn basis_sha256(basis: &Value) -> Result<String> {
+    Ok(format!("{:x}", Sha256::digest(serde_json::to_vec(basis)?)))
+}
+
+pub(super) fn admit_expanded(
+    state: &State,
+    binding: &Binding,
+    request: Allowance,
+) -> Result<ExpandedBasis> {
+    let limits = state
+        .expanded_all
+        .filter(|limits| limits.is_expansion())
+        .ok_or("Expanded rebuild allowance is unavailable")?;
+    state.read_snapshot(|conn| {
+        let scope = resolve(conn, binding, &request.target)?;
+        if !expanded_scope(binding, &scope) {
+            return Err("Expanded uploads require a native Graph-enabled all rebuild".into());
+        }
+        let basis = witness(conn, binding, &request.target, &scope)?;
+        if request.basis_sha256 != basis_sha256(&basis)? {
+            return Err(Box::new(Stale("Rebuild publication basis has changed")));
+        }
+        Ok(ExpandedBasis {
+            request,
+            limits,
+            basis,
+        })
+    })
+}
+
+impl ExpandedBasis {
+    pub(super) fn check_seal(&self, submission: &Submission, fact_prefix: bool) -> Result<()> {
+        if !fact_prefix {
+            return Err("Expanded rebuild requires a publication facts prefix".into());
+        }
+        if self.basis != submission.basis {
+            return Err(Box::new(Stale(
+                "Expanded rebuild differs from its admitted basis",
+            )));
+        }
+        Ok(())
+    }
+}
+
 pub(crate) fn basis(state: &State, binding: &Binding, body: &[u8]) -> Reply {
     let Ok(request) = serde_json::from_slice::<Request>(body) else {
         return invalid();
@@ -193,10 +262,20 @@ pub(crate) fn basis(state: &State, binding: &Binding, body: &[u8]) -> Reply {
         } else {
             None
         };
-        Ok((200, json!({"result":{
-            "basis":witness(conn, binding, &request.target, &scope)?,
-            "capture":capture, "graph":graph,
-        }})))
+        let basis = witness(conn, binding, &request.target, &scope)?;
+        let mut result = json!({"basis":basis, "capture":capture, "graph":graph});
+        if let Some(limits) = state.expanded_all.filter(|limits| limits.is_expansion())
+            && expanded_scope(binding, &scope)
+        {
+            result["upload_allowance"] = json!({
+                "basis_sha256":basis_sha256(&basis)?,
+                "max_bytes":limits.max_bytes,
+                "max_parts":limits.max_parts(),
+                "part_bytes":storage::MAX_PART_BYTES,
+                "graph_encoding":graph_chunks::ENCODING,
+            });
+        }
+        Ok((200, json!({"result":result})))
     }).unwrap_or_else(publication_error)
 }
 
@@ -254,16 +333,23 @@ pub(super) fn validate_frames(
     binding: &Binding,
     submission: &Submission,
     stream: impl BufRead,
-    fact_prefix: bool,
+    wire: Wire,
 ) -> Result<()> {
-    let (facts, stream) = Facts::read(stream, fact_prefix, None)?;
+    let (facts, mut stream) = Facts::read(stream, wire.fact_prefix, None)?;
     facts.check(binding, phase(submission))?;
-    let mut frames = atom_capture::frames::read(stream);
-    if submission.basis["has_graph"] == true {
-        let frame = frames.next().ok_or("Missing Graph frame")??;
+    if let Some(limits) = wire.expanded {
+        publication::read_fragmented_graph(std::io::BufReader::new(GraphChunks::new(
+            &mut stream,
+            limits.decoded_graph_bytes,
+        )))?;
+    } else if submission.basis["has_graph"] == true {
+        let frame = atom_capture::frames::read(&mut stream)
+            .next()
+            .ok_or("Missing Graph frame")??;
         // Failure frames have the same scope and must reach the commit error path.
         publication::check_graph_frame(&frame)?;
     }
+    let mut frames = atom_capture::frames::read(stream);
     if submission.basis["has_capture"] == true {
         let frame = frames.next().ok_or("Missing Atom capture header")??;
         let value: Value = serde_json::from_slice(&frame)?;
@@ -286,19 +372,29 @@ pub(super) fn publish(
     generation: &str,
     submission: Submission,
     stream: impl BufRead,
-    fact_prefix: bool,
+    wire: Wire,
 ) -> Result<(String, results::StagedRefresh)> {
     let scope = check(conn, binding, &submission)?;
-    let (facts, stream) = Facts::read(stream, fact_prefix, scope.atom().then_some(conn))?;
+    if wire.expanded.is_some() && !expanded_scope(binding, &scope) {
+        return Err(Box::new(Stale(
+            "Expanded rebuild is no longer Graph-enabled all",
+        )));
+    }
+    let (facts, mut stream) = Facts::read(stream, wire.fact_prefix, scope.atom().then_some(conn))?;
     facts.check(binding, phase(&submission))?;
-    let mut frames = atom_capture::frames::read(stream);
-    let graph = if scope.graph(binding) {
-        Some(publication::read_graph(
-            &frames.next().ok_or("Missing Graph frame")??,
+    let graph = if let Some(limits) = wire.expanded {
+        Some(publication::read_fragmented_graph(
+            std::io::BufReader::new(GraphChunks::new(&mut stream, limits.decoded_graph_bytes)),
         )?)
+    } else if scope.graph(binding) {
+        let frame = atom_capture::frames::read(&mut stream)
+            .next()
+            .ok_or("Missing Graph frame")??;
+        Some(publication::read_graph(&frame)?)
     } else {
         None
     };
+    let mut frames = atom_capture::frames::read(stream);
     if scope.atom() {
         atom_capture::publish(
             conn,

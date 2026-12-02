@@ -11,6 +11,22 @@ pub(super) const MAX_PART_BYTES: usize = 65_536;
 pub(super) const MAX_PARTS: usize = 8_192;
 pub(super) const PROJECT_BYTES: u64 = 512 * 1024 * 1024;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ExpandedLimits {
+    pub(crate) max_bytes: u64,
+    pub(crate) decoded_graph_bytes: u64,
+}
+
+impl ExpandedLimits {
+    pub(super) fn max_parts(self) -> u64 {
+        self.max_bytes.div_ceil(MAX_PART_BYTES as u64)
+    }
+
+    pub(super) fn is_expansion(self) -> bool {
+        self.max_bytes > PROJECT_BYTES && (1..=self.max_bytes).contains(&self.decoded_graph_bytes)
+    }
+}
+
 pub(super) struct Storage {
     file: File,
     parts: Vec<(u64, usize)>,
@@ -26,6 +42,10 @@ impl Storage {
             hash: Sha256::new(),
             bytes: 0,
         })
+    }
+
+    pub(super) fn part_count(&self) -> usize {
+        self.parts.len()
     }
 
     pub(super) fn stage(&mut self, ordinal: usize, payload: &[u8], budget: u64) -> Result<bool> {

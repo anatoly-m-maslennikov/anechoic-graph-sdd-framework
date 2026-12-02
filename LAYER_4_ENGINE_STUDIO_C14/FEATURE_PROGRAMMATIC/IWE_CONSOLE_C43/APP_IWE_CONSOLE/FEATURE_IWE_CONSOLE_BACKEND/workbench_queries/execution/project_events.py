@@ -109,7 +109,7 @@ def _send_events(
 ):
     watcher = (
         {"watcher_batch_id": str(uuid4())}
-        if atom_source and getattr(client, "typed_publication", False) is True
+        if atom_source and batch
         else {}
     )
     first_attempt = True

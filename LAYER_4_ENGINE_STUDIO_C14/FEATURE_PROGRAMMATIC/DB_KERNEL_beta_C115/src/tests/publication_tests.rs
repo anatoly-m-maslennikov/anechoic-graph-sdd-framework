@@ -1471,3 +1471,397 @@ fn typed_rebuild_keeps_committed_pages_visible_until_result_remap() {
         assert_eq!(page["result"]["rows"], json!([[1]]));
     });
 }
+
+#[test]
+fn expanded_all_stage_pins_live_basis_and_releases_shared_reservation() {
+    use typed_publication::{Action, ExpandedLimits, Operation};
+    let project = tempfile::tempdir().unwrap();
+    let instance = "expanded-all-test";
+    let binding: typed_publication::Binding = serde_json::from_value(json!({
+        "kernel":"C115", "socket":project.path().join("s"),
+        "selection":{
+            "root":"/project", "control_root":"/project/_control", "control_relative":"_control",
+            "instance_id":instance, "project_name":"Example", "project_prefix":"AN",
+            "manifest_path":"/project/_control/manifest.md", "manifest_ref":"AN-S-1@1",
+            "manifest_sha256":"a".repeat(64), "host_root":null, "structure_snapshot":"/project/structure.json",
+        },
+        "model_pin":["/project/model", "b".repeat(64), "c".repeat(64)],
+        "structure_sha256":"d".repeat(64), "realization_options":{},
+        "status_domains":{"C":["active"],"P":["active"],"S":["active"],"T":["active"]},
+    })).unwrap();
+    // Exercise the policy with the smallest expansion; send a few bytes.
+    let limits = ExpandedLimits {
+        max_bytes: (512 << 20) + 1,
+        decoded_graph_bytes: 100,
+    };
+    let state = fixture_with_limits(instance, ":memory:", true, Some(limits));
+    {
+        let conn = state.writer.lock().unwrap();
+        conn.exec(
+            "CREATE SCHEMA ontology; CREATE SCHEMA ops; CREATE SCHEMA src; CREATE SCHEMA stg;
+            CREATE TABLE ontology.applicable_model(id VARCHAR);
+            INSERT INTO ontology.applicable_model VALUES ('committed');
+            CREATE TABLE ops.c115_rebuild_basis(atom_epoch BIGINT, graph_epoch BIGINT);
+            INSERT INTO ops.c115_rebuild_basis VALUES (1, 0);
+            CREATE TABLE src.realization_sources(relative_path VARCHAR, sha256 VARCHAR, signature VARCHAR);
+            CREATE TABLE stg.realization_files(relative_path VARCHAR, language VARCHAR, status VARCHAR,
+                error_message VARCHAR, imports VARCHAR[], forwarded VARCHAR[], named_uses VARCHAR[])",
+        )
+        .unwrap();
+    }
+    let basis = |target: &str| {
+        let (status, reply) = typed_publication::rebuild_basis(
+            &state,
+            &binding,
+            &serde_json::to_vec(&json!({"instance_id":instance,"target":target})).unwrap(),
+        );
+        assert_eq!(status, 200, "{reply}");
+        reply["result"].clone()
+    };
+    assert!(basis("workbench_results").get("upload_allowance").is_none());
+    let reply = basis("main.all");
+    let offer = &reply["upload_allowance"];
+    assert_eq!(offer["graph_encoding"], "chunked_base64_v1");
+    assert_eq!(offer["part_bytes"], 65536);
+    assert_eq!(offer["max_parts"], 8193);
+    assert!(reply["basis"].get("upload_allowance").is_none());
+    let witness = json!({"target":"main.all","basis_sha256":offer["basis_sha256"]});
+    let expanded = uuid::Uuid::new_v4().to_string();
+    let ordinary = uuid::Uuid::new_v4().to_string();
+    let stage = |id: &str, allowance: Option<&Value>| {
+        let mut request =
+            json!({"instance_id":instance,"generation":id,"ordinal":0,"payload":[17]});
+        if let Some(allowance) = allowance {
+            request["allowance"] = allowance.clone();
+        }
+        request
+    };
+    let call = |operation, action, payload| {
+        typed_publication::handle(
+            &state,
+            &binding,
+            operation,
+            action,
+            &serde_json::to_vec(&payload).unwrap(),
+        )
+        .0
+    };
+    let rebuild_stage = |request| call(Operation::Rebuild, Action::Stage, request);
+    let discard = |id: &str| {
+        call(
+            Operation::Rebuild,
+            Action::Discard,
+            json!({"instance_id":instance,"generation":id}),
+        )
+    };
+    assert_eq!(rebuild_stage(stage(&ordinary, None)), 200);
+    assert_eq!(rebuild_stage(stage(&expanded, Some(&witness))), 409);
+    assert_eq!(discard(&ordinary), 200);
+    assert_eq!(rebuild_stage(stage(&expanded, Some(&witness))), 200);
+    assert_eq!(rebuild_stage(stage(&ordinary, None)), 409);
+    assert_eq!(rebuild_stage(stage(&expanded, None)), 409);
+    assert_eq!(
+        call(Operation::Atom, Action::Stage, stage(&expanded, None),),
+        403
+    );
+    let mut wrong_instance = stage(&expanded, Some(&witness));
+    wrong_instance["instance_id"] = json!("another-project");
+    assert_eq!(rebuild_stage(wrong_instance), 403);
+
+    state
+        .writer
+        .lock()
+        .unwrap()
+        .exec("UPDATE ops.c115_rebuild_basis SET graph_epoch = 1")
+        .unwrap();
+    assert_eq!(rebuild_stage(stage(&expanded, Some(&witness))), 200);
+    assert_eq!(
+        call(
+            Operation::Rebuild,
+            Action::Seal,
+            json!({
+                "instance_id":instance,"generation":expanded,"part_count":1,"byte_count":1,
+                "stream_sha256":"0".repeat(64),"fact_prefix":true,"submission":{"basis":reply["basis"]},
+            }),
+        ),
+        409
+    );
+    assert_eq!(discard(&expanded), 409);
+    assert_eq!(rebuild_stage(stage(&ordinary, Some(&witness))), 409);
+
+    let new_reply = basis("main.all");
+    assert_ne!(
+        offer["basis_sha256"],
+        new_reply["upload_allowance"]["basis_sha256"]
+    );
+    let new_witness = json!({
+        "target":"main.all","basis_sha256":new_reply["upload_allowance"]["basis_sha256"],
+    });
+    assert_eq!(rebuild_stage(stage(&expanded, Some(&new_witness))), 200);
+    assert_eq!(
+        call(
+            Operation::Rebuild,
+            Action::Seal,
+            json!({
+                "instance_id":"another-project","generation":expanded,"part_count":1,"byte_count":1,
+                "stream_sha256":"0".repeat(64),"fact_prefix":true,"submission":{"basis":new_reply["basis"]},
+            }),
+        ),
+        403
+    );
+    assert_eq!(rebuild_stage(stage(&ordinary, None)), 409);
+    assert_eq!(
+        call(
+            Operation::Rebuild,
+            Action::Seal,
+            json!({
+                "instance_id":instance,"generation":expanded,"part_count":1,"byte_count":1,
+                "stream_sha256":"0".repeat(64),"fact_prefix":true,"submission":{"basis":new_reply["basis"]},
+            }),
+        ),
+        400
+    );
+    // A framed producer error is a typed seal refusal with no projection.
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha256};
+    let graph_failure = b"{\"error\":\"producer failed\"}\n";
+    let failure_wire = [
+        json!(["publication_facts", {
+            "watcher":"snapshot", "live_runs":true,"runtime_diagnostics":true,"audit_roles":[]
+        }]),
+        json!(["publication_facts_end", null]),
+        json!(["graph_chunk", {"ordinal":0,"data":STANDARD.encode(graph_failure)}]),
+        json!(["graph_end", {
+            "chunk_count":1, "byte_count":graph_failure.len(),
+            "sha256":format!("{:x}", Sha256::digest(graph_failure)),
+        }]),
+    ]
+    .map(|frame| format!("{frame}\n"))
+    .concat();
+    let mut request = stage(&expanded, Some(&new_witness));
+    request["payload"] = json!(failure_wire.as_bytes());
+    assert_eq!(rebuild_stage(request), 200);
+    let seal = json!({
+        "instance_id":instance,"generation":expanded,"part_count":1,"byte_count":failure_wire.len(),
+        "stream_sha256":format!("{:x}", Sha256::digest(failure_wire.as_bytes())),
+        "fact_prefix":true,"submission":{"basis":new_reply["basis"]},
+    });
+    let (status, refusal) = typed_publication::handle(
+        &state,
+        &binding,
+        Operation::Rebuild,
+        Action::Seal,
+        &serde_json::to_vec(&seal).unwrap(),
+    );
+    assert_eq!(status, 400, "{refusal}");
+    assert!(
+        refusal["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Expected fragmented Graph success")
+    );
+    assert_eq!(discard(&expanded), 409);
+    assert_eq!(basis("main.all")["basis"], new_reply["basis"]);
+
+    assert_eq!(rebuild_stage(stage(&ordinary, None)), 200);
+    assert_eq!(discard(&ordinary), 200);
+}
+
+#[test]
+#[ignore = "requires the hash-verified typed startup specimen"]
+fn expanded_all_rolls_back_late_result_failure_and_retries_atomically() {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    use sha2::{Digest, Sha256};
+    use typed_publication::{Action, ExpandedLimits, Operation};
+
+    let project = tempfile::tempdir().unwrap();
+    let specimen = std::path::PathBuf::from(env::var("C115_TYPED_SPECIMEN").unwrap());
+    let receipt = fs::read(specimen.join("sha256.txt")).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(&receipt)),
+        env::var("C115_TYPED_SHA256").unwrap()
+    );
+    let read_input = |name: &str| {
+        let bytes = fs::read(specimen.join(name)).unwrap();
+        let row = format!("{:x}  {name}", Sha256::digest(&bytes));
+        assert!(
+            std::str::from_utf8(&receipt)
+                .unwrap()
+                .lines()
+                .any(|line| line == row)
+        );
+        bytes
+    };
+    let capture: Value = serde_json::from_slice(&read_input("bound-submission.json")).unwrap();
+    let catalog: Value = serde_json::from_slice(&read_input("catalog.json")).unwrap();
+    let atoms = read_input("stream.jsonl");
+    let header: Value =
+        serde_json::from_slice(atoms.split(|byte| *byte == b'\n').next().unwrap()).unwrap();
+    let instance = capture["instance_id"].as_str().unwrap();
+    let binding: typed_publication::Binding = serde_json::from_value(json!({
+        "kernel":"C115", "socket":project.path().join("s"),
+        "selection":capture["selection"], "model_pin":capture["model_pin"],
+        "structure_sha256":format!("{:x}", Sha256::digest(catalog["structure"].as_str().unwrap().as_bytes())),
+        "realization_options":{}, "status_domains":header[1],
+    })).unwrap();
+    let state = fixture_with_limits(
+        instance,
+        ":memory:",
+        false,
+        Some(ExpandedLimits {
+            max_bytes: (512 << 20) + 1,
+            decoded_graph_bytes: 2 * 1024 * 1024,
+        }),
+    );
+    state.await_startup.store(true, Ordering::Release);
+
+    let call = |operation, action, payload| {
+        typed_publication::handle(
+            &state,
+            &binding,
+            operation,
+            action,
+            &serde_json::to_vec(&payload).unwrap(),
+        )
+    };
+    let operation = |op: &str, args| {
+        results::operation(&state, &serde_json::to_vec(&json!({
+        "instance_id":instance,"operation":op,"args":args,
+                    "kwargs":if op == "drop" { json!({}) } else { json!({"result_delivery":"inline"}) },
+    })).unwrap())
+    };
+    let basis = || {
+        let (status, payload) = typed_publication::rebuild_basis(
+            &state,
+            &binding,
+            &serde_json::to_vec(&json!({"instance_id":instance,"target":"all"})).unwrap(),
+        );
+        assert_eq!(status, 200, "{payload}");
+        payload["result"].clone()
+    };
+    let upload = |operation, submission: Value, bytes: &[u8], offer: Option<&Value>| {
+        let generation = uuid::Uuid::new_v4().to_string();
+        let mut count = 0;
+        for (ordinal, bytes) in bytes.chunks(65536).enumerate() {
+            let mut body = json!({
+                "instance_id":instance,"generation":generation,"ordinal":ordinal,"payload":bytes,
+            });
+            if ordinal == 0
+                && let Some(offer) = offer
+            {
+                body["allowance"] = json!({"target":"all","basis_sha256":offer["basis_sha256"]});
+            }
+            let (status, payload) = call(operation, Action::Stage, body);
+            assert_eq!(status, 200, "{payload}");
+            count += 1;
+        }
+        let (status, payload) = call(
+            operation,
+            Action::Seal,
+            json!({
+                "instance_id":instance,"generation":generation,"part_count":count,"byte_count":bytes.len(),
+                "stream_sha256":format!("{:x}", Sha256::digest(bytes)),
+                "fact_prefix":true,"submission":submission,
+            }),
+        );
+        assert_eq!(status, 200, "{payload}");
+        call(
+            operation,
+            Action::Commit,
+            json!({"instance_id":instance,"generation":generation}),
+        )
+    };
+    let facts = |all| {
+        [
+            json!(["publication_facts", {
+                "watcher":"snapshot","live_runs":all,"runtime_diagnostics":all,"audit_roles":[]
+            }]),
+            json!(["publication_facts_end", null]),
+        ]
+        .map(|frame| format!("{frame}\n"))
+        .concat()
+        .into_bytes()
+    };
+    let mut startup = facts(false);
+    startup.extend_from_slice(&atoms);
+    let (status, payload) = upload(
+        Operation::Startup,
+        json!({"capture":capture,"catalog":catalog}),
+        &startup,
+        None,
+    );
+    assert_eq!(status, 200, "{payload}");
+
+    let risky = operation(
+        "run",
+        json!(["
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM import_nodes WHERE relative_path = 'expanded_package')
+        THEN error('framed late rollback') ELSE 1 END
+    "]),
+    );
+    let risky_id = risky["result"]["query_id"].as_str().unwrap();
+    let scalar = operation("run", json!(["SELECT count(*) FROM import_nodes"]));
+    let scalar_id = scalar["result"]["query_id"].as_str().unwrap();
+    let original = basis();
+    let graph = json!({"result":{
+        "capture":{"mode":"full","coverage":{"complete":["."],"incomplete":[]},
+                   "actions":{"replaced":[],"reused":[],"removed":[]},"failures":[],
+                   "bindings":{},"sources":{},"hashes_complete":true},
+        "changed":{},"removed":[],"facts":[[["pkg","package",null,"expanded_package",null,null]],[],[],[],[]],
+        "boundaries":[[],[],[]],"call_sites":[],"trace":[[],{}],"measurements":{}
+    }});
+    let graph = format!("{graph}\n");
+    let mut stream = facts(true);
+    for frame in [
+        json!(["graph_chunk", {"ordinal":0,"data":STANDARD.encode(graph.as_bytes())}]),
+        json!(["graph_end", {"chunk_count":1,"byte_count":graph.len(),
+            "sha256":format!("{:x}", Sha256::digest(graph.as_bytes()))}]),
+    ] {
+        stream.extend_from_slice(format!("{frame}\n").as_bytes());
+    }
+    stream.extend_from_slice(&atoms);
+    let rebuild = || {
+        upload(
+            Operation::Rebuild,
+            json!({"basis":original["basis"]}),
+            &stream,
+            Some(&original["upload_allowance"]),
+        )
+    };
+
+    let (status, payload) = rebuild();
+    assert_eq!(status, 400, "{payload}");
+    assert_eq!(payload["error"]["code"], "value_error", "{payload}");
+    assert_eq!(basis(), original);
+    assert_eq!(
+        operation("page", json!([risky_id, 0]))["result"]["rows"],
+        json!([[1]])
+    );
+    assert_eq!(
+        operation("page", json!([scalar_id, 0]))["result"]["rows"],
+        json!([[0]])
+    );
+    let dropped = operation("drop", json!([risky_id]));
+    assert!(dropped.get("error").is_none(), "{dropped}");
+
+    let (status, payload) = rebuild();
+    assert_eq!(status, 200, "{payload}");
+    let id = payload["result"]["result_ids"][scalar_id].as_str().unwrap();
+    assert_eq!(
+        operation("page", json!([id, 0]))["result"]["rows"],
+        json!([[1]])
+    );
+    let applied = basis();
+    assert_eq!(
+        applied["basis"]["atom_epoch"].as_u64(),
+        original["basis"]["atom_epoch"]
+            .as_u64()
+            .map(|value| value + 1)
+    );
+    assert_eq!(
+        applied["basis"]["graph_epoch"].as_u64(),
+        original["basis"]["graph_epoch"]
+            .as_u64()
+            .map(|value| value + 1)
+    );
+}

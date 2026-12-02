@@ -1,9 +1,12 @@
 mod atom_basis;
 mod audit;
 mod facts;
+mod graph_chunks;
 mod lifecycle;
 mod rebuild;
 mod storage;
+
+pub(crate) use storage::ExpandedLimits;
 
 use crate::{
     State, atom_capture,
@@ -170,6 +173,7 @@ struct Stage {
     generation: String,
     ordinal: usize,
     payload: Vec<u8>,
+    allowance: Option<rebuild::Allowance>,
 }
 
 #[derive(Deserialize)]
@@ -201,6 +205,7 @@ enum Sealed {
 
 struct Upload {
     operation: Operation,
+    expanded: Option<rebuild::ExpandedBasis>,
     storage: storage::Storage,
     sealed: Option<(Sealed, bool)>,
     activity: Instant,
@@ -208,6 +213,28 @@ struct Upload {
 
 #[derive(Default)]
 pub(crate) struct Uploads(HashMap<Uuid, Upload>, audit::Jobs);
+
+const UPLOAD_IDLE: Duration = Duration::from_secs(15 * 60);
+
+pub(crate) fn start_expiry(state: &std::sync::Arc<State>) {
+    if state.expanded_all.is_none() {
+        return;
+    }
+    let state = std::sync::Arc::downgrade(state);
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(Duration::from_secs(60));
+            let Some(state) = state.upgrade() else {
+                break;
+            };
+            if let Ok(mut uploads) = state.uploads.try_lock() {
+                uploads.0.retain(|_, upload| {
+                    upload.expanded.is_none() || upload.activity.elapsed() < UPLOAD_IDLE
+                });
+            };
+        }
+    });
+}
 
 pub(crate) const MAX_STAGE_REQUEST: usize = 5 * storage::MAX_PART_BYTES + 1024;
 
@@ -289,6 +316,113 @@ pub(crate) fn handle(
     reply.unwrap_or_else(|reply| reply)
 }
 
+fn stage_upload(
+    state: &State,
+    binding: &Binding,
+    operation: Operation,
+    request: Stage,
+    uploads: &mut Uploads,
+) -> std::result::Result<Reply, Reply> {
+    let id = key(state, &request.instance_id, &request.generation)?;
+    if request.allowance.is_some() && (operation != Operation::Rebuild || request.ordinal != 0) {
+        return Err(invalid());
+    }
+
+    let payload_valid = (1..=storage::MAX_PART_BYTES).contains(&request.payload.len());
+    // An expanded upload reserves the whole approved shared envelope. Only
+    // ordinary bytes count against the ordinary pool, including after discard.
+    let expanded_active = uploads.0.values().any(|upload| upload.expanded.is_some());
+    let ordinary_bytes: u64 = uploads
+        .0
+        .values()
+        .filter(|upload| upload.expanded.is_none())
+        .map(|upload| upload.storage.bytes)
+        .sum();
+    if let Some(upload) = uploads.0.get(&id) {
+        if upload.operation != operation {
+            return Err(denied());
+        }
+        if upload.sealed.is_some() {
+            return Err(phase());
+        }
+        if request.ordinal == 0
+            && request.allowance.as_ref() != upload.expanded.as_ref().map(|pin| &pin.request)
+        {
+            return Err(phase());
+        }
+    } else {
+        if !payload_valid || request.ordinal >= storage::MAX_PARTS {
+            return Err(invalid());
+        }
+        if request.ordinal != 0 || uploads.0.len() >= 4 {
+            return Err(phase());
+        }
+        if expanded_active || (request.allowance.is_some() && ordinary_bytes != 0) {
+            return Err(phase());
+        }
+        let expanded = request
+            .allowance
+            .map(|allowance| {
+                rebuild::admit_expanded(state, binding, allowance).map_err(publication_error)
+            })
+            .transpose()?;
+        uploads.0.insert(
+            id,
+            Upload {
+                operation,
+                expanded,
+                storage: storage::Storage::create(binding.socket_directory())
+                    .map_err(publication_error)?,
+                sealed: None,
+                activity: Instant::now(),
+            },
+        );
+    }
+
+    let entry = uploads.0.get_mut(&id).unwrap();
+    let (part_limit, budget) = match &entry.expanded {
+        Some(pin) => (
+            pin.limits.max_parts(),
+            pin.limits.max_bytes.saturating_sub(entry.storage.bytes),
+        ),
+        None => (
+            storage::MAX_PARTS as u64,
+            if expanded_active {
+                0
+            } else {
+                storage::PROJECT_BYTES.saturating_sub(ordinary_bytes)
+            },
+        ),
+    };
+    if !payload_valid || request.ordinal as u64 >= part_limit {
+        if entry.expanded.is_some() {
+            uploads.0.remove(&id);
+        }
+        return Err(invalid());
+    }
+    if entry.expanded.is_some()
+        && request.ordinal == entry.storage.part_count()
+        && request.payload.len() as u64 > budget
+    {
+        uploads.0.remove(&id);
+        return Err(invalid());
+    }
+    match entry
+        .storage
+        .stage(request.ordinal, &request.payload, budget)
+    {
+        Ok(true) => {
+            entry.activity = Instant::now();
+            Ok(result(id, "staged"))
+        }
+        Ok(false) => Err(phase()),
+        Err(error) => {
+            uploads.0.remove(&id);
+            Err(publication_error(error))
+        }
+    }
+}
+
 fn run_action(
     state: &State,
     binding: &Binding,
@@ -299,7 +433,7 @@ fn run_action(
 ) -> std::result::Result<Reply, Reply> {
     uploads
         .0
-        .retain(|_, upload| upload.activity.elapsed() < Duration::from_secs(15 * 60));
+        .retain(|_, upload| upload.activity.elapsed() < UPLOAD_IDLE);
     if !matches!(action, Action::Discard) {
         let awaiting = state.await_startup.load(Ordering::Acquire);
         if operation != Operation::Startup && awaiting {
@@ -311,54 +445,13 @@ fn run_action(
     }
 
     match action {
-        Action::Stage => {
-            let request: Stage = serde_json::from_slice(body).map_err(|_| invalid())?;
-            let id = key(state, &request.instance_id, &request.generation)?;
-            if request.ordinal >= storage::MAX_PARTS
-                || !(1..=storage::MAX_PART_BYTES).contains(&request.payload.len())
-            {
-                return Err(invalid());
-            }
-            let slots_available = uploads.0.len() < 4;
-            let project_bytes: u64 = uploads.0.values().map(|upload| upload.storage.bytes).sum();
-            let budget = storage::PROJECT_BYTES - project_bytes;
-            let entry = match uploads.0.entry(id) {
-                std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-                std::collections::hash_map::Entry::Vacant(entry)
-                    if request.ordinal == 0 && slots_available =>
-                {
-                    entry.insert(Upload {
-                        operation,
-                        storage: storage::Storage::create(
-                            binding.socket.parent().ok_or_else(unavailable)?,
-                        )
-                        .map_err(publication_error)?,
-                        sealed: None,
-                        activity: Instant::now(),
-                    })
-                }
-                _ => return Err(phase()),
-            };
-            if entry.operation != operation {
-                return Err(denied());
-            }
-            if entry.sealed.is_some() {
-                return Err(phase());
-            }
-            match entry
-                .storage
-                .stage(request.ordinal, &request.payload, budget)
-            {
-                Ok(true) => {}
-                Ok(false) => return Err(phase()),
-                Err(error) => {
-                    uploads.0.remove(&id);
-                    return Err(publication_error(error));
-                }
-            }
-            entry.activity = Instant::now();
-            Ok(result(id, "staged"))
-        }
+        Action::Stage => stage_upload(
+            state,
+            binding,
+            operation,
+            serde_json::from_slice(body).map_err(|_| invalid())?,
+            uploads,
+        ),
         Action::Seal => {
             let (id, count, bytes, digest, fact_prefix, submission) = match operation {
                 Operation::Startup => {
@@ -412,6 +505,7 @@ fn run_action(
                             id,
                             Upload {
                                 operation,
+                                expanded: None,
                                 storage: storage::Storage::create(
                                     binding.socket.parent().ok_or_else(unavailable)?,
                                 )
@@ -464,11 +558,18 @@ fn run_action(
                 return Err(invalid());
             }
             if let Sealed::Rebuild(submission) = &submission {
+                if let Some(pin) = &entry.expanded {
+                    pin.check_seal(submission, fact_prefix)
+                        .map_err(publication_error)?;
+                }
                 rebuild::validate_frames(
                     binding,
                     submission,
                     entry.storage.reader().map_err(publication_error)?,
-                    fact_prefix,
+                    rebuild::Wire {
+                        fact_prefix,
+                        expanded: entry.expanded.as_ref().map(|pin| pin.limits),
+                    },
                 )
                 .map_err(publication_error)?;
             }
@@ -499,7 +600,10 @@ fn run_action(
                         &generation,
                         submission,
                         storage.into_reader().map_err(publication_error)?,
-                        fact_prefix,
+                        rebuild::Wire {
+                            fact_prefix,
+                            expanded: entry.expanded.as_ref().map(|pin| pin.limits),
+                        },
                     );
                 }
                 Sealed::Audit(submission) => {
@@ -694,7 +798,7 @@ fn commit_rebuild(
     generation: &str,
     submission: rebuild::Submission,
     stream: impl std::io::BufRead,
-    fact_prefix: bool,
+    wire: rebuild::Wire,
 ) -> std::result::Result<Reply, Reply> {
     let mut workspace = state.workspaces.lock().map_err(|_| unavailable())?;
     let _publication = state.publication.write().map_err(|_| unavailable())?;
@@ -709,15 +813,7 @@ fn commit_rebuild(
     conn.begin().map_err(publication_error)?;
     let staged = (|| {
         reserve_commit(&conn, generation, Operation::Rebuild)?;
-        rebuild::publish(
-            state,
-            &conn,
-            binding,
-            generation,
-            submission,
-            stream,
-            fact_prefix,
-        )
+        rebuild::publish(state, &conn, binding, generation, submission, stream, wire)
     })();
     #[cfg(test)]
     if staged.is_ok()

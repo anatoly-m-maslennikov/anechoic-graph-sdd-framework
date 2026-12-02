@@ -108,7 +108,12 @@ class Orchestrator:
                 has_capture=capture is not None,
             )
         )
-        return publish(submission, capture=capture, graph=graph)
+        transport = (
+            {"upload_allowance": basis["upload_allowance"]}
+            if typed and "upload_allowance" in basis
+            else {}
+        )
+        return publish(submission, capture=capture, graph=graph, **transport)
 
     def worker_runs(self):
         """Return independent JSON-compatible snapshots of worker state."""
