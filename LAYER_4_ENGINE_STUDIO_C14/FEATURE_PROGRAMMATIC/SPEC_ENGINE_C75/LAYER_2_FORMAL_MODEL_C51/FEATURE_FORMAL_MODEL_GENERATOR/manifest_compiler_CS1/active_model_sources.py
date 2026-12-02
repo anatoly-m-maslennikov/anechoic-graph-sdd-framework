@@ -20,6 +20,9 @@ from .....FEATURE_TOOLS.ADAPTERS_C30.model.model_ontology_path__pub import (
 from .....FEATURE_TOOLS.ADAPTERS_C30.carriers.content.carrier_read__pub import (
     parse_carrier,
 )
+from .....FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
+    canonical,
+)
 from .active._package__shared import (
     ModelSourceError,
     _check_continuant_address,
@@ -135,6 +138,37 @@ def _collect_rows(rows, identifiers, subjects, records, typed, node_locations):
         except (ValueError, TypeError, KeyError) as error:
             raise ModelSourceError(source, exact_ref, str(error)) from error
     return custom_found
+
+
+def model_formal_input(rows, *, has_c9):
+    """Serialize the selected formal Model inputs before lowering."""
+    if type(has_c9) is not bool:
+        raise ValueError("has_c9 must be a boolean")
+    records, typed, node_locations = [], [], {}
+    custom_found = _collect_rows(
+        rows, set(), set(), records, typed, node_locations
+    )
+    if custom_found and not has_c9:
+        raise ValueError("Custom Model sources require an active C9 Model")
+
+    # Paths affect selection and lowering. The revision is evidence.
+    def formal_sources(entries):
+        return sorted(
+            [
+                (source.rsplit("@", 1)[0], *formal)
+                for source, *formal in entries
+            ],
+            key=lambda entry: entry[0],
+        )
+
+    return canonical(
+        {
+            "has_c9": has_c9,
+            "claims": formal_sources(records),
+            "typed": formal_sources(typed),
+            "node_locations": node_locations,
+        }
+    )
 
 
 def validate_typed_lifecycle_candidate(declarations, header, body):

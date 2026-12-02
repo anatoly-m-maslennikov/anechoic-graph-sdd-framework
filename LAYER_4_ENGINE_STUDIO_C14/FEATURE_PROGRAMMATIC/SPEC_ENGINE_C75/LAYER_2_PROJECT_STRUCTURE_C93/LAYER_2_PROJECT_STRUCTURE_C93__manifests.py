@@ -25,6 +25,7 @@ from ...FEATURE_TOOLS.ADAPTERS_C30.structure.code_access_rules__pub import (
     parse_code_access,
 )
 from ...FEATURE_TOOLS.ADAPTERS_C30.structure.components.component_manifest__pub import (
+    component_contract_fences,
     parse_component_manifest,
 )
 from ...FEATURE_TOOLS.ADAPTERS_C30.structure.components.component_seed_manifest__pub import (
@@ -32,6 +33,9 @@ from ...FEATURE_TOOLS.ADAPTERS_C30.structure.components.component_seed_manifest_
 )
 from ...FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_manifest__pub import (
     manifest_summary_fields,
+)
+from ...FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.source_row__pub import (
+    canonical,
 )
 
 _COMPONENT_FIELDS = {
@@ -86,6 +90,26 @@ def _component_inputs(path, carrier, parent, prefix):
         "tier": context["tier"],
         **fields,
     }, purpose
+
+
+def component_formal_input(path, carrier, parent, prefix):
+    """Serialize a selected Component Manifest's formal Structure inputs."""
+    inputs = _component_inputs(path, carrier, parent, prefix)
+    if inputs is None:
+        return None
+    fields, _ = inputs
+    return canonical(
+        {
+            "parent": parent,
+            "tier": fields["tier"],
+            "declaration": {
+                name: fields[name]
+                for name in _COMPONENT_FIELDS
+                if name in fields
+            },
+            "contract": component_contract_fences(carrier.body) or (),
+        }
+    )
 
 
 def _validation_fields(fields, carrier, model, name):
