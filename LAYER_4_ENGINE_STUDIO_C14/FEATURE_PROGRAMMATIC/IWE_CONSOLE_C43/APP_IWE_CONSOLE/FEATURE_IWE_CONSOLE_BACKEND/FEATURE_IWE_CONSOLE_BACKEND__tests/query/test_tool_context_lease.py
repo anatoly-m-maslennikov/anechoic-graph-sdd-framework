@@ -52,6 +52,16 @@ def test_context_lease_is_released_when_reader_closes():
         backend.pool.release.assert_awaited_once_with(entry)
 
         backend.pool.release.reset_mock()
+        request.headers["X-Anechoic-Project-Instance"] = "b" * 64
+        stale = await backend.lease_tool_context(request)
+        assert (
+            json.loads(stale.body)["error"]["code"]
+            == "project_declarations_stale"
+        )
+        backend.pool.release.assert_awaited_once_with(entry)
+
+        backend.pool.release.reset_mock()
+        request.headers["X-Anechoic-Project-Instance"] = selection.instance_id
         backend._current_tool = AsyncMock(
             side_effect=SharedProjectRefusal("tool_unavailable")
         )
