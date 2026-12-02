@@ -13,11 +13,13 @@ context:
   lens: DES
 relations:
   ANSWERS:
-  - AN-S-3395@7
+  - AN-S-3395@16
+  IS_REPLACEMENT_FOR:
+  - AN-S-5022@11
 state:
   status: active
-  version: 11
-  updated_at: '2026-11-30T20:28:19.151875+00:00'
+  version: 12
+  updated_at: '2026-12-02T10:25:33.575383+00:00'
 ---
 ## Summary
 

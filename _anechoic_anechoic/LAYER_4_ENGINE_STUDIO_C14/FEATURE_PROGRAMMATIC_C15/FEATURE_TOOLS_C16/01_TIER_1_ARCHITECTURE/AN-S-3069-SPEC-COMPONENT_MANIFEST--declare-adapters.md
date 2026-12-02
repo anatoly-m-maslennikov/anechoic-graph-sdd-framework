@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3069@81
+  - AN-S-3069@82
 state:
   status: active
-  version: 82
-  updated_at: '2026-12-01T16:33:59.349794+00:00'
+  version: 83
+  updated_at: '2026-12-02T10:25:33.575383+00:00'
 ---
 ## Summary
 
@@ -333,9 +333,7 @@ ComponentManifest(
                       'carriers.carriers__shared.carrier_status_folder': 'public',
                       'carriers.carriers__shared.matches_named_value': 'public',
                       'carriers.carriers__shared.named_value_token': 'public',
-                      'carriers.concern.concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH': {'private': ['C75', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/header']},
-                      'carriers.concern.concern_path__pub.concern_locator_parts': {'private': ['C75']},
-                      'carriers.concern.concern_path__pub.concern_path_parts': {'private': ['C75']},
+                      'carriers.concern.concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/carriers/header']},
                       'carriers.concern.concern_path__pub.parse_concern_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests/concern_model']},
                       'carriers.concern.continuant_concern__pub.CONTINUANT_LENS': {'private': ['CS1',
                                                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/FEATURE_GROUP_SINGLE_ACTIONS_C31/ATOM_LIFECYCLE_C35',
@@ -506,9 +504,6 @@ ComponentManifest(
                       'component_manifest__pub.parse_component_manifest': 'public',
                       'component_manifest__pub.parse_component_manifest_fields': 'public',
                       'component_seed_manifest__pub.read_component_seed_manifest': 'public',
-                      'concern_path__pub.PROJECT_COMPONENTS_CONCERN_PATH': {'private': ['C75']},
-                      'concern_path__pub.concern_locator_parts': {'private': ['C75']},
-                      'concern_path__pub.concern_path_parts': {'private': ['C75']},
                       'concern_path__pub.parse_concern_path': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/ADAPTERS_C30__tests']},
                       'container_settings__pub.CONTAINER_SETTINGS_FILENAME': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_support', 'C68']},
                       'container_settings__pub.parse_container_settings': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/docker/shared_support', 'C68']},
