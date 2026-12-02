@@ -247,178 +247,212 @@ class ProcessBoundary(unittest.TestCase):
                         {"instance_id": project, "sql": sql},
                     )
 
-                statements = [
-                    {"sql": "CREATE TABLE facts(i INTEGER)", "parameters": []},
-                    {"sql": "INSERT INTO facts VALUES (?)", "parameters": [4]},
-                ]
-                self.assertEqual(
-                    write(statements), (200, {"result": {"executed": 2}})
-                )
-                self.assertEqual(
-                    read("SELECT i FROM facts"),
-                    (200, {"result": {"rows": [[4]]}}),
-                )
-                settings = read(
-                    "SELECT current_setting('temp_directory'), current_setting('enable_external_access'), current_setting('autoinstall_known_extensions'), current_setting('autoload_known_extensions')"
-                )[1]["result"]["rows"][0]
-                self.assertEqual(
-                    settings,
-                    [str(root / "project.duckdb.tmp"), False, False, False],
-                )
-                nested = [
-                    {
-                        "sql": "CREATE TABLE batches(ordinal BIGINT, payload VARCHAR)",
-                        "parameters": [],
-                    },
-                    {
-                        "sql": "INSERT INTO batches SELECT part.ordinal, part.payload FROM unnest(?::STRUCT(ordinal BIGINT, payload VARCHAR)[]) AS t(part)",
-                        "parameters": [
-                            [{"ordinal": 0, "payload": "standalone"}]
+                def setup_database():
+                    statements = [
+                        {
+                            "sql": "CREATE TABLE facts(i INTEGER)",
+                            "parameters": [],
+                        },
+                        {
+                            "sql": "INSERT INTO facts VALUES (?)",
+                            "parameters": [4],
+                        },
+                    ]
+                    self.assertEqual(
+                        write(statements), (200, {"result": {"executed": 2}})
+                    )
+                    self.assertEqual(
+                        read("SELECT i FROM facts"),
+                        (200, {"result": {"rows": [[4]]}}),
+                    )
+                    settings = read(
+                        "SELECT current_setting('temp_directory'), current_setting('enable_external_access'), current_setting('autoinstall_known_extensions'), current_setting('autoload_known_extensions')"
+                    )[1]["result"]["rows"][0]
+                    self.assertEqual(
+                        settings,
+                        [
+                            str(root / "project.duckdb.tmp"),
+                            False,
+                            False,
+                            False,
                         ],
-                    },
-                ]
-                self.assertEqual(
-                    write(nested), (200, {"result": {"executed": 2}})
-                )
-                self.assertEqual(
-                    read("SELECT ordinal, payload FROM batches"),
-                    (200, {"result": {"rows": [[0, "standalone"]]}}),
-                )
-                status, body = request(
-                    socket_path,
-                    "/database",
-                    {
-                        "instance_id": "project-a",
-                        "operation": "run",
-                        "args": ["SELECT i FROM facts"],
-                        "kwargs": {
-                            "page_size": 1,
-                            "result_delivery": "inline",
-                        },
-                    },
-                )
-                self.assertEqual(status, 200)
-                result = body["result"]
-                self.assertEqual(result["rows"], [[4]])
-                status, body = request(
-                    socket_path,
-                    "/database",
-                    {
-                        "instance_id": "project-a",
-                        "operation": "page",
-                        "args": [result["query_id"], 0],
-                        "kwargs": {
-                            "page_size": 1,
-                            "result_delivery": "inline",
-                        },
-                    },
-                )
-                self.assertEqual(
-                    (status, body["result"]["rows"]), (200, [[4]])
-                )
-                status, body = request(
-                    socket_path,
-                    "/database",
-                    {
-                        "instance_id": "project-a",
-                        "operation": "check",
-                        "args": ["SELECT i FROM facts"],
-                        "kwargs": {},
-                    },
-                )
-                self.assertEqual(
-                    (status, body),
-                    (
-                        200,
+                    )
+                    nested = [
                         {
-                            "result": {
-                                "valid": True,
-                                "column_count": 1,
-                                "columns": [
-                                    {
-                                        "name": "i",
-                                        "type": "INTEGER",
-                                        "has_values": True,
-                                    }
-                                ],
-                                "row_count": 1,
-                            }
+                            "sql": "CREATE TABLE batches(ordinal BIGINT, payload VARCHAR)",
+                            "parameters": [],
                         },
-                    ),
-                )
-                _, checked = request(
-                    socket_path,
-                    "/database/read",
-                    {
-                        "instance_id": "project-a",
-                        "sql": "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'workbench_results'",
-                    },
-                )
-                self.assertEqual(checked["result"]["rows"], [[1]])
-                _, rejected_check = request(
-                    socket_path,
-                    "/database",
-                    {
-                        "instance_id": "project-a",
-                        "operation": "check",
-                        "args": ["INSERT INTO facts VALUES (9)"],
-                        "kwargs": {},
-                    },
-                )
-                self.assertIn("error", rejected_check)
-                self.assertEqual(
-                    read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
-                )
-                failed = [
-                    {"sql": "INSERT INTO facts VALUES (5)", "parameters": []},
-                    {"sql": "INSERT INTO absent VALUES (6)", "parameters": []},
-                ]
-                self.assertEqual(
-                    write(failed),
-                    (
-                        400,
                         {
-                            "error": {
-                                "code": "query_error",
-                                "message": "SQL batch failed",
-                            }
+                            "sql": "INSERT INTO batches SELECT part.ordinal, part.payload FROM unnest(?::STRUCT(ordinal BIGINT, payload VARCHAR)[]) AS t(part)",
+                            "parameters": [
+                                [{"ordinal": 0, "payload": "standalone"}]
+                            ],
                         },
-                    ),
-                )
-                self.assertEqual(
-                    read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
-                )
-                self.assertEqual(
-                    read("SELECT i FROM facts", "project-b"),
-                    (
-                        200,
+                    ]
+                    self.assertEqual(
+                        write(nested), (200, {"result": {"executed": 2}})
+                    )
+                    self.assertEqual(
+                        read("SELECT ordinal, payload FROM batches"),
+                        (200, {"result": {"rows": [[0, "standalone"]]}}),
+                    )
+
+                    return statements
+
+                statements = setup_database()
+
+                def check_workbench_operations():
+                    status, body = request(
+                        socket_path,
+                        "/database",
                         {
-                            "error": {
-                                "code": "query_error",
-                                "message": "Invalid lifecycle SQL binding",
-                            }
+                            "instance_id": "project-a",
+                            "operation": "run",
+                            "args": ["SELECT i FROM facts"],
+                            "kwargs": {
+                                "page_size": 1,
+                                "result_delivery": "inline",
+                            },
                         },
-                    ),
-                )
-                self.assertEqual(
-                    read("INSERT INTO facts VALUES (8); SELECT i FROM facts"),
-                    (
-                        200,
+                    )
+                    self.assertEqual(status, 200)
+                    result = body["result"]
+                    self.assertEqual(result["rows"], [[4]])
+                    status, body = request(
+                        socket_path,
+                        "/database",
                         {
-                            "error": {
-                                "code": "query_error",
-                                "message": "public SQL must contain exactly one native SELECT statement",
-                            }
+                            "instance_id": "project-a",
+                            "operation": "page",
+                            "args": [result["query_id"], 0],
+                            "kwargs": {
+                                "page_size": 1,
+                                "result_delivery": "inline",
+                            },
                         },
-                    ),
-                )
-                self.assertIn(
-                    "error", read("SELECT * FROM read_csv('/etc/passwd')")[1]
-                )
-                self.assertEqual(
-                    read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
-                )
-                self.assertEqual(write(statements, token="wrong")[0], 403)
+                    )
+                    self.assertEqual(
+                        (status, body["result"]["rows"]), (200, [[4]])
+                    )
+                    status, body = request(
+                        socket_path,
+                        "/database",
+                        {
+                            "instance_id": "project-a",
+                            "operation": "check",
+                            "args": ["SELECT i FROM facts"],
+                            "kwargs": {},
+                        },
+                    )
+                    self.assertEqual(
+                        (status, body),
+                        (
+                            200,
+                            {
+                                "result": {
+                                    "valid": True,
+                                    "column_count": 1,
+                                    "columns": [
+                                        {
+                                            "name": "i",
+                                            "type": "INTEGER",
+                                            "has_values": True,
+                                        }
+                                    ],
+                                    "row_count": 1,
+                                }
+                            },
+                        ),
+                    )
+                    _, checked = request(
+                        socket_path,
+                        "/database/read",
+                        {
+                            "instance_id": "project-a",
+                            "sql": "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'workbench_results'",
+                        },
+                    )
+                    self.assertEqual(checked["result"]["rows"], [[1]])
+                    _, rejected_check = request(
+                        socket_path,
+                        "/database",
+                        {
+                            "instance_id": "project-a",
+                            "operation": "check",
+                            "args": ["INSERT INTO facts VALUES (9)"],
+                            "kwargs": {},
+                        },
+                    )
+                    self.assertIn("error", rejected_check)
+                    self.assertEqual(
+                        read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
+                    )
+
+                check_workbench_operations()
+
+                def check_transaction_guards():
+                    failed = [
+                        {
+                            "sql": "INSERT INTO facts VALUES (5)",
+                            "parameters": [],
+                        },
+                        {
+                            "sql": "INSERT INTO absent VALUES (6)",
+                            "parameters": [],
+                        },
+                    ]
+                    self.assertEqual(
+                        write(failed),
+                        (
+                            400,
+                            {
+                                "error": {
+                                    "code": "query_error",
+                                    "message": "SQL batch failed",
+                                }
+                            },
+                        ),
+                    )
+                    self.assertEqual(
+                        read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
+                    )
+                    self.assertEqual(
+                        read("SELECT i FROM facts", "project-b"),
+                        (
+                            200,
+                            {
+                                "error": {
+                                    "code": "query_error",
+                                    "message": "Invalid lifecycle SQL binding",
+                                }
+                            },
+                        ),
+                    )
+                    self.assertEqual(
+                        read(
+                            "INSERT INTO facts VALUES (8); SELECT i FROM facts"
+                        ),
+                        (
+                            200,
+                            {
+                                "error": {
+                                    "code": "query_error",
+                                    "message": "public SQL must contain exactly one native SELECT statement",
+                                }
+                            },
+                        ),
+                    )
+                    self.assertIn(
+                        "error",
+                        read("SELECT * FROM read_csv('/etc/passwd')")[1],
+                    )
+                    self.assertEqual(
+                        read("SELECT i FROM facts")[1]["result"]["rows"], [[4]]
+                    )
+                    self.assertEqual(write(statements, token="wrong")[0], 403)
+
+                check_transaction_guards()
+
             finally:
                 process.terminate()
                 process.wait(timeout=5)
