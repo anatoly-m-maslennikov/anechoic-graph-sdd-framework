@@ -29,6 +29,12 @@ Create a new Draft at Version 1 when there is no input ID. A Revision keeps the 
 
 Use filenames to allocate IDs and Versions. Read Headers only when a matching filename omits its Version. Hold the Project write guard across selection, allocation, publication, and readback.
 
+Bind Current direct Status admission to one committed C59 lifecycle catalog and Atom source generation for the selected Project. Bind each source path and hash.
+
+Use the exact Current AN-S-1604 and AN-S-1831 carriers for the direct rule. Use the exact Current AN-S-2125, AN-S-4913, and AN-S-4914 carriers for Model Status membership. Use the existing direct C111 transition decision with the admitted Model values.
+
+Reject missing, ambiguous, changed, stale, or wrong-Project Status authority. Recheck the binding and source hashes under the Project write guard before effects.
+
 Apply a Status transition only when the Project Model admits it. Preserve Version and Updated At on ordinary Status moves. Validate the Header and filename before publication. On publication, archive the eligible predecessors, including an existing Active or Current revision of the same ID. A Summary change can allocate a new ID at Version 1. A historical replacement does not cause an identity change by itself.
 
 Use an Epic's actual companion folder for Tasks. If the Epic has no Current revision, a unique Draft may own a new Draft Task. Reject direct Epic archival while its tree has a nonterminal descendant. On Done or Canceled, cancel unfinished descendant Tasks at every depth. When replacement gives an Epic a new ID, move the children and update their direct Container references.

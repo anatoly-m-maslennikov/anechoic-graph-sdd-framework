@@ -29,7 +29,12 @@ class NativeLifecycleProvider:
 
     async def call(self, name, arguments):
         reply = await invoke(
-            name, arguments, self.socket, self.binding, self.instance_id
+            name,
+            arguments,
+            self.socket,
+            self.binding,
+            self.instance_id,
+            current=True,
         )
         fault = reply.get("error")
         if fault is not None:

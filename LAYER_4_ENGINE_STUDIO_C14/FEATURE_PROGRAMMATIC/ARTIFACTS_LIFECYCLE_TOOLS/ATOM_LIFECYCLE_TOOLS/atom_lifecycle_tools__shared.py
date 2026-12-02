@@ -81,13 +81,23 @@ def descriptors():
     }
 
 
-async def invoke(name, arguments, database_socket, binding, instance_id):
+async def invoke(
+    name, arguments, database_socket, binding, instance_id, *, current=False
+):
     return await asyncio.to_thread(
-        invoke_sync, name, arguments, database_socket, binding, instance_id
+        invoke_sync,
+        name,
+        arguments,
+        database_socket,
+        binding,
+        instance_id,
+        current=current,
     )
 
 
-def invoke_sync(name, arguments, database_socket, binding, instance_id):
+def invoke_sync(
+    name, arguments, database_socket, binding, instance_id, *, current=False
+):
     if database_socket is None or binding is None:
         return failure(
             "workbench_unavailable", "Admitted Project catalog is unavailable"
@@ -110,7 +120,9 @@ def invoke_sync(name, arguments, database_socket, binding, instance_id):
             "Restart the Project runtime after a Project Manifest change",
         )
     try:
-        value = _execute(name, args, database_socket, binding, instance_id)
+        value = _execute(
+            name, args, database_socket, binding, instance_id, current
+        )
     except KernelReadError as error:
         return failure("workbench_unavailable", str(error))
     except StaleDraft as error:
@@ -122,7 +134,7 @@ def invoke_sync(name, arguments, database_socket, binding, instance_id):
     return {"result": {"value": value, "text": None}}
 
 
-def _execute(name, args, socket, binding, instance):
+def _execute(name, args, socket, binding, instance, current):
     database_connection = {
         "socket": socket,
         "instance": instance,
@@ -136,6 +148,7 @@ def _execute(name, args, socket, binding, instance):
         binding,
         database_connection,
         {**args, "read_mode": atom_lifecycle_read_mode()},
+        current=current,
     )
     return {
         "status": "completed",
@@ -147,7 +160,7 @@ def _execute(name, args, socket, binding, instance):
     }
 
 
-def _run_tool(name, binding, database_connection, args):
+def _run_tool(name, binding, database_connection, args, *, current):
     instance = database_connection["instance"]
     if name == CHANGE:
         return run_change_status(
@@ -155,6 +168,7 @@ def _run_tool(name, binding, database_connection, args):
             database_connection,
             args,
             write_grant=_write_grant(binding, instance, "change_status"),
+            current=current,
         )
     return run_create_update(
         binding,
