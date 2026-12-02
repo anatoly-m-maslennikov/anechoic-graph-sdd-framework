@@ -13,6 +13,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.native_capt
     AtomDiscoveryError,
 )
 
+from .lifecycle_catalog import publish_status_authority_view
+
 
 _SCHEMA = (
     "CREATE SCHEMA IF NOT EXISTS src",
@@ -269,6 +271,8 @@ def stage_atoms(
         _scope_receipt(
             connection, "atoms_archive", identity, mode, True, archived, []
         )
+    if previous is None:
+        publish_status_authority_view(connection)
     _clear_atom_failures(connection, previous, deferred, paths, unreadable)
     connection.execute(
         "DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'"
