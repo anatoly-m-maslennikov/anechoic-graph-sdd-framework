@@ -169,6 +169,7 @@ class Isolation(unittest.TestCase):
                         "c115_fixture_support",
                         "c115_process_boundary",
                         "c115_projection_cases",
+                        "c115_frozen_probe",
                         "c115_workspace_cases",
                         "c115_historical_projection",
                         "c115_workbench_grid",
