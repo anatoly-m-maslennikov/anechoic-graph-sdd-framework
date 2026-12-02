@@ -2,12 +2,13 @@
 
 from unittest.mock import Mock, patch
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
-    native_query_projection as projection,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    NativeQueryOwner,
 )
-from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    GraphBasisRequest,
-    GraphPublication,
+
+_GRAPH = (
+    "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime."
+    "native_query_projection.realization_projection."
 )
 
 
@@ -16,13 +17,12 @@ def test_empty_full_scope_requests_full_capture():
     owner._realization_options = {"enabled": True}
     owner._realization_epoch = 4
     owner._changed_paths.return_value = set()
-    with patch.object(
-        projection.realization_projection,
-        "graph_command",
+    with patch(
+        _GRAPH + "graph_command",
         return_value={"operation": "prepare"},
     ) as command:
-        result = projection.NativeQueryProjection.graph_basis(
-            owner, GraphBasisRequest(events=[], full=True)
+        result = NativeQueryOwner.graph_basis(
+            owner, Mock(events=[], full=True)
         )
     assert result == {"epoch": 4, "graph": {"operation": "prepare"}}
     assert command.call_args.kwargs["changes"] is None
@@ -39,7 +39,7 @@ def test_empty_full_publication_is_accepted():
     owner._realization_options = {"enabled": True}
     owner._changed_paths.return_value = set()
     owner._received_graph.return_value = {}
-    submission = GraphPublication(
+    submission = Mock(
         instance_id="project-a",
         model_pin=("one", "two", "three"),
         epoch=4,
@@ -47,18 +47,16 @@ def test_empty_full_publication_is_accepted():
         full=False,
     )
     with pytest.raises(ValueError, match="scope is unavailable"):
-        projection.NativeQueryProjection.publish_graph(owner, submission, {})
+        NativeQueryOwner.publish_graph(owner, submission, {})
     submission.full = True
     with (
-        patch.object(
-            projection.realization_projection, "source_basis", return_value={}
-        ),
-        patch.object(
-            projection.realization_projection,
-            "prepared_graph",
+        patch(_GRAPH + "source_basis", return_value={}),
+        patch(
+            _GRAPH + "prepared_graph",
             return_value=None,
         ),
     ):
-        assert projection.NativeQueryProjection.publish_graph(
-            owner, submission, {}
-        ) == {"accepted": True, "epoch": 4}
+        assert NativeQueryOwner.publish_graph(owner, submission, {}) == {
+            "accepted": True,
+            "epoch": 4,
+        }
