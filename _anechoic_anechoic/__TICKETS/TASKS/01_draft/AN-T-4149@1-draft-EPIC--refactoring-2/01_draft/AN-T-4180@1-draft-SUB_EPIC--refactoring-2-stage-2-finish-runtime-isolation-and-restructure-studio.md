@@ -58,6 +58,9 @@ Implement the target runtime and database changes in this order.
 12. AN-T-4189 · Qualify shared Projects through real Studio interfaces
 13. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
 
+The Operator approved this execution order for the remaining work:
+AN-T-4190 → AN-T-4188 → AN-T-4191 → AN-T-4189.
+
 AN-T-4190 owns the isolated DB Kernel Beta (C115). C115 has no
 cross-Component imports, calls, grants, or selection in either direction.
 AN-T-4200 uses only C45 and the Current Kernel (C59) for watcher
@@ -67,6 +70,39 @@ AN-T-4173 owns the direct Atom lifecycle Tools. Use its L0 RO and L1
 File Reader and Writer libraries. AN-T-3463 owns the wider DuckDB
 pipeline Epic. Use AN-T-4179 for the Project data roles and publication
 semantics implemented here.
+
+## Spec validation and evidence
+
+Use this flow for new or remaining work. The 21 delivered Tasks and their
+recorded evidence stand. Use each Task's existing acceptance criteria.
+
+1. At intake, pin the accepted baseline and governing Spec revisions. The
+   Task owner supplies the pins and contradictions to AN0. Review scope,
+   authority and acceptance evidence with AN0 before implementation.
+   AN0 reviews and fixes all Specs and owns interpretation and authority
+   decisions. The Task owner implements and validates against the Specs
+   that AN0 reviewed or corrected.
+2. Use one compact Task ledger with a row per existing requirement. Record
+   the requirement, relevant check, exact pin and evidence status. Where
+   applicable, use C61, compiled Structure and Code Access to confirm
+   realized and forbidden edges. Use routed controls to establish runtime
+   outcomes. Treat prose and compilation as declaration and build checks.
+3. Compare Static early with the dependency-complete baseline in the same
+   configuration. Separate inherited findings from new or worsened findings.
+   Keep existing thresholds and report existing exceptions as recorded.
+   Batch related test-only changes. Preserve test IDs and coverage where
+   applicable.
+4. Re-run the evidence affected by the diff. For test-only changes, re-run
+   collection and the affected fixtures. For authority or dispatch changes,
+   re-run the exact compile and Code Access checks and the affected routed
+   controls. When required, qualify the largest representative workload
+   early with AN2 under existing host safeguards.
+5. One owner per Task executes the work and hands it off. For AN1 review,
+   bind required evidence and remaining gaps to the exact candidate and
+   route. AN1 reviews and authorizes the exact guarded merge. AN2 owns the
+   execution window, packaged release and exact C63 receipt as already
+   required. Record the scope of formal, bounded fixture, full-size and
+   packaged checks separately.
 
 ## Definition of Done
 

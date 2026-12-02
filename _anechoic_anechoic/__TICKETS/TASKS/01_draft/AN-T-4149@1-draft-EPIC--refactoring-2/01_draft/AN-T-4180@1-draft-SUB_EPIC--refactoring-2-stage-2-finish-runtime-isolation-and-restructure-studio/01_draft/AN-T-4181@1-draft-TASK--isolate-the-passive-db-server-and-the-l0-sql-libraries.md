@@ -35,6 +35,17 @@ leave no file effects, including Project staging paths and locks.
 Cover links out of scope and a copy or move whose source or
 destination fails the grant check.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Check the passive DB Server and RO/RW import and process boundaries under
+AN-T-4148. Use routed controls for Project selection, read-only enforcement
+and rollback. Check file effects under the separate scratch and mount grants,
+including a denied endpoint of a copy or move.
+
 ## Definition of Done
 
 - Verify separate processes, read-only enforcement, Project selection, batch writes and rollback. Test that the Kernel runs with neither source capture nor the Orchestrator imported.

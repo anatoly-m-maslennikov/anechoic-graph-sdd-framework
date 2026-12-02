@@ -26,6 +26,16 @@ The isolation Task is AN-T-4134. Keep its process contracts
 and Manifest grants in force. Coordinate any required grant
 change and C63 Local Release with the Stage 1 owner.
 
+## Validation flow
+
+Follow Stage 2 [Spec validation and evidence](../../AN-T-4180@1-draft-SUB_EPIC--refactoring-2-stage-2-finish-runtime-isolation-and-restructure-studio.md#spec-validation-and-evidence).
+Give AN0 the Spec pins and contradictions for review and correction.
+Implement and validate against the Specs that AN0 reviewed or corrected.
+
+Check the resolved C68 imports, test collection and the affected fixtures
+in their owning Test Packages. Exercise scheduling and lifecycle behavior
+through the supported Orchestrator process entries.
+
 ## Definition of Done
 
 - The resolved Static report shows zero child-to-ancestor
