@@ -1,4 +1,4 @@
-# DB Kernel Beta standalone checkpoint
+# DB Kernel Beta standalone fixtures
 
 DB Kernel Beta is an isolated process. Its own tests are its only callers in
 this scope. It imports no other Component and makes no calls to one. It is not
@@ -19,17 +19,21 @@ search path for the library. For the separate-process test, also set
 `DB_KERNEL_BETA_BINARY`, then run `python3 -m unittest discover -s tests -v`.
 The test uses only the Python standard library and C115-owned fixtures.
 
-The process supports basic SQL values and typed list and struct parameters
-when DuckDB provides their expected types. Other types return errors. Inline
-Run and Page support JSON matrix and TOON delivery. Check supports a single
-SELECT without cursor selection. Grid, cursor selection,
-saved Runs, file delivery, and CSV delivery return errors. Results become eligible for cleanup after one hour when Run or Page is
-called. Configurable TTL and View pins are not implemented.
+Run and Page support JSON, CSV, and scalar TOON delivery through the private
+socket or as fixture-owned files. Page supports case-insensitive contains
+filters, positional sort, and grouping. Run and Check validate UTF-16 caret
+positions and support the trailing View directives in ordinary SQL.
+The Result decoder handles scalar dates, times, timestamps, decimals, BLOBs,
+large integers, lists, arrays, structs, and string-keyed maps.
 
-The Result registry is process-local. An interrupted process can leave
-orphaned Result tables in the disposable database. Project Manifest and Model
-admission, production generation publication, and release qualification are
-outside this standalone scope.
+Saved Runs, saved Views, and query-log operations use fixture-local
+database storage. Result IDs are process-local. `C115_RESULT_TTL_SECONDS`
+sets the Result lifetime and defaults to 3600. Pins retain Results across
+expiry within one process. Startup removes only Result tables with a C115
+ownership record in the fixture database.
+
+Project Manifest and Model admission, production generation publication, and
+release qualification remain outside standalone operation.
 
 ## Staged rebuild
 
@@ -40,19 +44,22 @@ identity and stored Model digest, and checks the Atom and Graph epochs in
 the writer transaction. The initial epochs are 1 and 0 for a checkpoint
 after standalone startup. A stale publication returns 409.
 
-The supported scope is `all` on a checkpoint with unchanged Atom carriers
-and a complete Realization capture of import facts. The server applies
-the Graph rows and source metadata, updates the generation rows, and
-re-executes retained Results in creation order. Each replacement keeps its
-physical table and receives a new query ID. Paging can read the previous
-committed Result until publication commits. A failed refresh rolls back
-the projections, generations, and replacement tables together.
+The route admits the supported `all`, Atom and Realization table targets,
+`workbench_results`, and single retained Result selectors. A Result-only
+rebuild uses a header with zero parts. Projection and Result replacement
+commit together. Each replacement keeps its physical table and receives a
+new query ID. A scoped rebuild follows affected Result dependencies.
+Lifecycle reads and retained paging can continue while publication stages
+its changes. Run admission waits for publication.
 
-The fixture scope excludes changed Atom carriers, partial capture, failed
-source reads, and changes to test edges, binding sidecars, and native trace
-facts. It uses the checkpoint's existing DuckPGQ registration. Run admission
-waits during staged rebuild; lifecycle reads and retained paging can continue.
-Uploads allow at most 32 nonempty parts of at most 64 KiB each.
+A complete Realization capture can update import facts, test edges, source
+metadata, and generation rows when the checkpoint has matching graph
+registration. Atom publication can update an existing plain Summary with
+the same byte length, heading structure, identity and header. It retires the
+Current-specific cached Atom frontier when the content changes. Other Atom
+edits, partial captures, diagnostic and binding captures, native traces and
+schema changes remain open. Uploads allow up to 32 nonempty parts of at most
+64 KiB each.
 
 The private socket and grant file restrict access by operating-system user.
 They do not attest that a same-user caller is an owned test. The zero-client
@@ -90,6 +97,11 @@ readers over the owned UDS to return the previous rows. Two Run/Page requests
 also return that basis while the writer is paused. It then checks commit and
 rollback. The UDS server is in the test process; the probe is not a normal
 launcher or public-gateway test.
+
+The ignored Rust test `scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts`
+uses the frozen database and staged upload. It checks one Graph scope with
+a test edge, one retained Result subtree, and one Atom Summary edit. The
+test verifies affected IDs, unaffected paging, late rollback and readback.
 
 Set `C115_TIMING=1` with the frozen database and SQL variables to collect five
 sequential samples on fresh copies. Each sample records two client reads and

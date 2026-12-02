@@ -1,6 +1,13 @@
+mod atom_capture;
+mod catalog;
 mod database;
+mod delivery;
+mod grid;
+mod output;
 mod publication;
 mod results;
+mod saved;
+mod toon;
 mod values;
 
 unsafe extern "C" {
@@ -49,6 +56,8 @@ struct State {
     next: AtomicUsize,
     active: AtomicUsize,
     instance: String,
+    fixture_directory: Option<std::path::PathBuf>,
+    result_ttl: Duration,
     grant: String,
     _database: Database,
     publication: std::sync::RwLock<()>,
@@ -59,22 +68,22 @@ struct State {
     #[cfg(test)]
     read_barrier: Mutex<Option<Arc<std::sync::Barrier>>>,
 }
-type LogRecord = (String, String, Option<u64>, Option<u64>);
+type LogRecord = (String, Option<&'static str>, Option<u64>, Option<u64>);
 fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogRecord>) {
     let weak = Arc::downgrade(state);
     thread::spawn(move || {
-        for (sql, outcome, rows, columns) in receiver {
+        for (sql, error, rows, columns) in receiver {
             let Some(state) = weak.upgrade() else {
                 break;
             };
             let statement = SqlStatement {
-                sql:
-                    "INSERT INTO query_log_records VALUES (?, current_timestamp, ?, ?, NULL, ?, ?)"
-                        .into(),
+                sql: "INSERT INTO query_log_records VALUES (?, current_timestamp, ?, ?, ?, ?, ?)"
+                    .into(),
                 parameters: vec![
-                    json!(uuid::Uuid::new_v4().simple().to_string()),
+                    json!(uuid::Uuid::now_v7().to_string()),
                     json!(sql),
-                    json!(outcome),
+                    json!(if error.is_some() { "failed" } else { "success" }),
+                    json!(error),
                     json!(rows),
                     json!(columns),
                 ],
@@ -343,13 +352,26 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     writer.exec("SET lock_configuration = true")?;
     writer.exec("CREATE SCHEMA IF NOT EXISTS workbench_results")?;
     writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)")?;
+    writer.exec(
+        "CREATE VIEW IF NOT EXISTS query_log AS SELECT * FROM query_log_records
+        WHERE \"at\" > current_timestamp - INTERVAL 48 HOURS",
+    )?;
+    saved::init(&writer)?;
+    results::init(&writer)?;
     let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
+    let result_ttl = match env::var("C115_RESULT_TTL_SECONDS") {
+        Ok(value) => Duration::from_secs(value.parse()?),
+        Err(env::VarError::NotPresent) => Duration::from_secs(3600),
+        Err(error) => return Err(error.into()),
+    };
     let state = Arc::new(State {
         writer: Mutex::new(writer),
         readers: vec![Mutex::new(r1), Mutex::new(r2)],
         next: AtomicUsize::new(0),
         active: AtomicUsize::new(0),
         instance: args[3].clone(),
+        fixture_directory: Some(parent.to_owned()),
+        result_ttl,
         grant,
         _database: db,
         publication: std::sync::RwLock::new(()),
@@ -423,6 +445,8 @@ mod tests {
             .exec("CREATE SCHEMA IF NOT EXISTS workbench_results")
             .unwrap();
         writer.exec("CREATE TABLE IF NOT EXISTS query_log_records (log_id VARCHAR PRIMARY KEY, \"at\" TIMESTAMPTZ, sql VARCHAR, outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT)").unwrap();
+        saved::init(&writer).unwrap();
+        results::init(&writer).unwrap();
         let (log_tx, log_rx) = std::sync::mpsc::sync_channel(128);
         let state = Arc::new(State {
             writer: Mutex::new(writer),
@@ -430,6 +454,8 @@ mod tests {
             next: AtomicUsize::new(0),
             active: AtomicUsize::new(0),
             instance: instance.into(),
+            fixture_directory: None,
+            result_ttl: Duration::from_secs(3600),
             grant: "secret".into(),
             _database: db,
             publication: std::sync::RwLock::new(()),
