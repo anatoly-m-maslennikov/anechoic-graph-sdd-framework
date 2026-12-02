@@ -90,9 +90,23 @@ A separate credential authorizes `run_save`, `view_run_save`, direct
 The wrapper and operation prefixes confer no authority.
 
 Keep Result pin, unpin, and drop internal to the selected server.
-C115 grants no generic SQL, Graph publication, or rebuild authority in
-selected mode. Keep `query_rebuild` and the default selection on Current.
-Keep each selected Project's requests and Result IDs on one kernel.
+Keep Current as the default. Keep each selected Project's requests and
+Result IDs on one kernel.
 
-Explicit fixture mode retains the fixture routes. The existing
-projection rejects unsupported carriers and containment.
+Only C45 may read `rebuild_basis` or issue `rebuild_publication`.
+Use a different singleton credential for each route. Bind the basis to
+the admitted Runtime, endpoint, Project, Manifest, Model, Structure,
+catalog generation, Atom and Graph epochs, and resolved Current target.
+
+Seal the upload UUID against that basis and validate it again at commit.
+Result-only scopes admit zero source frames. Graph-only rebuild follows
+AN-S-5194@7. Refuse an explicit Graph target when Graph is disabled.
+Allow `all` in a Graph-disabled Project without Graph input.
+
+Commit projection and affected Result changes together. Install
+replacement IDs and Workspace references after commit. A failure
+preserves the previous projection and Result IDs.
+
+The selected server has no generic SQL grant or independent Graph
+publication grant. Explicit fixture mode retains the fixture routes.
+Refuse carrier and containment shapes outside the admitted projection.

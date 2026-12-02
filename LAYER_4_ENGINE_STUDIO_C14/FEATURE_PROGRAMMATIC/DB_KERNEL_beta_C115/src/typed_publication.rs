@@ -1,5 +1,7 @@
 mod atom_basis;
 mod lifecycle;
+mod rebuild;
+mod storage;
 
 use crate::{
     State, atom_capture,
@@ -9,7 +11,12 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::{collections::HashMap, path::Path, sync::atomic::Ordering};
+use std::{
+    collections::HashMap,
+    path::Path,
+    sync::atomic::Ordering,
+    time::{Duration, Instant},
+};
 use uuid::Uuid;
 
 #[derive(Deserialize)]
@@ -20,6 +27,7 @@ pub(crate) struct Binding {
     pub(crate) selection: Selection,
     pub(crate) model_pin: (String, String, String),
     structure_sha256: String,
+    realization_options: Option<serde_json::Map<String, Value>>,
     pub(crate) status_domains: StatusDomains,
 }
 
@@ -49,6 +57,10 @@ impl Binding {
             "manifest_sha256":self.selection.manifest_sha256,
             "project_prefix":self.selection.project_prefix
         })
+    }
+
+    pub(crate) fn socket_directory(&self) -> &Path {
+        self.socket.parent().unwrap()
     }
 
     fn manifest_path(&self) -> &str {
@@ -90,6 +102,7 @@ fn goal_filename(path: &str) -> bool {
 pub(crate) enum Operation {
     Startup,
     Atom,
+    Rebuild,
 }
 
 impl Operation {
@@ -97,6 +110,7 @@ impl Operation {
         match self {
             Self::Startup => "startup_publication",
             Self::Atom => "atom_publication",
+            Self::Rebuild => "rebuild_publication",
         }
     }
 }
@@ -114,6 +128,7 @@ pub(crate) fn route(path: &str) -> Option<(Operation, Action)> {
     let operation = match route {
         "/database/startup-publication" => Operation::Startup,
         "/database/atom-publication" => Operation::Atom,
+        "/database/rebuild-publication" => Operation::Rebuild,
         _ => return None,
     };
     let action = match action {
@@ -148,6 +163,8 @@ struct Seal<T> {
     instance_id: String,
     generation: String,
     part_count: usize,
+    byte_count: Option<u64>,
+    stream_sha256: Option<String>,
     submission: T,
 }
 
@@ -161,16 +178,20 @@ struct StartupSubmission {
 enum Sealed {
     Startup(Box<StartupSubmission>),
     Atom(atom_basis::Submission),
+    Rebuild(rebuild::Submission),
 }
 
 struct Upload {
     operation: Operation,
-    parts: Vec<Vec<u8>>,
+    storage: storage::Storage,
     sealed: Option<Sealed>,
+    activity: Instant,
 }
 
 #[derive(Default)]
 pub(crate) struct Uploads(HashMap<Uuid, Upload>);
+
+pub(crate) const MAX_STAGE_REQUEST: usize = 5 * storage::MAX_PART_BYTES + 1024;
 
 pub(crate) type Reply = (u16, Value);
 
@@ -227,7 +248,27 @@ pub(crate) fn handle(
     action: Action,
     body: &[u8],
 ) -> Reply {
-    run_action(state, binding, operation, action, body).unwrap_or_else(|reply| reply)
+    let Ok(mut uploads) = state.uploads.lock() else {
+        return unavailable();
+    };
+    let reply = run_action(state, binding, operation, action, body, &mut uploads);
+    if reply.is_err()
+        && matches!(action, Action::Seal)
+        && let Ok(value) = serde_json::from_slice::<Value>(body)
+        && (operation == Operation::Rebuild
+            || value.get("byte_count").is_some()
+            || value.get("stream_sha256").is_some())
+        && let (Some(instance), Some(raw)) =
+            (value["instance_id"].as_str(), value["generation"].as_str())
+        && let Ok(id) = key(state, instance, raw)
+        && uploads
+            .0
+            .get(&id)
+            .is_some_and(|upload| upload.operation == operation && upload.sealed.is_none())
+    {
+        uploads.0.remove(&id);
+    }
+    reply.unwrap_or_else(|reply| reply)
 }
 
 fn run_action(
@@ -236,11 +277,14 @@ fn run_action(
     operation: Operation,
     action: Action,
     body: &[u8],
+    uploads: &mut Uploads,
 ) -> std::result::Result<Reply, Reply> {
-    let mut uploads = state.uploads.lock().map_err(|_| unavailable())?;
+    uploads
+        .0
+        .retain(|_, upload| upload.activity.elapsed() < Duration::from_secs(15 * 60));
     if !matches!(action, Action::Discard) {
         let awaiting = state.await_startup.load(Ordering::Acquire);
-        if operation == Operation::Atom && awaiting {
+        if operation != Operation::Startup && awaiting {
             return Err(unavailable());
         }
         if operation == Operation::Startup && !awaiting {
@@ -252,10 +296,14 @@ fn run_action(
         Action::Stage => {
             let request: Stage = serde_json::from_slice(body).map_err(|_| invalid())?;
             let id = key(state, &request.instance_id, &request.generation)?;
-            if request.ordinal >= 32 || !(1..=65536).contains(&request.payload.len()) {
+            if request.ordinal >= storage::MAX_PARTS
+                || !(1..=storage::MAX_PART_BYTES).contains(&request.payload.len())
+            {
                 return Err(invalid());
             }
             let slots_available = uploads.0.len() < 4;
+            let project_bytes: u64 = uploads.0.values().map(|upload| upload.storage.bytes).sum();
+            let budget = storage::PROJECT_BYTES - project_bytes;
             let entry = match uploads.0.entry(id) {
                 std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
                 std::collections::hash_map::Entry::Vacant(entry)
@@ -263,8 +311,12 @@ fn run_action(
                 {
                     entry.insert(Upload {
                         operation,
-                        parts: Vec::new(),
+                        storage: storage::Storage::create(
+                            binding.socket.parent().ok_or_else(unavailable)?,
+                        )
+                        .map_err(publication_error)?,
                         sealed: None,
+                        activity: Instant::now(),
                     })
                 }
                 _ => return Err(phase()),
@@ -275,19 +327,22 @@ fn run_action(
             if entry.sealed.is_some() {
                 return Err(phase());
             }
-            if let Some(existing) = entry.parts.get(request.ordinal) {
-                if *existing != request.payload {
-                    return Err(phase());
+            match entry
+                .storage
+                .stage(request.ordinal, &request.payload, budget)
+            {
+                Ok(true) => {}
+                Ok(false) => return Err(phase()),
+                Err(error) => {
+                    uploads.0.remove(&id);
+                    return Err(publication_error(error));
                 }
-            } else if request.ordinal == entry.parts.len() {
-                entry.parts.push(request.payload);
-            } else {
-                return Err(phase());
             }
+            entry.activity = Instant::now();
             Ok(result(id, "staged"))
         }
         Action::Seal => {
-            let (id, count, submission) = match operation {
+            let (id, count, bytes, digest, submission) = match operation {
                 Operation::Startup => {
                     let req: Seal<StartupSubmission> =
                         serde_json::from_slice(body).map_err(|_| invalid())?;
@@ -302,6 +357,8 @@ fn run_action(
                     (
                         id,
                         req.part_count,
+                        req.byte_count,
+                        req.stream_sha256,
                         Sealed::Startup(Box::new(req.submission)),
                     )
                 }
@@ -312,20 +369,76 @@ fn run_action(
                     state
                         .read_snapshot(|conn| atom_basis::check(conn, binding, &req.submission))
                         .map_err(publication_error)?;
-                    (id, req.part_count, Sealed::Atom(req.submission))
+                    (
+                        id,
+                        req.part_count,
+                        req.byte_count,
+                        req.stream_sha256,
+                        Sealed::Atom(req.submission),
+                    )
+                }
+                Operation::Rebuild => {
+                    let req: Seal<rebuild::Submission> =
+                        serde_json::from_slice(body).map_err(|_| invalid())?;
+                    let id = key(state, &req.instance_id, &req.generation)?;
+                    state
+                        .read_snapshot(|conn| {
+                            rebuild::check(conn, binding, &req.submission, req.part_count != 0)?;
+                            Ok(())
+                        })
+                        .map_err(publication_error)?;
+                    if req.part_count == 0 && !uploads.0.contains_key(&id) && uploads.0.len() < 4 {
+                        uploads.0.insert(
+                            id,
+                            Upload {
+                                operation,
+                                storage: storage::Storage::create(
+                                    binding.socket.parent().ok_or_else(unavailable)?,
+                                )
+                                .map_err(publication_error)?,
+                                sealed: None,
+                                activity: Instant::now(),
+                            },
+                        );
+                    }
+                    (
+                        id,
+                        req.part_count,
+                        req.byte_count,
+                        req.stream_sha256,
+                        Sealed::Rebuild(req.submission),
+                    )
                 }
             };
-            let entry = active_upload(&mut uploads, id, operation)?;
-            if entry.sealed.is_some() || entry.parts.len() != count {
+            let entry = active_upload(uploads, id, operation)?;
+            if entry.sealed.is_some() {
                 return Err(phase());
             }
+            if !entry.storage.check(
+                count,
+                bytes,
+                digest.as_deref(),
+                operation != Operation::Rebuild,
+            ) {
+                uploads.0.remove(&id);
+                return Err(invalid());
+            }
+            if let Sealed::Rebuild(submission) = &submission {
+                rebuild::validate_frames(
+                    binding,
+                    submission,
+                    entry.storage.reader().map_err(publication_error)?,
+                )
+                .map_err(publication_error)?;
+            }
             entry.sealed = Some(submission);
+            entry.activity = Instant::now();
             Ok(result(id, "sealed"))
         }
         Action::Discard | Action::Commit => {
             let req: Key = serde_json::from_slice(body).map_err(|_| invalid())?;
             let id = key(state, &req.instance_id, &req.generation)?;
-            let entry = active_upload(&mut uploads, id, operation)?;
+            let entry = active_upload(uploads, id, operation)?;
             if matches!(action, Action::Discard) {
                 uploads.0.remove(&id);
                 return Ok(result(id, "discarded"));
@@ -333,12 +446,16 @@ fn run_action(
             if entry.sealed.is_none() {
                 return Err(phase());
             }
-            let _publication = state.publication.write().map_err(|_| unavailable())?;
-            let conn = state.writer.lock().map_err(|_| unavailable())?;
             let entry = uploads.0.remove(&id).unwrap();
             let generation = id.to_string();
-            let stream = entry.parts.concat();
+            let has_parts = entry.storage.bytes != 0;
+            let stream = entry.storage.into_reader().map_err(publication_error)?;
             let submission = entry.sealed.unwrap();
+            if let Sealed::Rebuild(submission) = submission {
+                return commit_rebuild(state, binding, &generation, submission, stream, has_parts);
+            }
+            let _publication = state.publication.write().map_err(|_| unavailable())?;
+            let conn = state.writer.lock().map_err(|_| unavailable())?;
             let scope = match &submission {
                 Sealed::Atom(submission) if !submission.paths.is_empty() => {
                     submission.paths.clone()
@@ -359,7 +476,7 @@ fn run_action(
                             &generation,
                             &state.instance,
                             &submission.capture,
-                            &stream,
+                            stream,
                             Some(binding),
                         )?;
                         let basis = atom_basis::read_pins(&conn)?;
@@ -369,8 +486,9 @@ fn run_action(
                         Ok(basis)
                     }
                     Sealed::Atom(submission) => {
-                        atom_basis::publish(&conn, binding, &generation, submission, &stream)
+                        atom_basis::publish(&conn, binding, &generation, submission, stream)
                     }
+                    Sealed::Rebuild(_) => unreachable!(),
                 }
             });
             match committed {
@@ -393,6 +511,43 @@ fn run_action(
             }
         }
     }
+}
+
+fn commit_rebuild(
+    state: &State,
+    binding: &Binding,
+    generation: &str,
+    submission: rebuild::Submission,
+    stream: impl std::io::BufRead,
+    has_parts: bool,
+) -> std::result::Result<Reply, Reply> {
+    let mut workspace = state.workspaces.lock().map_err(|_| unavailable())?;
+    let _publication = state.publication.write().map_err(|_| unavailable())?;
+    let conn = state.writer.lock().map_err(|_| unavailable())?;
+    conn.begin().map_err(publication_error)?;
+    let staged = (|| {
+        reserve_commit(&conn, generation, Operation::Rebuild)?;
+        rebuild::publish(
+            state, &conn, binding, generation, submission, stream, has_parts,
+        )
+    })();
+    #[cfg(test)]
+    if staged.is_ok()
+        && let Some((entered, release)) = state.pause.lock().unwrap().take()
+    {
+        entered.send(()).unwrap();
+        release.recv().unwrap();
+    }
+    let Ok(mut registry) = state.results.lock() else {
+        let _ = conn.finish::<()>(Err("Result registry unavailable".into()));
+        return Err(unavailable());
+    };
+    let (target, staged) = conn.finish(staged).map_err(publication_error)?;
+    let ids = crate::results::install_refresh(state, &mut registry, &mut workspace, staged);
+    Ok((
+        200,
+        json!({"result":{"status":"ready","target":target,"result_ids":ids}}),
+    ))
 }
 
 #[derive(Debug)]
@@ -460,3 +615,4 @@ fn active_upload(
 
 pub(crate) use atom_basis::basis;
 pub(crate) use lifecycle::{catalog, find_atom_path};
+pub(crate) use rebuild::basis as rebuild_basis;

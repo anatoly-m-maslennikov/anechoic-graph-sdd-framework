@@ -54,9 +54,15 @@ The adapters receive the credentials for their own exact operations.
 
 C45 uses separate credentials for startup and Atom publication. Stage
 ordered parts under an upload UUID, then seal the exact submission.
-Commit consumes the sealed upload in one transaction. Discard releases
-an unused upload. C45 reads the committed Atom basis under a separate RO
-credential and supplies canonical Project-relative events.
+Keep staged bytes in the private Project Runtime directory. Decode
+newline-terminated frames across part boundaries without concatenating
+the stream in memory. For a new rebuild, validate the exact part count,
+byte count, and SHA-256 at seal. Discard and failed commits release the
+staging file. Restart releases every pending upload.
+
+Commit consumes the sealed upload in one transaction. C45 reads the
+committed Atom basis under a separate RO credential and supplies
+canonical Project-relative events.
 
 For startup, verify the raw Model and module data and the Structure
 snapshot against the Runtime pins. Publish the lifecycle catalog and
@@ -88,3 +94,14 @@ Workbench result or error envelope and validates its own arguments.
 Keep Current as the default. Use disposable Projects and frozen
 Current artifacts to qualify the scoped Beta path. A rejected capture
 reports its scope and leaves the last complete generation in place.
+
+For selected rebuild, use `POST /database/rebuild-basis` and the stage,
+seal, commit, and discard actions under `/database/rebuild-publication`.
+Resolve the target on the server. Seal the returned basis with the UUID
+and recheck it inside the writer transaction before staging changes.
+
+Use Current's target aliases. The Atom and Graph flags in the basis
+determine which producer frames are permitted. A Result-only rebuild
+seals an empty stream. For a combined rebuild, the Graph frame precedes
+the complete Atom capture. Refresh dependent Results in the same
+transaction and install the identity remap after commit.

@@ -146,7 +146,7 @@ pub(super) fn replace_summary(
     )
 }
 
-fn file_size(atom: &Value) -> Result<i64> {
+pub(super) fn file_size(atom: &Value) -> Result<i64> {
     atom["_source_bytes"]
         .as_i64()
         .filter(|n| (0..=16 * 1024 * 1024).contains(n))
@@ -596,29 +596,7 @@ fn references(atom: &Value) -> Result<BTreeSet<Target>> {
         .iter()
         .map(|value| {
             let reference = value.as_str().ok_or("Invalid REFERENCES target")?;
-            let kind = if reference.strip_prefix('C').is_some_and(digits) {
-                "Component"
-            } else {
-                let (base, revision) = reference
-                    .split_once('@')
-                    .map_or((reference, None), |(base, version)| (base, Some(version)));
-                let mut parts = base.split('-');
-                if !parts.next().is_some_and(|prefix| {
-                    !prefix.is_empty() && prefix.bytes().all(|byte| byte.is_ascii_uppercase())
-                }) || !parts
-                    .next()
-                    .is_some_and(|group| matches!(group, "S" | "T" | "P" | "C"))
-                    || !parts.next().is_some_and(digits)
-                    || parts.next().is_some()
-                    || revision.is_some_and(|version| {
-                        !digits(version.strip_suffix("-draft").unwrap_or(version))
-                            || version.starts_with('0')
-                    })
-                {
-                    return Err("Invalid REFERENCES target".into());
-                }
-                "Atom"
-            };
+            let kind = reference_kind(reference)?;
             Ok(Target {
                 kind,
                 reference: reference.to_owned(),
@@ -629,6 +607,32 @@ fn references(atom: &Value) -> Result<BTreeSet<Target>> {
         return Err("Duplicate REFERENCES target".into());
     }
     Ok(values)
+}
+
+pub(super) fn reference_kind(reference: &str) -> Result<&'static str> {
+    Ok(if reference.strip_prefix('C').is_some_and(digits) {
+        "Component"
+    } else {
+        let (base, revision) = reference
+            .split_once('@')
+            .map_or((reference, None), |(base, version)| (base, Some(version)));
+        let mut parts = base.split('-');
+        if !parts.next().is_some_and(|prefix| {
+            !prefix.is_empty() && prefix.bytes().all(|byte| byte.is_ascii_uppercase())
+        }) || !parts
+            .next()
+            .is_some_and(|group| matches!(group, "S" | "T" | "P" | "C"))
+            || !parts.next().is_some_and(digits)
+            || parts.next().is_some()
+            || revision.is_some_and(|version| {
+                !digits(version.strip_suffix("-draft").unwrap_or(version))
+                    || version.starts_with('0')
+            })
+        {
+            return Err("Invalid REFERENCES target".into());
+        }
+        "Atom"
+    })
 }
 
 fn digits(value: &str) -> bool {

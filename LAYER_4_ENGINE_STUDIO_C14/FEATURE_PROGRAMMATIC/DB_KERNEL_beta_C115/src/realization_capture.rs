@@ -114,7 +114,24 @@ struct Binding {
     pins: Vec<Value>,
 }
 
+pub(crate) fn source_basis(conn: &Connection) -> Result<Vec<Vec<Value>>> {
+    conn.read_in_transaction(
+        "SELECT c.relative_path, c.sha256, to_json(struct_pack(
+               language := f.language, status := f.status, signature := c.signature,
+               error_message := f.error_message, imports := f.imports,
+               forwarded := f.forwarded, named_uses := f.named_uses))::VARCHAR
+             FROM src.realization_sources c JOIN stg.realization_files f USING (relative_path)",
+    )
+}
+
 impl Capture {
+    pub(crate) fn check_rebuild_coverage(&self) -> Result<()> {
+        if self.mode != "full" || !self.coverage.complete.iter().any(|path| path == ".") {
+            return Err("Graph rebuild requires complete Project capture scope".into());
+        }
+        Ok(())
+    }
+
     pub fn has_source(&self, path: &str) -> bool {
         self.sources.contains_key(path)
     }
@@ -127,13 +144,7 @@ impl Capture {
         changed: &BTreeMap<String, Source>,
         removed: &[String],
     ) -> Result<()> {
-        let prior = conn.read_in_transaction(
-            "SELECT c.relative_path, c.sha256, to_json(struct_pack(
-               language := f.language, status := f.status, signature := c.signature,
-               error_message := f.error_message, imports := f.imports,
-               forwarded := f.forwarded, named_uses := f.named_uses))::VARCHAR
-             FROM src.realization_sources c JOIN stg.realization_files f USING (relative_path)",
-        )?;
+        let prior = source_basis(conn)?;
         let previous: BTreeMap<_, _> = prior
             .iter()
             .map(|row| {

@@ -1,5 +1,7 @@
 pub mod delta;
 mod evidence;
+pub(crate) mod frames;
+pub(crate) mod native;
 mod projection;
 pub(crate) mod startup;
 
@@ -23,18 +25,18 @@ pub enum CaptureMode<'a> {
     },
 }
 
-pub fn publish<'a>(
+pub fn publish(
     conn: &Connection,
     model_path: &str,
-    mut frames: impl Iterator<Item = &'a [u8]>,
+    mut frames: impl Iterator<Item = Result<Vec<u8>>>,
     mode: CaptureMode<'_>,
 ) -> Result<Option<BTreeSet<String>>> {
-    let raw_header = frames.next().ok_or("Missing Atom capture header")?;
-    let header: Value = serde_json::from_slice(raw_header)?;
+    let raw_header = frames.next().ok_or("Missing Atom capture header")??;
+    let header: Value = serde_json::from_slice(&raw_header)?;
     if header[0] == "discovery_error" {
         return Err(discovery_error(&header[1], frames)?);
     }
-    let domains = startup::StatusDomains::from_header(raw_header)?;
+    let domains = startup::StatusDomains::from_header(&raw_header)?;
     let (root, selection, admitted) = match mode {
         CaptureMode::Startup {
             root,
@@ -61,6 +63,10 @@ pub fn publish<'a>(
     {
         return Err("Atom capture differs from admitted Status domains".into());
     }
+    let mut native = admitted
+        .map(|binding| native::Native::load(conn, binding))
+        .transpose()?
+        .flatten();
     let mut atoms = BTreeMap::new();
     let mut containment = BTreeMap::new();
     let mut hashes = BTreeMap::new();
@@ -71,16 +77,25 @@ pub fn publish<'a>(
     let mut issues: Vec<Issue> = Vec::new();
     let mut complete = false;
     let mut deferred = None;
-    for frame in frames.by_ref() {
-        let frame: Value = serde_json::from_slice(frame)?;
+    for raw in frames.by_ref() {
+        let raw = raw?;
+        let frame: Value = serde_json::from_slice(&raw)?;
         if frame.is_null() {
-            complete = frames.next().is_none();
+            complete = matches!(mode, CaptureMode::Startup { .. }) || frames.next().is_none();
             break;
         }
         let [kind, record] = frame.as_array().ok_or("Invalid Atom frame")?.as_slice() else {
             return Err("Invalid Atom frame width".into());
         };
         let (table, key, value) = match kind.as_str() {
+            Some("atoms") if native.is_some() => {
+                let path = record["source_path"]
+                    .as_str()
+                    .ok_or("Invalid Atom frame identity")?;
+                let atom = native.as_mut().unwrap().spool(path, record, &raw)?;
+                insert(&mut atoms, path, atom)?;
+                continue;
+            }
             Some("atoms") => (&mut atoms, &record["source_path"], record),
             Some("carrier_hashes") => (&mut hashes, &record[0], &record[1]),
             Some("containment") => (&mut containment, &record["source_ref"], record),
@@ -143,9 +158,10 @@ pub fn publish<'a>(
         ..
     } = mode
     {
-        let mut manifests = atoms
-            .iter()
-            .filter(|(_, atom)| atom["header_json"]["context"]["template"] == "project_manifest");
+        let mut manifests = atoms.iter().filter(|(_, atom)| {
+            atom["status_group"] == "Current"
+                && atom["header_json"]["context"]["template"] == "project_manifest"
+        });
         let (path, manifest) = manifests.next().ok_or("Missing startup Project Manifest")?;
         if manifests.next().is_some() || is_archive(path) || manifest["status_group"] != "Current" {
             return Err("Invalid startup Project Manifest".into());
@@ -156,10 +172,17 @@ pub fn publish<'a>(
         let edge = containment
             .get(reference)
             .ok_or("Missing Manifest containment")?;
-        let summary = projection::manifest_summary(conn, manifest)?;
+        let summary = if let Some(native) = &native {
+            native::manifest_summary(conn, &native.record(path)?)?
+        } else {
+            projection::manifest_summary(conn, manifest)?
+        };
         startup::initialize(conn, generation, instance, model, manifest, edge, &summary)?;
         if admitted.is_some() {
             startup::seed_components(conn)?;
+        }
+        if let Some(native) = &native {
+            native.create_edges(conn)?;
         }
         Some((
             path.as_str(),
@@ -188,7 +211,7 @@ pub fn publish<'a>(
         return Err("Retained Atom generation requires a complete startup capture".into());
     }
     let manifests = conn.read_in_transaction(
-        "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted
+        "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted AND status_group = 'Current'
          AND json_extract_string(parsed, '$.header_json.context.template') = 'project_manifest'",
     )?;
     let (manifest_path, manifest_id) = if let Some(cold) = cold {
@@ -287,12 +310,17 @@ pub fn publish<'a>(
             return Err("Atom frames disagree".into());
         }
     }
+    if let Some(native) = &mut native {
+        native.clear_carriers(conn)?;
+        native.collect(conn, &atoms, &containment, &versions, prefix)?;
+        native.persist_edges(conn)?;
+    }
     let mut changed = false;
     for (&path, (_, admitted)) in &committed {
-        if *admitted && !atoms.contains_key(path) {
+        if native.is_none() && *admitted && !atoms.contains_key(path) {
             projection::remove_atom(conn, path, prefix, false)?;
             changed = true;
-        } else if !admitted {
+        } else if native.is_none() && !admitted {
             conn.execute_write(
                 "DELETE FROM stg.atoms WHERE relative_path = ?",
                 &[json!(path)],
@@ -341,43 +369,47 @@ pub fn publish<'a>(
             stage_atom(conn, path, atom, edge, false)?;
         }
     }
-    for (path, atom) in &atoms {
-        if !committed
-            .get(path.as_str())
-            .is_some_and(|(_, admitted)| *admitted)
-        {
-            let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
-            projection::register_reference(conn, reference)?;
-        }
-    }
-    for (path, atom) in &atoms {
-        let hash = hashes[path].as_str().ok_or("Invalid Atom digest")?;
-        let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
-        let edge = &containment[reference];
-        let version = &versions[path];
-        match committed.get(path.as_str()).copied() {
-            Some((Some(previous), true)) if previous == hash => continue,
-            Some((_, true)) => {
-                projection::replace_summary(conn, path, atom, edge, version, hash, prefix)?
+    if let Some(native) = &native {
+        native.materialize(conn, &atoms, &containment, &versions, &hashes)?;
+    } else {
+        for (path, atom) in &atoms {
+            if !committed
+                .get(path.as_str())
+                .is_some_and(|(_, admitted)| *admitted)
+            {
+                let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
+                projection::register_reference(conn, reference)?;
             }
-            _ => projection::add_atom(
-                conn,
-                path,
-                atom,
-                edge,
-                version,
-                hash,
-                prefix,
-                if cold.is_some() {
-                    projection::Admission::Startup {
-                        manifest: path == manifest_path,
-                    }
-                } else {
-                    projection::Admission::Retained
-                },
-            )?,
         }
-        changed = true;
+        for (path, atom) in &atoms {
+            let hash = hashes[path].as_str().ok_or("Invalid Atom digest")?;
+            let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
+            let edge = &containment[reference];
+            let version = &versions[path];
+            match committed.get(path.as_str()).copied() {
+                Some((Some(previous), true)) if previous == hash => continue,
+                Some((_, true)) => {
+                    projection::replace_summary(conn, path, atom, edge, version, hash, prefix)?
+                }
+                _ => projection::add_atom(
+                    conn,
+                    path,
+                    atom,
+                    edge,
+                    version,
+                    hash,
+                    prefix,
+                    if cold.is_some() {
+                        projection::Admission::Startup {
+                            manifest: path == manifest_path,
+                        }
+                    } else {
+                        projection::Admission::Retained
+                    },
+                )?,
+            }
+            changed = true;
+        }
     }
     if changed {
         // Current's native frontier also depends on its Model relation catalog.
@@ -433,9 +465,9 @@ fn insert(rows: &mut BTreeMap<String, Value>, key: &str, value: Value) -> Result
     Ok(())
 }
 
-fn discovery_error<'a>(
+fn discovery_error(
     value: &Value,
-    mut frames: impl Iterator<Item = &'a [u8]>,
+    mut frames: impl Iterator<Item = Result<Vec<u8>>>,
 ) -> Result<Box<DiscoveryFailure>> {
     let items = value
         .as_array()
@@ -449,7 +481,7 @@ fn discovery_error<'a>(
         .as_str()
         .filter(|value| !value.is_empty())
         .ok_or("Invalid Atom discovery diagnostic")?;
-    if frames.next() != Some(b"null") || frames.next().is_some() {
+    if frames.next().transpose()?.as_deref() != Some(b"null") || frames.next().is_some() {
         return Err("Incomplete Atom discovery diagnostic".into());
     }
     Ok(Box::new(DiscoveryFailure {

@@ -67,11 +67,12 @@ enum Capture {
 pub(super) struct Pins {
     pub(super) catalog_generation: String,
     pub(super) atom_epoch: u64,
+    pub(super) graph_epoch: u64,
 }
 
 pub(super) fn read_pins(conn: &Connection) -> Result<Pins> {
     let rows = conn.read_in_transaction(
-        "SELECT g.id, e.atom_epoch FROM ontology.applicable_model g CROSS JOIN ops.c115_rebuild_basis e",
+        "SELECT g.id, e.atom_epoch, e.graph_epoch FROM ontology.applicable_model g CROSS JOIN ops.c115_rebuild_basis e",
     )?;
     let [row] = rows.as_slice() else {
         return Err("Committed publication basis unavailable".into());
@@ -82,6 +83,7 @@ pub(super) fn read_pins(conn: &Connection) -> Result<Pins> {
             .ok_or("Committed catalog unavailable")?
             .to_owned(),
         atom_epoch: row[1].as_u64().ok_or("Committed Atom epoch unavailable")?,
+        graph_epoch: row[2].as_u64().ok_or("Committed Graph epoch unavailable")?,
     })
 }
 
@@ -285,7 +287,7 @@ pub(super) fn publish(
     binding: &Binding,
     generation: &str,
     submission: Submission,
-    stream: &[u8],
+    stream: impl std::io::BufRead,
 ) -> Result<Pins> {
     let mut pins = check(conn, binding, &submission)?;
     pins.atom_epoch = delta::publish_admitted(

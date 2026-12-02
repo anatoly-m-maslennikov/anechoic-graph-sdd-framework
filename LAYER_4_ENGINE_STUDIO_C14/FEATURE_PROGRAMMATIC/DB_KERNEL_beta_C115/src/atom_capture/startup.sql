@@ -177,6 +177,9 @@ CREATE TABLE IF NOT EXISTS atom_schema_issues(
     reference VARCHAR, relative_path VARCHAR, filename VARCHAR, issue_category VARCHAR,
     property VARCHAR, observed VARCHAR, expected VARCHAR, diagnostic VARCHAR
 );
+CREATE TABLE IF NOT EXISTS atom_parse_issues AS SELECT * FROM atom_schema_issues WHERE false;
+CREATE TABLE IF NOT EXISTS atom_declared_carrier_issues AS SELECT * FROM atom_schema_issues WHERE false;
+CREATE TABLE IF NOT EXISTS atom_physical_carrier_issues AS SELECT * FROM atom_schema_issues WHERE false;
 CREATE TABLE IF NOT EXISTS atom_duplicate_revision_issues AS
     SELECT * FROM atom_schema_issues WHERE false;
 CREATE VIEW native_references AS
