@@ -1219,12 +1219,7 @@ class TypedPublication(unittest.TestCase):
 
     def test_graph_rebuild_keeps_atoms_structure_and_unrelated_results(self):
         """Restart drops staged bytes and retains the committed Graph checkpoint."""
-        config = self.workbench_config()
-        config["publication"]["realization_options"] = {}
-        config["grants"] += [
-            {"component": caller, "token": token, "operations": [operation]}
-            for caller, operation, token in REBUILD_CREDENTIALS.values()
-        ]
+        config = self._graph_rebuild_config()
         self.start(config=config)
         startup = self.startup()
 
@@ -1240,17 +1235,22 @@ class TypedPublication(unittest.TestCase):
             self.assertEqual(status, expected, (path, reply))
             return reply.get("result", reply.get("error"))
 
-        basis = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
-        self.assertIsNone(basis["capture"])
-        self.assertEqual(basis["basis"]["resolved_target"], "import_edges")
-        self.assertEqual(basis["graph"]["operation"], "prepare")
-        self.assertEqual(basis["graph"]["previous"], {})
-        self.assertFalse(basis["graph"]["force_parse"])
-        self.assertTrue(
-            call(REBUILD_BASIS, {"target": "_anechoic_import_cache.sources"})[
-                "graph"
-            ]["force_parse"]
-        )
+        def check_graph_basis():
+            basis = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
+            self.assertIsNone(basis["capture"])
+            self.assertEqual(basis["basis"]["resolved_target"], "import_edges")
+            self.assertEqual(basis["graph"]["operation"], "prepare")
+            self.assertEqual(basis["graph"]["previous"], {})
+            self.assertFalse(basis["graph"]["force_parse"])
+            self.assertTrue(
+                call(
+                    REBUILD_BASIS, {"target": "_anechoic_import_cache.sources"}
+                )["graph"]["force_parse"]
+            )
+
+            return basis
+
+        basis = check_graph_basis()
 
         inline = {"result_delivery": "inline"}
 
@@ -1260,16 +1260,21 @@ class TypedPublication(unittest.TestCase):
             ]
 
         sql = "SELECT count(*) FROM import_nodes"
-        workspace = interface("workspace_open", session_id="graph-rebuild")
-        view = {
-            "workspace_id": "graph-rebuild",
-            "view_id": workspace["active_view_id"],
-        }
-        interface("view_update", **view, sql=sql, expected_revision=0)
-        graph_id = interface("view_run", **view)["query_id"]
-        atom_id = self.workbench(
-            "run", ["SELECT count(*) FROM atoms"], inline
-        )["result"]["query_id"]
+
+        def prepare_results():
+            workspace = interface("workspace_open", session_id="graph-rebuild")
+            view = {
+                "workspace_id": "graph-rebuild",
+                "view_id": workspace["active_view_id"],
+            }
+            interface("view_update", **view, sql=sql, expected_revision=0)
+            graph_id = interface("view_run", **view)["query_id"]
+            atom_id = self.workbench(
+                "run", ["SELECT count(*) FROM atoms"], inline
+            )["result"]["query_id"]
+            return view, graph_id, atom_id
+
+        view, graph_id, atom_id = prepare_results()
         frame = {
             "result": {
                 "capture": {
@@ -1297,46 +1302,62 @@ class TypedPublication(unittest.TestCase):
             },
         }
         encoded = json.dumps(frame).encode() + b"\n"
-        generation = str(uuid4())
-        call(
-            REBUILD + "/stage",
-            {"generation": generation, "ordinal": 0, "payload": list(encoded)},
-        )
-        call(
-            REBUILD + "/seal",
-            {
-                "generation": generation,
-                "part_count": 1,
-                "byte_count": len(encoded),
-                "stream_sha256": hashlib.sha256(encoded).hexdigest(),
-                "submission": {"basis": basis["basis"]},
-            },
-        )
+
+        def stage_graph():
+            generation = str(uuid4())
+            call(
+                REBUILD + "/stage",
+                {
+                    "generation": generation,
+                    "ordinal": 0,
+                    "payload": list(encoded),
+                },
+            )
+            call(
+                REBUILD + "/seal",
+                {
+                    "generation": generation,
+                    "part_count": 1,
+                    "byte_count": len(encoded),
+                    "stream_sha256": hashlib.sha256(encoded).hexdigest(),
+                    "submission": {"basis": basis["basis"]},
+                },
+            )
+            return generation
+
+        generation = stage_graph()
         applied = call(REBUILD + "/commit", {"generation": generation})
-        self.assertEqual(set(applied["result_ids"]), {graph_id})
-        self.assertEqual(
-            self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
-            [[1]],
-        )
-        self.assertIn(
-            "result",
-            self.workbench(
-                "page", [applied["result_ids"][graph_id], 0], inline
-            ),
-        )
-        fetched = interface("view_fetch", **view, **inline)
-        self.assertEqual(fetched["query_id"], applied["result_ids"][graph_id])
-        self.assertEqual(fetched["rows"], [[1]])
-        self.assertEqual(
-            self.call(CATALOG)["rows"][0][0], startup["catalog_generation"]
-        )
-        current = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
-        self.assertEqual(
-            current["basis"]["atom_epoch"], basis["basis"]["atom_epoch"]
-        )
-        self.assertEqual(
-            current["basis"]["graph_epoch"], basis["basis"]["graph_epoch"] + 1
-        )
+
+        def check_graph_results():
+            self.assertEqual(set(applied["result_ids"]), {graph_id})
+            self.assertEqual(
+                self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
+                [[1]],
+            )
+            self.assertIn(
+                "result",
+                self.workbench(
+                    "page", [applied["result_ids"][graph_id], 0], inline
+                ),
+            )
+            fetched = interface("view_fetch", **view, **inline)
+            self.assertEqual(
+                fetched["query_id"], applied["result_ids"][graph_id]
+            )
+            self.assertEqual(fetched["rows"], [[1]])
+            self.assertEqual(
+                self.call(CATALOG)["rows"][0][0], startup["catalog_generation"]
+            )
+            current = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
+            self.assertEqual(
+                current["basis"]["atom_epoch"], basis["basis"]["atom_epoch"]
+            )
+            self.assertEqual(
+                current["basis"]["graph_epoch"],
+                basis["basis"]["graph_epoch"] + 1,
+            )
+
+        check_graph_results()
 
         unsealed = str(uuid4())
         call(
@@ -1350,6 +1371,15 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(
             self.workbench("run", [sql], inline)["result"]["rows"], [[1]]
         )
+
+    def _graph_rebuild_config(self):
+        config = self.workbench_config()
+        config["publication"]["realization_options"] = {}
+        config["grants"] += [
+            {"component": caller, "token": token, "operations": [operation]}
+            for caller, operation, token in REBUILD_CREDENTIALS.values()
+        ]
+        return config
 
     @unittest.skipUnless(
         os.environ.get("C115_ACCEPTANCE_ORACLE")
