@@ -1,5 +1,6 @@
 """Exercise indexed Draft creation against the real MCP Backend."""
 
+import asyncio
 import os
 from pathlib import Path
 import tempfile
@@ -71,26 +72,30 @@ class IndexedProjectSpecCreationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("AN-S-90001", str(status))
         self.assertNotIn("AN-S-90000", str(status))
         result = await self.call(
-            "atom_lifecycle_create_draft",
+            "atom_lifecycle_create_update_atom",
             {
-                "newAtom": {
-                    "template": "axiom",
+                "header": {
+                    "atom_family": "SPEC",
                     "container": {"component": "C00"},
-                    "lens": "SPEC",
-                    "body": "\n## Summary\n\nExample\n",
-                }
+                    "context": {"template": "axiom", "lens": "SPEC"},
+                    "tier": 0,
+                },
+                "content": "\n## Summary\n\nExample\n",
             },
         )
         self.assertEqual("completed", result["status"], result)
-        self.assertEqual("AN-S-90002@1-draft", result["savedDraft"]["ref_id"])
-        selected = await self.call(
-            "query_run",
-            {
-                "sql": "SELECT reference FROM atoms WHERE reference IN "
-                "('AN-S-90000@1', 'AN-S-90002@1-draft') ORDER BY reference",
-                "result_delivery": "inline",
-            },
-        )
-        self.assertEqual(
-            [["AN-S-90000@1"], ["AN-S-90002@1-draft"]], selected["rows"]
-        )
+        self.assertEqual("AN-S-90002@1-draft", result["source"]["ref_id"])
+        expected = [["AN-S-90000@1"], ["AN-S-90002@1-draft"]]
+        async with asyncio.timeout(20):
+            while True:
+                selected = await self.call(
+                    "query_run",
+                    {
+                        "sql": "SELECT reference FROM atoms WHERE reference IN "
+                        "('AN-S-90000@1', 'AN-S-90002@1-draft') ORDER BY reference",
+                        "result_delivery": "inline",
+                    },
+                )
+                if selected["rows"] == expected:
+                    break
+                await asyncio.sleep(0.1)

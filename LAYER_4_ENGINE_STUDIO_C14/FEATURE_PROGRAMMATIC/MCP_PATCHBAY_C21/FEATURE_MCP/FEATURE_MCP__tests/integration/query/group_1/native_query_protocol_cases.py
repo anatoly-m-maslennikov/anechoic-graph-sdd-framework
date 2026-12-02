@@ -108,12 +108,15 @@ class NativeQueryProtocolCases:
         async with self._stdio_session() as client:
             await client.initialize()
             asset = await client.call_tool(
-                "atom_lifecycle_create_asset",
+                "atom_lifecycle_create_update_atom",
                 {
-                    "newAtom": {
-                        "template": "spec_proposal",
-                        "body": "## Summary\n\nExample proposal\n",
-                    }
+                    "header": {
+                        "atom_family": "TKT",
+                        "container": {"component": "C00"},
+                        "context": {"template": "spec_proposal"},
+                        "priority": 2,
+                    },
+                    "content": "## Summary\n\nExample proposal\n",
                 },
             )
             self.assertEqual(
@@ -121,8 +124,14 @@ class NativeQueryProtocolCases:
                 asset.structured_content["status"],
                 asset.structured_content,
             )
-            saved = asset.structured_content["artifact"]
-            self.assertEqual("in_queue", saved["status"])
+            draft = asset.structured_content["source"]
+            published = await client.call_tool(
+                "atom_lifecycle_change_atom_status",
+                {"atom_id": draft["ref_id"], "target_status": "active"},
+            )
+            self.assertFalse(published.is_error, published.structured_content)
+            saved = published.structured_content["source"]["saved"]
+            self.assertEqual("active", saved["status"])
             self.assertIn("/__TICKETS/ASSETS/", saved["path"])
             await self._check_spec_archive_tools(client)
 
@@ -139,21 +148,15 @@ class NativeQueryProtocolCases:
         self.assertEqual(
             [["AN-S-011@1-draft", 1], ["AN-S-012@1-draft", 1]], targets
         )
-        archived = await client.call_tool(
-            "atom_lifecycle_archive", {"targets": targets}
-        )
-        self.assertEqual(
-            "completed",
-            archived.structured_content["status"],
-            archived.structured_content,
-        )
-        self.assertEqual(
-            ["AN-S-011@1", "AN-S-012@1"],
-            [
-                row["artifact"]["ref_id"]
-                for row in archived.structured_content["results"]
-            ],
-        )
+        for ref, version in targets:
+            archived = await client.call_tool(
+                "atom_lifecycle_change_atom_status",
+                {"atom_id": ref, "target_status": "archived"},
+            )
+            self.assertFalse(archived.is_error, archived.structured_content)
+            saved = archived.structured_content["source"]["saved"]
+            self.assertEqual(ref.removesuffix("-draft"), saved["ref_id"])
+            self.assertEqual(version, saved["version"])
 
     async def test_http_queries_native_projection_without_legacy_routes(self):
         from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.transport_support.paths.paths__shared import (

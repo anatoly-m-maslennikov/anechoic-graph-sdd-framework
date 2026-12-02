@@ -1,6 +1,5 @@
 """Keep foreground-only runtimes independent of archived Atom history."""
 
-from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -172,47 +171,20 @@ class SkipArchivesTests(unittest.TestCase):
         self.assertIsNone(self.jobs.archive_thread)
         self.assertEqual({"state": "disabled"}, self.jobs.status()["archive"])
 
-    def test_lifecycle_refuses_before_dispatch_including_cold_path(self):
-        request = self.binding | {
-            "instance_id": "test",
-            "name": "atom_lifecycle_update",
-            "arguments": {},
-        }
-        status, body = self.jobs.lifecycle(request)
-        self.assertEqual(
-            (409, "archive_disabled"), (status, body["error"]["code"])
-        )
-        with (
-            patch("subprocess.Popen") as process,
-            self.assertRaisesRegex(RuntimeError, "archive_disabled"),
-        ):
-            self.jobs._run_cold_lifecycle({})
-        process.assert_not_called()
-
     def test_cli_serves_foreground_only_project(self):
         root = Path(
             self.enterContext(
                 TemporaryDirectory(prefix="ane-skip-", dir="/tmp")
             )
         ).resolve()
-        control, manifest, socket, kernel, _ = self.enterContext(
+        _, _, socket, kernel, _ = self.enterContext(
             watch_project(root, skip_archives=True)
         )
-        binding = {
-            "instance_id": "test",
-            "root": str(root),
-            "control_root": control.name,
-            "manifest_path": manifest.name,
-            "manifest_sha256": sha256(manifest.read_bytes()).hexdigest(),
-            "project_prefix": "AN",
-        }
         status, body = request_json(
             socket, "GET", "/jobs/worker-runs?instance_id=test"
         )
         self.assertEqual(200, status)
         self.assertEqual({"state": "disabled"}, body["result"]["archive"])
-        request = binding | {"name": "atom_lifecycle_update", "arguments": {}}
-        status, body = request_json(socket, "POST", "/jobs/lifecycle", request)
-        self.assertEqual(409, status)
-        self.assertEqual("archive_disabled", body["error"]["code"])
+        status, body = request_json(socket, "POST", "/jobs/lifecycle", {})
+        self.assertEqual((404, "not_found"), (status, body["error"]["code"]))
         self.assertEqual(["/generation"], kernel.paths)

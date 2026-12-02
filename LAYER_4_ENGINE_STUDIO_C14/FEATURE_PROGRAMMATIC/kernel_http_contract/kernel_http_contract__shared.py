@@ -20,7 +20,6 @@ KERNEL_PROCESS_MODULE = "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_process"
 HEALTH_PATH = "/health"
 STARTUP_PUBLICATION_PATH = "/database/startup-publication"
 DATABASE_PATH = "/database"
-LIFECYCLE_REQUEST_PATH = "/database/lifecycle-request"
 ATOM_PUBLICATION_PATH = "/database/atom-publication"
 GRAPH_PUBLICATION_PATH = "/database/graph-publication"
 REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
@@ -40,7 +39,6 @@ DATABASE_OPERATIONS = (
     "load",
     "saved_list",
     "rebuild_basis",
-    "complete_lifecycle",
     "atom_document",
     "atom_basis",
     "graph_basis",

@@ -127,9 +127,7 @@ class LifecycleImageAssetsTests(unittest.TestCase):
             root = Path(temporary)
             for component in (
                 "FEATURE_PROGRAMMATIC",
-                "ARCHITECTURE_ANALYSIS_C73",
-                "MCP_PATCHBAY_C21",
-                "IWE_CONSOLE_C43",
+                "runtime_settings_CS7",
             ):
                 (root / "LAYER_4_ENGINE_STUDIO_C14" / component).mkdir(
                     parents=True

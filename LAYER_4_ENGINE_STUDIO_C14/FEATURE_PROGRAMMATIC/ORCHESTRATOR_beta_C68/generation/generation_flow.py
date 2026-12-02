@@ -62,8 +62,6 @@ class GenerationFlow:
         self._add_file_inputs(context.get("changes", changes))
         if context.get("retry"):
             self.flow.input("retry_due")
-        if context.get("lifecycle"):
-            self.flow.input("lifecycle_refresh")
         return job
 
     def _add_file_inputs(self, changes):

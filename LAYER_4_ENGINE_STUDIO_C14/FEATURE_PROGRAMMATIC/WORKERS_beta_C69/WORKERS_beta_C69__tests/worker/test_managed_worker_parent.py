@@ -10,10 +10,7 @@ import sys
 import unittest
 
 _ENGINE = Path(__file__).resolve().parents[4]
-_MODULES = (
-    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.WORKERS_beta_C69__shared",
-    "FEATURE_PROGRAMMATIC.WORKERS_beta_C69.lifecycle_worker",
-)
+_MODULES = ("FEATURE_PROGRAMMATIC.WORKERS_beta_C69.WORKERS_beta_C69__shared",)
 _KEY = "ANECHOIC_BETA_WORKER_PARENT_PID"
 _PARENT = (
     "\n"

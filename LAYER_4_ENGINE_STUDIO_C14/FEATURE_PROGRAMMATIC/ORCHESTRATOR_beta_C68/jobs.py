@@ -12,7 +12,7 @@ import time
 
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, InstanceOf
+from pydantic import BaseModel, ConfigDict, Field
 
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.watching.retry import (
     COVERAGE_RECOVERED,
@@ -66,26 +66,6 @@ class _GenerationJob(BaseModel):
     omitted_requests: int = 0
 
 
-class _LifecycleJob(BaseModel):
-    model_config = ConfigDict(
-        strict=True,
-        extra="forbid",
-        validate_assignment=True,
-        arbitrary_types_allowed=True,
-    )
-    event: threading.Event = Field(default_factory=threading.Event)
-    outcome: Any = None
-    deadline: float | None
-    started: bool = False
-    archive_versions: bool = False
-    name: str
-    arguments: InstanceOf[dict]
-
-
-class LifecycleCoveragePending(Exception):
-    """A recovery or file-change batch may still precede the write."""
-
-
 def _build_worker(request):
     binding = {
         key: value for key, value in request.items() if key != "instance_id"
@@ -124,7 +104,6 @@ class Jobs:
         self.lock = threading.Lock()
         self.active = None
         self.latest = None
-        self.lifecycle_job = None
         self.startup_replay = False
 
     def health(self):
@@ -132,7 +111,6 @@ class Jobs:
             return {
                 "instance_id": self.instance_id,
                 "pid": os.getpid(),
-                "lifecycle_active": self.lifecycle_job is not None,
                 "startup_replay_pending": self.startup_replay,
             }
 
@@ -222,34 +200,16 @@ class QueuedJobs:
                 [change for change in batch if change]
             )
             due = retry.ready()
-            if batch or due or self.lifecycle_job is not None:
+            if batch or due:
                 with self.lock:
                     if self.stopping.is_set():
                         return
-                    lifecycle = self.lifecycle_job
-                    job = None if lifecycle is not None else self.pending
-                    if lifecycle is None:
-                        self.pending = None
+                    job, self.pending = self.pending, None
                     self.inflight = job
-                if lifecycle is not None and not changes and retry.due is None:
-                    self._run_queued_lifecycle(lifecycle)
-                elif any(changes) or due or job is not None:
+                if any(changes) or due or job is not None:
                     self._run_queued_generation(retry, job, changes, due)
             self._run_archive()
             self._run_startup_graph()
-
-    def _run_queued_lifecycle(self, job):
-        try:
-            outcome = self._execute_lifecycle(job)
-        except LifecycleCoveragePending:
-            return
-        with self.lock:
-            if self.lifecycle_job is job:
-                job.outcome = outcome
-                self.lifecycle_job = None
-                job.event.set()
-                if self.pending is not None:
-                    self.watcher.queue.put({})
 
     def _replay_startup(self, retry):
         if self.stopping.is_set():
@@ -305,8 +265,6 @@ class QueuedJobs:
                 job.outcome = outcome
                 job.event.set()
             self.inflight = None
-            if self.lifecycle_job is not None:
-                self.watcher.queue.put({})
             flow, self.flow = self.flow, None
         if flow is not None:
             flow.finish(outcome)

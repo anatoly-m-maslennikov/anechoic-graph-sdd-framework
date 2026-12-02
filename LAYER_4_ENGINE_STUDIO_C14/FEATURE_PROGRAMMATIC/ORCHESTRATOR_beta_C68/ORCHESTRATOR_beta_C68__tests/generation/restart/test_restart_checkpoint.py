@@ -1,6 +1,3 @@
-from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_lifecycle_cases import (
-    RestartLifecycleCases,
-)
 from FEATURE_PROGRAMMATIC.ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.generation.restart.restart_graph_cases import (
     RestartGraphCases,
 )
@@ -35,7 +32,6 @@ def graph_worker(result, requests):
 
 
 class RestartCheckpointTests(
-    RestartLifecycleCases,
     RestartGraphCases,
     RestartCheckpointCases,
     unittest.TestCase,

@@ -47,9 +47,6 @@ from .PROJECT_SUPPORT.RUNTIME_SUPPORT.RUNTIME_SUPPORT__shared import (
     TechnicalDiagnosticLogger,
     make_technical_logger,
 )
-from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
-    LIFECYCLE_TOOLS,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     ManifestIdentity,
 )
@@ -82,7 +79,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
 __all__ = [
     "ExplicitBlockingRuntimeFailure",
     "FailureRecord",
-    "LIFECYCLE_TOOLS",
     "ManifestIdentity",
     "NativeProjectSelection",
     "ProjectMcpBootstrapError",

@@ -2,20 +2,18 @@
 
 import asyncio
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from mcp import types
 import yaml
-
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.gateway__shared import (
     native_runtime_gateway,
 )
-from ....FEATURE_MCP__tests__shared import CONTROL
-from ....FEATURE_MCP__tests__shared import ROOT
-from ....FEATURE_MCP__tests__shared import project
+from mcp import types
+
+from ....FEATURE_MCP__tests__shared import CONTROL, ROOT, project
 
 BODY = "\n## Summary\n\nExample\n\n## Guarantee\n\nThe output is available.\n"
 
@@ -42,7 +40,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         await self.gateway.initialize()
         self.addAsyncCleanup(self.gateway.close)
 
-    async def call(self, name, arguments, expected="completed"):
+    async def call(self, name, arguments, *, refused=False):
         response = await self.gateway.call(
             None,
             types.CallToolRequestParams(
@@ -50,38 +48,90 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             ),
         )
         value = response.structured_content
-        self.assertEqual(expected, value["status"], value)
+        self.assertEqual(refused, response.is_error, value)
+        if refused:
+            self.assertFalse(value.get("source"))
+            self.assertFalse(value.get("effects"))
+            self.assertFalse(value.get("publication"))
+        else:
+            self.assertEqual("completed", value["status"], value)
         return value
 
-    async def draft(self, template, **extra):
-        values = {
-            "template": template,
-            "container": {"component": "C00"},
-            "lens": "SPEC",
-            "body": "\n## Summary\n\nExample\n",
-            **extra,
-        }
-        return await self.call("create_draft", {"newAtom": values})
-
-    async def reject(self, template, **extra):
-        values = {
-            "template": template,
-            "container": {"component": "C00"},
-            "lens": "SPEC",
-            "body": "\n## Summary\n\nExample\n",
-            **extra,
-        }
-        result = await self.gateway.call(
-            None,
-            types.CallToolRequestParams(
-                name="atom_lifecycle_create_draft",
-                arguments={"newAtom": values},
-            ),
+    async def draft(
+        self,
+        template,
+        *,
+        body="\n## Summary\n\nExample\n",
+        tier=0,
+        container=None,
+        refused=False,
+    ):
+        return await self.call(
+            "create_update_atom",
+            {
+                "header": {
+                    "atom_family": "SPEC",
+                    "container": container or {"component": "C00"},
+                    "context": {"template": template, "lens": "SPEC"},
+                    "tier": tier,
+                },
+                "content": body,
+            },
+            refused=refused,
         )
-        self.assertNotEqual(
-            "completed",
-            result.structured_content["status"],
-            result.structured_content,
+
+    async def change(self, ref, status, *, refused=False):
+        reply = await self.call(
+            "change_atom_status",
+            {"atom_id": ref, "target_status": status},
+            refused=refused,
+        )
+        return reply if refused else reply["source"]["saved"]
+
+    async def test_draft_epic_child_and_workbench_sql(self):
+        async def create(label, container, summary):
+            result = await self.call(
+                "create_update_atom",
+                {
+                    "header": {
+                        "atom_family": "TKT",
+                        "container": container,
+                        "context": {"template": "task", "label": label},
+                        "priority": 2,
+                    },
+                    "content": f"## Summary\n\n{summary}\n",
+                },
+            )
+            return result["source"]
+
+        epic = await create("Epic", {"component": "C00"}, "Draft parent")
+        child = await create("Task", {"atom": epic["atom_id"]}, "Draft child")
+        self.assertIn("-draft", epic["ref_id"])
+        await self.change(epic["ref_id"], "in_queue")
+        expected = {epic["atom_id"], child["atom_id"]}
+        sql = (
+            "SELECT reference FROM atoms WHERE reference IN "
+            + "("
+            + ", ".join(f"'{ref}'" for ref in sorted(expected))
+            + ") ORDER BY reference"
+        )
+        for _ in range(100):
+            result = await self.gateway.call(
+                None,
+                types.CallToolRequestParams(
+                    name="query_run",
+                    arguments={"sql": sql, "result_delivery": "inline"},
+                ),
+            )
+            if (
+                not result.is_error
+                and len(result.structured_content.get("rows", [])) == 2
+            ):
+                break
+            await asyncio.sleep(0.1)
+        self.assertFalse(result.is_error, result.structured_content)
+        self.assertEqual(
+            expected, {row[0] for row in result.structured_content["rows"]}
         )
 
     async def test_project_spec_lifecycle(self):
@@ -89,40 +139,20 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             self._check_axiom,
             self._check_applicable_principle,
             self._check_project_contract,
-            self._check_worker_model_pin,
+            self._check_inline_admitted_model,
         ):
             with self.subTest(check=check.__name__):
                 await check()
 
-    async def _check_worker_model_pin(self):
+    async def _check_inline_admitted_model(self):
         (descriptor,) = (self.root / ".anechoic_tmp/manifest_runtime").glob(
             "generation-*/model.json"
         )
         original = descriptor.read_bytes()
         try:
             descriptor.write_bytes(original + b"\n")
-            result = await self.call(
-                "create_draft",
-                {
-                    "newAtom": {
-                        "template": "axiom",
-                        "container": {"component": "C00"},
-                        "lens": "SPEC",
-                        "body": "\n## Summary\n\nWorker pin probe\n",
-                    }
-                },
-                expected="failed",
-            )
-            self.assertEqual(
-                [
-                    {
-                        "code": "source_changed",
-                        "message": "model descriptor hash mismatch",
-                    }
-                ],
-                result["errors"],
-            )
-            self.assertFalse(result.get("effects"))
+            after = await self.draft("axiom")
+            self.assertTrue(after["publication"]["input_generation"])
         finally:
             descriptor.write_bytes(original)
 
@@ -151,29 +181,17 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         )
 
     async def _check_axiom(self):
-        await self.reject("axiom", tier=-1)
-        await self.reject("axiom", body="\n## Claim\n\nExample\n")
-        await self.reject(
+        await self.draft("axiom", tier=-1, refused=True)
+        await self.draft("axiom", body="\n## Claim\n\nExample\n", refused=True)
+        await self.draft(
             "axiom",
+            refused=True,
             body="\n## Summary\n\nExample\n\n## Summary\n\nDuplicate\n",
         )
         await self._check_axiom_graph()
-        draft = (await self.draft("axiom"))["savedDraft"]
-        target = {"ref_id": draft["ref_id"], "version": 1}
-        ready = (
-            await self.call(
-                "promote_draft", {"target": target, "targetStatus": "ready"}
-            )
-        )["artifact"]
-        active = (
-            await self.call(
-                "change_status",
-                {
-                    "target": {"ref_id": ready["ref_id"], "version": 1},
-                    "targetStatus": "active",
-                },
-            )
-        )["artifact"]
+        draft = (await self.draft("axiom"))["source"]
+        ready = await self.change(draft["ref_id"], "ready")
+        active = await self.change(ready["ref_id"], "active")
         path = self.root / active["path"]
         self.assertEqual(
             0, yaml.safe_load(path.read_text().split("---", 2)[1])["tier"]
@@ -184,7 +202,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         for tier in (1, 2):
             with self.subTest(tier=tier):
                 draft = (await self.draft("applicable_principle", tier=tier))[
-                    "savedDraft"
+                    "source"
                 ]
                 header = yaml.safe_load(
                     (self.root / draft["path"]).read_text().split("---", 2)[1]
@@ -192,7 +210,9 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(tier, header["tier"])
         for tier in (0, 3):
             with self.subTest(tier=tier):
-                await self.reject("applicable_principle", tier=tier)
+                await self.draft(
+                    "applicable_principle", tier=tier, refused=True
+                )
 
     async def _check_project_contract(self):
         for body in (
@@ -201,63 +221,36 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             BODY + "\n## Guarantee\n\nDuplicate\n",
         ):
             with self.subTest(body=body):
-                await self.reject("project_contract", body=body)
-        await self.reject("project_contract", body=BODY, tier=1)
-        await self.reject(
-            "project_contract", body=BODY, container={"component": "C9"}
+                await self.draft("project_contract", body=body, refused=True)
+        await self.draft("project_contract", body=BODY, tier=1, refused=True)
+        await self.draft(
+            "project_contract",
+            body=BODY,
+            container={"component": "C9"},
+            refused=True,
         )
-        draft = (await self.draft("project_contract", body=BODY))["savedDraft"]
-        target = {"ref_id": draft["ref_id"], "version": 1}
-        await self.check_invalid_then_restore(
-            draft, "promote_draft", target, "ready"
-        )
-        ready = (
-            await self.call(
-                "promote_draft", {"target": target, "targetStatus": "ready"}
-            )
-        )["artifact"]
-        target = {"ref_id": ready["ref_id"], "version": 1}
-        await self.check_invalid_then_restore(
-            ready, "change_status", target, "active"
-        )
-        result = await self.call(
-            "change_status", {"target": target, "targetStatus": "active"}
-        )
-        self.assertEqual("active", result["artifact"]["status"])
+        draft = (await self.draft("project_contract", body=BODY))["source"]
+        await self.check_invalid_then_restore(draft, "ready")
+        ready = await self.change(draft["ref_id"], "ready")
+        await self.check_invalid_then_restore(ready, "active")
+        active = await self.change(ready["ref_id"], "active")
+        self.assertEqual("active", active["status"])
 
-    async def check_invalid_then_restore(
-        self, artifact, operation, target, status
-    ):
+    async def check_invalid_then_restore(self, artifact, status):
         path = self.root / artifact["path"]
         original = path.read_text()
         invalid = original.replace("\nExample\n", "\nExample.\n").replace(
             "The output is available.", " "
         )
         path.write_text(invalid)
+        ref = artifact["ref_id"]
         try:
-            await self.wait_for_summary(target["ref_id"], "Example.")
-            result = await self.call(
-                operation,
-                {"target": target, "targetStatus": status},
-                expected="failed",
-            )
-            self.assertEqual(
-                [
-                    {
-                        "code": "invalid_input",
-                        "field": "newAtom",
-                        "message": (
-                            "Project SPEC does not satisfy the compiled "
-                            "Model: Project Contract requires Guarantee prose"
-                        ),
-                    }
-                ],
-                result["errors"],
-            )
-            self.assertEqual([], result["effects"])
+            await self.wait_for_summary(ref, "Example.")
+            await self.change(ref, status, refused=True)
+            self.assertEqual(invalid, path.read_text())
         finally:
             path.write_text(original)
-        await self.wait_for_summary(target["ref_id"], "Example")
+        await self.wait_for_summary(ref, "Example")
 
     async def wait_for_summary(self, ref, summary):
         async with asyncio.timeout(15):
@@ -281,3 +274,99 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                 if result.structured_content["rows"] == [[summary]]:
                     return
                 await asyncio.sleep(0.1)
+
+
+class DirectStdioLifecycleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_draft_epic_child_sql(self):
+        import sys
+
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        project(root)
+        params = StdioServerParameters(
+            command=sys.executable,
+            args=[
+                "-B",
+                "-P",
+                "-m",
+                "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(root),
+                "--control-root",
+                CONTROL,
+            ],
+            env={
+                **os.environ,
+                "PYTHONPATH": str(ROOT / "LAYER_4_ENGINE_STUDIO_C14"),
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": str(
+                    ROOT / ".anechoic_tmp/workbench/extensions"
+                ),
+            },
+        )
+        async with (
+            asyncio.timeout(90),
+            stdio_client(params) as streams,
+            ClientSession(*streams) as client,
+        ):
+            await client.initialize()
+            names = {tool.name for tool in (await client.list_tools()).tools}
+            self.assertTrue(
+                {
+                    "atom_lifecycle_create_update_atom",
+                    "atom_lifecycle_change_atom_status",
+                }
+                <= names
+            )
+            self.assertFalse(
+                {
+                    "atom_lifecycle_create_draft",
+                    "atom_lifecycle_update",
+                    "atom_lifecycle_archive",
+                    "atom_lifecycle_promote_draft",
+                    "atom_lifecycle_change_status",
+                    "atom_lifecycle_create_asset",
+                    "atom_lifecycle_direct_update",
+                }
+                & names
+            )
+
+            async def create(label, container):
+                result = await client.call_tool(
+                    "atom_lifecycle_create_update_atom",
+                    {
+                        "header": {
+                            "atom_family": "TKT",
+                            "container": container,
+                            "context": {"template": "task", "label": label},
+                            "priority": 2,
+                        },
+                        "content": f"## Summary\n\nDisposable {label}\n",
+                    },
+                )
+                self.assertFalse(result.is_error, result.structured_content)
+                return result.structured_content["source"]
+
+            epic = await create("Epic", {"component": "C00"})
+            child = await create("Task", {"atom": epic["atom_id"]})
+            reference = child["ref_id"]
+            self.assertEqual(
+                (root / epic["path"]).with_suffix("") / "01_draft",
+                (root / child["path"]).parent,
+            )
+            async with asyncio.timeout(25):
+                while True:
+                    result = await client.call_tool(
+                        "query_run",
+                        {
+                            "sql": f"SELECT reference FROM atoms WHERE reference = '{reference}'",
+                            "result_delivery": "inline",
+                        },
+                    )
+                    self.assertFalse(
+                        result.is_error, result.structured_content
+                    )
+                    if result.structured_content["rows"] == [[reference]]:
+                        break
+                    await asyncio.sleep(0.1)

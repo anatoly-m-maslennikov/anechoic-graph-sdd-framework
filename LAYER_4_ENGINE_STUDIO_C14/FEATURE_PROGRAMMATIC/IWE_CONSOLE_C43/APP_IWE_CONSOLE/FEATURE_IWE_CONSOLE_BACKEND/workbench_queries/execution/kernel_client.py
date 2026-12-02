@@ -66,7 +66,6 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     GraphPublication,
     HEALTH_PATH,
     KERNEL_PROCESS_MODULE,
-    LIFECYCLE_REQUEST_PATH,
     PROJECT_SELECTION,
     REBUILD_PUBLICATION_PATH,
     STARTUP_PUBLICATION_PATH,
@@ -86,7 +85,6 @@ from runtime_settings_CS7.runtime_settings_CS7__public import (
 )
 
 from .formal_host import FormalHost
-from .lifecycle_publication import complete_lifecycle
 from .project_events import (
     _send_events,
     manifest_updated,
@@ -423,36 +421,6 @@ class KernelClient:
 
     def _lifecycle_headers(self):
         return {"Authorization": f"Bearer {self.sql_writer.write_grant}"}
-
-    @contextmanager
-    def lifecycle_request(self, name, arguments):
-        with self._http.stream(
-            "POST",
-            LIFECYCLE_REQUEST_PATH,
-            json={
-                "instance_id": self.selection.instance_id,
-                "name": name,
-                "arguments": arguments,
-            },
-            headers=self._lifecycle_headers(),
-        ) as response:
-            response.raise_for_status()
-            lines = iter(response.iter_lines())
-            header = json.loads(next(lines, "null"))
-            if not isinstance(header, dict) or "result" not in header:
-                fault = (
-                    header.get("error", {}) if isinstance(header, dict) else {}
-                )
-                raise WorkbenchUnavailableError(
-                    fault.get("message", "Lifecycle request unavailable")
-                )
-            yield (
-                header["result"],
-                _lifecycle_records(lines) if header["records"] else None,
-            )
-
-    def complete_lifecycle(self, outcome):
-        return complete_lifecycle(self, outcome)
 
     def source_events(
         self, batch, *, atom_source=False, reconcile=False, coverage_lost=False
@@ -861,20 +829,6 @@ def _start(
     finally:
         child.close()
     return process, parent
-
-
-def _lifecycle_records(lines):
-    try:
-        for line in lines:
-            record = json.loads(line)
-            if record is None:
-                return
-            yield record
-    except httpx2.HTTPError as error:
-        raise WorkbenchUnavailableError(
-            "Lifecycle capture interrupted"
-        ) from error
-    raise ValueError("Incomplete lifecycle capture")
 
 
 def _bind_model(admitted, model):

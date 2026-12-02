@@ -65,19 +65,6 @@ def project_jobs(root, *, watch_code=False, database_socket="socket"):
     )
 
 
-def lifecycle_job(jobs, name, arguments):
-    request = jobs.binding | {
-        "instance_id": jobs.instance_id,
-        "name": name,
-        "arguments": arguments,
-    }
-    with (
-        patch.object(jobs, "_await_lifecycle", side_effect=lambda job: job),
-        patch.object(jobs.watcher.queue, "put"),
-    ):
-        return jobs.lifecycle(request)
-
-
 def project(root):
     control = root / "_anechoic_anechoic"
     control.mkdir()

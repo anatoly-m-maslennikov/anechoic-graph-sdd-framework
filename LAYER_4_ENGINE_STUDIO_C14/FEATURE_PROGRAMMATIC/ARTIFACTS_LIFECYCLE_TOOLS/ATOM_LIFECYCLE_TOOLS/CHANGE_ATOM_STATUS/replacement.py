@@ -36,7 +36,7 @@ class Revisions:
             atom_id,
         )
 
-    def target(self, reference):
+    def target(self, reference, *, allow_draft=False):
         ref = self.reader.reference(reference)
         if ref.version is None:
             current = self.current(ref.atom_id)
@@ -48,12 +48,19 @@ class Revisions:
             ):
                 return None
         else:
+            qualified, other = [], []
+            for item in self._at_version(ref):
+                if version(item) != ref.version:
+                    continue
+                choices = (
+                    qualified
+                    if (status(item) == "draft") == ref.draft
+                    else other
+                )
+                choices.append(item)
+            # A recorded Draft predecessor may have advanced since revision.
             resolved = _one(
-                (
-                    item
-                    for item in self._at_version(ref)
-                    if version(item) == ref.version
-                ),
+                qualified or (other if ref.draft or allow_draft else []),
                 reference,
             )
             if resolved is not None:

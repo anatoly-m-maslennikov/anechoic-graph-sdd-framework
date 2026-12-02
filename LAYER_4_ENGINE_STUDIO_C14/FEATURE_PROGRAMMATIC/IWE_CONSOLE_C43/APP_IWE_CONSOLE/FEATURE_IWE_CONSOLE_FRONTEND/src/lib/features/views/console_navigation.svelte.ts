@@ -85,7 +85,7 @@ export class ConsoleNavigation {
     if (!await this.canNavigate()) return;
     const ref = artifactRef(result);
     this.publication = result.publicationPending ?
-      { ref, status, version: (result.savedDraft ?? result.artifact)?.version } : undefined;
+      { ref, status, version: result.saved?.version } : undefined;
     this.generation += 1;
     this.modal = ref;
   };
