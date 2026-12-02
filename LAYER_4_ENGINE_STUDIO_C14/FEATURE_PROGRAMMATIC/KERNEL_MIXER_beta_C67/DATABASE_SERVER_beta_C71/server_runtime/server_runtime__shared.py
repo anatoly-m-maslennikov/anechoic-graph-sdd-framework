@@ -1,7 +1,9 @@
 """Open journal sources and serve the private socket."""
 
+from contextlib import closing
 
-def _open_sources(s, args, parser):
+
+def _open_sources(s, args, parser, resources):
     native = args.journal_storage == "duckdb"
     root = args.project_root
     if native and root is None:
@@ -15,16 +17,21 @@ def _open_sources(s, args, parser):
     )
     if file_journal is not None:
         s._file_binding(*file_journal)
+    journal = (
+        resources.enter_context(closing(s.open_journal_source(root)))
+        if native
+        else None
+    )
     connection = s.open_database(
         args.database_path,
         args.manifest_sha256,
         args.instance_id,
-        root if native else None,
+        journal_source=journal,
         file_journal=file_journal,
     )
     journal_sync = None
     if native:
-        journal_sync = s.partial(s.sync_journal, connection, root)
+        journal_sync = s.partial(s.sync_journal, connection, journal, root)
     elif file_journal is not None:
         journal_sync = s.partial(
             s.sync_file_journal, connection, *file_journal

@@ -1,6 +1,7 @@
 """Own the accepted Project snapshot and serve queries over a private Unix socket."""
 
 import argparse
+from contextlib import ExitStack
 from functools import partial
 import json
 import os
@@ -104,6 +105,7 @@ from .storage.journal.journal__shared import (
     _file_binding as _file_binding,
     initialize_file_journal,
     initialize_journal,
+    open_journal_source as open_journal_source,
     sync_file_journal as sync_file_journal,
     sync_journal as sync_journal,
 )
@@ -163,8 +165,8 @@ def open_database(
     database_path=None,
     manifest_sha256=None,
     instance_id=None,
-    journal_root=None,
     *,
+    journal_source=None,
     file_journal=None,
 ):
     if database_path is not None:
@@ -188,8 +190,8 @@ def open_database(
             initialize_checkpoint(connection)
         connection.execute("COMMIT")
         _prepare_database_tables(connection, database_path)
-        if journal_root is not None:
-            initialize_journal(connection, journal_root)
+        if journal_source is not None:
+            initialize_journal(connection, journal_source)
         elif file_journal is not None:
             initialize_file_journal(connection, *file_journal)
         initialize_flows(connection)
@@ -345,8 +347,10 @@ def create_app(
     )
 
 
-def _open_sources(args, parser):
-    return _server_startup._open_sources(sys.modules[__name__], args, parser)
+def _open_sources(args, parser, resources):
+    return _server_startup._open_sources(
+        sys.modules[__name__], args, parser, resources
+    )
 
 
 def main():
@@ -369,14 +373,17 @@ def main():
         parser.error("Invalid Project binding")
     socket = socket_path(args.socket)
     ttl = result_ttl(args.project_root, args.result_ttl_seconds)
-    connection, journal_sync, saved_queries = _open_sources(args, parser)
-    _server_startup._serve(
-        sys.modules[__name__],
-        connection,
-        socket,
-        args,
-        ttl,
-        journal_sync,
-        saved_queries,
-        level,
-    )
+    with ExitStack() as resources:
+        connection, journal_sync, saved_queries = _open_sources(
+            args, parser, resources
+        )
+        _server_startup._serve(
+            sys.modules[__name__],
+            connection,
+            socket,
+            args,
+            ttl,
+            journal_sync,
+            saved_queries,
+            level,
+        )
