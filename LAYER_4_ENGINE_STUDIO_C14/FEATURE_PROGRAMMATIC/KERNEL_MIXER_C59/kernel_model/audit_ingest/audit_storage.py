@@ -8,12 +8,13 @@ PARSE_ISSUES = "atom_parse_issues"
 SCHEMA_ISSUES = "atom_schema_issues"
 DECLARED_CARRIER_ISSUES = "atom_declared_carrier_issues"
 PHYSICAL_CARRIER_ISSUES = "atom_physical_carrier_issues"
+DUPLICATE_REVISION_ISSUES = "atom_duplicate_revision_issues"
 TABLES = (
     PARSE_ISSUES,
     SCHEMA_ISSUES,
     DECLARED_CARRIER_ISSUES,
     PHYSICAL_CARRIER_ISSUES,
-    "atom_duplicate_revision_issues",
+    DUPLICATE_REVISION_ISSUES,
 )
 COLUMNS = (
     "reference",
@@ -27,23 +28,45 @@ COLUMNS = (
 )
 
 
+def _qualified(table):
+    return (
+        "mrt.issues_atoms"
+        if table == DUPLICATE_REVISION_ISSUES
+        else f"main.{table}"
+    )
+
+
 def create_tables(connection: Any, tables, columns) -> None:
     for table in tables:
-        connection.execute(f"DROP TABLE IF EXISTS main.{table}")
+        name = _qualified(table)
+        if table == DUPLICATE_REVISION_ISSUES:
+            connection.execute("CREATE SCHEMA IF NOT EXISTS mrt")
+            legacy = connection.execute(
+                "SELECT 1 FROM information_schema.tables "
+                "WHERE table_catalog = current_database() AND table_schema = 'main' "
+                "AND table_name = ? AND table_type = 'BASE TABLE'",
+                [table],
+            ).fetchone()
+            if legacy:
+                connection.execute(f"DROP TABLE main.{table}")
         connection.execute(
-            f"CREATE TABLE main.{table} "
+            f"CREATE OR REPLACE TABLE {name} "
             f"({', '.join(f'{name} VARCHAR' for name in columns)})"
         )
+        if table == DUPLICATE_REVISION_ISSUES:
+            connection.execute(
+                f"CREATE OR REPLACE VIEW main.{table} AS SELECT * FROM {name}"
+            )
 
 
 def clear(connection: Any, paths: tuple[str, ...] | None, tables) -> None:
     """Replace diagnostics for selected sources, or for all sources."""
     for table in tables:
         if paths is None:
-            connection.execute(f"DELETE FROM main.{table}")
+            connection.execute(f"DELETE FROM {_qualified(table)}")
         elif paths:
             connection.execute(
-                f"DELETE FROM main.{table} WHERE (relative_path, filename) IN "
+                f"DELETE FROM {_qualified(table)} WHERE (relative_path, filename) IN "
                 "(SELECT unnest(?::VARCHAR[]), unnest(?::VARCHAR[]))",
                 [
                     [Path(path).parent.as_posix() for path in paths],
@@ -62,7 +85,7 @@ def insert(
         rows = issues.get(table, [])
         if rows:
             connection.execute(
-                f"INSERT INTO main.{table} SELECT "
+                f"INSERT INTO {_qualified(table)} SELECT "
                 + ", ".join("unnest(?::VARCHAR[])" for _ in columns),
                 [
                     [row[index] for row in rows]

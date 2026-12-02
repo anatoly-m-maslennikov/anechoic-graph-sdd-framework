@@ -43,10 +43,18 @@ class Tests(unittest.TestCase):
         db = self._duplicate_fixture()
 
         def issues():
-            return db.execute(
-                "SELECT filename, observed, expected FROM atom_duplicate_revision_issues "
+            query = (
+                "SELECT filename, observed, expected FROM {} "
                 "WHERE issue_category = 'duplicate_atom_revision' ORDER BY filename"
+            )
+            legacy = db.execute(
+                query.format("atom_duplicate_revision_issues")
             ).fetchall()
+            assert (
+                legacy
+                == db.execute(query.format("mrt.issues_atoms")).fetchall()
+            )
+            return legacy
 
         assert issues() == [
             (name, "CA-R-10", "1") for name in ("a.md", "c.md")
@@ -67,6 +75,9 @@ class Tests(unittest.TestCase):
         assert issues() == [
             (name, "CA-R-10", "2") for name in ("c.md", "d.md")
         ]
+        delta = issues()
+        publish(db, {}, None, available=True)
+        assert issues() == delta
         assert db.execute("SELECT count(*) FROM atoms").fetchone()[0] == 6
         db.execute(
             "UPDATE atoms SET status_group = 'Draft' WHERE filename = 'c.md'"

@@ -26,6 +26,7 @@ PUBLIC_ROLES = {
     "mrt.packages",
     "mrt.atom_graph_relations",
     "mrt.atom_references",
+    "mrt.issues_atoms",
     "ops.change_log",
     "ops.live_runs",
     "ops.query_log",
@@ -34,6 +35,7 @@ PUBLIC_ROLES = {
 _PUBLIC_ROLE_ALIASES = {
     "main.relations",
     "main.native_references",
+    "main.atom_duplicate_revision_issues",
     "main.change_log",
     "main.live_runs",
     "main.query_log",

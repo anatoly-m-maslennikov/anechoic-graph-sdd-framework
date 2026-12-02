@@ -19,7 +19,7 @@ def affected(
     )
     previous = connection.execute(
         f"SELECT observed, try_cast(expected AS BIGINT) FROM "
-        f"main.atom_duplicate_revision_issues "
+        f"mrt.issues_atoms "
         f"WHERE issue_category = 'duplicate_atom_revision' AND {path_filter}",
         arguments,
     ).fetchall()
@@ -49,7 +49,7 @@ def refresh(
             [version for _, version in keys],
         ]
         connection.execute(
-            "DELETE FROM main.atom_duplicate_revision_issues WHERE "
+            "DELETE FROM mrt.issues_atoms WHERE "
             "issue_category = 'duplicate_atom_revision' "
             "AND (observed, try_cast(expected AS BIGINT)) IN "
             "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))",
@@ -60,7 +60,7 @@ def refresh(
             "(SELECT unnest(?::VARCHAR[]), unnest(?::BIGINT[]))"
         )
     connection.execute(
-        f"INSERT INTO main.atom_duplicate_revision_issues "
+        f"INSERT INTO mrt.issues_atoms "
         f"WITH revisions AS ({revision_query(connection)}), collisions AS ("
         "SELECT atom_id, version FROM revisions "
         "WHERE regexp_full_match(atom_id, '.+-[A-Z]-[0-9]+') AND version > 0 "
