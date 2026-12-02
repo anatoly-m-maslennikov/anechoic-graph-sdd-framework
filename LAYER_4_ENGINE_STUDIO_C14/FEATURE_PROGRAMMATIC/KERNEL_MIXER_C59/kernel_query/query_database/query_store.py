@@ -200,19 +200,35 @@ class QueryStore(
             self._connection.execute(
                 "DROP SCHEMA IF EXISTS lifecycle_private CASCADE"
             )
-            # The private SQL endpoint opens before the startup pin is published.
-            self._connection.execute(
-                "BEGIN TRANSACTION; "
-                "DROP TABLE IF EXISTS mrt.project_structure; "
-                "DROP TABLE IF EXISTS ontology.applicable_model; "
-                "COMMIT"
-            )
+            self._clear_lifecycle_catalog()
             self._create_runtime_tables()
             query_schema.migrate_retained_roles(self._connection)
         except Exception as exc:
             raise WorkbenchUnavailableError(
                 "query store initialization failed"
             ) from exc
+
+    def _clear_lifecycle_catalog(self):
+        # Private SQL opens before the startup binding has been admitted.
+        connection = self._connection
+        connection.begin()
+        try:
+            aliases = connection.execute(
+                "SELECT table_name, table_type FROM information_schema.tables "
+                "WHERE table_catalog = current_database() AND table_schema = 'main' "
+                "AND table_name IN ('int_lifecycle_generation', 'mrt_project_structure')"
+            ).fetchall()
+            for name, kind in aliases:
+                object_type = "VIEW" if kind == "VIEW" else "TABLE"
+                connection.execute(f"DROP {object_type} main.{name}")
+            connection.execute("DROP TABLE IF EXISTS mrt.project_structure")
+            connection.execute(
+                "DROP TABLE IF EXISTS ontology.applicable_model"
+            )
+            connection.commit()
+        except BaseException:
+            connection.rollback()
+            raise
 
     def _create_runtime_tables(self):
         _create_runtime_tables(self)
