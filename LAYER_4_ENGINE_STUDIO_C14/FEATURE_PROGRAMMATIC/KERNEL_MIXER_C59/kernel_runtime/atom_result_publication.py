@@ -67,7 +67,9 @@ def publish_atom_capture(owner, store, capture, selection, options):
     def refresh_results():
         if watcher is not None:
             owner._stage_watcher_entry(store, watcher)
-        tables = ATOM_RESULT_INPUTS | ({"change_log"} if watcher is not None else set())
+        tables = ATOM_RESULT_INPUTS | (
+            {"change_log"} if watcher is not None else set()
+        )
         staged.update(store.prepare_result_rebuild(tables=tables))
 
     def finish(graph):

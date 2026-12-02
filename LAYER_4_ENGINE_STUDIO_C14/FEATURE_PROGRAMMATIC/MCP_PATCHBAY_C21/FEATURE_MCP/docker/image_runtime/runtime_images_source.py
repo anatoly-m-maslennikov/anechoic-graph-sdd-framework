@@ -288,7 +288,9 @@ class ImageSource:
             engine, followlinks=False, onerror=unavailable
         ):
             folder = Path(current)
-            directories[:] = self._engine_directories(folder, directories, c115)
+            directories[:] = self._engine_directories(
+                folder, directories, c115
+            )
             for name in sorted(names):
                 if (
                     _excluded_file(name)

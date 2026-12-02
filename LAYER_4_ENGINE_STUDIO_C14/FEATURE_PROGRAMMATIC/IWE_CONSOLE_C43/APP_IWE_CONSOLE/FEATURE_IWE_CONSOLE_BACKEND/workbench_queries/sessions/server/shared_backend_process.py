@@ -227,18 +227,36 @@ class SharedBackend:
                     str(old.root),
                     old.control_relative.as_posix(),
                     instance_id=old.instance_id,
-                    host_root=str(old.host_root) if old.host_root is not None else None,
+                    host_root=str(old.host_root)
+                    if old.host_root is not None
+                    else None,
                 )
             except (OSError, ProjectSelectionError) as error:
-                raise SharedProjectRefusal("project_declarations_stale") from error
-            continuity = ("root", "control_root", "control_relative", "instance_id", "host_root",
-                          "project_name", "project_prefix", "manifest_path")
+                raise SharedProjectRefusal(
+                    "project_declarations_stale"
+                ) from error
+            continuity = (
+                "root",
+                "control_root",
+                "control_relative",
+                "instance_id",
+                "host_root",
+                "project_name",
+                "project_prefix",
+                "manifest_path",
+            )
             if (
-                any(getattr(selected, key) != getattr(old, key) for key in continuity)
-                or selected.manifest_ref.partition("@")[0] != old.manifest_ref.partition("@")[0]
+                any(
+                    getattr(selected, key) != getattr(old, key)
+                    for key in continuity
+                )
+                or selected.manifest_ref.partition("@")[0]
+                != old.manifest_ref.partition("@")[0]
             ):
                 raise SharedProjectRefusal("project_declarations_stale")
-            launch, catalog, digest = await gateway.selected_candidate(selected)
+            launch, catalog, digest = await gateway.selected_candidate(
+                selected
+            )
 
             def install():
                 gateway.adopt_selected(selected, launch, catalog, digest)
@@ -251,7 +269,9 @@ class SharedBackend:
     async def _current_tool(self, entry, selection, name):
         launch = None
         try:
-            if isinstance(getattr(entry.gateway, "selected_launch_id", None), str):
+            if isinstance(
+                getattr(entry.gateway, "selected_launch_id", None), str
+            ):
                 selection, launch = await self._selected_tool(entry)
             else:
                 if entry.selection != selection:
@@ -319,7 +339,10 @@ class SharedBackend:
             selected, launch = await self._current_tool(entry, selected, name)
             project = self._remember(selected)
             result = await self._call_tool(
-                entry, envelope, source, **({"launch": launch} if launch is not None else {})
+                entry,
+                envelope,
+                source,
+                **({"launch": launch} if launch is not None else {}),
             )
             return JSONResponse({"result": result, "project": project})
         except SharedProjectRefusal as error:

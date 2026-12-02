@@ -121,8 +121,10 @@ class NativeQueryRebuild:
                 rows = owner.verified_rows()
                 owner.note_mirror()
                 self._change_log.mirror_rows(
-                    connection, rows,
-                    replace=True, in_transaction=True,
+                    connection,
+                    rows,
+                    replace=True,
+                    in_transaction=True,
                 )
         if target in ("all", "query_log"):
             connection.execute("DELETE FROM ops.query_log_records")

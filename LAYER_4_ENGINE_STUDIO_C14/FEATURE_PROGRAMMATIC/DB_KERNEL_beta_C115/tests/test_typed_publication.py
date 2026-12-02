@@ -36,11 +36,28 @@ WORKBENCH = "/database"
 WORKBENCH_TOKEN = "5" * 32
 SAVE_TOKEN = "6" * 32
 WORKBENCH_OPERATIONS = [
-    "run", "page", "check", "schema", "load", "saved_list",
-    "query_log_list", "query_log_get", "workspace_open", "workspace_list",
-    "workspace_get", "view_create", "view_duplicate", "view_list", "view_get",
-    "view_update", "view_run", "view_check", "view_fetch", "view_focus",
-    "view_rename", "view_remove",
+    "run",
+    "page",
+    "check",
+    "schema",
+    "load",
+    "saved_list",
+    "query_log_list",
+    "query_log_get",
+    "workspace_open",
+    "workspace_list",
+    "workspace_get",
+    "view_create",
+    "view_duplicate",
+    "view_list",
+    "view_get",
+    "view_update",
+    "view_run",
+    "view_check",
+    "view_fetch",
+    "view_focus",
+    "view_rename",
+    "view_remove",
 ]
 SAVE_OPERATIONS = ["run_save", "view_run_save", "save_view", "view_save"]
 
@@ -81,7 +98,9 @@ class TypedPublication(unittest.TestCase):
         self.control = self.header["selection"]["control_relative"]
         self.manifest = self.delta["binding"]["manifest_path"]
         self.added = self.delta["paths"][0]
-        self.domains = json.loads(self.inputs["stream.jsonl"].splitlines()[0])[1]
+        self.domains = json.loads(self.inputs["stream.jsonl"].splitlines()[0])[
+            1
+        ]
 
         root = Path(
             self.enterContext(
@@ -97,7 +116,11 @@ class TypedPublication(unittest.TestCase):
         self.config = {
             "instance_id": self.instance,
             "grants": [
-                {"component": caller, "token": token, "operations": [operation]}
+                {
+                    "component": caller,
+                    "token": token,
+                    "operations": [operation],
+                }
                 for caller, operation, token in CREDENTIALS.values()
             ],
             "publication": {
@@ -112,7 +135,15 @@ class TypedPublication(unittest.TestCase):
             },
         }
 
-    def start(self, *, config=None, fixture=False, profile="reduced", awaiting=True, rejected=False):
+    def start(
+        self,
+        *,
+        config=None,
+        fixture=False,
+        profile="reduced",
+        awaiting=True,
+        rejected=False,
+    ):
         self.grant.write_text(
             "fixture-only-token"
             if fixture
@@ -123,8 +154,15 @@ class TypedPublication(unittest.TestCase):
             self.process = subprocess.Popen(
                 [
                     os.environ["DB_KERNEL_BETA_BINARY"],
-                    *(["--fixture-grant"] if fixture else ["--fixture-publication"] if profile == "reduced"
-                      else ["--fixture-declared-content"] if profile == "declared" else []),
+                    *(
+                        ["--fixture-grant"]
+                        if fixture
+                        else ["--fixture-publication"]
+                        if profile == "reduced"
+                        else ["--fixture-declared-content"]
+                        if profile == "declared"
+                        else []
+                    ),
                     str(self.db),
                     str(self.socket),
                     self.instance,
@@ -152,7 +190,9 @@ class TypedPublication(unittest.TestCase):
         self.socket.unlink(missing_ok=True)
 
     def call(self, route, body=None, *, credential=None, expected=200):
-        base = next((r for r in (STARTUP, ATOM) if route.startswith(r + "/")), route)
+        base = next(
+            (r for r in (STARTUP, ATOM) if route.startswith(r + "/")), route
+        )
         base = REBUILD if route.startswith(REBUILD + "/") else base
         caller, _, token = (CREDENTIALS | REBUILD_CREDENTIALS)[
             credential or (CATALOG if base == LOOKUP else base)
@@ -196,7 +236,9 @@ class TypedPublication(unittest.TestCase):
             expected=expected,
         )
         if expected == 200:
-            self.assertEqual(result, {"status": "sealed", "generation": generation})
+            self.assertEqual(
+                result, {"status": "sealed", "generation": generation}
+            )
         return result
 
     def commit(self, route, generation, expected=200):
@@ -239,7 +281,11 @@ class TypedPublication(unittest.TestCase):
     def workbench_config(self):
         config = deepcopy(self.config)
         config["grants"] += [
-            {"component": "C45", "token": token, "operations": operations.copy()}
+            {
+                "component": "C45",
+                "token": token,
+                "operations": operations.copy(),
+            }
             for token, operations in (
                 (WORKBENCH_TOKEN, WORKBENCH_OPERATIONS),
                 (SAVE_TOKEN, SAVE_OPERATIONS),
@@ -248,8 +294,15 @@ class TypedPublication(unittest.TestCase):
         return config
 
     def workbench(
-        self, operation, args=(), kwargs=None, *, token=WORKBENCH_TOKEN,
-        caller="C45", expected=200, **fields,
+        self,
+        operation,
+        args=(),
+        kwargs=None,
+        *,
+        token=WORKBENCH_TOKEN,
+        caller="C45",
+        expected=200,
+        **fields,
     ):
         payload = {
             "instance_id": self.instance,
@@ -258,19 +311,34 @@ class TypedPublication(unittest.TestCase):
             "kwargs": {} if kwargs is None else kwargs,
             **fields,
         }
-        status, reply = request(self.socket, WORKBENCH, payload, token, caller=caller)
+        status, reply = request(
+            self.socket, WORKBENCH, payload, token, caller=caller
+        )
         self.assertEqual(status, expected, (operation, reply))
         if expected in (403, 503):
-            self.assertEqual(reply["error"]["code"], {
-                403: "database_grant_denied", 503: "workbench_unavailable",
-            }[expected])
+            self.assertEqual(
+                reply["error"]["code"],
+                {
+                    403: "database_grant_denied",
+                    503: "workbench_unavailable",
+                }[expected],
+            )
         return reply
 
     def test_selected_workbench_grant_denials(self):
         for operation in (
-            "interface_call", "view_*", "workspace_", "query_log_*", "*",
-            "query_rebuild", "select", "transaction", "graph_publication",
-            "pin", "unpin", "drop",
+            "interface_call",
+            "view_*",
+            "workspace_",
+            "query_log_*",
+            "*",
+            "query_rebuild",
+            "select",
+            "transaction",
+            "graph_publication",
+            "pin",
+            "unpin",
+            "drop",
         ):
             with self.subTest(operation=operation):
                 config = self.workbench_config()
@@ -280,19 +348,31 @@ class TypedPublication(unittest.TestCase):
             config = self.workbench_config()
             config["grants"][-2]["component"] = component
             self.start(config=config, rejected=True)
-        for operations in (["run", "run_save"], ["run", "startup_publication"], ["page"]):
+        for operations in (
+            ["run", "run_save"],
+            ["run", "startup_publication"],
+            ["page"],
+        ):
             config = self.workbench_config()
-            config["grants"].append({
-                "component": "C45", "token": "7" * 32, "operations": operations,
-            })
+            config["grants"].append(
+                {
+                    "component": "C45",
+                    "token": "7" * 32,
+                    "operations": operations,
+                }
+            )
             self.start(config=config, rejected=True)
 
         self.start(config=self.workbench_config())
         self.workbench("run", ["SELECT 1"], expected=503)
-        self.workbench("run", ["SELECT 1"], {"save": True}, token=SAVE_TOKEN, expected=503)
+        self.workbench(
+            "run", ["SELECT 1"], {"save": True}, token=SAVE_TOKEN, expected=503
+        )
         self.workbench("schema", token=SAVE_TOKEN, expected=403)
         staged = self.stage(STARTUP, self.inputs["stream.jsonl"])
-        self.seal(STARTUP, staged, {"capture": self.header, "catalog": self.catalog})
+        self.seal(
+            STARTUP, staged, {"capture": self.header, "catalog": self.catalog}
+        )
         self.workbench("schema", expected=503)
         self.commit(STARTUP, staged)
 
@@ -309,11 +389,22 @@ class TypedPublication(unittest.TestCase):
         status, raw = raw_request(
             self.socket, WORKBENCH, "{", WORKBENCH_TOKEN, caller="C45"
         )
-        self.assertEqual((status, json.loads(raw)["error"]["code"]),
-                         (403, "database_grant_denied"))
+        self.assertEqual(
+            (status, json.loads(raw)["error"]["code"]),
+            (403, "database_grant_denied"),
+        )
         for operation in (
-            "run_save", "view_run_save", "view_save", "workspace_list", "query_rebuild",
-            "select", "transaction", "pin", "unpin", "drop", "unknown",
+            "run_save",
+            "view_run_save",
+            "view_save",
+            "workspace_list",
+            "query_rebuild",
+            "select",
+            "transaction",
+            "pin",
+            "unpin",
+            "drop",
+            "unknown",
         ):
             for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
                 self.workbench(operation, token=token, expected=403)
@@ -331,23 +422,51 @@ class TypedPublication(unittest.TestCase):
             self.workbench("interface_call", args, kwargs, expected=403)
         for value in (None, "true", 1, []):
             for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
-                self.workbench("run", ["SELECT 1"], {"save": value}, token=token, expected=403)
-                self.workbench("interface_call", ["view_run", {"save": value}],
-                               token=token, expected=403)
+                self.workbench(
+                    "run",
+                    ["SELECT 1"],
+                    {"save": value},
+                    token=token,
+                    expected=403,
+                )
+                self.workbench(
+                    "interface_call",
+                    ["view_run", {"save": value}],
+                    token=token,
+                    expected=403,
+                )
         for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
-            for route in ("/database/read", "/database/write", "/database/graph-publication",
-                          "/database/rebuild-publication", STARTUP + "/stage",
-                          ATOM + "/stage", BASIS, CATALOG, LOOKUP):
-                status, reply = request(self.socket, route, {"instance_id": self.instance},
-                                        token, caller="C45")
-                self.assertEqual((status, reply["error"]["code"]),
-                                 (403, "database_grant_denied"), route)
+            for route in (
+                "/database/read",
+                "/database/write",
+                "/database/graph-publication",
+                "/database/rebuild-publication",
+                STARTUP + "/stage",
+                ATOM + "/stage",
+                BASIS,
+                CATALOG,
+                LOOKUP,
+            ):
+                status, reply = request(
+                    self.socket,
+                    route,
+                    {"instance_id": self.instance},
+                    token,
+                    caller="C45",
+                )
+                self.assertEqual(
+                    (status, reply["error"]["code"]),
+                    (403, "database_grant_denied"),
+                    route,
+                )
         self.assertEqual(self.workbench("saved_list")["result"]["items"], [])
 
     def test_selected_workbench_receipts_and_effects(self):
         self.start(config=self.workbench_config())
         pins = self.startup()
-        sql = 'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
+        sql = (
+            'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
+        )
         inline = {"result_delivery": "inline"}
 
         def op(operation, args=(), kwargs=None, **options):
@@ -359,7 +478,9 @@ class TypedPublication(unittest.TestCase):
         initial = op("run", [sql], inline)
         self.assertEqual(initial["rows"], [["AN-S-1", "Example"]])
         self.assertIn("atoms", op("schema")["tables"])
-        self.assertEqual(self.call(CATALOG)["rows"][0][0], pins["catalog_generation"])
+        self.assertEqual(
+            self.call(CATALOG)["rows"][0][0], pins["catalog_generation"]
+        )
 
         selected_scope = scope(event("create", new_path=self.added))
         basis = self.atom_basis(selected_scope)
@@ -376,14 +497,17 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(op("page", [initial["query_id"], 0], inline), initial)
 
         preview = op(
-            "run", [sql], {**inline, "preview": 1, "cursor_position": 7, "save": False}
+            "run",
+            [sql],
+            {**inline, "preview": 1, "cursor_position": 7, "save": False},
         )
         self.assertEqual(preview["rows"], initial["rows"])
         self.assertEqual(preview["row_count"], 1)
         export = op("page", [initial["query_id"], 0], {"result_format": "csv"})
         export_file = self.socket.parent / export["result_file"]["path"]
         self.assertEqual(
-            export_file.read_bytes(), b'"reference","content.summary"\r\n"AN-S-1","Example"\r\n'
+            export_file.read_bytes(),
+            b'"reference","content.summary"\r\n"AN-S-1","Example"\r\n',
         )
         self.assertEqual(export_file.stat().st_mode & 0o777, 0o600)
 
@@ -391,10 +515,18 @@ class TypedPublication(unittest.TestCase):
         self.workbench("run", [sql], inline, token=SAVE_TOKEN, expected=403)
         self.workbench("save_view", [sql], expected=403)
         self.assertEqual(op("saved_list")["items"], [])
-        saved_run = op("run", [sql], {**inline, "save": True, "name": "Run"},
-                       token=SAVE_TOKEN)
-        direct_save = op("save_view", [sql], {"name": "Direct"}, token=SAVE_TOKEN)
-        self.assertEqual(saved_run["rows"], [["AN-S-1", "Example"], ["AN-S-2", "Link"]])
+        saved_run = op(
+            "run",
+            [sql],
+            {**inline, "save": True, "name": "Run"},
+            token=SAVE_TOKEN,
+        )
+        direct_save = op(
+            "save_view", [sql], {"name": "Direct"}, token=SAVE_TOKEN
+        )
+        self.assertEqual(
+            saved_run["rows"], [["AN-S-1", "Example"], ["AN-S-2", "Link"]]
+        )
         self.assertEqual(saved_run["kind"], "query")
         self.assertEqual(direct_save["kind"], "view")
         grid = {"sort": [{"column": 0, "direction": "desc"}]}
@@ -404,29 +536,62 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(invalid["error"]["code"], "query_error")
 
         workspace = interface("workspace_open", session_id="session")
-        self.assertEqual(workspace["project_root"], self.header["selection"]["root"])
-        refs = {"workspace_id": "session", "view_id": workspace["active_view_id"]}
-        self.assertEqual(interface("workspace_list")["items"], [{"workspace_id": "session"}])
-        self.assertEqual(interface("workspace_get", workspace_id="session"), workspace)
-        self.assertEqual(interface("view_update", **refs, sql=sql, expected_revision=0)
-                         ["revision"], 1)
+        self.assertEqual(
+            workspace["project_root"], self.header["selection"]["root"]
+        )
+        refs = {
+            "workspace_id": "session",
+            "view_id": workspace["active_view_id"],
+        }
+        self.assertEqual(
+            interface("workspace_list")["items"], [{"workspace_id": "session"}]
+        )
+        self.assertEqual(
+            interface("workspace_get", workspace_id="session"), workspace
+        )
+        self.assertEqual(
+            interface("view_update", **refs, sql=sql, expected_revision=0)[
+                "revision"
+            ],
+            1,
+        )
         self.assertTrue(interface("view_check", **refs)["valid"])
         view_run = interface("view_run", **refs, save=False)
         query_id = view_run["query_id"]
-        self.workbench("interface_call", ["view_run", {**refs, "save": True}], expected=403)
-        self.workbench("interface_call", ["view_run", refs], token=SAVE_TOKEN, expected=403)
+        self.workbench(
+            "interface_call",
+            ["view_run", {**refs, "save": True}],
+            expected=403,
+        )
+        self.workbench(
+            "interface_call",
+            ["view_run", refs],
+            token=SAVE_TOKEN,
+            expected=403,
+        )
         self.workbench("interface_call", ["view_save", refs], expected=403)
-        malformed = self.workbench("interface_call", ["view_run", {**refs, "preview": "1"}])
+        malformed = self.workbench(
+            "interface_call", ["view_run", {**refs, "preview": "1"}]
+        )
         self.assertEqual(malformed["error"]["code"], "value_error")
-        self.assertEqual(interface("view_fetch", **refs, **inline)["query_id"], query_id)
+        self.assertEqual(
+            interface("view_fetch", **refs, **inline)["query_id"], query_id
+        )
         self.assertEqual(len(op("saved_list")["items"]), 2)
-        view_run_save = interface("view_run", **refs, save=True, token=SAVE_TOKEN)
+        view_run_save = interface(
+            "view_run", **refs, save=True, token=SAVE_TOKEN
+        )
         workspace_save = interface("view_save", **refs, token=SAVE_TOKEN)
         self.assertEqual(view_run_save["kind"], "query")
         self.assertEqual(workspace_save["kind"], "view")
-        self.assertEqual(interface("view_fetch", **refs, **inline)["rows"], saved_run["rows"])
-        self.assertEqual(self.workbench("page", [query_id, 0], inline)["error"]["code"],
-                         "value_error")
+        self.assertEqual(
+            interface("view_fetch", **refs, **inline)["rows"],
+            saved_run["rows"],
+        )
+        self.assertEqual(
+            self.workbench("page", [query_id, 0], inline)["error"]["code"],
+            "value_error",
+        )
         self.assertEqual(len(op("saved_list")["items"]), 4)
         for saved in (saved_run, direct_save, view_run_save, workspace_save):
             self.assertEqual(op("load", [saved["saved_query_id"]])["sql"], sql)
@@ -435,31 +600,47 @@ class TypedPublication(unittest.TestCase):
         duplicate = interface("view_duplicate", **refs)
         for record in (created, duplicate):
             other = {**refs, "view_id": record["view_id"]}
-            self.assertEqual(interface("view_rename", **other, name="New")["name"], "New")
+            self.assertEqual(
+                interface("view_rename", **other, name="New")["name"], "New"
+            )
             self.assertEqual(interface("view_get", **other)["name"], "New")
-            self.assertEqual(interface("view_focus", **other)["active_view_id"], other["view_id"])
+            self.assertEqual(
+                interface("view_focus", **other)["active_view_id"],
+                other["view_id"],
+            )
             interface("view_remove", **other)
-        self.assertEqual(len(interface("view_list", workspace_id="session")["views"]), 1)
+        self.assertEqual(
+            len(interface("view_list", workspace_id="session")["views"]), 1
+        )
         for _ in range(100):
             logs = interface("query_log_list")["items"]
             if len(logs) >= 5:
                 break
             time.sleep(0.01)
         self.assertGreaterEqual(len(logs), 5)
-        self.assertEqual(interface("query_log_get", log_id=logs[0]["log_id"]), logs[0])
+        self.assertEqual(
+            interface("query_log_get", log_id=logs[0]["log_id"]), logs[0]
+        )
 
-    @unittest.skipUnless(os.environ.get("C115_CURRENT_WIRE"), "no frozen Workbench receipts")
+    @unittest.skipUnless(
+        os.environ.get("C115_CURRENT_WIRE"), "no frozen Workbench receipts"
+    )
     def test_selected_frozen_run_page_check(self):
         self.start(config=self.workbench_config())
         self.startup()
         selected_scope = scope(event("create", new_path=self.added))
         basis = self.atom_basis(selected_scope)
         generation = self.stage(ATOM, self.inputs["delta.jsonl"])
-        self.seal(ATOM, generation, self.atom_submission(basis, selected_scope))
+        self.seal(
+            ATOM, generation, self.atom_submission(basis, selected_scope)
+        )
         self.commit(ATOM, generation)
 
         raw = Path(os.environ["C115_CURRENT_WIRE"]).read_bytes()
-        self.assertEqual(hashlib.sha256(raw).hexdigest(), os.environ["C115_CURRENT_WIRE_SHA256"])
+        self.assertEqual(
+            hashlib.sha256(raw).hexdigest(),
+            os.environ["C115_CURRENT_WIRE_SHA256"],
+        )
         captured = {receipt["label"]: receipt for receipt in json.loads(raw)}
         selected_id = None
         current_id = captured["run"]["response_json"]["result"]["query_id"]
@@ -473,13 +654,19 @@ class TypedPublication(unittest.TestCase):
                     self.assertEqual(args[0], current_id)
                     args[0] = selected_id
                 current = deepcopy(receipt["response_json"])
-                selected = self.workbench(payload["operation"], args, payload["kwargs"],
-                                          expected=receipt["status"])
+                selected = self.workbench(
+                    payload["operation"],
+                    args,
+                    payload["kwargs"],
+                    expected=receipt["status"],
+                )
                 if name == "run":
                     selected_id = selected["result"]["query_id"]
                     self.assertRegex(selected_id, r"^[a-f0-9]{32}$")
                 if name in ("run", "page"):
-                    self.assertEqual(selected["result"]["query_id"], selected_id)
+                    self.assertEqual(
+                        selected["result"]["query_id"], selected_id
+                    )
                     current["result"]["query_id"] = selected_id
                 self.assertEqual(selected, current)
 
@@ -487,21 +674,29 @@ class TypedPublication(unittest.TestCase):
         for mutation in (
             lambda config: config.pop("publication"),
             lambda config: config["publication"].update(kernel="Current"),
-            lambda config: config["publication"].update(socket="/private/tmp/foreign"),
+            lambda config: config["publication"].update(
+                socket="/private/tmp/foreign"
+            ),
             lambda config: config["publication"]["selection"].update(
                 structure_snapshot=None
             ),
-            lambda config: config["publication"]["selection"].update(root="/foreign"),
+            lambda config: config["publication"]["selection"].update(
+                root="/foreign"
+            ),
             lambda config: config["publication"]["selection"].update(
                 control_root="/foreign"
             ),
-            lambda config: config["grants"][0]["operations"].append("transaction"),
+            lambda config: config["grants"][0]["operations"].append(
+                "transaction"
+            ),
             lambda config: config["grants"][0].update(component="C111"),
             lambda config: config["grants"][0].update(component="C46"),
             lambda config: config["grants"][1].update(
                 token=config["grants"][0]["token"]
             ),
-            lambda config: config["grants"][-1]["operations"].append("run_save"),
+            lambda config: config["grants"][-1]["operations"].append(
+                "run_save"
+            ),
         ):
             config = deepcopy(self.config)
             mutation(config)
@@ -511,7 +706,9 @@ class TypedPublication(unittest.TestCase):
         self.call(CATALOG, expected=503)
         self.atom_basis(scope(), expected=503)
         generation = self.stage(STARTUP, self.inputs["stream.jsonl"])
-        self.call(STARTUP + "/commit", {"generation": generation}, expected=409)
+        self.call(
+            STARTUP + "/commit", {"generation": generation}, expected=409
+        )
         self.call(ATOM + "/discard", {"generation": generation}, expected=403)
         self.call(
             STARTUP + "/discard",
@@ -555,7 +752,9 @@ class TypedPublication(unittest.TestCase):
                 )
                 self.assertEqual(status, 403, (route, caller))
         self.assertEqual(
-            self.call(STARTUP + "/discard", {"generation": generation})["status"],
+            self.call(STARTUP + "/discard", {"generation": generation})[
+                "status"
+            ],
             "discarded",
         )
         self.commit(STARTUP, generation, expected=409)
@@ -606,13 +805,16 @@ class TypedPublication(unittest.TestCase):
             },
         )
         self.assertIn(
-            "Runtime pin", self.commit(STARTUP, generation, expected=400)["message"]
+            "Runtime pin",
+            self.commit(STARTUP, generation, expected=400)["message"],
         )
         self.call(CATALOG, expected=503)
 
         generation = self.stage(STARTUP, stream + b"{}\n")
         self.seal(
-            STARTUP, generation, {"capture": self.header, "catalog": self.catalog}
+            STARTUP,
+            generation,
+            {"capture": self.header, "catalog": self.catalog},
         )
         self.commit(STARTUP, generation, expected=400)
         self.call(CATALOG, expected=503)
@@ -635,19 +837,26 @@ class TypedPublication(unittest.TestCase):
         pins = self.startup()
         self.workbench("schema", expected=403)
         expected_generation = hashlib.sha256(
-            self.header["model_pin"][2].encode() + self.catalog["structure"].encode()
+            self.header["model_pin"][2].encode()
+            + self.catalog["structure"].encode()
         ).hexdigest()
         self.assertEqual(pins["catalog_generation"], expected_generation)
         self.assertEqual(pins["atom_epoch"], 1)
-        [(generation, model, structure, membership)] = self.call(CATALOG)["rows"]
+        [(generation, model, structure, membership)] = self.call(CATALOG)[
+            "rows"
+        ]
         self.assertEqual(generation, expected_generation)
         self.assertEqual(json.loads(model), json.loads(self.catalog["model"]))
         self.assertEqual(structure, self.catalog["structure"])
         self.assertEqual(
             [row["component_id"] for row in json.loads(membership)], ["C00"]
         )
-        self.assertEqual(self.lookup(pins, "AN-S-1"), [[generation, self.manifest]])
-        self.assertEqual(self.lookup(pins, "AN-S-1", 1), [[generation, self.manifest]])
+        self.assertEqual(
+            self.lookup(pins, "AN-S-1"), [[generation, self.manifest]]
+        )
+        self.assertEqual(
+            self.lookup(pins, "AN-S-1", 1), [[generation, self.manifest]]
+        )
         self.assertEqual(self.lookup(pins, "AN-S-1", 2), [])
         self.assertEqual(
             self.lookup({**pins, "catalog_generation": "f" * 64}, "AN-S-1"), []
@@ -667,7 +876,9 @@ class TypedPublication(unittest.TestCase):
         self.start()
         self.call(CATALOG, expected=503)
         restarted = self.startup()
-        self.assertEqual(restarted["catalog_generation"], startup["catalog_generation"])
+        self.assertEqual(
+            restarted["catalog_generation"], startup["catalog_generation"]
+        )
         self.assertEqual(restarted["atom_epoch"], 3)
 
     def test_current_delta_stale_commit_rollback_and_scope(self):
@@ -680,20 +891,26 @@ class TypedPublication(unittest.TestCase):
         )
         generated = f"{self.control}/000_ANECHOIC_framework/AN-S-123.md"
         self.assertIsNone(
-            self.atom_basis(scope(event("create", new_path=generated)))["capture"]
+            self.atom_basis(scope(event("create", new_path=generated)))[
+                "capture"
+            ]
         )
         self.atom_basis(
-            scope(event("create", new_path=f"{self.control}/../foreign")), expected=400
+            scope(event("create", new_path=f"{self.control}/../foreign")),
+            expected=400,
         )
         self.atom_basis(
-            scope(event("create", new_path=self.added), directories=[self.control]),
+            scope(
+                event("create", new_path=self.added),
+                directories=[self.control],
+            ),
             expected=400,
         )
         root_goal = "AN-S-9-SPEC-PROJECT_GOAL--goal.md"
         self.assertEqual(
-            self.atom_basis(scope(event("create", new_path=root_goal)))["capture"][
-                "paths"
-            ],
+            self.atom_basis(scope(event("create", new_path=root_goal)))[
+                "capture"
+            ]["paths"],
             [root_goal],
         )
 
@@ -734,17 +951,23 @@ class TypedPublication(unittest.TestCase):
         rival = self.stage(ATOM, delta)
         self.seal(ATOM, rival, submission)
         committed = self.commit(ATOM, generation)
-        self.assertEqual(committed["catalog_generation"], pins["catalog_generation"])
+        self.assertEqual(
+            committed["catalog_generation"], pins["catalog_generation"]
+        )
         self.assertEqual(committed["atom_epoch"], 2)
         self.assertEqual(
-            self.commit(ATOM, rival, expected=409)["code"], "stale_projection_basis"
+            self.commit(ATOM, rival, expected=409)["code"],
+            "stale_projection_basis",
         )
         self.assertEqual(
-            self.lookup(pins, "AN-S-2"), [[pins["catalog_generation"], self.added]]
+            self.lookup(pins, "AN-S-2"),
+            [[pins["catalog_generation"], self.added]],
         )
         replay = self.stage(ATOM, delta, generation)
         new_basis = self.atom_basis(selected_scope)
-        self.seal(ATOM, replay, self.atom_submission(new_basis, selected_scope))
+        self.seal(
+            ATOM, replay, self.atom_submission(new_basis, selected_scope)
+        )
         self.assertEqual(
             self.commit(ATOM, replay, expected=409)["code"],
             "publication_state_conflict",
@@ -754,7 +977,8 @@ class TypedPublication(unittest.TestCase):
         new_directory = f"{self.control}/moved"
         moved = self.atom_basis(
             scope(
-                event("move", old_directory, new_directory), directories=[new_directory]
+                event("move", old_directory, new_directory),
+                directories=[new_directory],
             )
         )
         self.assertEqual(
@@ -762,7 +986,8 @@ class TypedPublication(unittest.TestCase):
         )
         self.assertEqual(moved["capture"]["prior"]["paths"], [self.added])
         self.assertEqual(
-            self.atom_basis(scope(full=True))["capture"]["operation"], "capture"
+            self.atom_basis(scope(full=True))["capture"]["operation"],
+            "capture",
         )
 
     def test_archive_uses_committed_pending_scope(self):
@@ -770,14 +995,19 @@ class TypedPublication(unittest.TestCase):
         pins = self.startup("foreground.jsonl")
         archive_scope = scope(archive=True)
         archive = self.atom_basis(archive_scope)
-        self.assertEqual(archive["capture"]["paths"], [f"{self.control}/09_archived"])
+        self.assertEqual(
+            archive["capture"]["paths"], [f"{self.control}/09_archived"]
+        )
         self.assertEqual(self.lookup(pins, "AN-S-3", 1), [])
         self.atom_basis(scope(full=True), expected=409)
         self.atom_basis(
-            scope(event("update", new_path=self.added), archive=True), expected=400
+            scope(event("update", new_path=self.added), archive=True),
+            expected=400,
         )
         generation = self.stage(ATOM, self.inputs["archive.jsonl"])
-        self.seal(ATOM, generation, self.atom_submission(archive, archive_scope))
+        self.seal(
+            ATOM, generation, self.atom_submission(archive, archive_scope)
+        )
         self.assertEqual(self.commit(ATOM, generation)["atom_epoch"], 2)
         self.assertIsNone(self.atom_basis(archive_scope)["capture"])
         [(generation, path)] = self.lookup(pins, "AN-S-3", 1)
@@ -795,9 +1025,13 @@ class TypedPublication(unittest.TestCase):
 
         def call(route, values, *, token=None, caller="C45", expected=200):
             status, reply = request(
-                self.socket, route,
+                self.socket,
+                route,
                 {"instance_id": self.instance, **values},
-                token or REBUILD_CREDENTIALS[route if route == REBUILD_BASIS else REBUILD][2],
+                token
+                or REBUILD_CREDENTIALS[
+                    route if route == REBUILD_BASIS else REBUILD
+                ][2],
                 caller=caller,
             )
             self.assertEqual(status, expected, (route, reply))
@@ -808,49 +1042,98 @@ class TypedPublication(unittest.TestCase):
 
         def seal(basis, stream, expected=200, *, generation=None, digest=None):
             generation = generation or str(uuid4())
-            parts = [stream[n:n + 137] for n in range(0, len(stream), 137)]
+            parts = [stream[n : n + 137] for n in range(0, len(stream), 137)]
             for ordinal, part in enumerate(parts):
-                call(REBUILD + "/stage", {"generation": generation, "ordinal": ordinal, "payload": list(part)})
-            reply = call(REBUILD + "/seal", {
-                "generation": generation,
-                "part_count": len(parts),
-                "byte_count": len(stream),
-                "stream_sha256": digest or hashlib.sha256(stream).hexdigest(),
-                "submission": {"basis": basis["basis"]},
-            }, expected=expected)
+                call(
+                    REBUILD + "/stage",
+                    {
+                        "generation": generation,
+                        "ordinal": ordinal,
+                        "payload": list(part),
+                    },
+                )
+            reply = call(
+                REBUILD + "/seal",
+                {
+                    "generation": generation,
+                    "part_count": len(parts),
+                    "byte_count": len(stream),
+                    "stream_sha256": digest
+                    or hashlib.sha256(stream).hexdigest(),
+                    "submission": {"basis": basis["basis"]},
+                },
+                expected=expected,
+            )
             return generation, reply
 
-        self.assertEqual(basis("realization_graph", expected=400)["message"], "Realization Graph is disabled")
-        self.assertIn("Unknown Workbench rebuild target", basis("unknown", expected=400)["message"])
+        self.assertEqual(
+            basis("realization_graph", expected=400)["message"],
+            "Realization Graph is disabled",
+        )
+        self.assertIn(
+            "Unknown Workbench rebuild target",
+            basis("unknown", expected=400)["message"],
+        )
         for route, payload, token in (
-            (REBUILD_BASIS, {"target": "all"}, REBUILD_CREDENTIALS[REBUILD][2]),
-            (REBUILD + "/commit", {"generation": str(uuid4())}, REBUILD_CREDENTIALS[REBUILD_BASIS][2]),
+            (
+                REBUILD_BASIS,
+                {"target": "all"},
+                REBUILD_CREDENTIALS[REBUILD][2],
+            ),
+            (
+                REBUILD + "/commit",
+                {"generation": str(uuid4())},
+                REBUILD_CREDENTIALS[REBUILD_BASIS][2],
+            ),
             (REBUILD_BASIS, {"target": "all"}, WORKBENCH_TOKEN),
         ):
-            self.assertEqual(call(route, payload, token=token, expected=403)["code"], "database_grant_denied")
-        call(REBUILD_BASIS, {"target": "all", "instance_id": "foreign"}, expected=403)
+            self.assertEqual(
+                call(route, payload, token=token, expected=403)["code"],
+                "database_grant_denied",
+            )
+        call(
+            REBUILD_BASIS,
+            {"target": "all", "instance_id": "foreign"},
+            expected=403,
+        )
         call(REBUILD_BASIS, {"target": "all"}, caller="C111", expected=403)
-        call(REBUILD + "/stage", {
-            "generation": str(uuid4()), "instance_id": "foreign", "ordinal": 0, "payload": [10],
-        }, expected=403)
+        call(
+            REBUILD + "/stage",
+            {
+                "generation": str(uuid4()),
+                "instance_id": "foreign",
+                "ordinal": 0,
+                "payload": [10],
+            },
+            expected=403,
+        )
 
         disabled_all = basis("all")
         self.assertIsNotNone(disabled_all["capture"])
         self.assertIsNone(disabled_all["graph"])
-        self.assertEqual(basis("ops.query_log_records")["basis"]["resolved_target"], "query_log")
+        self.assertEqual(
+            basis("ops.query_log_records")["basis"]["resolved_target"],
+            "query_log",
+        )
 
         atoms = basis("mrt.atoms")
         self.assertEqual(atoms["basis"]["resolved_target"], "atoms")
         good = self.inputs["stream.jsonl"]
         bad_id, _ = seal(atoms, good, expected=400, digest="0" * 64)
         call(REBUILD + "/discard", {"generation": bad_id}, expected=409)
-        wrong_scope, _ = seal(basis("workbench_results"), b"null\n", expected=400)
+        wrong_scope, _ = seal(
+            basis("workbench_results"), b"null\n", expected=400
+        )
         call(REBUILD + "/discard", {"generation": wrong_scope}, expected=409)
         seal(atoms, b"", expected=400)
 
         inline = {"result_delivery": "inline"}
-        atom_id = self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["query_id"]
-        independent = self.workbench("run", ["SELECT 19"], inline)["result"]["query_id"]
+        atom_id = self.workbench(
+            "run", ["SELECT count(*) FROM atoms"], inline
+        )["result"]["query_id"]
+        independent = self.workbench("run", ["SELECT 19"], inline)["result"][
+            "query_id"
+        ]
 
         stale_generation, _ = seal(atoms, good)
         generation, _ = seal(atoms, good)
@@ -858,10 +1141,22 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(committed["target"], "mrt.atoms")
         self.assertEqual(set(committed["result_ids"]), {atom_id})
         new_id = committed["result_ids"][atom_id]
-        self.assertEqual(self.workbench("page", [new_id, 0], inline)["result"]["rows"], [[1]])
-        self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[19]])
-        self.assertEqual(call(REBUILD + "/commit", {"generation": stale_generation}, expected=409)["code"],
-                         "stale_projection_basis")
+        self.assertEqual(
+            self.workbench("page", [new_id, 0], inline)["result"]["rows"],
+            [[1]],
+        )
+        self.assertEqual(
+            self.workbench("page", [independent, 0], inline)["result"]["rows"],
+            [[19]],
+        )
+        self.assertEqual(
+            call(
+                REBUILD + "/commit",
+                {"generation": stale_generation},
+                expected=409,
+            )["code"],
+            "stale_projection_basis",
+        )
 
         result_basis = basis("workbench_results.query_" + atom_id)
         self.assertIsNone(result_basis["capture"])
@@ -879,14 +1174,25 @@ class TypedPublication(unittest.TestCase):
         self.seal(ATOM, delta_gen, self.atom_submission(delta_basis, area))
         self.commit(ATOM, delta_gen)
         risky = self.workbench(
-            "run", ["SELECT CASE WHEN count(*) = 2 THEN 2 ELSE error('late refresh') END FROM atoms"], inline
+            "run",
+            [
+                "SELECT CASE WHEN count(*) = 2 THEN 2 ELSE error('late refresh') END FROM atoms"
+            ],
+            inline,
         )["result"]["query_id"]
         atom_before = basis("atoms")
         generation, _ = seal(atom_before, good)
         call(REBUILD + "/commit", {"generation": generation}, expected=400)
         self.assertEqual(basis("atoms"), atom_before)
-        self.assertEqual(self.workbench("page", [risky, 0], inline)["result"]["rows"], [[2]])
-        self.assertEqual(self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["rows"], [[2]])
+        self.assertEqual(
+            self.workbench("page", [risky, 0], inline)["result"]["rows"], [[2]]
+        )
+        self.assertEqual(
+            self.workbench("run", ["SELECT count(*) FROM atoms"], inline)[
+                "result"
+            ]["rows"],
+            [[2]],
+        )
 
     def test_graph_rebuild_keeps_atoms_structure_and_unrelated_results(self):
         config = self.workbench_config()
@@ -901,8 +1207,11 @@ class TypedPublication(unittest.TestCase):
         def call(path, value, expected=200):
             credential = REBUILD_BASIS if path == REBUILD_BASIS else REBUILD
             status, reply = request(
-                self.socket, path, {"instance_id": self.instance, **value},
-                REBUILD_CREDENTIALS[credential][2], caller="C45",
+                self.socket,
+                path,
+                {"instance_id": self.instance, **value},
+                REBUILD_CREDENTIALS[credential][2],
+                caller="C45",
             )
             self.assertEqual(status, expected, (path, reply))
             return reply.get("result", reply.get("error"))
@@ -913,71 +1222,143 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(basis["graph"]["operation"], "prepare")
         self.assertEqual(basis["graph"]["previous"], {})
         self.assertFalse(basis["graph"]["force_parse"])
-        self.assertTrue(call(REBUILD_BASIS, {"target": "_anechoic_import_cache.sources"})["graph"]["force_parse"])
+        self.assertTrue(
+            call(REBUILD_BASIS, {"target": "_anechoic_import_cache.sources"})[
+                "graph"
+            ]["force_parse"]
+        )
 
         inline = {"result_delivery": "inline"}
 
         def interface(operation, **kwargs):
-            return self.workbench("interface_call", [operation, kwargs])["result"]
+            return self.workbench("interface_call", [operation, kwargs])[
+                "result"
+            ]
 
         sql = "SELECT count(*) FROM import_nodes"
         workspace = interface("workspace_open", session_id="graph-rebuild")
-        view = {"workspace_id": "graph-rebuild", "view_id": workspace["active_view_id"]}
+        view = {
+            "workspace_id": "graph-rebuild",
+            "view_id": workspace["active_view_id"],
+        }
         interface("view_update", **view, sql=sql, expected_revision=0)
         graph_id = interface("view_run", **view)["query_id"]
-        atom_id = self.workbench("run", ["SELECT count(*) FROM atoms"], inline)["result"]["query_id"]
+        atom_id = self.workbench(
+            "run", ["SELECT count(*) FROM atoms"], inline
+        )["result"]["query_id"]
         frame = {
             "result": {
-                "capture": {"mode": "full", "coverage": {"complete": ["."], "incomplete": []},
-                            "actions": {"replaced": [], "reused": [], "removed": []},
-                            "failures": [], "bindings": {}, "sources": {}, "hashes_complete": True},
-                "changed": {}, "removed": [], "facts": [[["pkg", "package", None, "pkg", None, None]], [], [], [], []],
-                "boundaries": [[], [], []], "call_sites": [], "trace": [[], {}], "measurements": {},
+                "capture": {
+                    "mode": "full",
+                    "coverage": {"complete": ["."], "incomplete": []},
+                    "actions": {"replaced": [], "reused": [], "removed": []},
+                    "failures": [],
+                    "bindings": {},
+                    "sources": {},
+                    "hashes_complete": True,
+                },
+                "changed": {},
+                "removed": [],
+                "facts": [
+                    [["pkg", "package", None, "pkg", None, None]],
+                    [],
+                    [],
+                    [],
+                    [],
+                ],
+                "boundaries": [[], [], []],
+                "call_sites": [],
+                "trace": [[], {}],
+                "measurements": {},
             },
         }
         encoded = json.dumps(frame).encode() + b"\n"
         generation = str(uuid4())
-        call(REBUILD + "/stage", {"generation": generation, "ordinal": 0, "payload": list(encoded)})
-        call(REBUILD + "/seal", {
-            "generation": generation, "part_count": 1, "byte_count": len(encoded),
-            "stream_sha256": hashlib.sha256(encoded).hexdigest(), "submission": {"basis": basis["basis"]},
-        })
+        call(
+            REBUILD + "/stage",
+            {"generation": generation, "ordinal": 0, "payload": list(encoded)},
+        )
+        call(
+            REBUILD + "/seal",
+            {
+                "generation": generation,
+                "part_count": 1,
+                "byte_count": len(encoded),
+                "stream_sha256": hashlib.sha256(encoded).hexdigest(),
+                "submission": {"basis": basis["basis"]},
+            },
+        )
         applied = call(REBUILD + "/commit", {"generation": generation})
         self.assertEqual(set(applied["result_ids"]), {graph_id})
-        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], [[1]])
-        self.assertIn("result", self.workbench("page", [applied["result_ids"][graph_id], 0], inline))
+        self.assertEqual(
+            self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
+            [[1]],
+        )
+        self.assertIn(
+            "result",
+            self.workbench(
+                "page", [applied["result_ids"][graph_id], 0], inline
+            ),
+        )
         fetched = interface("view_fetch", **view, **inline)
         self.assertEqual(fetched["query_id"], applied["result_ids"][graph_id])
         self.assertEqual(fetched["rows"], [[1]])
-        self.assertEqual(self.call(CATALOG)["rows"][0][0], startup["catalog_generation"])
+        self.assertEqual(
+            self.call(CATALOG)["rows"][0][0], startup["catalog_generation"]
+        )
         current = call(REBUILD_BASIS, {"target": "mrt.realization_edges"})
-        self.assertEqual(current["basis"]["atom_epoch"], basis["basis"]["atom_epoch"])
-        self.assertEqual(current["basis"]["graph_epoch"], basis["basis"]["graph_epoch"] + 1)
+        self.assertEqual(
+            current["basis"]["atom_epoch"], basis["basis"]["atom_epoch"]
+        )
+        self.assertEqual(
+            current["basis"]["graph_epoch"], basis["basis"]["graph_epoch"] + 1
+        )
 
         # Restart drops staged bytes. It retains the committed Graph checkpoint.
         unsealed = str(uuid4())
-        call(REBUILD + "/stage", {"generation": unsealed, "ordinal": 0, "payload": list(encoded)})
+        call(
+            REBUILD + "/stage",
+            {"generation": unsealed, "ordinal": 0, "payload": list(encoded)},
+        )
         self.stop()
         self.start(config=config)
         self.startup()
         call(REBUILD + "/discard", {"generation": unsealed}, expected=409)
-        self.assertEqual(self.workbench("run", [sql], inline)["result"]["rows"], [[1]])
+        self.assertEqual(
+            self.workbench("run", [sql], inline)["result"]["rows"], [[1]]
+        )
 
     @unittest.skipUnless(
-        os.environ.get("C115_ACCEPTANCE_ORACLE") and os.environ.get("C115_DECLARED_CONTENT_CONTROL"),
+        os.environ.get("C115_ACCEPTANCE_ORACLE")
+        and os.environ.get("C115_DECLARED_CONTENT_CONTROL"),
         "no pinned Current facts",
     )
     def test_current_header_audit_and_observation(self):
-        current = json.loads(Path(os.environ["C115_ACCEPTANCE_ORACLE"]).read_bytes())
-        self.assertEqual(current["source_commit"], "34ff806b0b7b3192f61b24f72f7474e5d22b3c19")
+        current = json.loads(
+            Path(os.environ["C115_ACCEPTANCE_ORACLE"]).read_bytes()
+        )
+        self.assertEqual(
+            current["source_commit"],
+            "34ff806b0b7b3192f61b24f72f7474e5d22b3c19",
+        )
         self.assertEqual(current["schema_mode"]["effective"], 2)
         for name, digest in current["capture_sha256"].items():
-            self.assertEqual(hashlib.sha256(self.inputs[name]).hexdigest(), digest)
+            self.assertEqual(
+                hashlib.sha256(self.inputs[name]).hexdigest(), digest
+            )
         config = self.workbench_config()
         grants = {
             **REBUILD_CREDENTIALS,
-            "/database/atom-audit-basis": ("C45", "atom_audit_basis", "A" * 32),
-            "/database/atom-audit-publication": ("C45", "atom_audit_publication", "B" * 32),
+            "/database/atom-audit-basis": (
+                "C45",
+                "atom_audit_basis",
+                "A" * 32,
+            ),
+            "/database/atom-audit-publication": (
+                "C45",
+                "atom_audit_publication",
+                "B" * 32,
+            ),
         }
         config["grants"] += [
             {"component": c, "token": t, "operations": [operation]}
@@ -986,44 +1367,101 @@ class TypedPublication(unittest.TestCase):
         self.start(config=config, profile="declared")
 
         def call(path, values, status=200, credential=None):
-            base = path if path in grants or path in CREDENTIALS else path.rsplit("/", 1)[0]
+            base = (
+                path
+                if path in grants or path in CREDENTIALS
+                else path.rsplit("/", 1)[0]
+            )
             token = credential or (grants | CREDENTIALS)[base][2]
-            code, payload = request(self.socket, path, {"instance_id": self.instance, **values}, token, caller="C45")
+            code, payload = request(
+                self.socket,
+                path,
+                {"instance_id": self.instance, **values},
+                token,
+                caller="C45",
+            )
             self.assertEqual(code, status, (path, payload))
             return payload.get("result", payload.get("error"))
 
-        def publish(base, submission, source=b"", facts=None, *, stage_status=200, commit_status=200):
+        def publish(
+            base,
+            submission,
+            source=b"",
+            facts=None,
+            *,
+            stage_status=200,
+            commit_status=200,
+        ):
             prefix = b""
             if facts is not None:
                 coverage, rows = facts
-                frames = [["publication_facts", coverage], *rows, ["publication_facts_end", None]]
-                prefix = b"".join(json.dumps(frame).encode() + b"\n" for frame in frames)
+                frames = [
+                    ["publication_facts", coverage],
+                    *rows,
+                    ["publication_facts_end", None],
+                ]
+                prefix = b"".join(
+                    json.dumps(frame).encode() + b"\n" for frame in frames
+                )
             payload = prefix + source
             generation = str(uuid4())
-            parts = [payload[i:i + 613] for i in range(0, len(payload), 613)]
+            parts = [payload[i : i + 613] for i in range(0, len(payload), 613)]
             for ordinal, part in enumerate(parts):
-                call(base + "/stage", {"generation": generation, "ordinal": ordinal, "payload": list(part)})
-            sealed = call(base + "/seal", {
-                "generation": generation, "part_count": len(parts), "byte_count": len(payload),
-                "stream_sha256": hashlib.sha256(payload).hexdigest(), "fact_prefix": facts is not None,
-                "submission": submission,
-            }, stage_status)
+                call(
+                    base + "/stage",
+                    {
+                        "generation": generation,
+                        "ordinal": ordinal,
+                        "payload": list(part),
+                    },
+                )
+            sealed = call(
+                base + "/seal",
+                {
+                    "generation": generation,
+                    "part_count": len(parts),
+                    "byte_count": len(payload),
+                    "stream_sha256": hashlib.sha256(payload).hexdigest(),
+                    "fact_prefix": facts is not None,
+                    "submission": submission,
+                },
+                stage_status,
+            )
             if stage_status != 200:
                 return sealed
-            return call(base + "/commit", {"generation": generation}, commit_status)
+            return call(
+                base + "/commit", {"generation": generation}, commit_status
+            )
 
-        def facts(*, watcher=None, live=False, runtime=False, audit=(), rows=(), content=None):
-            return {"watcher": watcher, "live_runs": live, "runtime_diagnostics": runtime,
-                    "audit_roles": list(audit), "declared_content": content is not None}, [*(content or []), *rows]
+        def facts(
+            *,
+            watcher=None,
+            live=False,
+            runtime=False,
+            audit=(),
+            rows=(),
+            content=None,
+        ):
+            return {
+                "watcher": watcher,
+                "live_runs": live,
+                "runtime_diagnostics": runtime,
+                "audit_roles": list(audit),
+                "declared_content": content is not None,
+            }, [*(content or []), *rows]
 
-        declarations = json.loads(Path(os.environ["C115_DECLARED_CONTENT_CONTROL"]).read_bytes())["native"]
+        declarations = json.loads(
+            Path(os.environ["C115_DECLARED_CONTENT_CONTROL"]).read_bytes()
+        )["native"]
 
         def content(case, only=None):
             rows = declarations[case]
             if only is not None:
                 rows = [row for row in rows if f"{row[0]}/{row[1]}" == only]
-            return [["declared_content_schema", declarations["schema"]],
-                    *[["declared_content_row", row] for row in rows]]
+            return [
+                ["declared_content_schema", declarations["schema"]],
+                *[["declared_content_row", row] for row in rows],
+            ]
 
         inline = {"result_delivery": "inline"}
 
@@ -1033,114 +1471,281 @@ class TypedPublication(unittest.TestCase):
             return reply["result"]
 
         def check_atoms(case):
-            reported = run("SELECT column_name,data_type FROM information_schema.columns WHERE table_schema='main' "
-                           "AND table_name='atoms' AND column_name LIKE 'header.%' AND column_name<>'header.relations' ORDER BY ordinal_position")
+            reported = run(
+                "SELECT column_name,data_type FROM information_schema.columns WHERE table_schema='main' "
+                "AND table_name='atoms' AND column_name LIKE 'header.%' AND column_name<>'header.relations' ORDER BY ordinal_position"
+            )
             self.assertEqual(reported["rows"], current[case]["schema"])
-            selected = run("SELECT to_json(a)::VARCHAR FROM main.atoms a ORDER BY reference")
-            self.assertEqual([json.loads(row[0]) for row in selected["rows"]], current[case]["rows"])
+            selected = run(
+                "SELECT to_json(a)::VARCHAR FROM main.atoms a ORDER BY reference"
+            )
+            self.assertEqual(
+                [json.loads(row[0]) for row in selected["rows"]],
+                current[case]["rows"],
+            )
 
         startup = {"capture": self.header, "catalog": self.catalog}
-        publish(STARTUP, startup, self.inputs["stream.jsonl"], commit_status=400)
-        publish(STARTUP, startup, self.inputs["stream.jsonl"], facts(watcher="snapshot", content=content("startup")))
+        publish(
+            STARTUP, startup, self.inputs["stream.jsonl"], commit_status=400
+        )
+        publish(
+            STARTUP,
+            startup,
+            self.inputs["stream.jsonl"],
+            facts(watcher="snapshot", content=content("startup")),
+        )
         check_atoms("startup")
-        old_atom = run('SELECT count(*) FROM atoms WHERE "content.summary" IS NOT NULL')["query_id"]
+        old_atom = run(
+            'SELECT count(*) FROM atoms WHERE "content.summary" IS NOT NULL'
+        )["query_id"]
         independent = run("SELECT 99")["query_id"]
 
         audit_base = "/database/atom-audit-basis"
         audit_pub = "/database/atom-audit-publication"
-        call(audit_base, {"mode": "full"}, status=403, credential=WORKBENCH_TOKEN)
+        call(
+            audit_base,
+            {"mode": "full"},
+            status=403,
+            credential=WORKBENCH_TOKEN,
+        )
         full = call(audit_base, {"mode": "full", "limit": 1})
         self.assertEqual(len(full["rows"]), 1)
-        audit_roles = sorted(role for role in current["audit"] if role != "atom_duplicate_revision_issues")
-        receipt = publish(audit_pub, {"basis": full["basis"]}, facts=facts(audit=audit_roles))
+        audit_roles = sorted(
+            role
+            for role in current["audit"]
+            if role != "atom_duplicate_revision_issues"
+        )
+        receipt = publish(
+            audit_pub, {"basis": full["basis"]}, facts=facts(audit=audit_roles)
+        )
         self.assertFalse(receipt["pending"])
         older_seed = call(audit_base, {"mode": "full"})
 
         area = scope(event("create", new_path=self.added))
         atom = self.atom_basis(area)
-        watch = next(row for row in current["watcher"] if row["operation"] == "create")
-        publish(ATOM, self.atom_submission(atom, area), self.inputs["delta.jsonl"],
-                facts(watcher="delta", rows=[["change_log", watch]],
-                      content=content("full", only=self.added)))
+        watch = next(
+            row for row in current["watcher"] if row["operation"] == "create"
+        )
+        publish(
+            ATOM,
+            self.atom_submission(atom, area),
+            self.inputs["delta.jsonl"],
+            facts(
+                watcher="delta",
+                rows=[["change_log", watch]],
+                content=content("full", only=self.added),
+            ),
+        )
         check_atoms("delta")
-        self.assertEqual(self.workbench("page", [old_atom, 0], inline)["result"]["rows"], [[2]])
-        self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[99]])
-        self.assertEqual(run("SELECT operation,new_path FROM ops.change_log")["rows"], [["create", self.added]])
+        self.assertEqual(
+            self.workbench("page", [old_atom, 0], inline)["result"]["rows"],
+            [[2]],
+        )
+        self.assertEqual(
+            self.workbench("page", [independent, 0], inline)["result"]["rows"],
+            [[99]],
+        )
+        self.assertEqual(
+            run("SELECT operation,new_path FROM ops.change_log")["rows"],
+            [["create", self.added]],
+        )
 
-        lagged = publish(audit_pub, {"basis": older_seed["basis"]}, facts=facts(audit=audit_roles))
+        lagged = publish(
+            audit_pub,
+            {"basis": older_seed["basis"]},
+            facts=facts(audit=audit_roles),
+        )
         self.assertTrue(lagged["pending"])
         pending = call(audit_base, {"mode": "delta"})
         self.assertEqual(pending["basis"]["coverage"], [self.added])
         self.assertEqual(len(pending["rows"]), 1)
         full = call(audit_base, {"mode": "full"})
-        issue_rows = [[role, row] for role in audit_roles for row in current["audit"][role]]
-        publish(audit_pub, {"basis": full["basis"]}, facts=facts(audit=audit_roles, rows=issue_rows))
-        publish(audit_pub, {"basis": pending["basis"]}, facts=facts(audit=audit_roles), stage_status=409)
+        issue_rows = [
+            [role, row]
+            for role in audit_roles
+            for row in current["audit"][role]
+        ]
+        publish(
+            audit_pub,
+            {"basis": full["basis"]},
+            facts=facts(audit=audit_roles, rows=issue_rows),
+        )
+        publish(
+            audit_pub,
+            {"basis": pending["basis"]},
+            facts=facts(audit=audit_roles),
+            stage_status=409,
+        )
+
         def read_audit(role):
             return sorted(run(f"SELECT * FROM main.{role}")["rows"], key=repr)
 
         for role in audit_roles:
-            self.assertEqual(read_audit(role), sorted(current["audit"][role], key=repr))
-        self.assertEqual(run("SELECT count(*) FROM mrt.issues_atoms")["rows"], [[0]])
+            self.assertEqual(
+                read_audit(role), sorted(current["audit"][role], key=repr)
+            )
+        self.assertEqual(
+            run("SELECT count(*) FROM mrt.issues_atoms")["rows"], [[0]]
+        )
 
         for target, role, coverage, sql in (
-            ("ops.change_log", "change_log", {"watcher": "snapshot"}, "SELECT operation FROM ops.change_log ORDER BY observed_at"),
-            ("ops.live_runs", "live_runs", {"live": True}, "SELECT * FROM ops.live_runs"),
-            ("ops.runtime_observations", "runtime_diagnostics", {"runtime": True}, "SELECT * FROM ops.runtime_observations"),
+            (
+                "ops.change_log",
+                "change_log",
+                {"watcher": "snapshot"},
+                "SELECT operation FROM ops.change_log ORDER BY observed_at",
+            ),
+            (
+                "ops.live_runs",
+                "live_runs",
+                {"live": True},
+                "SELECT * FROM ops.live_runs",
+            ),
+            (
+                "ops.runtime_observations",
+                "runtime_diagnostics",
+                {"runtime": True},
+                "SELECT * FROM ops.runtime_observations",
+            ),
         ):
             basis = call(REBUILD_BASIS, {"target": target})
-            data = [[role, row] for row in current["watcher" if role == "change_log" else role]]
+            data = [
+                [role, row]
+                for row in current["watcher" if role == "change_log" else role]
+            ]
             old = run(sql)
-            fresh = publish(REBUILD, {"basis": basis["basis"]}, facts=facts(**coverage, rows=data))
+            fresh = publish(
+                REBUILD,
+                {"basis": basis["basis"]},
+                facts=facts(**coverage, rows=data),
+            )
             value = run(sql)["rows"]
-            expected = [[row["operation"]] for row in current["watcher"]] if role == "change_log" else current[role]
+            expected = (
+                [[row["operation"]] for row in current["watcher"]]
+                if role == "change_log"
+                else current[role]
+            )
             self.assertEqual(value, expected)
-            self.assertEqual(self.workbench("page", [fresh["result_ids"][old["query_id"]], 0], inline)["result"]["rows"], value)
+            self.assertEqual(
+                self.workbench(
+                    "page", [fresh["result_ids"][old["query_id"]], 0], inline
+                )["result"]["rows"],
+                value,
+            )
             covered_empty = call(REBUILD_BASIS, {"target": target})
-            publish(REBUILD, {"basis": covered_empty["basis"]}, facts=facts(**coverage))
+            publish(
+                REBUILD,
+                {"basis": covered_empty["basis"]},
+                facts=facts(**coverage),
+            )
             self.assertEqual(run(sql)["rows"], [])
-        self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[99]])
+        self.assertEqual(
+            self.workbench("page", [independent, 0], inline)["result"]["rows"],
+            [[99]],
+        )
 
-        full_source = Path(os.environ["C115_ACCEPTANCE_ORACLE"]).with_name("current-full-refresh.jsonl").read_bytes()
-        self.assertEqual(hashlib.sha256(full_source).hexdigest(), current["full_refresh_sha256"])
+        full_source = (
+            Path(os.environ["C115_ACCEPTANCE_ORACLE"])
+            .with_name("current-full-refresh.jsonl")
+            .read_bytes()
+        )
+        self.assertEqual(
+            hashlib.sha256(full_source).hexdigest(),
+            current["full_refresh_sha256"],
+        )
         candidate = call(REBUILD_BASIS, {"target": "all"})
         snapshot_rows = (
             [["change_log", row] for row in current["watcher"]]
             + [["live_runs", row] for row in current["live_runs"]]
-            + [["runtime_diagnostics", row] for row in current["runtime_diagnostics"]]
+            + [
+                ["runtime_diagnostics", row]
+                for row in current["runtime_diagnostics"]
+            ]
             + issue_rows
         )
-        replaced = publish(REBUILD, {"basis": candidate["basis"]}, full_source,
-                           facts(watcher="snapshot", live=True, runtime=True, audit=audit_roles,
-                                 rows=snapshot_rows, content=content("full")))
+        replaced = publish(
+            REBUILD,
+            {"basis": candidate["basis"]},
+            full_source,
+            facts(
+                watcher="snapshot",
+                live=True,
+                runtime=True,
+                audit=audit_roles,
+                rows=snapshot_rows,
+                content=content("full"),
+            ),
+        )
         independent = replaced["result_ids"][independent]
         check_atoms("delta")
         for role in audit_roles:
-            self.assertEqual(read_audit(role), sorted(current["audit"][role], key=repr))
-        self.assertEqual(run("SELECT operation FROM ops.change_log ORDER BY observed_at")["rows"],
-                         [[row["operation"]] for row in current["watcher"]])
-        self.assertEqual(run("SELECT * FROM ops.live_runs")["rows"], current["live_runs"])
-        self.assertEqual(run("SELECT * FROM ops.runtime_observations")["rows"], current["runtime_diagnostics"])
+            self.assertEqual(
+                read_audit(role), sorted(current["audit"][role], key=repr)
+            )
+        self.assertEqual(
+            run("SELECT operation FROM ops.change_log ORDER BY observed_at")[
+                "rows"
+            ],
+            [[row["operation"]] for row in current["watcher"]],
+        )
+        self.assertEqual(
+            run("SELECT * FROM ops.live_runs")["rows"], current["live_runs"]
+        )
+        self.assertEqual(
+            run("SELECT * FROM ops.runtime_observations")["rows"],
+            current["runtime_diagnostics"],
+        )
 
         audit_target = "atom_parse_issues"
         basis = call(REBUILD_BASIS, {"target": audit_target})
-        publish(REBUILD, {"basis": basis["basis"]}, facts=facts(audit=[audit_target]))
+        publish(
+            REBUILD,
+            {"basis": basis["basis"]},
+            facts=facts(audit=[audit_target]),
+        )
         self.assertEqual(read_audit(audit_target), [])
-        self.assertEqual(read_audit("atom_schema_issues"), sorted(current["audit"]["atom_schema_issues"], key=repr))
+        self.assertEqual(
+            read_audit("atom_schema_issues"),
+            sorted(current["audit"]["atom_schema_issues"], key=repr),
+        )
 
         before = call(REBUILD_BASIS, {"target": "all"})
-        changed_header = run('SELECT "header.context.container.component" FROM atoms ORDER BY reference')
-        watch_id = run("SELECT operation FROM ops.change_log ORDER BY observed_at")
-        publish(REBUILD, {"basis": before["basis"]}, self.inputs["stream.jsonl"],
-                facts(watcher="snapshot", live=True, runtime=True,
-                      content=content("startup")), commit_status=400)
+        changed_header = run(
+            'SELECT "header.context.container.component" FROM atoms ORDER BY reference'
+        )
+        watch_id = run(
+            "SELECT operation FROM ops.change_log ORDER BY observed_at"
+        )
+        publish(
+            REBUILD,
+            {"basis": before["basis"]},
+            self.inputs["stream.jsonl"],
+            facts(
+                watcher="snapshot",
+                live=True,
+                runtime=True,
+                content=content("startup"),
+            ),
+            commit_status=400,
+        )
         self.assertEqual(call(REBUILD_BASIS, {"target": "all"}), before)
         check_atoms("delta")
         for retained in (changed_header, watch_id):
-            self.assertEqual(self.workbench("page", [retained["query_id"], 0], inline)["result"]["rows"], retained["rows"])
-        self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[99]])
+            self.assertEqual(
+                self.workbench("page", [retained["query_id"], 0], inline)[
+                    "result"
+                ]["rows"],
+                retained["rows"],
+            )
+        self.assertEqual(
+            self.workbench("page", [independent, 0], inline)["result"]["rows"],
+            [[99]],
+        )
 
-    @unittest.skipUnless(os.environ.get("C115_DECLARED_CONTENT_CONTROL"), "no pinned Content oracle")
+    @unittest.skipUnless(
+        os.environ.get("C115_DECLARED_CONTENT_CONTROL"),
+        "no pinned Content oracle",
+    )
     def test_strict_declared_content_without_audit_credentials(self):
         control = Path(os.environ["C115_DECLARED_CONTENT_CONTROL"])
         declarations = json.loads(control.read_bytes())
@@ -1148,61 +1753,150 @@ class TypedPublication(unittest.TestCase):
         startup = {"capture": self.header, "catalog": self.catalog}
         inline = {"result_delivery": "inline"}
 
-        def publish(route, submission, source, case, *, watcher=None, status=200, rows=None):
+        def publish(
+            route,
+            submission,
+            source,
+            case,
+            *,
+            watcher=None,
+            status=200,
+            rows=None,
+        ):
             facts = {
-                "watcher": watcher, "live_runs": False, "runtime_diagnostics": False,
-                "audit_roles": [], "declared_content": case is not None,
+                "watcher": watcher,
+                "live_runs": False,
+                "runtime_diagnostics": False,
+                "audit_roles": [],
+                "declared_content": case is not None,
             }
             prefix = [["publication_facts", facts]]
             if case is not None:
                 prefix += [["declared_content_schema", case["schema"]]]
                 prefix += [["declared_content_row", row] for row in rows]
             prefix += [["publication_facts_end", None]]
-            payload = b"".join(json.dumps(frame).encode() + b"\n" for frame in prefix) + source
+            payload = (
+                b"".join(
+                    json.dumps(frame).encode() + b"\n" for frame in prefix
+                )
+                + source
+            )
             generation = self.stage(route, payload)
-            self.call(route + "/seal", {
-                "generation": generation, "part_count": 2, "byte_count": len(payload),
-                "stream_sha256": hashlib.sha256(payload).hexdigest(), "fact_prefix": True,
-                "submission": submission,
-            })
+            self.call(
+                route + "/seal",
+                {
+                    "generation": generation,
+                    "part_count": 2,
+                    "byte_count": len(payload),
+                    "stream_sha256": hashlib.sha256(payload).hexdigest(),
+                    "fact_prefix": True,
+                    "submission": submission,
+                },
+            )
             return self.commit(route, generation, status)
 
         source = self.inputs["stream.jsonl"]
         selected = declarations["selected"]
         expanded = declarations["expanded"]
         publish(STARTUP, startup, source, None, watcher="snapshot", status=400)
-        publish(STARTUP, startup, source, selected, rows=selected["startup"], status=400)
-        publish(STARTUP, startup, source, selected, watcher="snapshot", status=400, rows=[])
+        publish(
+            STARTUP,
+            startup,
+            source,
+            selected,
+            rows=selected["startup"],
+            status=400,
+        )
+        publish(
+            STARTUP,
+            startup,
+            source,
+            selected,
+            watcher="snapshot",
+            status=400,
+            rows=[],
+        )
         wrong_digest = deepcopy(selected["startup"])
         wrong_digest[0][2] = "0" * 64
-        publish(STARTUP, startup, source, selected, watcher="snapshot", status=400, rows=wrong_digest)
-        publish(STARTUP, startup, source, selected, watcher="snapshot", rows=selected["startup"])
-        audit_status, _ = request(self.socket, "/database/atom-audit-basis",
-                                  {"instance_id": self.instance, "mode": "full"}, WORKBENCH_TOKEN, caller="C45")
+        publish(
+            STARTUP,
+            startup,
+            source,
+            selected,
+            watcher="snapshot",
+            status=400,
+            rows=wrong_digest,
+        )
+        publish(
+            STARTUP,
+            startup,
+            source,
+            selected,
+            watcher="snapshot",
+            rows=selected["startup"],
+        )
+        audit_status, _ = request(
+            self.socket,
+            "/database/atom-audit-basis",
+            {"instance_id": self.instance, "mode": "full"},
+            WORKBENCH_TOKEN,
+            caller="C45",
+        )
         self.assertEqual(audit_status, 403)
 
-        sql = 'SELECT "content.claim.formal_claim" FROM atoms ORDER BY reference'
+        sql = (
+            'SELECT "content.claim.formal_claim" FROM atoms ORDER BY reference'
+        )
         old = self.workbench("run", [sql], inline)["result"]
         self.assertEqual(old["rows"], [[None]])
-        self.assertEqual(self.workbench("run", ["SELECT count(*) FROM mrt.atom_graph_relations"],
-                                        inline)["result"]["rows"], [[2]])
+        self.assertEqual(
+            self.workbench(
+                "run",
+                ["SELECT count(*) FROM mrt.atom_graph_relations"],
+                inline,
+            )["result"]["rows"],
+            [[2]],
+        )
         area = scope(event("create", new_path=self.added))
         basis = self.atom_basis(area)
         delta = self.atom_submission(basis, area)
         source = self.inputs["delta.jsonl"]
-        delta_row = next(row for row in selected["full"] if f"{row[0]}/{row[1]}" == self.added)
+        delta_row = next(
+            row
+            for row in selected["full"]
+            if f"{row[0]}/{row[1]}" == self.added
+        )
         publish(ATOM, delta, source, expanded, status=400, rows=[delta_row])
         self.assertEqual(self.atom_basis(area), basis)
         publish(ATOM, delta, source, selected, rows=[delta_row])
-        self.assertEqual(self.workbench("page", [old["query_id"], 0], inline)["result"]["rows"],
-                         [[None], [None]])
+        self.assertEqual(
+            self.workbench("page", [old["query_id"], 0], inline)["result"][
+                "rows"
+            ],
+            [[None], [None]],
+        )
 
         area = scope(full=True)
         basis = self.atom_basis(area)
-        full_source = control.parent.joinpath("current-full-refresh.jsonl").read_bytes()
-        publish(ATOM, self.atom_submission(basis, area), full_source, expanded, rows=expanded["full"])
-        rows = [[row[3]["content.claim.formal_claim"]] for row in expanded["full"]]
-        self.assertEqual(self.workbench("page", [old["query_id"], 0], inline)["result"]["rows"], rows)
+        full_source = control.parent.joinpath(
+            "current-full-refresh.jsonl"
+        ).read_bytes()
+        publish(
+            ATOM,
+            self.atom_submission(basis, area),
+            full_source,
+            expanded,
+            rows=expanded["full"],
+        )
+        rows = [
+            [row[3]["content.claim.formal_claim"]] for row in expanded["full"]
+        ]
+        self.assertEqual(
+            self.workbench("page", [old["query_id"], 0], inline)["result"][
+                "rows"
+            ],
+            rows,
+        )
 
     def test_native_profile_required_facts_and_query_log_remap(self):
         config = self.workbench_config()
@@ -1213,50 +1907,95 @@ class TypedPublication(unittest.TestCase):
         invalid = deepcopy(config)
         invalid["grants"] += [
             {"component": "C45", "operations": [op], "token": letter * 32}
-            for op, letter in (("atom_audit_basis", "A"), ("atom_audit_publication", "B"))
+            for op, letter in (
+                ("atom_audit_basis", "A"),
+                ("atom_audit_publication", "B"),
+            )
         ]
         self.start(config=invalid, profile="native", rejected=True)
         self.start(config=config, profile="native")
         inline = {"result_delivery": "inline"}
         startup = {"capture": self.header, "catalog": self.catalog}
 
-        def publish(route, submission, source=b"", facts=None, result=200, seal=200):
+        def publish(
+            route, submission, source=b"", facts=None, result=200, seal=200
+        ):
             parts = 0
             if source or facts is not None:
                 if facts is not None:
-                    coverage = dict(watcher=None, live_runs=False, runtime_diagnostics=False, audit_roles=[])
-                    prefix = [["publication_facts", coverage | facts], ["publication_facts_end", None]]
-                    source = b"".join(json.dumps(row).encode() + b"\n" for row in prefix) + source
+                    coverage = dict(
+                        watcher=None,
+                        live_runs=False,
+                        runtime_diagnostics=False,
+                        audit_roles=[],
+                    )
+                    prefix = [
+                        ["publication_facts", coverage | facts],
+                        ["publication_facts_end", None],
+                    ]
+                    source = (
+                        b"".join(
+                            json.dumps(row).encode() + b"\n" for row in prefix
+                        )
+                        + source
+                    )
                 generation = self.stage(route, source)
                 parts = 2
             else:
                 generation = str(uuid4())
-            self.call(route + "/seal", {
-                "generation": generation, "part_count": parts, "byte_count": len(source),
-                "stream_sha256": hashlib.sha256(source).hexdigest(), "fact_prefix": facts is not None,
-                "submission": submission,
-            }, expected=seal)
+            self.call(
+                route + "/seal",
+                {
+                    "generation": generation,
+                    "part_count": parts,
+                    "byte_count": len(source),
+                    "stream_sha256": hashlib.sha256(source).hexdigest(),
+                    "fact_prefix": facts is not None,
+                    "submission": submission,
+                },
+                expected=seal,
+            )
             if seal != 200:
-                self.call(route + "/discard", {"generation": generation}, expected=409)
+                self.call(
+                    route + "/discard",
+                    {"generation": generation},
+                    expected=409,
+                )
                 return
             return self.commit(route, generation, expected=result)
 
         source = self.inputs["stream.jsonl"]
         publish(STARTUP, startup, source, result=400)
-        publish(STARTUP, startup, source, {"watcher": "snapshot", "declared_content": True}, result=400)
+        publish(
+            STARTUP,
+            startup,
+            source,
+            {"watcher": "snapshot", "declared_content": True},
+            result=400,
+        )
         publish(STARTUP, startup, source, {"watcher": "snapshot"})
-        columns = self.workbench("run", [
-            "SELECT column_name FROM information_schema.columns WHERE table_schema='main' AND table_name='atoms' "
-            "AND starts_with(column_name, 'content.') ORDER BY column_name"
-        ], inline)["result"]["rows"]
+        columns = self.workbench(
+            "run",
+            [
+                "SELECT column_name FROM information_schema.columns WHERE table_schema='main' AND table_name='atoms' "
+                "AND starts_with(column_name, 'content.') ORDER BY column_name"
+            ],
+            inline,
+        )["result"]["rows"]
         self.assertEqual(columns, [["content.summary"]])
-        self.assertEqual(self.workbench("run", ['SELECT "content.claim" FROM atoms'], inline)["error"]["code"],
-                         "query_error")
+        self.assertEqual(
+            self.workbench(
+                "run", ['SELECT "content.claim" FROM atoms'], inline
+            )["error"]["code"],
+            "query_error",
+        )
 
         def run(sql):
             return self.workbench("run", [sql], inline)["result"]
 
-        atom = run("SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference")
+        atom = run(
+            "SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference"
+        )
         independent = run("SELECT 99")
         basis = self.call(REBUILD_BASIS, {"target": "workbench_results"})
         rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
@@ -1267,13 +2006,26 @@ class TypedPublication(unittest.TestCase):
         self.assertIn(atom_id, rebuilt)
         self.assertNotIn(independent_id, rebuilt)
         atom_id = rebuilt[atom_id]
-        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], atom["rows"])
+        self.assertEqual(
+            self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
+            atom["rows"],
+        )
 
         area = scope(event("create", new_path=self.added))
         basis = self.atom_basis(area)
-        publish(ATOM, self.atom_submission(basis, area), self.inputs["delta.jsonl"])
-        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], [["AN-S-1"], ["AN-S-2"]])
-        self.assertEqual(self.workbench("page", [independent_id, 0], inline)["result"]["rows"], [[99]])
+        publish(
+            ATOM, self.atom_submission(basis, area), self.inputs["delta.jsonl"]
+        )
+        self.assertEqual(
+            self.workbench("page", [atom_id, 0], inline)["result"]["rows"],
+            [["AN-S-1"], ["AN-S-2"]],
+        )
+        self.assertEqual(
+            self.workbench("page", [independent_id, 0], inline)["result"][
+                "rows"
+            ],
+            [[99]],
+        )
 
         for target, required in (
             ("ops.live_runs", {"live_runs": True}),
@@ -1286,7 +2038,7 @@ class TypedPublication(unittest.TestCase):
 
     def test_selected_requires_observed_header_mode(self):
         config = self.workbench_config()
-        config["publication"]["selection"].setdefault("parameters", {}).setdefault("runtime", {})[
-            "iwe_console"
-        ] = {"schema_mode": 1}
+        config["publication"]["selection"].setdefault(
+            "parameters", {}
+        ).setdefault("runtime", {})["iwe_console"] = {"schema_mode": 1}
         self.start(config=config, profile="native", rejected=True)

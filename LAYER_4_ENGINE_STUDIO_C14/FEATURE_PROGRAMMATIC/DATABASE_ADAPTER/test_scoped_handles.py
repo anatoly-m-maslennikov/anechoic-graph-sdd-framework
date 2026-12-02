@@ -7,7 +7,10 @@ from types import SimpleNamespace
 import pytest
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER import _transport
-from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import KernelReadError, open_read
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
+    KernelReadError,
+    open_read,
+)
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import open_write
 
 
@@ -40,7 +43,9 @@ def credential(component, *operations):
 )
 def test_refuses_wrong_surface(factory, component, operations):
     with pytest.raises(ValueError, match="denied"):
-        factory(_SOCKET, _INSTANCE, credential=credential(component, *operations))
+        factory(
+            _SOCKET, _INSTANCE, credential=credential(component, *operations)
+        )
 
 
 @pytest.mark.parametrize(
@@ -68,7 +73,10 @@ def test_scopes_route_with_the_original_caller(monkeypatch):
 
     monkeypatch.setattr(_transport, "post_json", transport)
     atom = open_read(
-        _SOCKET, _INSTANCE, credential=credential("C45", "atom_basis"), timeout=4
+        _SOCKET,
+        _INSTANCE,
+        credential=credential("C45", "atom_basis"),
+        timeout=4,
     )
     catalog = open_read(
         _SOCKET, _INSTANCE, credential=credential("C111", "select"), timeout=4
@@ -88,7 +96,9 @@ def test_scopes_route_with_the_original_caller(monkeypatch):
         ("/database/lifecycle-catalog", "C111"),
         ("/database", "C45"),
     ]
-    assert all(payload["instance_id"] == _INSTANCE for _, _, payload in requests)
+    assert all(
+        payload["instance_id"] == _INSTANCE for _, _, payload in requests
+    )
 
 
 def test_propagates_the_precommit_basis_code(monkeypatch):
@@ -97,7 +107,9 @@ def test_propagates_the_precommit_basis_code(monkeypatch):
         "post_json",
         lambda *_: (503, b'{"error":{"code":"workbench_unavailable"}}'),
     )
-    atom = open_read(_SOCKET, _INSTANCE, credential=credential("C45", "atom_basis"))
+    atom = open_read(
+        _SOCKET, _INSTANCE, credential=credential("C45", "atom_basis")
+    )
     with pytest.raises(KernelReadError) as fault:
         atom.atom_basis({})
     assert fault.value.code == "workbench_unavailable"

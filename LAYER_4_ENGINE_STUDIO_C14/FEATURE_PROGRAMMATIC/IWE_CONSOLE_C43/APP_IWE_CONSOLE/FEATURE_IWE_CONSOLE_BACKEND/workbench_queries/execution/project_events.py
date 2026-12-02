@@ -108,9 +108,7 @@ def _send_events(
     coverage_lost=False,
 ):
     watcher = (
-        {"watcher_batch_id": str(uuid4())}
-        if atom_source and batch
-        else {}
+        {"watcher_batch_id": str(uuid4())} if atom_source and batch else {}
     )
     first_attempt = True
     while client.available and not stopped.is_set():

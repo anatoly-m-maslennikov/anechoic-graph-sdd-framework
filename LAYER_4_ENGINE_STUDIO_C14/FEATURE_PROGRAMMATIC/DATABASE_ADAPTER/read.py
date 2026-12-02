@@ -50,5 +50,7 @@ def open_read(socket_path, instance_id, *, credential, timeout=None):
     if handle is None:
         raise ValueError("Database read credential scope denied")
     return handle(
-        ReadProtocol(socket_path, instance_id, timeout=timeout, headers=headers)
+        ReadProtocol(
+            socket_path, instance_id, timeout=timeout, headers=headers
+        )
     )

@@ -99,7 +99,9 @@ def _engine_files(root, fail):
             for name in directories
             if not _excluded(name)
             and (directory != c115 or name == "src")
-            and ((directory / name) == c115 or not _BETA_DIRECTORY.search(name))
+            and (
+                (directory / name) == c115 or not _BETA_DIRECTORY.search(name)
+            )
             and (
                 not directory.is_relative_to(c115)
                 or name not in {"target", "tests", "fixtures"}

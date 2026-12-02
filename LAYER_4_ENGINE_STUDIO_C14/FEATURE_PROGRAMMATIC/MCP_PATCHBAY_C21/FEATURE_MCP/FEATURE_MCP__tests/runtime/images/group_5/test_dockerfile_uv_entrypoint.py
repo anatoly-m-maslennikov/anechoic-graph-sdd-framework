@@ -129,7 +129,8 @@ class DockerfileUVEntrypointTests(unittest.TestCase):
             build,
         )
         self.assertIn(
-            "DUCKDB_LIB_DIR=/usr/local/lib cargo build --locked --release", build
+            "DUCKDB_LIB_DIR=/usr/local/lib cargo build --locked --release",
+            build,
         )
         self.assertIn("/v2.0.0/libduckdb.so", dockerfile)
         self.assertIn("RUN /sbin/ldconfig", dockerfile)

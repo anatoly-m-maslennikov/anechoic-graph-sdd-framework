@@ -123,20 +123,35 @@ class ReleaseImagesTests(ReleaseImageFixture):
         manager = self.make_manager()
         relative = images.ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
         kernel = self.package / relative
-        source = ("src/typed_publication/audit.sql", "src/typed_publication.rs")
-        excluded = ("README.md", "src/notes.txt", "target/generated.rs", "tests/smoke.rs")
+        source = (
+            "src/typed_publication/audit.sql",
+            "src/typed_publication.rs",
+        )
+        excluded = (
+            "README.md",
+            "src/notes.txt",
+            "target/generated.rs",
+            "tests/smoke.rs",
+        )
         for name in (*source, *excluded):
             path = kernel / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("initial")
-        required = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "src/main.rs")
+        required = (
+            "Cargo.toml",
+            "Cargo.lock",
+            "rust-toolchain.toml",
+            "src/main.rs",
+        )
         baseline = manager.identity()
         for name in (*required, *source):
             with self.subTest(input=name):
                 file = kernel / name
                 original = file.read_text()
                 file.write_text("changed")
-                self.assertNotEqual(baseline.fingerprint, manager.identity().fingerprint)
+                self.assertNotEqual(
+                    baseline.fingerprint, manager.identity().fingerprint
+                )
                 file.write_text(original)
         for name in excluded:
             (kernel / name).write_text("changed")
@@ -144,18 +159,30 @@ class ReleaseImagesTests(ReleaseImageFixture):
         manager.resolve()
         self.assertEqual(
             {f"{relative}/{name}" for name in (*required, *source)},
-            {name for name in self.captured if name.startswith(relative + "/")},
+            {
+                name
+                for name in self.captured
+                if name.startswith(relative + "/")
+            },
         )
 
     def test_current_image_refuses_missing_or_linked_c115_inputs(self):
         manager = self.make_manager()
-        kernel = self.package / images.ENGINE / "FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        kernel = (
+            self.package
+            / images.ENGINE
+            / "FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
+        )
         lock = kernel / "Cargo.lock"
         lock.unlink()
-        with self.assertRaisesRegex(ValueError, "image input unavailable: .*Cargo.lock"):
+        with self.assertRaisesRegex(
+            ValueError, "image input unavailable: .*Cargo.lock"
+        ):
             manager.resolve()
         lock.symlink_to(kernel / "Cargo.toml")
-        with self.assertRaisesRegex(ValueError, "image input unavailable: .*Cargo.lock"):
+        with self.assertRaisesRegex(
+            ValueError, "image input unavailable: .*Cargo.lock"
+        ):
             manager.resolve()
         self.assertEqual([], self.commands)
 

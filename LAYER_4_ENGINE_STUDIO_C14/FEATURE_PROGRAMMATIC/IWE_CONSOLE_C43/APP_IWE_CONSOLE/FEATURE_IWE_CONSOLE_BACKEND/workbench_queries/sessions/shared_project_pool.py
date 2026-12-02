@@ -205,10 +205,19 @@ class SharedProjectPool:
     async def adopt_selected(self, entry, selection, install):
         async with self._lock:
             root = selection.root
-            if self._closed or self._entries.get(str(root)) is not entry or entry.in_flight < 1:
-                raise ProjectCapacityError("Selected Project gateway lease was retired")
+            if (
+                self._closed
+                or self._entries.get(str(root)) is not entry
+                or entry.in_flight < 1
+            ):
+                raise ProjectCapacityError(
+                    "Selected Project gateway lease was retired"
+                )
             info = root.stat()
-            if root.resolve(strict=True) != root or entry.root_identity != (info.st_dev, info.st_ino):
+            if root.resolve(strict=True) != root or entry.root_identity != (
+                info.st_dev,
+                info.st_ino,
+            ):
                 raise ProjectCapacityError("Selected Project root has changed")
             install()
             entry.selection = selection

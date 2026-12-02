@@ -170,7 +170,11 @@ class KernelClient:
 
     @property
     def committed_launch_id(self):
-        return self._publication.committed_launch_id if self.typed_publication else None
+        return (
+            self._publication.committed_launch_id
+            if self.typed_publication
+            else None
+        )
 
     @property
     def pid(self):
@@ -187,7 +191,9 @@ class KernelClient:
             self._publication.start(self._source, self._process)
             return
         self._watcher_owner_epoch = str(uuid4())
-        binding = binding.model_copy(update={"watcher_owner_epoch": self._watcher_owner_epoch})
+        binding = binding.model_copy(
+            update={"watcher_owner_epoch": self._watcher_owner_epoch}
+        )
         self._bootstrap.sendall(binding.model_dump_json().encode() + b"\n")
         self._await_kernel(ready=False)
         prepare_capture_staging(self.sql_writer)
@@ -526,9 +532,19 @@ class KernelClient:
                     watcher_batch_id,
                 )
                 if self._rust_batch is None:
-                    self._rust_batch = [key, False, False, None, None, False, None]
+                    self._rust_batch = [
+                        key,
+                        False,
+                        False,
+                        None,
+                        None,
+                        False,
+                        None,
+                    ]
                 elif self._rust_batch[0] != key:
-                    raise WorkbenchUnavailableError("Previous watcher delivery is unresolved")
+                    raise WorkbenchUnavailableError(
+                        "Previous watcher delivery is unresolved"
+                    )
                 atoms, graph = partition_source_events(
                     self._current_selection or self._admitted, batch
                 )
@@ -544,7 +560,9 @@ class KernelClient:
                             needs_atoms=bool(atoms or coverage_lost),
                         )
                     history = (
-                        {"watcher_receipt": receipt} if receipt is not None else {}
+                        {"watcher_receipt": receipt}
+                        if receipt is not None
+                        else {}
                     )
                     if coverage_lost:
                         self._reconcile_atom_events(atoms, **history)
@@ -585,12 +603,17 @@ class KernelClient:
         response = self.write_request(operation, request)
         try:
             if operation == "watcher_batch_publish":
-                if not isinstance(response, dict) or set(response) != {"receipt", "sql_state"}:
+                if not isinstance(response, dict) or set(response) != {
+                    "receipt",
+                    "sql_state",
+                }:
                     raise ValueError("Invalid watcher SQL publication")
                 response = {**response, "delivery_state": "active"}
             answer = WatcherBatchReply.model_validate(response)
         except ValueError as error:
-            raise WorkbenchUnavailableError("Invalid Current watcher receipt") from error
+            raise WorkbenchUnavailableError(
+                "Invalid Current watcher receipt"
+            ) from error
         receipt = answer.receipt
         if (
             receipt.instance_id != instance
@@ -600,7 +623,9 @@ class KernelClient:
             or receipt.delivery_sequence != self._watcher_next_sequence
             or answer.delivery_state != "active"
         ):
-            raise WorkbenchUnavailableError("Current watcher receipt binding differs")
+            raise WorkbenchUnavailableError(
+                "Current watcher receipt binding differs"
+            )
         return answer
 
     def _admit_current_watcher(self, events, batch, *, needs_atoms):
@@ -634,7 +659,9 @@ class KernelClient:
                 request["receipt"] != original.model_dump(mode="json")
                 or request["model_pin"] != list(self._model_pin)
             ):
-                raise WorkbenchUnavailableError("Current watcher rebind intent differs")
+                raise WorkbenchUnavailableError(
+                    "Current watcher rebind intent differs"
+                )
             instance = original.instance_id
             manifest = request["selection"]["manifest_sha256"]
         else:
@@ -647,10 +674,14 @@ class KernelClient:
             manifest=manifest,
             batch=batch,
         )
-        if previous is not None and answer.receipt != previous and (
-            not rebinding or answer.sql_state != "uncommitted"
+        if (
+            previous is not None
+            and answer.receipt != previous
+            and (not rebinding or answer.sql_state != "uncommitted")
         ):
-            raise WorkbenchUnavailableError("Current watcher receipt changed on retry")
+            raise WorkbenchUnavailableError(
+                "Current watcher receipt changed on retry"
+            )
         if original is None:
             self._rust_batch[6] = answer.receipt
         self._rust_batch[4] = answer.receipt
@@ -665,18 +696,26 @@ class KernelClient:
             batch=receipt.batch_id,
         )
         if answer.receipt != receipt or answer.sql_state != "committed":
-            raise WorkbenchUnavailableError("Watcher history commit could not be confirmed")
+            raise WorkbenchUnavailableError(
+                "Watcher history commit could not be confirmed"
+            )
 
     def _ack_current_watcher(self, receipt):
         request = WatcherBatchAck(receipt=receipt, disposition="completed")
         try:
-            answer = WatcherBatchAck.model_validate(self.write_request(
-                "watcher_batch_ack", request.model_dump(mode="json")
-            ))
+            answer = WatcherBatchAck.model_validate(
+                self.write_request(
+                    "watcher_batch_ack", request.model_dump(mode="json")
+                )
+            )
         except ValueError as error:
-            raise WorkbenchUnavailableError("Invalid Current watcher acknowledgement") from error
+            raise WorkbenchUnavailableError(
+                "Invalid Current watcher acknowledgement"
+            ) from error
         if answer != request:
-            raise WorkbenchUnavailableError("Current watcher acknowledgement binding differs")
+            raise WorkbenchUnavailableError(
+                "Current watcher acknowledgement binding differs"
+            )
 
     def _rebind_current_watcher(self, receipt):
         self._refresh_manifest()
@@ -713,7 +752,10 @@ class KernelClient:
         return self.publish_pending_atoms(atoms, full=coverage_lost)
 
     def _require_selected_catalog(self):
-        if self._selected_launch is not None and self._selected_launch.drift.is_set():
+        if (
+            self._selected_launch is not None
+            and self._selected_launch.drift.is_set()
+        ):
             raise WorkbenchUnavailableError("Selected catalog is fenced")
 
     def _check_selected_manifest(self):
@@ -723,11 +765,13 @@ class KernelClient:
                 live = resolve_changed_project(self._admitted, self._model)
                 if live.manifest_sha256 == self._admitted.manifest_sha256:
                     return
-            except (OSError, ValueError, RuntimeError):
+            except OSError, ValueError, RuntimeError:
                 pass
             if launch is not None:
                 launch.catalog_drift()
-        raise WorkbenchUnavailableError("Selected watcher requires a catalog transition")
+        raise WorkbenchUnavailableError(
+            "Selected watcher requires a catalog transition"
+        )
 
     def selected_replacement(self):
         old = self._admitted
@@ -737,20 +781,28 @@ class KernelClient:
             or live.manifest_path != old.manifest_path
             or live.control_relative != old.control_relative
         ):
-            raise WorkbenchUnavailableError("Selected successor Manifest is unavailable")
-        return pin_selected_schema_mode(with_storage_defaults(
-            live,
-            self.selection.default_workbench_storage,
-            self.selection.default_journal_storage,
-        ))
+            raise WorkbenchUnavailableError(
+                "Selected successor Manifest is unavailable"
+            )
+        return pin_selected_schema_mode(
+            with_storage_defaults(
+                live,
+                self.selection.default_workbench_storage,
+                self.selection.default_journal_storage,
+            )
+        )
 
     def selected_continuation(self, selection, root_identity):
         if self.available:
-            raise WorkbenchUnavailableError("Selected predecessor is still live")
+            raise WorkbenchUnavailableError(
+                "Selected predecessor is still live"
+            )
         if self._selected_watcher is not None:
             receipt, sql, graph, *_ = self._selected_watcher
             if sql == "unknown" or graph == "unknown":
-                raise WorkbenchUnavailableError("Selected watcher publication is unresolved")
+                raise WorkbenchUnavailableError(
+                    "Selected watcher publication is unresolved"
+                )
             self._publication.acknowledge_watcher(receipt, "fenced")
             self._selected_watcher = None
         return self._publication.prepare_continuation(selection, root_identity)
@@ -764,12 +816,28 @@ class KernelClient:
             status = self._publication.admit_watcher(
                 batch_id, batch, self._watcher_next_sequence
             )
-            if status.delivery_state != "active" or status.sql_state != "uncommitted":
-                raise WorkbenchUnavailableError("Selected watcher delivery is unavailable")
-            self._selected_watcher = [status.receipt, status.sql_state, False, None, False, identity]
-        receipt, sql, graph_done, _, sql_marked, admitted_identity = self._selected_watcher
+            if (
+                status.delivery_state != "active"
+                or status.sql_state != "uncommitted"
+            ):
+                raise WorkbenchUnavailableError(
+                    "Selected watcher delivery is unavailable"
+                )
+            self._selected_watcher = [
+                status.receipt,
+                status.sql_state,
+                False,
+                None,
+                False,
+                identity,
+            ]
+        receipt, sql, graph_done, _, sql_marked, admitted_identity = (
+            self._selected_watcher
+        )
         if admitted_identity != identity:
-            raise WorkbenchUnavailableError("Previous selected watcher delivery is unresolved")
+            raise WorkbenchUnavailableError(
+                "Previous selected watcher delivery is unresolved"
+            )
 
         if manifest_updated(self._admitted, batch) or coverage_lost:
             self._check_selected_manifest()
@@ -779,23 +847,31 @@ class KernelClient:
             atoms, _ = partition_source_events(self._admitted, batch)
             self.complete_startup_archive()
             if not self._archive_complete:
-                raise WorkbenchUnavailableError("Archive Atom publication is pending")
+                raise WorkbenchUnavailableError(
+                    "Archive Atom publication is pending"
+                )
             try:
                 if coverage_lost or sql == "unknown":
                     self.publish_pending_atoms(full=True)
                     result = None
                 elif atoms:
-                    result = self._publish_watched_atoms(batch, watcher_receipt=receipt)
+                    result = self._publish_watched_atoms(
+                        batch, watcher_receipt=receipt
+                    )
                 else:
                     result = None
                 if result is None:
-                    result = self._rebuild_selected("change_log", watcher_receipt=receipt)
+                    result = self._rebuild_selected(
+                        "change_log", watcher_receipt=receipt
+                    )
             except WatcherCommitUnconfirmed:
                 self._selected_watcher[1] = "unknown"
                 self._publication.mark_watcher_sql(receipt, "unknown")
                 raise
             except StaleProjectionBasis as error:
-                raise WorkbenchUnavailableError("Atom source basis advanced") from error
+                raise WorkbenchUnavailableError(
+                    "Atom source basis advanced"
+                ) from error
             self._selected_watcher[1] = "committed"
             self._selected_watcher[3] = result
         if not sql_marked:
@@ -803,12 +879,18 @@ class KernelClient:
             self._selected_watcher[4] = True
 
         if graph_done == "unknown":
-            raise WorkbenchUnavailableError("Selected watcher Graph commit is unconfirmed")
+            raise WorkbenchUnavailableError(
+                "Selected watcher Graph commit is unconfirmed"
+            )
         if not graph_done:
             _, graph = partition_source_events(self._admitted, batch)
-            if self._publication.binding.realization_options is not None and (graph or coverage_lost):
+            if self._publication.binding.realization_options is not None and (
+                graph or coverage_lost
+            ):
                 try:
-                    self._rebuild_selected("import_edges", watcher_receipt=receipt)
+                    self._rebuild_selected(
+                        "import_edges", watcher_receipt=receipt
+                    )
                 except WatcherCommitUnconfirmed:
                     self._selected_watcher[2] = "unknown"
                     raise
@@ -870,7 +952,9 @@ class KernelClient:
         )
         pending = list(self._pending_atom_events.values())
         history = (
-            {"watcher_receipt": watcher_receipt} if watcher_receipt is not None else {}
+            {"watcher_receipt": watcher_receipt}
+            if watcher_receipt is not None
+            else {}
         )
         try:
             if manifest_updated(
@@ -935,7 +1019,9 @@ class KernelClient:
         )
         pending = list(self._pending_atom_events.values())
         history = (
-            {"watcher_receipt": watcher_receipt} if watcher_receipt is not None else {}
+            {"watcher_receipt": watcher_receipt}
+            if watcher_receipt is not None
+            else {}
         )
         try:
             if manifest_updated(
@@ -1001,7 +1087,9 @@ class KernelClient:
                 watcher_receipt=watcher_receipt,
             )
         if self._watcher_atom_attempt is not None:
-            raise WorkbenchUnavailableError("Current watcher Atom commit remains unconfirmed")
+            raise WorkbenchUnavailableError(
+                "Current watcher Atom commit remains unconfirmed"
+            )
         selection = self._current_selection
         if (
             watcher_receipt is not None
@@ -1020,7 +1108,8 @@ class KernelClient:
             selection=selection,
         )
         base = self.write_request(
-            "atom_basis", scope.model_dump(mode="json", exclude={"watcher_commit"})
+            "atom_basis",
+            scope.model_dump(mode="json", exclude={"watcher_commit"}),
         )
         command = base["capture"]
         if command is None:
@@ -1061,11 +1150,11 @@ class KernelClient:
             self._watcher_atom_pending = self._pending_atom_events.copy()
             try:
                 result = self._send_capture(ATOM_PUBLICATION_PATH, generation)
-            except (NativeManifestChanged, StaleProjectionBasis):
+            except NativeManifestChanged, StaleProjectionBasis:
                 self._watcher_atom_attempt = None
                 self._watcher_atom_pending = None
                 raise
-            except (OSError, RuntimeError, ValueError):
+            except OSError, RuntimeError, ValueError:
                 result = None
             if (
                 isinstance(result, dict)
@@ -1085,24 +1174,33 @@ class KernelClient:
             live = resolve_changed_project(self._admitted, self._model)
             if (
                 live.instance_id != attempt.watcher_receipt.instance_id
-                or live.manifest_sha256 != attempt.watcher_receipt.manifest_sha256
+                or live.manifest_sha256
+                != attempt.watcher_receipt.manifest_sha256
                 or self._model_pin != attempt.model_pin
             ):
                 raise ValueError("Watcher Atom publication binding changed")
             scope = AtomBasisRequest(
-                events=[], directories=set(), selection=None, watcher_commit=attempt
+                events=[],
+                directories=set(),
+                selection=None,
+                watcher_commit=attempt,
             )
-            reply = self.write_request("atom_basis", scope.model_dump(mode="json"))
+            reply = self.write_request(
+                "atom_basis", scope.model_dump(mode="json")
+            )
             if not isinstance(reply, dict) or set(reply) != {"watcher_commit"}:
                 raise ValueError("Watcher Atom proof unavailable")
             proof = CurrentWatcherAtomProof.model_validate_json(
                 json.dumps(reply["watcher_commit"])
             )
             if (
-                proof.model_dump(exclude={"accepted_epoch"}) != attempt.model_dump()
+                proof.model_dump(exclude={"accepted_epoch"})
+                != attempt.model_dump()
                 or proof.accepted_epoch != attempt.submitted_epoch + 1
             ):
-                raise ValueError("Watcher Atom proof differs from its exact attempt")
+                raise ValueError(
+                    "Watcher Atom proof differs from its exact attempt"
+                )
         except (OSError, RuntimeError, ValueError) as error:
             raise WorkbenchUnavailableError(
                 "Current watcher Atom commit remains unconfirmed"
@@ -1128,7 +1226,7 @@ class KernelClient:
         with self._staged_capture(submission, **sources) as generation:
             try:
                 result = self._send_capture(path, generation)
-            except (OSError, RuntimeError):
+            except OSError, RuntimeError:
                 if confirm_watcher_graph:
                     self._rust_batch[2] = "unknown"
                 raise
@@ -1518,7 +1616,9 @@ def _kernel_binding(args, *, kernel="Current"):
 def kernel_client(args, *, selected_launch=None):
     kernel = selected_kernel()
     if selected_launch is not None and kernel != "C115":
-        raise WorkbenchUnavailableError("Selected restart cannot change kernel mode")
+        raise WorkbenchUnavailableError(
+            "Selected restart cannot change kernel mode"
+        )
     options = {"kernel": kernel} if kernel == "C115" else {}
     with _kernel_binding(args, **options) as (
         binding,
@@ -1582,8 +1682,11 @@ def _open_kernel(
         socket = Path(directory).resolve() / "db.sock"
         publication = (
             SelectedPublication(
-                socket, binding, continuation=selected_launch.continuation
-                if selected_launch is not None else None,
+                socket,
+                binding,
+                continuation=selected_launch.continuation
+                if selected_launch is not None
+                else None,
             )
             if kernel == "C115"
             else None
@@ -1639,7 +1742,9 @@ def _open_kernel(
                 except Exception as error:
                     if selected_launch is None:
                         raise
-                    raise SelectedStartupUnexposed("Selected startup failed") from error
+                    raise SelectedStartupUnexposed(
+                        "Selected startup failed"
+                    ) from error
                 yield client
             finally:
                 if client is None:

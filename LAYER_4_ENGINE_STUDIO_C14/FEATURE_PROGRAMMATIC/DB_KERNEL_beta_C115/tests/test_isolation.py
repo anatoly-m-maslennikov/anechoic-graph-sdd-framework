@@ -9,7 +9,10 @@ from pathlib import Path
 
 COMPONENT = Path(__file__).resolve().parents[1]
 ROOT = COMPONENT.parents[2]
-FORMAL = ROOT / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15"
+FORMAL = (
+    ROOT
+    / "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15"
+)
 MANIFEST = (
     FORMAL
     / "01_draft/AN-S-5259@1-draft-SPEC-COMPONENT_MANIFEST--declare-db-kernel-beta.md"
@@ -51,7 +54,11 @@ class Isolation(unittest.TestCase):
             boundary["io"]["server"]["database_read"]["routes"],
             {
                 name: "POST /database/" + name.replace("_", "-")
-                for name in ("atom_basis", "lifecycle_catalog", "lifecycle_atom_path")
+                for name in (
+                    "atom_basis",
+                    "lifecycle_catalog",
+                    "lifecycle_atom_path",
+                )
             },
         )
         self.assertEqual(
@@ -64,7 +71,9 @@ class Isolation(unittest.TestCase):
         )
         for endpoint in boundary["io"]["server"].values():
             self.assertEqual(endpoint["excluded_callers"], ["C21", "C46"])
-        self.assertEqual(boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"})
+        self.assertEqual(
+            boundary["state"]["channels"], {"RUNTIME_SCRATCH": "rw"}
+        )
         self.assertIn("MCP (C21) and the IWE Console frontend (C46)", text)
         self.assertIn("Studio keeps Current selected", text)
         drafts = FORMAL / "DB_KERNEL_beta_C115/01_draft"
@@ -73,7 +82,8 @@ class Isolation(unittest.TestCase):
             / "AN-S-5260@1-draft-SPEC-COMPONENT_CONTRACT--serve-one-project-database.md"
         ).read_text()
         solution = (
-            drafts / "AN-S-5261@1-draft-DES-SOLUTION--serve-project-sql-through-rust.md"
+            drafts
+            / "AN-S-5261@1-draft-DES-SOLUTION--serve-project-sql-through-rust.md"
         ).read_text()
         for draft in (contract, solution):
             self.assertIn("component: C115", draft)
@@ -116,10 +126,14 @@ class Isolation(unittest.TestCase):
             "uuid",
         }
         for path in COMPONENT.rglob("*.py"):
-            for node in ast.walk(ast.parse(path.read_text(), filename=str(path))):
+            for node in ast.walk(
+                ast.parse(path.read_text(), filename=str(path))
+            ):
                 if isinstance(node, ast.Import):
                     for alias in node.names:
-                        self.assertIn(alias.name.split(".")[0], standard, str(path))
+                        self.assertIn(
+                            alias.name.split(".")[0], standard, str(path)
+                        )
                 elif isinstance(node, ast.ImportFrom):
                     self.assertEqual(node.level, 0, str(path))
                     if (
@@ -130,7 +144,9 @@ class Isolation(unittest.TestCase):
                     self.assertIn(
                         (node.module or "").split(".")[0], standard, str(path)
                     )
-                elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                elif isinstance(node, ast.Call) and isinstance(
+                    node.func, ast.Name
+                ):
                     self.assertNotIn(
                         node.func.id, {"__import__", "eval", "exec"}, str(path)
                     )

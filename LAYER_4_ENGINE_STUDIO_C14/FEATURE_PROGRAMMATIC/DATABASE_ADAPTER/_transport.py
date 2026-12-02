@@ -40,11 +40,16 @@ def scoped_headers(socket_path, instance_id, credential, callers):
             not path.is_absolute()
             or credential.socket_path != path
             or credential.instance_id != instance_id
-            or not isinstance(instance_id, str) or not instance_id
+            or not isinstance(instance_id, str)
+            or not instance_id
             or credential.component not in callers
-            or not isinstance(credential.token, str) or not credential.token
-            or not isinstance(operations, tuple) or not operations
-            or any(not isinstance(name, str) or not name for name in operations)
+            or not isinstance(credential.token, str)
+            or not credential.token
+            or not isinstance(operations, tuple)
+            or not operations
+            or any(
+                not isinstance(name, str) or not name for name in operations
+            )
             or len(set(operations)) != len(operations)
         ):
             raise ValueError("Database credential binding denied")

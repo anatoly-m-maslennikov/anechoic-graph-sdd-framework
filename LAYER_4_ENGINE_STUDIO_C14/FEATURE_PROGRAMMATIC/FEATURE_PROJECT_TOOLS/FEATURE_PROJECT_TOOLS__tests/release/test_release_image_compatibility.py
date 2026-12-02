@@ -53,7 +53,9 @@ class ReleaseImageCompatibilityTests(unittest.TestCase):
             TOOL_REGISTRY: '{"tools":[]}',
             **dict.fromkeys(
                 (
-                    ENGINE + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/" + name
+                    ENGINE
+                    + "/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115/"
+                    + name
                     for name in (
                         "Cargo.toml",
                         "Cargo.lock",

@@ -196,7 +196,9 @@ _PRIVATE_OPERATIONS = frozenset(_SOURCE_ARGUMENTS) | {
 def _operations(owner):
     methods = {name: getattr(owner, name) for name in DATABASE_OPERATIONS}
     for name in (
-        "watcher_batch_admit", "watcher_batch_publish", "watcher_batch_ack"
+        "watcher_batch_admit",
+        "watcher_batch_publish",
+        "watcher_batch_ack",
     ):
         if hasattr(owner, name):
             methods[name] = getattr(owner, name)
@@ -218,9 +220,14 @@ def _request_arguments(operation, args, kwargs):
             and isinstance(args[0], dict)
             and set(args[0]) == {"receipt", "selection", "model_pin"}
         ):
-            args = [args[0] | {"selection": PROJECT_SELECTION.validate_json(
-                json.dumps(args[0]["selection"])
-            )}]
+            args = [
+                args[0]
+                | {
+                    "selection": PROJECT_SELECTION.validate_json(
+                        json.dumps(args[0]["selection"])
+                    )
+                }
+            ]
     if operation == "rebuild_basis" and "selection" in kwargs:
         kwargs = kwargs | {
             "selection": PROJECT_SELECTION.validate_json(

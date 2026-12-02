@@ -208,7 +208,8 @@ class SelectedLaunchLease:
 
     def _ready(self):
         return (
-            self._accepting and self.owner.available
+            self._accepting
+            and self.owner.available
             and self.owner.committed_launch_id == self.identity
         )
 
@@ -251,12 +252,14 @@ class SelectedLaunchGate:
             return
         identity = (
             Headers(scope=scope).getlist(SELECTED_LAUNCH_HEADER)
-            if scope["path"] in {"/", "/workbench"} else [self.lease.identity]
+            if scope["path"] in {"/", "/workbench"}
+            else [self.lease.identity]
         )
         error = self.lease.acquire(identity)
         if error is not None:
             message = (
-                "Selected launch changed" if error == "tool_registry_stale"
+                "Selected launch changed"
+                if error == "tool_registry_stale"
                 else "Selected launch unavailable"
             )
             await _error(error, message)(scope, receive, send)
@@ -269,7 +272,11 @@ class SelectedLaunchGate:
 
 def _health_route(owner, instance_id, selected_lease=None):
     async def health(_request):
-        ready = selected_lease.ready() if selected_lease is not None else owner.available
+        ready = (
+            selected_lease.ready()
+            if selected_lease is not None
+            else owner.available
+        )
         return JSONResponse(
             {
                 "ready": ready,
@@ -279,7 +286,8 @@ def _health_route(owner, instance_id, selected_lease=None):
                 "kernel_pid": owner.pid,
                 **(
                     {"selected_launch_id": selected_lease.identity}
-                    if selected_lease is not None else {}
+                    if selected_lease is not None
+                    else {}
                 ),
             },
             status_code=200 if ready else 503,
@@ -366,7 +374,9 @@ def create_app(owner, *, selected_lease=None):
     if getattr(owner, "typed_publication", False) is True:
         selected_lease = selected_lease or SelectedLaunchLease(owner)
         if selected_lease.owner is not owner:
-            raise ValueError("Selected launch lease belongs to a different owner")
+            raise ValueError(
+                "Selected launch lease belongs to a different owner"
+            )
     methods = _operations(owner)
     tools = BackendToolAPI(owner, methods)
     instance_id = owner.selection.instance_id
@@ -433,7 +443,9 @@ class SelectedBackend:
         self._root = Path(args.project_root)
         self._root_identity = self._project_identity()
         self._stopped = stopped
-        self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="selected-owner")
+        self._worker = ThreadPoolExecutor(
+            max_workers=1, thread_name_prefix="selected-owner"
+        )
         self._active = None
         self._history_owner = None
         self._app = Starlette(lifespan=self._lifespan)
@@ -466,14 +478,21 @@ class SelectedBackend:
             await self._work(self._enter, args, launch)
             self._history_owner = launch.owner
             launch.attach(SelectedLaunchLease(launch.owner))
-            if not launch.lease.ready() or self._project_identity() != self._root_identity:
-                raise WorkbenchUnavailableError("Selected startup binding changed")
+            if (
+                not launch.lease.ready()
+                or self._project_identity() != self._root_identity
+            ):
+                raise WorkbenchUnavailableError(
+                    "Selected startup binding changed"
+                )
             launch.app = create_app(launch.owner, selected_lease=launch.lease)
             lifespan = launch.app.router.lifespan_context(launch.app)
             await lifespan.__aenter__()
             launch.lifespan = lifespan
             if self._stopped.is_set() or not launch.lease.ready():
-                raise WorkbenchUnavailableError("Selected launch was fenced before install")
+                raise WorkbenchUnavailableError(
+                    "Selected launch was fenced before install"
+                )
             launch.continuation = None
             self._active = launch
         except BaseException:
@@ -495,7 +514,9 @@ class SelectedBackend:
                 kernel, launch.kernel = launch.kernel, None
                 await self._work(kernel.__exit__, None, None, None)
         if not launch.disposed():
-            raise WorkbenchUnavailableError("Selected child disposal is unconfirmed")
+            raise WorkbenchUnavailableError(
+                "Selected child disposal is unconfirmed"
+            )
 
     async def _close_authority(self):
         if self._history_owner is not None:
@@ -520,11 +541,15 @@ class SelectedBackend:
                 await self._install(args, launch)
             except SelectedStartupUnexposed:
                 if (
-                    launch.process is None or not launch.disposed() or launch.drift.is_set()
+                    launch.process is None
+                    or not launch.disposed()
+                    or launch.drift.is_set()
                     or await self._work(continuation.status) != "pending"
                 ):
                     raise
-                _LOG.warning("Selected successor startup failed while handoff is pending")
+                _LOG.warning(
+                    "Selected successor startup failed while handoff is pending"
+                )
                 await asyncio.sleep(0.1)
                 continue
             return
@@ -542,7 +567,9 @@ class SelectedBackend:
                 else:
                     await asyncio.sleep(0.1)
         except Exception as error:
-            _LOG.warning("Selected Project owner fenced: %s", type(error).__name__)
+            _LOG.warning(
+                "Selected Project owner fenced: %s", type(error).__name__
+            )
             if self._active is not None:
                 await self._dispose(self._active)
             await self._close_authority()
@@ -576,7 +603,9 @@ class SelectedBackend:
             response = (
                 JSONResponse({"ready": False}, status_code=503)
                 if scope["path"] == "/health"
-                else _error("workbench_unavailable", "Selected launch unavailable")
+                else _error(
+                    "workbench_unavailable", "Selected launch unavailable"
+                )
             )
             await response(scope, receive, send)
 
@@ -618,12 +647,14 @@ def main(argv=None):
     )
     watcher.start()
     if selected_kernel() == "C115":
-        server = uvicorn.Server(uvicorn.Config(
-            SelectedBackend(args, stopped),
-            uds=str(socket),
-            log_level="warning",
-            timeout_graceful_shutdown=runtime_timeout("drain"),
-        ))
+        server = uvicorn.Server(
+            uvicorn.Config(
+                SelectedBackend(args, stopped),
+                uds=str(socket),
+                log_level="warning",
+                timeout_graceful_shutdown=runtime_timeout("drain"),
+            )
+        )
         state["server"] = server
         if not stopped.is_set():
             server.run()

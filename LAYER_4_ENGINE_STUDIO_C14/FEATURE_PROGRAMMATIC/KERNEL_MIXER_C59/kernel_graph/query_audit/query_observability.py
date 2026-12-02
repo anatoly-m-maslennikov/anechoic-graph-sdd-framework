@@ -47,7 +47,9 @@ class QueryObservability:
                 else:
                     if events is not None or not initialize:
                         raise ValueError("Invalid verified watcher snapshot")
-                    log.mirror_rows(self._connection, verified_rows, replace=True)
+                    log.mirror_rows(
+                        self._connection, verified_rows, replace=True
+                    )
             except WorkbenchUnavailableError:
                 self._available = False
                 raise

@@ -13,7 +13,9 @@ class KernelReadError(RuntimeError):
 
 
 class ReadProtocol:
-    def __init__(self, socket_path, instance_id, *, timeout=None, headers=None):
+    def __init__(
+        self, socket_path, instance_id, *, timeout=None, headers=None
+    ):
         self.socket_path = socket_path
         self.instance_id = instance_id
         self.timeout = timeout
@@ -123,7 +125,9 @@ class KernelRead:
         return self._reader.select(sql)
 
     def _spec_page(self, manifest_sha256, generation, position=0, offset=0):
-        return self._reader._spec_page(manifest_sha256, generation, position, offset)
+        return self._reader._spec_page(
+            manifest_sha256, generation, position, offset
+        )
 
 
 def read_spec_page(

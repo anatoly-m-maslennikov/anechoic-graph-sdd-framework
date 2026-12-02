@@ -361,14 +361,19 @@ class NativeQueryProjection:
         proof = getattr(scope, "watcher_commit", None)
         if proof is not None:
             if (
-                scope.events or scope.directories or scope.full or scope.archive
+                scope.events
+                or scope.directories
+                or scope.full
+                or scope.archive
                 or scope.selection is not None
             ):
                 raise ValueError("Mixed watcher commit proof request")
             with self._interface_lock:
                 self._owner()
                 requested = proof.model_dump(mode="json")
-                entry = self._watcher_batches.lookup(requested["watcher_receipt"])
+                entry = self._watcher_batches.lookup(
+                    requested["watcher_receipt"]
+                )
                 recorded = entry.get("atom_commit")
                 if (
                     entry["sql_state"] != "committed"
@@ -376,11 +381,18 @@ class NativeQueryProjection:
                     or recorded is None
                     or self._projection_selection.manifest_sha256
                     != requested["watcher_receipt"]["manifest_sha256"]
-                    or {key: value for key, value in recorded.items() if key != "accepted_epoch"}
+                    or {
+                        key: value
+                        for key, value in recorded.items()
+                        if key != "accepted_epoch"
+                    }
                     != requested
-                    or tuple(requested["model_pin"]) != self._inputs.model_generation
+                    or tuple(requested["model_pin"])
+                    != self._inputs.model_generation
                 ):
-                    raise ValueError("Watcher Atom commit proof is unavailable")
+                    raise ValueError(
+                        "Watcher Atom commit proof is unavailable"
+                    )
                 return {"watcher_commit": deepcopy(recorded)}
         self._owner()
         selection = scope.selection or self._projection_selection
@@ -446,15 +458,20 @@ class NativeQueryProjection:
                     or str(UUID(str(generation))) != str(generation)
                     or UUID(str(generation)).int == 0
                 ):
-                    raise ValueError("Invalid watcher Atom publication binding")
+                    raise ValueError(
+                        "Invalid watcher Atom publication binding"
+                    )
             watcher = (
                 self._watcher_entry(receipt, selection=selection)
-                if receipt is not None else None
+                if receipt is not None
+                else None
             )
             attempt = None
             if watcher is not None:
                 if watcher.get("atom_commit") is not None:
-                    raise ValueError("Watcher Atom publication already committed")
+                    raise ValueError(
+                        "Watcher Atom publication already committed"
+                    )
                 attempt = {
                     "watcher_receipt": receipt.copy(),
                     "generation": str(generation),

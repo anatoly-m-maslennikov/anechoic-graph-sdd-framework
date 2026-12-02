@@ -250,7 +250,11 @@ def _execute(
     database_connection = {
         "socket": socket,
         "instance": instance,
-        **({"credential": database_grant} if database_grant is not None else {}),
+        **(
+            {"credential": database_grant}
+            if database_grant is not None
+            else {}
+        ),
         **({"typed": True} if record_effect is not None else {}),
         "timeout": runtime_timeout("request"),
         "validate": partial(

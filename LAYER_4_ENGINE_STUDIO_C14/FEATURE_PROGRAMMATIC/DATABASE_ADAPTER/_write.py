@@ -103,7 +103,9 @@ class KernelWrite:
         self.write_grant = write_grant
         self.timeout = timeout
         self._writer = WriteProtocol(
-            socket_path, instance_id, timeout=timeout,
+            socket_path,
+            instance_id,
+            timeout=timeout,
             headers={"Authorization": f"Bearer {write_grant}"},
         )
 
@@ -111,7 +113,9 @@ class KernelWrite:
         return self._writer.execute(statements)
 
     def _stage_spec(self, manifest_sha256, generation, operation, **fields):
-        return self._writer._stage_spec(manifest_sha256, generation, operation, **fields)
+        return self._writer._stage_spec(
+            manifest_sha256, generation, operation, **fields
+        )
 
 
 def stage_spec_batch(
