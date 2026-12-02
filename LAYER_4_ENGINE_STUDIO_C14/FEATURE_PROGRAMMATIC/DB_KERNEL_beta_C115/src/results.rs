@@ -30,6 +30,56 @@ impl Retained {
         !self.released && (self.pinned || self.created.elapsed() < ttl)
     }
 }
+pub(crate) const WORKBENCH_DIRECT: &[&str] =
+    &["run", "page", "check", "schema", "load", "saved_list"];
+pub(crate) const WORKBENCH_INTERFACE: &[&str] = &[
+    "query_log_list",
+    "query_log_get",
+    "workspace_open",
+    "workspace_list",
+    "workspace_get",
+    "view_create",
+    "view_duplicate",
+    "view_list",
+    "view_get",
+    "view_update",
+    "view_run",
+    "view_check",
+    "view_fetch",
+    "view_focus",
+    "view_rename",
+    "view_remove",
+];
+pub(crate) const WORKBENCH_SAVE: &[&str] = &["run_save", "view_run_save", "save_view", "view_save"];
+
+pub(crate) fn selected_grant(body: &[u8], instance: &str) -> Option<String> {
+    let env: Envelope = serde_json::from_slice(body).ok()?;
+    if env.instance_id != instance {
+        return None;
+    }
+    let kwargs = env.kwargs.as_object()?;
+    let save = |value: Option<&Value>| value.map_or(Some(false), Value::as_bool);
+    match env.operation.as_str() {
+        "run" if save(kwargs.get("save"))? => Some("run_save".into()),
+        "interface_call" if kwargs.is_empty() => {
+            let [name, args] = env.args.as_slice() else {
+                return None;
+            };
+            let name = name.as_str()?;
+            let args = args.as_object()?;
+            match name {
+                "view_run" if save(args.get("save"))? => Some("view_run_save".into()),
+                "view_save" => Some(name.into()),
+                _ if WORKBENCH_INTERFACE.contains(&name) => Some(name.into()),
+                _ => None,
+            }
+        }
+        "save_view" => Some(env.operation),
+        op if WORKBENCH_DIRECT.contains(&op) => Some(env.operation),
+        _ => None,
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Envelope {

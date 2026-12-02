@@ -69,6 +69,30 @@ catalog and resolve a unique Current or exact Atom revision in that
 catalog generation. Its source receipt remains independent of
 projection publication. C111 has no RW grant.
 
-Current remains the default. C115 publication authorizes only the typed
-operations above. Explicit fixture mode retains the fixture routes.
-The existing projection rejects unsupported carriers and containment.
+After committed startup, C45 can use the private Workbench operation
+route. Bind each credential to the admitted C115 Runtime, exact socket,
+Project instance, Manifest, Model, and Structure. Validate the caller,
+instance, and effective operation before dispatch.
+
+The Workbench credential authorizes these exact operations.
+
+- Direct operations are `run` without save, `page`, `check`, `schema`,
+  `load`, and `saved_list`.
+- Inner operations are `query_log_list`, `query_log_get`,
+  `workspace_open`, `workspace_list`, `workspace_get`, `view_create`,
+  `view_duplicate`, `view_list`, `view_get`, `view_update`, `view_run`
+  without save, `view_check`, `view_fetch`, `view_focus`, `view_rename`,
+  and `view_remove`.
+
+A separate credential authorizes `run_save`, `view_run_save`, direct
+`save_view`, and inner Workspace `view_save`. The server derives
+`run_save` and `view_run_save` from their respective Boolean save flags.
+The wrapper and operation prefixes confer no authority.
+
+Keep Result pin, unpin, and drop internal to the selected server.
+C115 grants no generic SQL, Graph publication, or rebuild authority in
+selected mode. Keep `query_rebuild` and the default selection on Current.
+Keep each selected Project's requests and Result IDs on one kernel.
+
+Explicit fixture mode retains the fixture routes. The existing
+projection rejects unsupported carriers and containment.

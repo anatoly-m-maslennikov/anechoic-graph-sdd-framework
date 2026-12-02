@@ -1,4 +1,4 @@
-use crate::typed_publication;
+use crate::{results, typed_publication};
 use serde::Deserialize;
 use serde_json::Value;
 use std::collections::HashSet;
@@ -32,6 +32,31 @@ fn eligible_caller(component: &str) -> bool {
         && !matches!(component, "C21" | "C46" | "C115")
 }
 
+fn workbench(operation: &str) -> bool {
+    results::WORKBENCH_DIRECT.contains(&operation)
+        || results::WORKBENCH_INTERFACE.contains(&operation)
+}
+
+fn workbench_save(operation: &str) -> bool {
+    results::WORKBENCH_SAVE.contains(&operation)
+}
+
+fn selected_grant(grant: &Grant) -> bool {
+    let operations = &grant.operations;
+    match grant.component.as_str() {
+        "C45" => {
+            (operations.len() == 1
+                && ["startup_publication", "atom_publication", "atom_basis"]
+                    .iter()
+                    .any(|op| operations.contains(*op)))
+                || operations.iter().all(|op| workbench(op))
+                || operations.iter().all(|op| workbench_save(op))
+        }
+        "C111" => operations.len() == 1 && operations.contains("select"),
+        _ => false,
+    }
+}
+
 impl Admission {
     pub fn scoped(
         data: &str,
@@ -53,37 +78,35 @@ impl Admission {
                         .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
                     && tokens.insert(&grant.token)
                     && !grant.operations.is_empty()
-                    && grant.operations.iter().all(|operation| {
-                        match (
-                            grants.publication.is_some(),
-                            grant.component.as_str(),
-                            operation.as_str(),
-                        ) {
-                            (
-                                true,
-                                "C45",
-                                "startup_publication" | "atom_publication" | "atom_basis",
-                            )
-                            | (true, "C111", "select") => grant.operations.len() == 1,
-                            (true, _, _) => false,
-                            (
-                                false,
-                                _,
+                    && if grants.publication.is_some() {
+                        selected_grant(grant)
+                    } else {
+                        grant.operations.iter().all(|operation| {
+                            !matches!(
+                                operation.as_str(),
                                 "startup_publication"
-                                | "atom_publication"
-                                | "atom_basis"
-                                | "rebuild_publication"
-                                | "graph_publication",
-                            ) => false,
-                            (false, _, _) => true,
-                        }
-                    })
+                                    | "atom_publication"
+                                    | "atom_basis"
+                                    | "rebuild_publication"
+                                    | "graph_publication"
+                            )
+                        })
+                    }
             })
         {
             return Err("Invalid Project grant binding");
         }
         if let Some(binding) = &mut grants.publication {
+            let has_operation = |check: fn(&str) -> bool| {
+                grants
+                    .grants
+                    .iter()
+                    .filter(|grant| grant.operations.iter().any(|op| check(op)))
+                    .count()
+            };
             if !await_startup
+                || has_operation(workbench) > 1
+                || has_operation(workbench_save) > 1
                 || ["startup_publication", "atom_publication", "atom_basis"]
                     .iter()
                     .any(|operation| {
@@ -151,6 +174,11 @@ impl Admission {
                     })
                 };
                 if project.publication.is_some() {
+                    if path == "/database" {
+                        return caller == "C45"
+                            && results::selected_grant(body, &project.instance_id)
+                                .is_some_and(|operation| allows(&operation));
+                    }
                     let operation = if let Some((operation, _)) = typed_publication::route(path) {
                         operation.grant()
                     } else {
