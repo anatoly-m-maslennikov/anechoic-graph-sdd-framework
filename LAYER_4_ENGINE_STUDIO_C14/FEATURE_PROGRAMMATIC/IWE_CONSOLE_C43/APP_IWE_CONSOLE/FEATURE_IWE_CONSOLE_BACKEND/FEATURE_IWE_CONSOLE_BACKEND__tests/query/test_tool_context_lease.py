@@ -123,5 +123,14 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
                     "/tool-context", params={"instance_id": "instance"}
                 )
                 assert untrusted.json()["error"]["code"] == "tool_unavailable"
+                duplicate = await client.get(
+                    "/tool-context",
+                    params={"instance_id": "instance"},
+                    headers=[
+                        ("X-Anechoic-Tool-Context-Token", "secret"),
+                        ("X-Anechoic-Tool-Context-Token", "secret"),
+                    ],
+                )
+                assert duplicate.json()["error"]["code"] == "tool_unavailable"
 
     asyncio.run(check())
