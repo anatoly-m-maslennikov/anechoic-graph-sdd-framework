@@ -3,6 +3,8 @@ import os
 import socket
 import sys
 from contextlib import asynccontextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import httpx2
 import uvicorn
@@ -39,8 +41,9 @@ def unix_socket(path):
     return sock
 
 
-def test_routes_and_streams_without_buffering(tmp_path):
-    asyncio.run(_routes_and_streams(tmp_path))
+def test_routes_and_streams_without_buffering():
+    with TemporaryDirectory(prefix="an4187-", dir="/tmp") as directory:
+        asyncio.run(_routes_and_streams(Path(directory).resolve()))
 
 
 async def _routes_and_streams(tmp_path):
@@ -104,8 +107,9 @@ def test_connection_headers_are_not_forwarded():
     ) == [(b"host", b"localhost")]
 
 
-def test_sdk_mcp_and_browser_paths_use_the_backend(tmp_path):
-    asyncio.run(_sdk_mcp_and_browser_paths(tmp_path))
+def test_sdk_mcp_and_browser_paths_use_the_backend():
+    with TemporaryDirectory(prefix="an4187-", dir="/tmp") as directory:
+        asyncio.run(_sdk_mcp_and_browser_paths(Path(directory).resolve()))
 
 
 async def _sdk_mcp_and_browser_paths(tmp_path):
