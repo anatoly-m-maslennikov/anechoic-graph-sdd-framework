@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3065@48
+  - AN-S-3065@49
 state:
   status: active
-  version: 49
-  updated_at: '2026-12-01T08:05:18.682395+00:00'
+  version: 50
+  updated_at: '2026-12-02T10:25:33.575383+00:00'
 ---
 ## Summary
 
@@ -222,7 +222,6 @@ ComponentManifest(
                       'continuant_concern__pub.implicit_continuant_node',
                       'continuant_concern__pub.model_node_location',
                       'continuant_concern__pub.validate_continuant_variant',
-                      'ADAPTERS_C30__shared.read_current_model_carriers',
                       'relation_declaration_catalog__pub.build_relation_declaration_catalog',
                       'ADAPTERS_C30__shared.CEILINGS',
                       'ADAPTERS_C30__shared.ReadContext',
@@ -280,18 +279,10 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.parse_subject',
                       'ADAPTERS_C30__shared.profile_evidence',
                       'settings.selection.selection__shared.resolve_native_project',
-                      'runtime_contracts.runtime_contracts__shared.JsonLineClient',
                       'active_model_sources._lower_active_sources',
                       'model.claims.field_assignments__pub.field_assignments']},
  'io': {'server': {'manifest_compile': {'transport': 'in_process',
                                         'entry': 'manifest_compiler_CS1__shared.compile_ingested_cli'},
-                   'standalone_model_generate': {'transport': 'cli',
-                                                 'runner': 'managed_python',
-                                                 'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.generate_model',
-                                                 'arguments': ['--project-root',
-                                                               '<project-root>',
-                                                               '--output',
-                                                               '<python-file>']},
                    'image_model_stage': {'transport': 'cli',
                                          'runner': 'managed_python',
                                          'module': 'FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.manifest_compiler_CS1.image_model_stage',
@@ -305,8 +296,7 @@ ComponentManifest(
         'client': [{'component': 'C59',
                     'interface': 'previous_image_model_claim_selection'},
                    {'component': 'C93', 'interface': 'compile_project_structure'},
-                   {'component': 'C53', 'interface': 'admitted_model'},
-                   {'component': 'C16', 'interface': 'legacy_model_io', 'transport': 'json_lines'}]},
+                   {'component': 'C53', 'interface': 'admitted_model'}]},
  'state': {'reads': ['selected Project Manifest and its admission pin',
                      'pinned Model rows and the accepted compiled Model',
                      'previous-image claim selection'],
