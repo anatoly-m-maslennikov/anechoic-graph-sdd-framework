@@ -38,6 +38,7 @@ ComponentManifest(
 ```python
 {'code': {'peer_access': 'peer-closed',
     'exports': {'LAYER_2_PROJECT_STRUCTURE_C93__runtime.runtime_call_denial': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
+                'LAYER_2_PROJECT_STRUCTURE_C93__shared.audit_runtime_calls': {'shared': ['C75']},
                 'LAYER_2_PROJECT_STRUCTURE_C93__shared._validation_fields': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests']},
                 'LAYER_2_PROJECT_STRUCTURE_C93__rows.StructureAdmissionError': {'shared': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_PROJECT_STRUCTURE_C93/LAYER_2_PROJECT_STRUCTURE_C93__tests',
                                                                                            'C75']},
@@ -81,6 +82,8 @@ ComponentManifest(
     'transport': 'in_process', 'entry': 'LAYER_2_PROJECT_STRUCTURE_C93__shared.compile_structure',
 }, 'compile_pinned_structure': {
     'transport': 'in_process', 'entry': 'LAYER_2_PROJECT_STRUCTURE_C93__rows.compile_structure_rows',
+}, 'audit_runtime_calls': {
+    'transport': 'in_process', 'entry': 'LAYER_2_PROJECT_STRUCTURE_C93__runtime.audit_runtime_calls',
 }}}, 'state': {'reads': ['admitted Model', 'pinned Structure rows',
                          'active Project, Component, and Component Seed Manifests'], 'writes': []}}
 ```
