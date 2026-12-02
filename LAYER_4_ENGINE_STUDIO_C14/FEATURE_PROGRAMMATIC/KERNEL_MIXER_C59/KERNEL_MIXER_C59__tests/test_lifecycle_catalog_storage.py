@@ -2,7 +2,6 @@
 
 import json
 from contextlib import ExitStack, closing, contextmanager
-from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -12,14 +11,14 @@ import pytest
 from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.lifecycle_catalog__pub import (
     read_catalog,
 )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
+    capture_native,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_query.query_database.sql_read import (
     sql_read_route,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog import (
     publish_lifecycle_catalog,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
-    capture_native,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projection import (
     NativeQueryProjection,
@@ -28,12 +27,12 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
 from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
     extension_directory,
 )
+from pydantic import BaseModel
 from starlette.applications import Starlette
 from starlette.testclient import TestClient
 
 
-@dataclass
-class _Selection:
+class _Selection(BaseModel):
     root: Path
     structure_snapshot: Path
     manifest_ref: str
@@ -52,8 +51,7 @@ class _Selection:
         return self.control_root / "AN-S-1-PROJECT_MANIFEST--manifest.md"
 
 
-@dataclass
-class _ModelInputs:
+class _ModelInputs(BaseModel):
     model_generation: tuple[Path, str, str]
     relation_types: set[str]
     inverses: dict[str, str]
@@ -211,7 +209,7 @@ def test_refresh_uses_the_callers_transaction(tmp_path):
             publish_lifecycle_catalog(
                 store._connection,
                 pin,
-                replace(selection, instance_id="foreign"),
+                selection.model_copy(update={"instance_id": "foreign"}),
             )
         assert read_catalog(reader) == original
     finally:
