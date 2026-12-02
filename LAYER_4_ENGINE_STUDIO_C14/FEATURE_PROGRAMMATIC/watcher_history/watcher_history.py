@@ -295,6 +295,7 @@ class WatcherChangeLog:
 
 
 def _history_events(control_relative, events):
+    """Validate both endpoints before filtering to the control root."""
     """Project changes into the control root and report a crossing move."""
     if not isinstance(events, list):
         raise ValueError("watcher events must be a list")  # noqa: TRY004
@@ -308,7 +309,6 @@ def _history_events(control_relative, events):
             "new_path",
         }:
             raise ValueError("watcher event is invalid")
-        # Validate both endpoints before filtering, including outside paths.
         row = validate_change_record(
             {"observed_at": "2000-01-01T00:00:00+00:00", **event}
         )
@@ -853,6 +853,7 @@ class _SelectedObservationOwner:
         owner_epoch=None,
         delivery_sequence=None,
     ):
+        """Read owned facts and attest the reviewed empty Current observations."""
         if (
             instance != self._selection.instance_id
             or catalog != self._catalog_generation
@@ -894,7 +895,6 @@ class _SelectedObservationOwner:
                 "Watcher history unavailable"
             ) from error
 
-        # The reviewed Current store has no production caller of its setters.
         for role in ("live_runs", "runtime_diagnostics"):
             if target in {"all", role}:
                 receipt[role] = ()

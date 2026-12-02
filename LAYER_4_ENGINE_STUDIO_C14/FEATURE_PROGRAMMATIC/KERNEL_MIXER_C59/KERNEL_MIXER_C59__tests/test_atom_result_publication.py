@@ -3,8 +3,11 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from threading import Barrier, Event
+from pathlib import Path
 from types import MethodType, SimpleNamespace
 from unittest.mock import Mock, patch
+
+from pydantic import BaseModel
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_process_client__pub import (
     capture_project,
@@ -23,6 +26,14 @@ def _transaction(store):
     except BaseException:
         store._connection.execute("ROLLBACK")
         raise
+
+
+class _WatcherSelection(BaseModel):
+    root: Path
+    control_relative: str | Path
+    instance_id: str
+    manifest_sha256: str
+    control_root: Path | None = None
 
 
 class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
@@ -47,7 +58,7 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
         now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
         selection, owner, store = self.selection, self.owner, self.store
         owner._change_log = WatcherChangeLog(selection.root)
-        bound = SimpleNamespace(
+        bound = _WatcherSelection(
             root=selection.root,
             control_relative=selection.control_relative,
             instance_id="project",
@@ -128,8 +139,8 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             "control_relative": selection.control_relative,
             "instance_id": "project",
         }
-        old = SimpleNamespace(**common, manifest_sha256="old")
-        new = SimpleNamespace(**common, manifest_sha256="new")
+        old = _WatcherSelection(**common, manifest_sha256="old")
+        new = _WatcherSelection(**common, manifest_sha256="new")
         epoch = "00000000-0000-4000-8000-0000000000aa"
         batches = owner._watcher_batches = owner._change_log.batch_owner(
             old, owner_epoch=epoch
@@ -222,7 +233,7 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
         now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
         selection, owner, store = self.selection, self.owner, self.store
         owner._change_log = WatcherChangeLog(selection.root)
-        bound = SimpleNamespace(
+        bound = _WatcherSelection(
             root=selection.root,
             control_relative=selection.control_relative,
             instance_id="project",
@@ -293,7 +304,7 @@ class AtomResultPublicationTests(fixture.AtomStageRecoveryTests):
             "old_path": None,
             "new_path": f"{selection.control_relative}/AN-S-3--new.md",
         }
-        bound = SimpleNamespace(
+        bound = _WatcherSelection(
             root=selection.root,
             control_relative=selection.control_relative,
             instance_id="project",

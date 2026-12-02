@@ -6,12 +6,15 @@ import os
 import re
 import subprocess
 from base64 import b64encode
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from time import sleep
 from uuid import uuid4
 from secrets import token_urlsafe
+
+from pydantic import ConfigDict, Field
+from pydantic.dataclasses import dataclass
 
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     KernelReadError,
@@ -62,13 +65,13 @@ _EMPTY_ATOM_SCOPE = {
 }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, config=ConfigDict(strict=True))
 class _SelectedCredential:
     socket_path: Path
     instance_id: str
     component: str
     operations: tuple[str, ...]
-    token: str = field(repr=False)
+    token: str = Field(repr=False)
 
 
 _WORKBENCH_DIRECT = ("run", "page", "check", "schema", "load", "saved_list")
@@ -565,7 +568,7 @@ class SelectedPublication:
         ), None
 
     def start(self, source, process):
-        # The writer's own read credential proves startup readiness.
+        """Prove startup readiness through C45’s scoped Atom basis."""
         deadline = runtime_deadline("request")
         while process.poll() is None and remaining_timeout(deadline) != 0:
             try:

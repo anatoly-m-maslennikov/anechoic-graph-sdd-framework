@@ -2,7 +2,7 @@
 
 import asyncio
 from contextlib import ExitStack, asynccontextmanager, suppress
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from hashlib import sha256
 import json
 import os
@@ -10,12 +10,13 @@ from pathlib import Path
 import socket
 import sys
 from time import monotonic, sleep
-from types import SimpleNamespace
 from unittest.mock import Mock
 from uuid import uuid4
 
 import httpx2
 import pytest
+from pydantic import BaseModel
+from pydantic.dataclasses import dataclass
 
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
     AtomReference,
@@ -46,17 +47,41 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 )
 
 
-def test_selected_mode_pins_current_default_and_effective_workbench_key():
-    @dataclass(frozen=True)
-    class Selection:
-        parameters: dict
+@dataclass(frozen=True)
+class _Selection:
+    parameters: dict
 
-    default = Selection({})
+
+class _ProjectArgs(BaseModel):
+    project_root: str
+    control_root: str
+    instance_id: str
+    host_project_root: str | None
+    manifest_sha256: str
+    default_workbench_storage: str
+    default_journal_storage: str
+
+
+class _StartupBinding(BaseModel):
+    selection: object
+    model_pin: tuple[str, str, str]
+    status_domains: object
+
+
+class _WatcherSelection(BaseModel):
+    root: Path
+    control_relative: Path
+    instance_id: str
+    manifest_sha256: str
+
+
+def test_selected_mode_pins_current_default_and_effective_workbench_key():
+    default = _Selection({})
     assert pin_selected_schema_mode(default).parameters == {
         "runtime": {"iwe_console": {"schema_mode": 2}}
     }
     assert default.parameters == {}
-    explicit = Selection(
+    explicit = _Selection(
         {
             "runtime": {
                 "workbench": {"schema_mode": 1},
@@ -72,7 +97,7 @@ def test_selected_mode_pins_current_default_and_effective_workbench_key():
 
 @pytest.mark.parametrize("mode", [1, True, "2"])
 def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
-    selection = SimpleNamespace(
+    selection = _Selection(
         parameters={"runtime": {"workbench": {"schema_mode": mode}}}
     )
     start = Mock()
@@ -86,9 +111,7 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
         ValueError, match="requires observed Header schema mode 2"
     ):
         with kernel_client(
-            SimpleNamespace(
-                default_workbench_storage=None, default_journal_storage=None
-            )
+            Mock(default_workbench_storage=None, default_journal_storage=None)
         ):
             pytest.fail("Ineligible kernel reached startup")
     start.assert_not_called()
@@ -112,7 +135,7 @@ def test_startup_confirms_only_the_committed_c45_basis(
         publication_module, "capture_request", Mock(return_value={})
     )
     owner = object.__new__(publication_module.SelectedPublication)
-    owner.binding = SimpleNamespace(
+    owner.binding = _StartupBinding(
         selection=object(),
         model_pin=("dir", "fingerprint", "descriptor"),
         status_domains=object(),
@@ -138,7 +161,7 @@ def test_startup_confirms_only_the_committed_c45_basis(
             **postcommit_override,
         },
     ]
-    process = SimpleNamespace(poll=lambda: None)
+    process = Mock(poll=lambda: None)
     if should_confirm:
         owner.start(object(), process)
         owner._observations.confirm_continuation.assert_called_once_with()
@@ -160,7 +183,7 @@ def test_selected_observation_coverage_and_watch_retry(tmp_path):
     launch_id = str(uuid4())
     batch = str(uuid4())
     owner = publication_module.selected_observation_owner(
-        SimpleNamespace(
+        _WatcherSelection(
             root=tmp_path,
             instance_id="project",
             control_relative=Path("control"),
@@ -285,7 +308,7 @@ def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
         None,
         publication=Mock(),
     )
-    client._admitted = SimpleNamespace(
+    client._admitted = Mock(
         root=tmp_path,
         control_relative=Path("control"),
         manifest_path=tmp_path / "control/manifest.md",
@@ -298,8 +321,8 @@ def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
     client.publish_pending_atoms = Mock()
     client._rebuild_selected = Mock()
     batch_id = str(uuid4())
-    receipt = SimpleNamespace(batch_id=batch_id)
-    client._publication.admit_watcher.return_value = SimpleNamespace(
+    receipt = Mock(batch_id=batch_id)
+    client._publication.admit_watcher.return_value = Mock(
         receipt=receipt,
         delivery_state="active",
         sql_state="uncommitted",
@@ -364,7 +387,7 @@ def _project(root, sealed):
     archive = control / "09_archived" / "AN-S-3@1-archived--record.md"
     archive.parent.mkdir()
     archive.write_bytes((sealed / "archived.md").read_bytes())
-    return control, SimpleNamespace(
+    return control, _ProjectArgs(
         project_root=str(root),
         control_root=control.name,
         instance_id=_instance_id(root, Path(control.name)),
@@ -474,6 +497,7 @@ def test_selected_and_default_route_real_c111_status_change(
 def test_commit_refusal_preserves_reads_and_retries_on_fresh_basis(
     tmp_path, sealed, monkeypatch
 ):
+    """Check refusal and retry through the owned fixture server socket."""
     monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", "C115")
     root = tmp_path / "first"
     control, args = _project(root, sealed)
@@ -499,7 +523,6 @@ def test_commit_refusal_preserves_reads_and_retries_on_fresh_basis(
         assert not hasattr(reader, "select")
         assert not hasattr(reader, "atom_basis")
 
-        # Keep the server-side denial proof on the owned fixture socket.
         with httpx2.Client(
             transport=httpx2.HTTPTransport(uds=str(owner.database_socket)),
             base_url="http://anechoic-kernel",

@@ -1,6 +1,8 @@
-from types import SimpleNamespace
+from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
+from pydantic import BaseModel
 from FEATURE_PROGRAMMATIC.watcher_history.watcher_history import (
     WatcherChangeLog as RetainedHistory,
     _successor_binding as successor_binding,
@@ -15,8 +17,44 @@ EPOCH = "00000000-0000-4000-8000-0000000000aa"
 BATCH = "00000000-0000-4000-8000-000000000001"
 
 
+class _WatcherSelection(BaseModel):
+    root: Path
+    control_relative: str | Path
+    instance_id: str
+    manifest_sha256: str
+    control_root: Path | None = None
+
+
+class _ManifestIdentity(BaseModel):
+    manifest_sha256: str
+
+
+class _AtomCapture(BaseModel):
+    deferred_archives: list[str] | None = None
+
+
+class _AtomSubmission(BaseModel):
+    epoch: int
+    selection: _WatcherSelection
+    watcher_receipt: dict
+    archive: bool
+    instance_id: str
+    model_pin: tuple[str, str, str]
+    operation: str
+    paths: list[str]
+
+
+class _AtomProofScope(BaseModel):
+    watcher_commit: object
+    events: list
+    directories: set
+    full: bool
+    archive: bool
+    selection: object
+
+
 def test_admission_keeps_equal_observations_and_reuses_only_batch_id(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -55,7 +93,7 @@ def test_admission_keeps_equal_observations_and_reuses_only_batch_id(tmp_path):
 
 
 def test_admission_projects_boundary_without_inventing_events(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -95,7 +133,7 @@ def test_admission_projects_boundary_without_inventing_events(tmp_path):
 
 
 def test_uncertain_append_refuses_refresh_or_replay(tmp_path, monkeypatch):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -131,8 +169,8 @@ def test_rebind_has_freshness_witness_and_does_not_append(tmp_path):
         "control_relative": "control",
         "instance_id": "project",
     }
-    old = SimpleNamespace(**base, manifest_sha256="old")
-    new = SimpleNamespace(**base, manifest_sha256="new")
+    old = _WatcherSelection(**base, manifest_sha256="old")
+    new = _WatcherSelection(**base, manifest_sha256="new")
     history = WatcherChangeLog(tmp_path)
     owner = history.batch_owner(old, owner_epoch=EPOCH)
     request = {
@@ -182,8 +220,8 @@ def test_current_rebind_fences_prior_outcome_and_keeps_same_binding(
         "control_relative": "control",
         "instance_id": "project",
     }
-    old = SimpleNamespace(**base, manifest_sha256="old")
-    new = SimpleNamespace(**base, manifest_sha256="new")
+    old = _WatcherSelection(**base, manifest_sha256="old")
+    new = _WatcherSelection(**base, manifest_sha256="new")
     history = WatcherChangeLog(tmp_path)
     owner = history.batch_owner(old, owner_epoch=EPOCH)
     entry = owner.admit(
@@ -236,7 +274,7 @@ def test_selected_continuation_retains_rows_and_failed_startup_is_retryable(
     tmp_path, successor
 ):
     successor["catalog_generation"] = "new-catalog"
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -298,7 +336,7 @@ def test_selected_continuation_retains_rows_and_failed_startup_is_retryable(
 
 
 def test_selected_continuation_detects_deleted_history(tmp_path, successor):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -365,7 +403,7 @@ def test_selected_continuation_detects_deleted_history(tmp_path, successor):
 def test_selected_continuation_distinguishes_absent_from_present_empty(
     tmp_path, present, successor
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -410,7 +448,7 @@ def test_selected_continuation_distinguishes_absent_from_present_empty(
 
 
 def test_selected_continuation_rejects_foreign_binding(tmp_path, successor):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -451,7 +489,7 @@ def test_selected_continuation_rejects_foreign_binding(tmp_path, successor):
 def test_selected_owner_fences_external_change_during_append(
     tmp_path, monkeypatch, successor
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -485,7 +523,7 @@ def test_selected_owner_fences_external_change_during_append(
 def test_selected_continuation_defers_retention_until_startup_commit(
     tmp_path, successor
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -530,7 +568,7 @@ def test_selected_continuation_defers_retention_until_startup_commit(
 
 
 def test_independent_observation_does_not_read_watcher_history(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -552,7 +590,7 @@ def test_independent_observation_does_not_read_watcher_history(tmp_path):
 
 
 def test_selected_owner_latches_failed_postwrite_read(tmp_path, monkeypatch):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -652,7 +690,7 @@ def test_continuation_binds_real_successor_selection_and_model(tmp_path):
 
 
 def test_current_owner_fences_deleted_formerly_present_history(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_root=tmp_path / "control",
         control_relative="control",
@@ -674,7 +712,7 @@ def test_current_owner_fences_deleted_formerly_present_history(tmp_path):
     admitted = owner.admit(request)
     original = history._path.read_bytes()
     history._path.unlink()
-    replacement = SimpleNamespace(
+    replacement = _WatcherSelection(
         root=tmp_path,
         control_root=tmp_path / "control",
         control_relative="control",
@@ -689,7 +727,7 @@ def test_current_owner_fences_deleted_formerly_present_history(tmp_path):
 
 
 def test_current_owner_distinguishes_known_empty_from_disappearance(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_root=tmp_path / "control",
         control_relative="control",
@@ -742,7 +780,7 @@ def test_current_rebind_accepts_only_governed_manifest_placements(
     owner = NativeQueryRuntime.__new__(NativeQueryRuntime)
     owner.selection = selection
     owner._interface_lock = threading.RLock()
-    owner._inputs = SimpleNamespace(
+    owner._inputs = Mock(
         model_generation=("generation", "model", "descriptor")
     )
     owner._change_log = WatcherChangeLog(tmp_path)
@@ -783,7 +821,7 @@ def test_current_rebind_accepts_only_governed_manifest_placements(
 
 
 def test_current_delivery_lifecycle_binds_epoch_and_bounded_receipts(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -840,7 +878,7 @@ def test_current_delivery_lifecycle_binds_epoch_and_bounded_receipts(tmp_path):
 
 
 def test_selected_delivery_ack_retains_no_rows_and_never_regresses(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -904,7 +942,7 @@ def test_current_unknown_reconciliation_refuses_missing_history(tmp_path):
         NativeQueryRuntime,
     )
 
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -930,8 +968,8 @@ def test_current_unknown_reconciliation_refuses_missing_history(tmp_path):
     )
     entry["sql_state"] = "unknown"
     history._path.unlink()
-    store = SimpleNamespace(_connection=Mock())
-    owner = SimpleNamespace(_watcher_batches=batches, _change_log=history)
+    store = Mock(_connection=Mock())
+    owner = Mock(_watcher_batches=batches, _change_log=history)
     with pytest.raises(Exception, match="history unavailable"):
         NativeQueryRuntime._stage_watcher_entry(owner, store, entry)
     store._connection.execute.assert_not_called()
@@ -941,7 +979,7 @@ def test_current_unknown_reconciliation_refuses_missing_history(tmp_path):
 def test_terminal_fence_holds_epoch_and_reports_recorded_sql_state(
     tmp_path, selected
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1008,7 +1046,7 @@ def test_terminal_fence_holds_epoch_and_reports_recorded_sql_state(
 
 
 def test_current_watcher_requires_epoch_bound_at_owner_start(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1055,7 +1093,7 @@ def test_continuity_rotation_is_independent_per_project(tmp_path, monkeypatch):
     for name in ("one", "two"):
         root = tmp_path / name
         root.mkdir()
-        selection = SimpleNamespace(
+        selection = _WatcherSelection(
             root=root,
             control_relative="control",
             instance_id=name,
@@ -1112,7 +1150,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
         native_query_projection as projection,
     )
 
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1141,7 +1179,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
     owner = projection.NativeQueryProjection()
     owner.selection = selection
     owner._projection_selection = selection
-    owner._inputs = SimpleNamespace(
+    owner._inputs = Mock(
         model_generation=("generation", "model", "descriptor"),
         status_domains=None,
     )
@@ -1152,7 +1190,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
     owner._admit_projection_selection = lambda _selection: None
     owner._watcher_entry = lambda receipt, **_kwargs: batches.lookup(receipt)
     owner._record_atom_failure = lambda *_args: None
-    owner._publish_atom_capture = lambda *_args, **_kwargs: SimpleNamespace()
+    owner._publish_atom_capture = lambda *_args, **_kwargs: _AtomCapture()
 
     def retain(_capture):
         owner._capture_epoch += 1
@@ -1161,7 +1199,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
     monkeypatch.setattr(
         projection, "require_capture_binding", lambda *_args: None
     )
-    submission = SimpleNamespace(
+    submission = _AtomSubmission(
         epoch=4,
         selection=selection,
         watcher_receipt=receipt,
@@ -1183,16 +1221,14 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
 
     def scope(value, **changes):
         defaults = {
-            "watcher_commit": SimpleNamespace(
-                model_dump=lambda **_kwargs: value
-            ),
+            "watcher_commit": Mock(model_dump=lambda **_kwargs: value),
             "events": [],
             "directories": set(),
             "full": False,
             "archive": False,
             "selection": None,
         }
-        return SimpleNamespace(**(defaults | changes))
+        return _AtomProofScope(**(defaults | changes))
 
     lookup = batches.lookup
 
@@ -1209,15 +1245,15 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
     with pytest.raises(ValueError, match="failed after DB stage"):
         owner.publish_atoms(
             submission,
-            SimpleNamespace(deferred_archives=None),
+            _AtomCapture(deferred_archives=None),
             generation=generation,
         )
     with pytest.raises(ValueError, match="proof is unavailable"):
         owner.atom_basis(scope(attempt))
-    owner._publish_atom_capture = lambda *_args, **_kwargs: SimpleNamespace()
+    owner._publish_atom_capture = lambda *_args, **_kwargs: _AtomCapture()
     owner.publish_atoms(
         submission,
-        SimpleNamespace(deferred_archives=None),
+        _AtomCapture(deferred_archives=None),
         generation=generation,
     )
     assert owner.atom_basis(scope(attempt)) == {
@@ -1229,7 +1265,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
         owner.atom_basis(scope(attempt))["watcher_commit"]["paths"]
         == attempt["paths"]
     )
-    owner._projection_selection = SimpleNamespace(manifest_sha256="other")
+    owner._projection_selection = _ManifestIdentity(manifest_sha256="other")
     with pytest.raises(ValueError, match="proof is unavailable"):
         owner.atom_basis(scope(attempt))
     owner._projection_selection = selection
@@ -1237,7 +1273,7 @@ def test_current_atom_proof_requires_completed_exact_active_attempt(
     with pytest.raises(ValueError, match="already committed"):
         owner.publish_atoms(
             submission,
-            SimpleNamespace(deferred_archives=None),
+            _AtomCapture(deferred_archives=None),
             generation=generation,
         )
     assert (
@@ -1263,7 +1299,7 @@ def test_current_ack_does_not_prune_history_after_sql_commit(
 
     now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
     monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1298,7 +1334,7 @@ def test_current_ack_does_not_prune_history_after_sql_commit(
 def test_selected_pending_snapshot_fences_shared_handoff_after_history_loss(
     tmp_path, successor
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1347,7 +1383,7 @@ def test_selected_retry_after_intervening_history_snapshot_does_not_duplicate(
 
     now = dt.datetime(2030, 1, 1, tzinfo=dt.UTC)
     monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1394,8 +1430,8 @@ def test_current_rebind_does_not_prune_even_after_expiry(
         "control_relative": "control",
         "instance_id": "project",
     }
-    old = SimpleNamespace(**base, manifest_sha256="old")
-    new = SimpleNamespace(**base, manifest_sha256="new")
+    old = _WatcherSelection(**base, manifest_sha256="old")
+    new = _WatcherSelection(**base, manifest_sha256="new")
     history = WatcherChangeLog(tmp_path)
     owner = history.batch_owner(old, owner_epoch=EPOCH)
     entry = owner.admit(
@@ -1424,7 +1460,7 @@ def test_current_rebind_does_not_prune_even_after_expiry(
 def test_old_owner_observation_loss_permanently_fences_continuity(
     tmp_path, successor
 ):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1452,8 +1488,8 @@ def test_rebind_snapshot_refresh_refuses_unresolved_outcome(tmp_path, state):
         "control_relative": "control",
         "instance_id": "project",
     }
-    old = SimpleNamespace(**base, manifest_sha256="old")
-    new = SimpleNamespace(**base, manifest_sha256="new")
+    old = _WatcherSelection(**base, manifest_sha256="old")
+    new = _WatcherSelection(**base, manifest_sha256="new")
     history = WatcherChangeLog(tmp_path)
     owner = history.batch_owner(old, owner_epoch=EPOCH)
     entry = owner.admit(
@@ -1490,7 +1526,7 @@ def test_rebind_snapshot_refresh_refuses_unresolved_outcome(tmp_path, state):
 
 
 def test_selected_crossings_bind_snapshot_to_active_delivery(tmp_path):
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
@@ -1588,7 +1624,7 @@ def test_selected_crossing_retry_after_owner_mirror_refresh(
 
     now = datetime(2030, 1, 1, tzinfo=timezone.utc)
     monkeypatch.setattr(RetainedHistory, "_now", staticmethod(lambda: now))
-    selection = SimpleNamespace(
+    selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
         instance_id="project",
