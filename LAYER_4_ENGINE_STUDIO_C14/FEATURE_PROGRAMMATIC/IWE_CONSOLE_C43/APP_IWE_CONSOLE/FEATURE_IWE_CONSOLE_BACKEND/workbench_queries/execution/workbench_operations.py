@@ -5,9 +5,7 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
-    KernelWrite,
-)
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import open_write
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -57,12 +55,10 @@ class WorkbenchOperations:
         grant = getattr(query_owner, "workbench_database_grant", None)
         self._database = None
         if grant is not None:
-            if grant.component != "C45":
-                raise ValueError("Workbench database grant denied")
-            self._database = KernelWrite(
+            self._database = open_write(
                 query_owner.database_socket,
                 query_owner.selection.instance_id,
-                grant=grant,
+                credential=grant,
                 timeout=runtime_timeout("request"),
             )
         self._lock = lock if lock is not None else threading.RLock()

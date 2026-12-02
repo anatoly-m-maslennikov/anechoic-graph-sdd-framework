@@ -33,12 +33,21 @@ ComponentManifest(
 
 ```python
 {'code': {'imports': [],
-          'exports': {'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.open_read': {'private': ['C45', 'C111']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.KernelReadError': {'private': ['C111']},
+          'exports': {'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.open_read': {'private': ['C45', 'C111', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read.KernelReadError': {'private': ['C45', 'C111', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
                       'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['C91']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write.open_write': {'private': ['C45']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.CAPTURE_PART_BYTES': {'private': ['C15', 'C45']},
-                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.capture_parts': {'private': ['C15']}}},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write.open_write': {'private': ['C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write.KernelWriteError': {'private': ['C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/FEATURE_IWE_CONSOLE_BACKEND__tests/query']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.DatabaseReader': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_ONLY']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.KernelRead': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_ONLY']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.KernelReadError': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_ONLY']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.KernelWrite': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.KernelWriteError': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.current_project_catalog': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_ONLY']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.read_spec_page': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_ONLY']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.compatibility.stage_spec_batch': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DATABASE_READ_WRITE']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.CAPTURE_PART_BYTES': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/kernel_http_contract', 'C45', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+                      'FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing.capture_parts': {'private': ['C15', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/kernel_http_contract']}}},
  'io': {'client': []}}
 ```
 
@@ -65,6 +74,6 @@ C15. Preserve the narrow C69 `read_spec_page` and `stage_spec_batch` legacy
 exports or shims governed by AN-S-3045 and AN-S-3334, without a C115 grant
 or generic factory. Preserve C91's read-error export and C59/C67 compatibility.
 
-These are target bindings. The pinned implementation still has two adapter
-paths and an RW-to-C15 helper import. Code convergence, C15 compatibility
-bindings and formal compilation remain pending.
+C15's Current compatibility shims import the named compatibility helpers.
+Their existing consumers retain the same paths and authority. The legacy
+read-error export and the leaf read error refer to the same class.

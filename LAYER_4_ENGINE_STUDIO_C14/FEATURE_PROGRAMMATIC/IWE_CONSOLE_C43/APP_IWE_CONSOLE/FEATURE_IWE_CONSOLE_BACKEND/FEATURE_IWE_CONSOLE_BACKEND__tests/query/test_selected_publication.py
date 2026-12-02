@@ -2,7 +2,7 @@
 
 import asyncio
 from contextlib import ExitStack, asynccontextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 import os
@@ -19,14 +19,8 @@ import pytest
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
     AtomReference,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
-    DatabaseGrant,
-    KernelRead,
-    KernelReadError,
-)
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
-    KernelWriteError,
-)
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import KernelReadError, open_read
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import KernelWriteError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     _instance_id,
     select_project,
@@ -105,6 +99,64 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
         ):
             pytest.fail("Ineligible kernel reached startup")
     start.assert_not_called()
+
+
+
+@pytest.mark.parametrize(
+    ("precommit_code", "postcommit_override", "should_confirm"),
+    [
+        ("workbench_unavailable", {}, True),
+        ("forbidden", {}, False),
+        ("workbench_unavailable", {"atom_epoch": 2}, False),
+        ("workbench_unavailable", {"model_pin": ["foreign"]}, False),
+        ("workbench_unavailable", {"capture": {}}, False),
+        ("workbench_unavailable", {"catalog_generation": "foreign"}, False),
+    ],
+)
+def test_startup_confirms_only_the_committed_c45_basis(
+    precommit_code, postcommit_override, should_confirm, monkeypatch
+):
+    monkeypatch.setattr(publication_module, "capture_request", Mock(return_value={}))
+    owner = object.__new__(publication_module.SelectedPublication)
+    owner.binding = SimpleNamespace(
+        selection=object(), model_pin=("dir", "fingerprint", "descriptor"),
+        status_domains=object(),
+    )
+    owner.instance = "instance"
+    owner.selection = {}
+    owner.catalog = {}
+    owner.catalog_id = "catalog"
+    owner._continuation = object()
+    owner._startup_generation = "generation"
+    owner._observations = Mock()
+    owner._basis = Mock()
+    owner._publish = Mock(return_value={"catalog_generation": "catalog", "atom_epoch": 1})
+    owner._basis.atom_basis.side_effect = [
+        KernelReadError("precommit", code=precommit_code),
+        {
+            "catalog_generation": "catalog",
+            "atom_epoch": 1,
+            "model_pin": list(owner.binding.model_pin),
+            "capture": None,
+            **postcommit_override,
+        },
+    ]
+    process = SimpleNamespace(poll=lambda: None)
+    if should_confirm:
+        owner.start(object(), process)
+        owner._observations.confirm_continuation.assert_called_once_with()
+        assert owner.committed_launch_id == "generation"
+    else:
+        with pytest.raises((KernelReadError, WorkbenchUnavailableError)):
+            owner.start(object(), process)
+        owner._observations.confirm_continuation.assert_not_called()
+        assert not hasattr(owner, "committed_launch_id")
+    scope = {"events": [], "directories": [], "full": False, "archive": False}
+    calls = owner._basis.atom_basis.call_args_list
+    assert all(call.args == (scope,) and not call.kwargs for call in calls)
+    assert len(calls) == (1 if precommit_code == "forbidden" else 2)
+    if precommit_code == "forbidden":
+        owner._publish.assert_not_called()
 
 
 def test_selected_observation_coverage_and_watch_retry(tmp_path):
@@ -319,10 +371,10 @@ Link
 
 
 def _catalog_reader(owner):
-    return KernelRead(
+    return open_read(
         owner.database_socket,
         owner.selection.instance_id,
-        grant=owner.lifecycle_catalog_grant,
+        credential=owner.lifecycle_catalog_grant,
         timeout=4,
     )
 
@@ -396,21 +448,36 @@ def test_commit_refusal_preserves_reads_and_retries_on_fresh_basis(
         generation = reader.lifecycle_catalog()[0][0]
         other_reader = _catalog_reader(other)
         other_generation = other_reader.lifecycle_catalog()[0][0]
-        cross_project = KernelRead(
+        cross_project = open_read(
             other.database_socket,
             foreign.instance_id,
-            grant=DatabaseGrant(
-                "C111",
-                foreign.instance_id,
-                owner.lifecycle_catalog_grant.token,
+            credential=replace(
+                other.lifecycle_catalog_grant, token=owner.lifecycle_catalog_grant.token
             ),
         )
         with pytest.raises(KernelReadError) as denied:
             cross_project.lifecycle_catalog()
         assert denied.value.code == "database_grant_denied"
-        with pytest.raises(KernelReadError) as denied:
-            reader.select("SELECT 1")
-        assert denied.value.code == "database_grant_denied"
+        assert not hasattr(reader, "select")
+        assert not hasattr(reader, "atom_basis")
+
+        # Keep the server-side denial proof on the owned fixture socket.
+        with httpx2.Client(
+            transport=httpx2.HTTPTransport(uds=str(owner.database_socket)),
+            base_url="http://anechoic-kernel",
+            trust_env=False,
+            timeout=4,
+        ) as http:
+            response = http.post(
+                "/database/read",
+                json={"instance_id": owner.selection.instance_id, "sql": "SELECT 1"},
+                headers={
+                    "X-Anechoic-Component": "C111",
+                    "Authorization": f"Bearer {owner.lifecycle_catalog_grant.token}",
+                },
+            )
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "database_grant_denied"
 
         with owner._interface_lock:
             owner.complete_startup_archive()

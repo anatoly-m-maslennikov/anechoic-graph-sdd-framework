@@ -3,7 +3,11 @@
 from base64 import b64encode
 from itertools import batched
 
-CAPTURE_PART_BYTES = 64 * 1024
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing import (
+    CAPTURE_PART_BYTES as CAPTURE_PART_BYTES,
+    capture_parts as capture_parts,
+)
+
 _BATCH_PARTS = 32
 _INSERT = """
 INSERT INTO stg.capture_parts (generation, ordinal, payload)
@@ -54,21 +58,6 @@ def prepare_capture_staging(writer):
             {"sql": "DELETE FROM stg.capture_parts", "parameters": []},
         ]
     )
-
-
-def capture_parts(frames):
-    part = bytearray()
-    for frame in frames:
-        remaining = memoryview(frame)
-        while remaining:
-            length = min(len(remaining), CAPTURE_PART_BYTES - len(part))
-            part.extend(remaining[:length])
-            remaining = remaining[length:]
-            if len(part) == CAPTURE_PART_BYTES:
-                yield bytes(part)
-                part.clear()
-    if part:
-        yield bytes(part)
 
 
 def append_capture(writer, generation, frames, *, start=0):

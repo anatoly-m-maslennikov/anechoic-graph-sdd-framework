@@ -4,10 +4,6 @@ from datetime import datetime, timezone
 import re
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub import (
-    open_project_database,
-)
-
 from ..ATOM_FILE_READER.atom_file_reader__pub import (
     AtomFileReader,
     FAMILY_MARKERS,
@@ -31,6 +27,7 @@ def run_create_update(
     database_connection,
     args,
     *,
+    open_database,
     write_grant=None,
     edit_asset=False,
     record_effect=None,
@@ -39,7 +36,7 @@ def run_create_update(
     require_project_grant(
         write_grant, binding, database_connection["instance"], "create_update"
     )
-    database, catalog = open_project_database(binding, **database_connection)
+    database, catalog = open_database(binding, **database_connection)
     root = Path(binding["root"])
     control = Path(binding["control_root"])
     reader = AtomFileReader(

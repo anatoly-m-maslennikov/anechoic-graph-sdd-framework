@@ -2,10 +2,6 @@
 
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub import (
-    open_project_database,
-)
-
 from ..ATOM_FILE_READER.atom_file_reader__pub import (
     AtomFileReader,
     enclosing_carrier,
@@ -33,13 +29,19 @@ from .status_policy import (
 
 
 def run_change_status(
-    binding, database_connection, args, *, write_grant=None, record_effect=None
+    binding,
+    database_connection,
+    args,
+    *,
+    open_database,
+    write_grant=None,
+    record_effect=None,
 ):
     """Open the Project Adapters and return the verified effect and catalog ID."""
     require_project_grant(
         write_grant, binding, database_connection["instance"], "change_status"
     )
-    database, catalog = open_project_database(binding, **database_connection)
+    database, catalog = open_database(binding, **database_connection)
     root = Path(binding["root"])
     control = Path(binding["control_root"])
     reader = AtomFileReader(

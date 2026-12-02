@@ -42,14 +42,7 @@ class SpecStagingTests(unittest.TestCase):
             patch.dict(
                 os.environ, ANECHOIC_BETA_SPEC_WRITE_GRANT="test-spec-grant"
             ),
-            patch(
-                "FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub.post_json",
-                post_json,
-            ),
-            patch(
-                "FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.post_json",
-                post_json,
-            ),
+            patch("FEATURE_PROGRAMMATIC.DATABASE_ADAPTER._transport.post_json", post_json),
         ):
             result = _stage_spec_rows(
                 {"control_root": "control", "manifest_sha256": "b" * 64},

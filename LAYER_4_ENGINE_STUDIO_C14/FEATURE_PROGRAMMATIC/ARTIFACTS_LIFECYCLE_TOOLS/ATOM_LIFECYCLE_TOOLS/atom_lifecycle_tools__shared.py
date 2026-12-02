@@ -14,7 +14,9 @@ from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.CREATE_
     StaleDraft,
     run_create_update,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
+from .project_database import open_lifecycle_database
+
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     KernelReadError,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import (
@@ -248,7 +250,7 @@ def _execute(
     database_connection = {
         "socket": socket,
         "instance": instance,
-        **({"grant": database_grant} if database_grant is not None else {}),
+        **({"credential": database_grant} if database_grant is not None else {}),
         **({"typed": True} if record_effect is not None else {}),
         "timeout": runtime_timeout("request"),
         "validate": partial(
@@ -287,6 +289,7 @@ def _run_tool(name, binding, database_connection, args, record_effect):
             binding,
             database_connection,
             args,
+            open_database=open_lifecycle_database,
             write_grant=_write_grant(binding, instance, "change_status"),
             **effect_options,
         )
@@ -295,6 +298,7 @@ def _run_tool(name, binding, database_connection, args, record_effect):
         database_connection,
         args,
         edit_asset=name == EDIT_ASSET,
+        open_database=open_lifecycle_database,
         write_grant=_write_grant(binding, instance, "create_update"),
         **effect_options,
     )
@@ -309,6 +313,7 @@ def _run_tool(name, binding, database_connection, args, record_effect):
                 "target_status": "active",
                 "read_mode": args["read_mode"],
             },
+            open_database=open_lifecycle_database,
             write_grant=_write_grant(binding, instance, "change_status"),
             **effect_options,
         )

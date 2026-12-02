@@ -6,38 +6,31 @@ import os
 import re
 import subprocess
 from base64 import b64encode
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 from time import sleep
 from uuid import uuid4
 from secrets import token_urlsafe
 
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub import (
-    DatabaseGrant,
-    KernelRead,
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     KernelReadError,
+    open_read,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_READ_WRITE.kernel_write__pub import (
-    KernelWrite,
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import (
     KernelWriteError,
-    PublicationUpload,
+    open_write,
 )
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.framing import CAPTURE_PART_BYTES
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_basis__pub import (
     capture_request,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
     selected_observation_owner,
 )
-from FEATURE_PROGRAMMATIC.kernel_http_contract.capture_staging__shared import (
-    CAPTURE_PART_BYTES,
-)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
-    ATOM_PUBLICATION_PATH,
     PROJECT_SELECTION,
     QueryExecutionError,
-    REBUILD_PUBLICATION_PATH,
-    STARTUP_PUBLICATION_PATH,
     StaleProjectionBasis,
     WatcherBatchAck,
     WatcherBatchReply,
@@ -60,6 +53,20 @@ _OPERATIONS = {
     "rebuild_publication": "C45",
     "select": "C111",
 }
+
+_EMPTY_ATOM_SCOPE = {
+    "events": [], "directories": [], "full": False, "archive": False,
+}
+
+
+@dataclass(frozen=True)
+class _SelectedCredential:
+    socket_path: Path
+    instance_id: str
+    component: str
+    operations: tuple[str, ...]
+    token: str = field(repr=False)
+
 
 _WORKBENCH_DIRECT = ("run", "page", "check", "schema", "load", "saved_list")
 _WORKBENCH_INTERFACE = (
@@ -414,8 +421,8 @@ class SelectedPublication:
             binding.selection, mode="json"
         )
         self._grants = {
-            operation: DatabaseGrant(
-                component, self.instance, token_urlsafe(32)
+            operation: _SelectedCredential(
+                self.socket, self.instance, component, (operation,), token_urlsafe(32)
             )
             for operation, component in _OPERATIONS.items()
         }
@@ -435,29 +442,25 @@ class SelectedPublication:
             else None
         )
         self._workbench_grants = {
-            operations: DatabaseGrant("C45", self.instance, token_urlsafe(32))
+            operations: _SelectedCredential(
+                self.socket, self.instance, "C45", operations, token_urlsafe(32)
+            )
             for operations in (
                 _WORKBENCH_DIRECT + _WORKBENCH_INTERFACE,
                 _WORKBENCH_SAVE,
             )
         }
-        self._basis = KernelRead(
+        self._basis = open_read(
             socket,
             self.instance,
-            grant=self._grants["atom_basis"],
+            credential=self._grants["atom_basis"],
             timeout=runtime_timeout("request"),
         )
-        self._rebuild_basis = KernelRead(
+        self._rebuild_basis = open_read(
             socket,
             self.instance,
-            grant=self._grants["rebuild_basis"],
+            credential=self._grants["rebuild_basis"],
             timeout=runtime_timeout("request"),
-        )
-        self._catalog_reader = KernelRead(
-            socket,
-            self.instance,
-            grant=self.lifecycle_catalog_grant,
-            timeout=runtime_timeout("probe"),
         )
 
     def launch(self):
@@ -470,7 +473,7 @@ class SelectedPublication:
                 "C115 requires an absolute DuckPGQ extension directory"
             )
         grants = [
-            ((operation,), grant) for operation, grant in self._grants.items()
+            (grant.operations, grant) for grant in self._grants.values()
         ]
         grants.extend(self._workbench_grants.items())
         config = {
@@ -527,11 +530,11 @@ class SelectedPublication:
         ), None
 
     def start(self, source, process):
-        # The scoped catalog route reports unavailable until startup commits.
+        # The writer's own read credential proves startup readiness.
         deadline = runtime_deadline("request")
         while process.poll() is None and remaining_timeout(deadline) != 0:
             try:
-                self._catalog_reader.lifecycle_catalog()
+                self._basis.atom_basis(_EMPTY_ATOM_SCOPE)
             except KernelReadError as error:
                 if error.code == "workbench_unavailable":
                     break
@@ -554,7 +557,6 @@ class SelectedPublication:
         receipt = self._publish(
             source,
             "startup_publication",
-            STARTUP_PUBLICATION_PATH,
             capture,
             {
                 "capture": {
@@ -569,12 +571,12 @@ class SelectedPublication:
             ),
             generation=self._startup_generation,
         )
-        rows = self._catalog_reader.lifecycle_catalog()
+        basis = self._read_atom_basis(_EMPTY_ATOM_SCOPE)
         if (
-            receipt["catalog_generation"] != self.catalog_id
-            or receipt["atom_epoch"] != 1
-            or len(rows) != 1
-            or rows[0][0] != self.catalog_id
+            receipt["catalog_generation"] != basis["catalog_generation"]
+            or receipt["atom_epoch"] != basis["atom_epoch"]
+            or basis["atom_epoch"] != 1
+            or basis["capture"] is not None
         ):
             raise WorkbenchUnavailableError(
                 "C115 startup catalog or Atom epoch differs"
@@ -598,10 +600,10 @@ class SelectedPublication:
             for names, grant in self._workbench_grants.items()
             if effective in names
         )
-        writer = KernelWrite(
+        writer = open_write(
             self.socket,
             self.instance,
-            grant=grant,
+            credential=grant,
             timeout=runtime_timeout("request"),
         )
         try:
@@ -669,7 +671,7 @@ class SelectedPublication:
     def admit_watcher(self, batch, events, sequence):
         try:
             basis = self._read_atom_basis(
-                {"events": [], "directories": [], "full": False, "archive": False}
+                _EMPTY_ATOM_SCOPE
             )
         except KernelReadError as error:
             raise WorkbenchUnavailableError(str(error)) from error
@@ -713,7 +715,6 @@ class SelectedPublication:
             receipt = self._publish(
                 source,
                 "atom_publication",
-                ATOM_PUBLICATION_PATH,
                 command,
                 {
                     "catalog_generation": basis["catalog_generation"],
@@ -805,7 +806,6 @@ class SelectedPublication:
             return self._publish(
                 source,
                 "rebuild_publication",
-                REBUILD_PUBLICATION_PATH,
                 capture,
                 submission,
                 graph=graph,
@@ -826,7 +826,6 @@ class SelectedPublication:
         self,
         source,
         operation,
-        path,
         capture,
         submission,
         *,
@@ -838,13 +837,13 @@ class SelectedPublication:
         watcher_commit=False,
     ):
         generation = generation or str(uuid4())
-        writer = KernelWrite(
+        writer = open_write(
             self.socket,
             self.instance,
-            grant=self._grants[operation],
+            credential=self._grants[operation],
             timeout=runtime_timeout("request"),
         )
-        upload = PublicationUpload(writer, path, generation, allowance=allowance)
+        upload = writer.upload(generation, allowance=allowance)
         try:
             if facts is not None:
                 upload.append(_observation_frames(facts))
