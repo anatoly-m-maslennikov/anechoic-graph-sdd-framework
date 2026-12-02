@@ -1,5 +1,7 @@
 """Store admitted metric evidence and expose SQL analysis views."""
 
+import json
+
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.projection_sql__shared import (
     _LARGEST,
     _PROFILES,
@@ -182,6 +184,39 @@ def apply_spec_delta(connection, old_exact_refs, rows):
         "biz_architecture_spec_metrics",
         rows,
         ("VARCHAR", "BIGINT", "BIGINT", "BIGINT", "BIGINT"),
+    )
+
+
+def apply_staged_spec_delta(connection, old_exact_refs, rows):
+    """Update staged Atom sizes in the transaction that admits the delta."""
+    if not connection.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'main' "
+        "AND table_name = 'ops_analysis_spec_inputs'"
+    ).fetchone():
+        return
+    staged = connection.execute(
+        "SELECT payload FROM ops_analysis_spec_inputs"
+    ).fetchall()
+    if not staged:
+        return
+    if len(staged) != 1:
+        raise ValueError("Invalid staged Spec inputs")
+    if rows is None:
+        connection.execute("DELETE FROM ops_analysis_spec_inputs")
+        return
+    existing = {
+        row[0]: row for row in _validate(json.loads(staged[0][0]), "spec")
+    }
+    for ref in old_exact_refs:
+        existing.pop(ref, None)
+    for row in _validate(rows, "spec"):
+        if row[0] in existing:
+            raise ValueError("Spec delta conflicts with staged Atom")
+        existing[row[0]] = row
+    connection.execute("DELETE FROM ops_analysis_spec_inputs")
+    connection.execute(
+        "INSERT INTO ops_analysis_spec_inputs VALUES (?)",
+        [json.dumps(list(existing.values()), allow_nan=False)],
     )
 
 

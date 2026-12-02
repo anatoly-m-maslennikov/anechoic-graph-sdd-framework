@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3391@8
 state:
   status: "active"
-  version: 8
-  updated_at: "2026-12-01T00:51:44.857936+00:00"
+  version: 9
+  updated_at: '2026-12-02T08:11:11.136584+00:00'
 ---
 ## Summary
 
@@ -55,7 +58,7 @@ ComponentManifest(
                                              'output': 'one newline-delimited JSON result or '
                                                        'error',
                                              'operations': ['python_code_units',
-                                                            'code_rows']}},
+                                                            'code_rows', 'component_rows']}},
         'client': {'formal_verification': {'component': 'C75',
                                            'interface': 'formal_verification'}}}}
 ```

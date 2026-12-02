@@ -1,6 +1,8 @@
 """The deferred state checker uses only the captured source facts."""
 
 import json
+import os
+import shutil
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -11,6 +13,30 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C
 
 
 class PreparedStateTest(unittest.TestCase):
+    @unittest.skipUnless(
+        shutil.which(os.getenv("LEAN_BIN") or "lean"), "Lean is required"
+    )
+    def test_real_lean_matches_live_analysis_after_source_is_removed(self):
+        source = SimpleNamespace(language="python", status="ok")
+        sources = {"action.py": source}
+        text = {"action.py": "def action():\n    return 1\n"}
+        expected = state.analyze_state(
+            None,
+            sources,
+            read_source=text.__getitem__,
+            code_units=[],
+            require_lean=True,
+        )
+        captured = state.prepare_state_inputs(
+            sources, None, text.__getitem__, code_units=[]
+        )
+        captured = json.loads(json.dumps(captured))
+        text.clear()
+        self.assertEqual(
+            expected, state.check_state_inputs(captured, require_lean=True)
+        )
+        self.assertTrue(expected)
+
     def test_round_trip_keeps_cases_when_source_changes(self):
         source = SimpleNamespace(language="python", status="ok")
         text = {"action.py": "def action():\n    return 1\n"}

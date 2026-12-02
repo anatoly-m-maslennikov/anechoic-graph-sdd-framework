@@ -39,6 +39,30 @@ def replace_boundaries(connection, data, *, call_sites=None):
     for (alias, table), rows in zip(_FINDING_ROLES.items(), data, strict=True):
         if legacy.get(alias) == "BASE TABLE":
             connection.execute(f"DROP TABLE main.{alias}")
+        if rows is None:
+            if alias != "state_effect_findings":
+                raise ValueError("Only state findings may be pending")
+            connection.execute(f"DROP VIEW IF EXISTS main.{alias}")
+            _replace_rows(
+                connection,
+                table,
+                [
+                    (
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        None,
+                        "pending",
+                        False,
+                        "[]",
+                        "[]",
+                        "State analysis pending",
+                    )
+                ],
+            )
+            continue
         connection.execute(
             f"CREATE OR REPLACE VIEW main.{alias} AS SELECT * FROM {table}"
         )
@@ -57,6 +81,20 @@ def replace_boundaries(connection, data, *, call_sites=None):
         "provider_runtime VARCHAR, interface_name VARCHAR)"
     )
     _replace_rows(connection, "main.call_sites", call_sites)
+
+
+def publish_state(connection, rows):
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS int.state_effect_findings "
+        "(source_key VARCHAR, relative_path VARCHAR, language VARCHAR, "
+        "action VARCHAR, line BIGINT, input JSON, status VARCHAR, "
+        "dead_end BOOLEAN, events JSON, violations JSON, detail VARCHAR)"
+    )
+    _replace_rows(connection, "int.state_effect_findings", rows)
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.state_effect_findings AS "
+        "SELECT * FROM int.state_effect_findings"
+    )
 
 
 def _replace_rows(connection, table, rows):

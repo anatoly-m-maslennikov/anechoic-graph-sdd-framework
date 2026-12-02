@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3082@44
   - AN-S-3082@43
   - AN-S-3082@42
   - AN-S-3082@41
@@ -16,8 +17,8 @@ relations:
   - AN-S-3082@40
 state:
   status: active
-  version: 44
-  updated_at: '2026-12-02T06:45:56.816768+00:00'
+  version: 45
+  updated_at: '2026-12-02T08:11:11.136584+00:00'
 ---
 ## Summary
 
@@ -89,6 +90,8 @@ ComponentManifest(
                       'STATE_ANALYSIS.STATE_ANALYSIS__shared._policy': {'private': ['parent']},
                       'STATE_ANALYSIS.STATE_ANALYSIS__shared._read': {'private': ['parent']},
                       'STATE_ANALYSIS.STATE_ANALYSIS__shared.analyze_state': {'private': ['parent']},
+                      'STATE_ANALYSIS.STATE_ANALYSIS__shared.prepare_state_inputs': {'private': ['C61', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/state']},
+                      'STATE_ANALYSIS.STATE_ANALYSIS__shared.check_state_inputs': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/analysis', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/state']},
                       'STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared._SCANNER': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/RESOLUTION']},
                       'STATE_ANALYSIS.WEB_STATE.WEB_STATE__shared.web_state_cases': {'private': ['C61',
                                                                                                  'parent',
@@ -197,6 +200,8 @@ ComponentManifest(
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._root_path',
                                'SOURCE_CAPTURE.SOURCE_CAPTURE__shared._stat_signature',
                                'STATE_ANALYSIS.STATE_ANALYSIS__shared._policy',
+                               'STATE_ANALYSIS.STATE_ANALYSIS__shared.prepare_state_inputs',
+                               'STATE_ANALYSIS.STATE_ANALYSIS__shared.check_state_inputs',
                                'WORKFLOW_FACTS.WORKFLOW_FACTS__shared.UnsupportedReuse',
                                'WORKFLOW_FACTS.WORKFLOW_FACTS__shared.find_reuse_region',
                                'WORKFLOW_FACTS.WORKFLOW_FACTS__shared.lower_reuse',
@@ -281,8 +286,12 @@ ComponentManifest(
                                                      'code_unit_calls',
                                                      'antipattern_findings',
                                                      'analysis_code',
-                                                     'analysis_bindings'],
-                                   'optional_arguments': ['--watcher-replay']},
+                                                     'analysis_bindings', 'analysis_pending', 'analysis_inputs'],
+                                   'optional_arguments': ['--watcher-replay', '--graph-only']},
+                   'analyze_committed_graph': {'transport': 'cli', 'runner': 'managed_python',
+                       'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.analysis.deferred_analysis',
+                       'input': 'committed Graph and Atom analysis facts',
+                       'output': 'basis-bound metrics and Lean findings'},
                    'graph_input_signature': {
                        'transport': 'cli', 'runner': 'managed_python',
                        'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph',
@@ -383,10 +392,9 @@ Compare ordered outputs and side effects from aligned, complete flow
 traces in Lean. Report the first difference. Mark incomplete evidence
 unresolved. Keep the search prompt with the Lean checker.
 
-Compile a formal workflow from a Tier 1 Solution. Reject overlapping
-guards for the same event in one state and states with no path to a
-final state. Render every valid transition in Mermaid. Check a complete
-recorded flow against the same workflow in Lean.
+Request C75 to compile a formal workflow from a Tier 1 Solution. Relay
+the Mermaid that C75 produces. Check a complete recorded flow against
+the same workflow in Lean.
 
 Report witnessed state access and silent paths for supported code.
 Return source evidence and mark incomplete analysis unresolved.

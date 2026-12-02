@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3047@46
+  - AN-S-3047@47
 state:
   status: active
-  version: 47
-  updated_at: '2026-12-01T19:09:21.222066+00:00'
+  version: 48
+  updated_at: '2026-12-02T09:32:00Z'
 ---
 ## Summary
 
@@ -831,7 +831,8 @@ ComponentManifest(
                       'kernel_query.query_database.query_database__shared.sql_read_route': {'private': ['C59']},
                       'kernel_query.query_database.query_database__shared.sql_write_route': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/KERNEL_MIXER_C59__tests', 'C59']},
                       'kernel_services.component_metrics.combine_component_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
-                      'kernel_services.component_metrics.refresh_spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']}},
+                      'kernel_services.component_metrics.refresh_spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']},
+                      'kernel_services.component_metrics._spec_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/kernel_services/realization_audit']}},
           'imports': [
                       'offline_workbench.native_model_selector','_graph_state.Edge',
                       '_graph_state.GraphState',
@@ -1583,8 +1584,9 @@ ComponentManifest(
                       'sources.inventory.source_row__pub.json_value',
                       'sources.watch.watch__shared.SourceWatcher',
                       'sources.watch.watch__shared.watch_project',
-                      'kernel_services.component_metrics.refresh_spec_sizes']},
- 'io': {'client': [{'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}],
+                      'kernel_services.component_metrics.refresh_spec_sizes',
+                      'kernel_services.component_metrics._spec_sizes']},
+ 'io': {'client': [{'component': 'C67', 'interface': 'previous_image_beta_claim_selection'}, {'component': 'C61', 'interface': 'analyze_committed_graph', 'transport': 'cli'}],
         'server': {'previous_image_model_claim_selection': {'transport': 'cli',
                                                             'runner': 'docker',
                                                             'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_C59/offline_workbench/native_model_selector.py',

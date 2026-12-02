@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import signal
 import threading
 from collections.abc import Callable, Mapping
 from contextlib import contextmanager
@@ -112,6 +114,10 @@ class NativeQueryRuntime(
         self._watch_pending: set[PurePosixPath] | None = set()
         self._watch_thread: threading.Thread | None = None
         self._watch_stop = threading.Event()
+        self._analysis_lock = threading.Lock()
+        self._analysis_thread = None
+        self._analysis_process = None
+        self._analysis_dirty = False
         self._realization_client: JsonLineClient | None = None
         self._realization_options: (
             tuple[
@@ -308,6 +314,15 @@ class NativeQueryRuntime(
 
     def close(self) -> None:
         self._watch_stop.set()
+        with self._analysis_lock:
+            if self._analysis_process is not None:
+                try:
+                    os.killpg(self._analysis_process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            analysis = self._analysis_thread
+        if analysis is not None:
+            analysis.join()
         if isinstance(self._realization_client, JsonLineClient):
             self._realization_client.close()
         if self._watch_thread is not None:

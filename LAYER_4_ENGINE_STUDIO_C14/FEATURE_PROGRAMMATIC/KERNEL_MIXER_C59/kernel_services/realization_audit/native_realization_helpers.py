@@ -1,5 +1,6 @@
 """Prepare realization options and refresh its published metadata."""
 
+import json
 from pathlib import PurePosixPath
 
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
@@ -21,10 +22,10 @@ def publish_metadata(
     selection=None,
 ):
     from ..component_metrics import (
+        _spec_sizes,
         combine_component_sizes,
         refresh_spec_sizes,
     )
-
     from .realization_issues import create_realization_issues
 
     selection = selection or self.selection
@@ -53,6 +54,33 @@ def publish_metadata(
         connection, selection, capture, nodes, binding_states, tests=tests
     )
     create_realization_issues(connection)
+    table = connection.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'ops' "
+        "AND table_name = 'realization_analysis_inputs'"
+    ).fetchone()
+    pending = (
+        connection.execute(
+            "SELECT payload FROM ops.realization_analysis_inputs"
+        ).fetchone()
+        if table
+        else None
+    )
+    if pending is not None:
+        inputs = json.loads(pending[0])
+        if inputs["sizes"] is not None:
+            totals = {component: [0] * 9 for component in inputs["sizes"]}
+            _spec_sizes(capture, selection.project_prefix, totals)
+            inputs["specs"] = {
+                component: values[:3] for component, values in totals.items()
+            }
+            connection.execute("DELETE FROM ops.realization_analysis_inputs")
+            connection.execute(
+                "INSERT INTO ops.realization_analysis_inputs VALUES (?)",
+                [json.dumps(inputs, allow_nan=False)],
+            )
+            connection.execute("DROP VIEW IF EXISTS main.component_metrics")
+            connection.execute("DROP TABLE IF EXISTS biz.component_metrics")
+            return
     if sizes is None:
         measurements = refresh_spec_sizes(
             connection, capture, selection.project_prefix
@@ -111,9 +139,7 @@ def refresh_traces(self, store, paths, replace_package_audit, after_stage):
         publish_trace_evidence(
             connection, result, self.selection, self._inputs.model_generation
         )
-        publish_traces(
-            self, connection, nodes, result["trace"], replace_package_audit
-        )
+        publish_traces(self, connection, nodes, result["trace"], replace_package_audit)
         after_stage()
 
 
@@ -132,8 +158,7 @@ def atom_source_paths(self, batch, project_goal_filename, directories=None):
                 and not (
                     len(path.parts) == 1
                     and (
-                        path
-                        == self.selection.manifest_path.relative_to(self._root)
+                        path == self.selection.manifest_path.relative_to(self._root)
                         or project_goal_filename(path.name)
                     )
                 )

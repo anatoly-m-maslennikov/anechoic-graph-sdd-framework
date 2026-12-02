@@ -4,8 +4,19 @@ import json
 import re
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
-
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
+    sync_query_views,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
+    has_table,
+    replace,
+    restore_property_graph,
+    validate,
+)
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
+    clear_issues,
+    replace_carrier_issues,
+)
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.accepted_model import (
     discard,
     generation_rows,
@@ -16,12 +27,13 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realiza
     replace_spec,
     snapshot_sizes,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
-    update_checkpoint,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
+    replace_model_diagnostics,
+    replace_model_projection,
+    validate_model_diagnostics,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta.ingestion_issues import (
-    clear_issues,
-    replace_carrier_issues,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import (
+    replace_structure,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native__shared import (
     replace_native_atoms,
@@ -29,26 +41,10 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realiza
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import (
     replace_native_graph,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_projection import (
-    has_table,
-    replace,
-    restore_property_graph,
-    validate,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.checkpoint.checkpoint__shared import (
+    update_checkpoint,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysis_sql.query.table_names import (
-    sync_query_views,
-)
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.project_structure import (
-    replace_structure,
-)
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model.model__shared import (
-    replace_model_diagnostics,
-    replace_model_projection,
-    validate_model_diagnostics,
-)
-
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_inputs import (
-    _artifacts as _artifacts,
     _HEX,
     _digest,
     _unique,
@@ -56,6 +52,10 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage
     _validate_snapshot_binding,
     _write_reuse,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.generation.generation_inputs import (
+    _artifacts as _artifacts,
+)
+from pydantic import BaseModel, ConfigDict
 
 FULL_GENERATION_BODY_LIMIT = 128 * 1024 * 1024
 
@@ -118,9 +118,7 @@ def _replace_snapshot(
         replace_native_atoms(connection, snapshot)
         if not archive_pending:
             refresh_archive_versions(connection)
-        replace_native_graph(
-            connection, snapshot["relation_types"], components
-        )
+        replace_native_graph(connection, snapshot["relation_types"], components)
     else:
         connection.execute("DELETE FROM mrt_atoms")
         if atoms := snapshot["atoms"]:
@@ -163,9 +161,7 @@ def prepare_generation(data, manifest_sha256):
         and (
             not native
             or "carrier_hashes" not in data
-            or any(
-                row["status_group"] == "Archived" for row in snapshot["atoms"]
-            )
+            or any(row["status_group"] == "Archived" for row in snapshot["atoms"])
         )
     ):
         raise ValueError("Invalid pending archive generation")
@@ -196,10 +192,7 @@ def replace_generation(connection, data, prepared, *, stage_refresh=None):
         connection, "main", "mrt_atom_graph_relations"
     ):
         raise ValueError(
-            (
-                "Cannot replace a native generation with the legacy snapshot "
-                "format"
-            )
+            "Cannot replace a native generation with the legacy snapshot format"
         )
     pending_file = None
     connection.execute("BEGIN TRANSACTION")
@@ -229,6 +222,7 @@ def _replace_generation_projections(connection, prepared):
         archive_versions=prepared.versions,
     )
     replace(connection, prepared.graph, prepared.components)
+    _stage_spec_sizes(connection, prepared.snapshot if prepared.native else None)
     if prepared.native and has_table(
         connection, "main", "biz_architecture_spec_metrics"
     ):
@@ -259,6 +253,18 @@ def _store_generation_state(connection, data, prepared, stored_model):
     sync_query_views(connection)
 
 
+def _stage_spec_sizes(connection, snapshot):
+    connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops_analysis_spec_inputs (payload VARCHAR NOT NULL)"
+    )
+    connection.execute("DELETE FROM ops_analysis_spec_inputs")
+    if snapshot is not None and "spec_sizes" in snapshot:
+        connection.execute(
+            "INSERT INTO ops_analysis_spec_inputs VALUES (?)",
+            [json.dumps(snapshot_sizes(snapshot), allow_nan=False)],
+        )
+
+
 class GenerationBaseChanged(ValueError):
     """The conditional native update no longer has its accepted base."""
 
@@ -281,15 +287,14 @@ def replace_native_generation(connection, data, manifest_sha256):
     connection.execute("BEGIN TRANSACTION")
     graph_dropped = False
     try:
-        model, snapshot, components, graph, generation = (
-            _prepare_native_refresh(connection, data, manifest_sha256)
+        model, snapshot, components, graph, generation = _prepare_native_refresh(
+            connection, data, manifest_sha256
         )
         connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         graph_dropped = True
         replace_native_atoms(connection, snapshot)
-        replace_native_graph(
-            connection, snapshot["relation_types"], components
-        )
+        _stage_spec_sizes(connection, snapshot)
+        replace_native_graph(connection, snapshot["relation_types"], components)
         if graph is None:
             restore_property_graph(connection)
         else:

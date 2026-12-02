@@ -1,26 +1,27 @@
 """Validate and replace the public Realization Graph projection."""
 
+import json
 import sys
 from uuid import uuid4
 
-from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
-    CALL_SITES,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta import (
+    ingestion_issues as ingestion_issues,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.model import (
     analysis_projection as analysis_projection,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.delta import (
-    ingestion_issues as ingestion_issues,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import (
+    native_edges,
 )
+from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
+    CALL_SITES,
+)
+
 from .realization_support import realization_support__shared as _property_graph
 from .realization_support import realization_support__shared as _validation
 from .realization_support.realization_support__shared import (
     prepare_dependency_review,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.realization_support.native.native_graph import (
-    native_edges,
-)
-
 
 _TABLES = {
     "nodes": (
@@ -138,9 +139,7 @@ def prepare(connection):
 def _prepare_package_external_imports(connection):
     stdlib = ", ".join(
         "'" + name.replace("'", "''") + "'"
-        for name in sorted(
-            sys.stdlib_module_names | set(sys.builtin_module_names)
-        )
+        for name in sorted(sys.stdlib_module_names | set(sys.builtin_module_names))
     )
     connection.execute(
         "CREATE VIEW IF NOT EXISTS mrt_real_graph_package_external_imports AS SELECT p.relative_path AS package_path, s.language, split_part(t.node_key, ':', 3) AS import_name, count(*) AS occurrence_count, count(*) FILTER (WHERE i.type_only) AS type_only_count FROM mrt_real_graph_import_occurrences i JOIN mrt_real_graph_import_nodes s ON s.node_key = i.source_key JOIN mrt_real_graph_import_nodes p ON p.node_key = s.package_key JOIN mrt_real_graph_import_nodes t ON t.node_key = i.target_key WHERE s.kind = 'module' AND p.kind = 'package' AND p.relative_path IS NOT NULL AND i.resolution_status = 'external' AND t.node_key LIKE '%:external:%' AND (s.language <> 'python' OR split_part(t.node_key, ':', 3) NOT IN ("
@@ -177,9 +176,7 @@ def _validate_rows(graph):
                 or len(row) != len(types)
                 or any(
                     type(value)
-                    not in (
-                        allowed if isinstance(allowed, tuple) else (allowed,)
-                    )
+                    not in (allowed if isinstance(allowed, tuple) else (allowed,))
                     for value, allowed in zip(row, types, strict=False)
                 )
             ):
@@ -187,9 +184,7 @@ def _validate_rows(graph):
 
 
 def _validate_endpoints(graph, nodes, occurrences, components):
-    return _validation._validate_endpoints(
-        graph, nodes, occurrences, components
-    )
+    return _validation._validate_endpoints(graph, nodes, occurrences, components)
 
 
 def validate(graph, components):
@@ -207,11 +202,11 @@ def validate(graph, components):
     if (
         not isinstance(graph, dict)
         or not required <= set(graph)
-        or set(graph) - set(_TABLES) - _ANALYSIS - {"analysis_pending"}
-        or (
-            "analysis_pending" in graph
-            and graph["analysis_pending"] is not True
-        )
+        or set(graph)
+        - set(_TABLES)
+        - _ANALYSIS
+        - {"analysis_pending", "analysis_inputs"}
+        or ("analysis_pending" in graph and graph["analysis_pending"] is not True)
         or (
             graph.get("analysis_pending")
             and (set(graph) & (_ANALYSIS | {"state_effect_findings"}))
@@ -221,20 +216,40 @@ def validate(graph, components):
     ):
         raise ValueError("Invalid graph fields")
     pending = graph.get("analysis_pending", False)
+    inputs = graph.get("analysis_inputs")
+    if inputs is not None:
+        if (
+            not pending
+            or not isinstance(inputs, dict)
+            or set(inputs)
+            != {
+                "state",
+                "nodes",
+                "test_edges",
+                "component_paths",
+                "sizes",
+                "test_assets",
+                "bindings",
+            }
+            or inputs["nodes"] != graph["nodes"]
+            or inputs["test_edges"] != graph["test_edges"]
+            or not isinstance(inputs["state"], dict)
+            or set(inputs["state"])
+            != {"languages", "problems", "actions", "graph_mode"}
+        ):
+            raise ValueError("Invalid staged analysis inputs")
     graph = {key: graph.get(key, []) for key in _TABLES} | {
         key: graph[key] for key in _ANALYSIS & graph.keys()
     }
+    if inputs is not None:
+        graph["analysis_inputs"] = inputs
     _validate_rows(graph)
     CALL_SITES.validate_python(graph["call_sites"])
-    if len({row[0] for row in graph["call_sites"]}) != len(
-        graph["call_sites"]
-    ):
+    if len({row[0] for row in graph["call_sites"]}) != len(graph["call_sites"]):
         raise ValueError("Duplicate call site identity")
     if not has_call_sites:
         del graph["call_sites"]
-    if len({row[0] for row in graph["read_issues"]}) != len(
-        graph["read_issues"]
-    ):
+    if len({row[0] for row in graph["read_issues"]}) != len(graph["read_issues"]):
         raise ValueError("Duplicate graph read issue path")
     nodes = {row[0]: row for row in graph["nodes"]}
     occurrences = {row[0]: row for row in graph["occurrences"]}
@@ -285,20 +300,14 @@ def _clear_projection(connection):
     connection.execute("DROP VIEW IF EXISTS mrt_diag_import_cycles")
     connection.execute("DROP VIEW IF EXISTS biz_package_coupling")
     connection.execute("DROP VIEW IF EXISTS mrt_real_graph_package_imports")
-    connection.execute(
-        "DROP VIEW IF EXISTS mrt_real_graph_package_external_imports"
-    )
+    connection.execute("DROP VIEW IF EXISTS mrt_real_graph_package_external_imports")
     connection.execute("DROP VIEW IF EXISTS import_read_issues")
     connection.execute("DROP VIEW IF EXISTS mrt_import_read_issues")
     connection.execute("DROP VIEW IF EXISTS mrt_diag_import_read_issues")
     ingestion_issues.clear_issues(connection, "realization")
     for table in (
         "mrt_real_graph_tested_by_edges",
-        *(
-            table
-            for key, (table, _) in _TABLES.items()
-            if key != "read_issues"
-        ),
+        *(table for key, (table, _) in _TABLES.items() if key != "read_issues"),
     ):
         connection.execute(f"DROP TABLE IF EXISTS {table}")
     connection.execute("DROP SCHEMA IF EXISTS realization_internal CASCADE")
@@ -306,13 +315,20 @@ def _clear_projection(connection):
 
 def replace(connection, graph, components):
     connection.execute(
+        "CREATE TABLE IF NOT EXISTS ops_graph_analysis_inputs (payload VARCHAR NOT NULL)"
+    )
+    connection.execute("DELETE FROM ops_graph_analysis_inputs")
+    if graph is not None and "analysis_inputs" in graph:
+        connection.execute(
+            "INSERT INTO ops_graph_analysis_inputs VALUES (?)",
+            [json.dumps(graph["analysis_inputs"], allow_nan=False)],
+        )
+    connection.execute(
         "CREATE TABLE IF NOT EXISTS ops_graph_revision (revision VARCHAR NOT NULL)"
     )
     connection.execute("DELETE FROM ops_graph_revision")
     if graph is not None:
-        connection.execute(
-            "INSERT INTO ops_graph_revision VALUES (?)", [str(uuid4())]
-        )
+        connection.execute("INSERT INTO ops_graph_revision VALUES (?)", [str(uuid4())])
     if graph is None or not _ANALYSIS <= graph.keys():
         analysis_projection.drop(connection)
     if graph is None:
@@ -353,8 +369,7 @@ def replace(connection, graph, components):
         rows = graph[key]
         if rows:
             connection.execute(
-                f"INSERT INTO {table} SELECT "
-                + ", ".join("unnest(?)" for _ in types),
+                f"INSERT INTO {table} SELECT " + ", ".join("unnest(?)" for _ in types),
                 [list(column) for column in zip(*rows, strict=False)],
             )
     connection.execute("DELETE FROM mrt_real_graph_tested_by_edges")
@@ -365,9 +380,7 @@ def replace(connection, graph, components):
     if _ANALYSIS <= graph.keys():
         analysis_projection.prepare(connection)
         analysis_projection.replace_code(connection, graph["analysis_code"])
-        analysis_projection.replace_bindings(
-            connection, graph["analysis_bindings"]
-        )
+        analysis_projection.replace_bindings(connection, graph["analysis_bindings"])
     restore_property_graph(connection)
 
 

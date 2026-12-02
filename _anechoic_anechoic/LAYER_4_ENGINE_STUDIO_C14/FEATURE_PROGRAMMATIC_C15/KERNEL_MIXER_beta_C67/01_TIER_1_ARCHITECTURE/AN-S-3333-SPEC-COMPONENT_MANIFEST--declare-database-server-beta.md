@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@49
   - AN-S-3333@48
   - AN-S-3333@47
   - AN-S-3333@46
@@ -16,8 +17,8 @@ relations:
   - AN-S-3333@44
 state:
   status: active
-  version: 49
-  updated_at: '2026-12-02T06:56:54.051168+00:00'
+  version: 50
+  updated_at: '2026-12-02T08:11:11.136584+00:00'
 ---
 ## Summary
 
@@ -128,6 +129,7 @@ ComponentManifest(
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/checkpoint',
                                                                           'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/generation', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/archive_generation']},
  'realization_support.model.analysis_projection.apply_spec_delta': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta']},
+ 'realization_support.model.analysis_projection.apply_staged_spec_delta': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta']},
  'realization_support.model.analysis_projection.snapshot_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta',
                                                                               'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/generation']},
  'storage.checkpoint.checkpoint__shared.update_checkpoint': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/delta',
@@ -443,6 +445,7 @@ ComponentManifest(
  'realization_support.model.accepted_model.generation_rows',
  'realization_support.model.analysis_projection',
  'realization_support.model.analysis_projection.apply_spec_delta',
+ 'realization_support.model.analysis_projection.apply_staged_spec_delta',
  'realization_support.model.analysis_projection.replace_spec',
  'realization_support.model.analysis_projection.snapshot_sizes',
  'realization_support.model.model__shared.ensure_model_tables',
@@ -639,6 +642,7 @@ ComponentManifest(
                                     'analysis_basis_fields': ['instance_id'],
                                     'analysis_publish_fields': ['instance_id', 'basis', 'code', 'specs', 'bindings', 'optional state'],
                                     'analysis_basis': ['generation', 'graph_revision'],
+                                    'analysis_inputs': 'committed Graph facts and generation-pinned Spec sizes',
                                     'query_history_operations': ['query_log_list', 'query_log_get'],
                                     'saved_query_operations': ['query_load',
                                                                'query_saved_list',

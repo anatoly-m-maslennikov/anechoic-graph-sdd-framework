@@ -17,6 +17,28 @@ def _dispatch(request):
     ):
         raise ValueError("Invalid Architecture Analysis request")
     operation, args = request["operation"], request["arguments"]
+    if operation == "component_rows" and set(args) == {"sizes", "specs"}:
+        sizes, specs = args["sizes"], args["specs"]
+        if (
+            not isinstance(sizes, dict)
+            or not isinstance(specs, dict)
+            or set(sizes) != set(specs)
+        ):
+            raise ValueError("Invalid Component inputs")
+        result = []
+        for component, values in sizes.items():
+            spec = specs[component]
+            if (
+                not isinstance(component, str)
+                or not isinstance(values, list)
+                or len(values) != 6
+                or not isinstance(spec, list)
+                or len(spec) != 3
+                or any(type(value) is not int or value < 0 for value in values + spec)
+            ):
+                raise ValueError("Invalid Component measurements")
+            result.append([component, *spec, *values])
+        return result
     if operation == "code_rows" and set(args) == {
         "nodes",
         "test_edges",

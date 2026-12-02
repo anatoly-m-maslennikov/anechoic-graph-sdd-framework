@@ -8,7 +8,6 @@ from pydantic import (
     model_validator,
 )
 
-
 _REPLAY_ERROR = "Graph replay requires a watcher-guarded foreground capture"
 _FIELDS_ERROR = "Invalid managed Worker fields"
 
@@ -52,6 +51,7 @@ class _ManagedRequest(BaseModel):
     defer_graph: bool = False
     graph_only: bool = False
     analysis_only: bool = False
+    analysis_inputs: dict | None = None
     force_graph: bool = False
     model_source: dict[str, object] | None = None
 
@@ -59,9 +59,7 @@ class _ManagedRequest(BaseModel):
     def _capture_mode(self):
         variant = self.model_fields_set & {"paths", "structure", "archive"}
         if self.replay_graph and (
-            not self.watcher_guarded
-            or not self.foreground
-            or variant - {"structure"}
+            not self.watcher_guarded or not self.foreground or variant - {"structure"}
         ):
             raise ValueError(_REPLAY_ERROR)
         if self.force_graph and not self.graph_only:
@@ -73,7 +71,10 @@ class _ManagedRequest(BaseModel):
             or self.defer_graph
             or self.force_graph
             or variant != {"structure"}
+            or self.analysis_inputs is None
         ):
+            raise ValueError(_FIELDS_ERROR)
+        if not self.analysis_only and self.analysis_inputs is not None:
             raise ValueError(_FIELDS_ERROR)
         if len(variant) > 1:
             raise ValueError(_FIELDS_ERROR)
