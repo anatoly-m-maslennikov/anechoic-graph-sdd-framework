@@ -61,3 +61,41 @@ def test_receipt_and_envelope_fail_closed():
                 assert len(sent) == before
 
     asyncio.run(check())
+
+
+def test_frontend_receives_pinned_project_instance(tmp_path):
+    async def check():
+        (tmp_path / "index.html").write_text(
+            "<html><head></head><body></body></html>"
+        )
+
+        async def peer(request):
+            assert request.url.path == "/selection"
+            return httpx2.Response(
+                200,
+                json={
+                    "result": {"project_name": "demo", "instance_id": INSTANCE}
+                },
+            )
+
+        app = create_app("/unused", frontend=tmp_path)
+        async with httpx2.AsyncClient(
+            transport=httpx2.MockTransport(peer), base_url="http://workbench"
+        ) as upstream:
+            app.state.peer = upstream
+            async with httpx2.AsyncClient(
+                transport=httpx2.ASGITransport(app=app),
+                base_url="http://localhost:8092",
+            ) as public:
+                page = await public.get(
+                    "/anechoic/iwe-console/demo",
+                    params={"project_root": "/project"},
+                )
+                assert page.status_code == 200
+                assert f'content="{INSTANCE}"' in page.text
+                assert page.headers["cache-control"] == "no-store"
+                assert (
+                    await public.get("/anechoic/iwe-console/other")
+                ).status_code == 404
+
+    asyncio.run(check())

@@ -13,8 +13,9 @@ import uvicorn
 from mcp import types
 from pydantic import ValidationError
 from starlette.applications import Starlette
-from starlette.responses import JSONResponse
-from starlette.routing import Route
+from starlette.responses import HTMLResponse, JSONResponse
+from starlette.routing import Mount, Route
+from starlette.staticfiles import StaticFiles
 
 from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
     Invocation,
@@ -23,6 +24,10 @@ from FEATURE_PROGRAMMATIC.tool_http_contract.tool_http_contract__shared import (
 _LIMIT = 65536
 _INSTANCE = re.compile(r"[0-9a-f]{64}\Z")
 _LOOPBACK = re.compile(r"(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\Z")
+_FRONTEND = (
+    Path(__file__).resolve().parents[1]
+    / "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_FRONTEND/dist"
+)
 
 
 def _fault(code, status=200):
@@ -134,7 +139,9 @@ def _origin(request):
     return origin
 
 
-def create_app(workbench_socket):
+def create_app(workbench_socket, *, frontend=None):
+    frontend = _FRONTEND if frontend is None else Path(frontend)
+
     @asynccontextmanager
     async def lifespan(app):
         async with httpx2.AsyncClient(
@@ -252,6 +259,44 @@ def create_app(workbench_socket):
             validate=True,
         )
 
+    async def page(request):
+        try:
+            response = await request.app.state.peer.post(
+                "/selection",
+                json={
+                    "project_root": request.query_params.get(
+                        "project_root", ""
+                    )
+                },
+            )
+            result = response.json().get("result", {})
+            if (
+                result.get("project_name")
+                != request.path_params["project_name"]
+            ):
+                return JSONResponse(
+                    {"error": "unknown Workbench project"}, status_code=404
+                )
+            instance = result.get("instance_id")
+            if not isinstance(instance, str) or not _INSTANCE.fullmatch(
+                instance
+            ):
+                raise ValueError("Invalid Workbench Project selection")
+            html = (frontend / "index.html").read_text(encoding="utf-8")
+            if "</head>" not in html:
+                raise ValueError("Workbench frontend is unavailable")
+        except (httpx2.HTTPError, ValueError, OSError, UnicodeError):
+            return JSONResponse(
+                {"error": "Workbench frontend is unavailable; build required"},
+                status_code=503,
+            )
+        meta = f'<meta name="anechoic-project-instance" content="{instance}">'
+        return HTMLResponse(
+            html.replace("</head>", f"{meta}</head>", 1),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    assets = StaticFiles(directory=frontend / "assets", check_dir=False)
     return Starlette(
         lifespan=lifespan,
         routes=[
@@ -259,6 +304,10 @@ def create_app(workbench_socket):
             Route("/selection", select, methods=["POST"]),
             Route("/", catalog),
             Route("/", invoke, methods=["POST"]),
+            Route("/anechoic/iwe-console/{project_name}", page),
+            Route("/anechoic/workbench/{project_name}", page),
+            Mount("/anechoic/iwe-console/assets", app=assets),
+            Mount("/anechoic/workbench/assets", app=assets),
         ],
     )
 
