@@ -28,6 +28,7 @@ _REAL_GRAPH_NAMES = {
             "package_external_imports",
             "code_units",
             "code_unit_calls",
+            "call_sites",
             "test_edges",
             "tested_by_edges",
         )

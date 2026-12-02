@@ -1,9 +1,13 @@
 from hashlib import sha256
 from pathlib import Path
+from functools import partial
+from contextlib import closing
+import json
 
 import pytest
 
 from ... import stg_projection__pub as projection
+from ... import realization_graph, realization_graph_cli
 from ...SOURCE_CAPTURE import SOURCE_CAPTURE__shared as capture_module
 from ...SOURCE_CAPTURE.web_imports_capture import read_web_items
 from FEATURE_PROGRAMMATIC.realization_contracts.realization_sources__shared import (
@@ -22,6 +26,24 @@ def request(root, previous=None, changes=None):
         "structure_snapshot": None,
         "include_capture": True,
     }
+
+
+def test_beta_call_sites_match_current_capture(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANECHOIC_C61_CAPTURE_BIN", raising=False)
+    (tmp_path / "a.py").write_text(
+        "def known():\n    return 1\n\ndef run(callback):\n    known()\n    callback()\n"
+    )
+    current = projection._prepare(tmp_path, request(tmp_path))
+    with closing(realization_graph.open_analysis()) as analysis:
+        beta = realization_graph_cli._build(
+            {"root": str(tmp_path), "config": {}},
+            partial(realization_graph._derive_rows, analysis=analysis),
+        )
+    assert beta["call_sites"] == sorted(
+        current["call_sites"],
+        key=lambda row: json.dumps(row, ensure_ascii=True),
+    )
+    assert {row[8] for row in beta["call_sites"]} == {"resolved", "unresolved"}
 
 
 def test_full_incremental_move_and_offline_reuse(tmp_path, monkeypatch):
