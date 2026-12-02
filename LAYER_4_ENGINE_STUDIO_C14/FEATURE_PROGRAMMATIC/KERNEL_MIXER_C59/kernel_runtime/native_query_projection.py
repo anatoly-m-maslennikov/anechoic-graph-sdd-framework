@@ -7,8 +7,10 @@ import os
 import subprocess
 import sys
 import threading
+from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path, PurePosixPath
+from uuid import UUID
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__pub import (
@@ -356,6 +358,30 @@ class NativeQueryProjection:
         )
 
     def atom_basis(self, scope):
+        proof = getattr(scope, "watcher_commit", None)
+        if proof is not None:
+            if (
+                scope.events or scope.directories or scope.full or scope.archive
+                or scope.selection is not None
+            ):
+                raise ValueError("Mixed watcher commit proof request")
+            with self._interface_lock:
+                self._owner()
+                requested = proof.model_dump(mode="json")
+                entry = self._watcher_batches.lookup(requested["watcher_receipt"])
+                recorded = entry.get("atom_commit")
+                if (
+                    entry["sql_state"] != "committed"
+                    or self._watcher_batches.uncertain
+                    or recorded is None
+                    or self._projection_selection.manifest_sha256
+                    != requested["watcher_receipt"]["manifest_sha256"]
+                    or {key: value for key, value in recorded.items() if key != "accepted_epoch"}
+                    != requested
+                    or tuple(requested["model_pin"]) != self._inputs.model_generation
+                ):
+                    raise ValueError("Watcher Atom commit proof is unavailable")
+                return {"watcher_commit": deepcopy(recorded)}
         self._owner()
         selection = scope.selection or self._projection_selection
         self._admit_projection_selection(selection)
@@ -406,6 +432,37 @@ class NativeQueryProjection:
                 )
             selection = submission.selection or self._projection_selection
             self._admit_projection_selection(selection)
+            receipt = getattr(submission, "watcher_receipt", None)
+            if receipt is not None and hasattr(receipt, "model_dump"):
+                receipt = receipt.model_dump(mode="json")
+            if receipt is not None:
+                if selection.manifest_sha256 != receipt["manifest_sha256"]:
+                    raise ValueError("Foreign or stale watcher receipt")
+                if (
+                    submission.archive
+                    or submission.instance_id != self.selection.instance_id
+                    or submission.model_pin != self._inputs.model_generation
+                    or generation is None
+                    or str(UUID(str(generation))) != str(generation)
+                    or UUID(str(generation)).int == 0
+                ):
+                    raise ValueError("Invalid watcher Atom publication binding")
+            watcher = (
+                self._watcher_entry(receipt, selection=selection)
+                if receipt is not None else None
+            )
+            attempt = None
+            if watcher is not None:
+                if watcher.get("atom_commit") is not None:
+                    raise ValueError("Watcher Atom publication already committed")
+                attempt = {
+                    "watcher_receipt": receipt.copy(),
+                    "generation": str(generation),
+                    "submitted_epoch": submission.epoch,
+                    "model_pin": list(submission.model_pin),
+                    "operation": submission.operation,
+                    "paths": list(submission.paths),
+                }
             if submission.archive and (
                 not self._archive_pending
                 or (
@@ -454,8 +511,16 @@ class NativeQueryProjection:
                     generation=generation,
                     coverage=submission.paths,
                     archive=submission.archive,
+                    watcher=watcher,
                 )
             )
+            if watcher is not None:
+                watcher["sql_state"] = "committed"
+                if self._capture_epoch != submission.epoch + 1:
+                    raise ValueError("Watcher Atom accepted epoch differs")
+                watcher["atom_commit"] = attempt | {
+                    "accepted_epoch": self._capture_epoch
+                }
             return {"accepted": True, "epoch": self._capture_epoch}
 
     def _manifest_needs_reload(self, previous: NativeCapture | None) -> bool:
@@ -700,12 +765,14 @@ class NativeQueryProjection:
         coverage=(),
         generation=None,
         archive=False,
+        watcher=None,
     ):
         options = {
             "incremental": incremental,
             "coverage": coverage,
             "generation": generation,
             "archive": archive,
+            "watcher": watcher,
         }
         with store._lock:
             return store._result_sessions.publish(
