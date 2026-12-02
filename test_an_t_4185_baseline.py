@@ -4,7 +4,8 @@ import json
 import sys
 from hashlib import sha256
 from importlib import import_module
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from types import SimpleNamespace
 
 from pydantic.dataclasses import dataclass
 from unittest.mock import Mock
@@ -30,8 +31,10 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.structure.components.compon
     component_contract_fences,
     parse_component_manifest,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_GROUP_SINGLE_ACTIONS_C31.ATOM_LIFECYCLE_C35.updates.tickets.directory_effect import (
-    move_directory,
+from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.COMPONENT_LIFECYCLE_TOOLS.component_rename__pub import (
+    ComponentDirectoryGrant,
+    ComponentRename,
+    rename_component_directory,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog import (
     publish_lifecycle_catalog,
@@ -423,20 +426,38 @@ def test_released_lifecycle_catalog_survives_database_reconnect(
         assert set(catalog.components) == {"C00"}
 
 
-def test_retrying_a_completed_directory_move_leaves_files_but_returns_error(
-    tmp_path,
-):
-    (tmp_path / ".git").mkdir()
-    source = tmp_path / "LAYER_1_OLD_C14"
-    destination = tmp_path / "LAYER_1_NEW_C14"
-    source.mkdir()
-    (source / COMPONENT.name).write_text(LEGACY_COMPONENT)
-    first = move_directory(tmp_path, source, destination)
-    assert not first.errors and first.effects
-    second = move_directory(tmp_path, source, destination)
-    assert second.errors and not second.effects
-    assert not source.exists()
-    assert (destination / COMPONENT.name).read_text() == LEGACY_COMPONENT
+def test_retrying_a_completed_directory_move_preserves_files(tmp_path):
+    root = tmp_path.resolve()
+    control = PurePosixPath(".anechoic_test")
+    source = control / "LAYER_1_OLD_C14"
+    destination = control / "LAYER_1_NEW_C14"
+    (root / source).mkdir(parents=True)
+    (root / source / COMPONENT.name).write_text(LEGACY_COMPONENT)
+    info = (root / source).stat()
+    witness = f"{info.st_dev}:{info.st_ino}"
+    basis = ("source-generation", "catalog-generation")
+    selection = SimpleNamespace(
+        root=root,
+        instance_id="project",
+        manifest_sha256="manifest",
+        control_relative=control,
+        parameters={
+            "project": {"component_destinations": {"C14": destination.name}}
+        },
+    )
+    plan = ComponentRename("project", "C14", source, destination, witness)
+    grant = ComponentDirectoryGrant(
+        root, "project", "manifest", "C14", source, destination, basis
+    )
+    first = rename_component_directory(
+        plan, basis, grant=grant, selection=selection
+    )
+    assert (
+        rename_component_directory(plan, basis, grant=grant, selection=selection)
+        == first
+    )
+    assert not (root / source).exists()
+    assert (root / destination / COMPONENT.name).read_text() == LEGACY_COMPONENT
 
 
 def test_orchestrator_can_retry_worker_but_history_is_process_local(tmp_path):
