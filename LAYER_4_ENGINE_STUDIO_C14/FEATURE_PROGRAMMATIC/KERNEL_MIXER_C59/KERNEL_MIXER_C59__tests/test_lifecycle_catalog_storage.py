@@ -1,7 +1,7 @@
 """Qualify lifecycle role storage and public SQL on an isolated Project file."""
 
 import json
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -62,8 +62,8 @@ class _Read:
     def __init__(self, store, instance):
         @contextmanager
         def database():
-            with store._lock:
-                yield store._connection
+            with closing(store._connection.cursor()) as reader:
+                yield reader
 
         self.client = TestClient(
             Starlette(routes=[sql_read_route(database, instance)])
@@ -278,5 +278,33 @@ def test_inbox_retries_if_the_mirror_write_fails(tmp_path):
         assert store.run(
             "SELECT record_id, position FROM journal_store.main.work_journal"
         )["rows"] == [[record_id, 1]]
+    finally:
+        store.close()
+
+
+def test_startup_clears_reviewed_current_legacy_tables(tmp_path):
+    path = tmp_path / "project.duckdb"
+    with duckdb.connect(str(path)) as old:
+        old.execute(
+            "CREATE TABLE main.int_lifecycle_generation AS SELECT 'prior' AS id"
+        )
+        old.execute(
+            "CREATE TABLE main.mrt_project_structure AS SELECT 'prior' AS component_id"
+        )
+
+    store = _open(path)
+    try:
+        reader = _Read(store, "alpha")
+        for table in (
+            "main.int_lifecycle_generation",
+            "main.mrt_project_structure",
+        ):
+            with pytest.raises(ValueError, match="query_error"):
+                reader.select(f"SELECT * FROM {table}")
+        pin, selection = _binding(tmp_path / "alpha", "alpha")
+        _publish(store, pin, selection)
+        assert (
+            read_catalog(reader).components["C1"]["spec_directory"] == "alpha"
+        )
     finally:
         store.close()
