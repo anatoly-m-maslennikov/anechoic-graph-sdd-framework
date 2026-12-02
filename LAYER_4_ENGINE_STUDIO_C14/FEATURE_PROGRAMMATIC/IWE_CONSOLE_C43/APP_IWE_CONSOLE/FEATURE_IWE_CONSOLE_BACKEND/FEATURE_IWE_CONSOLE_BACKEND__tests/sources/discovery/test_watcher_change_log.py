@@ -163,6 +163,12 @@ class WatcherChangeLogTests(unittest.TestCase):
                 for column in store.schema()["tables"]["change_log"]
             ],
         )
+        self.assertEqual(
+            mirrored["rows"],
+            store.run(
+                "SELECT operation, old_path, new_path FROM ops.change_log ORDER BY operation"
+            )["rows"],
+        )
         with self.assertRaisesRegex(ValueError, "SELECT"):
             store.run("DELETE FROM change_log")
 
@@ -193,7 +199,7 @@ class WatcherChangeLogTests(unittest.TestCase):
         self.assertEqual(
             2,
             sum(
-                sql.startswith("INSERT INTO main.change_log")
+                sql.startswith("INSERT INTO ops.change_log")
                 for sql in statements
             ),
         )

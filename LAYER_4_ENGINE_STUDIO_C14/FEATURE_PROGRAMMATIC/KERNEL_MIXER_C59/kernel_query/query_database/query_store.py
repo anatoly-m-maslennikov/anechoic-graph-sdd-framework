@@ -201,16 +201,6 @@ class QueryStore(
             self._connection.execute(
                 "DROP SCHEMA IF EXISTS lifecycle_private CASCADE"
             )
-            self._connection.execute("DROP TABLE IF EXISTS main.change_log")
-            self._connection.execute("DROP VIEW IF EXISTS main.query_log")
-            for table in (
-                "live_runs",
-                "query_log_records",
-                "runtime_diagnostics",
-                "int_lifecycle_generation",
-                "mrt_project_structure",
-            ):
-                self._connection.execute(f"DROP TABLE IF EXISTS main.{table}")
             self._create_runtime_tables()
             query_schema.migrate_retained_roles(self._connection)
         except Exception as exc:

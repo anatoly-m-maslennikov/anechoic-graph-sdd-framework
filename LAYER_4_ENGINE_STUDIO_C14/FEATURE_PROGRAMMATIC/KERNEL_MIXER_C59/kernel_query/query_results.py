@@ -104,7 +104,7 @@ class QueryResults(ResultLifecycle):
 
     def _prune_query_log(self):
         self._connection.execute(
-            'DELETE FROM query_log_records WHERE "at" <= '
+            'DELETE FROM ops.query_log_records WHERE "at" <= '
             "current_timestamp - INTERVAL 48 HOURS"
         )
 
