@@ -32,3 +32,26 @@ Reuse existing event filtering and mount behavior. Preserve rename pairs, direct
 - Verify two authorized public clients can read the last admitted Project generation while Archive or loader work is prepared and during failed publication and recovery. Verify serialized writes, Project isolation, retained results, paging and Graph behavior under their governing contracts.
 - Verify the Rust watcher is the event source in the host and packaged Studio paths.
 - Record the exact source and successful C63 Local Release receipt.
+
+## Release evidence
+
+AN2 completed C63 Local Release `an-t-4200-concurrent-current` on
+source `2d4be6434cd9b9c420751f8a3c7b780f78d47ea7` and installed version `0.4.4.78`.
+The installed image is
+`sha256:b1c56f1e72e46b63427bcfdcbf56a57c6e0d9fa6975ce2c516c33ee4fd304aa3`.
+The primary Project receipt is `.anechoic_runtime/simple_local_release/reports/an-t-4200-concurrent-current.md`
+with SHA-256 `973b9afa10f962c7c79bdb1748a03675b8565dc5ba5509e0527e80aae4bfd2aa`.
+
+Preflight, 72 Static tests, 123 Dev E2E tests, and the packaged candidate
+canary passed. Packaged verification confirmed Rust watcher poll mode and
+database reuse.
+
+The installed Runtime reached Ready in 437.681 seconds. The delivery
+check found 56,328 Atoms, including 50,534 Archived, and zero ingestion
+issues.
+
+Separate host verification used two public REST and MCP clients in disk
+and memory modes. It verified overlap with a paused writer, rollback,
+and atomic refresh of Results from late Runs. Packaged verification did
+not independently repeat that concurrency schedule. The mounted Project's
+governing revisions were unchanged.
