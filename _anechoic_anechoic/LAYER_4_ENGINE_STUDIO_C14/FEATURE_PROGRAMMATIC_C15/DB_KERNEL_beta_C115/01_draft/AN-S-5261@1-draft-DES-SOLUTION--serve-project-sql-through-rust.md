@@ -23,21 +23,31 @@ Serve Project SQL through Rust
 
 ### Prose Claim
 
-Use a fixture-bound private Unix socket. Admit one native SELECT on a secured
-reader connection in a read-only transaction. Disable automatic extension
-installation and loading before initializing DuckPGQ. Disable external access
-and lock the configuration before serving. Require the fixture write grant and a
-bounded batch for writes. Execute each admitted batch in one transaction under
-serialized writer admission. Roll back on failure.
+Run C115 as a passive Project database server. Keep DuckDB behind a private
+Unix socket. Expose the RO and RW SQL routes as separate formal interfaces
+on that socket. Give the RO and RW libraries the admitted connection
+binding in the caller's process. The libraries own no Runtime. The same
+RW transport serves publication and Workbench operations. Check each
+operation against its specific grant.
 
-Keep each read transaction on one committed snapshot. Do not infer that the
-snapshot lasts across requests. Use only C115-owned disposable tests and
-fixtures. Admit zero Component clients. Do not import, export, call, or grant
-access to another Component in either direction. The standalone executable
-is not an admitted Model Runtime or server interface. Studio does not launch
-or select C115.
+Bind the transport grant to an authenticated calling Component, the
+Project instance, and the allowed operations. Issue the grant through the
+approved Runtime boundary. Enforce the binding on the server. Deny
+requests with no binding, a mismatched binding, or an excluded caller.
+Do not grant either interface to MCP or the IWE Console frontend. Their
+Workbench operations go through the API Backend.
 
-This Draft describes the target. The initial executable checkpoint covers the
-private SQL boundary only; it does not yet establish Workbench, Graph,
-generation, full data type, Project Manifest or Model admission parity. The
-fixture owner starts and stops the process and removes its private directory.
+Use secured reader connections for single read-only SQL statements.
+Disable extension autoload and external access and lock the configuration
+before serving. Serialize RW batches. Commit publication, projection,
+and affected Result changes together. On failure preserve the last
+complete generation and return the error receipt.
+
+RO and RW run inside admitted callers. RO has no Programmatic imports.
+RW may import RO for the shared transport. The DB server imports no
+Component, exports no code symbols, and makes no outbound Component calls.
+
+Verify first with C115-owned disposable fixtures and frozen Current
+artifacts. Keep Studio on Current. Wiring caller and adapter bindings,
+checking the routed Workbench endpoints, and profiling the full routed
+path require separate integration authorization.

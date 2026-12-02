@@ -21,17 +21,28 @@ Serve one Project database
 
 ## Guarantee
 
-For a standalone fixture, accept its configured identity and reject a different
-identity. Let independent read-only requests observe a complete committed
-snapshot while a writer prepares and commits. Serialize authorized writes and
-roll back a failed batch. Admit zero Component clients or providers. Import,
-export, and call no other Component, and grant no Component access to C115.
-Only C115-owned disposable tests may launch and call the OS process. It is
-not an admitted Model Runtime or server interface. Studio does not launch or
-select it.
+Non-frontend Components can use RO and RW through their corresponding DB
+adapter libraries. Admit each call against the calling Component, its
+declared interface, its Project instance, and its operation grant. Enforce
+the caller and grant checks at the server. Verify use of the adapters in
+the code and call graph. Reject requests that lack a valid binding.
 
-The standalone scope does not establish Project Manifest or Model admission,
-production generation publication, full retained Result behavior, exports, or
-Graph parity. Future integration and its governing authority need separate
-authorization and review. The fixture owner controls the process lifetime and
-removes its private storage after the test.
+Admit neither MCP nor the IWE Console frontend to either interface. Give
+them no DB adapter import permission, client declarations, or DB grants.
+The API Backend owns their mediated operations. Its own database calls
+are subject to the same admission rules as other non-frontend callers.
+
+RO admits read-only SQL and gives independent readers a complete committed
+snapshot per request. RW serializes authorized writes and publishes each
+bounded batch in one transaction. The Workbench operation route uses RW
+because it can create or change Results and saved state. Its operation
+grants remain separate from arbitrary SQL writes. If a batch or publication fails, roll
+back its projection and Result changes and return an error receipt.
+
+C115 has zero cross-Component code imports and exports and zero outbound
+Component calls. Each adapter is a library in the caller's process. RO
+imports no Programmatic Component. RW may import only RO.
+
+The standalone fixture supplies evidence for the supported private SQL
+and publication shapes. It does not establish caller grants, general
+Project or Model admission, or Workbench routing. Current remains selected.
