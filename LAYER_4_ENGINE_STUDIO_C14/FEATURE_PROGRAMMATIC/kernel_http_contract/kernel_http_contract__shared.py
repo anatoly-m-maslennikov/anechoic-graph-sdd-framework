@@ -141,6 +141,21 @@ class WatcherBatchAck(BaseModel):
     disposition: Literal["completed", "fenced"]
 
 
+class CurrentWatcherAtomAttempt(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    watcher_receipt: WatcherReceipt
+    generation: _WatcherUUID
+    submitted_epoch: Annotated[StrictInt, Field(ge=0)]
+    model_pin: tuple[str, str, str]
+    operation: Literal["capture", "capture_delta"]
+    paths: list[_SourcePath]
+
+
+class CurrentWatcherAtomProof(CurrentWatcherAtomAttempt):
+    accepted_epoch: Annotated[StrictInt, Field(gt=0)]
+
+
 class AtomBasisRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -149,6 +164,7 @@ class AtomBasisRequest(BaseModel):
     full: bool = False
     archive: bool = False
     selection: NativeProjectSelection | None
+    watcher_commit: CurrentWatcherAtomAttempt | None = None
 
 
 class GraphBasisRequest(BaseModel):

@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import secrets
+import stat
 from pathlib import Path
 import subprocess
 import sys
@@ -46,6 +47,8 @@ class ProjectToolSession:
         self.tool_blacklist = frozenset()
         self._catalog_digest = None
         self._selected_launch_id = None
+        self._socket_path = None
+        self._socket_identity = None
         self._tool_context_token = secrets.token_urlsafe(32)
 
     @property
@@ -101,6 +104,7 @@ class ProjectToolSession:
                 prefix="anechoic-api-", dir="/tmp"
             )
             socket = Path(self._directory.name).resolve() / "api.sock"
+            self._socket_path = socket
             self._http = httpx2.AsyncClient(
                 transport=httpx2.AsyncHTTPTransport(uds=str(socket)),
                 base_url="http://anechoic-backend",
@@ -147,14 +151,8 @@ class ProjectToolSession:
                     ("Workbench Backend reported a different Project binding")
                 )
             if "selected_launch_id" in observed:
-                launch_id = observed["selected_launch_id"]
-                try:
-                    valid = isinstance(launch_id, str) and str(UUID(launch_id)) == launch_id
-                except ValueError:
-                    valid = False
-                if not valid or UUID(launch_id).int == 0:
-                    raise RuntimeError("Invalid selected Backend launch identity")
-                self._selected_launch_id = launch_id
+                self._selected_launch_id = self._validated_launch(observed["selected_launch_id"])
+                self._socket_identity = self._socket_identity_now()
             async with asyncio.timeout(runtime_timeout("request")):
                 catalog, digest = await self._catalog()
             self.tools = tuple(catalog["tools"])
@@ -208,17 +206,96 @@ class ProjectToolSession:
             "tool_runtime_failure", "Invalid Backend response"
         )
 
-    def _selected_request(self):
-        if self._selected_launch_id is None:
-            return {}
-        return {"headers": {SELECTED_LAUNCH_HEADER: self._selected_launch_id}}
+    @property
+    def selected_launch_id(self):
+        return self._selected_launch_id
 
-    async def _catalog(self):
+    @staticmethod
+    def _validated_launch(value):
+        try:
+            if isinstance(value, str):
+                key = UUID(value)
+                if key.int and str(key) == value:
+                    return value
+        except ValueError:
+            pass
+        raise ToolProtocolError("tool_registry_stale", "Invalid selected launch identity")
+
+    def _socket_identity_now(self):
+        try:
+            info = self._socket_path.lstat()
+        except OSError as error:
+            raise ToolProtocolError("tool_registry_stale", "Project Backend socket unavailable") from error
+        if not stat.S_ISSOCK(info.st_mode):
+            raise ToolProtocolError("tool_registry_stale", "Project Backend socket changed")
+        return info.st_dev, info.st_ino
+
+    def _checked_selected_backend(self, process, http):
+        if (
+            not self.ready
+            or self._process is not process
+            or self._http is not http
+            or self._socket_identity_now() != self._socket_identity
+        ):
+            raise ToolProtocolError("tool_registry_stale", "Selected Backend changed")
+
+    async def selected_candidate(self, selection):
+        process, http = self._process, self._http
+        self._checked_selected_backend(process, http)
+        try:
+            health = await http.get("/health", timeout=runtime_timeout("probe"))
+            observed = self._response_health(health)
+            if (
+                observed["instance_id"] != selection.instance_id
+                or observed["manifest_sha256"] != selection.manifest_sha256
+                or observed["pid"] != process.pid
+            ):
+                raise ToolProtocolError("tool_registry_stale", "Selected Project binding changed")
+            launch = self._validated_launch(observed["selected_launch_id"])
+            catalog, digest = await self._catalog(
+                instance_id=selection.instance_id, expected_launch=launch
+            )
+        except (httpx2.HTTPError, KeyError, ValueError) as error:
+            raise ToolProtocolError("tool_runtime_failure", "Selected Backend unavailable") from error
+        self._checked_selected_backend(process, http)
+        return launch, catalog, digest
+
+    @staticmethod
+    def _response_health(response):
+        value = response.json()
+        if (
+            response.status_code != 200
+            or not isinstance(value, dict)
+            or value.get("ready") is not True
+            or type(value.get("pid")) is not int
+            or type(value.get("kernel_pid")) is not int
+            or value["kernel_pid"] <= 0
+        ):
+            raise ToolProtocolError("tool_runtime_failure", "Selected Backend unavailable")
+        return value
+
+    def adopt_selected(self, selection, launch, catalog, digest):
+        self._checked_selected_backend(self._process, self._http)
+        if launch == self._selected_launch_id:
+            if self.selection != selection or self._catalog_digest != digest:
+                raise ToolProtocolError("tool_registry_stale", "Selected launch binding changed")
+            return
+        self.selection = selection
+        self.tools = tuple(catalog["tools"])
+        self.tool_blacklist = frozenset(catalog["blacklist"])
+        self._catalog_digest = digest
+        self._selected_launch_id = launch
+
+    @staticmethod
+    def _selected_request(launch):
+        return {"headers": {SELECTED_LAUNCH_HEADER: launch}} if launch is not None else {}
+
+    async def _catalog(self, *, instance_id=None, expected_launch=None):
         try:
             response = await self._http.get(
                 "/",
-                params={"instance_id": self.selection.instance_id},
-                **self._selected_request(),
+                params={"instance_id": instance_id or self.selection.instance_id},
+                **self._selected_request(expected_launch or self._selected_launch_id),
             )
         except httpx2.HTTPError as error:
             raise ToolProtocolError(
@@ -322,7 +399,10 @@ class ProjectToolSession:
         session_id=None,
         public_base_url=None,
         asserted_project_root=None,
+        expected_launch=None,
     ):
+        if expected_launch is not None and expected_launch != self._selected_launch_id:
+            raise ToolProtocolError("tool_registry_stale", "Selected launch changed")
         if not self.ready:
             raise ToolProtocolError(
                 "tool_runtime_failure", "Backend unavailable"
@@ -338,7 +418,7 @@ class ProjectToolSession:
                     "public_base_url": public_base_url,
                     "asserted_project_root": asserted_project_root,
                 },
-                **self._selected_request(),
+                **self._selected_request(expected_launch or self._selected_launch_id),
             )
         )
         try:

@@ -72,6 +72,8 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     STARTUP_PUBLICATION_PATH,
     AtomBasisRequest,
     AtomPublication,
+    CurrentWatcherAtomAttempt,
+    CurrentWatcherAtomProof,
     KernelBinding,
     QueryExecutionError,
     StaleProjectionBasis,
@@ -149,6 +151,8 @@ class KernelClient:
         self._pending_atom_events = {}
         self._atom_reconcile_pending = False
         self._rust_batch = None
+        self._watcher_atom_attempt = None
+        self._watcher_atom_pending = None
         self._watcher_next_sequence = 1
         self._selected_watcher = None
         self._archive_complete = False
@@ -520,6 +524,9 @@ class KernelClient:
                 atoms, graph = partition_source_events(
                     self._current_selection or self._admitted, batch
                 )
+                if self._watcher_atom_attempt is not None:
+                    self._recover_current_watcher_atom()
+                    self._rust_batch[1] = True
                 if not self._rust_batch[1]:
                     receipt = None
                     if watcher_batch_id is not None and batch:
@@ -925,6 +932,8 @@ class KernelClient:
                 },
                 watcher_receipt=watcher_receipt,
             )
+        if self._watcher_atom_attempt is not None:
+            raise WorkbenchUnavailableError("Current watcher Atom commit remains unconfirmed")
         selection = self._current_selection
         if (
             watcher_receipt is not None
@@ -942,7 +951,9 @@ class KernelClient:
             ),
             selection=selection,
         )
-        base = self.write_request("atom_basis", scope.model_dump(mode="json"))
+        base = self.write_request(
+            "atom_basis", scope.model_dump(mode="json", exclude={"watcher_commit"})
+        )
         command = base["capture"]
         if command is None:
             if watcher_receipt is not None:
@@ -958,12 +969,82 @@ class KernelClient:
             selection=selection,
             watcher_receipt=watcher_receipt,
         )
-        result = self._publish_capture(
-            ATOM_PUBLICATION_PATH, submission, capture=command
-        )
+        if watcher_receipt is not None:
+            result = self._publish_current_watcher_atom(submission, command)
+        else:
+            result = self._publish_capture(
+                ATOM_PUBLICATION_PATH, submission, capture=command
+            )
         if result.get("accepted") is not True:
             raise WorkbenchUnavailableError("Atom facts were not published")
         return result
+
+    def _publish_current_watcher_atom(self, submission, command):
+        with self._staged_capture(submission, capture=command) as generation:
+            attempt = CurrentWatcherAtomAttempt(
+                watcher_receipt=submission.watcher_receipt,
+                generation=generation,
+                submitted_epoch=submission.epoch,
+                model_pin=submission.model_pin,
+                operation=submission.operation,
+                paths=submission.paths,
+            )
+            self._watcher_atom_attempt = attempt
+            self._watcher_atom_pending = self._pending_atom_events.copy()
+            try:
+                result = self._send_capture(ATOM_PUBLICATION_PATH, generation)
+            except (NativeManifestChanged, StaleProjectionBasis):
+                self._watcher_atom_attempt = None
+                self._watcher_atom_pending = None
+                raise
+            except (OSError, RuntimeError, ValueError):
+                result = None
+            if (
+                isinstance(result, dict)
+                and set(result) == {"accepted", "epoch"}
+                and result["accepted"] is True
+                and type(result["epoch"]) is int
+                and result["epoch"] == attempt.submitted_epoch + 1
+            ):
+                self._watcher_atom_attempt = None
+                self._watcher_atom_pending = None
+                return result
+        return self._recover_current_watcher_atom()
+
+    def _recover_current_watcher_atom(self):
+        attempt = self._watcher_atom_attempt
+        try:
+            live = resolve_changed_project(self._admitted, self._model)
+            if (
+                live.instance_id != attempt.watcher_receipt.instance_id
+                or live.manifest_sha256 != attempt.watcher_receipt.manifest_sha256
+                or self._model_pin != attempt.model_pin
+            ):
+                raise ValueError("Watcher Atom publication binding changed")
+            scope = AtomBasisRequest(
+                events=[], directories=set(), selection=None, watcher_commit=attempt
+            )
+            reply = self.write_request("atom_basis", scope.model_dump(mode="json"))
+            if not isinstance(reply, dict) or set(reply) != {"watcher_commit"}:
+                raise ValueError("Watcher Atom proof unavailable")
+            proof = CurrentWatcherAtomProof.model_validate_json(
+                json.dumps(reply["watcher_commit"])
+            )
+            if (
+                proof.model_dump(exclude={"accepted_epoch"}) != attempt.model_dump()
+                or proof.accepted_epoch != attempt.submitted_epoch + 1
+            ):
+                raise ValueError("Watcher Atom proof differs from its exact attempt")
+        except (OSError, RuntimeError, ValueError) as error:
+            raise WorkbenchUnavailableError(
+                "Current watcher Atom commit remains unconfirmed"
+            ) from error
+        for key, event in self._watcher_atom_pending.items():
+            if self._pending_atom_events.get(key) is event:
+                del self._pending_atom_events[key]
+        self._watcher_atom_attempt = None
+        self._watcher_atom_pending = None
+        return {"accepted": True, "epoch": proof.accepted_epoch}
 
     def _send_capture(self, path, generation):
         return self._call(

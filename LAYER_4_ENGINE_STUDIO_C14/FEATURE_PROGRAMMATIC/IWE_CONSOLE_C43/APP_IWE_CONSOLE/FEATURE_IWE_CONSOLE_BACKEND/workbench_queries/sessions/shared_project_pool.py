@@ -7,6 +7,7 @@ from pydantic.dataclasses import dataclass
 
 import asyncio
 from concurrent.futures import CancelledError as FutureCancelledError
+from dataclasses import field
 import sys
 from typing import Any, Callable
 
@@ -26,6 +27,7 @@ class LoadedProject:
     in_flight: int = 0
     touched: int = 0
     root_identity: tuple[int, int] | None = None
+    adoption_lock: Any = field(default_factory=asyncio.Lock)
 
 
 class SharedProjectPool:
@@ -199,6 +201,17 @@ class SharedProjectPool:
             entry.in_flight += 1
             self._touch(entry)
             return entry
+
+    async def adopt_selected(self, entry, selection, install):
+        async with self._lock:
+            root = selection.root
+            if self._closed or self._entries.get(str(root)) is not entry or entry.in_flight < 1:
+                raise ProjectCapacityError("Selected Project gateway lease was retired")
+            info = root.stat()
+            if root.resolve(strict=True) != root or entry.root_identity != (info.st_dev, info.st_ino):
+                raise ProjectCapacityError("Selected Project root has changed")
+            install()
+            entry.selection = selection
 
     async def release(self, entry: LoadedProject) -> None:
         async with self._lock:

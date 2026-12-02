@@ -217,11 +217,46 @@ class SharedBackend:
         selected = await asyncio.to_thread(self.select, value)
         return await self.pool.acquire(selected), selected
 
+    async def _selected_tool(self, entry):
+        gateway = entry.gateway
+        async with entry.adoption_lock:
+            old = entry.selection
+            try:
+                selected = await asyncio.to_thread(
+                    select_runtime_project,
+                    str(old.root),
+                    old.control_relative.as_posix(),
+                    instance_id=old.instance_id,
+                    host_root=str(old.host_root) if old.host_root is not None else None,
+                )
+            except (OSError, ProjectSelectionError) as error:
+                raise SharedProjectRefusal("project_declarations_stale") from error
+            continuity = ("root", "control_root", "control_relative", "instance_id", "host_root",
+                          "project_name", "project_prefix", "manifest_path")
+            if (
+                any(getattr(selected, key) != getattr(old, key) for key in continuity)
+                or selected.manifest_ref.partition("@")[0] != old.manifest_ref.partition("@")[0]
+            ):
+                raise SharedProjectRefusal("project_declarations_stale")
+            launch, catalog, digest = await gateway.selected_candidate(selected)
+
+            def install():
+                gateway.adopt_selected(selected, launch, catalog, digest)
+                if self.pinned:
+                    self.selection = selected
+
+            await self.pool.adopt_selected(entry, selected, install)
+            return selected, launch
+
     async def _current_tool(self, entry, selection, name):
-        if entry.selection != selection:
-            raise SharedProjectRefusal("project_declarations_stale")
+        launch = None
         try:
-            await entry.gateway.ensure_current()
+            if isinstance(getattr(entry.gateway, "selected_launch_id", None), str):
+                selection, launch = await self._selected_tool(entry)
+            else:
+                if entry.selection != selection:
+                    raise SharedProjectRefusal("project_declarations_stale")
+                await entry.gateway.ensure_current()
         except ToolProtocolError as error:
             if error.code == "tool_registry_stale":
                 raise SharedProjectRefusal(error.code) from error
@@ -239,11 +274,12 @@ class SharedBackend:
         )
         if native is None or contract_digest(native) != advertised.digest:
             raise SharedProjectRefusal("project_tool_frontier_stale")
+        return selection, launch
 
     def _remember(self, selection):
         return remember_project(self._known_projects, selection)
 
-    async def _call_tool(self, entry, envelope, source):
+    async def _call_tool(self, entry, envelope, source, *, launch=None):
         native = {
             key: value
             for key, value in envelope["arguments"].items()
@@ -255,6 +291,7 @@ class SharedBackend:
             session_id=envelope["session_id"],
             public_base_url=envelope["public_base_url"],
             asserted_project_root=source,
+            **({"expected_launch": launch} if launch is not None else {}),
         )
 
     def _source(self, arguments):
@@ -268,7 +305,9 @@ class SharedBackend:
             name, arguments = envelope["name"], envelope["arguments"]
             source = self._source(arguments)
             entry, selected = await self._lease(source, name)
-            if not name.startswith("atom_lifecycle_"):
+            if not name.startswith("atom_lifecycle_") and not isinstance(
+                getattr(entry.gateway, "selected_launch_id", None), str
+            ):
                 selected = await asyncio.to_thread(
                     self.select, str(selected.root)
                 )
@@ -277,9 +316,11 @@ class SharedBackend:
             ):
                 raise SharedProjectRefusal("project_declarations_stale")
             self._current_config()
-            await self._current_tool(entry, selected, name)
+            selected, launch = await self._current_tool(entry, selected, name)
             project = self._remember(selected)
-            result = await self._call_tool(entry, envelope, source)
+            result = await self._call_tool(
+                entry, envelope, source, **({"launch": launch} if launch is not None else {})
+            )
             return JSONResponse({"result": result, "project": project})
         except SharedProjectRefusal as error:
             return _fault(str(error), project=project)
@@ -315,7 +356,9 @@ class SharedBackend:
             if expected is not None and expected != selected.instance_id:
                 raise SharedProjectRefusal("project_declarations_stale")
             self._current_config()
-            await self._current_tool(entry, selected, name)
+            selected, launch = await self._current_tool(entry, selected, name)
+            if launch is not None:
+                raise SharedProjectRefusal("workbench_unavailable")
             context = await entry.gateway.tool_context()
             project = self._remember(selected)
 

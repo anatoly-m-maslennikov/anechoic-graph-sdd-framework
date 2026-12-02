@@ -17,6 +17,7 @@ from functools import partial
 
 import anyio
 from starlette.applications import Starlette
+from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -192,11 +193,76 @@ def _worker_runs_route(owner, instance_id):
     return Route("/jobs/worker-runs", worker_runs)
 
 
-def _health_route(owner, instance_id):
+class SelectedLaunchLease:
+    """Fence a committed selected owner before disposing its dispatch state."""
+
+    def __init__(self, owner):
+        self.owner = owner
+        self.identity = owner.committed_launch_id
+        self._condition = threading.Condition()
+        self._accepting = self.identity is not None
+        self._in_flight = 0
+
+    def _ready(self):
+        return (
+            self._accepting and self.owner.available
+            and self.owner.committed_launch_id == self.identity
+        )
+
+    def ready(self):
+        with self._condition:
+            return self._ready()
+
+    def acquire(self, identity):
+        with self._condition:
+            if not self._ready():
+                return "workbench_unavailable"
+            if identity != [self.identity]:
+                return "tool_registry_stale"
+            self._in_flight += 1
+            return None
+
+    def release(self):
+        with self._condition:
+            self._in_flight -= 1
+            if not self._in_flight:
+                self._condition.notify_all()
+
+    def fence(self):
+        with self._condition:
+            self._accepting = False
+
+    def drain(self):
+        with self._condition:
+            self._condition.wait_for(lambda: self._in_flight == 0)
+
+
+class SelectedLaunchGate:
+    def __init__(self, app, lease):
+        self.app = app
+        self.lease = lease
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["path"] not in {"/", "/workbench"}:
+            await self.app(scope, receive, send)
+            return
+        error = self.lease.acquire(Headers(scope=scope).getlist(SELECTED_LAUNCH_HEADER))
+        if error is not None:
+            message = (
+                "Selected launch changed" if error == "tool_registry_stale"
+                else "Selected launch unavailable"
+            )
+            await _error(error, message)(scope, receive, send)
+            return
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            self.lease.release()
+
+
+def _health_route(owner, instance_id, selected_lease=None):
     async def health(_request):
-        selected = getattr(owner, "typed_publication", False) is True
-        launch_id = owner.committed_launch_id if selected else None
-        ready = owner.available and (not selected or launch_id is not None)
+        ready = selected_lease.ready() if selected_lease is not None else owner.available
         return JSONResponse(
             {
                 "ready": ready,
@@ -204,7 +270,10 @@ def _health_route(owner, instance_id):
                 "manifest_sha256": owner.selection.manifest_sha256,
                 "pid": os.getpid(),
                 "kernel_pid": owner.pid,
-                **({"selected_launch_id": launch_id} if selected else {}),
+                **(
+                    {"selected_launch_id": selected_lease.identity}
+                    if selected_lease is not None else {}
+                ),
             },
             status_code=200 if ready else 503,
         )
@@ -286,7 +355,11 @@ def _workbench_route(methods, instance_id):
     return Route("/workbench", workbench, methods=["POST"])
 
 
-def create_app(owner):
+def create_app(owner, *, selected_lease=None):
+    if getattr(owner, "typed_publication", False) is True:
+        selected_lease = selected_lease or SelectedLaunchLease(owner)
+        if selected_lease.owner is not owner:
+            raise ValueError("Selected launch lease belongs to a different owner")
     methods = _operations(owner)
     tools = BackendToolAPI(owner, methods)
     instance_id = owner.selection.instance_id
@@ -296,12 +369,15 @@ def create_app(owner):
         try:
             yield
         finally:
+            if selected_lease is not None:
+                selected_lease.fence()
+                await anyio.to_thread.run_sync(selected_lease.drain)
             await tools.close()
 
     app = Starlette(
         lifespan=lifespan,
         routes=[
-            _health_route(owner, instance_id),
+            _health_route(owner, instance_id, selected_lease),
             _tool_context_route(owner, instance_id),
             _workbench_route(methods, instance_id),
             _worker_runs_route(owner, instance_id),
@@ -309,16 +385,8 @@ def create_app(owner):
             Route("/", tools.invoke, methods=["POST"]),
         ],
     )
-    if getattr(owner, "typed_publication", False) is True:
-        @app.middleware("http")
-        async def pin_selected_launch(request, call_next):
-            if request.url.path in {"/", "/workbench"}:
-                launch_id = owner.committed_launch_id
-                if not owner.available or launch_id is None:
-                    return _error("workbench_unavailable", "Selected launch unavailable")
-                if request.headers.getlist(SELECTED_LAUNCH_HEADER) != [launch_id]:
-                    return _error("tool_registry_stale", "Selected launch changed")
-            return await call_next(request)
+    if selected_lease is not None:
+        app.add_middleware(SelectedLaunchGate, lease=selected_lease)
     return app
 
 
