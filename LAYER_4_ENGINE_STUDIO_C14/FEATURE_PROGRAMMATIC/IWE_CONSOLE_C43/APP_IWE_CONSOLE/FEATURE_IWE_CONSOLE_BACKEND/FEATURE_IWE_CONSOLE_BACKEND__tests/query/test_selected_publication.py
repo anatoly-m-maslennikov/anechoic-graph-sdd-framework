@@ -27,7 +27,6 @@ from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import KernelWriteError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     _instance_id,
-    select_project,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
@@ -35,16 +34,12 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client import (
     kernel_client,
-    reviewed_native_model,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.lifecycle_publication import (
     complete_direct_lifecycle,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.selected_publication import (
     pin_selected_schema_mode,
-)
-from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
-    backend_client,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
@@ -439,33 +434,40 @@ def test_selected_and_default_route_real_c111_status_change(
             monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", kernel)
         control, args = _project(tmp_path / kernel, sealed)
         source = _carrier(control, 2)
-        selection = select_project(args, reviewed_native_model())
-        with backend_client(
-            selection, workbench_storage="memory", journal_storage="files"
-        ) as client:
-            client.start()
-            assert client.health_state() == "ready"
-            value = client._tool(
-                "atom_lifecycle_change_atom_status",
-                {"atom_id": "AN-S-2", "target_status": "archived"},
-                None,
-                None,
-            )["value"]
-            assert value["status"] == "completed"
-            assert not source.exists()
-            assert (
-                selection.root / value["source"]["saved"]["path"]
-            ).is_file()
-            results.append(value["source"])
-            if kernel == "C115":
-                publication = value["publication"]
-                assert publication["state"] == "published"
-                assert publication["accepted"] is True
-                assert publication["atom_epoch"] > 1
-                assert [item["operation"] for item in value["effects"]] == [
-                    "remove",
-                    "create",
-                ]
+
+        async def invoke():
+            async with _public_workbench(args) as client:
+                response = await client.post(
+                    "/",
+                    json={
+                        "name": "atom_lifecycle_change_atom_status",
+                        "arguments": {
+                            "atom_id": "AN-S-2",
+                            "target_status": "archived",
+                        },
+                        "session_id": None,
+                        "public_base_url": None,
+                    },
+                )
+                assert response.status_code == 200, response.text
+                return response.json()["result"]["value"]
+
+        value = asyncio.run(invoke())
+        assert value["status"] == "completed"
+        assert not source.exists()
+        assert (
+            Path(args.project_root) / value["source"]["saved"]["path"]
+        ).is_file()
+        results.append(value["source"])
+        if kernel == "C115":
+            publication = value["publication"]
+            assert publication["state"] == "published"
+            assert publication["accepted"] is True
+            assert publication["atom_epoch"] > 1
+            assert [item["operation"] for item in value["effects"]] == [
+                "remove",
+                "create",
+            ]
     assert results[0] == results[1]
 
 
