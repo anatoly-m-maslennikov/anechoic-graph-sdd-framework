@@ -1,5 +1,7 @@
 """Read-only historical projection checks on disposable database copies."""
 
+import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -109,3 +111,47 @@ def run_projection_mode(self, mode, control, expected, digest):
         finally:
             process.terminate()
             process.wait(timeout=5)
+
+
+def run_independent_projection_counts_and_revision_rows(self):
+    from c115_historical_projection import run_projection_mode
+
+    control = Path(os.environ["C115_HISTORICAL_PROJECTION_CONTROL"])
+    expected = {
+        "row-parity.json": "3646cd1b6d6a7e0f820e10f7b6ead9f3db7e51450fffa7b5e57b3c9ff9e4b5d0",
+        "python-load.duckdb": "534af6acbf4f420f58c2ecdb9c74d48b6d06d10454d694dc99acc6e5921422a4",
+        "python-load.duckdb.wal": "9e4aeb9731269440d0d306ccc0dbca1fed07ea60105ddc0223fc93649c88170a",
+        "python-skip.duckdb": "96f2cdbc69d698098866696825dffc9d3cd45872a1be3482bd1cc8e5e856b5e4",
+        "python-skip.duckdb.wal": "a03511b7b64e9d1c962c7349cb13f84f71f38a2e9c5a46f30393df3f1a46bea7",
+    }
+
+    def digest(path):
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+
+    def verify():
+        self.assertEqual(
+            {name: digest(control / name) for name in expected}, expected
+        )
+
+    verify()
+    capture = json.loads((control / "row-parity.json").read_text())
+    observed = []
+    for mode in capture["modes"]:
+        observed.append(
+            run_projection_mode(self, mode, control, expected, digest)
+        )
+    verify()
+    print(
+        "C115_HISTORICAL_PROJECTION="
+        + json.dumps(
+            {
+                "snapshot": capture["snapshot"],
+                "source_comparison_sha256": expected["row-parity.json"],
+                "observed": observed,
+                "limits": "historical Python projected SQL reads on recovered copies",
+            },
+            sort_keys=True,
+        ),
+        flush=True,
+    )

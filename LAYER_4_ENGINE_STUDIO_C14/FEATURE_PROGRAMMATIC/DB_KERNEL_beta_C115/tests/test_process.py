@@ -114,213 +114,19 @@ class CapturedProjection(unittest.TestCase):
 class WorkbenchParity(unittest.TestCase):
     def test_grid_delivery_bookmarks_and_retained_lifecycle(self):
         from c115_workbench_grid import (
-            check_grid,
-            check_grid_and_bookmark,
-            check_query_types_and_views,
-            check_result_files,
+            run_grid_delivery_bookmarks_and_retained_lifecycle,
         )
 
-        with tempfile.TemporaryDirectory(
-            prefix="c115-options-", dir="/private/tmp"
-        ) as tmp:
-            root = Path(tmp)
-            db, sock, grant = (
-                root / "project.duckdb",
-                root / "s",
-                root / "grant",
-            )
-            grant.write_text("owned-grant", encoding="utf-8")
-            grant.chmod(0o600)
-
-            def launch():
-                process = subprocess.Popen(
-                    [
-                        os.environ["DB_KERNEL_BETA_BINARY"],
-                        "--fixture-grant",
-                        str(db),
-                        str(sock),
-                        "workbench",
-                        str(grant),
-                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
-                    ],
-                    env={**os.environ, "C115_RESULT_TTL_SECONDS": "1"},
-                )
-                self.addCleanup(stop, process)
-                for _ in range(1000):
-                    if sock.exists():
-                        return process
-                    if process.poll() is not None:
-                        self.fail(
-                            "Workbench fixture exited before socket readiness"
-                        )
-                    time.sleep(0.005)
-                self.fail("Workbench fixture did not become ready")
-
-            def stop(process):
-                if process.poll() is None:
-                    process.terminate()
-                    process.wait(timeout=5)
-                sock.unlink(missing_ok=True)
-
-            def op(operation, args=(), **kwargs):
-                status, response = request(
-                    sock,
-                    "/database",
-                    {
-                        "instance_id": "workbench",
-                        "operation": operation,
-                        "args": list(args),
-                        "kwargs": kwargs,
-                    },
-                )
-                self.assertEqual(status, 200)
-                return response
-
-            process = launch()
-            sql, bookmark, result = check_grid_and_bookmark(self, op)
-            result_id = check_grid(self, op, result)
-
-            check_result_files(self, op, root, sql, result_id)
-
-            check_query_types_and_views(self, op, root, bookmark, sql)
-
-            def check_partial_and_expiry():
-                export_root = root / ".anechoic_tmp"
-                shutil.move(export_root, root / "archived-export")
-                foreign = root / "unrelated"
-                foreign.mkdir()
-                export_root.symlink_to(foreign, target_is_directory=True)
-                partial = op("run", ["SELECT 5 AS n"], result_delivery="file")[
-                    "result"
-                ]
-                self.assertEqual(partial["outcome"], "partial")
-                self.assertEqual(list(foreign.iterdir()), [])
-                self.assertEqual(
-                    op(
-                        "page",
-                        [partial["query_id"], 0],
-                        result_delivery="inline",
-                    )["result"]["rows"],
-                    [[5]],
-                )
-                time.sleep(1.05)
-                self.assertEqual(
-                    op("page", [result_id, 0], result_delivery="inline")[
-                        "result"
-                    ]["row_count"],
-                    5,
-                )
-                self.assertEqual(op("unpin", [result_id]), {"result": None})
-                self.assertIn(
-                    "error",
-                    op("page", [result_id, 0], result_delivery="inline"),
-                )
-
-            check_partial_and_expiry()
-
-            orphan = op("run", ["SELECT 9"], result_delivery="inline")[
-                "result"
-            ]["query_id"]
-            stop(process)
-            process = launch()
-            self.assertEqual(op("load", [bookmark])["result"]["sql"], sql)
-            status, reply = request(
-                sock,
-                "/database/read",
-                {
-                    "instance_id": "workbench",
-                    "sql": f"SELECT * FROM workbench_results.query_{orphan}",
-                },
-            )
-            self.assertEqual(status, 200)
-            self.assertIn("error", reply)
-            stop(process)
+        run_grid_delivery_bookmarks_and_retained_lifecycle(self)
 
 
 class WorkspaceParity(unittest.TestCase):
     def test_workspace_revisions_results_and_restart(self):
         from c115_workspace_cases import (
-            open_workspace,
-            check_workspace_revisions,
-            check_workspace_views,
-            check_persisted_workspace,
-            check_workspace_failures,
+            run_workspace_revisions_results_and_restart,
         )
 
-        with tempfile.TemporaryDirectory(
-            prefix="c115-workspace-", dir="/private/tmp"
-        ) as tmp:
-            root = Path(tmp)
-            db, sock, grant = (
-                root / "workspace.duckdb",
-                root / "s",
-                root / "grant",
-            )
-            grant.write_text("owned-grant", encoding="utf-8")
-            grant.chmod(0o600)
-            process = None
-
-            def start():
-                child = subprocess.Popen(
-                    [
-                        os.environ["DB_KERNEL_BETA_BINARY"],
-                        "--fixture-grant",
-                        str(db),
-                        str(sock),
-                        "workspace-test",
-                        str(grant),
-                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
-                    ]
-                )
-                for _ in range(1000):
-                    if child.poll() is not None:
-                        self.fail("workspace fixture exited")
-                    if sock.exists():
-                        return child
-                    time.sleep(0.005)
-                child.kill()
-                child.wait(timeout=5)
-                self.fail("workspace fixture did not become ready")
-
-            def stop(child):
-                child.terminate()
-                child.wait(timeout=5)
-                sock.unlink(missing_ok=True)
-
-            def interface(op, **args):
-                status, body = request(
-                    sock,
-                    "/database",
-                    {
-                        "instance_id": "workspace-test",
-                        "operation": "interface_call",
-                        "args": [op, args],
-                        "kwargs": {},
-                    },
-                )
-                self.assertEqual(status, 200)
-                return body
-
-            try:
-                process = start()
-                view, refs = open_workspace(self, interface, root)
-
-                sql, query_id = check_workspace_revisions(
-                    self, interface, refs
-                )
-
-                duplicated = check_workspace_views(
-                    self, interface, refs, sql, query_id
-                )
-
-                check_workspace_failures(self, interface, refs, sock, query_id)
-
-                stop(process)
-                process = start()
-                check_persisted_workspace(self, interface, view, duplicated)
-            finally:
-                if process is not None:
-                    stop(process)
+        run_workspace_revisions_results_and_restart(self)
 
 
 class HistoricalProjectionReplay(unittest.TestCase):
@@ -329,47 +135,11 @@ class HistoricalProjectionReplay(unittest.TestCase):
         "no independent historical Python projection control",
     )
     def test_independent_projection_counts_and_revision_rows(self):
-        from c115_historical_projection import run_projection_mode
-
-        control = Path(os.environ["C115_HISTORICAL_PROJECTION_CONTROL"])
-        expected = {
-            "row-parity.json": "3646cd1b6d6a7e0f820e10f7b6ead9f3db7e51450fffa7b5e57b3c9ff9e4b5d0",
-            "python-load.duckdb": "534af6acbf4f420f58c2ecdb9c74d48b6d06d10454d694dc99acc6e5921422a4",
-            "python-load.duckdb.wal": "9e4aeb9731269440d0d306ccc0dbca1fed07ea60105ddc0223fc93649c88170a",
-            "python-skip.duckdb": "96f2cdbc69d698098866696825dffc9d3cd45872a1be3482bd1cc8e5e856b5e4",
-            "python-skip.duckdb.wal": "a03511b7b64e9d1c962c7349cb13f84f71f38a2e9c5a46f30393df3f1a46bea7",
-        }
-
-        def digest(path):
-            with path.open("rb") as file:
-                return hashlib.file_digest(file, "sha256").hexdigest()
-
-        def verify():
-            self.assertEqual(
-                {name: digest(control / name) for name in expected}, expected
-            )
-
-        verify()
-        capture = json.loads((control / "row-parity.json").read_text())
-        observed = []
-        for mode in capture["modes"]:
-            observed.append(
-                run_projection_mode(self, mode, control, expected, digest)
-            )
-        verify()
-        print(
-            "C115_HISTORICAL_PROJECTION="
-            + json.dumps(
-                {
-                    "snapshot": capture["snapshot"],
-                    "source_comparison_sha256": expected["row-parity.json"],
-                    "observed": observed,
-                    "limits": "historical Python projected SQL reads on recovered copies",
-                },
-                sort_keys=True,
-            ),
-            flush=True,
+        from c115_historical_projection import (
+            run_independent_projection_counts_and_revision_rows,
         )
+
+        run_independent_projection_counts_and_revision_rows(self)
 
 
 class FrozenProjectProbe(unittest.TestCase):
@@ -377,66 +147,9 @@ class FrozenProjectProbe(unittest.TestCase):
         os.environ.get("C115_FROZEN_DB"), "no frozen database supplied"
     )
     def test_disposable_copy_of_frozen_database(self):
-        from c115_frozen_probe import (
-            measure_check,
-            measure_concurrent_queries,
-            measure_pages,
-            start_frozen_copy,
-            wait_for_frozen,
-        )
+        from c115_frozen_probe import run_disposable_copy_of_frozen_database
 
-        source = Path(os.environ["C115_FROZEN_DB"])
-        expected = os.environ["C115_FROZEN_DB_SHA256"]
-        sql = os.environ["C115_FROZEN_SQL"]
-
-        def digest(path):
-            with path.open("rb") as file:
-                return hashlib.file_digest(file, "sha256").hexdigest()
-
-        self.assertFalse(
-            Path(str(source) + ".wal").exists(),
-            "checkpoint the source database first",
-        )
-        self.assertEqual(digest(source), expected)
-        with tempfile.TemporaryDirectory(
-            prefix="c115-frozen-", dir="/private/tmp"
-        ) as tmp:
-            root = Path(tmp)
-            process, sock, started = start_frozen_copy(
-                self, root, source, expected, digest
-            )
-            try:
-                wait_for_frozen(self, process, sock)
-                ready = time.perf_counter_ns()
-                observations = measure_concurrent_queries(self, sock, sql)
-
-                pages = measure_pages(self, sock, observations)
-
-                check = measure_check(self, sock, sql)
-
-                print(
-                    "C115_FROZEN_EVIDENCE="
-                    + json.dumps(
-                        {
-                            "database_sha256": expected,
-                            "binary_sha256": digest(
-                                Path(os.environ["DB_KERNEL_BETA_BINARY"])
-                            ),
-                            "sql": sql,
-                            "startup_ns": ready - started,
-                            "runs": observations,
-                            "pages": pages,
-                            "check": check,
-                            "limitations": "one sample; client concurrency does not prove server overlap",
-                        },
-                        sort_keys=True,
-                    ),
-                    flush=True,
-                )
-            finally:
-                process.terminate()
-                process.wait(timeout=5)
-        self.assertEqual(digest(source), expected)
+        run_disposable_copy_of_frozen_database(self)
 
 
 class FrozenTiming(unittest.TestCase):
@@ -444,36 +157,9 @@ class FrozenTiming(unittest.TestCase):
         os.environ.get("C115_TIMING"), "timing run not requested"
     )
     def test_repeat_private_snapshot_timings(self):
-        from c115_frozen_timing import time_snapshot
+        from c115_frozen_timing import run_repeat_private_snapshot_timings
 
-        source = Path(os.environ["C115_FROZEN_DB"])
-        binary = Path(os.environ["DB_KERNEL_BETA_BINARY"])
-
-        def digest(path):
-            with path.open("rb") as file:
-                return hashlib.file_digest(file, "sha256").hexdigest()
-
-        expected = os.environ["C115_FROZEN_DB_SHA256"]
-        self.assertEqual(digest(source), expected)
-        self.assertFalse(Path(str(source) + ".wal").exists())
-        sql = os.environ["C115_FROZEN_SQL"]
-        samples = []
-        for sample in range(5):
-            samples.append(time_snapshot(self, sample, source, expected, sql))
-        self.assertEqual(digest(source), expected)
-        print(
-            "C115_TIMING_EVIDENCE="
-            + json.dumps(
-                {
-                    "database_sha256": expected,
-                    "binary_sha256": digest(binary),
-                    "samples": samples,
-                    "limits": "five sequential fresh copies; socket readiness startup includes subprocess; clients start together but overlap is not asserted",
-                },
-                sort_keys=True,
-            ),
-            flush=True,
-        )
+        run_repeat_private_snapshot_timings(self)
 
 
 class FrozenWireReplay(unittest.TestCase):
@@ -481,60 +167,9 @@ class FrozenWireReplay(unittest.TestCase):
         os.environ.get("C115_CURRENT_WIRE"), "no Current wire capture supplied"
     )
     def test_replay_captured_wire_on_private_copy(self):
-        from c115_wire_cases import launch_wire, replay_records, wait_for_wire
+        from c115_wire_cases import run_replay_captured_wire_on_private_copy
 
-        source = Path(os.environ["C115_FROZEN_DB"])
-        capture_path = Path(os.environ["C115_CURRENT_WIRE"])
-
-        def digest(path):
-            with path.open("rb") as file:
-                return hashlib.file_digest(file, "sha256").hexdigest()
-
-        expected_hash = os.environ["C115_FROZEN_DB_SHA256"]
-        self.assertEqual(digest(source), expected_hash)
-        self.assertEqual(
-            digest(capture_path), os.environ["C115_CURRENT_WIRE_SHA256"]
-        )
-        self.assertFalse(Path(str(source) + ".wal").exists())
-        captured = json.loads(capture_path.read_text(encoding="utf-8"))
-        with tempfile.TemporaryDirectory(
-            prefix="c115-wire-", dir="/private/tmp"
-        ) as tmp:
-            root = Path(tmp)
-            process, sock, launched = launch_wire(
-                self, root, source, expected_hash, digest
-            )
-            try:
-                wait_for_wire(self, process, sock)
-                startup_ns = time.perf_counter_ns() - launched
-                records, differences, staged = replay_records(
-                    self, sock, root, captured, digest
-                )
-                print(
-                    "C115_WIRE_REPLAY="
-                    + json.dumps(
-                        {
-                            "database_sha256": expected_hash,
-                            "current_wire_sha256": digest(capture_path),
-                            "binary_sha256": digest(
-                                Path(os.environ["DB_KERNEL_BETA_BINARY"])
-                            ),
-                            "records": records,
-                            "staged_rebuild": staged,
-                            "startup_elapsed_ns": startup_ns,
-                            "limits": "sequential replay; connection-local catalog parity not established",
-                        },
-                        sort_keys=True,
-                    ),
-                    flush=True,
-                )
-            finally:
-                process.terminate()
-                process.wait(timeout=5)
-        self.assertEqual(digest(source), expected_hash)
-        self.assertEqual(
-            differences, [], "wire differences: " + ", ".join(differences)
-        )
+        run_replay_captured_wire_on_private_copy(self)
 
 
 class FrozenAtomPublicationReplay(unittest.TestCase):

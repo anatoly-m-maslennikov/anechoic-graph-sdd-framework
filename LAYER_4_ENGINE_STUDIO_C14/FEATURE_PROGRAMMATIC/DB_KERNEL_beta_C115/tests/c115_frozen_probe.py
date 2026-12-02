@@ -1,5 +1,9 @@
 """Concurrent query and page checks on private frozen copies."""
 
+import hashlib
+import json
+import tempfile
+from pathlib import Path
 import os
 import shutil
 import subprocess
@@ -144,3 +148,66 @@ def wait_for_frozen(self, process, sock):
         time.sleep(0.025)
     else:
         self.fail("frozen database process did not become ready")
+
+
+def run_disposable_copy_of_frozen_database(self):
+    from c115_frozen_probe import (
+        measure_check,
+        measure_concurrent_queries,
+        measure_pages,
+        start_frozen_copy,
+        wait_for_frozen,
+    )
+
+    source = Path(os.environ["C115_FROZEN_DB"])
+    expected = os.environ["C115_FROZEN_DB_SHA256"]
+    sql = os.environ["C115_FROZEN_SQL"]
+
+    def digest(path):
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+
+    self.assertFalse(
+        Path(str(source) + ".wal").exists(),
+        "checkpoint the source database first",
+    )
+    self.assertEqual(digest(source), expected)
+    with tempfile.TemporaryDirectory(
+        prefix="c115-frozen-", dir="/private/tmp"
+    ) as tmp:
+        root = Path(tmp)
+        process, sock, started = start_frozen_copy(
+            self, root, source, expected, digest
+        )
+        try:
+            wait_for_frozen(self, process, sock)
+            ready = time.perf_counter_ns()
+            observations = measure_concurrent_queries(self, sock, sql)
+
+            pages = measure_pages(self, sock, observations)
+
+            check = measure_check(self, sock, sql)
+
+            print(
+                "C115_FROZEN_EVIDENCE="
+                + json.dumps(
+                    {
+                        "database_sha256": expected,
+                        "binary_sha256": digest(
+                            Path(os.environ["DB_KERNEL_BETA_BINARY"])
+                        ),
+                        "sql": sql,
+                        "startup_ns": ready - started,
+                        "runs": observations,
+                        "pages": pages,
+                        "check": check,
+                        "limitations": "one sample; client concurrency does not prove server overlap",
+                    },
+                    sort_keys=True,
+                ),
+                flush=True,
+            )
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
+    self.assertEqual(digest(source), expected)

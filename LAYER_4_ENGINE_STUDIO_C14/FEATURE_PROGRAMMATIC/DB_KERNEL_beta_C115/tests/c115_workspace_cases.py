@@ -1,5 +1,10 @@
 """Workspace view and revision fixture checks."""
 
+import os
+import subprocess
+import tempfile
+import time
+from pathlib import Path
 import threading
 
 from test_process import request
@@ -192,3 +197,86 @@ def check_persisted_workspace(self, interface, view, duplicated):
         interface("workspace_list")["result"]["items"],
         [{"workspace_id": "alpha"}, {"workspace_id": "beta"}],
     )
+
+
+def run_workspace_revisions_results_and_restart(self):
+    from c115_workspace_cases import (
+        open_workspace,
+        check_workspace_revisions,
+        check_workspace_views,
+        check_persisted_workspace,
+        check_workspace_failures,
+    )
+
+    with tempfile.TemporaryDirectory(
+        prefix="c115-workspace-", dir="/private/tmp"
+    ) as tmp:
+        root = Path(tmp)
+        db, sock, grant = (
+            root / "workspace.duckdb",
+            root / "s",
+            root / "grant",
+        )
+        grant.write_text("owned-grant", encoding="utf-8")
+        grant.chmod(0o600)
+        process = None
+
+        def start():
+            child = subprocess.Popen(
+                [
+                    os.environ["DB_KERNEL_BETA_BINARY"],
+                    "--fixture-grant",
+                    str(db),
+                    str(sock),
+                    "workspace-test",
+                    str(grant),
+                    os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                ]
+            )
+            for _ in range(1000):
+                if child.poll() is not None:
+                    self.fail("workspace fixture exited")
+                if sock.exists():
+                    return child
+                time.sleep(0.005)
+            child.kill()
+            child.wait(timeout=5)
+            self.fail("workspace fixture did not become ready")
+
+        def stop(child):
+            child.terminate()
+            child.wait(timeout=5)
+            sock.unlink(missing_ok=True)
+
+        def interface(op, **args):
+            status, body = request(
+                sock,
+                "/database",
+                {
+                    "instance_id": "workspace-test",
+                    "operation": "interface_call",
+                    "args": [op, args],
+                    "kwargs": {},
+                },
+            )
+            self.assertEqual(status, 200)
+            return body
+
+        try:
+            process = start()
+            view, refs = open_workspace(self, interface, root)
+
+            sql, query_id = check_workspace_revisions(self, interface, refs)
+
+            duplicated = check_workspace_views(
+                self, interface, refs, sql, query_id
+            )
+
+            check_workspace_failures(self, interface, refs, sock, query_id)
+
+            stop(process)
+            process = start()
+            check_persisted_workspace(self, interface, view, duplicated)
+        finally:
+            if process is not None:
+                stop(process)

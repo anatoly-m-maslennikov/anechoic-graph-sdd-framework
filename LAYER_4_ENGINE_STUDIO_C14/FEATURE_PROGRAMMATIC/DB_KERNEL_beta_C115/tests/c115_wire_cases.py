@@ -1,5 +1,6 @@
 """Private-copy Current wire replay fixture helpers."""
 
+import tempfile
 import base64
 import hashlib
 import json
@@ -233,3 +234,60 @@ def wait_for_wire(self, process, sock):
         time.sleep(0.005)
     else:
         self.fail("wire replay did not become ready")
+
+
+def run_replay_captured_wire_on_private_copy(self):
+    from c115_wire_cases import launch_wire, replay_records, wait_for_wire
+
+    source = Path(os.environ["C115_FROZEN_DB"])
+    capture_path = Path(os.environ["C115_CURRENT_WIRE"])
+
+    def digest(path):
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+
+    expected_hash = os.environ["C115_FROZEN_DB_SHA256"]
+    self.assertEqual(digest(source), expected_hash)
+    self.assertEqual(
+        digest(capture_path), os.environ["C115_CURRENT_WIRE_SHA256"]
+    )
+    self.assertFalse(Path(str(source) + ".wal").exists())
+    captured = json.loads(capture_path.read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory(
+        prefix="c115-wire-", dir="/private/tmp"
+    ) as tmp:
+        root = Path(tmp)
+        process, sock, launched = launch_wire(
+            self, root, source, expected_hash, digest
+        )
+        try:
+            wait_for_wire(self, process, sock)
+            startup_ns = time.perf_counter_ns() - launched
+            records, differences, staged = replay_records(
+                self, sock, root, captured, digest
+            )
+            print(
+                "C115_WIRE_REPLAY="
+                + json.dumps(
+                    {
+                        "database_sha256": expected_hash,
+                        "current_wire_sha256": digest(capture_path),
+                        "binary_sha256": digest(
+                            Path(os.environ["DB_KERNEL_BETA_BINARY"])
+                        ),
+                        "records": records,
+                        "staged_rebuild": staged,
+                        "startup_elapsed_ns": startup_ns,
+                        "limits": "sequential replay; connection-local catalog parity not established",
+                    },
+                    sort_keys=True,
+                ),
+                flush=True,
+            )
+        finally:
+            process.terminate()
+            process.wait(timeout=5)
+    self.assertEqual(digest(source), expected_hash)
+    self.assertEqual(
+        differences, [], "wire differences: " + ", ".join(differences)
+    )

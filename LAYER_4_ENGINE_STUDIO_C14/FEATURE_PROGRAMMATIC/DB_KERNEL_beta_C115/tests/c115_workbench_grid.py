@@ -1,7 +1,15 @@
 """Workbench grid, file delivery and saved view fixture checks."""
 
+import os
+import subprocess
+import tempfile
+import shutil
+from pathlib import Path
 import json
 import time
+
+
+from test_process import request
 
 
 def check_grid_and_bookmark(self, op):
@@ -265,3 +273,128 @@ def check_query_types_and_views(self, op, root, bookmark, sql):
         },
         {bookmark, view["saved_query_id"]},
     )
+
+
+def run_grid_delivery_bookmarks_and_retained_lifecycle(self):
+    from c115_workbench_grid import (
+        check_grid,
+        check_grid_and_bookmark,
+        check_query_types_and_views,
+        check_result_files,
+    )
+
+    with tempfile.TemporaryDirectory(
+        prefix="c115-options-", dir="/private/tmp"
+    ) as tmp:
+        root = Path(tmp)
+        db, sock, grant = (
+            root / "project.duckdb",
+            root / "s",
+            root / "grant",
+        )
+        grant.write_text("owned-grant", encoding="utf-8")
+        grant.chmod(0o600)
+
+        def launch():
+            process = subprocess.Popen(
+                [
+                    os.environ["DB_KERNEL_BETA_BINARY"],
+                    "--fixture-grant",
+                    str(db),
+                    str(sock),
+                    "workbench",
+                    str(grant),
+                    os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                ],
+                env={**os.environ, "C115_RESULT_TTL_SECONDS": "1"},
+            )
+            self.addCleanup(stop, process)
+            for _ in range(1000):
+                if sock.exists():
+                    return process
+                if process.poll() is not None:
+                    self.fail(
+                        "Workbench fixture exited before socket readiness"
+                    )
+                time.sleep(0.005)
+            self.fail("Workbench fixture did not become ready")
+
+        def stop(process):
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=5)
+            sock.unlink(missing_ok=True)
+
+        def op(operation, args=(), **kwargs):
+            status, response = request(
+                sock,
+                "/database",
+                {
+                    "instance_id": "workbench",
+                    "operation": operation,
+                    "args": list(args),
+                    "kwargs": kwargs,
+                },
+            )
+            self.assertEqual(status, 200)
+            return response
+
+        process = launch()
+        sql, bookmark, result = check_grid_and_bookmark(self, op)
+        result_id = check_grid(self, op, result)
+
+        check_result_files(self, op, root, sql, result_id)
+
+        check_query_types_and_views(self, op, root, bookmark, sql)
+
+        def check_partial_and_expiry():
+            export_root = root / ".anechoic_tmp"
+            shutil.move(export_root, root / "archived-export")
+            foreign = root / "unrelated"
+            foreign.mkdir()
+            export_root.symlink_to(foreign, target_is_directory=True)
+            partial = op("run", ["SELECT 5 AS n"], result_delivery="file")[
+                "result"
+            ]
+            self.assertEqual(partial["outcome"], "partial")
+            self.assertEqual(list(foreign.iterdir()), [])
+            self.assertEqual(
+                op(
+                    "page",
+                    [partial["query_id"], 0],
+                    result_delivery="inline",
+                )["result"]["rows"],
+                [[5]],
+            )
+            time.sleep(1.05)
+            self.assertEqual(
+                op("page", [result_id, 0], result_delivery="inline")["result"][
+                    "row_count"
+                ],
+                5,
+            )
+            self.assertEqual(op("unpin", [result_id]), {"result": None})
+            self.assertIn(
+                "error",
+                op("page", [result_id, 0], result_delivery="inline"),
+            )
+
+        check_partial_and_expiry()
+
+        orphan = op("run", ["SELECT 9"], result_delivery="inline")["result"][
+            "query_id"
+        ]
+        stop(process)
+        process = launch()
+        self.assertEqual(op("load", [bookmark])["result"]["sql"], sql)
+        status, reply = request(
+            sock,
+            "/database/read",
+            {
+                "instance_id": "workbench",
+                "sql": f"SELECT * FROM workbench_results.query_{orphan}",
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("error", reply)
+        stop(process)

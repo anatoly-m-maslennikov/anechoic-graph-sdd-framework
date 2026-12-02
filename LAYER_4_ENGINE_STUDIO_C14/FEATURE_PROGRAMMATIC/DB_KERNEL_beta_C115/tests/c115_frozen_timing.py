@@ -1,5 +1,6 @@
 """Timing checks on fresh private frozen database copies."""
 
+import json
 import hashlib
 import os
 from pathlib import Path
@@ -149,3 +150,36 @@ def time_snapshot(self, sample, source, expected, sql):
         finally:
             process.terminate()
             process.wait(timeout=5)
+
+
+def run_repeat_private_snapshot_timings(self):
+    from c115_frozen_timing import time_snapshot
+
+    source = Path(os.environ["C115_FROZEN_DB"])
+    binary = Path(os.environ["DB_KERNEL_BETA_BINARY"])
+
+    def digest(path):
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+
+    expected = os.environ["C115_FROZEN_DB_SHA256"]
+    self.assertEqual(digest(source), expected)
+    self.assertFalse(Path(str(source) + ".wal").exists())
+    sql = os.environ["C115_FROZEN_SQL"]
+    samples = []
+    for sample in range(5):
+        samples.append(time_snapshot(self, sample, source, expected, sql))
+    self.assertEqual(digest(source), expected)
+    print(
+        "C115_TIMING_EVIDENCE="
+        + json.dumps(
+            {
+                "database_sha256": expected,
+                "binary_sha256": digest(binary),
+                "samples": samples,
+                "limits": "five sequential fresh copies; socket readiness startup includes subprocess; clients start together but overlap is not asserted",
+            },
+            sort_keys=True,
+        ),
+        flush=True,
+    )
