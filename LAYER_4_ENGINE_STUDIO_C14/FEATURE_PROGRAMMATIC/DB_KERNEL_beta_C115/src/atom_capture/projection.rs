@@ -285,9 +285,6 @@ pub(super) fn add_atom(
     super::stage_carrier(conn, path, Some(hash), Some(version), None, None)?;
     super::stage_atom(conn, path, atom, edge, true)?;
     let authored = references(atom)?;
-    for target in &authored {
-        require_target(conn, target)?;
-    }
     write_public_atom(conn, path, atom, component, summary, &authored)?;
     conn.execute_write(
         "INSERT INTO internal.native_exact_refs VALUES (?, ?)",
@@ -696,7 +693,11 @@ fn set_references(
         }
     }
     for target in after.difference(before) {
-        require_target(conn, target)?;
+        if target.kind == "Atom" {
+            register_reference(conn, &target.reference)?;
+        } else {
+            require_target(conn, target)?;
+        }
         conn.execute_write(
             &format!("INSERT INTO internal.{table} VALUES ('Atom', ?, ?, ?, 'REFERENCES', false, sha256(?))"),
             &[json!(source), json!(target.kind), json!(target.reference), json!(target.edge(source).to_string())],

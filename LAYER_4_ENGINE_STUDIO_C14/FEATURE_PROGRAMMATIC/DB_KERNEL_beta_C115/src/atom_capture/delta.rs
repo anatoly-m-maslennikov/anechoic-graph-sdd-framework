@@ -22,6 +22,9 @@ struct Delta {
     candidates: BTreeMap<String, Value>,
     versions: BTreeMap<String, Value>,
     hashes: BTreeMap<String, Value>,
+    errors: BTreeMap<String, Value>,
+    classified: BTreeMap<String, Value>,
+    issues: Vec<Issue>,
 }
 
 #[derive(Debug)]
@@ -53,7 +56,9 @@ pub fn publish(
     let [totals] = totals.as_slice() else {
         return Err("Atom generation is unavailable".into());
     };
-    if totals[0] != header.model_pin.1 {
+    if totals[0] != header.model_pin.1
+        || !crate::publication::model_pin_matches(conn, &header.model_pin)?
+    {
         return Err("Publication Project or Model binding differs".into());
     }
     let paths: BTreeSet<_> = header.paths.iter().map(String::as_str).collect();
@@ -154,7 +159,7 @@ fn apply(
     let existing = conn.read_in_transaction(
         "SELECT c.relative_path, c.sha256, c.observed_version, s.admitted, s.exact_ref,
                 CASE WHEN s.admitted AND s.status_group = 'Current' THEN s.atom_id END,
-                json_extract_string(s.parsed, '$.status') = 'ready'
+                json_extract_string(s.parsed, '$.status') = 'ready', c.classified_template
          FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)",
     )?;
     let prior: BTreeMap<_, _> = existing
@@ -196,7 +201,24 @@ fn apply(
         || delta
             .hashes
             .keys()
+            .chain(delta.classified.keys())
             .any(|name| !delta.addressed.contains(name))
+        || delta.issues.len() != delta.errors.len()
+        || delta.issues.iter().any(|issue| {
+            issue
+                .relative_path
+                .as_ref()
+                .is_none_or(|path| !delta.errors.contains_key(path))
+                || !matches!(
+                    issue.code.as_str(),
+                    "read_error" | "parse_error" | "invalid_schema" | "invalid_value"
+                )
+        })
+        || delta.removed.iter().any(|path| {
+            delta.versions.contains_key(path)
+                || delta.hashes.contains_key(path)
+                || delta.classified.contains_key(path)
+        })
     {
         return Err("Capture delta contains an unaddressed change".into());
     }
@@ -208,6 +230,7 @@ fn apply(
     let dispositions = delta
         .candidates
         .keys()
+        .chain(delta.errors.keys())
         .chain(&delta.removed)
         .chain(&delta.reused);
     let count = dispositions.clone().count();
@@ -224,20 +247,24 @@ fn apply(
         let row = prior
             .get(path.as_str())
             .ok_or("Reusable Atom carrier is unavailable")?;
-        if delta.hashes.get(path) != Some(&row[1]) || delta.versions.get(path) != Some(&row[2]) {
+        let matches =
+            |record: Option<&Value>, prior: &Value| record.unwrap_or(&Value::Null) == prior;
+        if !matches(delta.hashes.get(path), &row[1])
+            || !matches(delta.versions.get(path), &row[2])
+            || !matches(delta.classified.get(path), &row[7])
+        {
             return Err("Reusable Atom carrier changed".into());
         }
     }
     let mut revisions = BTreeMap::<&str, Vec<&str>>::new();
     let mut current_slots = BTreeMap::<(&str, bool), Vec<&str>>::new();
     for (&path, row) in &prior {
-        if delta.removed.contains(path) || delta.candidates.contains_key(path) {
+        if row[3] != true
+            || delta.removed.contains(path)
+            || delta.candidates.contains_key(path)
+            || delta.errors.contains_key(path)
+        {
             continue;
-        }
-        if row[3] == false && row[4].is_string() {
-            return Err(
-                "Atom delta from a rejected duplicate basis requires a complete capture".into(),
-            );
         }
         if let Some(exact) = row[4].as_str() {
             revisions.entry(exact).or_default().push(path);
@@ -258,7 +285,7 @@ fn apply(
         }
         if prior
             .get(path.as_str())
-            .is_some_and(|row| row[3] != true || row[4] != exact)
+            .is_some_and(|row| row[3] == true && row[4] != exact)
         {
             return Err("Atom delta cannot replace a different admission identity".into());
         }
@@ -291,28 +318,87 @@ fn apply(
             }
         }
     }
+    // Addressed replacements can re-admit a previously rejected carrier.
+    // The retained error survives until its carrier is addressed again.
+    conn.exec(
+        "DELETE FROM stg.atoms WHERE NOT admitted AND relative_path IN (
+        SELECT relative_path FROM ops.ingestion_issues_atoms
+        WHERE NOT attempted AND code IN ('duplicate_current', 'duplicate_revision')
+    )",
+    )?;
     for path in rejected.keys() {
-        if prior.contains_key(path.as_str()) && !delta.candidates.contains_key(path) {
+        if prior.get(path.as_str()).is_some_and(|row| row[3] == true)
+            && !delta.candidates.contains_key(path)
+        {
             projection::remove_atom(conn, path, prefix, true)?;
         }
     }
     let replaced: Vec<_> = delta
         .candidates
         .keys()
+        .chain(delta.errors.keys())
         .chain(&delta.removed)
         .cloned()
         .collect();
-    for path in &delta.removed {
-        if let Some(row) = prior.get(path.as_str()) {
-            if row[3] == true {
-                projection::remove_atom(conn, path, prefix, false)?;
-            } else {
-                return Err("Atom delta cannot remove a previously rejected carrier".into());
-            }
+    for path in delta.removed.iter().chain(delta.errors.keys()).chain(
+        delta
+            .candidates
+            .keys()
+            .filter(|path| prior.get(path.as_str()).is_some_and(|row| row[3] != true)),
+    ) {
+        if prior.get(path.as_str()).is_some_and(|row| row[3] == true) {
+            projection::remove_atom(conn, path, prefix, false)?;
+        } else {
+            conn.execute_write(
+                "DELETE FROM src.atom_carriers WHERE relative_path = ?",
+                &[json!(path)],
+            )?;
         }
     }
+    for (path, message) in &delta.errors {
+        let diagnostic = message
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or("Invalid carrier diagnostic")?;
+        let issue = delta
+            .issues
+            .iter()
+            .find(|issue| issue.relative_path.as_ref() == Some(path) && issue.message == diagnostic)
+            .ok_or("Rejected carrier has no matching ingestion issue")?;
+        let hash = delta
+            .hashes
+            .get(path)
+            .map(|value| {
+                value
+                    .as_str()
+                    .filter(|hash| valid_digest(hash))
+                    .ok_or("Invalid Atom digest")
+            })
+            .transpose()?;
+        let template = delta
+            .classified
+            .get(path)
+            .map(|v| v.as_str().ok_or("Invalid classified template"))
+            .transpose()?;
+        let version = delta.versions.get(path).or_else(|| {
+            prior
+                .get(path.as_str())
+                .map(|row| &row[2])
+                .filter(|v| !v.is_null())
+        });
+        stage_carrier(
+            conn,
+            path,
+            hash,
+            version,
+            template,
+            (issue.code == "read_error").then_some(diagnostic),
+        )?;
+    }
     for (path, pair) in &delta.candidates {
-        if !prior.contains_key(path.as_str()) && !rejected.contains_key(path) {
+        if !prior.get(path.as_str()).is_some_and(|row| row[3] == true)
+            && !rejected.contains_key(path)
+        {
             let (atom, _) = carrier(pair)?;
             projection::register_reference(
                 conn,
@@ -336,14 +422,14 @@ fn apply(
             return Err("Atom candidate digests differ".into());
         }
         if rejected.contains_key(path) {
-            if prior.contains_key(path.as_str()) {
+            if prior.get(path.as_str()).is_some_and(|row| row[3] == true) {
                 projection::remove_atom(conn, path, prefix, false)?;
             }
             stage_carrier(conn, path, Some(hash), Some(version), None, None)?;
             stage_atom(conn, path, atom, edge, false)?;
             continue;
         }
-        match prior.get(path.as_str()) {
+        match prior.get(path.as_str()).filter(|row| row[3] == true) {
             Some(row) if row[1] == hash => conn.execute_write(
                 "UPDATE src.atom_carriers SET observed_version = ?::JSON::BIGINT[]
                  WHERE relative_path = ?",
@@ -379,6 +465,14 @@ fn apply(
          AND list_contains(?::JSON::VARCHAR[], relative_path)",
         &[json!(serde_json::to_string(&replaced)?)],
     )?;
+    let ordinal = conn.read_in_transaction(
+        "SELECT coalesce(max(ordinal), -1) + 1 FROM ops.ingestion_issues_atoms WHERE NOT attempted",
+    )?[0][0]
+        .as_u64()
+        .ok_or("Invalid ingestion issue ordinal")? as usize;
+    for (offset, issue) in delta.issues.iter().enumerate() {
+        issue.insert(conn, ordinal + offset)?;
+    }
     for (path, issues) in rejected {
         for (code, related) in issues.into_iter().rev() {
             conn.execute_write(
@@ -473,7 +567,8 @@ impl Delta {
                         return Err("Duplicate capture delta path".into());
                     }
                 }
-                Some("candidates" | "versions" | "hashes") => {
+                Some("issues") => delta.issues.push(serde_json::from_value(value.clone())?),
+                Some("candidates" | "versions" | "hashes" | "errors" | "classified") => {
                     let pair = if let Some(tuple) = value.as_array() {
                         tuple.as_slice()
                     } else {
@@ -489,6 +584,8 @@ impl Delta {
                         Some("versions") => {
                             insert(&mut delta.versions, path, parse_version(record)?)?
                         }
+                        Some("errors") => insert(&mut delta.errors, path, record.clone())?,
+                        Some("classified") => insert(&mut delta.classified, path, record.clone())?,
                         _ => insert(&mut delta.hashes, path, record.clone())?,
                     }
                 }

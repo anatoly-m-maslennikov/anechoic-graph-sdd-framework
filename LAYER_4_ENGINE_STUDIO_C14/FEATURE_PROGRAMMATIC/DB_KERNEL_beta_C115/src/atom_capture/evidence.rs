@@ -6,7 +6,7 @@ use serde::Deserialize;
 pub(super) struct Issue {
     pub relative_path: Option<String>,
     pub code: String,
-    message: String,
+    pub message: String,
     atom_ref: Option<String>,
     related_paths: Vec<String>,
 }
@@ -132,16 +132,31 @@ pub(super) fn publish_issues(conn: &Connection, issues: &[Issue], foreground: bo
         "DELETE FROM ops.ingestion_issues_atoms"
     })?;
     for (ordinal, issue) in issues.iter().enumerate() {
-        if let Some(path) = &issue.relative_path {
+        issue.insert(conn, ordinal)?;
+    }
+    conn.exec(
+        "INSERT INTO ops.ingestion_issues_atoms
+         SELECT (SELECT coalesce(max(ordinal), -1) FROM ops.ingestion_issues_atoms)
+                    + row_number() OVER (ORDER BY relative_path, filename, observed),
+                CASE WHEN relative_path = '.' THEN filename ELSE relative_path || '/' || filename END,
+                issue_category, diagnostic, reference, []::VARCHAR[], false, 'validation'
+         FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'",
+    )?;
+    refresh_duplicate_audit(conn)
+}
+
+impl Issue {
+    pub(super) fn insert(&self, conn: &Connection, ordinal: usize) -> Result<()> {
+        if let Some(path) = &self.relative_path {
             validate_path(path, false)?;
         }
-        for path in &issue.related_paths {
+        for path in &self.related_paths {
             validate_path(path, false)?;
         }
-        if issue.code.is_empty() || issue.message.is_empty() {
+        if self.code.is_empty() || self.message.is_empty() {
             return Err("Invalid Atom ingestion issue".into());
         }
-        let stage = match issue.code.as_str() {
+        let stage = match self.code.as_str() {
             "discovery_error" => "discovery",
             "read_error" => "read",
             "parse_error" => "parse",
@@ -153,24 +168,15 @@ pub(super) fn publish_issues(conn: &Connection, issues: &[Issue], foreground: bo
              (?, ?, ?, ?, ?, ?::JSON::VARCHAR[], false, ?)",
             &[
                 json!(ordinal),
-                json!(issue.relative_path),
-                json!(issue.code),
-                json!(issue.message),
-                json!(issue.atom_ref),
-                json!(serde_json::to_string(&issue.related_paths)?),
+                json!(self.relative_path),
+                json!(self.code),
+                json!(self.message),
+                json!(self.atom_ref),
+                json!(serde_json::to_string(&self.related_paths)?),
                 json!(stage),
             ],
-        )?;
+        )
     }
-    conn.exec(
-        "INSERT INTO ops.ingestion_issues_atoms
-         SELECT (SELECT coalesce(max(ordinal), -1) FROM ops.ingestion_issues_atoms)
-                    + row_number() OVER (ORDER BY relative_path, filename, observed),
-                CASE WHEN relative_path = '.' THEN filename ELSE relative_path || '/' || filename END,
-                issue_category, diagnostic, reference, []::VARCHAR[], false, 'validation'
-         FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'",
-    )?;
-    refresh_duplicate_audit(conn)
 }
 
 pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {

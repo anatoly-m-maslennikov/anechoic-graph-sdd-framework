@@ -52,7 +52,9 @@ schema and register DuckPGQ before admitting reads. The cold path preserves
 the deferred Archive directories for a later Atom publication.
 
 The cold path supports the synthetic single-Component fixtures and trusts
-their staged Model pin. It does not read model or carrier files. It admits
+their staged Model pin and preserves all three fields for later publication.
+Earlier frozen databases provide a recorded Model content digest. The process
+does not read model or carrier files. It admits
 the fixed Atom and Relation shapes documented below. A retained C115
 checkpoint requires a complete staged startup capture.
 
@@ -97,8 +99,10 @@ duplicate can reject a previously admitted carrier outside the addressed
 paths. A complete capture can resolve the rejection. Atom publication
 preserves retained Result snapshots.
 
-Deltas from an already rejected duplicate basis, and parse or read errors
-in a delta remain outside this fixture admission. Governing headers, arbitrary Relation declarations, and broader
+Addressed deltas can publish parse and read diagnostics, and re-admit a
+rejected carrier supplied again as a candidate. An authored REFERENCES
+target with a valid Atom reference can appear in Graph before its carrier
+is admitted. Governing headers, arbitrary Relation declarations, and broader
 parsed Atom shapes also remain open.
 
 An Atom discovery failure records attempted evidence after rollback.
