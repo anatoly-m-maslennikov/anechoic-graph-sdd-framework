@@ -170,3 +170,101 @@ def test_beta_batch_reader_has_only_the_two_admission_consumers():
         exports,
         inherited_imports=(imports,),
     )
+
+
+def test_analysis_successors_admit_only_named_packages():
+    base = "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/"
+    cases = [
+        (
+            "AN-S-3047",
+            "C59",
+            "native_projection.replace_component_metrics",
+            base + "KERNEL_MIXER_C59/kernel_services/realization_audit",
+        ),
+        (
+            "AN-S-3333",
+            "C71",
+            "analysis_sql.query.table_names.sync_query_views",
+            base
+            + "KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/model",
+        ),
+        (
+            "AN-S-3333",
+            "C71",
+            "DATABASE_SERVER_beta_C71__tests.native.atoms.test_native_atoms._native_generation",
+            base
+            + "KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/model/analysis",
+        ),
+        (
+            "AN-S-3082",
+            "C61",
+            "realization_graph",
+            base
+            + "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization",
+        ),
+        (
+            "AN-S-3082",
+            "C61",
+            "realization_graph_cli",
+            base
+            + "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization",
+        ),
+        (
+            "AN-S-3082",
+            "C61",
+            "stg_boundaries",
+            base
+            + "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/realization",
+        ),
+        (
+            "AN-S-3082",
+            "C61",
+            "STATE_ANALYSIS.STATE_ANALYSIS__shared",
+            base
+            + "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/FEATURE_IMPORT_GRAPH_C61__tests/state",
+        ),
+        (
+            "AN-S-3334",
+            "C69",
+            "generation.worker_graph",
+            base + "WORKERS_beta_C69/WORKERS_beta_C69__tests/worker",
+        ),
+        (
+            "AN-S-3067",
+            "C53",
+            "access.code_access.allows_import",
+            base
+            + "SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION__tests/code_access",
+        ),
+    ]
+    for atom_id, provider_id, entry, consumer in cases:
+        paths = list(
+            (ROOT / "_anechoic_anechoic").glob(
+                f"**/01_TIER_1_ARCHITECTURE/{atom_id}-SPEC-COMPONENT_MANIFEST*.md"
+            )
+        )
+        assert len(paths) == 1
+        imports, exports = parse_code_access(boundaries(paths[0]))
+        provider = {"id": provider_id, "parent": "owner"}
+        caller = {"id": consumer, "parent": "other"}
+        assert allows_import(
+            entry, caller, provider, exports, inherited_imports=(imports,)
+        ), entry
+        assert not allows_import(
+            entry,
+            {"id": base + "unrelated", "parent": "other"},
+            provider,
+            exports,
+            inherited_imports=(imports,),
+        ), entry
+
+
+def test_code_access_test_uses_narrow_consumer_rule():
+    paths = list(
+        (ROOT / "_anechoic_anechoic").glob(
+            "**/01_TIER_1_ARCHITECTURE/AN-S-3054-SPEC-COMPONENT_MANIFEST*.md"
+        )
+    )
+    imports, _ = parse_code_access(boundaries(paths[0]))
+    assert "access.code_access.allows_import" in imports[1]
+    assert "access.code_access._visibility" not in imports[1]

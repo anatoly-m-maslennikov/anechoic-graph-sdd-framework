@@ -36,6 +36,8 @@ KERNEL = (
 
 
 class SavedSqlProcessTest(SavedSqlCases1, SavedSqlCases2, unittest.TestCase):
+    generation = staticmethod(generation)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir="/tmp")
         self.root = Path(self.temp.name).resolve()

@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3333@51
   - AN-S-3333@50
   - AN-S-3333@49
   - AN-S-3333@48
@@ -18,8 +19,8 @@ relations:
   - AN-S-3333@44
 state:
   status: active
-  version: 51
-  updated_at: '2026-12-02T09:00:37.208466+00:00'
+  version: 52
+  updated_at: '2026-12-02T10:07:39.215407+00:00'
 ---
 ## Summary
 
@@ -87,7 +88,7 @@ ComponentManifest(
  'realization_support.spec_staging': {'private': ['C71']},
  'storage.saved_queries.saved_queries__shared.SAVED_QUERY_OPERATIONS': {'private': ['C71']},
  'storage.saved_queries.saved_queries__shared.SavedQueryJournal': {'private': ['C71']},
- 'analysis_sql.query.table_names.sync_query_views': {'private': ['C71',
+ 'analysis_sql.query.table_names.sync_query_views': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/model', 'C71',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/realization_support/native',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage',
                                                                  'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/storage/generation']},
@@ -323,7 +324,7 @@ ComponentManifest(
                                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/storage/generation',
                                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/delta',
                                                                                         'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/refresh']},
- 'DATABASE_SERVER_beta_C71__tests.native.atoms.test_native_atoms._native_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/service/ingestion',
+ 'DATABASE_SERVER_beta_C71__tests.native.atoms.test_native_atoms._native_generation': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/model/analysis', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/service/ingestion',
                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/storage/generation',
                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/delta',
                                                                                                    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__tests/native/refresh']},

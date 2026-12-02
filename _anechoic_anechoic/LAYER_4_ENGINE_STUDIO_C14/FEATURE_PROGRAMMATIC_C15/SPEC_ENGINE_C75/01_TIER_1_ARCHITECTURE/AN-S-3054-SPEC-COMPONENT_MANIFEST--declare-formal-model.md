@@ -9,11 +9,12 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3054@11
   - AN-S-3054@10
 state:
   status: active
-  version: 11
-  updated_at: '2026-12-01T08:04:46.239832+00:00'
+  version: 12
+  updated_at: '2026-12-02T10:11:06.856947+00:00'
 ---
 ## Summary
 
@@ -39,7 +40,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'io': {'server': {}}, 'code': {'peer_access': 'peer-closed', 'imports': [
+{'io': {'server': {}}, 'code': {'peer_access': 'peer-closed', 'imports': ['access.code_access.allows_import',
                                                                              'assembly.model_class_assembly.assemble_model_classes',
                                                                              'assembly.model_class_assembly.assemble_model_modules',
                                                                              'assembly.model_class_assembly.build_model_class_source',

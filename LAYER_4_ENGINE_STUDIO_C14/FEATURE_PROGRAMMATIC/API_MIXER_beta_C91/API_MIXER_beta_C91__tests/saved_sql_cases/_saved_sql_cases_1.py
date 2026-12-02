@@ -5,16 +5,12 @@ from uuid import UUID
 from hashlib import sha256
 import json
 
-from FEATURE_PROGRAMMATIC.API_MIXER_beta_C91.API_MIXER_beta_C91__tests._package__shared import (
-    saved_sql_generation,
-)
-
 INSTANCE = "b" * 64
 
 
 class SavedSqlCases1:
     def test_console_query_reads_call_sites_through_api(self):
-        payload = saved_sql_generation()
+        payload = self.generation()
         graph = {
             "nodes": [],
             "occurrences": [],

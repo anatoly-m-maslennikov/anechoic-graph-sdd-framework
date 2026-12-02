@@ -9,6 +9,7 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@49
   - AN-S-3334@48
   - AN-S-3334@47
   - AN-S-3334@46
@@ -16,8 +17,8 @@ relations:
   - AN-S-3334@44
 state:
   status: active
-  version: 49
-  updated_at: '2026-12-02T09:00:37.208466+00:00'
+  version: 50
+  updated_at: '2026-12-02T10:07:39.255354+00:00'
 ---
 ## Summary
 
@@ -44,7 +45,8 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'peer_access': 'peer-closed', 'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+{'code': {'peer_access': 'peer-closed', 'exports': {
+ 'generation.worker_graph': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
                       'WORKERS_beta_C69__shared._compile_ingested': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -120,7 +122,8 @@ ComponentManifest(
                                                     'WORKERS_beta_C69__tests._worker_fixtures.command_with_fixture': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
                                                     'generation.generation__shared._compile': {'private': ['C69']},
                                                    },
-          'imports': {'only': ['CS7',
+          'imports': {'only': [
+ 'generation.worker_graph','CS7',
                                'refresh.refresh__shared.digest',
                                'header__shared.status_domains',
                                'project__shared.owned_temporary_root',
