@@ -15,6 +15,7 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 
 from ..native_projection import project_native
 from .atom_staging import stage_atoms
+from .formal_rebuild_store import _pending
 from .lifecycle_catalog import publish_formal_catalog, save_restart_selection
 
 
@@ -127,6 +128,8 @@ def publish_formal_binding(
             )
 
         with store._lock:
+            if not _pending(store._connection, job):
+                return None
             try:
                 store._result_sessions.publish(attempt)
             except StaleProjectionBasis:

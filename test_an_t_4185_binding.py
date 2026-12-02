@@ -211,6 +211,29 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         ).fetchone()
         prior_epoch = owner._capture_epoch
         prior_graph_epoch = owner._realization_epoch
+        binding_module = import_module(
+            "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime."
+            "formal_binding_publication"
+        )
+        with monkeypatch.context() as patch:
+            replace_projection = Mock(
+                side_effect=AssertionError("stale replacement")
+            )
+            patch.setattr(binding_module, "project_native", replace_projection)
+            stale = replace(job, digest="0" * 64)
+            assert (
+                publish_formal_binding(
+                    owner,
+                    stale,
+                    updated,
+                    candidate_inputs,
+                    capture,
+                    lambda *_: True,
+                )
+                is None
+            )
+            replace_projection.assert_not_called()
+        assert pending(writer, selected.instance_id) == [job]
 
         def stage(*_):
             assert owner.selection is initial and owner._inputs is prior_inputs
