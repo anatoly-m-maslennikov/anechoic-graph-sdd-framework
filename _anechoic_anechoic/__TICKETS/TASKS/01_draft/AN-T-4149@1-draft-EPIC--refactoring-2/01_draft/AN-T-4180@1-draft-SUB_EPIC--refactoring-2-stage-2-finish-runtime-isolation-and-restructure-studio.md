@@ -58,15 +58,22 @@ Implement the target runtime and database changes in this order.
 12. AN-T-4189 · Qualify shared Projects through real Studio interfaces
 13. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
 
-AN-T-4190 owns the isolated DB Kernel Beta (C115). C115 has no
-cross-Component imports, calls, grants, or selection in either direction.
-AN-T-4200 uses only C45 and the Current Kernel (C59) for watcher
-delivery and public queries.
+AN-T-4190 first qualifies C115 as an isolated DB Kernel Beta, then qualifies explicit selected-mode integration through the in-process DB RO and RW libraries. Current is the default. C115 has zero cross-Component code imports and exports and zero outbound Component calls.
+
+In selected mode only, admit inbound requests through those libraries for the exact Project, caller and named operation. C45 has only the approved startup, Atom, Workbench/save and rebuild capabilities. C111 has only the approved lifecycle catalog RO operations. C21 and C46 have no DB adapter access or grants.
+
+This later authority does not change AN-T-4200's C45 → Current C59 path or its historical release evidence. AN-T-4191 remains independent. AN-T-4190 retains its full parity and exact C63 acceptance requirements.
+
+The Operator established the inbound boundary in @thread:thr_hxi6ijrbbr#msg=3921 and confirmed that DB adapters are libraries, not runtimes, in @thread:thr_hxi6ijrbbr#msg=3943. AN0's Stage 2 closure decision and approved grant scope are recorded at @thread:thr_ubfg8ww4bq#msg=162013.
 
 AN-T-4173 owns the direct Atom lifecycle Tools. Use its L0 RO and L1
 File Reader and Writer libraries. AN-T-3463 owns the wider DuckDB
 pipeline Epic. Use AN-T-4179 for the Project data roles and publication
 semantics implemented here.
+
+The referenced design is AN-T-4179@1, the Spec Proposal in the AN-T-3463 ASSETS path. Its exact carrier is Git blob `2b6a70acac6761e0a174073b5cd0957da84f5afd`, SHA-256 `bd62d9fa6a92fcd6de470789bc34de10ec0cad0e8f5c732c7c6fe1000887d7a8`, from primary checkpoint `8c1fe9d9f99c3372f9f57fa5a27b0c532b1e3e62`.
+
+This Sub-epic incorporates its Project data-role and publication rules. AN-T-4183 and AN-T-4184 record their own evidence scopes. The carrier retains its proposal status; its inclusion does not accept the wider AN-T-3463 Epic or establish completion of remaining Tasks.
 
 ## Definition of Done
 
