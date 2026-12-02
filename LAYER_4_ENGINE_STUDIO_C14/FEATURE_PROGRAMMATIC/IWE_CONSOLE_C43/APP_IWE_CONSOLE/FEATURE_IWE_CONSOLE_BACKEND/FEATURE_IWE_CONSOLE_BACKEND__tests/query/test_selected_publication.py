@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import ExitStack, asynccontextmanager
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import os
@@ -26,12 +27,18 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selectio
     _instance_id,
     select_project,
 )
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
+    kernel_client as kernel_module,
+)
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client import (
     kernel_client,
     reviewed_native_model,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.lifecycle_publication import (
     complete_direct_lifecycle,
+)
+from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.selected_publication import (
+    pin_selected_schema_mode,
 )
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
     backend_client,
@@ -45,6 +52,54 @@ from FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime import (
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
 )
+
+
+def test_selected_mode_pins_current_default_and_effective_workbench_key():
+    @dataclass(frozen=True)
+    class Selection:
+        parameters: dict
+
+    default = Selection({})
+    assert pin_selected_schema_mode(default).parameters == {
+        "runtime": {"iwe_console": {"schema_mode": 2}}
+    }
+    assert default.parameters == {}
+    explicit = Selection(
+        {
+            "runtime": {
+                "workbench": {"schema_mode": 1},
+                "iwe_console": {"storage": "memory"},
+            }
+        }
+    )
+    assert pin_selected_schema_mode(explicit).parameters["runtime"] == {
+        "workbench": {"schema_mode": 1},
+        "iwe_console": {"storage": "memory", "schema_mode": 2},
+    }
+
+
+@pytest.mark.parametrize("mode", [1, True, "2"])
+def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
+    selection = SimpleNamespace(
+        parameters={"runtime": {"workbench": {"schema_mode": mode}}}
+    )
+    start = Mock()
+    monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", "C115")
+    monkeypatch.setattr(kernel_module, "reviewed_native_model", Mock())
+    monkeypatch.setattr(
+        kernel_module, "select_project", Mock(return_value=selection)
+    )
+    monkeypatch.setattr(kernel_module, "run_manifest_runtime", start)
+    with pytest.raises(
+        ValueError, match="requires observed Header schema mode 2"
+    ):
+        with kernel_client(
+            SimpleNamespace(
+                default_workbench_storage=None, default_journal_storage=None
+            )
+        ):
+            pytest.fail("Ineligible kernel reached startup")
+    start.assert_not_called()
 
 
 @pytest.fixture

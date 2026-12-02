@@ -96,7 +96,11 @@ from .project_events import (
 )
 from .rust_events import RustEvents, relay_rust_events
 from .source_dispatch import SourceProviders
-from .selected_publication import SelectedPublication, selected_kernel
+from .selected_publication import (
+    SelectedPublication,
+    pin_selected_schema_mode,
+    selected_kernel,
+)
 
 _LOG = logging.getLogger(__name__)
 _OPERATIONS = frozenset(DATABASE_OPERATIONS) - {
@@ -1044,6 +1048,8 @@ def _kernel_binding(args, *, kernel="Current"):
         args.default_workbench_storage,
         args.default_journal_storage,
     )
+    if kernel == "C115":
+        selected = pin_selected_schema_mode(selected)
     runtime = selected.parameters.get("runtime", {})
     workbench = runtime.get("iwe_console", runtime.get("workbench", {}))
     retained = (

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import subprocess
+from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from time import sleep
@@ -100,6 +101,35 @@ def selected_kernel():
     if kernel not in ("Current", "C115"):
         raise ValueError("Database kernel must be Current or C115")
     return kernel
+
+
+def pin_selected_schema_mode(selection):
+    parameters = selection.parameters
+    runtime = parameters.get("runtime", {})
+    if not isinstance(runtime, dict):
+        raise ValueError("Project Manifest runtime must be a mapping")
+    key = (
+        "workbench"
+        if "workbench" in runtime and "iwe_console" not in runtime
+        else "iwe_console"
+    )
+    workbench = runtime.get(key, {})
+    if not isinstance(workbench, dict):
+        raise ValueError(
+            "Project Manifest runtime.iwe_console must be a mapping"
+        )
+    mode = workbench.get("schema_mode", 2)
+    if type(mode) is not int or mode != 2:
+        raise ValueError(
+            "Selected C115 requires observed Header schema mode 2"
+        )
+    return replace(
+        selection,
+        parameters={
+            **parameters,
+            "runtime": {**runtime, key: {**workbench, "schema_mode": mode}},
+        },
+    )
 
 
 def _catalog(binding):
