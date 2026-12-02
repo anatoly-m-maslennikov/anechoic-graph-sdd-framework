@@ -9,13 +9,17 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
+  - AN-S-3334@49
+  - AN-S-3334@48
+  - AN-S-3334@47
+  - AN-S-3334@46
   - AN-S-3334@45
   - AN-S-3334@44
-  - AN-S-3334@46
+  - AN-S-3334@50
 state:
   status: draft
-  version: 47
-  updated_at: '2026-12-02T11:25:20.026166+00:00'
+  version: 51
+  updated_at: '2026-12-02T13:16:25.281601+00:00'
 ---
 ## Summary
 
@@ -43,7 +47,8 @@ ComponentManifest(
 
 ```python
 {'code': {'peer_access': 'peer-closed',
-          'exports': {'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
+          'exports': {'generation.worker_graph': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
+                      'WORKERS_beta_C69__shared': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation',
                                                                'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/incremental']},
                       'WORKERS_beta_C69__shared._compile_ingested': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -61,6 +66,9 @@ ComponentManifest(
                                                                                       'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.generation__shared._read_compile_receipt': {'private': ['C69']},
                       'generation.generation__shared._run_job': {'private': ['C69']},
+                      'generation.generation_batches._write_generation_batches': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/generation',
+                                                                                              'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
+                      'generation.generation_batches': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.generation_batches._capture_archive': {'private': ['C69',
                                                                                      'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/generation']},
                       'generation.graph_consistency._graph_consistency': {'private': ['C69']},
@@ -72,6 +80,7 @@ ComponentManifest(
                       'generation.worker_generation._build_generation': {'private': ['C69']},
                       'generation.worker_generation._compile_managed_refresh': {'private': ['C69']},
                       'generation.worker_graph._build_graph': {'private': ['C69']},
+                      'generation.worker_graph._analysis_only': {'private': ['C69']},
                       'generation.worker_graph._graph_only': {'private': ['C69']},
                       'generation.worker_graph._rebuild_graph': {'private': ['C69']},
                       'generation_batches._capture_archive': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests',
@@ -115,7 +124,8 @@ ComponentManifest(
                                                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/lifecycle',
                                                                                                     'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/WORKERS_beta_C69/WORKERS_beta_C69__tests/worker']},
                       'generation.generation__shared._compile': {'private': ['C69']}},
-          'imports': {'only': ['CS7',
+          'imports': {'only': ['generation.worker_graph',
+                               'CS7',
                                'refresh.refresh__shared.digest',
                                'header__shared.status_domains',
                                'project__shared.owned_temporary_root',
@@ -124,6 +134,8 @@ ComponentManifest(
                                'sources__shared.mark_startup_timing',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.command_with_fixture',
                                'WORKERS_beta_C69__tests.WORKERS_beta_C69__tests__shared.generation_fixture',
+                               'generation.generation_batches._write_generation_batches',
+                               'generation.generation_batches',
                                'generation.generation_batches._capture_archive',
                                'generation.graph_consistency._graph_consistency',
                                'generation.managed_request._ArchiveCapture',
@@ -139,6 +151,7 @@ ComponentManifest(
                                'generation.worker_generation._build_generation',
                                'generation.worker_generation._compile_managed_refresh',
                                'generation.worker_graph._build_graph',
+                               'generation.worker_graph._analysis_only',
                                'generation.worker_graph._graph_only',
                                'generation.worker_graph._rebuild_graph',
                                'refresh.native_refresh._ReuseHint',
@@ -224,7 +237,11 @@ ComponentManifest(
                                          'interface': 'build_beta_graph',
                                          'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61.realization_graph',
                                          'transport': 'cli',
-                                         'optional_arguments': ['--watcher-replay']},
+                                         'optional_arguments': ['--watcher-replay',
+                                                                '--graph-only']},
+                   'deferred_graph_analysis': {'component': 'C61',
+                                               'interface': 'analyze_committed_graph',
+                                               'transport': 'cli'},
                    'graph_input_signature': {'component': 'C61',
                                              'interface': 'graph_input_signature',
                                              'arguments': ['--input-signature'],
@@ -255,7 +272,8 @@ inputs in place of a second scan. Orchestrator replays changes. Verify
 membership and versions for uncovered inputs and coverage gaps. Broaden
 capture if their scope is unknown.
 
-Request the Realization Graph from C61. Preserve its Code Units, call
+Request the Realization Graph from C61. Frame large Graph, staged input,
+and analysis output rows in the private generation artifact. Preserve its Code Units, call
 locations, analysis findings, and unresolved evidence in the staged
 generation.
 
