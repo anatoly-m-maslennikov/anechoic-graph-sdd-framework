@@ -164,6 +164,7 @@ class Isolation(unittest.TestCase):
                     if path.parent == COMPONENT / "tests" and node.module in {
                         "test_process",
                         "c115_test_contract",
+                        "c115_startup_cases",
                         "c115_workbench_receipts",
                     }:
                         continue
