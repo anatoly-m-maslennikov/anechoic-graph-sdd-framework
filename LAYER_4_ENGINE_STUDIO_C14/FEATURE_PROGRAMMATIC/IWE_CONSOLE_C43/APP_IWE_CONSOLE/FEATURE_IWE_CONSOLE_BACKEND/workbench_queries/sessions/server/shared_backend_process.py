@@ -367,6 +367,12 @@ class SharedBackend:
             if entry is not None:
                 await self.pool.release(entry)
 
+    @staticmethod
+    def _validate_lease_instance(request, selected):
+        expected = request.headers.get("X-Anechoic-Project-Instance")
+        if expected is not None and expected != selected.instance_id:
+            raise SharedProjectRefusal("project_declarations_stale")
+
     async def lease_tool_context(self, request):
         entry = None
         try:
@@ -375,9 +381,7 @@ class SharedBackend:
             )
             name, arguments = envelope["name"], envelope["arguments"]
             entry, selected = await self._lease(self._source(arguments), name)
-            expected = request.headers.get("X-Anechoic-Project-Instance")
-            if expected is not None and expected != selected.instance_id:
-                raise SharedProjectRefusal("project_declarations_stale")
+            self._validate_lease_instance(request, selected)
             self._current_config()
             selected, launch = await self._current_tool(entry, selected, name)
             if launch is not None:

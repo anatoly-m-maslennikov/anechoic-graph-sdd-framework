@@ -326,43 +326,7 @@ class TypedPublication(unittest.TestCase):
         return reply
 
     def test_selected_workbench_grant_denials(self):
-        for operation in (
-            "interface_call",
-            "view_*",
-            "workspace_",
-            "query_log_*",
-            "*",
-            "query_rebuild",
-            "select",
-            "transaction",
-            "graph_publication",
-            "pin",
-            "unpin",
-            "drop",
-        ):
-            with self.subTest(operation=operation):
-                config = self.workbench_config()
-                config["grants"][-2]["operations"].append(operation)
-                self.start(config=config, rejected=True)
-        for component in ("C111", "C21", "C46", "C045"):
-            config = self.workbench_config()
-            config["grants"][-2]["component"] = component
-            self.start(config=config, rejected=True)
-        for operations in (
-            ["run", "run_save"],
-            ["run", "startup_publication"],
-            ["page"],
-        ):
-            config = self.workbench_config()
-            config["grants"].append(
-                {
-                    "component": "C45",
-                    "token": "7" * 32,
-                    "operations": operations,
-                }
-            )
-            self.start(config=config, rejected=True)
-
+        self._check_rejected_workbench_grants()
         self.start(config=self.workbench_config())
         self.workbench("run", ["SELECT 1"], expected=503)
         self.workbench(
@@ -435,6 +399,10 @@ class TypedPublication(unittest.TestCase):
                     token=token,
                     expected=403,
                 )
+        self._check_workbench_token_route_denials()
+        self.assertEqual(self.workbench("saved_list")["result"]["items"], [])
+
+    def _check_workbench_token_route_denials(self):
         for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
             for route in (
                 "/database/read",
@@ -459,7 +427,44 @@ class TypedPublication(unittest.TestCase):
                     (403, "database_grant_denied"),
                     route,
                 )
-        self.assertEqual(self.workbench("saved_list")["result"]["items"], [])
+
+    def _check_rejected_workbench_grants(self):
+        for operation in (
+            "interface_call",
+            "view_*",
+            "workspace_",
+            "query_log_*",
+            "*",
+            "query_rebuild",
+            "select",
+            "transaction",
+            "graph_publication",
+            "pin",
+            "unpin",
+            "drop",
+        ):
+            with self.subTest(operation=operation):
+                config = self.workbench_config()
+                config["grants"][-2]["operations"].append(operation)
+                self.start(config=config, rejected=True)
+        for component in ("C111", "C21", "C46", "C045"):
+            config = self.workbench_config()
+            config["grants"][-2]["component"] = component
+            self.start(config=config, rejected=True)
+        for operations in (
+            ["run", "run_save"],
+            ["run", "startup_publication"],
+            ["page"],
+        ):
+            config = self.workbench_config()
+            config["grants"].append(
+                {
+                    "component": "C45",
+                    "token": "7" * 32,
+                    "operations": operations,
+                }
+            )
+            self.start(config=config, rejected=True)
 
     def test_selected_workbench_receipts_and_effects(self):
         self.start(config=self.workbench_config())
@@ -1342,10 +1347,7 @@ class TypedPublication(unittest.TestCase):
             "34ff806b0b7b3192f61b24f72f7474e5d22b3c19",
         )
         self.assertEqual(current["schema_mode"]["effective"], 2)
-        for name, digest in current["capture_sha256"].items():
-            self.assertEqual(
-                hashlib.sha256(self.inputs[name]).hexdigest(), digest
-            )
+        self._check_observation_digests(current)
         config = self.workbench_config()
         grants = {
             **REBUILD_CREDENTIALS,
@@ -1392,45 +1394,14 @@ class TypedPublication(unittest.TestCase):
             stage_status=200,
             commit_status=200,
         ):
-            prefix = b""
-            if facts is not None:
-                coverage, rows = facts
-                frames = [
-                    ["publication_facts", coverage],
-                    *rows,
-                    ["publication_facts_end", None],
-                ]
-                prefix = b"".join(
-                    json.dumps(frame).encode() + b"\n" for frame in frames
-                )
-            payload = prefix + source
-            generation = str(uuid4())
-            parts = [payload[i : i + 613] for i in range(0, len(payload), 613)]
-            for ordinal, part in enumerate(parts):
-                call(
-                    base + "/stage",
-                    {
-                        "generation": generation,
-                        "ordinal": ordinal,
-                        "payload": list(part),
-                    },
-                )
-            sealed = call(
-                base + "/seal",
-                {
-                    "generation": generation,
-                    "part_count": len(parts),
-                    "byte_count": len(payload),
-                    "stream_sha256": hashlib.sha256(payload).hexdigest(),
-                    "fact_prefix": facts is not None,
-                    "submission": submission,
-                },
-                stage_status,
-            )
-            if stage_status != 200:
-                return sealed
-            return call(
-                base + "/commit", {"generation": generation}, commit_status
+            return self._publish_observation(
+                call,
+                base,
+                submission,
+                source,
+                facts,
+                stage_status=stage_status,
+                commit_status=commit_status,
             )
 
         def facts(
@@ -1455,13 +1426,7 @@ class TypedPublication(unittest.TestCase):
         )["native"]
 
         def content(case, only=None):
-            rows = declarations[case]
-            if only is not None:
-                rows = [row for row in rows if f"{row[0]}/{row[1]}" == only]
-            return [
-                ["declared_content_schema", declarations["schema"]],
-                *[["declared_content_row", row] for row in rows],
-            ]
+            return self._declared_observation_content(declarations, case, only)
 
         inline = {"result_delivery": "inline"}
 
@@ -1510,11 +1475,7 @@ class TypedPublication(unittest.TestCase):
         )
         full = call(audit_base, {"mode": "full", "limit": 1})
         self.assertEqual(len(full["rows"]), 1)
-        audit_roles = sorted(
-            role
-            for role in current["audit"]
-            if role != "atom_duplicate_revision_issues"
-        )
+        audit_roles = self._observation_audit_roles(current)
         receipt = publish(
             audit_pub, {"basis": full["basis"]}, facts=facts(audit=audit_roles)
         )
@@ -1588,57 +1549,10 @@ class TypedPublication(unittest.TestCase):
             run("SELECT count(*) FROM mrt.issues_atoms")["rows"], [[0]]
         )
 
-        for target, role, coverage, sql in (
-            (
-                "ops.change_log",
-                "change_log",
-                {"watcher": "snapshot"},
-                "SELECT operation FROM ops.change_log ORDER BY observed_at",
-            ),
-            (
-                "ops.live_runs",
-                "live_runs",
-                {"live": True},
-                "SELECT * FROM ops.live_runs",
-            ),
-            (
-                "ops.runtime_observations",
-                "runtime_diagnostics",
-                {"runtime": True},
-                "SELECT * FROM ops.runtime_observations",
-            ),
-        ):
-            basis = call(REBUILD_BASIS, {"target": target})
-            data = [
-                [role, row]
-                for row in current["watcher" if role == "change_log" else role]
-            ]
-            old = run(sql)
-            fresh = publish(
-                REBUILD,
-                {"basis": basis["basis"]},
-                facts=facts(**coverage, rows=data),
-            )
-            value = run(sql)["rows"]
-            expected = (
-                [[row["operation"]] for row in current["watcher"]]
-                if role == "change_log"
-                else current[role]
-            )
-            self.assertEqual(value, expected)
-            self.assertEqual(
-                self.workbench(
-                    "page", [fresh["result_ids"][old["query_id"]], 0], inline
-                )["result"]["rows"],
-                value,
-            )
-            covered_empty = call(REBUILD_BASIS, {"target": target})
-            publish(
-                REBUILD,
-                {"basis": covered_empty["basis"]},
-                facts=facts(**coverage),
-            )
-            self.assertEqual(run(sql)["rows"], [])
+        self._check_observation_rebuilds(
+            current, call, run, publish, facts, inline
+        )
+
         self.assertEqual(
             self.workbench("page", [independent, 0], inline)["result"]["rows"],
             [[99]],
@@ -1730,16 +1644,151 @@ class TypedPublication(unittest.TestCase):
         )
         self.assertEqual(call(REBUILD_BASIS, {"target": "all"}), before)
         check_atoms("delta")
-        for retained in (changed_header, watch_id):
+        self._check_retained_observations((changed_header, watch_id), inline)
+        self.assertEqual(
+            self.workbench("page", [independent, 0], inline)["result"]["rows"],
+            [[99]],
+        )
+
+    def _check_retained_observations(self, observations, inline):
+        for retained in observations:
             self.assertEqual(
                 self.workbench("page", [retained["query_id"], 0], inline)[
                     "result"
                 ]["rows"],
                 retained["rows"],
             )
-        self.assertEqual(
-            self.workbench("page", [independent, 0], inline)["result"]["rows"],
-            [[99]],
+
+    def _check_observation_digests(self, current):
+        for name, digest in current["capture_sha256"].items():
+            self.assertEqual(
+                hashlib.sha256(self.inputs[name]).hexdigest(), digest
+            )
+
+    @staticmethod
+    def _observation_audit_roles(current):
+        return sorted(
+            role
+            for role in current["audit"]
+            if role != "atom_duplicate_revision_issues"
+        )
+
+    def _declared_observation_content(self, declarations, case, only=None):
+        rows = declarations[case]
+        if only is not None:
+            rows = [row for row in rows if f"{row[0]}/{row[1]}" == only]
+        return [
+            ["declared_content_schema", declarations["schema"]],
+            *[["declared_content_row", row] for row in rows],
+        ]
+
+    def _check_observation_rebuilds(
+        self, current, call, run, publish, facts, inline
+    ):
+        for target, role, coverage, sql in (
+            (
+                "ops.change_log",
+                "change_log",
+                {"watcher": "snapshot"},
+                "SELECT operation FROM ops.change_log ORDER BY observed_at",
+            ),
+            (
+                "ops.live_runs",
+                "live_runs",
+                {"live": True},
+                "SELECT * FROM ops.live_runs",
+            ),
+            (
+                "ops.runtime_observations",
+                "runtime_diagnostics",
+                {"runtime": True},
+                "SELECT * FROM ops.runtime_observations",
+            ),
+        ):
+            basis = call(REBUILD_BASIS, {"target": target})
+            data = [
+                [role, row]
+                for row in current["watcher" if role == "change_log" else role]
+            ]
+            old = run(sql)
+            fresh = publish(
+                REBUILD,
+                {"basis": basis["basis"]},
+                facts=facts(**coverage, rows=data),
+            )
+            value = run(sql)["rows"]
+            expected = (
+                [[row["operation"]] for row in current["watcher"]]
+                if role == "change_log"
+                else current[role]
+            )
+            self.assertEqual(value, expected)
+            self.assertEqual(
+                self.workbench(
+                    "page",
+                    [fresh["result_ids"][old["query_id"]], 0],
+                    inline,
+                )["result"]["rows"],
+                value,
+            )
+            covered_empty = call(REBUILD_BASIS, {"target": target})
+            publish(
+                REBUILD,
+                {"basis": covered_empty["basis"]},
+                facts=facts(**coverage),
+            )
+            self.assertEqual(run(sql)["rows"], [])
+
+    def _publish_observation(
+        self,
+        call,
+        base,
+        submission,
+        source=b"",
+        facts=None,
+        *,
+        stage_status=200,
+        commit_status=200,
+    ):
+        prefix = b""
+        if facts is not None:
+            coverage, rows = facts
+            frames = [
+                ["publication_facts", coverage],
+                *rows,
+                ["publication_facts_end", None],
+            ]
+            prefix = b"".join(
+                json.dumps(frame).encode() + b"\n" for frame in frames
+            )
+        payload = prefix + source
+        generation = str(uuid4())
+        parts = [payload[i : i + 613] for i in range(0, len(payload), 613)]
+        for ordinal, part in enumerate(parts):
+            call(
+                base + "/stage",
+                {
+                    "generation": generation,
+                    "ordinal": ordinal,
+                    "payload": list(part),
+                },
+            )
+        sealed = call(
+            base + "/seal",
+            {
+                "generation": generation,
+                "part_count": len(parts),
+                "byte_count": len(payload),
+                "stream_sha256": hashlib.sha256(payload).hexdigest(),
+                "fact_prefix": facts is not None,
+                "submission": submission,
+            },
+            stage_status,
+        )
+        if stage_status != 200:
+            return sealed
+        return call(
+            base + "/commit", {"generation": generation}, commit_status
         )
 
     @unittest.skipUnless(

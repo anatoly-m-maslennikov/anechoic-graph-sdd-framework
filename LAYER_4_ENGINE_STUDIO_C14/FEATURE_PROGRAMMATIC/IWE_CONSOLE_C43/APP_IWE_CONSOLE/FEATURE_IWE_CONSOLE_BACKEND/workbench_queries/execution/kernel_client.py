@@ -525,77 +525,89 @@ class KernelClient:
                     return self._selected_source_events(
                         batch, watcher_batch_id, coverage_lost
                     )
-                key = (
-                    json.dumps(batch, sort_keys=True),
-                    reconcile,
-                    coverage_lost,
-                    watcher_batch_id,
+                return self._current_source_events(
+                    batch, reconcile, coverage_lost, watcher_batch_id
                 )
-                if self._rust_batch is None:
-                    self._rust_batch = [
-                        key,
-                        False,
-                        False,
-                        None,
-                        None,
-                        False,
-                        None,
-                    ]
-                elif self._rust_batch[0] != key:
-                    raise WorkbenchUnavailableError(
-                        "Previous watcher delivery is unresolved"
-                    )
-                atoms, graph = partition_source_events(
-                    self._current_selection or self._admitted, batch
-                )
-                if self._watcher_atom_attempt is not None:
-                    self._recover_current_watcher_atom()
-                    self._rust_batch[1] = True
-                if not self._rust_batch[1]:
-                    receipt = None
-                    if watcher_batch_id is not None and batch:
-                        receipt = self._admit_current_watcher(
-                            batch,
-                            watcher_batch_id,
-                            needs_atoms=bool(atoms or coverage_lost),
-                        )
-                    history = (
-                        {"watcher_receipt": receipt}
-                        if receipt is not None
-                        else {}
-                    )
-                    if coverage_lost:
-                        self._reconcile_atom_events(atoms, **history)
-                    elif atoms:
-                        self._apply_atom_events(atoms, retry=True, **history)
-                    elif receipt is not None:
-                        self._publish_current_watcher_history(receipt)
-                    self._rust_batch[1] = True
-                self.complete_startup_archive()
-                if self._rust_batch[2] == "unknown":
-                    raise WorkbenchUnavailableError(
-                        "Watcher Graph commit could not be confirmed"
-                    )
-                if not self._rust_batch[2]:
-                    if graph or coverage_lost:
-                        confirmation = (
-                            {"confirm_commit": True}
-                            if watcher_batch_id is not None
-                            else {}
-                        )
-                        self._publish_watched_graph(
-                            graph, full=coverage_lost, **confirmation
-                        )
-                    self._rust_batch[2] = True
-                if batch and not self._rust_batch[5]:
-                    self.write_request("source_events", batch)
-                    self._rust_batch[5] = True
-                if self._rust_batch[4] is not None:
-                    self._ack_current_watcher(self._rust_batch[4])
-                    self._watcher_next_sequence += 1
-                self._rust_batch = None
-                return
             return self.write_request("source_events", batch)
+
+    def _current_source_events(
+        self, batch, reconcile, coverage_lost, watcher_batch_id
+    ):
+        key = (
+            json.dumps(batch, sort_keys=True),
+            reconcile,
+            coverage_lost,
+            watcher_batch_id,
+        )
+        if self._rust_batch is None:
+            self._rust_batch = [
+                key,
+                False,
+                False,
+                None,
+                None,
+                False,
+                None,
+            ]
+        elif self._rust_batch[0] != key:
+            raise WorkbenchUnavailableError(
+                "Previous watcher delivery is unresolved"
+            )
+        atoms, graph = partition_source_events(
+            self._current_selection or self._admitted, batch
+        )
+        if self._watcher_atom_attempt is not None:
+            self._recover_current_watcher_atom()
+            self._rust_batch[1] = True
+        self._publish_current_watcher_atoms(
+            batch, watcher_batch_id, coverage_lost, atoms
+        )
+        self.complete_startup_archive()
+        if self._rust_batch[2] == "unknown":
+            raise WorkbenchUnavailableError(
+                "Watcher Graph commit could not be confirmed"
+            )
+        if not self._rust_batch[2]:
+            if graph or coverage_lost:
+                confirmation = (
+                    {"confirm_commit": True}
+                    if watcher_batch_id is not None
+                    else {}
+                )
+                self._publish_watched_graph(
+                    graph, full=coverage_lost, **confirmation
+                )
+            self._rust_batch[2] = True
+        if batch and not self._rust_batch[5]:
+            self.write_request("source_events", batch)
+            self._rust_batch[5] = True
+        if self._rust_batch[4] is not None:
+            self._ack_current_watcher(self._rust_batch[4])
+            self._watcher_next_sequence += 1
+        self._rust_batch = None
+        return
+
+    def _publish_current_watcher_atoms(
+        self, batch, watcher_batch_id, coverage_lost, atoms
+    ):
+        if not self._rust_batch[1]:
+            receipt = None
+            if watcher_batch_id is not None and batch:
+                receipt = self._admit_current_watcher(
+                    batch,
+                    watcher_batch_id,
+                    needs_atoms=bool(atoms or coverage_lost),
+                )
+            history = (
+                {"watcher_receipt": receipt} if receipt is not None else {}
+            )
+            if coverage_lost:
+                self._reconcile_atom_events(atoms, **history)
+            elif atoms:
+                self._apply_atom_events(atoms, retry=True, **history)
+            elif receipt is not None:
+                self._publish_current_watcher_history(receipt)
+            self._rust_batch[1] = True
 
     def _current_watcher_reply(
         self, operation, request, *, instance, manifest, batch
@@ -841,6 +853,36 @@ class KernelClient:
 
         if manifest_updated(self._admitted, batch) or coverage_lost:
             self._check_selected_manifest()
+        self._commit_selected_watcher_sql(batch, coverage_lost, receipt, sql)
+        if not sql_marked:
+            self._publication.mark_watcher_sql(receipt, "committed")
+            self._selected_watcher[4] = True
+
+        if graph_done == "unknown":
+            raise WorkbenchUnavailableError(
+                "Selected watcher Graph commit is unconfirmed"
+            )
+        if not graph_done:
+            _, graph = partition_source_events(self._admitted, batch)
+            if self._publication.binding.realization_options is not None and (
+                graph or coverage_lost
+            ):
+                try:
+                    self._rebuild_selected(
+                        "import_edges", watcher_receipt=receipt
+                    )
+                except WatcherCommitUnconfirmed:
+                    self._selected_watcher[2] = "unknown"
+                    raise
+            self._selected_watcher[2] = True
+
+        self._publication.acknowledge_watcher(receipt, "completed")
+        result = self._selected_watcher[3]
+        self._selected_watcher = None
+        self._watcher_next_sequence += 1
+        return result
+
+    def _commit_selected_watcher_sql(self, batch, coverage_lost, receipt, sql):
         if sql != "committed":
             if sql == "unknown":
                 self._publication.mark_watcher_sql(receipt, "unknown")
@@ -874,33 +916,6 @@ class KernelClient:
                 ) from error
             self._selected_watcher[1] = "committed"
             self._selected_watcher[3] = result
-        if not sql_marked:
-            self._publication.mark_watcher_sql(receipt, "committed")
-            self._selected_watcher[4] = True
-
-        if graph_done == "unknown":
-            raise WorkbenchUnavailableError(
-                "Selected watcher Graph commit is unconfirmed"
-            )
-        if not graph_done:
-            _, graph = partition_source_events(self._admitted, batch)
-            if self._publication.binding.realization_options is not None and (
-                graph or coverage_lost
-            ):
-                try:
-                    self._rebuild_selected(
-                        "import_edges", watcher_receipt=receipt
-                    )
-                except WatcherCommitUnconfirmed:
-                    self._selected_watcher[2] = "unknown"
-                    raise
-            self._selected_watcher[2] = True
-
-        self._publication.acknowledge_watcher(receipt, "completed")
-        result = self._selected_watcher[3]
-        self._selected_watcher = None
-        self._watcher_next_sequence += 1
-        return result
 
     def publish_pending_atoms(self, events=(), *, full=False):
         with self._interface_lock:

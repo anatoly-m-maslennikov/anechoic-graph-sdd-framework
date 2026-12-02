@@ -447,20 +447,9 @@ class NativeQueryProjection:
             receipt = getattr(submission, "watcher_receipt", None)
             if receipt is not None and hasattr(receipt, "model_dump"):
                 receipt = receipt.model_dump(mode="json")
-            if receipt is not None:
-                if selection.manifest_sha256 != receipt["manifest_sha256"]:
-                    raise ValueError("Foreign or stale watcher receipt")
-                if (
-                    submission.archive
-                    or submission.instance_id != self.selection.instance_id
-                    or submission.model_pin != self._inputs.model_generation
-                    or generation is None
-                    or str(UUID(str(generation))) != str(generation)
-                    or UUID(str(generation)).int == 0
-                ):
-                    raise ValueError(
-                        "Invalid watcher Atom publication binding"
-                    )
+            self._validate_watcher_atom_receipt(
+                receipt, selection, submission, generation
+            )
             watcher = (
                 self._watcher_entry(receipt, selection=selection)
                 if receipt is not None
@@ -480,45 +469,9 @@ class NativeQueryProjection:
                     "operation": submission.operation,
                     "paths": list(submission.paths),
                 }
-            if submission.archive and (
-                not self._archive_pending
-                or (
-                    submission.operation == "capture_delta"
-                    and set(submission.paths) != set(self._archive_pending)
-                )
-            ):
-                raise StaleProjectionBasis(
-                    "Archive publication scope has changed"
-                )
-            if isinstance(prepared_capture, AtomDiscoveryError):
-                self._record_atom_failure(store, None, prepared_capture)
-                raise prepared_capture
-            domains = self._inputs.status_domains
-            if submission.operation == "capture":
-                require_capture_binding(prepared_capture, selection, domains)
-                if prepared_capture.deferred_archives is not None:
-                    raise ValueError(
-                        "Atom refresh requires a complete capture"
-                    )
-                capture = prepared_capture
-            else:
-                if selection != self._projection_selection:
-                    raise StaleProjectionBasis(
-                        "Capture delta requires the same Project Manifest"
-                    )
-                manifest = selection.manifest_path.relative_to(
-                    selection.root
-                ).as_posix()
-                require_delta_scope(
-                    prepared_capture, submission.paths, manifest
-                )
-                capture = merge_delta(
-                    self._capture,
-                    prepared_capture,
-                    selection.root,
-                    selection.manifest_path,
-                    domains,
-                )
+            capture = self._prepare_atom_publication(
+                submission, prepared_capture, selection, store
+            )
             self._retain_capture(
                 self._publish_atom_capture(
                     store,
@@ -539,6 +492,60 @@ class NativeQueryProjection:
                     "accepted_epoch": self._capture_epoch
                 }
             return {"accepted": True, "epoch": self._capture_epoch}
+
+    def _prepare_atom_publication(
+        self, submission, prepared_capture, selection, store
+    ):
+        if submission.archive and (
+            not self._archive_pending
+            or (
+                submission.operation == "capture_delta"
+                and set(submission.paths) != set(self._archive_pending)
+            )
+        ):
+            raise StaleProjectionBasis("Archive publication scope has changed")
+        if isinstance(prepared_capture, AtomDiscoveryError):
+            self._record_atom_failure(store, None, prepared_capture)
+            raise prepared_capture
+        domains = self._inputs.status_domains
+        if submission.operation == "capture":
+            require_capture_binding(prepared_capture, selection, domains)
+            if prepared_capture.deferred_archives is not None:
+                raise ValueError("Atom refresh requires a complete capture")
+            capture = prepared_capture
+        else:
+            if selection != self._projection_selection:
+                raise StaleProjectionBasis(
+                    "Capture delta requires the same Project Manifest"
+                )
+            manifest = selection.manifest_path.relative_to(
+                selection.root
+            ).as_posix()
+            require_delta_scope(prepared_capture, submission.paths, manifest)
+            capture = merge_delta(
+                self._capture,
+                prepared_capture,
+                selection.root,
+                selection.manifest_path,
+                domains,
+            )
+        return capture
+
+    def _validate_watcher_atom_receipt(
+        self, receipt, selection, submission, generation
+    ):
+        if receipt is not None:
+            if selection.manifest_sha256 != receipt["manifest_sha256"]:
+                raise ValueError("Foreign or stale watcher receipt")
+            if (
+                submission.archive
+                or submission.instance_id != self.selection.instance_id
+                or submission.model_pin != self._inputs.model_generation
+                or generation is None
+                or str(UUID(str(generation))) != str(generation)
+                or UUID(str(generation)).int == 0
+            ):
+                raise ValueError("Invalid watcher Atom publication binding")
 
     def _manifest_needs_reload(self, previous: NativeCapture | None) -> bool:
         reader = ReadContext(
