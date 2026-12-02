@@ -1,13 +1,16 @@
-"""Serve one disposable Project for the host MCP and browser scenarios."""
+"""Serve disposable Projects for the host Dev E2E scenarios."""
 
 from contextlib import contextmanager
 import json
 import os
+import signal
 import socket
 import subprocess
 import sys
-from time import sleep
+from time import monotonic, sleep
 from urllib.request import ProxyHandler, build_opener
+
+from runtime_settings_CS7.runtime_settings_CS7__public import DEFAULT_TIMEOUTS
 
 _HTTP = build_opener(ProxyHandler({}))
 _ATOM_CRATE = "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest"
@@ -87,10 +90,17 @@ def _loopback_port():
         return listener.getsockname()[1]
 
 
-def _wait_for_http(process, endpoint, log):
-    while process.poll() is None:
+def _wait_for_http(process, endpoint, log, deadline):
+    while process.poll() is None and (
+        deadline is None or monotonic() < deadline
+    ):
         try:
-            with _HTTP.open(endpoint + "/anechoic/health") as response:
+            with _HTTP.open(
+                endpoint + "/anechoic/health",
+                timeout=None
+                if deadline is None
+                else DEFAULT_TIMEOUTS.probe_seconds,
+            ) as response:
                 state = json.load(response)["state"]
         except OSError, ValueError, KeyError:
             state = None
@@ -102,8 +112,38 @@ def _wait_for_http(process, endpoint, log):
     raise RuntimeError(f"Dev E2E host runtime failed. Log: {log}")
 
 
+def _shared_command(projects, artifacts, port):
+    settings = artifacts / "shared-host.toml"
+    settings.write_text(
+        f"schema_version=1\n[shared_mcp]\nprojects_root={json.dumps(str(projects))}\n"
+        f"http_port={port}\nmax_loaded_projects=2\n"
+        '[project_defaults]\nworkbench_storage="memory"\njournal_storage="files"\n'
+    )
+    return [
+        "FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime",
+        "--host-settings",
+        str(settings),
+        "--host",
+        "127.0.0.1",
+    ]
+
+
+def _stop_host(process, shared):
+    if process.poll() is not None:
+        return
+    process.terminate()
+    if shared:
+        try:
+            process.wait(
+                timeout=DEFAULT_TIMEOUTS.drain_seconds
+                + DEFAULT_TIMEOUTS.shutdown_seconds
+            )
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+
+
 @contextmanager
-def host_canary(source, project, artifacts):
+def host_canary(source, project, artifacts, *, shared=False):
     engine = source / "LAYER_4_ENGINE_STUDIO_C14"
     environment = dict(
         os.environ,
@@ -113,30 +153,49 @@ def host_canary(source, project, artifacts):
     )
     environment.pop("ANECHOIC_RUNTIME_NAMESPACE", None)
     environment.setdefault("ANECHOIC_TEST_IMAGE_DEADLINES", "0")
-    _configure_loaders(engine, environment)
     port = _loopback_port()
-    command = [
-        sys.executable,
-        "-B",
-        "-P",
-        "-m",
-        "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.host_http",
-        "--port",
-        str(port),
-        "--project-root",
-        str(project),
-    ]
-    log = artifacts / "host-runtime.log"
+    if shared:
+        environment["ANECHOIC_ATOM_INGEST"] = "python"
+        environment["ANECHOIC_TEST_IMAGE_DEADLINES"] = "1"
+        for key in (
+            "ANECHOIC_FRAMEWORK_DB_ROOT",
+            "ANECHOIC_HOST_SETTINGS",
+            "ANECHOIC_PROJECT_ROOT",
+        ):
+            environment.pop(key, None)
+        target = _shared_command(project, artifacts, port)
+    else:
+        target = [
+            "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.host_http",
+            "--project-root",
+            str(project),
+        ]
+    _configure_loaders(engine, environment)
+    command = [sys.executable, "-B", "-P", "-m", *target, "--port", str(port)]
+    log = artifacts / (
+        "shared-host-runtime.log" if shared else "host-runtime.log"
+    )
     with (
         log.open("wb") as stream,
         subprocess.Popen(
-            command, cwd=engine, env=environment, stdout=stream, stderr=stream
+            command,
+            cwd=engine,
+            env=environment,
+            stdout=stream,
+            stderr=stream,
+            start_new_session=shared,
         ) as process,
     ):
         endpoint = f"http://127.0.0.1:{port}"
         try:
-            _wait_for_http(process, endpoint, log)
+            _wait_for_http(
+                process,
+                endpoint,
+                log,
+                monotonic() + DEFAULT_TIMEOUTS.work_seconds
+                if shared
+                else None,
+            )
             yield endpoint
         finally:
-            if process.poll() is None:
-                process.terminate()
+            _stop_host(process, shared)

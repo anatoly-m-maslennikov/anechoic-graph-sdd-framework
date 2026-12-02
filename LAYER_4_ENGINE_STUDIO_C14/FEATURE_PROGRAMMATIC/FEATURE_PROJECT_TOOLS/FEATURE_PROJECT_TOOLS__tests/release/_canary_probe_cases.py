@@ -1,10 +1,13 @@
 """Check that the candidate probe isolates and removes its own container."""
 
 from errno import ENOTEMPTY
+import json
 import tempfile
 from pathlib import Path
 from unittest.mock import NonCallableMock
 from unittest.mock import patch
+
+from httpx2 import AsyncClient, MockTransport, Response
 
 from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.release_image import (
     _release_canary as release_canary,
@@ -143,9 +146,36 @@ class CanaryProbeCases:
         )
         return status, rows
 
-    def test_mcp_probe_checks_archive_and_exact_revisions(self):
+    def _api_transport(self, rows, *, catalog=True, prefix="AN"):
+        def serve(request):
+            self.assertEqual("/", request.url.path)
+            if request.method == "GET":
+                tools = (
+                    [{"name": "query_run", "inputSchema": {}}]
+                    if catalog
+                    else []
+                )
+                return Response(200, json={"result": {"tools": tools}})
+            self.assertEqual("POST", request.method)
+            payload = json.loads(request.content)
+            self.assertEqual("query_run", payload["name"])
+            self.assertNotIn("project_root", payload["arguments"])
+            self.assertIn("AN-S-42@3-draft", payload["arguments"]["sql"])
+            return Response(
+                200,
+                json={
+                    "project": {"instance_id": "a" * 64, "prefix": prefix},
+                    "result": {"value": {"rows": rows}},
+                },
+            )
+
+        return AsyncClient(transport=MockTransport(serve))
+
+    def test_packaged_probe_checks_archive_and_exact_revisions_on_both_interfaces(
+        self,
+    ):
         with (
-            patch("httpx2.AsyncClient"),
+            patch("httpx2.AsyncClient") as client,
             patch("mcp.client.streamable_http.streamable_http_client"),
             patch("mcp.client.session.ClientSession") as session,
         ):
@@ -153,14 +183,25 @@ class CanaryProbeCases:
             self._enable_evidence_tools(active)
             call = active.call_tool
             status, rows = self._ready_smoke_replies()
-            call.side_effect = [status, rows]
             args = {"manifest_ref": "AN-S-1@1", "seed_ref": "AN-S-42"}
-            self.assertEqual(
-                "ready", release_canary._mcp_ready(54321, 2, **args)
-            )
+            mcp_rows = rows.structured_content["rows"]
+            for api_rows, catalog, prefix, expected in (
+                (mcp_rows[::-1], True, "AN", "ready"),
+                (mcp_rows[:-1], True, "AN", "api-evidence-failed"),
+                (mcp_rows, True, "OTHER", "api-evidence-failed"),
+                (mcp_rows, False, "AN", "api-evidence-failed"),
+            ):
+                client.return_value = self._api_transport(
+                    api_rows, catalog=catalog, prefix=prefix
+                )
+                call.side_effect = [status, rows]
+                self.assertEqual(
+                    expected, release_canary._mcp_ready(54321, 2, **args)
+                )
             self.assertIn(
                 '"header.state.version"', call.call_args.args[1]["sql"]
             )
+            client.return_value = self._api_transport([])
             status.structured_content["archive_pending"] = True
             call.side_effect = [status]
             self.assertEqual(
@@ -169,6 +210,7 @@ class CanaryProbeCases:
             status.structured_content["archive_pending"] = False
             rows.structured_content["rows"].pop()
             call.side_effect = [status, rows]
+            client.return_value = self._api_transport([])
             self.assertEqual(
                 "failed", release_canary._mcp_ready(54321, 2, **args)
             )
@@ -179,6 +221,7 @@ class CanaryProbeCases:
                 ),
             )
             active.list_tools.return_value.tools.pop()
+            client.return_value = self._api_transport([])
             self.assertEqual(
                 "tools-unavailable",
                 release_canary._mcp_ready(54321, 2, **args),
@@ -186,7 +229,7 @@ class CanaryProbeCases:
 
     def test_mcp_probe_refuses_incomplete_carrier_inventory(self):
         with (
-            patch("httpx2.AsyncClient"),
+            patch("httpx2.AsyncClient") as client,
             patch("mcp.client.streamable_http.streamable_http_client"),
             patch("mcp.client.session.ClientSession") as session,
         ):
@@ -207,6 +250,9 @@ class CanaryProbeCases:
                 )
                 no_issues = NonCallableMock(
                     is_error=False, structured_content={"ingestion_issues": []}
+                )
+                client.return_value = self._api_transport(
+                    rows.structured_content["rows"]
                 )
                 active.call_tool.side_effect = [
                     status,
