@@ -59,15 +59,21 @@ class WatcherBatchOwner:
 
     def _verified(self, *, expected=None):
         if self.uncertain:
-            raise WorkbenchUnavailableError("Watcher history admission is uncertain")
+            raise WorkbenchUnavailableError(
+                "Watcher history admission is uncertain"
+            )
         try:
             state, rows, digest = _verified_history_file(
                 self.history,
-                expected_state=self.verified_state if expected is None else expected,
+                expected_state=self.verified_state
+                if expected is None
+                else expected,
             )
         except (OSError, ValueError, RuntimeError) as error:
             self.uncertain = True
-            raise WorkbenchUnavailableError("Watcher history unavailable") from error
+            raise WorkbenchUnavailableError(
+                "Watcher history unavailable"
+            ) from error
         self.verified_state = state
         self.history._set_rows(rows)
         return state, rows, digest
@@ -84,7 +90,9 @@ class WatcherBatchOwner:
                 raise ValueError("Watcher history changed during retention")
         except (OSError, ValueError, RuntimeError) as error:
             self.uncertain = True
-            raise WorkbenchUnavailableError("Watcher history unavailable") from error
+            raise WorkbenchUnavailableError(
+                "Watcher history unavailable"
+            ) from error
         return actual
 
     @staticmethod
@@ -98,12 +106,18 @@ class WatcherBatchOwner:
         ).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
 
-    def admit(self, request):
+    def _delivery(self, request):
         if self.uncertain:
-            raise WorkbenchUnavailableError("Watcher history admission is uncertain")
+            raise WorkbenchUnavailableError(
+                "Watcher history admission is uncertain"
+            )
         if not isinstance(request, dict) or set(request) != {
-            "instance_id", "manifest_sha256", "owner_epoch",
-            "delivery_sequence", "batch_id", "events"
+            "instance_id",
+            "manifest_sha256",
+            "owner_epoch",
+            "delivery_sequence",
+            "batch_id",
+            "events",
         }:
             raise ValueError("Invalid watcher batch")
         if (
@@ -136,6 +150,11 @@ class WatcherBatchOwner:
             "batch_id": batch,
             "payload_sha256": digest,
         }
+        return identity, admitted
+
+    def admit(self, request):
+        identity, admitted = self._delivery(request)
+        sequence = identity["delivery_sequence"]
         if self.active is not None:
             entry = self.active
             if entry["original_receipt"] != identity:
@@ -149,7 +168,12 @@ class WatcherBatchOwner:
         if request["manifest_sha256"] != self.selection.manifest_sha256:
             raise ValueError("Foreign watcher batch")
         if self.fenced or sequence != self.last_sequence + 1:
-            raise ValueError("Watcher delivery sequence is stale or unavailable")
+            raise ValueError(
+                "Watcher delivery sequence is stale or unavailable"
+            )
+        return self._append_delivery(identity, admitted)
+
+    def _append_delivery(self, identity, admitted):
         state, _, prefix = self._verified()
         try:
             retained, additions, replace = self.history.append_delta(admitted)
@@ -185,12 +209,15 @@ class WatcherBatchOwner:
 
     def rebind(self, receipt, selection):
         if self.uncertain:
-            raise WorkbenchUnavailableError("Watcher history admission is uncertain")
+            raise WorkbenchUnavailableError(
+                "Watcher history admission is uncertain"
+            )
         if not isinstance(receipt, dict):
             raise ValueError("Invalid watcher receipt")  # noqa: TRY004
         original = self.active
         if original is None or receipt not in (
-            original["original_receipt"], original["receipt"]
+            original["original_receipt"],
+            original["receipt"],
         ):
             raise ValueError("Unknown watcher receipt")
         if (
@@ -203,11 +230,19 @@ class WatcherBatchOwner:
         rows = self.verified_rows(prune=False)
         revision = self.revision(rows)
         if selection.manifest_sha256 == original["receipt"]["manifest_sha256"]:
-            if not original.get("rebind_snapshot") or revision == original["history_revision"]:
+            if (
+                not original.get("rebind_snapshot")
+                or revision == original["history_revision"]
+            ):
                 return original
             if original["mirror_generation"] == self.mirror_generation:
-                raise WorkbenchUnavailableError("Watcher snapshot revision is stale")
-        if original["sql_state"] != "uncommitted" or original.get("atom_commit") is not None:
+                raise WorkbenchUnavailableError(
+                    "Watcher snapshot revision is stale"
+                )
+        if (
+            original["sql_state"] != "uncommitted"
+            or original.get("atom_commit") is not None
+        ):
             raise WorkbenchUnavailableError(
                 "Watcher outcome must be resolved before Manifest rebind"
             )
@@ -221,7 +256,9 @@ class WatcherBatchOwner:
             "instance_id": selection.instance_id,
             "manifest_sha256": selection.manifest_sha256,
             "owner_epoch": self.owner_epoch,
-            "delivery_sequence": original["original_receipt"]["delivery_sequence"],
+            "delivery_sequence": original["original_receipt"][
+                "delivery_sequence"
+            ],
             "batch_id": receipt["batch_id"],
             "payload_sha256": digest,
         }

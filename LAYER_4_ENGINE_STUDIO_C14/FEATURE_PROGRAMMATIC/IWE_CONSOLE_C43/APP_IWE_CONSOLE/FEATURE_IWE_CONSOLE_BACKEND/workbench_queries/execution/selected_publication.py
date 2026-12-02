@@ -55,7 +55,10 @@ _OPERATIONS = {
 }
 
 _EMPTY_ATOM_SCOPE = {
-    "events": [], "directories": [], "full": False, "archive": False,
+    "events": [],
+    "directories": [],
+    "full": False,
+    "archive": False,
 }
 
 
@@ -228,7 +231,8 @@ def _checked_rebuild_allowance(allowance, basis, capture, graph, catalog):
         return None
     if (
         not isinstance(allowance, dict)
-        or set(allowance) != {
+        or set(allowance)
+        != {
             "basis_sha256",
             "max_bytes",
             "max_parts",
@@ -252,14 +256,20 @@ def _checked_rebuild_allowance(allowance, basis, capture, graph, catalog):
         or allowance["max_bytes"] <= 8192 * CAPTURE_PART_BYTES
         or type(allowance["max_parts"]) is not int
         or allowance["max_parts"]
-        != (allowance["max_bytes"] + CAPTURE_PART_BYTES - 1) // CAPTURE_PART_BYTES
+        != (allowance["max_bytes"] + CAPTURE_PART_BYTES - 1)
+        // CAPTURE_PART_BYTES
         or not isinstance(allowance["basis_sha256"], str)
         or re.fullmatch(r"[0-9a-f]{64}", allowance["basis_sha256"]) is None
     ):
-        raise WorkbenchUnavailableError("Invalid C115 rebuild upload allowance")
+        raise WorkbenchUnavailableError(
+            "Invalid C115 rebuild upload allowance"
+        )
     return {
         "target": basis["target"],
-        **{key: allowance[key] for key in ("basis_sha256", "max_bytes", "max_parts")},
+        **{
+            key: allowance[key]
+            for key in ("basis_sha256", "max_bytes", "max_parts")
+        },
     }
 
 
@@ -274,7 +284,10 @@ def _graph_chunks(pieces):
         return _encode_fact(
             (
                 "graph_chunk",
-                {"ordinal": ordinal, "data": b64encode(pending).decode("ascii")},
+                {
+                    "ordinal": ordinal,
+                    "data": b64encode(pending).decode("ascii"),
+                },
             )
         )
 
@@ -338,7 +351,9 @@ def _continuation_selection(selection):
 class SelectedContinuity:
     def __init__(self, predecessor, expected, root_identity):
         if predecessor.committed_launch_id is None:
-            raise WorkbenchUnavailableError("Predecessor startup is unconfirmed")
+            raise WorkbenchUnavailableError(
+                "Predecessor startup is unconfirmed"
+            )
         self._observations = predecessor._observations
         self.authority = self._observations.continuity_handle
         self._expected = _continuation_selection(expected)
@@ -360,9 +375,14 @@ class SelectedContinuity:
             or root.resolve(strict=True) != root
             or (info.st_dev, info.st_ino) != self._root_identity
         ):
-            raise WorkbenchUnavailableError("Selected successor binding changed")
+            raise WorkbenchUnavailableError(
+                "Selected successor binding changed"
+            )
         encoded = json.dumps(
-            selected, sort_keys=True, ensure_ascii=False, allow_nan=False,
+            selected,
+            sort_keys=True,
+            ensure_ascii=False,
+            allow_nan=False,
             separators=(",", ":"),
         ).encode("utf-8")
         successor = {
@@ -376,10 +396,17 @@ class SelectedContinuity:
             "root_inode": info.st_ino,
         }
         if self._record is not None:
-            if self.status() != "pending" or self._record["successor"] != successor:
-                raise WorkbenchUnavailableError("Selected handoff cannot be reused")
+            if (
+                self.status() != "pending"
+                or self._record["successor"] != successor
+            ):
+                raise WorkbenchUnavailableError(
+                    "Selected handoff cannot be reused"
+                )
             return self._record
-        witness = self._observations.seal_continuation(self._handoff_id, successor)
+        witness = self._observations.seal_continuation(
+            self._handoff_id, successor
+        )
         self._record = {
             "handoff_id": self._handoff_id,
             "predecessor_catalog": self._predecessor_catalog,
@@ -407,7 +434,9 @@ class SelectedPublication:
         if continuation is not None:
             continuation_options = {
                 "continuity_authority": continuation.authority,
-                "continuation": continuation.bind(binding, self.catalog_id, structure),
+                "continuation": continuation.bind(
+                    binding, self.catalog_id, structure
+                ),
             }
         self._observations = selected_observation_owner(
             binding.selection,
@@ -422,7 +451,11 @@ class SelectedPublication:
         )
         self._grants = {
             operation: _SelectedCredential(
-                self.socket, self.instance, component, (operation,), token_urlsafe(32)
+                self.socket,
+                self.instance,
+                component,
+                (operation,),
+                token_urlsafe(32),
             )
             for operation, component in _OPERATIONS.items()
         }
@@ -443,7 +476,11 @@ class SelectedPublication:
         )
         self._workbench_grants = {
             operations: _SelectedCredential(
-                self.socket, self.instance, "C45", operations, token_urlsafe(32)
+                self.socket,
+                self.instance,
+                "C45",
+                operations,
+                token_urlsafe(32),
             )
             for operations in (
                 _WORKBENCH_DIRECT + _WORKBENCH_INTERFACE,
@@ -472,9 +509,7 @@ class SelectedPublication:
             raise WorkbenchUnavailableError(
                 "C115 requires an absolute DuckPGQ extension directory"
             )
-        grants = [
-            (grant.operations, grant) for grant in self._grants.values()
-        ]
+        grants = [(grant.operations, grant) for grant in self._grants.values()]
         grants.extend(self._workbench_grants.items())
         config = {
             "instance_id": self.instance,
@@ -649,48 +684,64 @@ class SelectedPublication:
             delivery_sequence=sequence,
         )
         try:
-            status = WatcherBatchReply.model_validate({
-                "receipt": response["delivery_receipt"],
-                "sql_state": response["sql_state"],
-                "delivery_state": response["delivery_state"],
-            })
+            status = WatcherBatchReply.model_validate(
+                {
+                    "receipt": response["delivery_receipt"],
+                    "sql_state": response["sql_state"],
+                    "delivery_state": response["delivery_state"],
+                }
+            )
         except (KeyError, TypeError, ValueError) as error:
-            raise WorkbenchUnavailableError("Invalid selected watcher receipt") from error
+            raise WorkbenchUnavailableError(
+                "Invalid selected watcher receipt"
+            ) from error
         receipt = status.receipt
         if (
-            response.get("basis") != (self.instance, self.catalog_id, atom_epoch, "watcher_batch")
+            response.get("basis")
+            != (self.instance, self.catalog_id, atom_epoch, "watcher_batch")
             or receipt.instance_id != self.instance
-            or receipt.manifest_sha256 != self.binding.selection.manifest_sha256
+            or receipt.manifest_sha256
+            != self.binding.selection.manifest_sha256
             or receipt.owner_epoch != self.committed_launch_id
             or receipt.delivery_sequence != sequence
             or receipt.batch_id != batch
         ):
-            raise WorkbenchUnavailableError("Selected watcher receipt binding differs")
+            raise WorkbenchUnavailableError(
+                "Selected watcher receipt binding differs"
+            )
         return status, response
 
     def admit_watcher(self, batch, events, sequence):
         try:
-            basis = self._read_atom_basis(
-                _EMPTY_ATOM_SCOPE
-            )
+            basis = self._read_atom_basis(_EMPTY_ATOM_SCOPE)
         except KernelReadError as error:
             raise WorkbenchUnavailableError(str(error)) from error
-        status, _ = self._watcher_delivery(basis["atom_epoch"], batch, events, sequence)
+        status, _ = self._watcher_delivery(
+            basis["atom_epoch"], batch, events, sequence
+        )
         return status
 
     def mark_watcher_sql(self, receipt, state):
-        self._observations.mark_sql_state(receipt.model_dump(mode="json"), state)
+        self._observations.mark_sql_state(
+            receipt.model_dump(mode="json"), state
+        )
 
     def acknowledge_watcher(self, receipt, disposition):
         expected = WatcherBatchAck(receipt=receipt, disposition=disposition)
         try:
             result = WatcherBatchAck.model_validate(
-                self._observations.ack(receipt.model_dump(mode="json"), disposition)
+                self._observations.ack(
+                    receipt.model_dump(mode="json"), disposition
+                )
             )
         except ValueError as error:
-            raise WorkbenchUnavailableError("Invalid selected watcher acknowledgement") from error
+            raise WorkbenchUnavailableError(
+                "Invalid selected watcher acknowledgement"
+            ) from error
         if result != expected:
-            raise WorkbenchUnavailableError("Selected watcher acknowledgement binding differs")
+            raise WorkbenchUnavailableError(
+                "Selected watcher acknowledgement binding differs"
+            )
 
     def publish_atoms(self, source, scope, *, watcher_receipt=None):
         try:
@@ -701,7 +752,9 @@ class SelectedPublication:
             facts = None
             if watcher_receipt is not None:
                 status, facts = self._watcher_delivery(
-                    basis["atom_epoch"], watcher_receipt.batch_id, scope["events"],
+                    basis["atom_epoch"],
+                    watcher_receipt.batch_id,
+                    scope["events"],
                     watcher_receipt.delivery_sequence,
                 )
                 if (
@@ -711,7 +764,9 @@ class SelectedPublication:
                     or facts.get("batch") != watcher_receipt.batch_id
                     or "watcher" not in facts
                 ):
-                    raise WorkbenchUnavailableError("Selected watcher facts are unavailable")
+                    raise WorkbenchUnavailableError(
+                        "Selected watcher facts are unavailable"
+                    )
             receipt = self._publish(
                 source,
                 "atom_publication",
@@ -751,7 +806,10 @@ class SelectedPublication:
             result = self._rebuild_basis.rebuild_basis(target)
             if "upload_allowance" in result:
                 basis = result.get("basis")
-                if not isinstance(basis, dict) or basis.get("target") != target:
+                if (
+                    not isinstance(basis, dict)
+                    or basis.get("target") != target
+                ):
                     raise WorkbenchUnavailableError(
                         "C115 rebuild upload target changed"
                     )
@@ -786,8 +844,13 @@ class SelectedPublication:
             upload_allowance, basis, capture, graph, self.catalog_id
         )
         facts = None
-        if watcher_receipt is not None and target not in {"change_log", "import_edges"}:
-            raise WorkbenchUnavailableError("Invalid watcher reconciliation target")
+        if watcher_receipt is not None and target not in {
+            "change_log",
+            "import_edges",
+        }:
+            raise WorkbenchUnavailableError(
+                "Invalid watcher reconciliation target"
+            )
         if target in {"all", "change_log", "live_runs", "runtime_diagnostics"}:
             facts = self._observations(
                 self.instance,
@@ -795,13 +858,23 @@ class SelectedPublication:
                 basis["atom_epoch"],
                 target,
             )
-        if watcher_receipt is not None and target == "change_log" and (
-            facts.get("basis") != (
-                self.instance, self.catalog_id, basis["atom_epoch"], "change_log"
+        if (
+            watcher_receipt is not None
+            and target == "change_log"
+            and (
+                facts.get("basis")
+                != (
+                    self.instance,
+                    self.catalog_id,
+                    basis["atom_epoch"],
+                    "change_log",
+                )
+                or facts.get("watcher", (None,))[0] != "snapshot"
             )
-            or facts.get("watcher", (None,))[0] != "snapshot"
         ):
-            raise WorkbenchUnavailableError("Verified watcher snapshot is unavailable")
+            raise WorkbenchUnavailableError(
+                "Verified watcher snapshot is unavailable"
+            )
         try:
             return self._publish(
                 source,
@@ -852,7 +925,8 @@ class SelectedPublication:
                     source.transfer_graph(graph, upload.append)
                 else:
                     source.transfer_graph(
-                        graph, lambda pieces: upload.append(_graph_chunks(pieces))
+                        graph,
+                        lambda pieces: upload.append(_graph_chunks(pieces)),
                     )
             if capture is not None:
                 source.transfer_atoms(capture, upload.append)

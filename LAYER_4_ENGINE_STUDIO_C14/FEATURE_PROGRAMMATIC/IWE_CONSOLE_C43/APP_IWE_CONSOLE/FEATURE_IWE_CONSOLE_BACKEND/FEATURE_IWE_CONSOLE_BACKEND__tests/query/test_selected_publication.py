@@ -19,7 +19,10 @@ import pytest
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
     AtomReference,
 )
-from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import KernelReadError, open_read
+from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
+    KernelReadError,
+    open_read,
+)
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.write import KernelWriteError
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
     _instance_id,
@@ -101,7 +104,6 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
     start.assert_not_called()
 
 
-
 @pytest.mark.parametrize(
     ("precommit_code", "postcommit_override", "should_confirm"),
     [
@@ -116,10 +118,13 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
 def test_startup_confirms_only_the_committed_c45_basis(
     precommit_code, postcommit_override, should_confirm, monkeypatch
 ):
-    monkeypatch.setattr(publication_module, "capture_request", Mock(return_value={}))
+    monkeypatch.setattr(
+        publication_module, "capture_request", Mock(return_value={})
+    )
     owner = object.__new__(publication_module.SelectedPublication)
     owner.binding = SimpleNamespace(
-        selection=object(), model_pin=("dir", "fingerprint", "descriptor"),
+        selection=object(),
+        model_pin=("dir", "fingerprint", "descriptor"),
         status_domains=object(),
     )
     owner.instance = "instance"
@@ -130,7 +135,9 @@ def test_startup_confirms_only_the_committed_c45_basis(
     owner._startup_generation = "generation"
     owner._observations = Mock()
     owner._basis = Mock()
-    owner._publish = Mock(return_value={"catalog_generation": "catalog", "atom_epoch": 1})
+    owner._publish = Mock(
+        return_value={"catalog_generation": "catalog", "atom_epoch": 1}
+    )
     owner._basis.atom_basis.side_effect = [
         KernelReadError("precommit", code=precommit_code),
         {
@@ -164,7 +171,9 @@ def test_selected_observation_coverage_and_watch_retry(tmp_path):
     batch = str(uuid4())
     owner = publication_module.selected_observation_owner(
         SimpleNamespace(
-            root=tmp_path, instance_id="project", control_relative=Path("control"),
+            root=tmp_path,
+            instance_id="project",
+            control_relative=Path("control"),
             manifest_sha256="1" * 64,
         ),
         "catalog",
@@ -179,12 +188,24 @@ def test_selected_observation_coverage_and_watch_retry(tmp_path):
         "new_path": "control/target/a.md",
     }
     first = owner(
-        "project", "catalog", 1, "watcher_batch", batch=batch, events=[event],
-        owner_epoch=launch_id, delivery_sequence=1,
+        "project",
+        "catalog",
+        1,
+        "watcher_batch",
+        batch=batch,
+        events=[event],
+        owner_epoch=launch_id,
+        delivery_sequence=1,
     )
     again = owner(
-        "project", "catalog", 2, "watcher_batch", batch=batch, events=[event],
-        owner_epoch=launch_id, delivery_sequence=1,
+        "project",
+        "catalog",
+        2,
+        "watcher_batch",
+        batch=batch,
+        events=[event],
+        owner_epoch=launch_id,
+        delivery_sequence=1,
     )
     assert again["watcher"] == first["watcher"]
     mode, rows = first["watcher"]
@@ -193,12 +214,23 @@ def test_selected_observation_coverage_and_watch_retry(tmp_path):
     assert rows[0]["observed_at"]
     delivery = first["delivery_receipt"]
     owner.mark_sql_state(delivery, "committed")
-    assert owner.ack(delivery, "completed") == {"receipt": delivery, "disposition": "completed"}
+    assert owner.ack(delivery, "completed") == {
+        "receipt": delivery,
+        "disposition": "completed",
+    }
     retired = owner(
-        "project", "catalog", 2, "watcher_batch", batch=batch, events=[event],
-        owner_epoch=launch_id, delivery_sequence=1,
+        "project",
+        "catalog",
+        2,
+        "watcher_batch",
+        batch=batch,
+        events=[event],
+        owner_epoch=launch_id,
+        delivery_sequence=1,
     )
-    assert retired["delivery_state"] == "completed" and "watcher" not in retired
+    assert (
+        retired["delivery_state"] == "completed" and "watcher" not in retired
+    )
     receipt = owner("project", "catalog", 2, "all")
     assert receipt["watcher"] == ("snapshot", rows)
     assert receipt["live_runs"] == receipt["runtime_diagnostics"] == ()
@@ -278,12 +310,16 @@ def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
     batch_id = str(uuid4())
     receipt = SimpleNamespace(batch_id=batch_id)
     client._publication.admit_watcher.return_value = SimpleNamespace(
-        receipt=receipt, delivery_state="active", sql_state="uncommitted",
+        receipt=receipt,
+        delivery_state="active",
+        sql_state="uncommitted",
     )
     client._publication.binding.realization_options = None
     batch = [_creation(tmp_path, tmp_path / "control/a.md")]
     with pytest.raises(publication_module.WatcherCommitUnconfirmed):
-        client.source_events(batch, atom_source=True, watcher_batch_id=batch_id)
+        client.source_events(
+            batch, atom_source=True, watcher_batch_id=batch_id
+        )
     client.source_events(batch, atom_source=True, watcher_batch_id=batch_id)
     client._publish_watched_atoms.assert_called_once_with(
         batch, watcher_receipt=receipt
@@ -292,8 +328,12 @@ def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
     client._rebuild_selected.assert_called_once_with(
         "change_log", watcher_receipt=receipt
     )
-    client._publication.admit_watcher.assert_called_once_with(batch_id, batch, 1)
-    client._publication.acknowledge_watcher.assert_called_once_with(receipt, "completed")
+    client._publication.admit_watcher.assert_called_once_with(
+        batch_id, batch, 1
+    )
+    client._publication.acknowledge_watcher.assert_called_once_with(
+        receipt, "completed"
+    )
 
 
 @pytest.fixture
@@ -452,7 +492,8 @@ def test_commit_refusal_preserves_reads_and_retries_on_fresh_basis(
             other.database_socket,
             foreign.instance_id,
             credential=replace(
-                other.lifecycle_catalog_grant, token=owner.lifecycle_catalog_grant.token
+                other.lifecycle_catalog_grant,
+                token=owner.lifecycle_catalog_grant.token,
             ),
         )
         with pytest.raises(KernelReadError) as denied:
@@ -470,7 +511,10 @@ def test_commit_refusal_preserves_reads_and_retries_on_fresh_basis(
         ) as http:
             response = http.post(
                 "/database/read",
-                json={"instance_id": owner.selection.instance_id, "sql": "SELECT 1"},
+                json={
+                    "instance_id": owner.selection.instance_id,
+                    "sql": "SELECT 1",
+                },
                 headers={
                     "X-Anechoic-Component": "C111",
                     "Authorization": f"Bearer {owner.lifecycle_catalog_grant.token}",

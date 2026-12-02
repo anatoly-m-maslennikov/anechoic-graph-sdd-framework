@@ -31,13 +31,17 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
 )
 
 _OPERATIONS = {"create", "update", "rename", "move", "remove"}
+
+
 class _ContinuityAuthority:
     """One in-memory witness authority for one live Project coordinator."""
 
     def __init__(self, selection, history):
         self.scope = (
-            selection.instance_id, str(selection.root),
-            str(selection.control_relative), str(history._path),
+            selection.instance_id,
+            str(selection.root),
+            str(selection.control_relative),
+            str(history._path),
         )
         self.lock = threading.RLock()
         self.generation = 0
@@ -48,14 +52,21 @@ class _ContinuityAuthority:
 
     def mac(self, payload):
         content = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-        return hmac.new(self.secret, content.encode("utf-8"), "sha256").hexdigest()
+        return hmac.new(
+            self.secret, content.encode("utf-8"), "sha256"
+        ).hexdigest()
 
     def check(self, witness):
         if (
-            self.closed or self.blocked or self.pending is None
+            self.closed
+            or self.blocked
+            or self.pending is None
             or witness != self.pending
-            or witness["payload"].get("authority_generation") != self.generation
-            or not hmac.compare_digest(witness["mac"], self.mac(witness["payload"]))
+            or witness["payload"].get("authority_generation")
+            != self.generation
+            or not hmac.compare_digest(
+                witness["mac"], self.mac(witness["payload"])
+            )
         ):
             raise ValueError("Watcher continuity authority is unavailable")
 
@@ -71,7 +82,9 @@ class _ContinuityAuthority:
                 return {"state": "closed"}
             if self.blocked:
                 return {"state": "fenced"}
-            return {"state": "pending" if self.pending is not None else "ready"}
+            return {
+                "state": "pending" if self.pending is not None else "ready"
+            }
 
 
 def _path_value(value: object, field: str, *, required: bool) -> str | None:
@@ -290,7 +303,9 @@ def _history_events(control_relative, events):
     crosses_control = False
     for event in events:
         if not isinstance(event, dict) or set(event) != {
-            "operation", "old_path", "new_path"
+            "operation",
+            "old_path",
+            "new_path",
         }:
             raise ValueError("watcher event is invalid")
         # Validate both endpoints before filtering, including outside paths.
@@ -335,6 +350,46 @@ def _append_selected_batch(history, batch, events, previous, control_relative):
     return key, mode, rows, crosses_control
 
 
+def _read_history_digest(stream, size):
+    digest = hashlib.sha256()
+    length = 0
+    remaining = size
+    while remaining:
+        chunk = stream.read(min(remaining, 1024 * 1024))
+        if not chunk:
+            raise ValueError("Watcher history changed during read")
+        remaining -= len(chunk)
+        digest.update(chunk)
+        length += len(chunk)
+    return length, digest
+
+
+def _read_history_rows(stream, size):
+    stream.seek(0)
+    rows = []
+    remaining = size
+    while remaining:
+        line = stream.readline(remaining)
+        if not line:
+            raise ValueError("Watcher history changed during read")
+        remaining -= len(line)
+        if line.rstrip(b"\r\n"):
+            rows.append(
+                validate_change_record(json.loads(line.decode("utf-8")))
+            )
+    return rows
+
+
+def _file_version(info):
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
+
+
 def _verified_history_file(history, *, expected_state=None):
     """Read and validate one exact canonical file state for handoff."""
     if history._path.resolve() != history._path:
@@ -347,9 +402,6 @@ def _verified_history_file(history, *, expected_state=None):
             raise ValueError("Watcher history presence changed")
         return state, [], hashlib.sha256()
     try:
-        rows = []
-        digest = hashlib.sha256()
-        length = 0
         with os.fdopen(descriptor, "rb") as stream:
             before = os.fstat(stream.fileno())
             if not stat.S_ISREG(before.st_mode):
@@ -359,47 +411,24 @@ def _verified_history_file(history, *, expected_state=None):
                 or before.st_size != expected_state["length"]
             ):
                 raise ValueError("Watcher history size or presence changed")
-            remaining = before.st_size
-            while remaining:
-                chunk = stream.read(min(remaining, 1024 * 1024))
-                if not chunk:
-                    raise ValueError("Watcher history changed during read")
-                remaining -= len(chunk)
-                digest.update(chunk)
-                length += len(chunk)
-            if expected_state is not None and digest.hexdigest() != expected_state["sha256"]:
+            length, digest = _read_history_digest(stream, before.st_size)
+            if (
+                expected_state is not None
+                and digest.hexdigest() != expected_state["sha256"]
+            ):
                 raise ValueError("Watcher history content changed")
-            stream.seek(0)
-            remaining = before.st_size
-            while remaining:
-                line = stream.readline(remaining)
-                if not line:
-                    raise ValueError("Watcher history changed during read")
-                remaining -= len(line)
-                if line.rstrip(b"\r\n"):
-                    rows.append(
-                        validate_change_record(json.loads(line.decode("utf-8")))
-                    )
+            rows = _read_history_rows(stream, before.st_size)
             after = os.fstat(stream.fileno())
         current = history._path.lstat()
-        def version(info):
-            return (
-                info.st_dev, info.st_ino, info.st_size,
-                info.st_mtime_ns, info.st_ctime_ns,
-            )
         if (
             length != before.st_size
-            or version(before) != version(after)
-            or version(after) != version(current)
+            or _file_version(before) != _file_version(after)
+            or _file_version(after) != _file_version(current)
         ):
             raise ValueError("Watcher history changed during read")
     except (UnicodeError, json.JSONDecodeError) as error:
         raise ValueError("Watcher history unavailable") from error
-    state = {
-        "present": True,
-        "length": length,
-        "sha256": digest.hexdigest(),
-    }
+    state = {"present": True, "length": length, "sha256": digest.hexdigest()}
     if expected_state is not None and state != expected_state:
         raise ValueError("Watcher history content changed")
     return state, rows, digest
@@ -445,16 +474,38 @@ def _successor_binding(selection, catalog_generation, model_pin):
         after = os.fstat(stream.fileno())
     current = selection.structure_snapshot.lstat()
     if (
-        (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns)
-        != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
-        or (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns)
-        != (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns, current.st_ctime_ns)
+        before.st_dev,
+        before.st_ino,
+        before.st_size,
+        before.st_mtime_ns,
+        before.st_ctime_ns,
+    ) != (
+        after.st_dev,
+        after.st_ino,
+        after.st_size,
+        after.st_mtime_ns,
+        after.st_ctime_ns,
+    ) or (
+        after.st_dev,
+        after.st_ino,
+        after.st_size,
+        after.st_mtime_ns,
+        after.st_ctime_ns,
+    ) != (
+        current.st_dev,
+        current.st_ino,
+        current.st_size,
+        current.st_mtime_ns,
+        current.st_ctime_ns,
     ):
         raise ValueError("Watcher Structure changed during binding")
     normalized = PROJECT_SELECTION.dump_python(selection, mode="json")
     normalized["structure_snapshot"] = None
     encoded = json.dumps(
-        normalized, sort_keys=True, ensure_ascii=False, allow_nan=False,
+        normalized,
+        sort_keys=True,
+        ensure_ascii=False,
+        allow_nan=False,
         separators=(",", ":"),
     ).encode("utf-8")
     return {
@@ -470,119 +521,174 @@ def _successor_binding(selection, catalog_generation, model_pin):
 
 
 def selected_observation_owner(
-    selection, catalog_generation, *, launch_id=None, model_pin=None,
-    continuation=None, continuity_authority=None,
+    selection,
+    catalog_generation,
+    *,
+    launch_id=None,
+    model_pin=None,
+    continuation=None,
+    continuity_authority=None,
 ):
-    """Bind the selected Runtime to the C59 observation sources."""
-    history = WatcherChangeLog(selection.root)
-    active = None
-    tombstone = None
-    last_sequence = 0
-    delivery_fenced = False
-    mirror_generation = 0
-    history_uncertain = False
-    sealed = False
-    pending_snapshot = None
-    try:
-        if continuation is None:
-            if continuity_authority is not None:
-                raise ValueError("Unexpected watcher continuity authority")
-            authority = _ContinuityAuthority(selection, history)
-        else:
-            authority = continuity_authority
-            if not isinstance(authority, _ContinuityAuthority) or authority.scope != (
-                selection.instance_id, str(selection.root),
-                str(selection.control_relative), str(history._path),
-            ):
-                raise ValueError("Watcher continuity authority differs")
-        if continuation is not None:
-            if not isinstance(launch_id, str) or not launch_id:
-                raise ValueError("Watcher successor launch is unavailable")
-            if not isinstance(continuation, dict) or set(continuation) != {
-                "handoff_id", "predecessor_catalog", "predecessor_launch_id",
-                "successor", "witness"
-            }:
-                raise ValueError("Invalid watcher continuation")
-            witness = continuation["witness"]
-            with authority.lock:
-                if (
-                    not isinstance(witness, dict)
-                    or set(witness) != {"payload", "mac"}
-                    or not isinstance(witness["payload"], dict)
-                    or not isinstance(witness["mac"], str)
-                ):
-                    raise ValueError("Watcher continuity witness differs")
-                authority.check(witness)
-                actual_successor = _successor_binding(
-                    selection, catalog_generation, model_pin
+    """Bind selected observation delivery to the admitted C45 Project."""
+    return _SelectedObservationOwner(
+        selection,
+        catalog_generation,
+        launch_id,
+        model_pin,
+        continuation,
+        continuity_authority,
+    )
+
+
+class _SelectedObservationOwner:
+    def __init__(
+        self,
+        selection,
+        catalog_generation,
+        launch_id,
+        model_pin,
+        continuation,
+        continuity_authority,
+    ):
+        self._selection = selection
+        self._catalog_generation = catalog_generation
+        self._launch_id = launch_id
+        self._continuation = continuation
+        self._history = WatcherChangeLog(selection.root)
+        self._active = None
+        self._tombstone = None
+        self._last_sequence = 0
+        self._delivery_fenced = False
+        self._mirror_generation = 0
+        self._history_uncertain = False
+        self._sealed = False
+        self._pending_snapshot = None
+        try:
+            self._authority = self._admit_authority(continuity_authority)
+            if continuation is None:
+                self._verified_state, initial_rows, _ = _verified_history_file(
+                    self._history
                 )
-                if continuation["successor"] != actual_successor:
-                    raise ValueError("Watcher successor binding differs")
-                try:
-                    verified_state, initial_rows, _ = _verified_history_file(
-                        history, expected_state=witness["payload"]["state"]
-                    )
-                except (OSError, ValueError, RuntimeError):
-                    authority.blocked = True
-                    raise
-                expected = {
-                    "version": 1,
-                    "authority_generation": authority.generation,
-                    "instance_id": selection.instance_id,
-                    "root": str(selection.root),
-                    "control": str(selection.control_relative),
-                    "history": str(history._path),
-                    "predecessor_catalog": continuation["predecessor_catalog"],
-                    "predecessor_launch_id": continuation["predecessor_launch_id"],
-                    "successor": actual_successor,
-                    "handoff_id": continuation["handoff_id"],
-                    "state": verified_state,
-                }
-                if witness["payload"] != expected:
-                    raise ValueError("Watcher continuity witness differs")
-                pending_snapshot = history._retain(initial_rows, history._now())
-        else:
-            verified_state, initial_rows, _ = _verified_history_file(history)
-        history._set_rows(initial_rows)
-    except (OSError, ValueError, TypeError, KeyError) as error:
-        raise WorkbenchUnavailableError("Watcher history unavailable") from error
+            else:
+                self._verified_state, initial_rows, self._pending_snapshot = (
+                    self._admit_continuation(model_pin)
+                )
+            self._history._set_rows(initial_rows)
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            raise WorkbenchUnavailableError(
+                "Watcher history unavailable"
+            ) from error
+        self.continuity_handle = self._authority
+        self.close_continuity = self._authority.close
+        self.continuity_status = self._authority.status
 
-    def fence_history():
-        nonlocal history_uncertain
+    def _admit_authority(self, authority):
+        selection = self._selection
+        if self._continuation is None:
+            if authority is not None:
+                raise ValueError("Unexpected watcher continuity authority")
+            return _ContinuityAuthority(selection, self._history)
+        if not isinstance(
+            authority, _ContinuityAuthority
+        ) or authority.scope != (
+            selection.instance_id,
+            str(selection.root),
+            str(selection.control_relative),
+            str(self._history._path),
+        ):
+            raise ValueError("Watcher continuity authority differs")
+        return authority
+
+    def _admit_continuation(self, model_pin):
+        selection = self._selection
+        continuation = self._continuation
+        authority = self._authority
+        if not isinstance(self._launch_id, str) or not self._launch_id:
+            raise ValueError("Watcher successor launch is unavailable")
+        if not isinstance(continuation, dict) or set(continuation) != {
+            "handoff_id",
+            "predecessor_catalog",
+            "predecessor_launch_id",
+            "successor",
+            "witness",
+        }:
+            raise ValueError("Invalid watcher continuation")
+        witness = continuation["witness"]
         with authority.lock:
-            history_uncertain = True
-            authority.blocked = True
+            if (
+                not isinstance(witness, dict)
+                or set(witness) != {"payload", "mac"}
+                or not isinstance(witness["payload"], dict)
+                or not isinstance(witness["mac"], str)
+            ):
+                raise ValueError("Watcher continuity witness differs")
+            authority.check(witness)
+            actual_successor = _successor_binding(
+                selection, self._catalog_generation, model_pin
+            )
+            if continuation["successor"] != actual_successor:
+                raise ValueError("Watcher successor binding differs")
+            try:
+                state, initial_rows, _ = _verified_history_file(
+                    self._history, expected_state=witness["payload"]["state"]
+                )
+            except OSError, ValueError, RuntimeError:
+                authority.blocked = True
+                raise
+            expected = {
+                "version": 1,
+                "authority_generation": authority.generation,
+                "instance_id": selection.instance_id,
+                "root": str(selection.root),
+                "control": str(selection.control_relative),
+                "history": str(self._history._path),
+                "predecessor_catalog": continuation["predecessor_catalog"],
+                "predecessor_launch_id": continuation["predecessor_launch_id"],
+                "successor": actual_successor,
+                "handoff_id": continuation["handoff_id"],
+                "state": state,
+            }
+            if witness["payload"] != expected:
+                raise ValueError("Watcher continuity witness differs")
+            pending = self._history._retain(initial_rows, self._history._now())
+            return state, initial_rows, pending
 
-    def verify_state():
+    def _fence_history(self):
+        with self._authority.lock:
+            self._history_uncertain = True
+            self._authority.blocked = True
+
+    def _verify_state(self):
         try:
             state, rows, digest = _verified_history_file(
-                history, expected_state=verified_state
+                self._history, expected_state=self._verified_state
             )
-        except (OSError, ValueError, RuntimeError):
-            fence_history()
+        except OSError, ValueError, RuntimeError:
+            self._fence_history()
             raise
-        if state != verified_state:
-            fence_history()
+        if state != self._verified_state:
+            self._fence_history()
             raise ValueError("Watcher history changed outside its owner")
         return rows, digest
 
-    def read_after_write(expected_state):
+    def _read_after_write(self, expected_state):
         try:
-            return _verified_history_file(history, expected_state=expected_state)
-        except (OSError, ValueError, RuntimeError):
-            fence_history()
+            return _verified_history_file(
+                self._history, expected_state=expected_state
+            )
+        except OSError, ValueError, RuntimeError:
+            self._fence_history()
             raise
 
-    def seal_continuation(handoff_id, successor):
-        nonlocal sealed
+    def seal_continuation(self, handoff_id, successor):
         if (
-            sealed
-            or pending_snapshot is not None
-            or history_uncertain
-            or active is not None
-            or not isinstance(launch_id, str)
-            or not launch_id
-            or len(launch_id) > 128
+            self._sealed
+            or self._pending_snapshot is not None
+            or self._history_uncertain
+            or self._active is not None
+            or not isinstance(self._launch_id, str)
+            or not self._launch_id
+            or len(self._launch_id) > 128
         ):
             raise WorkbenchUnavailableError("Watcher history cannot be sealed")
         if (
@@ -590,18 +696,27 @@ def selected_observation_owner(
             or not handoff_id
             or len(handoff_id) > 128
             or not isinstance(successor, dict)
-            or set(successor) != {
-                "selection_sha256", "manifest_sha256", "model_fingerprint",
-                "model_descriptor_sha256", "structure_sha256",
-                "catalog_generation", "root_device", "root_inode",
+            or set(successor)
+            != {
+                "selection_sha256",
+                "manifest_sha256",
+                "model_fingerprint",
+                "model_descriptor_sha256",
+                "structure_sha256",
+                "catalog_generation",
+                "root_device",
+                "root_inode",
             }
             or any(
                 not isinstance(successor[key], str)
                 or not successor[key]
                 or len(successor[key]) > 128
                 for key in (
-                    "selection_sha256", "manifest_sha256", "model_fingerprint",
-                    "model_descriptor_sha256", "structure_sha256",
+                    "selection_sha256",
+                    "manifest_sha256",
+                    "model_fingerprint",
+                    "model_descriptor_sha256",
+                    "structure_sha256",
                     "catalog_generation",
                 )
             )
@@ -609,79 +724,101 @@ def selected_observation_owner(
             or type(successor["root_inode"]) is not int
         ):
             raise ValueError("Invalid watcher handoff binding")
-        with authority.lock:
+        with self._authority.lock:
             try:
-                if authority.closed or authority.blocked or authority.pending is not None:
-                    raise ValueError("Watcher continuity authority is unavailable")
-                verify_state()
-                root = selection.root.stat()
+                if (
+                    self._authority.closed
+                    or self._authority.blocked
+                    or self._authority.pending is not None
+                ):
+                    raise ValueError(
+                        "Watcher continuity authority is unavailable"
+                    )
+                self._verify_state()
+                root = self._selection.root.stat()
                 if (successor["root_device"], successor["root_inode"]) != (
-                    root.st_dev, root.st_ino
+                    root.st_dev,
+                    root.st_ino,
                 ):
                     raise ValueError("Watcher successor root changed")
                 payload = {
                     "version": 1,
-                    "authority_generation": authority.generation,
-                    "instance_id": selection.instance_id,
-                    "root": str(selection.root),
-                    "control": str(selection.control_relative),
-                    "history": str(history._path),
-                    "predecessor_catalog": catalog_generation,
-                    "predecessor_launch_id": launch_id,
+                    "authority_generation": self._authority.generation,
+                    "instance_id": self._selection.instance_id,
+                    "root": str(self._selection.root),
+                    "control": str(self._selection.control_relative),
+                    "history": str(self._history._path),
+                    "predecessor_catalog": self._catalog_generation,
+                    "predecessor_launch_id": self._launch_id,
                     "successor": successor,
                     "handoff_id": handoff_id,
-                    "state": verified_state,
+                    "state": self._verified_state,
                 }
-                witness = {"payload": payload, "mac": authority.mac(payload)}
-                authority.pending = witness
+                witness = {
+                    "payload": payload,
+                    "mac": self._authority.mac(payload),
+                }
+                self._authority.pending = witness
             except (OSError, ValueError) as error:
-                if history_uncertain or isinstance(error, OSError):
-                    authority.blocked = True
-                raise WorkbenchUnavailableError("Watcher history unavailable") from error
-            sealed = True
+                if self._history_uncertain or isinstance(error, OSError):
+                    self._authority.blocked = True
+                raise WorkbenchUnavailableError(
+                    "Watcher history unavailable"
+                ) from error
+            self._sealed = True
             return witness
 
-    def confirm_continuation():
-        nonlocal pending_snapshot, verified_state, history_uncertain
-        with authority.lock:
-            if pending_snapshot is None:
-                raise WorkbenchUnavailableError("Watcher continuation is unavailable")
+    def confirm_continuation(self):
+        with self._authority.lock:
+            if self._pending_snapshot is None:
+                raise WorkbenchUnavailableError(
+                    "Watcher continuation is unavailable"
+                )
             try:
-                authority.check(continuation["witness"])
+                self._authority.check(self._continuation["witness"])
             except (KeyError, TypeError, ValueError) as error:
-                raise WorkbenchUnavailableError("Watcher continuation is unavailable") from error
+                raise WorkbenchUnavailableError(
+                    "Watcher continuation is unavailable"
+                ) from error
             try:
-                if history_uncertain:
+                if self._history_uncertain:
                     raise ValueError("Watcher history is uncertain")
-                original, _ = verify_state()
-                if original != pending_snapshot:
-                    history._write(pending_snapshot)
-                history._set_rows(pending_snapshot)
+                original, _ = self._verify_state()
+                if original != self._pending_snapshot:
+                    self._history._write(self._pending_snapshot)
+                self._history._set_rows(self._pending_snapshot)
                 expected = (
-                    _written_history_state(pending_snapshot)
-                    if original != pending_snapshot else verified_state
+                    _written_history_state(self._pending_snapshot)
+                    if original != self._pending_snapshot
+                    else self._verified_state
                 )
                 state, rows, _ = _verified_history_file(
-                    history, expected_state=expected
+                    self._history, expected_state=expected
                 )
-                if rows != pending_snapshot or state != expected:
-                    raise ValueError("Watcher history changed during confirmation")
-                verified_state = state
-                authority.generation += 1
-                authority.secret = secrets.token_bytes(32)
-                authority.pending = None
-                pending_snapshot = None
+                if rows != self._pending_snapshot or state != expected:
+                    raise ValueError(
+                        "Watcher history changed during confirmation"
+                    )
+                self._verified_state = state
+                self._authority.generation += 1
+                self._authority.secret = secrets.token_bytes(32)
+                self._authority.pending = None
+                self._pending_snapshot = None
             except (OSError, ValueError, RuntimeError) as error:
-                history_uncertain = True
-                authority.blocked = True
-                raise WorkbenchUnavailableError("Watcher history unavailable") from error
+                self._history_uncertain = True
+                self._authority.blocked = True
+                raise WorkbenchUnavailableError(
+                    "Watcher history unavailable"
+                ) from error
 
-    def delivery_identity(batch, events, owner_epoch, delivery_sequence):
+    def _delivery_identity(
+        self, batch, events, owner_epoch, delivery_sequence
+    ):
         if (
-            not isinstance(launch_id, str)
-            or str(UUID(launch_id)) != launch_id
-            or UUID(launch_id).int == 0
-            or owner_epoch != launch_id
+            not isinstance(self._launch_id, str)
+            or str(UUID(self._launch_id)) != self._launch_id
+            or UUID(self._launch_id).int == 0
+            or owner_epoch != self._launch_id
             or type(delivery_sequence) is not int
             or delivery_sequence < 1
             or not isinstance(batch, str)
@@ -694,22 +831,31 @@ def selected_observation_owner(
             events, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         )
         return {
-            "instance_id": selection.instance_id,
-            "manifest_sha256": selection.manifest_sha256,
-            "owner_epoch": launch_id,
+            "instance_id": self._selection.instance_id,
+            "manifest_sha256": self._selection.manifest_sha256,
+            "owner_epoch": self._launch_id,
             "delivery_sequence": delivery_sequence,
             "batch_id": batch,
-            "payload_sha256": hashlib.sha256(payload.encode("utf-8")).hexdigest(),
+            "payload_sha256": hashlib.sha256(
+                payload.encode("utf-8")
+            ).hexdigest(),
         }
 
-    def observe(
-        instance, catalog, epoch, target, *, batch=None, events=None,
-        owner_epoch=None, delivery_sequence=None,
+    def __call__(
+        self,
+        instance,
+        catalog,
+        epoch,
+        target,
+        *,
+        batch=None,
+        events=None,
+        owner_epoch=None,
+        delivery_sequence=None,
     ):
-        nonlocal history_uncertain, active, verified_state, mirror_generation
         if (
-            instance != selection.instance_id
-            or catalog != catalog_generation
+            instance != self._selection.instance_id
+            or catalog != self._catalog_generation
             or type(epoch) is not int
             or epoch < 0
             or (epoch == 0) != (target == "startup")
@@ -726,202 +872,254 @@ def selected_observation_owner(
             raise WorkbenchUnavailableError(
                 "Foreign or stale observation basis"
             )
-
         receipt = {"basis": (instance, catalog, epoch, target)}
         try:
-            if pending_snapshot is not None:
-                with authority.lock:
-                    authority.check(continuation["witness"])
-                    if target != "startup":
-                        raise ValueError("Watcher continuation is pending")
-                    try:
-                        verify_state()
-                    except (OSError, ValueError, RuntimeError):
-                        authority.blocked = True
-                        raise
-                    return receipt | {"watcher": ("snapshot", list(pending_snapshot))}
-            if sealed:
+            if self._pending_snapshot is not None:
+                return receipt | {"watcher": self._pending_watcher(target)}
+            if self._sealed:
                 raise ValueError("Watcher history is fenced")
-            identity = None
             if target == "watcher_batch":
-                identity = delivery_identity(batch, events, owner_epoch, delivery_sequence)
-                if active is None and tombstone is not None and delivery_sequence == last_sequence:
-                    if tombstone["receipt"] != identity:
-                        raise ValueError("Watcher batch identity changed")
-                    return receipt | {
-                        "delivery_receipt": tombstone["receipt"],
-                        "delivery_state": tombstone["delivery_state"],
-                        "sql_state": tombstone["sql_state"],
-                    }
-                if active is not None and active["receipt"] == identity and (
-                    history_uncertain or active["sql_state"] != "uncommitted"
-                ):
-                    return receipt | {
-                        "delivery_receipt": active["receipt"],
-                        "delivery_state": "active",
-                        "sql_state": active["sql_state"],
-                    }
-            watcher_target = target in {
-                "startup", "all", "change_log", "watcher_batch"
-            }
-            if history_uncertain and watcher_target:
-                raise ValueError("Watcher history is fenced")
-            if watcher_target:
-                previous_rows, previous_digest = verify_state()
-                history._set_rows(previous_rows)
-                if history._path.resolve() != history._path:
-                    raise ValueError(
-                        "Watcher history path differs from its Project"
-                    )
-            if target == "watcher_batch":
-                if active is not None and active["receipt"] != identity:
-                    raise ValueError("Watcher delivery is unresolved")
-                if (
-                    active is not None
-                    and active["history_state"] != verified_state
-                    and active["mirror_generation"] == mirror_generation
-                ):
-                    raise ValueError("Watcher delivery history is stale")
-                if active is None and (
-                    delivery_fenced or delivery_sequence != last_sequence + 1
-                ):
-                    raise ValueError("Watcher delivery sequence is stale or unavailable")
-                try:
-                    prior = active["accepted"] if active is not None else None
-                    snapshot_retry = (
-                        active is not None
-                        and active["mirror_generation"] != mirror_generation
-                    )
-                    accepted = _append_selected_batch(
-                        history,
-                        batch,
-                        events,
-                        prior,
-                        selection.control_relative,
-                    )
-                except (OSError, RuntimeError):
-                    fence_history()
-                    raise
-                key, mode, rows, crosses_control = accepted
-                if (
-                    crosses_control
-                    and active is not None
-                    and epoch < active["crossing_epoch"]
-                ):
-                    raise ValueError("Watcher crossing Atom epoch is stale")
-                if prior is not None or (mode == "delta" and not rows):
-                    expected = verified_state
-                elif mode == "snapshot":
-                    expected = _written_history_state(rows)
-                else:
-                    expected = _written_history_state(
-                        rows, prefix=previous_digest,
-                        prefix_length=verified_state["length"],
-                    )
-                state, actual, _ = read_after_write(expected)
-                if actual != history._cached_rows() or state != expected:
-                    fence_history()
-                    raise ValueError("Watcher history changed during admission")
-                verified_state = state
-                if active is None:
-                    active = {
-                        "receipt": identity, "accepted": accepted,
-                        "sql_state": "uncommitted", "delivery_state": "active",
-                        "history_state": state,
-                        "mirror_generation": mirror_generation,
-                    }
-                elif snapshot_retry:
-                    accepted = (key, "snapshot", actual, crosses_control)
-                    active["accepted"] = accepted
-                    active["history_state"] = state
-                    active["mirror_generation"] = mirror_generation
-                    mode, rows = "snapshot", actual
-                if crosses_control:
-                    active["crossing_epoch"] = epoch
-                    mode, rows = "snapshot", actual
-                receipt["watcher"] = mode, rows
-                receipt["batch"] = batch
-                receipt["delivery_receipt"] = active["receipt"]
-                receipt["delivery_state"] = "active"
-                receipt["sql_state"] = active["sql_state"]
-            elif target in {"startup", "all", "change_log"}:
-                if target in {"all", "change_log"}:
-                    mirror_generation += 1
-                try:
-                    rows, changed = history.prune()
-                except (OSError, ValueError, RuntimeError):
-                    fence_history()
-                    raise
-                expected = (
-                    _written_history_state(rows) if changed else verified_state
+                return self._observe_batch(
+                    receipt,
+                    epoch,
+                    batch,
+                    events,
+                    owner_epoch,
+                    delivery_sequence,
                 )
-                state, actual, _ = read_after_write(expected)
-                if actual != rows or state != expected:
-                    fence_history()
-                    raise ValueError("Watcher history changed during retention")
-                verified_state = state
-                receipt["watcher"] = "snapshot", rows
+            if target in {"startup", "all", "change_log"}:
+                receipt["watcher"] = self._observe_snapshot(target)
         except (OSError, ValueError, RuntimeError) as error:
             raise WorkbenchUnavailableError(
                 "Watcher history unavailable"
             ) from error
 
-        # The reviewed Current store initializes these owner-local snapshots
-        # as empty. Its setter inputs have no production caller on this basis.
+        # The reviewed Current store has no production caller of its setters.
         for role in ("live_runs", "runtime_diagnostics"):
             if target in {"all", role}:
                 receipt[role] = ()
         return receipt
 
-    def mark_sql_state(delivery_receipt, state):
-        if active is None or active["receipt"] != delivery_receipt:
+    def _pending_watcher(self, target):
+        with self._authority.lock:
+            self._authority.check(self._continuation["witness"])
+            if target != "startup":
+                raise ValueError("Watcher continuation is pending")
+            try:
+                self._verify_state()
+            except OSError, ValueError, RuntimeError:
+                self._authority.blocked = True
+                raise
+            return "snapshot", list(self._pending_snapshot)
+
+    def _prepare_history(self):
+        if self._history_uncertain:
+            raise ValueError("Watcher history is fenced")
+        rows, digest = self._verify_state()
+        self._history._set_rows(rows)
+        if self._history._path.resolve() != self._history._path:
+            raise ValueError("Watcher history path differs from its Project")
+        return digest
+
+    def _observe_snapshot(self, target):
+        self._prepare_history()
+        if target in {"all", "change_log"}:
+            self._mirror_generation += 1
+        try:
+            rows, changed = self._history.prune()
+        except OSError, ValueError, RuntimeError:
+            self._fence_history()
+            raise
+        expected = (
+            _written_history_state(rows) if changed else self._verified_state
+        )
+        state, actual, _ = self._read_after_write(expected)
+        if actual != rows or state != expected:
+            self._fence_history()
+            raise ValueError("Watcher history changed during retention")
+        self._verified_state = state
+        return "snapshot", rows
+
+    @staticmethod
+    def _delivery_status(entry):
+        return {
+            "delivery_receipt": entry["receipt"],
+            "delivery_state": entry["delivery_state"],
+            "sql_state": entry["sql_state"],
+        }
+
+    def _previous_delivery(self, identity, sequence):
+        active = self._active
+        if (
+            active is None
+            and self._tombstone is not None
+            and sequence == self._last_sequence
+        ):
+            if self._tombstone["receipt"] != identity:
+                raise ValueError("Watcher batch identity changed")
+            return self._delivery_status(self._tombstone)
+        if (
+            active is not None
+            and active["receipt"] == identity
+            and (
+                self._history_uncertain or active["sql_state"] != "uncommitted"
+            )
+        ):
+            return self._delivery_status(active)
+        return None
+
+    def _require_next_delivery(self, identity, sequence):
+        active = self._active
+        if active is not None and active["receipt"] != identity:
+            raise ValueError("Watcher delivery is unresolved")
+        if active is not None and (
+            active["history_state"] != self._verified_state
+            and active["mirror_generation"] == self._mirror_generation
+        ):
+            raise ValueError("Watcher delivery history is stale")
+        if active is None and (
+            self._delivery_fenced or sequence != self._last_sequence + 1
+        ):
+            raise ValueError(
+                "Watcher delivery sequence is stale or unavailable"
+            )
+
+    def _observe_batch(
+        self, receipt, epoch, batch, events, owner_epoch, sequence
+    ):
+        identity = self._delivery_identity(
+            batch, events, owner_epoch, sequence
+        )
+        previous = self._previous_delivery(identity, sequence)
+        if previous is not None:
+            return receipt | previous
+        digest = self._prepare_history()
+        self._require_next_delivery(identity, sequence)
+        active = self._active
+        prior = active["accepted"] if active is not None else None
+        snapshot_retry = (
+            active is not None
+            and active["mirror_generation"] != self._mirror_generation
+        )
+        try:
+            accepted = _append_selected_batch(
+                self._history,
+                batch,
+                events,
+                prior,
+                self._selection.control_relative,
+            )
+        except OSError, RuntimeError:
+            self._fence_history()
+            raise
+        _, mode, rows, crosses_control = accepted
+        if (
+            crosses_control
+            and active is not None
+            and epoch < active["crossing_epoch"]
+        ):
+            raise ValueError("Watcher crossing Atom epoch is stale")
+        actual = self._verify_batch_write(prior, mode, rows, digest)
+        watcher = self._accept_batch(
+            identity, accepted, snapshot_retry, actual, epoch
+        )
+        return (
+            receipt
+            | {"watcher": watcher, "batch": batch}
+            | self._delivery_status(self._active)
+        )
+
+    def _verify_batch_write(self, prior, mode, rows, digest):
+        if prior is not None or (mode == "delta" and not rows):
+            expected = self._verified_state
+        elif mode == "snapshot":
+            expected = _written_history_state(rows)
+        else:
+            expected = _written_history_state(
+                rows,
+                prefix=digest,
+                prefix_length=self._verified_state["length"],
+            )
+        state, actual, _ = self._read_after_write(expected)
+        if actual != self._history._cached_rows() or state != expected:
+            self._fence_history()
+            raise ValueError("Watcher history changed during admission")
+        self._verified_state = state
+        return actual
+
+    def _accept_batch(self, identity, accepted, snapshot_retry, actual, epoch):
+        key, mode, rows, crosses_control = accepted
+        if self._active is None:
+            self._active = {
+                "receipt": identity,
+                "accepted": accepted,
+                "sql_state": "uncommitted",
+                "delivery_state": "active",
+                "history_state": self._verified_state,
+                "mirror_generation": self._mirror_generation,
+            }
+        elif snapshot_retry:
+            self._active["accepted"] = (
+                key,
+                "snapshot",
+                actual,
+                crosses_control,
+            )
+            self._active["history_state"] = self._verified_state
+            self._active["mirror_generation"] = self._mirror_generation
+            mode, rows = "snapshot", actual
+        if crosses_control:
+            self._active["crossing_epoch"] = epoch
+            mode, rows = "snapshot", actual
+        return mode, rows
+
+    def mark_sql_state(self, delivery_receipt, state):
+        if self._active is None or self._active["receipt"] != delivery_receipt:
             raise ValueError("Unknown watcher receipt")
         if state not in {"committed", "unknown"}:
             raise ValueError("Invalid watcher SQL state")
-        if active["sql_state"] == "committed" and state != "committed":
+        if self._active["sql_state"] == "committed" and state != "committed":
             raise ValueError("Watcher SQL state cannot regress")
         if state == "committed":
             try:
-                verify_state()
+                self._verify_state()
             except (OSError, ValueError, RuntimeError) as error:
-                raise WorkbenchUnavailableError("Watcher history unavailable") from error
-        active["sql_state"] = state
+                raise WorkbenchUnavailableError(
+                    "Watcher history unavailable"
+                ) from error
+        self._active["sql_state"] = state
 
-    def acknowledge(delivery_receipt, disposition):
-        nonlocal active, tombstone, last_sequence, delivery_fenced
+    def ack(self, delivery_receipt, disposition):
         if disposition not in {"completed", "fenced"}:
             raise ValueError("Invalid watcher acknowledgement")
-        if active is None:
+        if self._active is None:
             if (
-                tombstone is not None
-                and tombstone["receipt"] == delivery_receipt
-                and tombstone["delivery_state"] == disposition
+                self._tombstone is not None
+                and self._tombstone["receipt"] == delivery_receipt
+                and self._tombstone["delivery_state"] == disposition
             ):
-                return {"receipt": delivery_receipt, "disposition": disposition}
+                return {
+                    "receipt": delivery_receipt,
+                    "disposition": disposition,
+                }
             raise ValueError("Unknown watcher acknowledgement")
-        if active["receipt"] != delivery_receipt:
+        if self._active["receipt"] != delivery_receipt:
             raise ValueError("Unknown watcher receipt")
         if disposition == "completed":
-            if active["sql_state"] != "committed":
+            if self._active["sql_state"] != "committed":
                 raise ValueError("Watcher SQL commit is not confirmed")
             try:
-                verify_state()
+                self._verify_state()
             except (OSError, ValueError, RuntimeError) as error:
-                raise WorkbenchUnavailableError("Watcher history unavailable") from error
-        last_sequence = delivery_receipt["delivery_sequence"]
-        tombstone = {
-            "receipt": active["receipt"], "sql_state": active["sql_state"],
+                raise WorkbenchUnavailableError(
+                    "Watcher history unavailable"
+                ) from error
+        self._last_sequence = delivery_receipt["delivery_sequence"]
+        self._tombstone = {
+            "receipt": self._active["receipt"],
+            "sql_state": self._active["sql_state"],
             "delivery_state": disposition,
         }
-        active = None
-        delivery_fenced = disposition == "fenced"
+        self._active = None
+        self._delivery_fenced = disposition == "fenced"
         return {"receipt": delivery_receipt, "disposition": disposition}
-
-    observe.ack = acknowledge
-    observe.mark_sql_state = mark_sql_state
-    observe.seal_continuation = seal_continuation
-    observe.confirm_continuation = confirm_continuation
-    observe.continuity_handle = authority
-    observe.close_continuity = authority.close
-    observe.continuity_status = authority.status
-    return observe
