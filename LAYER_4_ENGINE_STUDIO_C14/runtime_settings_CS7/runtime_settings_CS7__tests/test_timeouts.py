@@ -111,3 +111,37 @@ class RuntimeTimeoutTests(unittest.TestCase):
                 clear=True,
             ):
                 self.assertEqual("legacy", atom_lifecycle_routing())
+
+    def test_folder_only_timeout_uses_mount_even_with_a_project_argument(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            project = root / "project"
+            project.mkdir()
+            (project / CONTAINER_SETTINGS_FILENAME).write_text(
+                "[timeouts]\nwork_seconds = 12\n"
+            )
+            legacy = root / ".anechoic_runtime_config.toml"
+            legacy.write_text("[timeouts]\nwork_seconds = 13\n")
+            with patch.dict(
+                os.environ,
+                {
+                    "ANECHOIC_MOUNTED_STARTUP": "1",
+                    "ANECHOIC_HOST_SETTINGS": str(legacy),
+                },
+                clear=True,
+            ):
+                with self.assertRaisesRegex(ValueError, "root is unavailable"):
+                    runtime_timeout("work", mounted_folder=project)
+                os.environ["ANECHOIC_PROJECTS_ROOT"] = str(root)
+                self.assertEqual(
+                    120, runtime_timeout("work", mounted_folder=project)
+                )
+                with TemporaryDirectory() as other_folder:
+                    other_mount = Path(other_folder).resolve()
+                    (other_mount / CONTAINER_SETTINGS_FILENAME).write_text(
+                        "[timeouts]\nwork_seconds = 14\n"
+                    )
+                    os.environ["ANECHOIC_PROJECTS_ROOT"] = str(other_mount)
+                    self.assertEqual(
+                        14, runtime_timeout("work", mounted_folder=other_mount)
+                    )

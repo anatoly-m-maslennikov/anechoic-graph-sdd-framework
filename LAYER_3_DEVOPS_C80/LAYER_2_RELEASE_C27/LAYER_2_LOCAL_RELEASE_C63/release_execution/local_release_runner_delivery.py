@@ -206,6 +206,8 @@ class RunnerDelivery:
             f"Blocked paths: {len(blocked)}.",
             file=sys.stderr,
         )
+        if blocked:
+            print("\n".join(blocked), file=sys.stderr)
 
     def _cleanup_temporary(self):
         try:

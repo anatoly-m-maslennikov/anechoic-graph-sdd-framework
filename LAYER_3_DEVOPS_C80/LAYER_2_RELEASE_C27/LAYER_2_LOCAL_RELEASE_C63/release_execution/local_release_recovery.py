@@ -61,6 +61,7 @@ class ResumableRelease(RecoveryArtifacts, ReleaseProgress):
             source_binding=self._source_binding(),
             started_at=self.release_started_at,
             functional_suite=self.requested_functional_suite,
+            discover_mounted_runtime=self.default_runner,
         )
         self._select_functional_suite()
         self._bind_target()

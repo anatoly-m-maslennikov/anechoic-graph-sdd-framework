@@ -7,10 +7,13 @@ tier: 1
 context:
   template: component_manifest
   lens: SPEC
+relations:
+  IS_REPLACEMENT_FOR:
+  - AN-S-3296@11
 state:
-  status: "active"
-  version: 11
-  updated_at: '2026-11-29T09:47:54.605889+00:00'
+  status: active
+  version: 12
+  updated_at: '2026-12-01T16:19:13.661720+00:00'
 ---
 
 ## Summary
@@ -53,7 +56,12 @@ ComponentManifest(
  'io': {'server': {'runtime_setup': {'transport': 'cli',
                                      'runner': 'uv',
                                      'path': 'LAYER_5_USER_SETUP_C65/setup.py',
-                                     'command': 'install'}},
+                                     'command': 'install'},
+                    'runtime_start': {'transport': 'cli',
+                                      'runner': 'uv',
+                                      'path': 'LAYER_5_USER_SETUP_C65/setup.py',
+                                      'command': 'start',
+                                      'arguments': ['<mounted_folder>']}},
         'client': [{'component': 'C27', 'interface': 'release'}]},
  'state': {'writes': ['Machine-local runtime.toml',
                       'Explicitly initialized Project inputs',
@@ -88,3 +96,23 @@ Setup calls Release through its CLI to build an immutable shared runtime image a
 #### References
 
 AN-S-3296 and AN-S-3310.
+
+### Start the installed shared runtime
+
+#### Guarantee
+
+Run `setup.py start <mounted_folder>`. The folder is the only Operator
+argument. For this host it is `/Users/am/Documents/My_Repos`. Setup calls
+the mounted-folder Release command and requests startup and MCP verification.
+Image selection is internal to the launch flow.
+
+The runtime checks for optional `.anechoic_global_runtime_settings.toml`
+at the mounted root. If the file is absent, it uses defaults from the
+selected image. It reports invalid settings before serving traffic.
+
+Starting an installed runtime leaves install settings and Project
+initialization to the separate install command.
+
+#### References
+
+AN-S-4704 and AN-S-5211.

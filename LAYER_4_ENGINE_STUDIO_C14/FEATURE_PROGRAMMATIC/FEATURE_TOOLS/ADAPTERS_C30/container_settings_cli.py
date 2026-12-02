@@ -78,6 +78,10 @@ def main(argv=None):
             else None
         )
         if args.action == "timeouts":
+            if config is None and args.filename is not None:
+                config = parse_container_settings(
+                    None, use_image_defaults=True
+                )
             print(json.dumps(runtime_timeout_values(config)))
             return 0
         if args.action == "retention":

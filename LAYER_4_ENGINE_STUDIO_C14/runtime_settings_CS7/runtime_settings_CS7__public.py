@@ -131,7 +131,10 @@ def runtime_timeout(
     settings: ContainerStartupSettings | None = None,
     mounted_folder: Path | None = None,
 ) -> float | None:
-    if mounted_folder is not None:
+    if (
+        mounted_folder is not None
+        and os.environ.get("ANECHOIC_MOUNTED_STARTUP") != "1"
+    ):
         settings = read_container_settings(
             mounted_folder, use_image_defaults=True
         )
@@ -145,16 +148,17 @@ def runtime_timeout(
 
 
 def _runtime_settings():
+    mounted_root = None
+    if os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1":
+        mounted_root = os.environ.get("ANECHOIC_PROJECTS_ROOT")
+        if not mounted_root:
+            raise ValueError("Mounted runtime settings root is unavailable")
     return _mounted_settings(
         _settings_source(
             os.environ.get("ANECHOIC_HOST_SETTINGS"),
             os.environ.get("ANECHOIC_RUNTIME_NAMESPACE"),
             os.environ.get("ANECHOIC_PROJECT_ROOT"),
-            (
-                os.environ.get("ANECHOIC_PROJECTS_ROOT")
-                if os.environ.get("ANECHOIC_MOUNTED_STARTUP") == "1"
-                else None
-            ),
+            mounted_root,
         )
     )
 

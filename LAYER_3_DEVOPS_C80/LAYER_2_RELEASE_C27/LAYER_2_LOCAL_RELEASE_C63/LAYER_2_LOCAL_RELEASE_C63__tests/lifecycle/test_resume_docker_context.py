@@ -3,7 +3,7 @@
 import json
 from subprocess import CompletedProcess
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from LAYER_2_LOCAL_RELEASE_C63.LAYER_2_LOCAL_RELEASE_C63__shared import (
     run_local_release,
@@ -44,7 +44,10 @@ class ResumeDockerContextTests(SimpleReleaseFixture, unittest.TestCase):
         ):
             completed = run_local_release(self.root, resume=True, **options)
         self.assertEqual("completed", completed["outcome"], completed)
-        retention.assert_called_once_with(self.root, recorded_root=str(mount))
+        expected_lookup = call(self.root, recorded_root=str(mount))
+        self.assertEqual(
+            [expected_lookup, expected_lookup], retention.call_args_list
+        )
 
     def test_context_binding_and_legacy_journal(self):
         runner, _ = self._runner()

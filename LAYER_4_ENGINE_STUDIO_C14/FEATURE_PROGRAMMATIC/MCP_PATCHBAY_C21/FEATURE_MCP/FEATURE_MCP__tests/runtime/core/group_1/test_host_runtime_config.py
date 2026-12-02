@@ -102,6 +102,11 @@ class HostRuntimeConfigTests(unittest.TestCase):
             carrier.write_text("[container]\nhttp_port = false\n")
             with self.assertRaises(HostRuntimeConfigError):
                 load_host_runtime_config(mounted_folder=self.projects)
+            carrier.write_text('[container]\nmode = "project"\n')
+            with self.assertRaisesRegex(
+                HostRuntimeConfigError, "requires container.mode = projects"
+            ):
+                load_host_runtime_config(mounted_folder=self.projects)
 
     def test_loads_mounted_setup_settings(self):
         path = self.projects / ".anechoic_runtime_config.toml"

@@ -13,10 +13,11 @@ relations:
   IS_REPLACEMENT_FOR:
   - AN-S-4733@2
   - AN-S-4733@3
+  - AN-S-4733@4
 state:
   status: active
-  version: 4
-  updated_at: '2026-12-01T14:52:55.361424+00:00'
+  version: 5
+  updated_at: '2026-12-01T17:44:06.541795+00:00'
 ---
 ## Summary
 
@@ -30,8 +31,14 @@ Assign every completed runtime build a unique build tag. Replace it with
 its verified candidate tag before removing the build tag. Production
 promotion adds the production tag before removing the candidate tag.
 
+On host Start, verify the running folder-only runtime in the selected Docker
+context. Require its declared root and same-path bind to agree. If several
+distinct verified roots admit the Project, refuse to choose one. Use the
+Project root for a standalone release. Record the resolved root in the
+release journal. Continue reuses the recorded root.
+
 Before pending gates on Start or Continue, acquire the installation lock
-and expire eligible scratch under `.anechoic_tmp/simple_local_release/`. Use
+and expire eligible scratch under `.anechoic_tmp/release/staging/` and `.anechoic_tmp/simple_local_release/`. Use
 the temporary-state TTL from the recorded settings root. Protect paths used
 by open release journals. Report blocked paths or cleanup failures and proceed
 with the pending release phases.

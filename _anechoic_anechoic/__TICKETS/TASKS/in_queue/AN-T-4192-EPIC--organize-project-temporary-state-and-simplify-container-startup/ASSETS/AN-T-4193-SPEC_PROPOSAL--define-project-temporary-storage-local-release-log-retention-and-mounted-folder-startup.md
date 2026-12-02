@@ -9,7 +9,7 @@ context:
 state:
   status: active
   version: 1
-  updated_at: '2026-12-01T13:49:25.990065+00:00'
+  updated_at: '2026-12-01T17:44:44.965816+00:00'
 ---
 ## Summary
 
@@ -27,7 +27,7 @@ If the file is present but unreadable, malformed, or invalid, startup fails with
 
 **S3.** Resolve the selected image to one immutable image ID for startup. The host launcher and container use that same image's default HTTP port when the settings omit an override. The launcher publishes the effective port and the runtime checks the published value before serving.
 
-Keep Project discovery within the mounted root and scope each Project's data and local state to that Project.
+Use multi-Project mode for folder-only startup. Omit `container.mode` or set it to `projects`. Reject `project` before service readiness. Keep Project discovery within the mounted root and scope each Project's data and local state to that Project.
 
 ### Project temporary state and retention
 
@@ -39,7 +39,20 @@ Keep Python caches under `.anechoic_tmp/python/`. Preserve owner and run identit
 
 **S5.** Global `[retention]` accepts two positive integer settings. `temporary_hours` defaults to 48 hours. `release_logs_days` defaults to 30 days.
 
-Use the same mounted root for Local Release retention lookup when running against a mounted runtime. Resolve the root from the runtime's mount configuration. For a standalone Project, use the Project root. Record the resolved root in the release journal. Continue reuses that root in a fresh shell. Apply each threshold independently.
+On host Start, verify the running folder-only runtime in the selected Docker
+context. Require its declared root and same-path bind to agree. If several
+distinct verified roots admit the Project, refuse to choose one. Use the
+Project root for a standalone release. Record the resolved root in the
+release journal. Continue reuses the recorded root. Apply each threshold independently.
+
+On Start and Continue, while holding the installation lock, expire eligible
+scratch under `.anechoic_tmp/release/staging/` and `.anechoic_tmp/simple_local_release/`
+before pending gates.
+Use the temporary TTL from the recorded root. Preserve paths referenced by
+any open release journal. Report cleanup failures and continue the release.
+
+Expire retained archives and other Project temporary paths in completed
+delivery cleanup. Preserve the existing Docker build cache policy.
 
 Local Release cleanup gives eligible JSON test reports five extra days, preserves managed caches and locks, and preserves paths needed by an open release even after their TTL. For completed releases, the newest archive file determines when the run archive expires. Keep each transcript with its metadata until then.
 
@@ -53,9 +66,18 @@ Local Release cleanup gives eligible JSON test reports five extra days, preserve
 
 ### Formal acceptance conditions
 
-- For valid mounted root `R` and selected image `I`, effective settings equal the image defaults if the canonical file is absent, or the image defaults overlaid with validated settings if it is valid. Any other file state fails startup before service readiness. A legacy filename or a file in a child Project does not participate in this lookup.
+- For valid mounted root `R` and selected image `I`, effective settings equal the image defaults if the canonical file is absent, or the image defaults overlaid with validated settings if it is valid. Any other file state fails startup before service readiness. A legacy filename or a file in a child Project does not participate in this lookup. A file that selects single-Project mode fails folder-only startup.
 - For each owned container that Local Release removes, a durable record for that container and release run exists before removal. Exercise a successful export and a failed export. Prove that Continue archives and removes the retained canary before it launches a new one. Read the successful archive after removal.
 - An age-based deletion requires an eligible path older than its applicable threshold and outside the protected set for open releases, managed state, and locks. Exercise both TTLs and resume an open release with protected staging and logs older than the thresholds.
+- A write to one admitted Project changes only that Project's state. After
+  restart, each Project resolves its state by its own canonical Project
+  key. Roots outside the mount cannot read or write through the shared runtime.
+- From a fresh host shell, verify that Start finds the running runtime's
+  same-path mount, records that root, and uses its TTL. Verify refusal
+  when distinct mounted roots admit the same Project.
+- Verify pre-gate expiry under the installation lock on both Start and
+  Continue. Verify that it preserves open-journal scratch, other Project
+  temporary paths, and retained archives.
 - Start disposable images with folder-only input for absent, valid, and invalid settings. Verify the image identity and effective HTTP port, including a retention-only file and an explicit image tag. Restart with two Projects under the same mount and verify each Project still resolves its own state. Exercise both successful and failed builds and verify the archived build output.
 
 ### Current Specs affected

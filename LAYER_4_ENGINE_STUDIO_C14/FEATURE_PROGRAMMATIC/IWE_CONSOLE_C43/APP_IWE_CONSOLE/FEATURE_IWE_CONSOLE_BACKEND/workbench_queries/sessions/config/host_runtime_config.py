@@ -297,6 +297,8 @@ def load_host_runtime_config(
     projects_root, http_port, maximum, single, workbench, journal, level = (
         _document(raw, source, default_http_port=default_http_port)
     )
+    if mounted_folder is not None and single:
+        raise _error("Folder-only startup requires container.mode = projects")
     return HostRuntimeConfig(
         source,
         projects_root,
