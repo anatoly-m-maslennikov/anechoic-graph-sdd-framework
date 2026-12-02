@@ -65,9 +65,25 @@ after commit. For ongoing publication, resolve capture scope from the
 committed basis and check it again when applying the upload.
 
 C111 reads the lifecycle catalog and resolves Atom paths through its
-own RO credential. The selected server offers neither untyped SQL
-batches nor Graph, rebuild, or save publication. Explicit standalone
-fixtures retain the legacy wire.
+own RO credential. The selected server grants only the exact catalog,
+typed publication, and Workbench operations in its contract. Explicit
+standalone fixtures retain the legacy wire.
+
+Use the existing C45 `KernelWrite.operation` envelope for private
+`POST /database`. The envelope contains `instance_id`, `operation`,
+`args`, and `kwargs`. The Runtime grant file lists the exact operations
+under distinct C45 Workbench and save bearer tokens.
+
+For `interface_call`, require an empty `kwargs` object and two arguments.
+The first is the exact inner operation name. The second is its argument
+object. For Run, classify `kwargs.save`. For View Run, classify the
+inner argument object's `save`. A missing flag means false. Reject a
+non-Boolean flag and deny a credential for the wrong effective operation.
+
+Deny a malformed envelope, unknown operation, or mismatched grant with
+HTTP 403. An admitted Workbench request before committed startup gets
+HTTP 503. After startup, an admitted operation uses the existing
+Workbench result or error envelope and validates its own arguments.
 
 Keep Current as the default. Use disposable Projects and frozen
 Current artifacts to qualify the scoped Beta path. A rejected capture

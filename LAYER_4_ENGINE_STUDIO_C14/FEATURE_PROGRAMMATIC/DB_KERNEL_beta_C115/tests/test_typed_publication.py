@@ -11,7 +11,7 @@ from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
 
-from test_process import request
+from test_process import raw_request, request
 
 STARTUP = "/database/startup-publication"
 ATOM = "/database/atom-publication"
@@ -25,6 +25,18 @@ CREDENTIALS = {
     BASIS: ("C45", "atom_basis", "3" * 32),
     CATALOG: ("C111", "select", "4" * 32),
 }
+
+WORKBENCH = "/database"
+WORKBENCH_TOKEN = "5" * 32
+SAVE_TOKEN = "6" * 32
+WORKBENCH_OPERATIONS = [
+    "run", "page", "check", "schema", "load", "saved_list",
+    "query_log_list", "query_log_get", "workspace_open", "workspace_list",
+    "workspace_get", "view_create", "view_duplicate", "view_list", "view_get",
+    "view_update", "view_run", "view_check", "view_fetch", "view_focus",
+    "view_rename", "view_remove",
+]
+SAVE_OPERATIONS = ["run_save", "view_run_save", "save_view", "view_save"]
 
 
 def event(operation, old_path=None, new_path=None):
@@ -216,6 +228,253 @@ class TypedPublication(unittest.TestCase):
             },
         )["rows"]
 
+    def workbench_config(self):
+        config = deepcopy(self.config)
+        config["grants"] += [
+            {"component": "C45", "token": token, "operations": operations.copy()}
+            for token, operations in (
+                (WORKBENCH_TOKEN, WORKBENCH_OPERATIONS),
+                (SAVE_TOKEN, SAVE_OPERATIONS),
+            )
+        ]
+        return config
+
+    def workbench(
+        self, operation, args=(), kwargs=None, *, token=WORKBENCH_TOKEN,
+        caller="C45", expected=200, **fields,
+    ):
+        payload = {
+            "instance_id": self.instance,
+            "operation": operation,
+            "args": args,
+            "kwargs": {} if kwargs is None else kwargs,
+            **fields,
+        }
+        status, reply = request(self.socket, WORKBENCH, payload, token, caller=caller)
+        self.assertEqual(status, expected, (operation, reply))
+        if expected in (403, 503):
+            self.assertEqual(reply["error"]["code"], {
+                403: "database_grant_denied", 503: "workbench_unavailable",
+            }[expected])
+        return reply
+
+    def test_selected_workbench_grant_denials(self):
+        for operation in (
+            "interface_call", "view_*", "workspace_", "query_log_*", "*",
+            "query_rebuild", "select", "transaction", "graph_publication",
+            "pin", "unpin", "drop",
+        ):
+            with self.subTest(operation=operation):
+                config = self.workbench_config()
+                config["grants"][-2]["operations"].append(operation)
+                self.start(config=config, rejected=True)
+        for component in ("C111", "C21", "C46", "C045"):
+            config = self.workbench_config()
+            config["grants"][-2]["component"] = component
+            self.start(config=config, rejected=True)
+        for operations in (["run", "run_save"], ["run", "startup_publication"], ["page"]):
+            config = self.workbench_config()
+            config["grants"].append({
+                "component": "C45", "token": "7" * 32, "operations": operations,
+            })
+            self.start(config=config, rejected=True)
+
+        self.start(config=self.workbench_config())
+        self.workbench("run", ["SELECT 1"], expected=503)
+        self.workbench("run", ["SELECT 1"], {"save": True}, token=SAVE_TOKEN, expected=503)
+        self.workbench("schema", token=SAVE_TOKEN, expected=403)
+        staged = self.stage(STARTUP, self.inputs["stream.jsonl"])
+        self.seal(STARTUP, staged, {"capture": self.header, "catalog": self.catalog})
+        self.workbench("schema", expected=503)
+        self.commit(STARTUP, staged)
+
+        for caller in (None, "C111", "C21", "C46", "C045", "C44"):
+            self.workbench("schema", caller=caller, expected=403)
+        for caller, _, token in CREDENTIALS.values():
+            self.workbench("schema", token=token, caller=caller, expected=403)
+        for token in (None, "fixture-only-token", "7" * 32, SAVE_TOKEN):
+            self.workbench("schema", token=token, expected=403)
+        self.workbench("schema", instance_id="foreign", expected=403)
+        self.workbench("schema", selection={}, expected=403)
+        self.workbench("schema", kwargs=[], expected=403)
+        self.workbench("schema", args={}, expected=403)
+        status, raw = raw_request(
+            self.socket, WORKBENCH, "{", WORKBENCH_TOKEN, caller="C45"
+        )
+        self.assertEqual((status, json.loads(raw)["error"]["code"]),
+                         (403, "database_grant_denied"))
+        for operation in (
+            "run_save", "view_run_save", "view_save", "workspace_list", "query_rebuild",
+            "select", "transaction", "pin", "unpin", "drop", "unknown",
+        ):
+            for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
+                self.workbench(operation, token=token, expected=403)
+        for args, kwargs in (
+            (["workspace_list"], {}),
+            (["workspace_list", {}, "extra"], {}),
+            (["workspace_list", []], {}),
+            (["workspace_list", {}], {"save": True}),
+            (["workspace_unknown", {}], {}),
+            (["view_run_save", {}], {}),
+            (["view_unpin", {}], {}),
+            (["query_log_get_extra", {}], {}),
+            (["interface_call", {}], {}),
+        ):
+            self.workbench("interface_call", args, kwargs, expected=403)
+        for value in (None, "true", 1, []):
+            for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
+                self.workbench("run", ["SELECT 1"], {"save": value}, token=token, expected=403)
+                self.workbench("interface_call", ["view_run", {"save": value}],
+                               token=token, expected=403)
+        for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
+            for route in ("/database/read", "/database/write", "/database/graph-publication",
+                          "/database/rebuild-publication", STARTUP + "/stage",
+                          ATOM + "/stage", BASIS, CATALOG, LOOKUP):
+                status, reply = request(self.socket, route, {"instance_id": self.instance},
+                                        token, caller="C45")
+                self.assertEqual((status, reply["error"]["code"]),
+                                 (403, "database_grant_denied"), route)
+        self.assertEqual(self.workbench("saved_list")["result"]["items"], [])
+
+    def test_selected_workbench_receipts_and_effects(self):
+        self.start(config=self.workbench_config())
+        pins = self.startup()
+        sql = 'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
+        inline = {"result_delivery": "inline"}
+
+        def op(operation, args=(), kwargs=None, **options):
+            return self.workbench(operation, args, kwargs, **options)["result"]
+
+        def interface(operation, *, token=WORKBENCH_TOKEN, **args):
+            return op("interface_call", [operation, args], token=token)
+
+        initial = op("run", [sql], inline)
+        self.assertEqual(initial["rows"], [["AN-S-1", "Example"]])
+        self.assertIn("atoms", op("schema")["tables"])
+        self.assertEqual(self.call(CATALOG)["rows"][0][0], pins["catalog_generation"])
+
+        selected_scope = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(selected_scope)
+        submission = self.atom_submission(basis, selected_scope)
+        delta = self.inputs["delta.jsonl"]
+        generation = self.stage(ATOM, delta + b"{}\n")
+        self.seal(ATOM, generation, submission)
+        self.commit(ATOM, generation, expected=400)
+        self.assertEqual(self.atom_basis(selected_scope), basis)
+        self.assertEqual(op("page", [initial["query_id"], 0], inline), initial)
+        generation = self.stage(ATOM, delta)
+        self.seal(ATOM, generation, submission)
+        self.assertEqual(self.commit(ATOM, generation)["atom_epoch"], 2)
+        self.assertEqual(op("page", [initial["query_id"], 0], inline), initial)
+
+        preview = op(
+            "run", [sql], {**inline, "preview": 1, "cursor_position": 7, "save": False}
+        )
+        self.assertEqual(preview["rows"], initial["rows"])
+        self.assertEqual(preview["row_count"], 1)
+        export = op("page", [initial["query_id"], 0], {"result_format": "csv"})
+        export_file = self.socket.parent / export["result_file"]["path"]
+        self.assertEqual(
+            export_file.read_bytes(), b'"reference","content.summary"\r\n"AN-S-1","Example"\r\n'
+        )
+        self.assertEqual(export_file.stat().st_mode & 0o777, 0o600)
+
+        self.workbench("run", [sql], {**inline, "save": True}, expected=403)
+        self.workbench("run", [sql], inline, token=SAVE_TOKEN, expected=403)
+        self.workbench("save_view", [sql], expected=403)
+        self.assertEqual(op("saved_list")["items"], [])
+        saved_run = op("run", [sql], {**inline, "save": True, "name": "Run"},
+                       token=SAVE_TOKEN)
+        direct_save = op("save_view", [sql], {"name": "Direct"}, token=SAVE_TOKEN)
+        self.assertEqual(saved_run["rows"], [["AN-S-1", "Example"], ["AN-S-2", "Link"]])
+        self.assertEqual(saved_run["kind"], "query")
+        self.assertEqual(direct_save["kind"], "view")
+        grid = {"sort": [{"column": 0, "direction": "desc"}]}
+        page = op("page", [saved_run["query_id"], 0], {**inline, "grid": grid})
+        self.assertEqual(page["rows"], list(reversed(saved_run["rows"])))
+        invalid = self.workbench("check", ["SELECT 1; SELECT 2"])
+        self.assertEqual(invalid["error"]["code"], "query_error")
+
+        workspace = interface("workspace_open", session_id="session")
+        self.assertEqual(workspace["project_root"], self.header["selection"]["root"])
+        refs = {"workspace_id": "session", "view_id": workspace["active_view_id"]}
+        self.assertEqual(interface("workspace_list")["items"], [{"workspace_id": "session"}])
+        self.assertEqual(interface("workspace_get", workspace_id="session"), workspace)
+        self.assertEqual(interface("view_update", **refs, sql=sql, expected_revision=0)
+                         ["revision"], 1)
+        self.assertTrue(interface("view_check", **refs)["valid"])
+        view_run = interface("view_run", **refs, save=False)
+        query_id = view_run["query_id"]
+        self.workbench("interface_call", ["view_run", {**refs, "save": True}], expected=403)
+        self.workbench("interface_call", ["view_run", refs], token=SAVE_TOKEN, expected=403)
+        self.workbench("interface_call", ["view_save", refs], expected=403)
+        malformed = self.workbench("interface_call", ["view_run", {**refs, "preview": "1"}])
+        self.assertEqual(malformed["error"]["code"], "value_error")
+        self.assertEqual(interface("view_fetch", **refs, **inline)["query_id"], query_id)
+        self.assertEqual(len(op("saved_list")["items"]), 2)
+        view_run_save = interface("view_run", **refs, save=True, token=SAVE_TOKEN)
+        workspace_save = interface("view_save", **refs, token=SAVE_TOKEN)
+        self.assertEqual(view_run_save["kind"], "query")
+        self.assertEqual(workspace_save["kind"], "view")
+        self.assertEqual(interface("view_fetch", **refs, **inline)["rows"], saved_run["rows"])
+        self.assertEqual(self.workbench("page", [query_id, 0], inline)["error"]["code"],
+                         "value_error")
+        self.assertEqual(len(op("saved_list")["items"]), 4)
+        for saved in (saved_run, direct_save, view_run_save, workspace_save):
+            self.assertEqual(op("load", [saved["saved_query_id"]])["sql"], sql)
+
+        created = interface("view_create", workspace_id="session")
+        duplicate = interface("view_duplicate", **refs)
+        for record in (created, duplicate):
+            other = {**refs, "view_id": record["view_id"]}
+            self.assertEqual(interface("view_rename", **other, name="New")["name"], "New")
+            self.assertEqual(interface("view_get", **other)["name"], "New")
+            self.assertEqual(interface("view_focus", **other)["active_view_id"], other["view_id"])
+            interface("view_remove", **other)
+        self.assertEqual(len(interface("view_list", workspace_id="session")["views"]), 1)
+        for _ in range(100):
+            logs = interface("query_log_list")["items"]
+            if len(logs) >= 5:
+                break
+            time.sleep(0.01)
+        self.assertGreaterEqual(len(logs), 5)
+        self.assertEqual(interface("query_log_get", log_id=logs[0]["log_id"]), logs[0])
+
+    @unittest.skipUnless(os.environ.get("C115_CURRENT_WIRE"), "no frozen Workbench receipts")
+    def test_selected_frozen_run_page_check(self):
+        self.start(config=self.workbench_config())
+        self.startup()
+        selected_scope = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(selected_scope)
+        generation = self.stage(ATOM, self.inputs["delta.jsonl"])
+        self.seal(ATOM, generation, self.atom_submission(basis, selected_scope))
+        self.commit(ATOM, generation)
+
+        raw = Path(os.environ["C115_CURRENT_WIRE"]).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), os.environ["C115_CURRENT_WIRE_SHA256"])
+        captured = {receipt["label"]: receipt for receipt in json.loads(raw)}
+        selected_id = None
+        current_id = captured["run"]["response_json"]["result"]["query_id"]
+        for name in ("run", "page", "check"):
+            with self.subTest(receipt=name):
+                receipt = captured[name]
+                self.assertEqual(receipt["route"], WORKBENCH)
+                payload = receipt["request_json"]
+                args = payload["args"].copy()
+                if name == "page":
+                    self.assertEqual(args[0], current_id)
+                    args[0] = selected_id
+                current = deepcopy(receipt["response_json"])
+                selected = self.workbench(payload["operation"], args, payload["kwargs"],
+                                          expected=receipt["status"])
+                if name == "run":
+                    selected_id = selected["result"]["query_id"]
+                    self.assertRegex(selected_id, r"^[a-f0-9]{32}$")
+                if name in ("run", "page"):
+                    self.assertEqual(selected["result"]["query_id"], selected_id)
+                    current["result"]["query_id"] = selected_id
+                self.assertEqual(selected, current)
+
     def test_runtime_binding_and_route_separation(self):
         for mutation in (
             lambda config: config.pop("publication"),
@@ -366,6 +625,7 @@ class TypedPublication(unittest.TestCase):
 
         self.start()
         pins = self.startup()
+        self.workbench("schema", expected=403)
         expected_generation = hashlib.sha256(
             self.header["model_pin"][2].encode() + self.catalog["structure"].encode()
         ).hexdigest()

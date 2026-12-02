@@ -214,7 +214,11 @@ fn execute(state: &State, op: &str, args: &Map<String, Value>) -> Result<Value> 
         .workspaces
         .lock()
         .map_err(|_| "workspace is unavailable")?;
-    let root = state.fixture_directory.as_deref();
+    let root = state
+        .admission
+        .publication()
+        .map(|binding| binding.selection.root.as_path())
+        .or(state.fixture_directory.as_deref());
 
     if op == "workspace_list" {
         let reader = results::reader(state).map_err(|_| "workspace is unavailable")?;
