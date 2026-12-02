@@ -82,6 +82,12 @@ class NativeImageBackendTests(unittest.TestCase):
             source = self.package / layer / "AN-S-1-source.md"
             source.parent.mkdir(parents=True)
             source.write_text("fixture source\n")
+        self._write_kernel_assets()
+        registry = self.package / TOOL_REGISTRY
+        registry.parent.mkdir(parents=True, exist_ok=True)
+        registry.write_text('{"asset":true}\n')
+
+    def _write_kernel_assets(self):
         kernel = (
             self.package
             / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/DB_KERNEL_beta_C115"
@@ -94,9 +100,6 @@ class NativeImageBackendTests(unittest.TestCase):
             "src/main.rs",
         ):
             (kernel / name).write_text("fixture")
-        registry = self.package / TOOL_REGISTRY
-        registry.parent.mkdir(parents=True, exist_ok=True)
-        registry.write_text('{"asset":true}\n')
 
     def _assert_start_rechecks(self, backend, selection, image, fingerprint):
         with patch.object(backend, "_start") as start:
