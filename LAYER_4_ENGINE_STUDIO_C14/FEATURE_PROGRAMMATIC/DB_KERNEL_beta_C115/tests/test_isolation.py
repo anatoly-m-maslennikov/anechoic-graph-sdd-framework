@@ -135,6 +135,7 @@ class Isolation(unittest.TestCase):
             "ast",
             "base64",
             "copy",
+            "functools",
             "hashlib",
             "http",
             "json",
