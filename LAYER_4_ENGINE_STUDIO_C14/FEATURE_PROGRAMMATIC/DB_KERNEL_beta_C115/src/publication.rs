@@ -1,6 +1,7 @@
 use crate::{
     State, atom_capture,
     database::{Connection, Result},
+    realization_capture::{Capture, CaptureFailure, Source},
     results,
 };
 use serde::Deserialize;
@@ -28,7 +29,15 @@ struct Submission {
 }
 
 #[derive(Deserialize)]
-struct GraphFrame {
+#[serde(untagged)]
+enum GraphFrame {
+    Success(Box<GraphResult>),
+    Failure(CaptureFailure),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GraphResult {
     result: Graph,
 }
 
@@ -43,51 +52,8 @@ struct Graph {
     facts: (SqlRows, SqlRows, SqlRows, Vec<[String; 2]>, Vec<String>),
     boundaries: (SqlRows, SqlRows, SqlRows),
     call_sites: SqlRows,
-    trace: (Vec<Value>, BTreeMap<String, String>),
+    trace: (SqlRows, BTreeMap<String, String>),
     measurements: BTreeMap<String, [u32; 6]>,
-}
-
-#[derive(Deserialize)]
-struct Capture {
-    mode: String,
-    coverage: Coverage,
-    actions: Actions,
-    failures: Vec<Value>,
-    bindings: BTreeMap<String, Value>,
-    sources: BTreeMap<String, CapturedSource>,
-    hashes_complete: bool,
-}
-
-#[derive(Deserialize)]
-struct Coverage {
-    complete: Vec<String>,
-    incomplete: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct Actions {
-    replaced: Vec<String>,
-    reused: Vec<String>,
-    #[serde(default)]
-    moved: Vec<Value>,
-    removed: Vec<String>,
-}
-
-#[derive(Deserialize)]
-struct CapturedSource {
-    sha256: String,
-    source: Source,
-}
-
-#[derive(Deserialize, PartialEq)]
-struct Source {
-    language: String,
-    status: String,
-    signature: String,
-    error_message: Option<String>,
-    imports: Vec<Value>,
-    forwarded: Vec<Value>,
-    named_uses: Vec<Value>,
 }
 
 const STALE: &str = "Rebuild publication basis has changed";
@@ -101,6 +67,9 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
         return receipt(400, "value_error", "Invalid publication upload reference");
     };
     let unavailable = || receipt(503, "workbench_unavailable", "Workbench unavailable");
+    let Ok(mut workspace) = state.workspaces.lock() else {
+        return unavailable();
+    };
     let Ok(_publication) = state.publication.write() else {
         return unavailable();
     };
@@ -144,6 +113,7 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
             for (old, new, result) in staged {
                 registry.remove(&old);
                 if result.visible(state.result_ttl) {
+                    workspace.replace(&old, result.metadata(&new));
                     ids.insert(old, new.clone());
                 }
                 registry.insert(new, result);
@@ -152,6 +122,22 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
                 200,
                 json!({"result":{"status":"ready","target":target,"result_ids":ids}}),
             )
+        }
+        Err(err) if err.is::<atom_capture::DiscoveryFailure>() => {
+            let error = err
+                .downcast_ref::<atom_capture::DiscoveryFailure>()
+                .unwrap();
+            if error.record(&conn).is_err() {
+                return unavailable();
+            }
+            receipt(400, "value_error", &error.to_string())
+        }
+        Err(err) if err.is::<CaptureFailure>() => {
+            let error = err.downcast_ref::<CaptureFailure>().unwrap();
+            if error.record(&conn).is_err() {
+                return unavailable();
+            }
+            receipt(400, "value_error", &error.to_string())
         }
         Err(err) if err.to_string() == STALE => receipt(409, "stale_projection_basis", STALE),
         Err(err) => {
@@ -219,6 +205,7 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
                 | "import_read_issues"
                 | "component_metrics"
                 | "package_audit"
+                | "implementation_rmedo"
                 | "boundary_declarations"
                 | "code_access_findings"
                 | "state_effect_findings"
@@ -277,15 +264,23 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
     if atoms {
         atom_capture::publish(conn, &submission.model_pin.0, frames)?;
         conn.execute_write(
-            "UPDATE ops.source_generations SET generation = ?::UUID
+            "UPDATE ops.source_generations g SET generation = ?::UUID,
+             carrier_count = (SELECT count(*) FROM src.atom_carriers c
+               WHERE g.scope = 'atoms' OR
+                 list_contains(string_split(c.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')),
+             parsed_count = (SELECT count(*) FROM stg.atoms a
+               WHERE g.scope = 'atoms' OR
+                 list_contains(string_split(a.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive'))
              WHERE scope IN ('atoms', 'atoms_foreground', 'atoms_archive')",
             &[json!(generation)],
         )?;
     } else if frames.next().is_some() {
         return Err("Trailing rebuild frames".into());
     }
-    if let Some(frame) = graph_frame {
-        write_graph(conn, generation, instance, &frame.result)?;
+    match graph_frame {
+        Some(GraphFrame::Success(frame)) => write_graph(conn, generation, instance, &frame.result)?,
+        Some(GraphFrame::Failure(error)) => return Err(Box::new(error)),
+        None => {}
     }
     conn.execute_write(
         "UPDATE ops.c115_rebuild_basis SET atom_epoch = atom_epoch + ?, graph_epoch = graph_epoch + ?",
@@ -311,63 +306,18 @@ fn atom_target(target: &str) -> bool {
 }
 
 fn write_graph(conn: &Connection, generation: &str, instance: &str, graph: &Graph) -> Result<()> {
-    let capture = &graph.capture;
-    let actions = &capture.actions;
-    let current_sources = conn.read_in_transaction(
-        "SELECT relative_path, sha256, signature FROM src.realization_sources",
-    )?;
-    let previous: BTreeMap<_, _> = current_sources
-        .iter()
-        .map(|r| {
-            (
-                r[0].as_str().unwrap_or_default(),
-                (r[1].as_str(), r[2].as_str()),
-            )
-        })
-        .collect();
-    let changed: BTreeSet<_> = capture
-        .sources
-        .iter()
-        .filter_map(|(path, source)| {
-            (previous.get(path.as_str())
-                != Some(&(
-                    Some(source.sha256.as_str()),
-                    Some(source.source.signature.as_str()),
-                )))
-            .then_some(path)
-        })
-        .collect();
-    let removed: BTreeSet<_> = previous
-        .keys()
-        .copied()
-        .filter(|path| !capture.sources.contains_key(*path))
-        .collect();
-    let reused: BTreeSet<_> = capture
-        .sources
-        .keys()
-        .filter(|p| !changed.contains(p))
-        .collect();
-    if capture.mode != "full"
-        || capture.coverage.complete != ["."]
-        || !capture.coverage.incomplete.is_empty()
-        || !capture.hashes_complete
-        || !capture.failures.is_empty()
-        || !capture.bindings.is_empty()
-        || !actions.moved.is_empty()
-        || changed != actions.replaced.iter().collect()
-        || changed != graph.changed.keys().collect()
-        || reused != actions.reused.iter().collect()
-        || removed != actions.removed.iter().map(String::as_str).collect()
-        || removed != graph.removed.iter().map(String::as_str).collect()
-        || !graph.trace.0.is_empty()
-    {
-        return Err("Unsupported or inconsistent standalone Graph capture".into());
+    if graph.facts.0.iter().any(|row| {
+        row.get(1) == Some(&json!("module"))
+            && row
+                .get(3)
+                .and_then(Value::as_str)
+                .is_some_and(|path| !graph.capture.has_source(path))
+    }) {
+        return Err("Captured module has no source evidence".into());
     }
-    for (path, source) in &graph.changed {
-        if source != &capture.sources[path].source {
-            return Err("Graph change and source records differ".into());
-        }
-    }
+    graph
+        .capture
+        .publish(conn, generation, instance, &graph.changed, &graph.removed)?;
     let test_packages: BTreeSet<_> = graph.facts.4.iter().map(String::as_str).collect();
     let packages: BTreeSet<_> = graph
         .facts
@@ -489,99 +439,13 @@ fn write_graph(conn: &Connection, generation: &str, instance: &str, graph: &Grap
             conn.execute_write(&insert, &params)?;
         }
     }
-    // These facts require extra DuckPGQ and trace handling. Reject a nonempty basis.
-    for table in [
-        "import_read_issues",
-        "stg.realization_bindings",
-        "ops.ingestion_issues_realization",
-    ] {
-        if conn.read_in_transaction(&format!("SELECT count(*) FROM {table}"))?
-            != vec![vec![json!(0)]]
-        {
-            return Err("Unsupported retained Graph evidence".into());
-        }
-    }
-    for path in actions.replaced.iter().chain(&actions.removed) {
-        for (table, column) in [
-            ("src.realization_sources", "relative_path"),
-            ("stg.realization_files", "relative_path"),
-            ("_anechoic_import_cache.sources", "path"),
-            ("_anechoic_import_cache.sites", "path"),
-        ] {
-            conn.execute_write(
-                &format!("DELETE FROM {table} WHERE {column} = ?"),
-                &[json!(path)],
-            )?;
-        }
-    }
-    for path in &actions.replaced {
-        let entry = &capture.sources[path];
-        let s = &entry.source;
+    conn.exec("DELETE FROM main.implementation_rmedo")?;
+    for trace in &graph.trace.0 {
         conn.execute_write(
-            "INSERT INTO src.realization_sources VALUES (?, ?, ?)",
-            &[json!(path), json!(entry.sha256), json!(s.signature)],
+            "INSERT INTO main.implementation_rmedo VALUES (?, ?, ?, ?, ?)",
+            trace,
         )?;
-        conn.execute_write(
-            "INSERT INTO stg.realization_files VALUES (?, ?, ?, ?, ?::JSON::STRUCT(
-            module VARCHAR, name VARCHAR, level INTEGER, line INTEGER, \"column\" INTEGER,
-            type_only BOOLEAN, previous_image BOOLEAN)[], ?::JSON::STRUCT(
-            source VARCHAR, name VARCHAR, line INTEGER, \"column\" INTEGER)[], ?::JSON::STRUCT(
-            name VARCHAR, line INTEGER, \"column\" INTEGER)[])",
-            &[
-                json!(path),
-                json!(s.language),
-                json!(s.status),
-                json!(s.error_message),
-                json!(serde_json::to_string(&s.imports)?),
-                json!(serde_json::to_string(&s.forwarded)?),
-                json!(serde_json::to_string(&s.named_uses)?),
-            ],
-        )?;
-        conn.execute_write(
-            "INSERT INTO _anechoic_import_cache.sources VALUES (?, ?, ?, ?, ?)",
-            &[
-                json!(path),
-                json!(s.language),
-                json!(s.status),
-                json!(s.signature),
-                json!(s.error_message),
-            ],
-        )?;
-        for (ordinal, site) in s.imports.iter().enumerate() {
-            conn.execute_write(
-                "INSERT INTO _anechoic_import_cache.sites VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                &[
-                    json!(path),
-                    json!(ordinal),
-                    site["module"].clone(),
-                    site["name"].clone(),
-                    site["level"].clone(),
-                    site["line"].clone(),
-                    site["column"].clone(),
-                    site["type_only"].clone(),
-                    site["previous_image"].clone(),
-                ],
-            )?;
-        }
     }
-    conn.execute_write(
-        "UPDATE ops.realization_source_generation SET generation = ?::UUID, instance_id = ?,
-         replaced = ?::JSON::VARCHAR[], reused = ?::JSON::VARCHAR[], removed = ?::JSON::VARCHAR[],
-         source_count = ?, observed_at = current_timestamp WHERE scope = 'realization'",
-        &[
-            json!(generation),
-            json!(instance),
-            json!(serde_json::to_string(&actions.replaced)?),
-            json!(serde_json::to_string(&actions.reused)?),
-            json!(serde_json::to_string(&actions.removed)?),
-            json!(capture.sources.len()),
-        ],
-    )?;
-    conn.execute_write(
-        "UPDATE ops.realization_binding_generation SET generation = ?::UUID, instance_id = ?
-         WHERE scope = 'realization_bindings'",
-        &[json!(generation), json!(instance)],
-    )?;
     for (component, measurement) in &graph.measurements {
         let [code, code_lines, tests, test_lines, assets, asset_lines] = measurement.map(u64::from);
         for (denominator, bytes, lines) in [

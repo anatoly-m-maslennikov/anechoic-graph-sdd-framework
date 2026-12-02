@@ -1,18 +1,45 @@
+mod projection;
+
 use crate::database::{Connection, Result};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 
 pub fn publish<'a>(
     conn: &Connection,
     model_path: &str,
     mut frames: impl Iterator<Item = &'a [u8]>,
 ) -> Result<()> {
-    if frames
+    let header = frames
         .next()
         .map(serde_json::from_slice::<Value>)
-        .transpose()?
-        != Some(json!(["status_domains", null]))
+        .transpose()?;
+    if let Some(header) = &header
+        && header[0] == "discovery_error"
     {
+        let items = header[1]
+            .as_array()
+            .ok_or("Invalid Atom discovery diagnostic")?;
+        let [path, message] = items.as_slice() else {
+            return Err("Invalid Atom discovery diagnostic".into());
+        };
+        let path = path.as_str().ok_or("Invalid Atom discovery path")?;
+        validate_path(path, true)?;
+        let message = message
+            .as_str()
+            .filter(|value| !value.is_empty())
+            .ok_or("Invalid Atom discovery diagnostic")?;
+        if frames.next() != Some(b"null") || frames.next().is_some() {
+            return Err("Incomplete Atom discovery diagnostic".into());
+        }
+        return Err(Box::new(DiscoveryFailure {
+            path: path.to_owned(),
+            message: message.to_owned(),
+        }));
+    }
+    if header != Some(json!(["status_domains", null])) {
         return Err("Unsupported Atom capture header".into());
     }
     let root = Path::new(model_path)
@@ -64,18 +91,46 @@ pub fn publish<'a>(
         return Err("Incomplete Atom capture or trailing frames".into());
     }
 
-    let committed =
+    let committed_rows =
         conn.read_in_transaction("SELECT relative_path, sha256 FROM src.atom_carriers")?;
-    if atoms.len() != committed.len()
-        || hashes.len() != committed.len()
-        || versions.len() != committed.len()
-    {
-        return Err("Atom carrier set changes are outside standalone scope".into());
+    let committed: BTreeMap<_, _> = committed_rows
+        .iter()
+        .map(|row| {
+            Ok((
+                row[0].as_str().ok_or("Invalid committed Atom path")?,
+                row[1]
+                    .as_str()
+                    .ok_or("Standalone Atom capture requires an admitted carrier basis")?,
+            ))
+        })
+        .collect::<Result<_>>()?;
+    let manifests = conn.read_in_transaction(
+        "SELECT relative_path, atom_id FROM stg.atoms WHERE admitted
+         AND json_extract_string(parsed, '$.header_json.context.template') = 'project_manifest'",
+    )?;
+    let [manifest] = manifests.as_slice() else {
+        return Err("Invalid Project Manifest basis".into());
+    };
+    let manifest_path = manifest[0]
+        .as_str()
+        .ok_or("Invalid Project Manifest path")?;
+    let prefix = manifest[1]
+        .as_str()
+        .and_then(|id| id.split_once("-S-"))
+        .map(|(prefix, _)| prefix)
+        .ok_or("Invalid Project Manifest identity")?;
+    if hashes.get(manifest_path).and_then(Value::as_str) != committed.get(manifest_path).copied() {
+        return Err("Project Manifest changed in standalone capture".into());
     }
-    let mut changed = false;
-    for row in &committed {
-        let path = row[0].as_str().ok_or("Invalid committed Atom path")?;
-        let atom = atoms.get(path).ok_or("Missing Atom carrier")?;
+    if atoms.len() != hashes.len()
+        || versions.len() != hashes.len()
+        || containment.len() != atoms.len()
+    {
+        return Err("Inconsistent Atom carrier frames".into());
+    }
+    let mut refs = BTreeSet::new();
+    for (path, atom) in &atoms {
+        validate_path(path, false)?;
         let hash = hashes
             .get(path)
             .and_then(Value::as_str)
@@ -86,29 +141,44 @@ pub fn publish<'a>(
                         .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
             })
             .ok_or("Invalid Atom digest")?;
-        if atom["_source_sha256"] != hash || !versions.contains_key(path) {
+        let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
+        if atom["_source_sha256"] != hash
+            || !versions.contains_key(path)
+            || !containment.contains_key(reference)
+            || !refs.insert(reference)
+        {
             return Err("Atom frames disagree".into());
         }
-        if row[1] == hash {
-            continue;
-        }
+    }
+    let mut changed = false;
+    for path in committed
+        .keys()
+        .copied()
+        .filter(|path| !atoms.contains_key(*path))
+    {
+        projection::remove_atom(conn, path, prefix)?;
+        changed = true;
+    }
+    for (path, atom) in atoms {
+        let hash = hashes[&path].as_str().ok_or("Invalid Atom digest")?;
         let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
-        replace_summary(
-            conn,
-            path,
-            atom,
-            containment
-                .get(reference)
-                .ok_or("Missing Atom containment")?,
-            &versions[path],
-            hash,
-        )?;
+        let edge = &containment[reference];
+        let version = &versions[&path];
+        match committed.get(path.as_str()).copied() {
+            Some(previous) if previous == hash => continue,
+            Some(_) => {
+                projection::replace_summary(conn, &path, &atom, edge, version, hash, prefix)?
+            }
+            None => projection::add_atom(conn, &path, &atom, edge, version, hash, prefix)?,
+        }
         changed = true;
     }
     if changed {
         // Current's native frontier also depends on its Model relation catalog.
         conn.exec("DELETE FROM internal.native_frontier")?;
     }
+    conn.exec("DELETE FROM ops.ingestion_issues_atoms WHERE attempted")?;
+    conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
     Ok(())
 }
 
@@ -119,107 +189,49 @@ fn insert(rows: &mut BTreeMap<String, Value>, key: &str, value: Value) -> Result
     Ok(())
 }
 
-fn simple_summary(body: &str) -> Result<&str> {
-    let value = body
-        .strip_prefix("\n## Summary\n\n")
-        .and_then(|s| s.strip_suffix('\n'))
-        .ok_or("Only a single plain Summary can change in this standalone capture")?;
-    if value.is_empty()
-        || value.trim() != value
-        || value.contains(['\r', '\n'])
-        || value.starts_with('#')
-    {
-        return Err("Invalid plain Summary".into());
-    }
-    Ok(value)
+#[derive(Debug)]
+pub struct DiscoveryFailure {
+    path: String,
+    message: String,
 }
 
-fn replace_summary(
-    conn: &Connection,
-    path: &str,
-    atom: &Value,
-    edge: &Value,
-    version: &Value,
-    hash: &str,
-) -> Result<()> {
-    let staged = conn.read_params_in_transaction(
-        "SELECT parsed::VARCHAR, decode(body), containment::VARCHAR FROM stg.atoms
-         WHERE relative_path = ? AND admitted",
-        &[json!(path)],
-    )?;
-    let [prior] = staged.as_slice() else {
-        return Err("Missing committed Atom evidence".into());
-    };
-    let mut previous: Value =
-        serde_json::from_str(prior[0].as_str().ok_or("Invalid staged Atom")?)?;
-    let body_before = prior[1].as_str().ok_or("Invalid staged body")?;
-    let edge_before: Value = serde_json::from_str(prior[2].as_str().ok_or("Invalid containment")?)?;
-    let ref_id = atom["ref"].as_str().ok_or("Missing Atom reference")?;
-    let template = previous["header_json"]["context"]["template"].as_str();
-    if matches!(template, Some("project_manifest" | "component_manifest"))
-        || previous["status_group"] != "Current"
-        || *edge != edge_before
-        || version[2] != previous["_source_bytes"]
-    {
-        return Err("Atom change requires broader source admission".into());
+impl std::fmt::Display for DiscoveryFailure {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.message)
     }
-    let mut candidate = atom.clone();
-    let body = candidate
-        .as_object_mut()
-        .ok_or("Invalid Atom record")?
-        .remove("_content_bytes")
-        .ok_or("Missing Atom body")?;
-    previous["_source_sha256"] = json!(hash);
-    if candidate != previous || body["@"][0] != "bytes" {
-        return Err("Atom identity, header, or structure changed".into());
-    }
-    let encoded = body["@"][1].as_str().ok_or("Invalid Atom body")?;
-    let decoded =
-        conn.read_params_in_transaction("SELECT decode(from_base64(?))", &[json!(encoded)])?;
-    let body = decoded[0][0].as_str().ok_or("Invalid Atom body")?;
-    if body.len() != body_before.len() {
-        return Err("Atom content change alters size measurements".into());
-    }
-    let old_summary = simple_summary(body_before)?;
-    let summary = simple_summary(body)?;
+}
 
-    let projected = conn.read_params_in_transaction(
-        "SELECT to_json(a)::VARCHAR FROM main.atoms a WHERE reference = ?",
-        &[json!(ref_id)],
-    )?;
-    let [row] = projected.as_slice() else {
-        return Err("Invalid public Atom reference".into());
-    };
-    let mut public: Value = serde_json::from_str(row[0].as_str().ok_or("Invalid public Atom")?)?;
-    let old_hash = public
-        .as_object_mut()
-        .ok_or("Invalid public Atom")?
-        .remove("hash");
-    let calculated =
-        conn.read_params_in_transaction("SELECT sha256(?)", &[json!(public.to_string())])?;
-    if old_hash.as_ref() != Some(&calculated[0][0])
-        || public["content.summary"] != old_summary
-        || public
-            .as_object()
-            .unwrap()
-            .keys()
-            .filter(|key| key.starts_with("content."))
-            .count()
-            != 1
-    {
-        return Err("Unsupported prior Atom projection".into());
+impl std::error::Error for DiscoveryFailure {}
+
+impl DiscoveryFailure {
+    pub fn record(&self, conn: &Connection) -> Result<()> {
+        conn.transaction(|| {
+            conn.execute_write(
+                "INSERT INTO ops.ingestion_issues_atoms
+                    (ordinal, relative_path, code, message, atom_ref, related_paths, attempted, stage)
+                 SELECT least(coalesce(min(ordinal), 0), 0) - 1, ?, 'discovery_error', ?, NULL, [], true, 'discovery'
+                 FROM ops.ingestion_issues_atoms HAVING NOT EXISTS (
+                     SELECT 1 FROM ops.ingestion_issues_atoms
+                     WHERE attempted AND relative_path = ? AND code = 'discovery_error' AND message = ?
+                 )",
+                &[json!(self.path), json!(self.message), json!(self.path), json!(self.message)],
+            )?;
+            conn.execute_write(
+                "INSERT OR REPLACE INTO ops.runtime_diagnostics VALUES (
+                    'atom_publication', 'AtomDiscoveryError', ?, current_timestamp
+                 )",
+                &[json!(self.message)],
+            )
+        })
     }
-    public["content.summary"] = json!(summary);
-    conn.execute_write(
-        "UPDATE main.atoms SET \"content.summary\" = ?, hash = sha256(?) WHERE reference = ?",
-        &[json!(summary), json!(public.to_string()), json!(ref_id)],
-    )?;
-    conn.execute_write(
-        "UPDATE stg.atoms SET parsed = ?::JSON, body = from_base64(?) WHERE relative_path = ?",
-        &[json!(candidate.to_string()), json!(encoded), json!(path)],
-    )?;
-    conn.execute_write(
-        "UPDATE src.atom_carriers SET sha256 = ?, observed_version = ?::JSON::BIGINT[] WHERE relative_path = ?",
-        &[json!(hash), json!(version.to_string()), json!(path)],
-    )
+}
+
+fn validate_path(path: &str, root: bool) -> Result<()> {
+    if root && path == "." {
+        return Ok(());
+    }
+    if path.contains(['\\', '\0']) || path.split('/').any(|part| matches!(part, "" | "." | "..")) {
+        return Err("Invalid Project-relative Atom path".into());
+    }
+    Ok(())
 }

@@ -21,6 +21,11 @@ pub struct Retained {
     released: bool,
 }
 impl Retained {
+    pub fn metadata(&self, id: &str) -> Value {
+        json!({"status":"success","error":null,"query_id":id,
+            "row_count":self.row_count,"column_count":self.columns.len()})
+    }
+
     pub fn visible(&self, ttl: Duration) -> bool {
         !self.released && (self.pinned || self.created.elapsed() < ttl)
     }
@@ -71,7 +76,7 @@ struct PageOptions {
     #[serde(default = "default_format")]
     result_format: String,
 }
-fn validate_cursor(sql: &str, cursor: Option<u64>) -> Result<(), &'static str> {
+pub fn validate_cursor(sql: &str, cursor: Option<u64>) -> Result<(), &'static str> {
     let Some(cursor) = cursor else { return Ok(()) };
     let mut units = 0;
     for ch in sql.chars() {
@@ -141,7 +146,7 @@ fn default_format() -> String {
 fn supported(size: u64, delivery: &str, format: &str) -> bool {
     (1..=1000).contains(&size) && delivery::valid(delivery, format)
 }
-fn fail(code: &str, message: &str) -> Value {
+pub fn fail(code: &str, message: &str) -> Value {
     json!({"error":{"code":code,"message":message}})
 }
 pub fn valid_id(id: &str) -> bool {
@@ -281,12 +286,29 @@ fn drop_expired(state: &State, conn: &Connection) -> crate::database::Result<()>
 }
 
 pub fn operation(state: &State, body: &[u8]) -> Value {
-    let Ok(mut env) = serde_json::from_slice::<Envelope>(body) else {
+    let Ok(env) = serde_json::from_slice::<Envelope>(body) else {
         return fail("value_error", "Invalid request envelope");
     };
     if env.instance_id != state.instance {
         return fail("value_error", "Invalid Project binding");
     }
+    dispatch(state, env, false)
+}
+
+pub fn workspace_query(state: &State, op: &str, args: Vec<Value>, kwargs: Value) -> Value {
+    dispatch(
+        state,
+        Envelope {
+            instance_id: state.instance.clone(),
+            operation: op.to_owned(),
+            args,
+            kwargs,
+        },
+        op == "run",
+    )
+}
+
+fn dispatch(state: &State, mut env: Envelope, view_run: bool) -> Value {
     let (required, optional): (&[&str], &[&str]) = match env.operation.as_str() {
         "run" => (&["sql"], &["page_size", "cursor_position"]),
         "check" => (&["sql"], &["cursor_position"]),
@@ -389,10 +411,14 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                 preview: options.preview,
                 dependencies,
                 unknown_dependencies,
-                pinned: false,
+                pinned: view_run,
                 released: false,
             };
-            let page = result_page(&conn, &id, &result, 0, options.page_size, &Grid::default());
+            let page = if view_run {
+                Ok(result.metadata(&id))
+            } else {
+                result_page(&conn, &id, &result, 0, options.page_size, &Grid::default())
+            };
             if page.is_err() {
                 let _ = conn.transaction(|| conn.remove_retained(&id));
                 let _ = state.log_tx.try_send((
@@ -420,7 +446,9 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                         .unwrap()
                         .extend(record.as_object().unwrap().clone()),
                     Err(error) => {
-                        page["outcome"] = json!("partial");
+                        if !view_run {
+                            page["outcome"] = json!("partial");
+                        }
                         page["save_error"] = json!(error.to_string());
                     }
                 }
@@ -431,6 +459,9 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                 Some(row_count),
                 Some(result.columns.len() as u64),
             ));
+            if view_run {
+                return json!({"result":page});
+            }
             let read = |offset, size| {
                 result_page(&conn, &id, &result, offset, size, &Grid::default())
                     .map_err(|_| "query result delivery failed".into())
@@ -528,6 +559,12 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
             let result = if env.operation == "schema" {
                 crate::catalog::schema(state, &env.args, &env.kwargs)
             } else {
+                if let [name, arguments] = env.args.as_slice()
+                    && let Some(name) = name.as_str()
+                    && (name.starts_with("workspace_") || name.starts_with("view_"))
+                {
+                    return crate::workspace::operation(state, name, arguments, &env.kwargs);
+                }
                 crate::catalog::log(state, &env.args, &env.kwargs)
             };
             match result {
