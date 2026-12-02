@@ -13,6 +13,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictInt,
     StrictStr,
     TypeAdapter,
 )
@@ -26,6 +27,7 @@ ATOM_PUBLICATION_PATH = "/database/atom-publication"
 GRAPH_PUBLICATION_PATH = "/database/graph-publication"
 REBUILD_PUBLICATION_PATH = "/database/rebuild-publication"
 FORMAL_PUBLICATION_PATH = "/database/formal-publication"
+SELECTED_LAUNCH_HEADER = "X-Anechoic-Selected-Launch"
 WORKER_RUNS_PATH = "/jobs/worker-runs"
 DELIVERY_MODES = ("file", "inline", "auto")
 
@@ -49,6 +51,16 @@ DATABASE_OPERATIONS = (
 )
 
 
+def _watcher_uuid(value: str) -> str:
+    identifier = UUID(value)
+    if identifier.int == 0 or str(identifier) != value:
+        raise ValueError("Watcher identity must be a nonzero canonical UUID")
+    return value
+
+
+type _WatcherUUID = Annotated[StrictStr, AfterValidator(_watcher_uuid)]
+
+
 class KernelBinding(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
@@ -62,6 +74,7 @@ class KernelBinding(BaseModel):
     ticket_labels: tuple[str, ...]
     status_domains: dict[str, set[str]]
     realization_options: RealizationOptions | None
+    watcher_owner_epoch: _WatcherUUID | None = None
 
 
 PROJECT_SELECTION = TypeAdapter(NativeProjectSelection)
@@ -88,14 +101,6 @@ class _SourceEvent(BaseModel):
 SOURCE_EVENTS = TypeAdapter(list[_SourceEvent])
 
 
-def _watcher_batch_id(value: str) -> str:
-    identifier = UUID(value)
-    if identifier.int == 0 or str(identifier) != value:
-        raise ValueError("Watcher batch ID must be a nonzero canonical UUID")
-    return value
-
-
-type _WatcherBatchId = Annotated[StrictStr, AfterValidator(_watcher_batch_id)]
 type _Sha256 = Annotated[StrictStr, Field(pattern=r"^[0-9a-f]{64}$")]
 
 
@@ -104,7 +109,9 @@ class WatcherBatch(BaseModel):
 
     instance_id: _Sha256
     manifest_sha256: _Sha256
-    batch_id: _WatcherBatchId
+    batch_id: _WatcherUUID
+    owner_epoch: _WatcherUUID
+    delivery_sequence: Annotated[StrictInt, Field(gt=0)]
     events: list[_SourceEvent]
 
 
@@ -113,7 +120,9 @@ class WatcherReceipt(BaseModel):
 
     instance_id: _Sha256
     manifest_sha256: _Sha256
-    batch_id: _WatcherBatchId
+    batch_id: _WatcherUUID
+    owner_epoch: _WatcherUUID
+    delivery_sequence: Annotated[StrictInt, Field(gt=0)]
     payload_sha256: _Sha256
 
 
@@ -122,6 +131,14 @@ class WatcherBatchReply(BaseModel):
 
     receipt: WatcherReceipt
     sql_state: Literal["committed", "uncommitted", "unknown"]
+    delivery_state: Literal["active", "completed", "fenced"]
+
+
+class WatcherBatchAck(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    receipt: WatcherReceipt
+    disposition: Literal["completed", "fenced"]
 
 
 class AtomBasisRequest(BaseModel):

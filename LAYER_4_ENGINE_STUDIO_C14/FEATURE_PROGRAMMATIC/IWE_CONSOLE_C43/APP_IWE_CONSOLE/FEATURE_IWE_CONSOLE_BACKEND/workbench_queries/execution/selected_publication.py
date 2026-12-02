@@ -39,6 +39,8 @@ from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared impo
     REBUILD_PUBLICATION_PATH,
     STARTUP_PUBLICATION_PATH,
     StaleProjectionBasis,
+    WatcherBatchAck,
+    WatcherBatchReply,
     WorkbenchUnavailableError,
 )
 from runtime_settings_CS7.runtime_settings_CS7__public import (
@@ -307,14 +309,14 @@ class WatcherCommitUnconfirmed(WorkbenchUnavailableError):
     """The exact commit may have reached C115."""
 
 
-def _commit_watcher(upload):
+def _commit_watcher(upload, *, rebuild_target=None):
     try:
-        return upload.commit()
+        return upload.commit(rebuild_target=rebuild_target)
     except KernelWriteError as error:
         if error.receipt.get("code"):
             raise
     try:
-        return upload.commit()
+        return upload.commit(rebuild_target=rebuild_target)
     except KernelWriteError as error:
         raise WatcherCommitUnconfirmed(
             "C115 watcher commit could not be confirmed"
@@ -322,7 +324,7 @@ def _commit_watcher(upload):
 
 
 class SelectedPublication:
-    def __init__(self, socket, binding):
+    def __init__(self, socket, binding, *, continuation=None):
         self.socket = socket
         self.binding = binding
         self.instance = binding.selection.instance_id
@@ -331,9 +333,16 @@ class SelectedPublication:
         self.catalog_id = sha256(
             binding.model_pin[2].encode("ascii") + structure
         ).hexdigest()
+        self._startup_generation = str(uuid4())
+        self.committed_launch_id = None
         self._observations = selected_observation_owner(
-            binding.selection, self.catalog_id
+            binding.selection,
+            self.catalog_id,
+            launch_id=self._startup_generation,
+            model_pin=binding.model_pin,
+            continuation=continuation,
         )
+        self._continuation = continuation
         self.selection = PROJECT_SELECTION.dump_python(
             binding.selection, mode="json"
         )
@@ -491,6 +500,7 @@ class SelectedPublication:
             facts=self._observations(
                 self.instance, self.catalog_id, 0, "startup"
             ),
+            generation=self._startup_generation,
         )
         rows = self._catalog_reader.lifecycle_catalog()
         if (
@@ -502,6 +512,10 @@ class SelectedPublication:
             raise WorkbenchUnavailableError(
                 "C115 startup catalog or Atom epoch differs"
             )
+        if self._continuation is not None:
+            self._observations.confirm_continuation()
+            self._continuation = None
+        self.committed_launch_id = self._startup_generation
         self.catalog = None
 
     def workbench_operation(self, operation, args, kwargs):
@@ -548,38 +562,81 @@ class SelectedPublication:
             )
         return basis
 
-    def admit_watcher(self, batch, events):
+    def _watcher_delivery(self, atom_epoch, batch, events, sequence):
+        response = self._observations(
+            self.instance,
+            self.catalog_id,
+            atom_epoch,
+            "watcher_batch",
+            batch=batch,
+            events=events,
+            owner_epoch=self.committed_launch_id,
+            delivery_sequence=sequence,
+        )
+        try:
+            status = WatcherBatchReply.model_validate({
+                "receipt": response["delivery_receipt"],
+                "sql_state": response["sql_state"],
+                "delivery_state": response["delivery_state"],
+            })
+        except (KeyError, TypeError, ValueError) as error:
+            raise WorkbenchUnavailableError("Invalid selected watcher receipt") from error
+        receipt = status.receipt
+        if (
+            response.get("basis") != (self.instance, self.catalog_id, atom_epoch, "watcher_batch")
+            or receipt.instance_id != self.instance
+            or receipt.manifest_sha256 != self.binding.selection.manifest_sha256
+            or receipt.owner_epoch != self.committed_launch_id
+            or receipt.delivery_sequence != sequence
+            or receipt.batch_id != batch
+        ):
+            raise WorkbenchUnavailableError("Selected watcher receipt binding differs")
+        return status, response
+
+    def admit_watcher(self, batch, events, sequence):
         try:
             basis = self._read_atom_basis(
                 {"events": [], "directories": [], "full": False, "archive": False}
             )
         except KernelReadError as error:
             raise WorkbenchUnavailableError(str(error)) from error
-        self._observations(
-            self.instance,
-            self.catalog_id,
-            basis["atom_epoch"],
-            "watcher_batch",
-            batch=batch,
-            events=events,
-        )
+        status, _ = self._watcher_delivery(basis["atom_epoch"], batch, events, sequence)
+        return status
 
-    def publish_atoms(self, source, scope, *, watcher_batch_id=None):
+    def mark_watcher_sql(self, receipt, state):
+        self._observations.mark_sql_state(receipt.model_dump(mode="json"), state)
+
+    def acknowledge_watcher(self, receipt, disposition):
+        expected = WatcherBatchAck(receipt=receipt, disposition=disposition)
+        try:
+            result = WatcherBatchAck.model_validate(
+                self._observations.ack(receipt.model_dump(mode="json"), disposition)
+            )
+        except ValueError as error:
+            raise WorkbenchUnavailableError("Invalid selected watcher acknowledgement") from error
+        if result != expected:
+            raise WorkbenchUnavailableError("Selected watcher acknowledgement binding differs")
+
+    def publish_atoms(self, source, scope, *, watcher_receipt=None):
         try:
             basis = self._read_atom_basis(scope)
             command = basis["capture"]
             if command is None:
                 return None
             facts = None
-            if watcher_batch_id is not None:
-                facts = self._observations(
-                    self.instance,
-                    self.catalog_id,
-                    basis["atom_epoch"],
-                    "watcher_batch",
-                    batch=watcher_batch_id,
-                    events=scope["events"],
+            if watcher_receipt is not None:
+                status, facts = self._watcher_delivery(
+                    basis["atom_epoch"], watcher_receipt.batch_id, scope["events"],
+                    watcher_receipt.delivery_sequence,
                 )
+                if (
+                    status.receipt != watcher_receipt
+                    or status.delivery_state != "active"
+                    or status.sql_state != "uncommitted"
+                    or facts.get("batch") != watcher_receipt.batch_id
+                    or "watcher" not in facts
+                ):
+                    raise WorkbenchUnavailableError("Selected watcher facts are unavailable")
             receipt = self._publish(
                 source,
                 "atom_publication",
@@ -600,7 +657,7 @@ class SelectedPublication:
             ):
                 error = (
                     WatcherCommitUnconfirmed
-                    if watcher_batch_id is not None
+                    if watcher_receipt is not None
                     else WorkbenchUnavailableError
                 )
                 raise error("C115 Atom commit receipt differs from its basis")
@@ -637,7 +694,7 @@ class SelectedPublication:
         *,
         capture,
         graph,
-        watcher_batch=None,
+        watcher_receipt=None,
         upload_allowance=_NO_UPLOAD_ALLOWANCE,
     ):
         if graph is not None:
@@ -655,20 +712,8 @@ class SelectedPublication:
             upload_allowance, basis, capture, graph, self.catalog_id
         )
         facts = None
-        if watcher_batch is not None:
-            if target != "change_log":
-                raise WorkbenchUnavailableError(
-                    "Invalid watcher reconciliation target"
-                )
-            batch, events = watcher_batch
-            self._observations(
-                self.instance,
-                basis["catalog_generation"],
-                basis["atom_epoch"],
-                "watcher_batch",
-                batch=batch,
-                events=events,
-            )
+        if watcher_receipt is not None and target not in {"change_log", "import_edges"}:
+            raise WorkbenchUnavailableError("Invalid watcher reconciliation target")
         if target in {"all", "change_log", "live_runs", "runtime_diagnostics"}:
             facts = self._observations(
                 self.instance,
@@ -676,6 +721,13 @@ class SelectedPublication:
                 basis["atom_epoch"],
                 target,
             )
+        if watcher_receipt is not None and target == "change_log" and (
+            facts.get("basis") != (
+                self.instance, self.catalog_id, basis["atom_epoch"], "change_log"
+            )
+            or facts.get("watcher", (None,))[0] != "snapshot"
+        ):
+            raise WorkbenchUnavailableError("Verified watcher snapshot is unavailable")
         try:
             return self._publish(
                 source,
@@ -687,6 +739,7 @@ class SelectedPublication:
                 rebuild_target=basis["target"],
                 facts=facts,
                 allowance=allowance,
+                watcher_commit=watcher_receipt is not None,
             )
         except KernelWriteError as error:
             code = error.receipt.get("code")
@@ -708,8 +761,10 @@ class SelectedPublication:
         rebuild_target=None,
         facts=None,
         allowance=None,
+        generation=None,
+        watcher_commit=False,
     ):
-        generation = str(uuid4())
+        generation = generation or str(uuid4())
         writer = KernelWrite(
             self.socket,
             self.instance,
@@ -730,8 +785,8 @@ class SelectedPublication:
             if capture is not None:
                 source.transfer_atoms(capture, upload.append)
             upload.seal(submission, fact_prefix=facts is not None)
-            if facts is not None and "batch" in facts:
-                return _commit_watcher(upload)
+            if watcher_commit or (facts is not None and "batch" in facts):
+                return _commit_watcher(upload, rebuild_target=rebuild_target)
             return upload.commit(rebuild_target=rebuild_target)
         except BaseException:
             try:

@@ -25,6 +25,7 @@ import uvicorn
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.\
     native_workflow_definition__pub import declared_release_entrypoint  # fmt: skip
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    SELECTED_LAUNCH_HEADER,
     QueryExecutionError,
     WorkbenchUnavailableError,
 )
@@ -193,7 +194,9 @@ def _worker_runs_route(owner, instance_id):
 
 def _health_route(owner, instance_id):
     async def health(_request):
-        ready = owner.available
+        selected = getattr(owner, "typed_publication", False) is True
+        launch_id = owner.committed_launch_id if selected else None
+        ready = owner.available and (not selected or launch_id is not None)
         return JSONResponse(
             {
                 "ready": ready,
@@ -201,6 +204,7 @@ def _health_route(owner, instance_id):
                 "manifest_sha256": owner.selection.manifest_sha256,
                 "pid": os.getpid(),
                 "kernel_pid": owner.pid,
+                **({"selected_launch_id": launch_id} if selected else {}),
             },
             status_code=200 if ready else 503,
         )
@@ -294,7 +298,7 @@ def create_app(owner):
         finally:
             await tools.close()
 
-    return Starlette(
+    app = Starlette(
         lifespan=lifespan,
         routes=[
             _health_route(owner, instance_id),
@@ -305,6 +309,17 @@ def create_app(owner):
             Route("/", tools.invoke, methods=["POST"]),
         ],
     )
+    if getattr(owner, "typed_publication", False) is True:
+        @app.middleware("http")
+        async def pin_selected_launch(request, call_next):
+            if request.url.path in {"/", "/workbench"}:
+                launch_id = owner.committed_launch_id
+                if not owner.available or launch_id is None:
+                    return _error("workbench_unavailable", "Selected launch unavailable")
+                if request.headers.getlist(SELECTED_LAUNCH_HEADER) != [launch_id]:
+                    return _error("tool_registry_stale", "Selected launch changed")
+            return await call_next(request)
+    return app
 
 
 def _watch_parent(state, stopped):

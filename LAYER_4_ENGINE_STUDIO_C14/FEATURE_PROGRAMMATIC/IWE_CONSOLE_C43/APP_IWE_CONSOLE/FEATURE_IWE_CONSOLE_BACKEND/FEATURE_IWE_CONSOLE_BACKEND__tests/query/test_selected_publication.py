@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from types import SimpleNamespace
 from unittest.mock import Mock
+from uuid import uuid4
 
 import httpx2
 import pytest
@@ -107,11 +108,15 @@ def test_selected_refuses_ineligible_header_before_runtime(mode, monkeypatch):
 
 
 def test_selected_observation_coverage_and_watch_retry(tmp_path):
+    launch_id = str(uuid4())
+    batch = str(uuid4())
     owner = publication_module.selected_observation_owner(
         SimpleNamespace(
-            root=tmp_path, instance_id="project", control_relative=Path("control")
+            root=tmp_path, instance_id="project", control_relative=Path("control"),
+            manifest_sha256="1" * 64,
         ),
         "catalog",
+        launch_id=launch_id,
     )
     startup = owner("project", "catalog", 0, "startup")
     assert startup["watcher"] == ("snapshot", [])
@@ -122,16 +127,26 @@ def test_selected_observation_coverage_and_watch_retry(tmp_path):
         "new_path": "control/target/a.md",
     }
     first = owner(
-        "project", "catalog", 1, "watcher_batch", batch="batch", events=[event]
+        "project", "catalog", 1, "watcher_batch", batch=batch, events=[event],
+        owner_epoch=launch_id, delivery_sequence=1,
     )
     again = owner(
-        "project", "catalog", 2, "watcher_batch", batch="batch", events=[event]
+        "project", "catalog", 2, "watcher_batch", batch=batch, events=[event],
+        owner_epoch=launch_id, delivery_sequence=1,
     )
     assert again["watcher"] == first["watcher"]
     mode, rows = first["watcher"]
     assert mode == "delta"
     assert [{key: row[key] for key in event} for row in rows] == [event]
     assert rows[0]["observed_at"]
+    delivery = first["delivery_receipt"]
+    owner.mark_sql_state(delivery, "committed")
+    assert owner.ack(delivery, "completed") == {"receipt": delivery, "disposition": "completed"}
+    retired = owner(
+        "project", "catalog", 2, "watcher_batch", batch=batch, events=[event],
+        owner_epoch=launch_id, delivery_sequence=1,
+    )
+    assert retired["delivery_state"] == "completed" and "watcher" not in retired
     receipt = owner("project", "catalog", 2, "all")
     assert receipt["watcher"] == ("snapshot", rows)
     assert receipt["live_runs"] == receipt["runtime_diagnostics"] == ()
@@ -208,17 +223,25 @@ def test_unconfirmed_watcher_reconciles_without_another_delta(tmp_path):
     )
     client.publish_pending_atoms = Mock()
     client._rebuild_selected = Mock()
+    batch_id = str(uuid4())
+    receipt = SimpleNamespace(batch_id=batch_id)
+    client._publication.admit_watcher.return_value = SimpleNamespace(
+        receipt=receipt, delivery_state="active", sql_state="uncommitted",
+    )
+    client._publication.binding.realization_options = None
     batch = [_creation(tmp_path, tmp_path / "control/a.md")]
     with pytest.raises(publication_module.WatcherCommitUnconfirmed):
-        client.source_events(batch, atom_source=True, watcher_batch_id="batch")
-    client.source_events(batch, atom_source=True, watcher_batch_id="batch")
+        client.source_events(batch, atom_source=True, watcher_batch_id=batch_id)
+    client.source_events(batch, atom_source=True, watcher_batch_id=batch_id)
     client._publish_watched_atoms.assert_called_once_with(
-        batch, watcher_batch_id="batch"
+        batch, watcher_receipt=receipt
     )
     client.publish_pending_atoms.assert_called_once_with(full=True)
     client._rebuild_selected.assert_called_once_with(
-        "change_log", watcher_batch=("batch", batch)
+        "change_log", watcher_receipt=receipt
     )
+    client._publication.admit_watcher.assert_called_once_with(batch_id, batch, 1)
+    client._publication.acknowledge_watcher.assert_called_once_with(receipt, "completed")
 
 
 @pytest.fixture

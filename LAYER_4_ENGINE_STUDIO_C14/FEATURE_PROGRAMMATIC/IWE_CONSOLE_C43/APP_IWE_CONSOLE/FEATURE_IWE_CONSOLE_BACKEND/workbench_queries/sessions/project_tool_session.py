@@ -8,8 +8,12 @@ from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from uuid import UUID
 
 import httpx2
+from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
+    SELECTED_LAUNCH_HEADER,
+)
 from runtime_settings_CS7.runtime_settings_CS7__public import runtime_timeout
 
 _MODULE = (
@@ -41,6 +45,7 @@ class ProjectToolSession:
         self.tools = ()
         self.tool_blacklist = frozenset()
         self._catalog_digest = None
+        self._selected_launch_id = None
         self._tool_context_token = secrets.token_urlsafe(32)
 
     @property
@@ -141,6 +146,15 @@ class ProjectToolSession:
                 raise RuntimeError(
                     ("Workbench Backend reported a different Project binding")
                 )
+            if "selected_launch_id" in observed:
+                launch_id = observed["selected_launch_id"]
+                try:
+                    valid = isinstance(launch_id, str) and str(UUID(launch_id)) == launch_id
+                except ValueError:
+                    valid = False
+                if not valid or UUID(launch_id).int == 0:
+                    raise RuntimeError("Invalid selected Backend launch identity")
+                self._selected_launch_id = launch_id
             async with asyncio.timeout(runtime_timeout("request")):
                 catalog, digest = await self._catalog()
             self.tools = tuple(catalog["tools"])
@@ -194,10 +208,17 @@ class ProjectToolSession:
             "tool_runtime_failure", "Invalid Backend response"
         )
 
+    def _selected_request(self):
+        if self._selected_launch_id is None:
+            return {}
+        return {"headers": {SELECTED_LAUNCH_HEADER: self._selected_launch_id}}
+
     async def _catalog(self):
         try:
             response = await self._http.get(
-                "/", params={"instance_id": self.selection.instance_id}
+                "/",
+                params={"instance_id": self.selection.instance_id},
+                **self._selected_request(),
             )
         except httpx2.HTTPError as error:
             raise ToolProtocolError(
@@ -317,6 +338,7 @@ class ProjectToolSession:
                     "public_base_url": public_base_url,
                     "asserted_project_root": asserted_project_root,
                 },
+                **self._selected_request(),
             )
         )
         try:
