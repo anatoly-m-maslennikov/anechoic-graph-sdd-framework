@@ -63,13 +63,13 @@ class QueryObservability:
         with self._lock:
             self._connection.execute(
                 (
-                    'DELETE FROM query_log_records WHERE "at" <= '
+                    'DELETE FROM ops.query_log_records WHERE "at" <= '
                     "current_timestamp - INTERVAL 48 HOURS"
                 )
             )
             self._connection.executemany(
                 (
-                    "INSERT OR REPLACE INTO query_log_records VALUES (?, ?, "
+                    "INSERT OR REPLACE INTO ops.query_log_records VALUES (?, ?, "
                     "?, ?, ?, ?, ?)"
                 ),
                 [tuple(record[key] for key in columns) for record in records],
@@ -83,10 +83,10 @@ class QueryObservability:
         with self._lock:
             if values == self._live_runs:
                 return
-            self._connection.execute("DELETE FROM live_runs")
+            self._connection.execute("DELETE FROM ops.live_runs")
             if values:
                 self._connection.executemany(
-                    "INSERT INTO live_runs VALUES (?, ?, ?, ?)",
+                    "INSERT INTO ops.live_runs VALUES (?, ?, ?, ?)",
                     values,
                 )
             self._live_runs = values
@@ -105,11 +105,11 @@ class QueryObservability:
         with self._lock:
             if values == self._diagnostic_rows:
                 return
-            self._connection.execute("DELETE FROM runtime_diagnostics")
+            self._connection.execute("DELETE FROM ops.runtime_observations")
             if values:
                 self._connection.execute(
                     (
-                        "INSERT INTO runtime_diagnostics SELECT "
+                        "INSERT INTO ops.runtime_observations SELECT "
                         "unnest(?::TIMESTAMPTZ[]), "
                     )
                     + ", ".join(["unnest(?::VARCHAR[])"] * (len(columns) - 1)),

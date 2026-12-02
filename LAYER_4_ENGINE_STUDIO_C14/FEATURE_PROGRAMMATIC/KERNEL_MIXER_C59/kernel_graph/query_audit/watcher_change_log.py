@@ -249,10 +249,10 @@ def mirror_change_log(
         if not in_transaction:
             connection.execute("BEGIN TRANSACTION")
         if replace:
-            connection.execute("DELETE FROM main.change_log")
+            connection.execute("DELETE FROM ops.change_log")
         if retained:
             connection.execute(
-                "INSERT INTO main.change_log "
+                "INSERT INTO ops.change_log "
                 "SELECT json_extract_string(value, '$.observed_at')"
                 "::TIMESTAMPTZ, "
                 "json_extract_string(value, '$.operation'), "

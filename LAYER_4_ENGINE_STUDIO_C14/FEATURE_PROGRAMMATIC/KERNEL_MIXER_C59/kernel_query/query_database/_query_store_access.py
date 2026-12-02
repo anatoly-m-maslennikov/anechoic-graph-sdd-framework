@@ -175,32 +175,52 @@ def _legacy_projection_fingerprint(
 
 
 def _create_runtime_tables(self):
-    temporary = (
-        "" if self._native or self._database_path is not None else "TEMP "
+    connection = self._connection
+    connection.execute("CREATE SCHEMA workbench_results")
+    connection.execute("CREATE SCHEMA IF NOT EXISTS ops")
+    legacy = dict(
+        connection.execute(
+            "SELECT table_name, table_type FROM information_schema.tables "
+            "WHERE table_catalog = current_database() AND table_schema = 'main'"
+        ).fetchall()
     )
-    self._connection.execute("CREATE SCHEMA workbench_results")
-    self._connection.execute(
-        "CREATE TABLE main.change_log (observed_at TIMESTAMPTZ NOT NULL, "
-        "operation VARCHAR NOT NULL, old_path VARCHAR, new_path VARCHAR)"
-    )
-    self._connection.execute(
-        f"CREATE {temporary}TABLE live_runs (run_id VARCHAR, session_id "
-        f"VARCHAR, tool VARCHAR, status VARCHAR)"
-    )
-    self._connection.execute(
-        f"CREATE {temporary}TABLE query_log_records (log_id VARCHAR "
-        f'PRIMARY KEY, "at" TIMESTAMPTZ, sql VARCHAR, '
-        "outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count "
-        "BIGINT)"
-    )
-    self._connection.execute(
-        f"CREATE {temporary}VIEW query_log AS SELECT * FROM query_log_records "
+    for alias, name, columns in (
+        (
+            "change_log",
+            "change_log",
+            "observed_at TIMESTAMPTZ NOT NULL, operation VARCHAR NOT NULL, "
+            "old_path VARCHAR, new_path VARCHAR",
+        ),
+        (
+            "live_runs",
+            "live_runs",
+            "run_id VARCHAR, session_id VARCHAR, tool VARCHAR, status VARCHAR",
+        ),
+        (
+            "query_log_records",
+            "query_log_records",
+            'log_id VARCHAR PRIMARY KEY, "at" TIMESTAMPTZ, sql VARCHAR, '
+            "outcome VARCHAR, error VARCHAR, row_count BIGINT, column_count BIGINT",
+        ),
+        (
+            "runtime_diagnostics",
+            "runtime_observations",
+            "observed_at TIMESTAMPTZ, name VARCHAR, outcome VARCHAR, "
+            "returned_outcome VARCHAR, error_category VARCHAR, project_prefix "
+            "VARCHAR, project_instance_id VARCHAR",
+        ),
+    ):
+        if legacy.get(alias) == "BASE TABLE":
+            connection.execute(f"DROP TABLE main.{alias}")
+        connection.execute(f"CREATE OR REPLACE TABLE ops.{name} ({columns})")
+        connection.execute(
+            f"CREATE OR REPLACE VIEW main.{alias} AS SELECT * FROM ops.{name}"
+        )
+    connection.execute(
+        "CREATE OR REPLACE VIEW ops.query_log AS SELECT * FROM ops.query_log_records "
         'WHERE "at" > current_timestamp - INTERVAL 48 HOURS'
     )
-    self._connection.execute(
-        f"CREATE {temporary}TABLE runtime_diagnostics (observed_at "
-        f"TIMESTAMPTZ, name VARCHAR, outcome VARCHAR, "
-        "returned_outcome VARCHAR, error_category VARCHAR, project_prefix "
-        "VARCHAR, project_instance_id VARCHAR)"
+    connection.execute(
+        "CREATE OR REPLACE VIEW main.query_log AS SELECT * FROM ops.query_log"
     )
-    runtime.create_audit_tables(self._connection)
+    runtime.create_audit_tables(connection)
