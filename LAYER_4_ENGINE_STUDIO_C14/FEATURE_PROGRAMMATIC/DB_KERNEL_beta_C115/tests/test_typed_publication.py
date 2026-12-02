@@ -340,23 +340,7 @@ class TypedPublication(unittest.TestCase):
         self.workbench("schema", expected=503)
         self.commit(STARTUP, staged)
 
-        for caller in (None, "C111", "C21", "C46", "C045", "C44"):
-            self.workbench("schema", caller=caller, expected=403)
-        for caller, _, token in CREDENTIALS.values():
-            self.workbench("schema", token=token, caller=caller, expected=403)
-        for token in (None, "fixture-only-token", "7" * 32, SAVE_TOKEN):
-            self.workbench("schema", token=token, expected=403)
-        self.workbench("schema", instance_id="foreign", expected=403)
-        self.workbench("schema", selection={}, expected=403)
-        self.workbench("schema", kwargs=[], expected=403)
-        self.workbench("schema", args={}, expected=403)
-        status, raw = raw_request(
-            self.socket, WORKBENCH, "{", WORKBENCH_TOKEN, caller="C45"
-        )
-        self.assertEqual(
-            (status, json.loads(raw)["error"]["code"]),
-            (403, "database_grant_denied"),
-        )
+        self._check_workbench_caller_and_envelope_denials()
         for operation in (
             "run_save",
             "view_run_save",
@@ -401,6 +385,25 @@ class TypedPublication(unittest.TestCase):
                 )
         self._check_workbench_token_route_denials()
         self.assertEqual(self.workbench("saved_list")["result"]["items"], [])
+
+    def _check_workbench_caller_and_envelope_denials(self):
+        for caller in (None, "C111", "C21", "C46", "C045", "C44"):
+            self.workbench("schema", caller=caller, expected=403)
+        for caller, _, token in CREDENTIALS.values():
+            self.workbench("schema", token=token, caller=caller, expected=403)
+        for token in (None, "fixture-only-token", "7" * 32, SAVE_TOKEN):
+            self.workbench("schema", token=token, expected=403)
+        self.workbench("schema", instance_id="foreign", expected=403)
+        self.workbench("schema", selection={}, expected=403)
+        self.workbench("schema", kwargs=[], expected=403)
+        self.workbench("schema", args={}, expected=403)
+        status, raw = raw_request(
+            self.socket, WORKBENCH, "{", WORKBENCH_TOKEN, caller="C45"
+        )
+        self.assertEqual(
+            (status, json.loads(raw)["error"]["code"]),
+            (403, "database_grant_denied"),
+        )
 
     def _check_workbench_token_route_denials(self):
         for token in (WORKBENCH_TOKEN, SAVE_TOKEN):
