@@ -693,7 +693,7 @@ def _compile_graph_committed(
     )
 
 
-def test_normal_host_detects_formal_carrier_change(project):
+def test_normal_host_detects_formal_carrier_change(project, monkeypatch):
     from time import monotonic, sleep
     from test_an_t_4185_baseline import (
         CANONICAL_BODY,
@@ -803,6 +803,13 @@ def test_normal_host_detects_formal_carrier_change(project):
         ((previous_catalog,),) = reader.select(
             "SELECT id FROM ontology.applicable_model"
         )
+
+        def interrupted_restage(_):
+            raise RuntimeError("Test interruption after the directory effect")
+
+        monkeypatch.setattr(
+            client, "restage_formal_rename", interrupted_restage
+        )
         manifest = project.manifest_path.read_text()
         project.manifest_path.write_text(
             manifest.replace(
@@ -810,6 +817,20 @@ def test_normal_host_detects_formal_carrier_change(project):
                 "prefix='AN', parameters={'project': {'component_destinations': {'C14': 'NEW_C14'}}}))",
             )
         )
+        wait_for(new.exists, bool)
+        ((witness,),) = reader.select(
+            "SELECT witness FROM ops.formal_component_renames"
+        )
+        assert reader.select("SELECT id FROM ontology.applicable_model") == [
+            [previous_catalog]
+        ]
+        assert not old.exists()
+
+    args.manifest_sha256 = sha256(
+        project.manifest_path.read_bytes()
+    ).hexdigest()
+    with backend.kernel_client(args) as client:
+        reader = client._formal_host.reader
         wait_for(
             lambda: reader.select("""
                 SELECT json_extract_string(component_extra, '$.spec_directory')
@@ -818,6 +839,12 @@ def test_normal_host_detects_formal_carrier_change(project):
             lambda rows: rows == [["NEW_C14"]],
         )
         assert not old.exists() and (new / "AN-S-2-SPEC--probe.md").is_file()
+        info = new.stat()
+        assert f"{info.st_dev}:{info.st_ino}" == witness
+        assert (
+            reader.select("SELECT witness FROM ops.formal_component_renames")
+            == []
+        )
         project_id, committed = client.wait_formal_ready(previous_catalog, 3)
         assert project_id == args.instance_id
         assert reader.select("SELECT id FROM ontology.applicable_model") == [

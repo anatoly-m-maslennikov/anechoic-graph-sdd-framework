@@ -108,6 +108,7 @@ class FormalHost:
         )
 
     def _stage(self, selection, job, description):
+        """Replace comparison inputs only while the Project basis is still current."""
         inputs = description["inputs"]
         parameters = [job.project, *job.basis]
         self.client.sql_writer.execute(
@@ -291,23 +292,12 @@ class FormalHost:
             ):
                 return False
             if (
-                digest == job.digest
+                self._restaged_job == job
+                and digest == job.digest
                 and job.basis[0] != pre_move
                 and item.get("spec_directory") == declared
             ):
-                return (
-                    None
-                    if self._restaged_job == job
-                    else _DirectoryPlan(
-                        job.project,
-                        cid,
-                        PurePosixPath(source),
-                        PurePosixPath(destination),
-                        witness,
-                        graph,
-                        tuple(map(PurePosixPath, paths)),
-                    )
-                )
+                return None
             return _DirectoryPlan(
                 job.project,
                 cid,
