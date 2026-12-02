@@ -1862,7 +1862,6 @@ class FrozenWireReplay(unittest.TestCase):
                         shutil.copytree(
                             artifact / "source-after-edit", new_root
                         )
-                        # Rebind fixture paths; keep the original staged bytes untouched.
                         stream = stream_path.read_bytes().replace(
                             old_root.encode(), new_root.encode()
                         )
