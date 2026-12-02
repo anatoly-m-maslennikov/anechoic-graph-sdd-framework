@@ -173,19 +173,69 @@ pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {
     conn.exec(
         "INSERT INTO main.atom_duplicate_revision_issues
          WITH revisions AS (
-          SELECT relative_path, atom_id, exact_ref,
-                 regexp_extract(exact_ref, '@([0-9]+)(-draft)?$', 1) AS version
-          FROM stg.atoms
+          SELECT a.relative_path, a.filename, a.reference,
+                 regexp_replace(r.exact_ref, '@[1-9][0-9]*(-draft)?$', '') AS atom_id,
+                 regexp_extract(r.exact_ref, '@([1-9][0-9]*)(-draft)?$', 1) AS version
+          FROM main.atoms a JOIN internal.native_exact_refs r USING (reference)
+          WHERE a.status_group IN ('Current', 'Archived')
          ), collisions AS (
           SELECT atom_id, version FROM revisions
           WHERE regexp_full_match(atom_id, '.+-[A-Z]-[0-9]+') AND try_cast(version AS BIGINT) > 0
           GROUP BY atom_id, version HAVING count(*) > 1
          )
-         SELECT exact_ref,
-                coalesce(nullif(regexp_extract(relative_path, '^(.*)/[^/]+$', 1), ''), '.'),
-                regexp_extract(relative_path, '[^/]+$'),
+         SELECT reference, relative_path, filename,
                 'duplicate_atom_revision', 'atom_id,version', atom_id, version,
                 'Multiple Atom files share this Atom ID and Version.'
          FROM revisions JOIN collisions USING (atom_id, version)",
     )
+}
+
+pub(super) fn publish_generations(
+    conn: &Connection,
+    generation: &str,
+    mode: &str,
+    coverage: Value,
+    deferred: Value,
+    foreground: &[&str],
+    archive: &[&str],
+) -> Result<()> {
+    conn.execute_write(
+        "UPDATE ops.source_generations SET generation = ?::UUID, capture_mode = ?,
+           coverage = ?::JSON::VARCHAR[], deferred = ?::JSON::VARCHAR[],
+           carrier_count = (SELECT count(*) FROM src.atom_carriers),
+           parsed_count = (SELECT count(*) FROM stg.atoms),
+           issue_count = (SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted)
+           WHERE scope = 'atoms'",
+        &[
+            json!(generation),
+            json!(mode),
+            json!(coverage.to_string()),
+            json!(deferred.to_string()),
+        ],
+    )?;
+    for (scope, paths, scoped_deferred) in [
+        ("atoms_foreground", foreground, deferred),
+        ("atoms_archive", archive, json!([])),
+    ] {
+        if paths.is_empty() {
+            continue;
+        }
+        conn.execute_write(
+            "INSERT OR REPLACE INTO ops.source_generations
+             WITH receipt AS (
+               SELECT ? AS scope, ?::JSON::VARCHAR[] AS coverage, ?::JSON::VARCHAR[] AS deferred
+             )
+             SELECT r.scope, g.generation, g.manifest_sha256, g.model_sha256, g.capture_mode,
+               (SELECT count(*) FROM src.atom_carriers WHERE
+                 list_contains(string_split(relative_path, '/'), '09_archived') = (r.scope = 'atoms_archive')),
+               (SELECT count(*) FROM stg.atoms WHERE
+                 list_contains(string_split(relative_path, '/'), '09_archived') = (r.scope = 'atoms_archive')),
+               (SELECT count(*) FROM ops.ingestion_issues_atoms WHERE NOT attempted AND
+                 list_contains(string_split(relative_path, '/'), '09_archived') = (r.scope = 'atoms_archive')),
+               r.coverage, r.deferred
+             FROM ops.source_generations g CROSS JOIN receipt r WHERE g.scope = 'atoms'",
+            &[json!(scope), json!(serde_json::to_string(paths)?), json!(scoped_deferred.to_string())],
+        )?;
+    }
+    Ok(())
 }

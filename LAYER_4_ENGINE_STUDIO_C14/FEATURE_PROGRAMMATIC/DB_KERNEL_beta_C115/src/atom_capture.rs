@@ -1,4 +1,4 @@
-pub mod archive;
+pub mod delta;
 mod evidence;
 mod projection;
 
@@ -23,25 +23,7 @@ pub fn publish<'a>(
     if let Some(header) = &header
         && header[0] == "discovery_error"
     {
-        let items = header[1]
-            .as_array()
-            .ok_or("Invalid Atom discovery diagnostic")?;
-        let [path, message] = items.as_slice() else {
-            return Err("Invalid Atom discovery diagnostic".into());
-        };
-        let path = path.as_str().ok_or("Invalid Atom discovery path")?;
-        validate_path(path, true)?;
-        let message = message
-            .as_str()
-            .filter(|value| !value.is_empty())
-            .ok_or("Invalid Atom discovery diagnostic")?;
-        if frames.next() != Some(b"null") || frames.next().is_some() {
-            return Err("Incomplete Atom discovery diagnostic".into());
-        }
-        return Err(Box::new(DiscoveryFailure {
-            path: path.to_owned(),
-            message: message.to_owned(),
-        }));
+        return Err(discovery_error(&header[1], frames)?);
     }
     if header != Some(json!(["status_domains", null])) {
         return Err("Unsupported Atom capture header".into());
@@ -189,7 +171,7 @@ pub fn publish<'a>(
     let mut changed = false;
     for (&path, (_, admitted)) in &committed {
         if *admitted && !atoms.contains_key(path) {
-            projection::remove_atom(conn, path, prefix)?;
+            projection::remove_atom(conn, path, prefix, false)?;
             changed = true;
         } else if !admitted {
             conn.execute_write(
@@ -307,6 +289,31 @@ fn insert(rows: &mut BTreeMap<String, Value>, key: &str, value: Value) -> Result
     Ok(())
 }
 
+fn discovery_error<'a>(
+    value: &Value,
+    mut frames: impl Iterator<Item = &'a [u8]>,
+) -> Result<Box<DiscoveryFailure>> {
+    let items = value
+        .as_array()
+        .ok_or("Invalid Atom discovery diagnostic")?;
+    let [path, message] = items.as_slice() else {
+        return Err("Invalid Atom discovery diagnostic".into());
+    };
+    let path = path.as_str().ok_or("Invalid Atom discovery path")?;
+    validate_path(path, true)?;
+    let message = message
+        .as_str()
+        .filter(|value| !value.is_empty())
+        .ok_or("Invalid Atom discovery diagnostic")?;
+    if frames.next() != Some(b"null") || frames.next().is_some() {
+        return Err("Incomplete Atom discovery diagnostic".into());
+    }
+    Ok(Box::new(DiscoveryFailure {
+        path: path.to_owned(),
+        message: message.to_owned(),
+    }))
+}
+
 #[derive(Debug)]
 pub struct DiscoveryFailure {
     path: String,
@@ -352,4 +359,16 @@ fn validate_path(path: &str, root: bool) -> Result<()> {
         return Err("Invalid Project-relative Atom path".into());
     }
     Ok(())
+}
+
+pub fn full_receipts(conn: &Connection, generation: &str) -> Result<()> {
+    evidence::publish_generations(
+        conn,
+        generation,
+        "full",
+        json!(["."]),
+        json!([]),
+        &["."],
+        &["."],
+    )
 }

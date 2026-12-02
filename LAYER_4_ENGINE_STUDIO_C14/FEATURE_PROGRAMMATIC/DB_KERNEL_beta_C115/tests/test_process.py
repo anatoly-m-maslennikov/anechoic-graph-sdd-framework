@@ -25,17 +25,22 @@ class UnixConnection(http.client.HTTPConnection):
         self.sock.connect(str(self.path))
 
 
-def request(path, route, payload, grant=None):
+def raw_request(path, route, payload, grant=None):
     connection = UnixConnection(path)
     headers = {"Content-Type": "application/json"}
     if grant is not None:
         headers["Authorization"] = f"Bearer {grant}"
     try:
-        connection.request("POST", route, json.dumps(payload), headers)
+        connection.request("POST", route, payload, headers)
         response = connection.getresponse()
-        return response.status, json.loads(response.read())
+        return response.status, response.read()
     finally:
         connection.close()
+
+
+def request(path, route, payload, grant=None):
+    status, body = raw_request(path, route, json.dumps(payload), grant)
+    return status, json.loads(body)
 
 
 class ProcessBoundary(unittest.TestCase):
@@ -901,6 +906,158 @@ class FrozenWireReplay(unittest.TestCase):
                 process.wait(timeout=5)
         self.assertEqual(digest(source), expected_hash)
         self.assertEqual(differences, [], "wire differences: " + ", ".join(differences))
+
+class FrozenAtomPublicationReplay(unittest.TestCase):
+    @unittest.skipUnless(os.environ.get("C115_ATOM_PACKET"), "no Current Atom publication packet supplied")
+    def test_ordered_mutations(self):
+        packet = Path(os.environ["C115_ATOM_PACKET"])
+        ledger = packet / "sha256.txt"
+
+        def digest(path):
+            with path.open("rb") as handle:
+                return hashlib.file_digest(handle, "sha256").hexdigest()
+
+        ledger_hash = os.environ["C115_ATOM_PACKET_SHA256"]
+        self.assertEqual(digest(ledger), ledger_hash)
+        hashes = {}
+        for line in ledger.read_text().splitlines():
+            expected, name = line.split("  ", 1)
+            path = Path(name)
+            self.assertFalse(path.is_absolute() or ".." in path.parts)
+            hashes[path.as_posix()] = expected
+
+        def pinned(name):
+            path = packet / name
+            self.assertEqual(digest(path), hashes[Path(name).as_posix()])
+            return path
+
+        manifest = json.loads(pinned("manifest.json").read_text())
+        cases = manifest["ordered_cases"]
+        self.assertEqual([case["case"] for case in cases],
+                         ["01-archive", "02-duplicate", "03-recovery", "04-relation"])
+        instance = manifest["instance_id"]
+        binary = Path(os.environ["DB_KERNEL_BETA_BINARY"])
+        observations = []
+        compared_files = {"manifest.json"}
+
+        with tempfile.TemporaryDirectory(prefix="c115-atom-", dir="/private/tmp") as tmp:
+            root = Path(tmp)
+            baseline = f"{cases[0]['before']}/project.duckdb"
+            db, sock, grant = root / "project.duckdb", root / "s", root / "grant"
+            self.assertFalse(Path(str(packet / baseline) + ".wal").exists())
+            shutil.copyfile(pinned(baseline), db)
+            self.assertEqual(digest(db), hashes[baseline])
+            secret = "disposable-fixture-grant"
+            grant.write_text(secret)
+            grant.chmod(0o600)
+            launched = time.perf_counter_ns()
+            process = subprocess.Popen([str(binary), str(db), str(sock), instance, str(grant),
+                                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+
+            def compare_snapshot(label):
+                checkpoint = f"{label}/project.duckdb"
+                outcomes = f"{label}/outcomes.json"
+                pinned(checkpoint)
+                compared_files.update((checkpoint, outcomes))
+                records = json.loads(pinned(outcomes).read_text())
+                matched = []
+                for key, reference in records.items():
+                    observed = request(sock, "/database/read",
+                                       {"instance_id": instance, "sql": reference["sql"]})
+                    self.assertEqual(observed, (200, {"result": {"rows": reference["rows"]}}),
+                                     f"{label} {key}")
+                    matched.append(key)
+                expected = sorted([src, target] for src, label, target in records["relations"]["rows"]
+                                  if label == "REFERENCES")
+                graph = """SELECT source, target FROM GRAPH_TABLE(anechoic
+                    MATCH (a:Reference)-[e:"REFERENCES"]->(b:Reference)
+                    COLUMNS (a.ref AS source, b.ref AS target)) ORDER BY source, target"""
+                self.assertEqual(request(sock, "/database/read",
+                                         {"instance_id": instance, "sql": graph}),
+                                 (200, {"result": {"rows": expected}}), label)
+                return matched
+
+            try:
+                for _ in range(2000):
+                    if sock.exists():
+                        break
+                    self.assertIsNone(process.poll(), "Atom replay exited before readiness")
+                    time.sleep(0.005)
+                else:
+                    self.fail("Atom replay did not become ready")
+                startup_ns = time.perf_counter_ns() - launched
+                _, retained = request(sock, "/database",
+                                      {"instance_id": instance, "operation": "run",
+                                       "args": ["SELECT reference FROM atoms ORDER BY reference"],
+                                       "kwargs": {"page_size": 1, "result_delivery": "inline"}})
+                self.assertEqual(retained["result"]["rows"], [["AN-S-1"]])
+                result_id = retained["result"]["query_id"]
+                for position, case in enumerate(cases):
+                    with self.subTest(case=case["case"]):
+                        before = compare_snapshot(case["before"])
+                        for label in ("before", "after"):
+                            checkpoint = case[f"{label}_database"]
+                            self.assertEqual(checkpoint["path"], f"{case[label]}/project.duckdb")
+                            self.assertEqual(hashes[checkpoint["path"]], checkpoint["sha256"])
+                        artifacts = {}
+                        for key in ("wire", "submission", "stream", "request_body", "response_body"):
+                            name = case[key]
+                            self.assertEqual(hashes[name], case[f"{key}_sha256"])
+                            artifacts[key] = pinned(name).read_bytes()
+                            compared_files.add(name)
+                        reference = json.loads(artifacts["wire"])
+                        submission = artifacts["submission"].decode("utf-8").removesuffix("\n")
+                        stream = artifacts["stream"]
+                        generation = case["generation"]
+                        self.assertEqual(reference["request_json"], {"generation": generation})
+                        self.assertEqual(reference["request_json"], json.loads(artifacts["request_body"]))
+                        self.assertEqual(reference["response_json"], json.loads(artifacts["response_body"]))
+                        if position:
+                            statements = [
+                                {"sql": "INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)",
+                                 "parameters": [generation, submission]},
+                                {"sql": "INSERT INTO stg.capture_parts VALUES (?::UUID, 0, from_base64(?))",
+                                 "parameters": [generation, base64.b64encode(stream).decode("ascii")]},
+                            ]
+                            self.assertEqual(request(sock, "/database/write",
+                                                     {"instance_id": instance, "statements": statements},
+                                                     secret), (200, {"result": {"executed": 2}}))
+                        for sql, rows in (
+                            (f"SELECT submission FROM ops.capture_uploads WHERE generation = '{generation}'::UUID",
+                             [[submission]]),
+                            (f"SELECT decode(payload) FROM stg.capture_parts WHERE generation = '{generation}'::UUID ORDER BY ordinal",
+                             [[stream.decode("utf-8")]]),
+                        ):
+                            self.assertEqual(request(sock, "/database/read",
+                                                     {"instance_id": instance, "sql": sql}),
+                                             (200, {"result": {"rows": rows}}))
+                        start = time.perf_counter_ns()
+                        status, raw_body = raw_request(sock, reference["route"], artifacts["request_body"], secret)
+                        elapsed = time.perf_counter_ns() - start
+                        self.assertEqual((status, raw_body), (reference["status"], artifacts["response_body"]))
+                        body = json.loads(raw_body)
+                        after = compare_snapshot(case["after"])
+                        _, page = request(sock, "/database",
+                                          {"instance_id": instance, "operation": "page",
+                                           "args": [result_id, 1],
+                                           "kwargs": {"page_size": 1, "result_delivery": "inline"}})
+                        self.assertEqual(page["result"]["rows"], [["AN-S-2"]])
+                        observations.append(dict(case=case["case"], status=status, body=body,
+                                                 elapsed_ns=elapsed, before_queries=before,
+                                                 after_queries=after))
+            finally:
+                process.terminate()
+                process.wait(timeout=5)
+        for name in sorted(compared_files):
+            pinned(name)
+        self.assertEqual(digest(ledger), ledger_hash)
+        self.assertEqual(len(observations), len(cases))
+        print("C115_ATOM_REPLAY=" + json.dumps(
+            dict(packet_sha256=ledger_hash, binary_sha256=digest(binary),
+                 source_commit=manifest["source_commit"], startup_ns=startup_ns,
+                 standalone_checks=["DuckPGQ REFERENCES", "retained Result paging"],
+                 cases=observations), sort_keys=True), flush=True)
+
 
 if __name__ == "__main__":
     unittest.main()

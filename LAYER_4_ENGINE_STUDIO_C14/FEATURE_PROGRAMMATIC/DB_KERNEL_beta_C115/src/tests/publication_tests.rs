@@ -1067,7 +1067,7 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
             &socket,
             "SELECT count(*) FROM atom_duplicate_revision_issues"
         ),
-        json!([[2]])
+        json!([[0]])
     );
 
     header["atom_epoch"] = json!(5);
@@ -1142,6 +1142,44 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
         .0,
         403
     );
+    let before_delta = rows(&socket, BASIS);
+    let discovery = [
+        json!(["discovery_error", [scope, "Owned Archive inventory failed"]]),
+        Value::Null,
+    ];
+    let (_, status, response) = submit_at(route, &archive_header, &discovery);
+    assert_eq!(
+        (status, response),
+        (
+            400,
+            json!({
+                "error":{"code":"value_error","message":"Owned Archive inventory failed"}
+            })
+        )
+    );
+    assert_eq!(rows(&socket, BASIS), before_delta);
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT relative_path FROM ops.ingestion_issues_atoms WHERE attempted"
+        ),
+        json!([[scope]])
+    );
+    let mut invalid = delta.clone();
+    let hash = invalid
+        .iter_mut()
+        .find(|frame| frame[0] == "hashes")
+        .unwrap();
+    hash[1][1] = json!("0".repeat(64));
+    assert_eq!(submit_at(route, &archive_header, &invalid).1, 400);
+    assert_eq!(rows(&socket, BASIS), before_delta);
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM internal.reference WHERE ref = 'AN-S-2@7'"
+        ),
+        json!([[0]])
+    );
     let (generation, status, response) = submit_at(route, &archive_header, &delta);
     assert_eq!(status, 200, "{response}");
     assert_eq!(response, json!({"result":{"accepted":true,"epoch":7}}));
@@ -1165,6 +1203,13 @@ fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
             "SELECT generation::VARCHAR, capture_mode FROM ops.source_generations WHERE scope='atoms_foreground'"
         ),
         foreground
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM ops.ingestion_issues_atoms WHERE attempted"
+        ),
+        json!([[0]])
     );
     assert_eq!(rows(&socket, "SELECT count(*) FROM atoms"), json!([[3]]));
     assert_eq!(

@@ -72,15 +72,19 @@ complete capture can resolve a collision and admit the surviving carrier.
 The server keeps the captured Model and Project Manifest fixed and retires
 Current's cached Atom frontier after projection changes.
 
-Explicit rebuild requires a complete capture. A separate, private
-`/database/atom-publication` request accepts an Archive delta for an
-already pending checkpoint. The admitted delta supports simple Archive
-carriers in the pending directories. It validates the Manifest version
-witness and epoch, advances the Archive and aggregate receipts, and retains
-the foreground receipt and existing Result snapshots. Deferred startup
-publication and Archive deltas with conflicting or rejected carriers
-remain outside this fixture admission. Governing headers, arbitrary
-Relation declarations and broader parsed Atom shapes also remain open.
+Explicit rebuild requires a complete capture and refreshes affected Results.
+The private `/database/atom-publication` route publishes a complete capture or
+an addressed delta against the same Project, Model and Atom epoch. It validates
+the Manifest witness, tracks foreground and Archive receipts, and completes
+pending Archive directories when their scope matches. A newly discovered
+duplicate can reject a previously admitted carrier outside the addressed
+paths. A complete capture can resolve the rejection. Atom publication
+preserves retained Result snapshots.
+
+Deferred startup publication, deltas from an already rejected duplicate
+basis, and parse or read errors in a delta remain outside this fixture
+admission. Governing headers, arbitrary Relation declarations, and broader
+parsed Atom shapes also remain open.
 
 An Atom discovery failure records attempted evidence after rollback.
 
@@ -107,6 +111,12 @@ the operation that issued them and verifies the replacement IDs by that same
 mapping. Set `C115_REBUILD_ARTIFACT` and its manifest, stream, and submission
 SHA-256 variables to stage a path-rebound copy of the captured upload. Each
 replay records subprocess startup, staging, and request wall times.
+
+Set `C115_ATOM_PACKET` and `C115_ATOM_PACKET_SHA256` to replay a sealed
+publication packet. C115 copies the first checkpoint, verifies the original
+staged bytes, and applies its four ordered requests to that disposable copy.
+The test compares raw HTTP bodies and the ordered SQL evidence before and
+after each request.
 
 The ignored Rust test `frozen_rebuild_publishes_graph_and_results_atomically`
 uses the staged upload and copies of the frozen database and the rebuilt

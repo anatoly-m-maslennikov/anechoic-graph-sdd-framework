@@ -62,7 +62,7 @@ fn receipt(status: u16, code: &str, message: &str) -> (u16, Value) {
     (status, json!({"error":{"code":code,"message":message}}))
 }
 
-pub fn handle(state: &State, body: &[u8], archive: bool) -> (u16, Value) {
+pub fn handle(state: &State, body: &[u8], atoms: bool) -> (u16, Value) {
     let Ok(request) = serde_json::from_slice::<Request>(body) else {
         return receipt(400, "value_error", "Invalid publication upload reference");
     };
@@ -83,14 +83,21 @@ pub fn handle(state: &State, body: &[u8], archive: bool) -> (u16, Value) {
     if conn.begin().is_err() {
         return unavailable();
     }
-    if archive {
+    if atoms {
         let result = upload(&conn, &generation).and_then(|(header, stream)| {
-            atom_capture::archive::complete(&conn, &generation, &state.instance, &header, &stream)
+            atom_capture::delta::publish(&conn, &generation, &state.instance, &header, &stream)
         });
         return match conn.finish(result) {
             Ok(epoch) => (200, json!({"result":{"accepted":true,"epoch":epoch}})),
-            Err(error) if error.is::<atom_capture::archive::Stale>() => {
+            Err(error) if error.is::<atom_capture::delta::Stale>() => {
                 receipt(409, "stale_projection_basis", &error.to_string())
+            }
+            Err(error) if error.is::<atom_capture::DiscoveryFailure>() => {
+                let error = error.downcast::<atom_capture::DiscoveryFailure>().unwrap();
+                if error.record(&conn).is_err() {
+                    return unavailable();
+                }
+                receipt(400, "value_error", &error.to_string())
             }
             Err(error) => receipt(400, "value_error", &error.to_string()),
         };
@@ -279,21 +286,7 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
     };
     if atoms {
         atom_capture::publish(conn, &submission.model_pin.0, frames)?;
-        conn.execute_write(
-            "UPDATE ops.source_generations g SET generation = ?::UUID,
-             capture_mode = 'full', coverage = ['.'], deferred = [],
-             carrier_count = (SELECT count(*) FROM src.atom_carriers c
-               WHERE g.scope = 'atoms' OR
-                 list_contains(string_split(c.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')),
-             parsed_count = (SELECT count(*) FROM stg.atoms a
-               WHERE g.scope = 'atoms' OR
-                 list_contains(string_split(a.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')),
-             issue_count = (SELECT count(*) FROM ops.ingestion_issues_atoms i
-               WHERE NOT i.attempted AND (g.scope = 'atoms' OR
-                 list_contains(string_split(i.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')))
-             WHERE scope IN ('atoms', 'atoms_foreground', 'atoms_archive')",
-            &[json!(generation)],
-        )?;
+        atom_capture::full_receipts(conn, generation)?;
     } else if frames.next().is_some() {
         return Err("Trailing rebuild frames".into());
     }
