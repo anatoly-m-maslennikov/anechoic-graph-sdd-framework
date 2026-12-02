@@ -39,7 +39,10 @@ pub(super) fn replace_summary(
     let ref_id = atom["ref"].as_str().ok_or("Missing Atom reference")?;
     let template = previous["header_json"]["context"]["template"].as_str();
     if matches!(template, Some("project_manifest" | "component_manifest"))
-        || previous["status_group"] != "Current"
+        || !matches!(
+            previous["status_group"].as_str(),
+            Some("Current" | "Archived")
+        )
         || *edge != edge_before
         || version[2] != atom["_source_bytes"]
     {
@@ -52,6 +55,21 @@ pub(super) fn replace_summary(
         .remove("_content_bytes")
         .ok_or("Missing Atom body")?;
     let prior_size = file_size(&previous)?;
+    let relation_edit =
+        candidate["header_json"]["relations"] != previous["header_json"]["relations"];
+    if relation_edit {
+        let before = references(&previous)?;
+        let after = references(&candidate)?;
+        set_references(conn, ref_id, &before, &after)?;
+        let header = previous["header_json"]
+            .as_object_mut()
+            .ok_or("Invalid Atom header")?;
+        if let Some(relations) = candidate["header_json"].get("relations") {
+            header.insert("relations".to_owned(), relations.clone());
+        } else {
+            header.remove("relations");
+        }
+    }
     previous["_source_sha256"] = json!(hash);
     previous["_source_bytes"] = atom["_source_bytes"].clone();
     previous["_source_lines"] = atom["_source_lines"].clone();
@@ -92,9 +110,20 @@ pub(super) fn replace_summary(
         return Err("Unsupported prior Atom projection".into());
     }
     public["content.summary"] = json!(summary);
+    if relation_edit {
+        let target_rows = projected_references(conn, ref_id)?;
+        let relations = public["header.relations"]
+            .as_object_mut()
+            .ok_or("Invalid public Relations")?;
+        if target_rows.is_empty() {
+            relations.remove("REFERENCES");
+        } else {
+            relations.insert("REFERENCES".to_owned(), json!(target_rows));
+        }
+    }
     conn.execute_write(
-        "UPDATE main.atoms SET \"content.summary\" = ?, hash = sha256(?) WHERE reference = ?",
-        &[json!(summary), json!(public.to_string()), json!(ref_id)],
+        "UPDATE main.atoms SET \"content.summary\" = ?, \"header.relations\" = ?::JSON, hash = sha256(?) WHERE reference = ?",
+        &[json!(summary), json!(public["header.relations"].to_string()), json!(public.to_string()), json!(ref_id)],
     )?;
     conn.execute_write(
         "UPDATE stg.atoms SET parsed = ?::JSON, body = from_base64(?) WHERE relative_path = ?",
@@ -141,22 +170,20 @@ fn require_simple<'a>(atom: &'a Value, edge: &Value, prefix: &str) -> Result<(&'
     let identity = header["atom_id"]
         .as_str()
         .or_else(|| header["identity"]["atom_id"].as_str());
-    if !is_spec(reference, prefix)
-        || atom["id"] != reference
-        || exact != format!("{reference}@{version}")
-        || identity != Some(reference)
+    let id = atom["id"].as_str().ok_or("Missing Atom identity")?;
+    let archived = atom["status_group"] == "Archived";
+    if !is_spec(id, prefix)
+        || exact != format!("{id}@{version}")
+        || reference != if archived { exact } else { id }
+        || identity != Some(id)
         || header["state"]["version"] != version
-        || header["state"]["status"] != "active"
-        || atom["status"] != "active"
+        || header["state"]["status"] != atom["status"]
         || !header["context"].is_object()
-        || atom["status_group"] != "Current"
+        || !(archived || (atom["status_group"] == "Current" && atom["status"] == "active"))
         || !matches!(
             header["context"]["template"].as_str(),
             None | Some("solution")
         )
-        || !header
-            .get("relations")
-            .is_none_or(|value| value.as_object().is_some_and(|value| value.is_empty()))
         || !atom["relation_edges_json"]
             .as_array()
             .is_some_and(Vec::is_empty)
@@ -168,7 +195,7 @@ fn require_simple<'a>(atom: &'a Value, edge: &Value, prefix: &str) -> Result<(&'
         || !edge["target_ref"].is_string()
     {
         return Err(
-            "Atom add or removal requires a simple Current SPEC with direct Component containment"
+            "Atom add or removal requires a simple Current or Archived SPEC with direct Component containment"
                 .into(),
         );
     }
@@ -213,38 +240,16 @@ pub(super) fn add_atom(
     {
         return Err("New Atom does not have one admitted Summary".into());
     }
-    let mut parsed = atom.clone();
-    parsed
-        .as_object_mut()
-        .ok_or("Invalid Atom record")?
-        .remove("_content_bytes");
-    conn.execute_write(
-        "INSERT INTO src.atom_carriers VALUES (?, ?, ?::JSON::BIGINT[], NULL, NULL)",
-        &[json!(path), json!(hash), json!(version.to_string())],
-    )?;
-    conn.execute_write(
-        "INSERT INTO stg.atoms VALUES (?, ?, ?, 'Current', ?::JSON, from_base64(?), ?::JSON, true)",
-        &[
-            json!(path),
-            json!(reference),
-            json!(exact),
-            json!(parsed.to_string()),
-            json!(encoded),
-            json!(edge.to_string()),
-        ],
-    )?;
-
-    write_public_atom(conn, path, atom, component, summary)?;
+    super::stage_carrier(conn, path, Some(hash), Some(version), None, None)?;
+    super::stage_atom(conn, path, atom, edge, true)?;
+    let authored = references(atom)?;
+    for target in &authored {
+        require_target(conn, target)?;
+    }
+    write_public_atom(conn, path, atom, component, summary, &authored)?;
     conn.execute_write(
         "INSERT INTO internal.native_exact_refs VALUES (?, ?)",
         &[json!(reference), json!(exact)],
-    )?;
-    conn.execute_write(
-        "INSERT INTO internal.reference VALUES ('Atom', ?, sha256(?))",
-        &[
-            json!(reference),
-            json!(json!({"kind":"Atom","ref":reference}).to_string()),
-        ],
     )?;
     conn.execute_write(
         &format!("INSERT INTO internal.{} VALUES ('Atom', ?, 'Component', ?, 'CONTAINED_BY', false, sha256(?))",
@@ -256,6 +261,7 @@ pub(super) fn add_atom(
         &format!("INSERT INTO internal.{} VALUES ('Component', ?, 'Atom', ?, 'CONTAINS', true, sha256(?))",
             edge_table(conn, "CONTAINS")?),
         &[json!(component), json!(reference), json!(inverse.to_string())])?;
+    set_references(conn, reference, &BTreeSet::new(), &authored)?;
     size_delta(
         conn,
         prefix,
@@ -303,9 +309,15 @@ pub(super) fn remove_atom(conn: &Connection, path: &str, prefix: &str) -> Result
         json!("CONTAINS"),
         json!(true),
     ];
-    if edges.len() != 2 || !edges.contains(&outgoing) || !edges.contains(&incoming) {
+    if !edges.contains(&outgoing)
+        || !edges.contains(&incoming)
+        || edges.iter().any(|edge| {
+            edge != &outgoing && edge != &incoming && (edge[4] != "REFERENCES" || edge[5] != false)
+        })
+    {
         return Err("Cannot remove a carrier with other admitted Relations".into());
     }
+    set_references(conn, reference, &references(&atom)?, &BTreeSet::new())?;
     for (table, key, value) in [
         ("src.atom_carriers", "relative_path", path),
         ("stg.atoms", "relative_path", path),
@@ -317,10 +329,18 @@ pub(super) fn remove_atom(conn: &Connection, path: &str, prefix: &str) -> Result
             &[json!(value)],
         )?;
     }
-    conn.execute_write(
-        "DELETE FROM internal.reference WHERE kind = 'Atom' AND ref = ?",
-        &[json!(reference)],
-    )?;
+    if !edges.iter().any(|edge| {
+        edge[4] == "REFERENCES"
+            && edge[0] == "Atom"
+            && edge[1] != reference
+            && edge[2] == "Atom"
+            && edge[3] == reference
+    }) {
+        conn.execute_write(
+            "DELETE FROM internal.reference WHERE kind = 'Atom' AND ref = ?",
+            &[json!(reference)],
+        )?;
+    }
     for (label, key) in [("CONTAINED_BY", "source_ref"), ("CONTAINS", "target_ref")] {
         conn.execute_write(
             &format!(
@@ -369,6 +389,7 @@ fn write_public_atom(
     atom: &Value,
     component: &str,
     summary: &str,
+    authored: &BTreeSet<Target>,
 ) -> Result<()> {
     let columns = conn.read_in_transaction(
         "SELECT column_name, data_type FROM information_schema.columns
@@ -389,11 +410,16 @@ fn write_public_atom(
         let value = match name {
             "relative_path" => json!(directory),
             "filename" => json!(filename),
-            "status_group" => json!("Current"),
+            "status_group" => atom["status_group"].clone(),
             "reference" => atom["ref"].clone(),
             "content.summary" => json!(summary),
             "header.relations" => {
-                json!({"CONTAINED_BY":[{"kind":"Component","reference":component,"derived":false}]})
+                let mut value = json!({"CONTAINED_BY":[{"kind":"Component","reference":component,"derived":false}]});
+                if !authored.is_empty() {
+                    value["REFERENCES"] =
+                        json!(authored.iter().map(Target::public).collect::<Vec<_>>());
+                }
+                value
             }
             _ if name.starts_with("header.") => name["header.".len()..]
                 .split('.')
@@ -436,7 +462,10 @@ fn size_delta(
     edge: &Value,
     delta: [i64; 3],
 ) -> Result<()> {
-    if delta == [0; 3] || !atom["id"].as_str().is_some_and(|id| is_spec(id, prefix)) {
+    if atom["status_group"] != "Current"
+        || delta == [0; 3]
+        || !atom["id"].as_str().is_some_and(|id| is_spec(id, prefix))
+    {
         return Ok(());
     }
     let component = edge["target_ref"]
@@ -455,4 +484,167 @@ fn size_delta(
          WHERE component_id = ?",
         &[json!(carrier),json!(body),json!(lines),json!(carrier),json!(body),json!(lines),json!(component)],
     )
+}
+
+pub(super) fn register_reference(conn: &Connection, reference: &str) -> Result<()> {
+    conn.execute_write(
+        "INSERT OR IGNORE INTO internal.reference VALUES ('Atom', ?, sha256(?))",
+        &[
+            json!(reference),
+            json!(json!({"kind":"Atom","ref":reference}).to_string()),
+        ],
+    )
+}
+
+#[derive(Eq, PartialEq, Ord, PartialOrd)]
+struct Target {
+    kind: &'static str,
+    reference: String,
+}
+
+impl Target {
+    fn public(&self) -> Value {
+        json!({"kind":self.kind,"reference":self.reference,"derived":false})
+    }
+
+    fn edge(&self, source: &str) -> Value {
+        json!({"source_kind":"Atom","source_ref":source,"target_kind":self.kind,
+            "target_ref":self.reference,"relation_type":"REFERENCES","derived":false})
+    }
+}
+
+fn references(atom: &Value) -> Result<BTreeSet<Target>> {
+    let Some(relations) = atom["header_json"].get("relations") else {
+        return Ok(BTreeSet::new());
+    };
+    let relations = relations
+        .as_object()
+        .ok_or("Invalid authored Relation map")?;
+    if relations.keys().any(|key| key != "REFERENCES") {
+        return Err(
+            "Standalone authored Relation changes require the registered REFERENCES label".into(),
+        );
+    }
+    let Some(targets) = relations.get("REFERENCES") else {
+        return Ok(BTreeSet::new());
+    };
+    let targets = targets.as_array().ok_or("Invalid REFERENCES targets")?;
+    let values: BTreeSet<_> = targets
+        .iter()
+        .map(|value| {
+            let reference = value.as_str().ok_or("Invalid REFERENCES target")?;
+            let kind = if reference.strip_prefix('C').is_some_and(digits) {
+                "Component"
+            } else {
+                let (base, revision) = reference
+                    .split_once('@')
+                    .map_or((reference, None), |(base, version)| (base, Some(version)));
+                let mut parts = base.split('-');
+                if !parts.next().is_some_and(|prefix| {
+                    !prefix.is_empty() && prefix.bytes().all(|byte| byte.is_ascii_uppercase())
+                }) || !parts
+                    .next()
+                    .is_some_and(|group| matches!(group, "S" | "T" | "P" | "C"))
+                    || !parts.next().is_some_and(digits)
+                    || parts.next().is_some()
+                    || revision.is_some_and(|version| {
+                        !digits(version.strip_suffix("-draft").unwrap_or(version))
+                            || version.starts_with('0')
+                    })
+                {
+                    return Err("Invalid REFERENCES target".into());
+                }
+                "Atom"
+            };
+            Ok(Target {
+                kind,
+                reference: reference.to_owned(),
+            })
+        })
+        .collect::<Result<_>>()?;
+    if values.len() != targets.len() {
+        return Err("Duplicate REFERENCES target".into());
+    }
+    Ok(values)
+}
+
+fn digits(value: &str) -> bool {
+    !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit())
+}
+
+fn require_target(conn: &Connection, target: &Target) -> Result<()> {
+    if conn
+        .read_params_in_transaction(
+            "SELECT ref FROM internal.reference WHERE kind = ? AND ref = ?",
+            &[json!(target.kind), json!(target.reference)],
+        )?
+        .is_empty()
+    {
+        return Err("REFERENCES target is outside the admitted fixture graph".into());
+    }
+    Ok(())
+}
+
+fn set_references(
+    conn: &Connection,
+    source: &str,
+    before: &BTreeSet<Target>,
+    after: &BTreeSet<Target>,
+) -> Result<()> {
+    if before == after {
+        return Ok(());
+    }
+    let table = edge_table(conn, "REFERENCES")?;
+    if !conn.read_in_transaction(
+        "SELECT label FROM main.__duckpgq_internal WHERE property_graph = 'anechoic' AND schema = 'internal'
+         AND (label IN ('IS_REFERENCE', 'HAS_REFERENCE', 'IS_REFERENCE_FOR') OR
+             (label = 'REFERENCES' AND is_vertex_table))"
+    )?.is_empty() {
+        return Err("The checkpoint uses a different authored reference catalog".into());
+    }
+    let actual = projected_references(conn, source)?;
+    if actual != before.iter().map(Target::public).collect::<Vec<_>>() {
+        return Err("Committed REFERENCES differ from the carrier basis".into());
+    }
+    for target in before.difference(after) {
+        conn.execute_write(
+            &format!(
+                "DELETE FROM internal.{table} WHERE source_kind = 'Atom' AND source_ref = ?
+                 AND target_kind = ? AND target_ref = ? AND NOT derived"
+            ),
+            &[json!(source), json!(target.kind), json!(target.reference)],
+        )?;
+        if target.kind == "Atom" {
+            conn.execute_write(
+                "DELETE FROM internal.reference r WHERE r.kind = 'Atom' AND r.ref = ?
+                   AND NOT EXISTS (SELECT 1 FROM main.atoms WHERE reference = r.ref)
+                   AND NOT EXISTS (SELECT 1 FROM main.relations WHERE
+                       (source_kind = 'Atom' AND source_ref = r.ref) OR (target_kind = 'Atom' AND target_ref = r.ref))",
+                &[json!(target.reference)],
+            )?;
+        }
+    }
+    for target in after.difference(before) {
+        require_target(conn, target)?;
+        conn.execute_write(
+            &format!("INSERT INTO internal.{table} VALUES ('Atom', ?, ?, ?, 'REFERENCES', false, sha256(?))"),
+            &[json!(source), json!(target.kind), json!(target.reference), json!(target.edge(source).to_string())],
+        )?;
+    }
+    Ok(())
+}
+
+fn projected_references(conn: &Connection, source: &str) -> Result<Vec<Value>> {
+    conn.read_params_in_transaction(
+        "SELECT target_kind, target_ref, derived FROM main.relations
+         WHERE source_kind = 'Atom' AND source_ref = ? AND relation_type = 'REFERENCES'
+         ORDER BY target_kind, target_ref, derived",
+        &[json!(source)],
+    )
+    .map(|targets| {
+        targets
+            .into_iter()
+            .map(|row| json!({"kind":row[0],"reference":row[1],"derived":row[2]}))
+            .collect()
+    })
 }

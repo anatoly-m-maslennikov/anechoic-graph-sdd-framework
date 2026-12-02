@@ -64,14 +64,25 @@ rejects omissions in incomplete coverage unless the capture explicitly
 authorizes removal. A rejected producer capture can record attempted
 diagnostics without advancing a generation.
 
-A complete Atom capture can change a plain Summary and its byte counts.
-It can also add or remove a simple non-governing Current SPEC under an
-existing Component and its registered containment relations. The server
-keeps the captured Model and Project Manifest fixed and retires Current's
-cached Atom frontier after content changes. Authored Relation or
-governing header changes, deferred Archive captures, and broader parsed
-Atom shapes remain outside this fixture admission. An Atom discovery
-failure records attempted evidence after rollback.
+A complete Atom capture supports simple Current and Archived SPEC carriers
+with registered Component containment. Direct authored REFERENCES can
+change within the admitted fixture graph. Duplicate carriers and their
+diagnostics survive in staging without creating public Atom rows. A later
+complete capture can resolve a collision and admit the surviving carrier.
+The server keeps the captured Model and Project Manifest fixed and retires
+Current's cached Atom frontier after projection changes.
+
+Explicit rebuild requires a complete capture. A separate, private
+`/database/atom-publication` request accepts an Archive delta for an
+already pending checkpoint. The admitted delta supports simple Archive
+carriers in the pending directories. It validates the Manifest version
+witness and epoch, advances the Archive and aggregate receipts, and retains
+the foreground receipt and existing Result snapshots. Deferred startup
+publication and Archive deltas with conflicting or rejected carriers
+remain outside this fixture admission. Governing headers, arbitrary
+Relation declarations and broader parsed Atom shapes also remain open.
+
+An Atom discovery failure records attempted evidence after rollback.
 
 Uploads allow up to 32 nonempty parts of at most 64 KiB each.
 
@@ -118,6 +129,15 @@ and Atom publication, View Result replacement, incomplete coverage, binding
 and trace evidence, rejected producer receipts, and Atom addition and removal.
 The test verifies affected IDs, unaffected paging, late rollback and readback.
 The subprocess Workspace test exercises revision races and restart.
+
+The ignored Rust test `archive_duplicates_and_authored_references_commit_on_owned_copies`
+checks complete Archive publication and rollback, direct REFERENCES through
+DuckPGQ, duplicate staging and recovery, and a pending Archive delta completion.
+
+Set `C115_HISTORICAL_PROJECTION_CONTROL` to the retained `row-parity-706211c8f0`
+directory to run the historical projection comparison. The subprocess test
+verifies the digests of both databases and their WAL files, recovers private
+copies, and compares the previously recorded SQL counts and revision rows.
 
 Set `C115_TIMING=1` with the frozen database and SQL variables to collect five
 sequential samples on fresh copies. Each sample records two client reads and

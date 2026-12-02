@@ -1,0 +1,191 @@
+use super::*;
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Issue {
+    pub relative_path: Option<String>,
+    pub code: String,
+    message: String,
+    atom_ref: Option<String>,
+    related_paths: Vec<String>,
+}
+
+pub(super) fn stage_carrier(
+    conn: &Connection,
+    path: &str,
+    hash: Option<&str>,
+    version: Option<&Value>,
+    template: Option<&str>,
+    read_error: Option<&str>,
+) -> Result<()> {
+    conn.execute_write(
+        "INSERT INTO src.atom_carriers VALUES (?, ?, ?::JSON::BIGINT[], ?, ?)",
+        &[
+            json!(path),
+            json!(hash),
+            json!(version.map(Value::to_string)),
+            json!(template),
+            json!(read_error),
+        ],
+    )
+}
+
+pub(super) fn stage_atom(
+    conn: &Connection,
+    path: &str,
+    atom: &Value,
+    edge: &Value,
+    admitted: bool,
+) -> Result<()> {
+    let mut parsed = atom.clone();
+    let body = parsed
+        .as_object_mut()
+        .ok_or("Invalid Atom record")?
+        .remove("_content_bytes")
+        .ok_or("Missing Atom body")?;
+    let tagged = body["@"][1]
+        .as_str()
+        .filter(|_| body["@"][0] == "bytes")
+        .ok_or("Invalid Atom body")?;
+    let id = atom["id"].as_str().ok_or("Invalid Atom identity")?;
+    let exact = atom["_exact_ref"].as_str().ok_or("Invalid Atom revision")?;
+    let group = atom["status_group"]
+        .as_str()
+        .ok_or("Invalid Atom status group")?;
+    if !matches!(group, "Current" | "Draft" | "Archived" | "Backlog")
+        || atom["source_path"] != path
+        || edge["source_ref"] != atom["ref"]
+        || edge["source_kind"] != "Atom"
+    {
+        return Err("Invalid staged Atom record".into());
+    }
+    // Decode at admission so a subsequent promotion cannot encounter a malformed body.
+    conn.read_params_in_transaction("SELECT decode(from_base64(?))", &[json!(tagged)])?;
+    conn.execute_write(
+        "INSERT INTO stg.atoms VALUES (?, ?, ?, ?, ?::JSON, from_base64(?), ?::JSON, ?)",
+        &[
+            json!(path),
+            json!(id),
+            json!(exact),
+            json!(group),
+            json!(parsed.to_string()),
+            json!(tagged),
+            json!(edge.to_string()),
+            json!(admitted),
+        ],
+    )
+}
+
+pub(super) fn duplicates<'a>(
+    records: &'a BTreeMap<String, Value>,
+    atoms: &BTreeMap<String, Value>,
+    errors: &BTreeMap<String, Value>,
+    issues: &[Issue],
+) -> Result<BTreeMap<&'a str, (&'a Value, &'a Value)>> {
+    let mut parsed = BTreeMap::new();
+    for (path, value) in records {
+        let tuple = value["@"][1]
+            .as_array()
+            .filter(|_| value["@"][0] == "tuple")
+            .ok_or("Invalid rejected duplicate tuple")?;
+        let [atom, edge] = tuple.as_slice() else {
+            return Err("Invalid rejected duplicate tuple".into());
+        };
+        if atom["source_path"] != path.as_str()
+            || atoms.contains_key(path)
+            || !errors.contains_key(path)
+            || !issues.iter().any(|i| {
+                i.relative_path.as_deref() == Some(path)
+                    && matches!(i.code.as_str(), "duplicate_revision" | "duplicate_current")
+            })
+        {
+            return Err("Rejected duplicate lacks matching admission evidence".into());
+        }
+        parsed.insert(path.as_str(), (atom, edge));
+    }
+    for (&path, (record, _)) in &parsed {
+        if !parsed
+            .iter()
+            .map(|(&path, (atom, _))| (path, *atom))
+            .chain(atoms.iter().map(|(path, atom)| (path.as_str(), atom)))
+            .any(|(other, atom)| {
+                other != path
+                    && (atom["_exact_ref"] == record["_exact_ref"]
+                        || (atom["status_group"] == "Current"
+                            && record["status_group"] == "Current"
+                            && atom["id"] == record["id"]
+                            && (atom["status"] == "ready") == (record["status"] == "ready")))
+            })
+        {
+            return Err("Rejected duplicate has no conflicting carrier".into());
+        }
+    }
+    Ok(parsed)
+}
+
+pub(super) fn publish_issues(conn: &Connection, issues: &[Issue]) -> Result<()> {
+    conn.exec("DELETE FROM ops.ingestion_issues_atoms")?;
+    for (ordinal, issue) in issues.iter().enumerate() {
+        if let Some(path) = &issue.relative_path {
+            validate_path(path, false)?;
+        }
+        for path in &issue.related_paths {
+            validate_path(path, false)?;
+        }
+        if issue.code.is_empty() || issue.message.is_empty() {
+            return Err("Invalid Atom ingestion issue".into());
+        }
+        let stage = match issue.code.as_str() {
+            "discovery_error" => "discovery",
+            "read_error" => "read",
+            "parse_error" => "parse",
+            "duplicate_revision" | "duplicate_current" => "admission",
+            _ => "validation",
+        };
+        conn.execute_write(
+            "INSERT INTO ops.ingestion_issues_atoms VALUES
+             (?, ?, ?, ?, ?, ?::JSON::VARCHAR[], false, ?)",
+            &[
+                json!(ordinal),
+                json!(issue.relative_path),
+                json!(issue.code),
+                json!(issue.message),
+                json!(issue.atom_ref),
+                json!(serde_json::to_string(&issue.related_paths)?),
+                json!(stage),
+            ],
+        )?;
+    }
+    conn.exec(
+        "INSERT INTO ops.ingestion_issues_atoms
+         SELECT (SELECT coalesce(max(ordinal), -1) FROM ops.ingestion_issues_atoms)
+                    + row_number() OVER (ORDER BY relative_path, filename, observed),
+                CASE WHEN relative_path = '.' THEN filename ELSE relative_path || '/' || filename END,
+                issue_category, diagnostic, reference, []::VARCHAR[], false, 'validation'
+         FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'",
+    )?;
+    refresh_duplicate_audit(conn)
+}
+
+pub(super) fn refresh_duplicate_audit(conn: &Connection) -> Result<()> {
+    conn.exec("DELETE FROM main.atom_duplicate_revision_issues WHERE issue_category = 'duplicate_atom_revision'")?;
+    conn.exec(
+        "INSERT INTO main.atom_duplicate_revision_issues
+         WITH revisions AS (
+          SELECT relative_path, atom_id, exact_ref,
+                 regexp_extract(exact_ref, '@([0-9]+)(-draft)?$', 1) AS version
+          FROM stg.atoms
+         ), collisions AS (
+          SELECT atom_id, version FROM revisions
+          WHERE regexp_full_match(atom_id, '.+-[A-Z]-[0-9]+') AND try_cast(version AS BIGINT) > 0
+          GROUP BY atom_id, version HAVING count(*) > 1
+         )
+         SELECT exact_ref,
+                coalesce(nullif(regexp_extract(relative_path, '^(.*)/[^/]+$', 1), ''), '.'),
+                regexp_extract(relative_path, '[^/]+$'),
+                'duplicate_atom_revision', 'atom_id,version', atom_id, version,
+                'Multiple Atom files share this Atom ID and Version.'
+         FROM revisions JOIN collisions USING (atom_id, version)",
+    )
+}

@@ -1,4 +1,8 @@
+pub mod archive;
+mod evidence;
 mod projection;
+
+use evidence::{Issue, stage_atom, stage_carrier};
 
 use crate::database::{Connection, Result};
 use serde_json::{Value, json};
@@ -49,6 +53,10 @@ pub fn publish<'a>(
     let mut containment = BTreeMap::new();
     let mut hashes = BTreeMap::new();
     let mut versions = BTreeMap::new();
+    let mut errors = BTreeMap::new();
+    let mut rejected = BTreeMap::new();
+    let mut templates = BTreeMap::new();
+    let mut issues: Vec<Issue> = Vec::new();
     let mut complete = false;
     for frame in frames.by_ref() {
         let frame: Value = serde_json::from_slice(frame)?;
@@ -63,20 +71,25 @@ pub fn publish<'a>(
             Some("atoms") => (&mut atoms, &record["source_path"], record),
             Some("carrier_hashes") => (&mut hashes, &record[0], &record[1]),
             Some("containment") => (&mut containment, &record["source_ref"], record),
+            Some("errors") => (&mut errors, &record[0], &record[1]),
+            Some("classified_templates") => (&mut templates, &record[0], &record[1]),
+            Some("rejected_duplicates") => (&mut rejected, &record[0], &record[1]),
+            Some("ingestion_issues") => {
+                issues.push(serde_json::from_value(record.clone())?);
+                continue;
+            }
+            Some("deferred_archives") => {
+                return Err(Box::new(InvalidCapture(
+                    "Atom rebuild requires a complete capture",
+                )));
+            }
             Some("versions") => {
                 let path = record[0].as_str().ok_or("Invalid Atom carrier path")?;
                 let relative = Path::new(path)
                     .strip_prefix(root)?
                     .to_str()
                     .ok_or("Invalid relative Atom path")?;
-                let tuple = &record[1]["@"];
-                let version = tuple[1]
-                    .as_array()
-                    .filter(|v| {
-                        tuple[0] == "tuple" && v.len() == 5 && v.iter().all(|part| part.is_i64())
-                    })
-                    .ok_or("Invalid carrier version")?;
-                insert(&mut versions, relative, Value::Array(version.clone()))?;
+                insert(&mut versions, relative, parse_version(&record[1])?)?;
                 continue;
             }
             _ => return Err("Unsupported Atom capture frame".into()),
@@ -91,16 +104,19 @@ pub fn publish<'a>(
         return Err("Incomplete Atom capture or trailing frames".into());
     }
 
-    let committed_rows =
-        conn.read_in_transaction("SELECT relative_path, sha256 FROM src.atom_carriers")?;
+    let committed_rows = conn.read_in_transaction(
+        "SELECT c.relative_path, c.sha256, coalesce(s.admitted, false)
+          FROM src.atom_carriers c LEFT JOIN stg.atoms s USING (relative_path)",
+    )?;
     let committed: BTreeMap<_, _> = committed_rows
         .iter()
         .map(|row| {
             Ok((
                 row[0].as_str().ok_or("Invalid committed Atom path")?,
-                row[1]
-                    .as_str()
-                    .ok_or("Standalone Atom capture requires an admitted carrier basis")?,
+                (
+                    row[1].as_str(),
+                    row[2].as_bool().ok_or("Invalid Atom admission flag")?,
+                ),
             ))
         })
         .collect::<Result<_>>()?;
@@ -119,14 +135,37 @@ pub fn publish<'a>(
         .and_then(|id| id.split_once("-S-"))
         .map(|(prefix, _)| prefix)
         .ok_or("Invalid Project Manifest identity")?;
-    if hashes.get(manifest_path).and_then(Value::as_str) != committed.get(manifest_path).copied() {
+    if hashes.get(manifest_path).and_then(Value::as_str)
+        != committed.get(manifest_path).and_then(|(digest, _)| *digest)
+    {
         return Err("Project Manifest changed in standalone capture".into());
     }
-    if atoms.len() != hashes.len()
-        || versions.len() != hashes.len()
-        || containment.len() != atoms.len()
-    {
+    if containment.len() != atoms.len() {
         return Err("Inconsistent Atom carrier frames".into());
+    }
+    let paths: BTreeSet<_> = hashes
+        .keys()
+        .chain(versions.keys())
+        .chain(errors.keys())
+        .map(String::as_str)
+        .collect();
+    for path in &paths {
+        validate_path(path, false)?;
+        if !atoms.contains_key(*path) && !errors.contains_key(*path) {
+            return Err("Carrier lacks admission or diagnostic evidence".into());
+        }
+        if let Some(digest) = hashes.get(*path)
+            && !digest.as_str().is_some_and(valid_digest)
+        {
+            return Err("Invalid Atom digest".into());
+        }
+    }
+    let rejected = evidence::duplicates(&rejected, &atoms, &errors, &issues)?;
+    if templates
+        .iter()
+        .any(|(path, kind)| !errors.contains_key(path) || !kind.is_string())
+    {
+        return Err("Classified replicas require diagnosed carrier evidence".into());
     }
     let mut refs = BTreeSet::new();
     for (path, atom) in &atoms {
@@ -134,13 +173,10 @@ pub fn publish<'a>(
         let hash = hashes
             .get(path)
             .and_then(Value::as_str)
-            .filter(|hash| {
-                hash.len() == 64
-                    && hash
-                        .bytes()
-                        .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-            })
-            .ok_or("Invalid Atom digest")?;
+            .ok_or("Missing Atom digest")?;
+        if (atom["status_group"] == "Archived") != is_archive(path) || errors.contains_key(path) {
+            return Err("Atom carrier has inconsistent Archive or error classification".into());
+        }
         let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
         if atom["_source_sha256"] != hash
             || !versions.contains_key(path)
@@ -151,13 +187,64 @@ pub fn publish<'a>(
         }
     }
     let mut changed = false;
-    for path in committed
-        .keys()
-        .copied()
-        .filter(|path| !atoms.contains_key(*path))
-    {
-        projection::remove_atom(conn, path, prefix)?;
-        changed = true;
+    for (&path, (_, admitted)) in &committed {
+        if *admitted && !atoms.contains_key(path) {
+            projection::remove_atom(conn, path, prefix)?;
+            changed = true;
+        } else if !admitted {
+            conn.execute_write(
+                "DELETE FROM stg.atoms WHERE relative_path = ?",
+                &[json!(path)],
+            )?;
+            conn.execute_write(
+                "DELETE FROM src.atom_carriers WHERE relative_path = ?",
+                &[json!(path)],
+            )?;
+        }
+    }
+    for (path, error) in &errors {
+        let diagnostic = error
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or("Invalid carrier diagnostic")?;
+        if !issues
+            .iter()
+            .any(|issue| issue.relative_path.as_deref() == Some(path))
+        {
+            return Err("Rejected carrier has no ingestion issue".into());
+        }
+        stage_carrier(
+            conn,
+            path,
+            hashes.get(path).and_then(Value::as_str),
+            versions.get(path),
+            templates.get(path).and_then(Value::as_str),
+            issues
+                .iter()
+                .any(|issue| {
+                    issue.relative_path.as_deref() == Some(path) && issue.code == "read_error"
+                })
+                .then_some(diagnostic),
+        )?;
+        if let Some((atom, edge)) = rejected.get(path.as_str()) {
+            if atom["_source_sha256"].as_str() != hashes.get(path).and_then(Value::as_str)
+                || !versions.contains_key(path)
+                || !hashes.contains_key(path)
+                || (atom["status_group"] == "Archived") != is_archive(path)
+            {
+                return Err("Rejected duplicate carrier frames disagree".into());
+            }
+            stage_atom(conn, path, atom, edge, false)?;
+        }
+    }
+    for (path, atom) in &atoms {
+        if !committed
+            .get(path.as_str())
+            .is_some_and(|(_, admitted)| *admitted)
+        {
+            let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
+            projection::register_reference(conn, reference)?;
+        }
     }
     for (path, atom) in atoms {
         let hash = hashes[&path].as_str().ok_or("Invalid Atom digest")?;
@@ -165,11 +252,11 @@ pub fn publish<'a>(
         let edge = &containment[reference];
         let version = &versions[&path];
         match committed.get(path.as_str()).copied() {
-            Some(previous) if previous == hash => continue,
-            Some(_) => {
+            Some((Some(previous), true)) if previous == hash => continue,
+            Some((_, true)) => {
                 projection::replace_summary(conn, &path, &atom, edge, version, hash, prefix)?
             }
-            None => projection::add_atom(conn, &path, &atom, edge, version, hash, prefix)?,
+            _ => projection::add_atom(conn, &path, &atom, edge, version, hash, prefix)?,
         }
         changed = true;
     }
@@ -177,9 +264,40 @@ pub fn publish<'a>(
         // Current's native frontier also depends on its Model relation catalog.
         conn.exec("DELETE FROM internal.native_frontier")?;
     }
-    conn.exec("DELETE FROM ops.ingestion_issues_atoms WHERE attempted")?;
+    evidence::publish_issues(conn, &issues)?;
     conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
     Ok(())
+}
+
+#[derive(Debug)]
+pub struct InvalidCapture(pub &'static str);
+
+impl std::fmt::Display for InvalidCapture {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.0)
+    }
+}
+
+impl std::error::Error for InvalidCapture {}
+
+fn parse_version(value: &Value) -> Result<Value> {
+    let tuple = &value["@"];
+    let version = tuple[1]
+        .as_array()
+        .filter(|v| tuple[0] == "tuple" && v.len() == 5 && v.iter().all(|part| part.is_i64()))
+        .ok_or("Invalid carrier version")?;
+    Ok(Value::Array(version.clone()))
+}
+
+fn valid_digest(hash: &str) -> bool {
+    hash.len() == 64
+        && hash
+            .bytes()
+            .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+}
+
+fn is_archive(path: &str) -> bool {
+    path.split('/').any(|part| part == "09_archived")
 }
 
 fn insert(rows: &mut BTreeMap<String, Value>, key: &str, value: Value) -> Result<()> {
