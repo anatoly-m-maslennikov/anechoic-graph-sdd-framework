@@ -6,19 +6,21 @@ import unittest
 
 import yaml
 
-sys.path.insert(0, str((ENGINE := (TOOLS := Path(__file__).resolve()
-    .parents[1]).parents[1]) / 'IWE_CONSOLE_C43'))
+sys.path.insert(
+    0,
+    str(
+        (ENGINE := (TOOLS := Path(__file__).resolve().parents[1]).parents[1])
+        / "IWE_CONSOLE_C43"
+    ),
+)
 sys.path.insert(0, str(TOOLS))
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    capture_native,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-    InputError,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-    create_draft,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import capture_native  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import InputError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared \
+    import create_draft  # fmt: skip
 
 
 import FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.test_native_lifecycle_draft as fixtures
@@ -37,9 +39,9 @@ class ComponentContractLifecycleTests(
             / "UNIT_C9"
             / directory
             / (
-                'AN-S-5'
-                f'{suffix}'
-                '-DES-COMPONENT_CONTRACT--import-graph-contract.md'
+                "AN-S-5"
+                f"{suffix}"
+                "-DES-COMPONENT_CONTRACT--import-graph-contract.md"
             )
         )
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -81,18 +83,21 @@ class ComponentContractLifecycleTests(
         self.assertEqual(original, active.read_bytes())
         self.assertEqual([], list(draft.parent.glob("AN-S-5@*-draft-*.md")))
 
-    def test_revision_uses_selection_snapshot_path_and_validates_its_parent(self):
+    def test_revision_uses_selection_snapshot_path_and_validates_its_parent(
+        self,
+    ):
         import json
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import _revision_root
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
+            .ATOM_LIFECYCLE__shared import _revision_root  # fmt: skip
 
-        self.existing_contract('ready')
+        self.existing_contract("ready")
         rows = capture_native(self.selection).atoms
         row = next(
             row
             for row in rows
             if row["id"] == "AN-S-5" and row["status_group"] == "Current"
         )
-        snapshot_path = self.root / 'structure.json'
+        snapshot_path = self.root / "structure.json"
         self.selection = replace(
             self.selection, structure_snapshot=snapshot_path
         )
@@ -109,17 +114,17 @@ class ComponentContractLifecycleTests(
                 }
             },
         }
-        snapshot_path.write_text(json.dumps(data), encoding='utf-8')
+        snapshot_path.write_text(json.dumps(data), encoding="utf-8")
         self.assertEqual(
             self.control / "UNIT_C9", _revision_root(self.selection, row)
         )
-        data['components']['C9']['source_path'] = 'OTHER_C8/component.md'
-        snapshot_path.write_text(json.dumps(data), encoding='utf-8')
+        data["components"]["C9"]["source_path"] = "OTHER_C8/component.md"
+        snapshot_path.write_text(json.dumps(data), encoding="utf-8")
         with self.assertRaisesRegex(
             InputError, "SPEC carrier must be in its lens and component root"
         ):
             _revision_root(self.selection, row)
-        snapshot_path.write_text('{invalid', encoding='utf-8')
+        snapshot_path.write_text("{invalid", encoding="utf-8")
         with self.assertRaises(InputError):
             _revision_root(self.selection, row)
         self.assertEqual(
@@ -127,13 +132,11 @@ class ComponentContractLifecycleTests(
             _revision_root(self.selection, row, self.snapshot),
         )
 
-
     def test_archive_spec_draft_preserves_body_and_allocates_unused_version(
         self,
     ):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            archive_spec_draft,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
+            .ATOM_LIFECYCLE__shared import archive_spec_draft  # fmt: skip
 
         draft = self.existing_contract("draft")
         _, header, body = draft.read_text().split("---", 2)
@@ -170,12 +173,10 @@ class ComponentContractLifecycleTests(
         )
         self.assertFalse(draft.exists())
 
-
     def test_archive_draft_retries_real_collisions_and_preserves_source(self):
         from unittest.mock import Mock, patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            archive_spec_draft,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
+            .ATOM_LIFECYCLE__shared import archive_spec_draft  # fmt: skip
 
         draft = self.existing_contract("draft")
         (draft.parent.parent / "09_archived").mkdir(exist_ok=True)
@@ -186,8 +187,8 @@ class ComponentContractLifecycleTests(
         with (
             patch(
                 (
-                    'FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_'
-                    'update_spec.revalidate_native'
+                    "FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.native_"
+                    "update_spec.revalidate_native"
                 ),
                 return_value=indexed,
             ),
@@ -214,9 +215,8 @@ class ComponentContractLifecycleTests(
 
     def test_archive_draft_does_not_retry_other_write_errors(self):
         from unittest.mock import patch
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            archive_spec_draft,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
+            .ATOM_LIFECYCLE__shared import archive_spec_draft  # fmt: skip
 
         draft = self.existing_contract("draft")
         with patch("os.link", side_effect=PermissionError("failed")) as write:
@@ -231,9 +231,8 @@ class ComponentContractLifecycleTests(
         self.assertTrue(draft.exists())
 
     def test_activation_is_refused_and_archival_remains_available(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE.ATOM_LIFECYCLE__shared import (
-            change_spec_status,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ATOM_LIFECYCLE \
+            .ATOM_LIFECYCLE__shared import change_spec_status  # fmt: skip
 
         ready = self.existing_contract("ready")
         original = ready.read_bytes()
@@ -263,12 +262,11 @@ class ComponentContractLifecycleTests(
         self.assertFalse(active.exists())
 
     def test_reader_validates_active_contract(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_contract__pub import (
-            read_component_contract,
-        )
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-            parse_carrier,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+            .component_contract__pub \
+            import read_component_contract  # fmt: skip
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+            .ADAPTERS_C30__shared import parse_carrier  # fmt: skip
 
         path = self.existing_contract("active")
         carrier = parse_carrier(path.read_bytes(), path)
@@ -288,11 +286,10 @@ class ComponentContractLifecycleTests(
         with self.assertRaises(ValueError):
             read_component_contract(path, carrier, "C9", "AN")
 
-
     def test_reader_ignores_inactive_and_non_contract(self):
-        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.component_contract__pub import (
-            read_component_contract,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+            .component_contract__pub \
+            import read_component_contract  # fmt: skip
 
         carrier = NonCallableMock(
             spec_set=["metadata", "body"],

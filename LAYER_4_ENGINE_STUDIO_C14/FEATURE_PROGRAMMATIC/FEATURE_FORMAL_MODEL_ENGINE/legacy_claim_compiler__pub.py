@@ -35,7 +35,7 @@ def compile_python_model_claim(
 def compile_atom_dependencies_claim_with_check(
     text: str, *, model_class_bindings=None
 ):
-    "Compile the explicit Atom Dependencies consumer's reviewed-callback input."
+    "Compile the Atom Dependencies consumer reviewed-callback input."
     native = parse_native_model_claim(text)
     if native is None:
         raise ValueError("Atom Dependencies requires a native declaration")

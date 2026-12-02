@@ -1,4 +1,5 @@
 """Exercise shared beta_next Web and MCP queries for independent Projects."""
+
 import asyncio
 import json
 import os
@@ -21,13 +22,17 @@ SQL = 'SELECT reference, "content.summary" FROM atoms ORDER BY reference'
 
 def launch(settings, port):
     child = (
-        "import sys,uvicorn; from MCP_PATCHBAY_C21.FEATURE_MCP import shared_http_server as h; "
-        "original=uvicorn.run; uvicorn.run=lambda app,**kw: original(app,**(kw | {'host':'127.0.0.1'})); "
+        "import sys,uvicorn; from MCP_PATCHBAY_C21.FEATURE_MCP import shared_"
+        "http_server as h; "
+        "original=uvicorn.run; uvicorn.run=lambda app,**kw: "
+        "original(app,**(kw | {'host':'127.0.0.1'})); "
         f"h.PORT={port}; sys.exit(h.main(['--host-settings',sys.argv[1]]))"
     )
     supervisor = (
-        "import os,sys; from MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_supervisor import supervise; "
-        "sys.exit(supervise([sys.executable,'-B','-c',sys.argv[2],sys.argv[1]],dict(os.environ),sys.argv[1]))"
+        "import os,sys; from MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_"
+        "supervisor import supervise; "
+        "sys.exit(supervise([sys.executable,'-B','-c',sys.argv[2],sys."
+        "argv[1]],dict(os.environ),sys.argv[1]))"
     )
     env = {
         **os.environ,
@@ -172,15 +177,19 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(first_rows, result["rows"])
 
     async def check_console_document_cases(self, http, first):
-        driver = ENGINE / 'FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/functional/console_case_driver.py'
-        env = {**os.environ, 'PYTHONPATH': str(ENGINE)}
+        driver = (
+            ENGINE
+            / "FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/SPEC_ENGINE_C75__tests/"
+            "functional/console_case_driver.py"
+        )
+        env = {**os.environ, "PYTHONPATH": str(ENGINE)}
         output = subprocess.check_output(
             [sys.executable, "-B", str(driver), "forward_console_document"],
             env=env,
             text=True,
             timeout=45,
         )
-        cases = json.loads(output)['forward_console_document']
+        cases = json.loads(output)["forward_console_document"]
         self.assertEqual(
             {"current", "exact", "wrong_project"},
             {case["name"] for case in cases},
@@ -224,7 +233,9 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
                 "session_id": None,
                 "public_base_url": None,
             },
-            headers={"X-Anechoic-Project-Instance": instance} if instance else {},
+            headers={"X-Anechoic-Project-Instance": instance}
+            if instance
+            else {},
         )
         self.assertEqual(200, response.status_code, response.text)
         return response.json()
@@ -244,20 +255,25 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
         return response["result"]["value"]
 
     async def check_console_lifecycle(self, http, first, second):
-        ref = {'ref_id': 'EX-T-1'}
+        ref = {"ref_id": "EX-T-1"}
         current = await self.console(
             http, first, "iwe_console_atom_document", ref
         )
         self.assertEqual(
             ("EX-T-1@1", 1), (current["exact_ref"], current["version"])
         )
-        self.assertIn('Example task', current['body'])
-        self.assertIn('in_queue', current['ticket_statuses'])
-        created = await self.console(http, first, 'atom_lifecycle_create_draft', {
-            'sourceCurrent': ref | {'version': current['version']},
-        })
-        self.assertEqual('completed', created['status'], created)
-        draft_ref = created['savedDraft']['ref_id']
+        self.assertIn("Example task", current["body"])
+        self.assertIn("in_queue", current["ticket_statuses"])
+        created = await self.console(
+            http,
+            first,
+            "atom_lifecycle_create_draft",
+            {
+                "sourceCurrent": ref | {"version": current["version"]},
+            },
+        )
+        self.assertEqual("completed", created["status"], created)
+        draft_ref = created["savedDraft"]["ref_id"]
         draft = await self.console(
             http, first, "iwe_console_atom_document", {"ref_id": draft_ref}
         )
@@ -267,28 +283,42 @@ class SharedProjectQueries(unittest.IsolatedAsyncioTestCase):
         self.assertIn(
             draft_ref, {revision["ref_id"] for revision in draft["history"]}
         )
-        updated = await self.console(http, first, 'atom_lifecycle_update', {
-            'target': {'ref_id': draft_ref, 'version': draft['version']},
-            'expectedUpdatedAt': draft['updated_at'],
-            'changes': {'body': draft['body'] + '\n## Work\n\nEdited through IWE Console.\n'},
-        })
-        self.assertEqual('completed', updated['status'], updated)
-        published = await self.console(http, first, 'atom_lifecycle_promote_draft', {
-            'target': {'ref_id': draft_ref, 'version': draft['version']}, 'targetStatus': 'backlog',
-        })
-        self.assertEqual('completed', published['status'], published)
+        updated = await self.console(
+            http,
+            first,
+            "atom_lifecycle_update",
+            {
+                "target": {"ref_id": draft_ref, "version": draft["version"]},
+                "expectedUpdatedAt": draft["updated_at"],
+                "changes": {
+                    "body": draft["body"]
+                    + "\n## Work\n\nEdited through IWE Console.\n"
+                },
+            },
+        )
+        self.assertEqual("completed", updated["status"], updated)
+        published = await self.console(
+            http,
+            first,
+            "atom_lifecycle_promote_draft",
+            {
+                "target": {"ref_id": draft_ref, "version": draft["version"]},
+                "targetStatus": "backlog",
+            },
+        )
+        self.assertEqual("completed", published["status"], published)
         after = await self.console(
             http, first, "iwe_console_atom_document", ref
         )
-        self.assertEqual('EX-T-1@2', after['exact_ref'])
-        self.assertIn('Edited through IWE Console.', after['body'])
-        self.assertIn('in_queue', after['ticket_statuses'])
+        self.assertEqual("EX-T-1@2", after["exact_ref"])
+        self.assertIn("Edited through IWE Console.", after["body"])
+        self.assertIn("in_queue", after["ticket_statuses"])
         other = await self.console(
             http, second, "iwe_console_atom_document", ref
         )
-        self.assertEqual('EX-T-1@1', other['exact_ref'])
-        self.assertIn('Changed second task', other['body'])
+        self.assertEqual("EX-T-1@1", other["exact_ref"])
+        self.assertIn("Changed second task", other["body"])
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

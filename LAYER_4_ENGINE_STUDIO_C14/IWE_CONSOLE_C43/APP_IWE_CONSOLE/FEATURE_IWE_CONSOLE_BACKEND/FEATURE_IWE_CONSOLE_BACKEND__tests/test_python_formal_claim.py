@@ -46,7 +46,8 @@ class PythonFormalClaimTest(unittest.TestCase):
         prefix = "Atom/(.Header.Context.Role in RMED).Content.Claim"
         python = (
             f'property_rule(address={prefix!r}, value_format="", occurrences="1", values="0")\n'
-            f'allowed_children(address={prefix!r}, names=("Formal Claim", "Prose Claim"), '
+            f'allowed_children(address={prefix!r}, names=("Formal Claim", '
+            '"Prose Claim"), '
             'occurrences="1..2", name_format="string")'
         )
         schema = compile_content_schema([declaration("python", python)])

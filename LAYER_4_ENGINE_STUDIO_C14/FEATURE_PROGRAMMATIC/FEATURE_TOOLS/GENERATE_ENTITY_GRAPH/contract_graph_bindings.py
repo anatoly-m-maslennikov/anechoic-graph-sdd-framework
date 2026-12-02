@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from ..ADAPTERS_C30.ADAPTERS_C30__shared import (
+    Qualification as _subject_Qualification,  # noqa: F401
+)
+
 from collections.abc import Mapping
 from typing import Any
 
@@ -30,7 +34,6 @@ from .contract_graph_targets import (
 )
 
 from ._contract_graph_qualification import (
-    _subject_Qualification as _subject_Qualification,
     _conditional_target as _conditional_target,
     _multiple_qualification as _multiple_qualification,
     _inherited_qualification as _inherited_qualification,

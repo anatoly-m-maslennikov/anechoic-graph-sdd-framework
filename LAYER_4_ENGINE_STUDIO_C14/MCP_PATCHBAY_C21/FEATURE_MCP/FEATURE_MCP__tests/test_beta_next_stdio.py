@@ -95,7 +95,8 @@ class BetaNextStdioTests(unittest.IsolatedAsyncioTestCase):
                 reply = await client.call_tool(
                     "query_run",
                     {
-                        "sql": 'SELECT reference, "content.summary" FROM atoms ORDER BY reference',
+                        "sql": 'SELECT reference, "content.summary" FROM '
+                        "atoms ORDER BY reference",
                         "result_delivery": "inline",
                     },
                 )

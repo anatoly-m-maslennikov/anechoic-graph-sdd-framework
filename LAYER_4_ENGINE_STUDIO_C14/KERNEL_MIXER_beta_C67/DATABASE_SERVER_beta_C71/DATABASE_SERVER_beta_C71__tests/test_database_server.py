@@ -55,23 +55,87 @@ class DatabaseServerTest(unittest.TestCase):
     def test_graph_admission_rollback_and_refresh(self):
         with _server() as client:
             payload = _generation()
-            graph = {"nodes": [["p", "package", "python", "pkg", "ok", None, None],
-                               ["test", "package", "python", "tests", "ok", None, "Test Package"],
-                               ["m", "module", "python", "pkg/m.py", "ok", "p", None],
-                               ["python:external:thirdparty", "external", "python", None, None, None, None]],
-                     "occurrences": [["o", "m", "python:external:thirdparty", "thirdparty", 1, 0, "external", False]],
-                     "edges": [["m", "python:external:thirdparty", "o", False]],
-                     "test_edges": [["test", "p"], ["test", "C00"]], "read_issues": [["bad.py", "unreadable"]]}
+            graph = {
+                "nodes": [
+                    ["p", "package", "python", "pkg", "ok", None, None],
+                    [
+                        "test",
+                        "package",
+                        "python",
+                        "tests",
+                        "ok",
+                        None,
+                        "Test Package",
+                    ],
+                    ["m", "module", "python", "pkg/m.py", "ok", "p", None],
+                    [
+                        "python:external:thirdparty",
+                        "external",
+                        "python",
+                        None,
+                        None,
+                        None,
+                        None,
+                    ],
+                ],
+                "occurrences": [
+                    [
+                        "o",
+                        "m",
+                        "python:external:thirdparty",
+                        "thirdparty",
+                        1,
+                        0,
+                        "external",
+                        False,
+                    ]
+                ],
+                "edges": [["m", "python:external:thirdparty", "o", False]],
+                "test_edges": [["test", "p"], ["test", "C00"]],
+                "read_issues": [["bad.py", "unreadable"]],
+            }
+
             def set_graph(value):
                 payload["graph"] = value
-                payload["receipt"]["graph_sha256"] = sha256(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+                payload["receipt"]["graph_sha256"] = sha256(
+                    json.dumps(
+                        value,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode()
+                ).hexdigest()
+
             set_graph(graph)
             generation = self.admit(client, payload)
-            self.assertEqual([], _query(client, "SELECT * FROM state_effect_findings").json()["result"]["rows"])
-            self.assertEqual([["Test Package"]], _query(client, "SELECT package_type FROM import_nodes WHERE node_key = 'test'").json()["result"]["rows"])
-            self.assertEqual([["pkg", "python", "thirdparty", 1, 0]], _query(client, "SELECT * FROM package_external_imports").json()["result"]["rows"])
-            self.assertEqual([["C00", "test"], ["p", "test"]],
-                             _query(client, "SELECT * FROM tested_by_edges ORDER BY source_key").json()["result"]["rows"])
+            self.assertEqual(
+                [],
+                _query(client, "SELECT * FROM state_effect_findings").json()[
+                    "result"
+                ]["rows"],
+            )
+            self.assertEqual(
+                [["Test Package"]],
+                _query(
+                    client,
+                    (
+                        "SELECT package_type FROM import_nodes WHERE node_key"
+                        " = 'test'"
+                    ),
+                ).json()["result"]["rows"],
+            )
+            self.assertEqual(
+                [["pkg", "python", "thirdparty", 1, 0]],
+                _query(
+                    client, "SELECT * FROM package_external_imports"
+                ).json()["result"]["rows"],
+            )
+            self.assertEqual(
+                [["C00", "test"], ["p", "test"]],
+                _query(
+                    client, "SELECT * FROM tested_by_edges ORDER BY source_key"
+                ).json()["result"]["rows"],
+            )
             self.assert_property_graph(client)
             generation = self.assert_state_projection(
                 client, payload, graph, set_graph
@@ -80,10 +144,23 @@ class DatabaseServerTest(unittest.TestCase):
             bad["read_issues"].append(["bad.py", "duplicate"])
             set_graph(bad)
             payload["snapshot"]["atoms"][0]["summary"] = "changed"
-            self.assertEqual(400, client.put("/generation", json=payload).status_code)
-            self.assertEqual([["one", "first"]], _query(client, "SELECT * FROM atoms").json()["result"]["rows"])
-            self.assertEqual([["bad.py", "unreadable"]], _query(client, "SELECT * FROM import_read_issues").json()["result"]["rows"])
-            self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
+            self.assertEqual(
+                400, client.put("/generation", json=payload).status_code
+            )
+            self.assertEqual(
+                [["one", "first"]],
+                _query(client, "SELECT * FROM atoms").json()["result"]["rows"],
+            )
+            self.assertEqual(
+                [["bad.py", "unreadable"]],
+                _query(client, "SELECT * FROM import_read_issues").json()[
+                    "result"
+                ]["rows"],
+            )
+            self.assertEqual(
+                generation,
+                client.get("/health").json()["result"]["generation"],
+            )
             self.assert_property_graph(client)
             set_graph(None)
             self.assertNotEqual(generation, self.admit(client, payload))
@@ -98,8 +175,21 @@ class DatabaseServerTest(unittest.TestCase):
             )
 
     def assert_state_projection(self, client, payload, graph, set_graph):
-        graph["state_effect_findings"] = [["m", "pkg/m.py", "python", "run", 1, None,
-                                            "unresolved", False, "[]", "[]", "no Lean"]]
+        graph["state_effect_findings"] = [
+            [
+                "m",
+                "pkg/m.py",
+                "python",
+                "run",
+                1,
+                None,
+                "unresolved",
+                False,
+                "[]",
+                "[]",
+                "no Lean",
+            ]
+        ]
         set_graph(graph)
         self.assertEqual(
             400, client.put("/generation", json=payload).status_code
@@ -108,38 +198,102 @@ class DatabaseServerTest(unittest.TestCase):
         graph["occurrences"][0][1] = "module:pkg/m.py"
         graph["edges"][0][0] = "module:pkg/m.py"
         graph["state_effect_findings"][0][0] = "module:pkg/m.py"
-        event = {"kind": "write", "target": "ambient", "name": "cache", "line": 2}
-        graph["state_effect_findings"].append(["module:pkg/m.py", "pkg/m.py", "python", "write", 2,
-                                               "{}", "hasEffects", False, json.dumps([event]),
-                                               json.dumps([{"index": 0, **event}]), None])
+        event = {
+            "kind": "write",
+            "target": "ambient",
+            "name": "cache",
+            "line": 2,
+        }
+        graph["state_effect_findings"].append(
+            [
+                "module:pkg/m.py",
+                "pkg/m.py",
+                "python",
+                "write",
+                2,
+                "{}",
+                "hasEffects",
+                False,
+                json.dumps([event]),
+                json.dumps([{"index": 0, **event}]),
+                None,
+            ]
+        )
         set_graph(graph)
         generation = self.admit(client, payload)
-        self.assertEqual([["hasEffects", False], ["unresolved", False]], _query(client, "SELECT status, dead_end FROM state_effect_findings ORDER BY status").json()["result"]["rows"])
+        self.assertEqual(
+            [["hasEffects", False], ["unresolved", False]],
+            _query(
+                client,
+                (
+                    "SELECT status, dead_end FROM state_effect_findings ORDER"
+                    " BY status"
+                ),
+            ).json()["result"]["rows"],
+        )
         invalid_state = deepcopy(graph)
         invalid_state["state_effect_findings"][0][8] = "not JSON"
         set_graph(invalid_state)
         self.assertEqual(
             400, client.put("/generation", json=payload).status_code
         )
-        self.assertEqual([[2]], _query(client, "SELECT count(*) FROM state_effect_findings").json()["result"]["rows"])
-        graph["nodes"].append(["module:pkg/callee.py", "module", "python", "pkg/callee.py", "ok", "p", None])
+        self.assertEqual(
+            [[2]],
+            _query(
+                client, "SELECT count(*) FROM state_effect_findings"
+            ).json()["result"]["rows"],
+        )
+        graph["nodes"].append(
+            [
+                "module:pkg/callee.py",
+                "module",
+                "python",
+                "pkg/callee.py",
+                "ok",
+                "p",
+                None,
+            ]
+        )
         propagated = {**event, "sourcePath": "pkg/callee.py"}
-        graph["state_effect_findings"][1][8:10] = [json.dumps([propagated]), json.dumps([{"index": 0, **propagated}])]
+        graph["state_effect_findings"][1][8:10] = [
+            json.dumps([propagated]),
+            json.dumps([{"index": 0, **propagated}]),
+        ]
         set_graph(graph)
         generation = self.admit(client, payload)
-        stored = _query(client, "SELECT events, violations FROM state_effect_findings WHERE status = 'hasEffects'").json()["result"]["rows"][0]
+        stored = _query(
+            client,
+            (
+                "SELECT events, violations FROM state_effect_findings WHERE s"
+                "tatus = 'hasEffects'"
+            ),
+        ).json()["result"]["rows"][0]
         self.assertEqual([propagated], json.loads(stored[0]))
         self.assertEqual([{"index": 0, **propagated}], json.loads(stored[1]))
         for invalid_event, invalid_violation in (
-            ({**propagated, "sourcePath": "pkg/missing.py"}, {"index": 0, **propagated, "sourcePath": "pkg/missing.py"}),
+            (
+                {**propagated, "sourcePath": "pkg/missing.py"},
+                {"index": 0, **propagated, "sourcePath": "pkg/missing.py"},
+            ),
             (propagated, {"index": 0, **event}),
-            ({**propagated, "sourcePath": ""}, {"index": 0, **propagated, "sourcePath": ""}),
+            (
+                {**propagated, "sourcePath": ""},
+                {"index": 0, **propagated, "sourcePath": ""},
+            ),
         ):
             invalid_state = deepcopy(graph)
-            invalid_state["state_effect_findings"][1][8:10] = [json.dumps([invalid_event]), json.dumps([invalid_violation])]
+            invalid_state["state_effect_findings"][1][8:10] = [
+                json.dumps([invalid_event]),
+                json.dumps([invalid_violation]),
+            ]
             set_graph(invalid_state)
-            self.assertEqual(400, client.put("/generation", json=payload).status_code)
-            self.assertEqual(generation, client.get("/health").json()["result"]["generation"])
+            self.assertEqual(
+                400, client.put("/generation", json=payload).status_code
+            )
+            self.assertEqual(
+                generation,
+                client.get("/health").json()["result"]["generation"],
+            )
         return generation
 
     def assert_property_graph(self, client):

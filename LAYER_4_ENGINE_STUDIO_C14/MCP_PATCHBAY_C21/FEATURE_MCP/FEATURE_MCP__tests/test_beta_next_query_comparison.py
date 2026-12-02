@@ -1,4 +1,5 @@
 """Exercise the supervised Beta Next Web and MCP interfaces."""
+
 import asyncio
 import os
 from pathlib import Path
@@ -51,20 +52,40 @@ class BetaComparison(unittest.IsolatedAsyncioTestCase):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        child = ("import sys,uvicorn; from MCP_PATCHBAY_C21.FEATURE_MCP import http_server as h; "
-                 "original=uvicorn.run; uvicorn.run=lambda app,**kw: original(app,**(kw | {'host':'127.0.0.1'})); "
-                 f"h.PORT={port}; sys.exit(h.main(['--project-root',sys.argv[1],'--port','{port}']))")
-        launcher = ("import os,sys; from pathlib import Path; "
-                    "from MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_supervisor import supervise_project; "
-                    "sys.exit(supervise_project([sys.executable,'-B','-c',sys.argv[2],sys.argv[1]], "
-                    "dict(os.environ),Path(sys.argv[1])))")
-        env = {**os.environ, "PYTHONPATH": str(ENGINE), "ANECHOIC_RUNTIME_STACK": role,
-               "PYTHONDONTWRITEBYTECODE": "1", "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
-                   "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"))}
+        child = (
+            "import sys,uvicorn; from MCP_PATCHBAY_C21.FEATURE_MCP import "
+            "http_server as h; "
+            "original=uvicorn.run; uvicorn.run=lambda app,**kw: "
+            "original(app,**(kw | {'host':'127.0.0.1'})); "
+            f"h.PORT={port}; sys.exit(h.main(['--project-root',sys.argv[1],'--"
+            f"port','{port}']))"
+        )
+        launcher = (
+            "import os,sys; from pathlib import Path; "
+            "from MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_supervisor "
+            "import supervise_project; "
+            "sys.exit(supervise_project([sys.executable,'-B','-c',sys."
+            "argv[2],sys.argv[1]], "
+            "dict(os.environ),Path(sys.argv[1])))"
+        )
+        env = {
+            **os.environ,
+            "PYTHONPATH": str(ENGINE),
+            "ANECHOIC_RUNTIME_STACK": role,
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+                str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"),
+            ),
+        }
         start = time.monotonic()
         with tempfile.TemporaryFile(mode="w+") as log:
-            proc = subprocess.Popen([sys.executable, "-B", "-c", launcher, str(root), child], env=env,
-                                    stdout=subprocess.DEVNULL, stderr=log)
+            proc = subprocess.Popen(
+                [sys.executable, "-B", "-c", launcher, str(root), child],
+                env=env,
+                stdout=subprocess.DEVNULL,
+                stderr=log,
+            )
             try:
                 async with httpx.AsyncClient(
                     base_url=f"http://127.0.0.1:{port}", timeout=30
@@ -77,7 +98,9 @@ class BetaComparison(unittest.IsolatedAsyncioTestCase):
                     ) as streams:
                         async with ClientSession(*streams) as client:
                             await client.initialize()
-                            result = await self.compare(http, client, task, timings)
+                            result = await self.compare(
+                                http, client, task, timings
+                            )
                     print(f"{role} timings (seconds): {timings}", flush=True)
                     return result
             except BaseException:
@@ -143,5 +166,5 @@ class BetaComparison(unittest.IsolatedAsyncioTestCase):
         return initial, final
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

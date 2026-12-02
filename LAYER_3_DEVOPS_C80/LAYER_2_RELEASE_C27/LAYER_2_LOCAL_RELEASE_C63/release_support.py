@@ -1,4 +1,3 @@
-
 """Filesystem and package support for the direct local-release runner."""
 
 from __future__ import annotations
@@ -6,32 +5,35 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import stat
 import tempfile
 from pathlib import Path
 from typing import Any
 
 import tomllib
 from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
-    _LAYER_NAMES,
-    RETIRED_ASSETS,
     TOOL_REGISTRY,
     LocalReleaseError,
     _file_identity,
-    _ignored,
     _project_path,
     _target,
     _verify_package,
-    _walk_regular_files,
     ready_predecessor,
 )
 
 from .release_cleanup_images import read_ready_images
+from .release_package_inventory import (
+    _DEFAULT_PRODUCT as _DEFAULT_PRODUCT,
+    _ROOT_PROJECT_GOAL as _ROOT_PROJECT_GOAL,
+    _package_sources,
+    _walk_package_tree,
+)
 
 _GENERATED_ASSETS = frozenset({TOOL_REGISTRY})
-_BOOTSTRAP = Path("LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_mcp.py")
+_BOOTSTRAP = Path(
+    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker/start_mcp."
+    "py"
+)
 
-_DEFAULT_PRODUCT = "LAYER_1_FRAMEWORK_METHODOLOGY"
 _PRESERVED_NAMES = frozenset(
     {
         "settings.toml",
@@ -42,111 +44,71 @@ _PRESERVED_NAMES = frozenset(
         "operator_registry",
     }
 )
-_ROOT_PACKAGE_EXCLUDES = frozenset(
-    {
-        ".anechoic_install",
-        *map(str.casefold, (_DEFAULT_PRODUCT, *_LAYER_NAMES)),
-    }
-)
-_ROOT_PROJECT_GOAL = re.compile(r"[A-Z]+-S-[0-9]+-SPEC-PROJECT_GOAL--.+\.md")
 
 
-def _walk_package_tree(root, source, product, excluded, tracked):
-    if tracked is not None and source != product:
-        return _tracked_package_tree(root, source, excluded, tracked)
-    return _walk_regular_files(
-        source,
-        excluded_directories=excluded,
-        excluded_root_prefix=(".anechoic_", "_anechoic_")
-        if source == root
-        else (),
-        excluded_root_directories=_ROOT_PACKAGE_EXCLUDES
-        if source == root
-        else frozenset(),
-        excluded_root_files=frozenset({".git"})
-        if source == root
-        else frozenset(),
-    )
-
-
-def _tracked_package_tree(root, source, excluded, tracked):
-    prefix = source.relative_to(root)
-    result = []
-    for relative in sorted(tracked):
-        if not relative.is_relative_to(prefix):
-            continue
-        parts = relative.relative_to(prefix).parts
-        if not parts or any(_ignored(part) for part in parts):
-            continue
-        parents = tuple(part.casefold() for part in parts[:-1])
-        if set(parents) & excluded:
-            continue
-        if source == root and (
-            parts == (".git",)
-            or (
-                parents
-                and (
-                    parents[0] in _ROOT_PACKAGE_EXCLUDES
-                    or parents[0].startswith((".anechoic_", "_anechoic_"))
-                )
-            )
-        ):
-            continue
-        path = _project_path(
-            root, relative, label="package-source", require_exists=True
-        )
-        if not stat.S_ISREG(path.lstat().st_mode):
-            raise LocalReleaseError("local-release-package-source-unavailable")
-        result.append(path)
-    return result
-
-
-def _package_sources(root, product, package, excluded, manifest_path, tracked):
-    trees = (
-        (root, Path(".")),
-        (product, Path(".")),
-        (
-            root
-            / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane",
-            Path("SKILLS/ane"),
-        ),
-    )
-    sources: list[tuple[Path, Path]] = []
-    inventories: list[tuple[Path, list[Path]]] = []
-    for source, destination in trees:
-        if source.is_symlink() or not source.is_dir():
-            raise LocalReleaseError("local-release-package-source-unavailable")
-        members = _walk_package_tree(root, source, product, excluded, tracked)
-        if not members:
-            raise LocalReleaseError("local-release-package-source-unavailable")
-        inventories.append((source, members))
-        (package / destination).mkdir(parents=True, exist_ok=True)
-        sources.extend(
-            (entry, destination / entry.relative_to(source))
-            for entry in members
-            if entry != manifest_path
-            and not (
-                entry.parent == root
-                and _ROOT_PROJECT_GOAL.fullmatch(entry.name)
-            )
-            and (destination / entry.relative_to(source)).as_posix()
-            not in RETIRED_ASSETS
-        )
-    return sources, inventories
-
-
-def _prepare_package(root: Path, product: Path, package: Path, *,
-                     control_relative: Path, manifest_path: Path,
-                     tracked: frozenset[Path] | None = None) -> dict[str, tuple[str, int]]:
-    if (len(control_relative.parts) != 1
-            or not control_relative.name.startswith((".anechoic_", "_anechoic_"))):
+def _validate_package_control(root, control_relative):
+    if len(
+        control_relative.parts
+    ) != 1 or not control_relative.name.startswith(
+        (".anechoic_", "_anechoic_")
+    ):
         raise LocalReleaseError("local-release-project-selection-invalid")
     control_root = _project_path(
         root, control_relative, label="control-root", require_exists=True
     )
     if not control_root.is_dir():
         raise LocalReleaseError("local-release-project-selection-invalid")
-    excluded = frozenset({control_relative.name.casefold(), ".anechoic_runtime", ".anechoic_tmp", ".runtime", ".git", ".pytest_cache", "__pycache__", ".mypy_cache", ".ruff_cache", ".venv", ".vite", "node_modules"})
+
+
+def _validate_package_inputs(expected):
+    child_inputs = tuple(
+        f"{child}/{name}"
+        for child in (
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine",
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release",
+            "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup",
+        )
+        for name in ("pyproject.toml", "uv.lock")
+    )
+    for relative in (
+        "version.toml",
+        *child_inputs,
+        "SKILLS/ane/SKILL.md",
+        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/"
+        "FEATURE_SKILLS/ane/SKILL.md",
+        _BOOTSTRAP.as_posix(),
+        *_GENERATED_ASSETS,
+    ):
+        if relative not in expected:
+            raise LocalReleaseError("local-release-package-source-unavailable")
+
+
+def _prepare_package(
+    root: Path,
+    product: Path,
+    package: Path,
+    *,
+    control_relative: Path,
+    manifest_path: Path,
+    tracked: frozenset[Path] | None = None,
+) -> dict[str, tuple[str, int]]:
+    _validate_package_control(root, control_relative)
+    excluded = frozenset(
+        {
+            control_relative.name.casefold(),
+            ".anechoic_runtime",
+            ".anechoic_tmp",
+            ".runtime",
+            ".git",
+            ".pytest_cache",
+            "__pycache__",
+            ".mypy_cache",
+            ".ruff_cache",
+            ".venv",
+            ".vite",
+            "node_modules",
+        }
+    )
     sources, inventories = _package_sources(
         root, product, package, excluded, manifest_path, tracked
     )
@@ -163,26 +125,13 @@ def _prepare_package(root: Path, product: Path, package: Path, *,
     for source, relative in sources:
         if _file_identity(source) != expected[relative.as_posix()]:
             raise LocalReleaseError("local-release-package-source-changed")
-    child_inputs = tuple(
-        f"{child}/{name}"
-        for child in ("LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine", "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/release", "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/setup")
-        for name in ("pyproject.toml", "uv.lock")
-    )
-    for relative in (
-        "version.toml", *child_inputs,
-        "SKILLS/ane/SKILL.md",
-        "LAYER_4_ENGINE_STUDIO_C14/FEATURE_AGENTIC/FEATURE_SKILLS/ane/SKILL.md",
-        _BOOTSTRAP.as_posix(),
-        *_GENERATED_ASSETS,
-    ):
-        if relative not in expected:
-            raise LocalReleaseError("local-release-package-source-unavailable")
+    _validate_package_inputs(expected)
     _verify_package(package, expected)
     return expected
 
 
 def _launcher_image(selection) -> str | None:
-    """Read only this selected instance's observation; never scan legacy state."""
+    """Read the selected instance's observation directly."""
     try:
         record = _project_path(
             selection.root,
@@ -282,7 +231,7 @@ def _failed_test_output(
     log_path: str | None = None,
     named_temporary_file: Any = tempfile.NamedTemporaryFile,
 ) -> str:
-    """Retain complete failed-suite output separately from the bounded report."""
+    """Retain the full failed-suite output outside the bounded report."""
     streams = {
         name: str(getattr(result, name, "") or "")
         for name in ("stdout", "stderr")

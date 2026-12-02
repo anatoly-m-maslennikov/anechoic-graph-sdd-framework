@@ -35,8 +35,9 @@ _COMPONENT_PATH = re.compile(r"(?!__).+_C[0-9]+$")
 
 def _compile(selection, generation, *options, orchestrator):
     kind = "model_build" if "--build-model" in options else "structure_refresh"
-    timeout = (None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-               else _TIMEOUT)
+    timeout = (
+        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else _TIMEOUT
+    )
     result = orchestrator.run_worker(
         kind,
         (
@@ -99,7 +100,8 @@ def _watch(
         changes = watcher.changes(timeout=0.2)
         if stop.is_set() or not any(
             _relevant(change[key], selection.control_relative, manifest)
-            for change in changes for key in ("old_path", "new_path")
+            for change in changes
+            for key in ("old_path", "new_path")
         ):
             continue
         try:
@@ -133,8 +135,11 @@ def run_manifest_runtime(selection, *, orchestrator=None):
         generation = Path(directory)
         active = generation / "structure.json"
         watcher = SourceWatcher(
-            selection.root, selection.control_root, watch_root_files=True,
-            poll_bind_mount=os.environ.get("ANECHOIC_RUNTIME_NAMESPACE") == "docker",
+            selection.root,
+            selection.control_root,
+            watch_root_files=True,
+            poll_bind_mount=os.environ.get("ANECHOIC_RUNTIME_NAMESPACE")
+            == "docker",
         )
         watcher.start()
         try:
@@ -153,12 +158,23 @@ def run_manifest_runtime(selection, *, orchestrator=None):
                 structure, separators=(",", ":"), sort_keys=True
             ).encode()
             fingerprint = structure["model_sha256"]
-            with open_admitted_model(generation, fingerprint, descriptor_sha256) as model:
+            with open_admitted_model(
+                generation, fingerprint, descriptor_sha256
+            ) as model:
                 publish_structure(active, model.fingerprint, snapshot)
                 stop = Event()
-                reload_thread = Thread(target=_watch,
-                                       args=(stop, watcher, selection, active, model.fingerprint,
-                                             descriptor_sha256, orchestrator))
+                reload_thread = Thread(
+                    target=_watch,
+                    args=(
+                        stop,
+                        watcher,
+                        selection,
+                        active,
+                        model.fingerprint,
+                        descriptor_sha256,
+                        orchestrator,
+                    ),
+                )
                 reload_thread.start()
                 try:
                     yield generation, active, model

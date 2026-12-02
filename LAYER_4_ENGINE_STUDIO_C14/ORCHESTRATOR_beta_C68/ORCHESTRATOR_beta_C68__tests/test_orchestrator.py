@@ -18,8 +18,10 @@ from pydantic import ValidationError
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from ORCHESTRATOR_beta_C68 import ORCHESTRATOR_beta_C68__shared as module
 from ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__tests.ORCHESTRATOR_beta_C68__tests__shared import (
-    RunFixture, project,
+    RunFixture,
+    project,
 )
+
 
 class UnixConnection(http.client.HTTPConnection):
     def __init__(self, path):
@@ -42,76 +44,190 @@ class OrchestratorTests(unittest.TestCase):
 
     def test_generation_worker_does_not_relay_raw_traceback(self):
         with tempfile.TemporaryDirectory() as directory:
-            binding = {"root": directory, "control_root": "control", "manifest_path": "manifest.md",
-                       "manifest_sha256": "a" * 64, "project_prefix": "AN"}
-            jobs = module.GenerationJobs("test", binding, directory + "/kernel.sock")
+            binding = {
+                "root": directory,
+                "control_root": "control",
+                "manifest_path": "manifest.md",
+                "manifest_sha256": "a" * 64,
+                "project_prefix": "AN",
+            }
+            jobs = module.GenerationJobs(
+                "test", binding, directory + "/kernel.sock"
+            )
             stderr = StringIO()
-            with patch.object(subprocess, "Popen") as popen, redirect_stderr(stderr):
+            with (
+                patch.object(subprocess, "Popen") as popen,
+                redirect_stderr(stderr),
+            ):
                 process = popen.return_value
-                process.communicate.return_value = ("", "Traceback in inventory\nLimitReached: timeout_seconds\n")
+                process.communicate.return_value = (
+                    "",
+                    "Traceback in inventory\nLimitReached: timeout_seconds\n",
+                )
                 process.returncode = 1
-                with self.assertRaisesRegex(RuntimeError, "^Worker failed: LimitReached: timeout_seconds$"):
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    "^Worker failed: LimitReached: timeout_seconds$",
+                ):
                     jobs._run_worker(directory, None, None)
             self.assertNotIn("Traceback in inventory", stderr.getvalue())
 
     def test_opt_in_worker_timing_preserves_existing_diagnostics(self):
         prefix = "ANECHOIC_STARTUP_TIMING "
-        scan = prefix + '{"phase":"scan_started","timestamp_ns":123,"mode":"foreground_capture"}'
-        graph = prefix + '{"phase":"realization_graph_ready","timestamp_ns":124,"mode":"built"}'
-        delta = prefix + json.dumps({"phase": "non_archived_load_started", "timestamp_ns": 125,
-                                     "changed_paths": 1, "checkpoint_validation_ns": 2, "comparison_ns": 3})
+        scan = (
+            prefix
+            + '{"phase":"scan_started","timestamp_ns":123,"mode":"foreground_'
+            'capture"}'
+        )
+        graph = (
+            prefix
+            + '{"phase":"realization_graph_ready","timestamp_ns":124,"mode":'
+            '"built"}'
+        )
+        delta = prefix + json.dumps(
+            {
+                "phase": "non_archived_load_started",
+                "timestamp_ns": 125,
+                "changed_paths": 1,
+                "checkpoint_validation_ns": 2,
+                "comparison_ns": 3,
+            }
+        )
         spoof = graph[:-1] + ',"path":"private"}'
-        oversized = prefix + " " * 1024 + '{"phase":"model_ready","timestamp_ns":125,"mode":"built"}'
-        restart = 'anechoic-realization-graph-restart {"sources":{"change":"added","path":"app/main.py"}}'
+        oversized = (
+            prefix
+            + " " * 1024
+            + '{"phase":"model_ready","timestamp_ns":125,"mode":"built"}'
+        )
+        restart = (
+            'anechoic-realization-graph-restart {"sources":{"change":'
+            '"added","path":"app/main.py"}}'
+        )
         for enabled, error in (("1", False), ("1", True), ("0", False)):
-            with (self.subTest(enabled=enabled, error=error), tempfile.TemporaryDirectory() as directory,
-                  patch.dict(os.environ, ANECHOIC_STARTUP_TIMING=enabled, ANECHOIC_LOG_LEVEL="INFO"),
-                  patch.object(subprocess, "Popen") as popen, redirect_stderr(StringIO()) as stderr):
-                binding = {"root": directory, "control_root": "control", "manifest_path": "manifest.md",
-                           "manifest_sha256": "a" * 64, "project_prefix": "AN"}
-                jobs = module.GenerationJobs("test", binding, directory + "/kernel.sock")
+            with (
+                self.subTest(enabled=enabled, error=error),
+                tempfile.TemporaryDirectory() as directory,
+                patch.dict(
+                    os.environ,
+                    ANECHOIC_STARTUP_TIMING=enabled,
+                    ANECHOIC_LOG_LEVEL="INFO",
+                ),
+                patch.object(subprocess, "Popen") as popen,
+                redirect_stderr(StringIO()) as stderr,
+            ):
+                binding = {
+                    "root": directory,
+                    "control_root": "control",
+                    "manifest_path": "manifest.md",
+                    "manifest_sha256": "a" * 64,
+                    "project_prefix": "AN",
+                }
+                jobs = module.GenerationJobs(
+                    "test", binding, directory + "/kernel.sock"
+                )
                 process = popen.return_value
-                lines = [scan, delta, spoof, oversized, prefix + '{"phase":"model_ready","timestamp_ns":1,"mode":"built","mode":"built"}', restart] + (["Original error"] if error else []) + [graph]
-                process.communicate.return_value = ("{}", "\n".join(lines) + "\n")
+                lines = (
+                    [
+                        scan,
+                        delta,
+                        spoof,
+                        oversized,
+                        prefix
+                        + '{"phase":"model_ready","timestamp_ns":1,"mode":'
+                        '"built","mode":"built"}',
+                        restart,
+                    ]
+                    + (["Original error"] if error else [])
+                    + [graph]
+                )
+                process.communicate.return_value = (
+                    "{}",
+                    "\n".join(lines) + "\n",
+                )
                 process.returncode = int(error)
                 if error:
-                    with self.assertRaisesRegex(RuntimeError, "^Worker failed: Original error$"):
+                    with self.assertRaisesRegex(
+                        RuntimeError, "^Worker failed: Original error$"
+                    ):
                         jobs._communicate_worker(directory, {})
                 else:
-                    self.assertEqual("{}", jobs._communicate_worker(directory, {}))
+                    self.assertEqual(
+                        "{}", jobs._communicate_worker(directory, {})
+                    )
                 observed = stderr.getvalue().splitlines()
-                timings = [line for line in observed if line.startswith(prefix)]
+                timings = [
+                    line for line in observed if line.startswith(prefix)
+                ]
                 if enabled == "1":
                     start = json.loads(timings[0].removeprefix(prefix))
-                    self.assertEqual(("worker_started", "cold"), (start["phase"], start["mode"]))
+                    self.assertEqual(
+                        ("worker_started", "cold"),
+                        (start["phase"], start["mode"]),
+                    )
                     self.assertGreater(start["timestamp_ns"], 0)
                     self.assertEqual([scan, delta, graph], timings[1:])
                 else:
                     self.assertFalse(timings)
-                records = [json.loads(line)["code"] for line in observed if not line.startswith(prefix)]
+                records = [
+                    json.loads(line)["code"]
+                    for line in observed
+                    if not line.startswith(prefix)
+                ]
                 self.assertIn("realization_graph_inputs_changed", records)
                 self.assertEqual(not error, "worker_stderr_present" in records)
                 self.assertNotIn("private", stderr.getvalue())
 
-    def test_graph_restart_exhaustion_logs_safe_records_and_stops_automatic_retry(self):
+    def test_graph_restart_exhaustion_logs_safe_records_and_stops_automatic_retry(
+        self,
+    ):
         with tempfile.TemporaryDirectory() as directory:
-            binding = {"root": directory, "control_root": "control", "manifest_path": "manifest.md",
-                       "manifest_sha256": "a" * 64, "project_prefix": "AN"}
-            jobs = module.GenerationJobs("test", binding, directory + "/kernel.sock")
+            binding = {
+                "root": directory,
+                "control_root": "control",
+                "manifest_path": "manifest.md",
+                "manifest_sha256": "a" * 64,
+                "project_prefix": "AN",
+            }
+            jobs = module.GenerationJobs(
+                "test", binding, directory + "/kernel.sock"
+            )
             jobs.startup_capture = True
-            message = "Project source or dependency inputs changed during capture after one Realization Graph restart"
-            payload = {"ingestion_failure": {"source": "build", "issues": [{"code": "realization_scan_failed"}]},
-                       "graph_consistency": {
-                           "sources": {"change": "changed", "path": "app/main.py", "fields": ["status", "imports"]},
-                           "resolution_inputs": {"change": "added", "path": "/absolute/token=private.txt"},
-                       }}
+            message = (
+                "Project source or dependency inputs changed during capture "
+                "after one Realization Graph restart"
+            )
+            payload = {
+                "ingestion_failure": {
+                    "source": "build",
+                    "issues": [{"code": "realization_scan_failed"}],
+                },
+                "graph_consistency": {
+                    "sources": {
+                        "change": "changed",
+                        "path": "app/main.py",
+                        "fields": ["status", "imports"],
+                    },
+                    "resolution_inputs": {
+                        "change": "added",
+                        "path": "/absolute/token=private.txt",
+                    },
+                },
+            }
             stderr = StringIO()
             first = {"sources": {"change": "removed", "path": "app/first.py"}}
             restart = "anechoic-realization-graph-restart " + json.dumps(first)
-            with (patch.object(subprocess, "Popen") as popen, redirect_stderr(stderr),
-                  patch.object(jobs, "_record_ingestion_failure") as record_failure):
+            with (
+                patch.object(subprocess, "Popen") as popen,
+                redirect_stderr(stderr),
+                patch.object(
+                    jobs, "_record_ingestion_failure"
+                ) as record_failure,
+            ):
                 process = popen.return_value
-                process.communicate.return_value = (json.dumps(payload), f"{restart}\nPrivate traceback\n{message}\n")
+                process.communicate.return_value = (
+                    json.dumps(payload),
+                    f"{restart}\nPrivate traceback\n{message}\n",
+                )
                 process.returncode = 1
                 outcome = jobs._generate(startup=True)
             self.assertEqual("failed", outcome["state"])
@@ -121,34 +237,75 @@ class OrchestratorTests(unittest.TestCase):
             retry.observe(outcome)
             self.assertIsNone(retry.due)
             popen.assert_called_once()
-            self.assertEqual(payload["ingestion_failure"], record_failure.call_args.args[0].diagnostic)
-            warning, record = (item for item in map(json.loads, stderr.getvalue().splitlines())
-                               if item["code"] == "realization_graph_inputs_changed")
-            self.assertEqual(("WARNING", "restarting", first), (warning["severity"], warning["outcome"], warning["details"]))
+            self.assertEqual(
+                payload["ingestion_failure"],
+                record_failure.call_args.args[0].diagnostic,
+            )
+            warning, record = (
+                item
+                for item in map(json.loads, stderr.getvalue().splitlines())
+                if item["code"] == "realization_graph_inputs_changed"
+            )
+            self.assertEqual(
+                ("WARNING", "restarting", first),
+                (warning["severity"], warning["outcome"], warning["details"]),
+            )
             self.assertEqual(jobs.latest.run_id, warning["correlation_id"])
-            self.assertEqual(("ERROR", "realization_graph_inputs_changed", jobs.latest.run_id),
-                             (record["severity"], record["code"], record["correlation_id"]))
-            self.assertEqual({"sources": payload["graph_consistency"]["sources"],
-                              "resolution_inputs": {"change": "added"}}, record["details"])
+            self.assertEqual(
+                (
+                    "ERROR",
+                    "realization_graph_inputs_changed",
+                    jobs.latest.run_id,
+                ),
+                (record["severity"], record["code"], record["correlation_id"]),
+            )
+            self.assertEqual(
+                {
+                    "sources": payload["graph_consistency"]["sources"],
+                    "resolution_inputs": {"change": "added"},
+                },
+                record["details"],
+            )
             self.assertNotIn("private", stderr.getvalue().lower())
 
     def test_worker_success_relays_first_graph_difference_with_run_id(self):
         with tempfile.TemporaryDirectory() as directory:
-            binding = {"root": directory, "control_root": "control", "manifest_path": "manifest.md",
-                       "manifest_sha256": "a" * 64, "project_prefix": "AN"}
-            jobs = module.GenerationJobs("test", binding, directory + "/kernel.sock")
-            jobs.active = RunFixture(state="running", started_at=0, run_id="a" * 32)
+            binding = {
+                "root": directory,
+                "control_root": "control",
+                "manifest_path": "manifest.md",
+                "manifest_sha256": "a" * 64,
+                "project_prefix": "AN",
+            }
+            jobs = module.GenerationJobs(
+                "test", binding, directory + "/kernel.sock"
+            )
+            jobs.active = RunFixture(
+                state="running", started_at=0, run_id="a" * 32
+            )
             details = {"sources": {"change": "added", "path": "app/main.py"}}
-            restart = "anechoic-realization-graph-restart " + json.dumps(details)
+            restart = "anechoic-realization-graph-restart " + json.dumps(
+                details
+            )
             stderr = StringIO()
-            with patch.object(subprocess, "Popen") as popen, redirect_stderr(stderr):
+            with (
+                patch.object(subprocess, "Popen") as popen,
+                redirect_stderr(stderr),
+            ):
                 process = popen.return_value
                 process.communicate.return_value = ("{}", f"\n{restart}\n")
                 process.returncode = 0
                 self.assertEqual("{}", jobs._communicate_worker(directory, {}))
             record = json.loads(stderr.getvalue())
-            self.assertEqual(("WARNING", "restarting", "a" * 32, details),
-                             (record["severity"], record["outcome"], record["correlation_id"], record["details"]))
+            self.assertEqual(
+                ("WARNING", "restarting", "a" * 32, details),
+                (
+                    record["severity"],
+                    record["outcome"],
+                    record["correlation_id"],
+                    record["details"],
+                ),
+            )
 
     def test_http_and_real_worker_failure(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -187,8 +344,17 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual("failed", result["result"]["latest"]["state"])
 
     def test_health_reports_lifecycle_between_admission_and_completion(self):
-        jobs = module.GenerationJobs("test", {"root": "/tmp", "control_root": ".",
-            "manifest_path": "manifest.md", "manifest_sha256": "a" * 64, "project_prefix": "AN"}, "socket")
+        jobs = module.GenerationJobs(
+            "test",
+            {
+                "root": "/tmp",
+                "control_root": ".",
+                "manifest_path": "manifest.md",
+                "manifest_sha256": "a" * 64,
+                "project_prefix": "AN",
+            },
+            "socket",
+        )
         self.assertIs(False, jobs.health()["lifecycle_active"])
         with jobs.lock:
             jobs.lifecycle_job = object()
@@ -258,20 +424,37 @@ class OrchestratorTests(unittest.TestCase):
             self.assertEqual(504, jobs.build(request)[0])
         self.assertEqual("worker_timeout", jobs.status()["latest"]["code"])
 
-    def test_ticket_delta_requires_every_event_to_be_a_bounded_ticket_file_mutation(self):
+    def test_ticket_delta_requires_every_event_to_be_a_bounded_ticket_file_mutation(
+        self,
+    ):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         control = root / "_anechoic_fixture"
         control.mkdir()
-        binding = {"root": str(root), "control_root": control.name, "project_prefix": "AN"}
+        binding = {
+            "root": str(root),
+            "control_root": control.name,
+            "project_prefix": "AN",
+        }
         old = control / "__TICKETS" / "AN-T-1--original.md"
         new = control / "001_TICKETS" / "AN-T-1--next.md"
 
         def event(path, destination=None, kind="modified", directory=False):
-            return {"old_path": str(path), "new_path": str(destination) if destination is not None else None,
-                    "event_type": kind, "is_directory": directory}
+            return {
+                "old_path": str(path),
+                "new_path": str(destination)
+                if destination is not None
+                else None,
+                "event_type": kind,
+                "is_directory": directory,
+            }
 
         classify = module.ticket_delta_paths
-        expected = sorted([old.relative_to(root).as_posix(), new.relative_to(root).as_posix()])
+        expected = sorted(
+            [
+                old.relative_to(root).as_posix(),
+                new.relative_to(root).as_posix(),
+            ]
+        )
         self.assertEqual(
             expected, classify(binding, [event(old, new, "moved"), event(new)])
         )
@@ -301,17 +484,33 @@ class OrchestratorTests(unittest.TestCase):
 
     def test_worker_delta_must_echo_the_base_and_both_path_parts(self):
         root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
-        binding = {"root": str(root), "control_root": "_anechoic_fixture", "manifest_path": "manifest.md",
-                   "manifest_sha256": "a" * 64, "project_prefix": "AN"}
-        jobs = module.GenerationJobs("test", binding, str(root / "kernel.sock"))
+        binding = {
+            "root": str(root),
+            "control_root": "_anechoic_fixture",
+            "manifest_path": "manifest.md",
+            "manifest_sha256": "a" * 64,
+            "project_prefix": "AN",
+        }
+        jobs = module.GenerationJobs(
+            "test", binding, str(root / "kernel.sock")
+        )
         path = "_anechoic_fixture/__TKT/AN-T-1--task.md"
         reuse = {"base_generation": "old"}
-        result = {"base_generation": "old", "paths": [["_anechoic_fixture/__TKT", "AN-T-1--task.md"]],
-                  "snapshot": {}, "snapshot_sha256": "ignored"}
+        result = {
+            "base_generation": "old",
+            "paths": [["_anechoic_fixture/__TKT", "AN-T-1--task.md"]],
+            "snapshot": {},
+            "snapshot_sha256": "ignored",
+        }
         with patch.object(jobs, "_communicate_worker") as worker:
             worker.return_value = json.dumps(result)
-            self.assertEqual(result, jobs._run_worker(str(root), reuse, [path]))
-            for invalid in (result | {"base_generation": "new"}, result | {"paths": [path]}):
+            self.assertEqual(
+                result, jobs._run_worker(str(root), reuse, [path])
+            )
+            for invalid in (
+                result | {"base_generation": "new"},
+                result | {"paths": [path]},
+            ):
                 worker.return_value = json.dumps(invalid)
                 with self.assertRaises(ValueError):
                     jobs._run_worker(str(root), reuse, [path])

@@ -16,11 +16,14 @@ import time
 import unittest
 from unittest.mock import Mock, patch
 
+from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import (
+    run_logged_test_process,
+)
+
 if os.name == "posix":
     import fcntl
 
 REPOSITORY = Path(__file__).resolve().parents[4]
-from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import run_logged_test_process  # noqa: E402
 
 
 def _wait_for(path: Path, *, timeout: float = 10.0) -> None:
@@ -29,6 +32,18 @@ def _wait_for(path: Path, *, timeout: float = 10.0) -> None:
         if time.monotonic() >= deadline:
             raise AssertionError(f"Child fixture did not create {path.name}")
         time.sleep(0.02)
+
+
+class ObservedOutput(io.StringIO):
+    def __init__(self, ready):
+        super().__init__()
+        self.ready = ready
+
+    def write(self, text):
+        result = super().write(text)
+        if "early stderr" in self.getvalue():
+            self.ready.set()
+        return result
 
 
 OUTPUT_CHILD = """
@@ -77,12 +92,19 @@ time.sleep(60)
 INTERRUPT_DRIVER = """
 from pathlib import Path
 import sys
-sys.path.insert(0, str(Path(sys.argv[1]) / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"))
-from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import run_logged_test_process
+release_tools = Path(sys.argv[1]) / "LAYER_3_DEVOPS_C80/LAYER_2_RELEASE_C27"
+sys.path.insert(0, str(release_tools))
+from LAYER_2_LOCAL_RELEASE_C63.local_release_test_process import (
+    run_logged_test_process,
+)
 root = Path(sys.argv[2])
 with (root / 'tests.log').open('w+b') as log:
     try:
-        run_logged_test_process((sys.executable, '-B', '-u', '-c', sys.argv[3], str(root), sys.argv[4]), root, log)
+        command = (
+            sys.executable, '-B', '-u', '-c', sys.argv[3], str(root),
+            sys.argv[4],
+        )
+        run_logged_test_process(command, root, log)
     except KeyboardInterrupt:
         print('interrupted')
         raise SystemExit(130)
@@ -95,36 +117,30 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
 
-    def test_output_is_logged_and_forwarded_before_child_exit_with_bounded_tail(self) -> None:
+    def test_output_is_logged_and_forwarded_before_exit_with_bounded_tail(
+        self,
+    ) -> None:
         ready = threading.Event()
 
-        class ObservedOutput(io.StringIO):
-            def write(self, text):
-                result = super().write(text)
-                if "early stderr" in self.getvalue():
-                    ready.set()
-                return result
-
-        child = OUTPUT_CHILD
         results, errors = [], []
         log_path = self.root / "tests.log"
         gate = self.root / "continue"
-        output = ObservedOutput()
+        output = ObservedOutput(ready)
         with log_path.open("w+b") as log, redirect_stderr(output):
-            def run():
-                try:
-                    results.append(run_logged_test_process(
-                        (sys.executable, "-B", "-u", "-c", child, str(gate)), self.root, log,
-                    ))
-                except BaseException as error:
-                    errors.append(error)
-
-            worker = threading.Thread(target=run)
+            worker = threading.Thread(
+                target=self._run_logged_child,
+                args=(gate, log, results, errors),
+            )
             worker.start()
             try:
-                self.assertTrue(ready.wait(5), "Output was not forwarded before the child waited")
+                self.assertTrue(
+                    ready.wait(5),
+                    "Output was not forwarded before the child waited",
+                )
                 self.assertTrue(worker.is_alive())
-                self.assertEqual("early stdout\nearly stderr\n", log_path.read_text())
+                self.assertEqual(
+                    "early stdout\nearly stderr\n", log_path.read_text()
+                )
             finally:
                 gate.touch()
                 worker.join(10)
@@ -137,15 +153,51 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
         self.assertGreater(log_path.stat().st_size, 100_000)
         self.assertEqual(log_path.read_text(), output.getvalue())
 
-    @unittest.skipUnless(os.name == "posix", "The owned process-group boundary is POSIX")
-    def test_interrupt_stops_descendant_even_after_group_leader_exits(self) -> None:
-        descendant = INTERRUPT_DESCENDANT
-        child = INTERRUPT_CHILD
-        driver = INTERRUPT_DRIVER
-        process = subprocess.Popen(
-            (sys.executable, "-B", "-u", "-c", driver, str(REPOSITORY), str(self.root), child, descendant),
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
+    def _run_logged_child(self, gate, log, results, errors):
+        try:
+            results.append(
+                run_logged_test_process(
+                    (
+                        sys.executable,
+                        "-B",
+                        "-u",
+                        "-c",
+                        OUTPUT_CHILD,
+                        str(gate),
+                    ),
+                    self.root,
+                    log,
+                )
+            )
+        except BaseException as error:
+            errors.append(error)
+
+    def _interrupt_driver(self):
+        return subprocess.Popen(
+            (
+                sys.executable,
+                "-B",
+                "-u",
+                "-c",
+                INTERRUPT_DRIVER,
+                str(REPOSITORY),
+                str(self.root),
+                INTERRUPT_CHILD,
+                INTERRUPT_DESCENDANT,
+            ),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
         )
+
+    @unittest.skipUnless(
+        os.name == "posix", "The owned process-group boundary is POSIX"
+    )
+    def test_interrupt_stops_descendant_even_after_group_leader_exits(
+        self,
+    ) -> None:
+        process = self._interrupt_driver()
         stopped = False
         try:
             _wait_for(self.root / "leader.ready")
@@ -169,15 +221,18 @@ class LocalReleaseTestProcessTests(unittest.TestCase):
                     fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
             stopped = True
         finally:
-            identity = self.root / "leader.pid"
-            if not stopped and identity.exists():
-                try:
-                    os.killpg(int(identity.read_text()), signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-            if process.poll() is None:
-                process.kill()
-            process.communicate(timeout=5)
+            self._cleanup_interrupt_driver(process, stopped)
+
+    def _cleanup_interrupt_driver(self, process, stopped):
+        identity = self.root / "leader.pid"
+        if not stopped and identity.exists():
+            try:
+                os.killpg(int(identity.read_text()), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if process.poll() is None:
+            process.kill()
+        process.communicate(timeout=5)
 
     @unittest.skipUnless(
         os.name == "posix", "The child-liveness fixture uses POSIX file locks"
@@ -223,21 +278,21 @@ time.sleep(60)
             with (
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        'subprocess.Popen'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "subprocess.Popen"
                     ),
                     return_value=process,
                 ),
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        '_signal_owned'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "_signal_owned"
                     )
                 ),
                 patch(
                     (
-                        'LAYER_2_LOCAL_RELEASE_C63.local_release_test_process.'
-                        '_owned_group_exists'
+                        "LAYER_2_LOCAL_RELEASE_C63.local_release_test_process."
+                        "_owned_group_exists"
                     ),
                     return_value=False,
                 ),

@@ -1,4 +1,5 @@
 """Project SPEC lifecycle against the real MCP Backend and active Model."""
+
 import asyncio
 import os
 from pathlib import Path
@@ -14,7 +15,7 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
 )
 from .FEATURE_MCP__tests__shared import CONTROL, ROOT, project
 
-BODY = '\n## Summary\n\nExample\n\n## Guarantee\n\nThe output is available.\n'
+BODY = "\n## Summary\n\nExample\n\n## Guarantee\n\nThe output is available.\n"
 
 
 class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
@@ -39,11 +40,15 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
         await self.gateway.initialize()
         self.addAsyncCleanup(self.gateway.close)
 
-    async def call(self, name, arguments, expected='completed'):
-        response = await self.gateway.call(None, types.CallToolRequestParams(
-            name='atom_lifecycle_' + name, arguments=arguments))
+    async def call(self, name, arguments, expected="completed"):
+        response = await self.gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="atom_lifecycle_" + name, arguments=arguments
+            ),
+        )
         value = response.structured_content
-        self.assertEqual(expected, value['status'], value)
+        self.assertEqual(expected, value["status"], value)
         return value
 
     async def draft(self, template, **extra):
@@ -87,18 +92,27 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                 await check()
 
     async def _check_axiom(self):
-        await self.reject('axiom', tier=-1)
-        await self.reject('axiom', body='\n## Claim\n\nExample\n')
+        await self.reject("axiom", tier=-1)
+        await self.reject("axiom", body="\n## Claim\n\nExample\n")
         await self.reject(
             "axiom",
             body="\n## Summary\n\nExample\n\n## Summary\n\nDuplicate\n",
         )
-        graph = await self.gateway.call(None, types.CallToolRequestParams(name='query_run', arguments={
-            'sql': "SELECT source_ref, target_ref, relation_type, derived FROM relations "
-                   "WHERE (source_ref, target_ref) IN (('AN-S-3037', 'C00'), ('C00', 'AN-S-3037')) "
-                   "AND relation_type IN ('IS_CONTAINED_BY', 'CONTAINS') ORDER BY derived",
-            'result_delivery': 'inline',
-        }))
+        graph = await self.gateway.call(
+            None,
+            types.CallToolRequestParams(
+                name="query_run",
+                arguments={
+                    "sql": "SELECT source_ref, target_ref, relation_type, "
+                    "derived FROM relations "
+                    "WHERE (source_ref, target_ref) IN (('AN-S-3037', 'C00'), "
+                    "('C00', 'AN-S-3037')) "
+                    "AND relation_type IN ('IS_CONTAINED_BY', 'CONTAINS') "
+                    "ORDER BY derived",
+                    "result_delivery": "inline",
+                },
+            ),
+        )
         self.assertFalse(graph.is_error, graph.structured_content)
         self.assertEqual(
             [
@@ -107,8 +121,8 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
             ],
             graph.structured_content["rows"],
         )
-        draft = (await self.draft('axiom'))['savedDraft']
-        target = {'ref_id': draft['ref_id'], 'version': 1}
+        draft = (await self.draft("axiom"))["savedDraft"]
+        target = {"ref_id": draft["ref_id"], "version": 1}
         ready = (
             await self.call(
                 "promote_draft", {"target": target, "targetStatus": "ready"}
@@ -123,7 +137,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                 },
             )
         )["artifact"]
-        path = self.root / active['path']
+        path = self.root / active["path"]
         self.assertEqual(
             0, yaml.safe_load(path.read_text().split("---", 2)[1])["tier"]
         )
@@ -196,8 +210,8 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                         "code": "invalid_input",
                         "field": "newAtom",
                         "message": (
-                            'Project SPEC does not satisfy the compiled '
-                            'Model: Project Contract requires Guarantee prose'
+                            "Project SPEC does not satisfy the compiled "
+                            "Model: Project Contract requires Guarantee prose"
                         ),
                     }
                 ],
@@ -219,7 +233,7 @@ class ProjectSpecLifecycleProcessTests(unittest.IsolatedAsyncioTestCase):
                             "sql": (
                                 'SELECT "content.summary" FROM atoms WHERE '
                                 "reference = '"
-                                f'{ref}'
+                                f"{ref}"
                                 "' "
                             ),
                             "result_delivery": "inline",

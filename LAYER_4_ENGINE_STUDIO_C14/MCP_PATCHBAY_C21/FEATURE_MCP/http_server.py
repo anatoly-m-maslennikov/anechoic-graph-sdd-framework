@@ -1,5 +1,5 @@
-
 """Loopback-only Streamable HTTP transport for the MCP gateway."""
+
 import argparse
 import asyncio
 from concurrent.futures import CancelledError as FutureCancelledError
@@ -26,7 +26,12 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.http_paths import (
     URL_PREFIX,
 )
 from mcp.server.transport_security import TransportSecuritySettings
-from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import http_log_config, run_startup, runtime_log_level, warning
+from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
+    http_log_config,
+    run_startup,
+    runtime_log_level,
+    warning,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.native_startup import ProjectAdmissionError
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import runtime_stack
 from MCP_PATCHBAY_C21.FEATURE_MCP.tool_rest import (
@@ -79,6 +84,7 @@ class LoopbackGuard:
             await Response(status_code=403)(scope, receive, send)
             return
         await self.app(scope, receive, send)
+
 
 def _accepts_html(value):
     """Honor explicit text/html only when its quality is not lower than JSON."""
@@ -218,7 +224,7 @@ def _drain_refusal(gate):
         state = gate.read_text(encoding="ascii")
     except FileNotFoundError:
         return None
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         return "admission_gate_unavailable"
     if state in ("", "project_manifest_reloading"):
         return "project_manifest_reloading"
@@ -266,10 +272,19 @@ def _diagnostics_app(gate):
             return _gate_refusal(refusal, tool_rest=True)
         return tool_rest_fault("project_build_pending")
 
-    return LoopbackGuard(Starlette(routes=[
-        Route(HEALTH_PATH, readiness), Route(f"{URL_PREFIX}/{{path:path}}", refuse, methods=["GET", "POST", "DELETE"]),
-        Route(TOOL_REST_PATH, refuse_tools, methods=["GET", "POST"]),
-    ]))
+    return LoopbackGuard(
+        Starlette(
+            routes=[
+                Route(HEALTH_PATH, readiness),
+                Route(
+                    f"{URL_PREFIX}/{{path:path}}",
+                    refuse,
+                    methods=["GET", "POST", "DELETE"],
+                ),
+                Route(TOOL_REST_PATH, refuse_tools, methods=["GET", "POST"]),
+            ]
+        )
+    )
 
 
 def _guard_direct_transport(app, gate):
@@ -278,7 +293,9 @@ def _guard_direct_transport(app, gate):
             return await app(scope, receive, send)
         tool_rest = scope["path"] == TOOL_REST_PATH
         if refusal := _drain_refusal(gate):
-            return await _gate_refusal(refusal, tool_rest=tool_rest)(scope, receive, send)
+            return await _gate_refusal(refusal, tool_rest=tool_rest)(
+                scope, receive, send
+            )
         with ExitStack() as stack:
             try:
                 lock = stack.enter_context(
@@ -292,7 +309,9 @@ def _guard_direct_transport(app, gate):
             else:
                 refusal = _drain_refusal(gate)
             if refusal:
-                return await _gate_refusal(refusal, tool_rest=tool_rest)(scope, receive, send)
+                return await _gate_refusal(refusal, tool_rest=tool_rest)(
+                    scope, receive, send
+                )
             return await app(scope, receive, send)
 
     return guarded
@@ -305,27 +324,58 @@ def _serve(args, *, gateway_factory=None):
 
     level = runtime_log_level().lower()
     with ExitStack() as stack:
-        socket = None if runtime_stack() == "current" else os.environ.get("ANECHOIC_BETA_BACKEND_SOCKET")
-        gate = os.environ.get("ANECHOIC_BETA_DIRECT_TRANSPORT_GATE") if socket else None
+        socket = (
+            None
+            if runtime_stack() == "current"
+            else os.environ.get("ANECHOIC_BETA_BACKEND_SOCKET")
+        )
+        gate = (
+            os.environ.get("ANECHOIC_BETA_DIRECT_TRANSPORT_GATE")
+            if socket
+            else None
+        )
         if gateway_factory is not None:
-            app = create_app(args.project_root, gateway_factory=gateway_factory, control_root=args.control_root)
-        elif gate and os.environ.get("ANECHOIC_BETA_DIRECT_DIAGNOSTICS") == "1":
+            app = create_app(
+                args.project_root,
+                gateway_factory=gateway_factory,
+                control_root=args.control_root,
+            )
+        elif (
+            gate and os.environ.get("ANECHOIC_BETA_DIRECT_DIAGNOSTICS") == "1"
+        ):
             app = _diagnostics_app(Path(gate))
         else:
             try:
-                selection = startup_selection(args.project_root, args.control_root, args.instance_id, args.host_project_root)
+                selection = startup_selection(
+                    args.project_root,
+                    args.control_root,
+                    args.instance_id,
+                    args.host_project_root,
+                )
             except ProjectAdmissionError:
                 if not gate:
                     raise
                 app = _diagnostics_app(Path(gate))
             else:
-                gateway = stack.enter_context(native_runtime_gateway(selection, backend_socket=socket))
-                app = create_app(args.project_root, selection=selection, runtime_gateway=gateway,
-                                 direct_gate=Path(gate) if gate else None)
+                gateway = stack.enter_context(
+                    native_runtime_gateway(selection, backend_socket=socket)
+                )
+                app = create_app(
+                    args.project_root,
+                    selection=selection,
+                    runtime_gateway=gateway,
+                    direct_gate=Path(gate) if gate else None,
+                )
                 if gate:
                     app.app = _guard_direct_transport(app.app, Path(gate))
-        uvicorn.run(app, host=args.host, port=args.port, log_level=level, access_log=False,
-                    log_config=http_log_config())
+        uvicorn.run(
+            app,
+            host=args.host,
+            port=args.port,
+            log_level=level,
+            access_log=False,
+            log_config=http_log_config(),
+        )
 
 
 def main(argv=None, *, gateway_factory=None):
@@ -343,7 +393,8 @@ def main(argv=None, *, gateway_factory=None):
         or args.host_project_root is not None
     ):
         parser.error(
-            "Native selection requires --control-root and derives its own instance identity"
+            "Native selection requires --control-root and derives its own "
+            "instance identity"
         )
     return run_startup(
         lambda: _serve(args, gateway_factory=gateway_factory),

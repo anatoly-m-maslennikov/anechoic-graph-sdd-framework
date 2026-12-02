@@ -38,7 +38,8 @@ _ROLES = {
     "api": ("API_MIXER_beta_C91.API_MIXER_beta_C91__shared", "--role", "api"),
     "peer-owner": ("ORCHESTRATOR_beta_C68.project_peer_owner",),
     "kernel": (
-        "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__shared",
+        "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_"
+        "C71__shared",
     ),
     "orchestrator": ("ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared",),
 }
@@ -97,7 +98,9 @@ class PackagedProjectSupervisionTests(unittest.IsolatedAsyncioTestCase):
         url = self._start(image, root)
         try:
             timeout = httpx2.Timeout(image_timeout(5), read=image_timeout(30))
-            async with httpx2.AsyncClient(trust_env=False, timeout=timeout) as http:
+            async with httpx2.AsyncClient(
+                trust_env=False, timeout=timeout
+            ) as http:
                 await self._ready(http, url)
                 query_id = await self._first_page(http, url)
                 previous = await asyncio.to_thread(self._processes)
@@ -107,13 +110,27 @@ class PackagedProjectSupervisionTests(unittest.IsolatedAsyncioTestCase):
                             http, url, role, previous, query_id
                         )
                 else:
-                    self.assertEqual({"mcp": previous["mcp"]}, {role: pids for role, pids in previous.items() if pids})
+                    self.assertEqual(
+                        {"mcp": previous["mcp"]},
+                        {
+                            role: pids
+                            for role, pids in previous.items()
+                            if pids
+                        },
+                    )
                     self.assertEqual(1, len(previous["mcp"]))
                     await self._assert_page(http, url, query_id)
-                    print("Current candidate verified. Beta restart checks do not apply.", flush=True)
+                    print(
+                        "Current candidate verified. Beta restart checks do "
+                        "not apply.",
+                        flush=True,
+                    )
         except Exception:
             with suppress(OSError, subprocess.SubprocessError, AssertionError):
-                print(self._docker("logs", "--tail", "45", self.container), file=sys.stderr)
+                print(
+                    self._docker("logs", "--tail", "45", self.container),
+                    file=sys.stderr,
+                )
             raise
 
     def _docker(self, *arguments, timeout=10):
@@ -223,10 +240,17 @@ class PackagedProjectSupervisionTests(unittest.IsolatedAsyncioTestCase):
         return reply.structured_content
 
     async def _first_page(self, http, url):
-        result = await self._mcp_call(http, url, "query_run", {
-            "sql": "SELECT marker FROM (VALUES (100), (200)) AS fixture(marker) ORDER BY marker",
-            "result_delivery": "inline", "page_size": 1,
-        })
+        result = await self._mcp_call(
+            http,
+            url,
+            "query_run",
+            {
+                "sql": "SELECT marker FROM (VALUES (100), (200)) AS "
+                "fixture(marker) ORDER BY marker",
+                "result_delivery": "inline",
+                "page_size": 1,
+            },
+        )
         self.assertEqual([[100]], result["rows"])
         self.assertTrue(result["has_more"])
         return result["query_id"]
@@ -259,7 +283,7 @@ class PackagedProjectSupervisionTests(unittest.IsolatedAsyncioTestCase):
             current = await asyncio.to_thread(self._processes)
             if len(current[role]) == 1 and current[role] != [original_pid]:
                 return current[role]
-            await asyncio.sleep(.2)
+            await asyncio.sleep(0.2)
         self.fail(f"Candidate did not replace {role} PID {original_pid}")
 
     async def _restart(self, http, url, role, previous, query_id):

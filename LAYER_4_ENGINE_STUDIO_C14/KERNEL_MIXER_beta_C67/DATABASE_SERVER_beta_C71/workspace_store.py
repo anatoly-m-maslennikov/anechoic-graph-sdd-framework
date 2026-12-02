@@ -8,9 +8,10 @@ import stat
 from uuid import uuid4, uuid7
 from fcntl import flock, LOCK_EX
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from .workspace_models import _View, _Workspace, _nonnegative, _text
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import console_state_path
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import console_state_path  # fmt: skip
 
 
 _DIRECTORY_FLAGS = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY
@@ -31,72 +32,21 @@ _ARGUMENTS = {
 }
 
 
-def _text(value, field, *, nonempty=False):
-    if not isinstance(value, str) or (nonempty and not value.strip()):
-        kind = "a non-empty string" if nonempty else "a string"
-        raise ValueError(f"{field} must be {kind}")
-    try:
-        value.encode("utf-8")
-    except UnicodeError as error:
-        raise ValueError(f"{field} must be valid UTF-8") from error
-    return value
-
-
-def _nonnegative(value, field):
-    if type(value) is not int or value < 0:
-        raise ValueError(f"{field} must be a non-negative integer")
-    return value
-
-
-class _View(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-
-    id: str
-    sql: str
-    cursor_position: int = Field(ge=0)
-    revision: int = Field(ge=0)
-    name: str | None = None
-
-    @field_validator("id", "sql", "name", mode="before")
-    @classmethod
-    def validate_text(cls, value, info):
-        return _text(
-            value,
-            "view_id" if info.field_name == "id" else info.field_name,
-            nonempty=info.field_name != "sql",
-        )
-
-
-class _Workspace(BaseModel):
-    model_config = ConfigDict(strict=True, extra="forbid")
-
-    workspace_id: str
-    project_root: str
-    active_view_id: str
-    views: list[_View] = Field(min_length=1)
-
-    @field_validator("workspace_id", mode="before")
-    @classmethod
-    def validate_id(cls, value):
-        return _text(value, "workspace_id", nonempty=True)
-
-    @model_validator(mode="after")
-    def validate_binding(self):
-        ids = {view.id for view in self.views}
-        if len(ids) != len(self.views) or self.active_view_id not in ids:
-            raise ValueError("invalid workspace view binding")
-        return self
-
-
 def _filename(workspace_id):
     return f"{sha256(workspace_id.encode()).hexdigest()}.json"
 
 
 def _read_document(directory, filename):
-    fd = os.open(filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    fd = os.open(
+        filename, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory
+    )
     with os.fdopen(fd, encoding="utf-8") as stream:
         info = os.fstat(stream.fileno())
-        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o022
+        ):
             raise ValueError("workspace is unavailable")
         return json.load(stream)
 
@@ -108,10 +58,17 @@ def _write_document(directory, document):
     fd = os.open(temporary, flags, 0o600, dir_fd=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as stream:
-            json.dump(document.model_dump(exclude_none=True), stream, ensure_ascii=False, separators=(",", ":"))
+            json.dump(
+                document.model_dump(exclude_none=True),
+                stream,
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, filename, src_dir_fd=directory, dst_dir_fd=directory)
+        os.replace(
+            temporary, filename, src_dir_fd=directory, dst_dir_fd=directory
+        )
     finally:
         try:
             os.unlink(temporary, dir_fd=directory)
@@ -127,23 +84,35 @@ def _view_list(document):
     return {
         "workspace_id": document.workspace_id,
         "active_view_id": document.active_view_id,
-        "views": [view.model_dump(exclude={"sql"}, exclude_none=True) for view in document.views],
+        "views": [
+            view.model_dump(exclude={"sql"}, exclude_none=True)
+            for view in document.views
+        ],
     }
 
 
 def _view_response(document, view):
-    return {"workspace_id": document.workspace_id, "view_id": view.id} | view.model_dump(exclude_none=True)
+    return {
+        "workspace_id": document.workspace_id,
+        "view_id": view.id,
+    } | view.model_dump(exclude_none=True)
 
 
 def _duplicate(views, source):
-    names = [view.name or f"View {index + 1}" for index, view in enumerate(views)]
+    names = [
+        view.name or f"View {index + 1}" for index, view in enumerate(views)
+    ]
     index = views.index(source)
     base_name = names[index]
     suffix = 1
     while f"{base_name}({suffix})" in names:
         suffix += 1
     view = _new_view()
-    view.sql, view.cursor_position, view.name = source.sql, source.cursor_position, f"{base_name}({suffix})"
+    view.sql, view.cursor_position, view.name = (
+        source.sql,
+        source.cursor_position,
+        f"{base_name}({suffix})",
+    )
     views.insert(index + 1, view)
     return view
 
@@ -233,7 +202,7 @@ class WorkspaceStore:
         return directory
 
     def invoke(self, operation: str, arguments: dict) -> dict:
-        """Apply one explicit state operation under the Project's store lock."""
+        """Apply a state operation under the Project store lock."""
         if not isinstance(operation, str) or operation not in _ARGUMENTS:
             raise ValueError("unknown Workbench interface operation")
         required, optional = _ARGUMENTS[operation]

@@ -49,6 +49,7 @@ state:
 Existing task
 """
 
+
 class ImportGraphCases1:
     def _check_revision(self, owner, store, draft):
         revised = owner.lifecycle(
@@ -57,8 +58,8 @@ class ImportGraphCases1:
                 "sourceCurrent": {"ref_id": draft["atom_id"], "version": 1},
                 "changes": {
                     "body": (
-                        '## Summary\n\nIncremental lifecycle '
-                        'refresh.\n\nRevised.\n'
+                        "## Summary\n\nIncremental lifecycle "
+                        "refresh.\n\nRevised.\n"
                     )
                 },
             },
@@ -80,28 +81,49 @@ class ImportGraphCases1:
         with store._lock:
             self.assertEqual(
                 store._connection.execute(
-                    'SELECT reference, "header.state.version", "header.state.status" '
-                    'FROM atoms WHERE reference IN (?, ?, ?) ORDER BY "header.state.version"',
+                    'SELECT reference, "header.state.version", "header.state.'
+                    'status" '
+                    'FROM atoms WHERE reference IN (?, ?, ?) ORDER BY "header.'
+                    'state.version"',
                     [active, archived, revision["ref_id"]],
                 ).fetchall(),
                 [(archived, 1, "archived"), (active, 2, "backlog")],
             )
 
-    async def test_lifecycle_writes_refresh_atoms_without_full_projection(self):
-        unrelated = self._source((
-            f'{fixture.CONTROL}'
-            '/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md'
-        ), _CARRIER_1)
+    async def test_lifecycle_writes_refresh_atoms_without_full_projection(
+        self,
+    ):
+        unrelated = self._source(
+            (
+                f"{fixture.CONTROL}"
+                "/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
+            ),
+            _CARRIER_1,
+        )
         gateway = await self._gateway(enabled=False)
         owner = gateway._native_query
         store = owner._owner()
-        with owner._interface_lock, patch.object(owner, '_project', side_effect=AssertionError('full projection')):
-            created = owner.lifecycle('atom_lifecycle_create_draft', {'newAtom': {
-                'template': 'task', 'label': 'Task', 'container': {'component': 'C00'},
-                'body': '## Summary\n\nIncremental lifecycle refresh.\n',
-            }})
-            self.assertFalse(created['errors'], created)
-            draft = created['savedDraft']
+        with (
+            owner._interface_lock,
+            patch.object(
+                owner,
+                "_project",
+                side_effect=AssertionError("full projection"),
+            ),
+        ):
+            created = owner.lifecycle(
+                "atom_lifecycle_create_draft",
+                {
+                    "newAtom": {
+                        "template": "task",
+                        "label": "Task",
+                        "container": {"component": "C00"},
+                        "body": "## Summary\n\nIncremental lifecycle refresh.\n",
+                    }
+                },
+            )
+            self.assertFalse(created["errors"], created)
+            draft = created["savedDraft"]
             with store._lock:
                 self.assertEqual(
                     store._connection.execute(
@@ -118,21 +140,31 @@ class ImportGraphCases1:
                 reads.append(path)
                 return read(reader, path, **kwargs)
 
-            with patch.object(ReadContext, 'read', record_read):
-                promoted = owner.lifecycle('atom_lifecycle_promote_draft', {
-                    'target': {'ref_id': draft['ref_id'], 'version': draft['version']},
-                    'targetStatus': 'backlog',
-                })
+            with patch.object(ReadContext, "read", record_read):
+                promoted = owner.lifecycle(
+                    "atom_lifecycle_promote_draft",
+                    {
+                        "target": {
+                            "ref_id": draft["ref_id"],
+                            "version": draft["version"],
+                        },
+                        "targetStatus": "backlog",
+                    },
+                )
             self.assertNotIn(unrelated, reads)
-            self.assertFalse(promoted['errors'], promoted)
+            self.assertFalse(promoted["errors"], promoted)
             with store._lock:
-                self.assertEqual(store._connection.execute(
-                    (
-                        'SELECT reference FROM atoms WHERE reference IN (?, '
-                        '?) ORDER BY reference'
-                    ),
-                    [draft['ref_id'], draft['atom_id']],
-                ).fetchall(), [(draft['atom_id'],)])
+                self.assertEqual(
+                    store._connection.execute(
+                        (
+                            "SELECT reference FROM atoms WHERE reference IN "
+                            "(?, "
+                            "?) ORDER BY reference"
+                        ),
+                        [draft["ref_id"], draft["atom_id"]],
+                    ).fetchall(),
+                    [(draft["atom_id"],)],
+                )
 
             self._check_revision(owner, store, draft)
 
@@ -140,10 +172,13 @@ class ImportGraphCases1:
         self,
     ):
         carrier = _CARRIER_2
-        self._source((
-            f'{fixture.CONTROL}'
-            '/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md'
-        ), carrier)
+        self._source(
+            (
+                f"{fixture.CONTROL}"
+                "/001_TICKETS/TASKS/AN-T-010-TASK--existing-task.md"
+            ),
+            carrier,
+        )
         duplicate = self._source(
             f"{fixture.CONTROL}/001_TICKETS/TASKS/09_archived/unrelated.md",
             carrier.replace("AN-T-010", "AN-T-999")
@@ -172,22 +207,45 @@ class ImportGraphCases1:
             os.utime(duplicate, ns=(before.st_atime_ns, before.st_mtime_ns))
             self.assertEqual(duplicate.stat().st_size, before.st_size)
             self.assertEqual(duplicate.stat().st_mtime_ns, before.st_mtime_ns)
-            promoted = owner.lifecycle('atom_lifecycle_promote_draft', {
-                'target': {'ref_id': draft['ref_id'], 'version': draft['version']},
-                'targetStatus': 'backlog',
-            })
-            self.assertEqual(promoted['outcome'], 'needs_input', promoted)
-            self.assertIn('already has a non-Draft revision',
-                          promoted['requested_input']['target']['error'])
-            self.assertFalse(promoted['effects'])
+            promoted = owner.lifecycle(
+                "atom_lifecycle_promote_draft",
+                {
+                    "target": {
+                        "ref_id": draft["ref_id"],
+                        "version": draft["version"],
+                    },
+                    "targetStatus": "backlog",
+                },
+            )
+            self.assertEqual(promoted["outcome"], "needs_input", promoted)
+            self.assertIn(
+                "already has a non-Draft revision",
+                promoted["requested_input"]["target"]["error"],
+            )
+            self.assertFalse(promoted["effects"])
             self.assertTrue(duplicate.exists())
 
-
-    def _exercise_file_changes(self, owner, store, control, source, refresh, record_read, scoped_inventory):
-        with (owner._interface_lock, patch.object(ReadContext, "read", record_read),
-              patch.object(ReadContext, "inventory", scoped_inventory)):
+    def _exercise_file_changes(
+        self,
+        owner,
+        store,
+        control,
+        source,
+        refresh,
+        record_read,
+        scoped_inventory,
+    ):
+        with (
+            owner._interface_lock,
+            patch.object(ReadContext, "read", record_read),
+            patch.object(ReadContext, "inventory", scoped_inventory),
+        ):
             self._write(source.relative_to(control), "AN-T-010", "active", 1)
-            refresh([(None, source), (None, source)], expected=[source], files=[source])
+            refresh(
+                [(None, source), (None, source)],
+                expected=[source],
+                files=[source],
+            )
             refresh([(None, source)], expected=[], files=[source])
             self._write(source.relative_to(control), "AN-T-010", "active", 2)
             refresh([(None, source)], expected=[source], files=[source])
@@ -198,18 +256,28 @@ class ImportGraphCases1:
             temporary.replace(source)
             refresh([(temporary, source)], expected=[source], files=[source])
             with store._lock:
-                self.assertEqual(store._connection.execute(
-                    (
-                        'SELECT "header.state.version" FROM atoms WHERE '
-                        'reference = ?'
-                    ), ['AN-T-010'],
-                ).fetchall(), [(3,)])
-            renamed = source.rename(source.with_name("AN-T-010-TASK--renamed.md"))
+                self.assertEqual(
+                    store._connection.execute(
+                        (
+                            'SELECT "header.state.version" FROM atoms WHERE '
+                            "reference = ?"
+                        ),
+                        ["AN-T-010"],
+                    ).fetchall(),
+                    [(3,)],
+                )
+            renamed = source.rename(
+                source.with_name("AN-T-010-TASK--renamed.md")
+            )
             refresh([(source, renamed)], expected=[renamed], files=[renamed])
             folder = control / "001_TICKETS/TASKS/container"
             added = folder / "nested/AN-T-011-TASK--nested.md"
             self._write(added.relative_to(control), "AN-T-011", "active", 1)
-            refresh([(None, folder), (None, added)], expected=[added], files=[renamed, added])
+            refresh(
+                [(None, folder), (None, added)],
+                expected=[added],
+                files=[renamed, added],
+            )
             moved = renamed.rename(folder / renamed.name)
             refresh([(renamed, moved)], expected=[moved], files=[moved, added])
             destination = folder.rename(folder.with_name("renamed-folder"))
@@ -229,9 +297,9 @@ class ImportGraphCases1:
             destination.rmdir()
             refresh([(destination, None)], expected=[], files=[])
 
-
-
-    async def test_workbench_file_and_directory_changes_read_only_affected_carriers(self):
+    async def test_workbench_file_and_directory_changes_read_only_affected_carriers(
+        self,
+    ):
         gateway = await self._gateway(enabled=False)
         owner = gateway._native_query
         store = owner._owner()
@@ -270,7 +338,7 @@ class ImportGraphCases1:
             with store._lock:
                 rows = store._connection.execute(
                     (
-                        'SELECT relative_path, filename FROM atoms WHERE '
+                        "SELECT relative_path, filename FROM atoms WHERE "
                         "reference IN ('AN-T-010', 'AN-T-011')"
                     )
                 ).fetchall()
@@ -278,4 +346,12 @@ class ImportGraphCases1:
                 [self.root / folder / name for folder, name in rows], files
             )
 
-        self._exercise_file_changes(owner, store, control, source, refresh, record_read, scoped_inventory)
+        self._exercise_file_changes(
+            owner,
+            store,
+            control,
+            source,
+            refresh,
+            record_read,
+            scoped_inventory,
+        )

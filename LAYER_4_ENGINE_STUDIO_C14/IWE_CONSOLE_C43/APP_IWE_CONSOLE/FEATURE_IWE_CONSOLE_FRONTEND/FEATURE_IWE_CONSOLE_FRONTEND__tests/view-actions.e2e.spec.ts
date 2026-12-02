@@ -1,6 +1,7 @@
 
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { toolRequest } from './tool_rest_fixture';
+import type { WorkspaceState, WorkspaceView } from './view-actions-types';
 
 const url = process.env.WORKBENCH_E2E_URL!;
 const projectRoot = new URL(url).searchParams.get('project_root');
@@ -8,10 +9,6 @@ const editor = (page: Page) => page.getByRole('textbox', { name: 'Query editor' 
 const viewTabs = (page: Page) => page.locator('.tab-strip');
 const executionOperations = new Set(['view_run',
   'view_check', 'view_save', 'query_run', 'query_check']);
-
-type WorkspaceView = { id: string; sql: string; name?: string; revision:
-  number; cursor_position: number; result?: { query_id?: string | null } };
-type WorkspaceState = { workspace_id: string; active_view_id: string; views: WorkspaceView[] };
 
 function tab(page: Page, name: string | RegExp) {
   return viewTabs(page).getByRole('tab', { name, exact: typeof name === 'string' });

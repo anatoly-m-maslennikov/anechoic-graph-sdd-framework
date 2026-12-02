@@ -141,7 +141,7 @@ def check_targets(run, phase, *, intent=False):
 
 
 def verify_recorded_targets(run, phase):
-    "Check an old candidate's committed delivery outputs before replacing them."
+    "Check prior committed delivery outputs before replacing them."
     previous = run.journal.data.get("targets", {}).get(phase)
     if previous is None:
         raise LocalReleaseError("local-release-resume-target-intent-missing")

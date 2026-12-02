@@ -12,23 +12,47 @@ import tomllib
 
 try:
     from .runtime_images_common import (
-        DOCKER_ROOT, ENGINE_ROOT, RETIRED_ASSETS, _GENERATED_ASSETS, _REQUIRED,
-        ImageError, _excluded_directory, _excluded_file, ready_predecessor,
+        DOCKER_ROOT,
+        ENGINE_ROOT,
+        RETIRED_ASSETS,
+        _GENERATED_ASSETS,
+        _REQUIRED,
+        ImageError,
+        _excluded_directory,
+        _excluded_file,
+        ready_predecessor,
     )
 except ImportError:
     from MCP_PATCHBAY_C21.FEATURE_MCP.docker.runtime_images_common import (
-        DOCKER_ROOT, ENGINE_ROOT, RETIRED_ASSETS, _GENERATED_ASSETS, _REQUIRED,
-        ImageError, _excluded_directory, _excluded_file, ready_predecessor,
+        DOCKER_ROOT,
+        ENGINE_ROOT,
+        RETIRED_ASSETS,
+        _GENERATED_ASSETS,
+        _REQUIRED,
+        ImageError,
+        _excluded_directory,
+        _excluded_file,
+        ready_predecessor,
     )
 
 _SOURCE_LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
 
-_BETA_ROOTS = frozenset({"KERNEL_MIXER_beta_C67", "ORCHESTRATOR_beta_C68", "WORKERS_beta_C69", "API_MIXER_beta_C91"})
+_BETA_ROOTS = frozenset(
+    {
+        "KERNEL_MIXER_beta_C67",
+        "ORCHESTRATOR_beta_C68",
+        "WORKERS_beta_C69",
+        "API_MIXER_beta_C91",
+    }
+)
 _BETA_REQUIRED = (
-    "FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_MODEL_VALIDATION/project_admission__pub.py",
+    "FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/LAYER_2_FORMAL_MODEL_C51/FEATURE_"
+    "MODEL_VALIDATION/project_admission__pub.py",
     "FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/native_snapshot_cli.py",
-    "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/realization_graph_cli.py",
-    "KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__shared.py",
+    "IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/realization_"
+    "graph_cli.py",
+    "KERNEL_MIXER_beta_C67/DATABASE_SERVER_beta_C71/DATABASE_SERVER_beta_C71__"
+    "shared.py",
     "ORCHESTRATOR_beta_C68/ORCHESTRATOR_beta_C68__shared.py",
     "ORCHESTRATOR_beta_C68/warm_worker.py",
     "WORKERS_beta_C69/WORKERS_beta_C69__shared.py",
@@ -48,8 +72,11 @@ _REPLACED_COMPONENTS = {
 class ImageSource:
     @staticmethod
     def _input_error():
-        return ImageError("IMAGE_INPUT_UNAVAILABLE",
-                          "Framework image inputs are unavailable or changed; supply a readable --source-root build closure")
+        return ImageError(
+            "IMAGE_INPUT_UNAVAILABLE",
+            "Framework image inputs are unavailable or changed; supply a "
+            "readable --source-root build closure",
+        )
 
     def _root(self) -> Path:
         try:
@@ -257,11 +284,15 @@ class ImageSource:
         for name in sorted(names):
             path = folder / name
             relative = path.relative_to(root).as_posix()
-            if (_excluded_directory(name) or _excluded_file(name)
-                    or (re.search(r"_beta_C[0-9]+\Z", name)
-                        and path.relative_to(engine).parts[0]
-                        not in beta_roots)
-                    or (beta_roots and relative in _REPLACED_COMPONENTS)):
+            if (
+                _excluded_directory(name)
+                or _excluded_file(name)
+                or (
+                    re.search(r"_beta_C[0-9]+\Z", name)
+                    and path.relative_to(engine).parts[0] not in beta_roots
+                )
+                or (beta_roots and relative in _REPLACED_COMPONENTS)
+            ):
                 continue
             if path.is_symlink() or not path.is_dir():
                 raise self._input_error()
@@ -313,5 +344,8 @@ class ImageSource:
                     raise self._input_error()
                 selected.add(path)
         self._source_layer_files(root, selected, unavailable)
-        return tuple(sorted(selected, key=lambda path: path.relative_to(root).as_posix()))
-
+        return tuple(
+            sorted(
+                selected, key=lambda path: path.relative_to(root).as_posix()
+            )
+        )

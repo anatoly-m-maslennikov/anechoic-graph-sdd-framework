@@ -4,14 +4,14 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (  # noqa: E402
     write_scope_unit_declarations,
-)  # noqa: E402
+)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.RELEASE_VERSION.RELEASE_VERSION__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.RELEASE_VERSION.RELEASE_VERSION__shared import (  # noqa: E402
     resolve_methodology_layout,
-)  # noqa: E402
+)
 
 
 class LayoutTests(unittest.TestCase):

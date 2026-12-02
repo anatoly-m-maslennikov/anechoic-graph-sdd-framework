@@ -4,7 +4,8 @@ import { loadLib } from './FEATURE_IWE_CONSOLE_FRONTEND__tests__shared.ts';
 const { applyNativeEvent, historyEntries, interaction,
   inputAnswers, sseFrames } = await loadLib();
 
-test('native deltas accumulate once and completed items replace the final text', () => {
+test('native deltas accumulate once and completed items ' +
+  'replace the final text', () => {
   const delta = (text: string) => ({ method:
     'item/agentMessage/delta', params: { itemId: 'a', delta: text } });
   let entries = applyNativeEvent([], delta('Hello'));
@@ -24,7 +25,8 @@ test('native history restores readable user and assistant messages', () => {
     { id: 'a', role: 'Codex', text: 'One row.' }]);
 });
 
-test('interaction IDs retain their native types and answers stay separate', () => {
+test('interaction IDs retain their native types and answers ' +
+  'stay separate', () => {
   assert.equal(interaction({ id: 7, method:
     'item/tool/requestUserInput', params: {} })?.id, 7);
   assert.equal(interaction({ method: 'turn/completed', params: {} }), null);

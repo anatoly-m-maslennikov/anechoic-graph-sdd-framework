@@ -3,9 +3,13 @@
 from pathlib import Path
 from unittest import mock
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.COMPILE_APPLICABLE_METHODOLOGY__tests.methodology_test_support import (
-    CompilerFixture, module, carrier, term_definition_carrier,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY \
+    .COMPILE_APPLICABLE_METHODOLOGY__tests.methodology_test_support import (
+        CompilerFixture,
+        module,
+        carrier,
+        term_definition_carrier,
+    )  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
     SETTINGS_PATH,
 )
@@ -33,7 +37,6 @@ class CompilerTest(CompilerFixture):
         self.assertEqual("source-frontier-changed", raised.exception.code)
         self.assertFalse((self.temp / places.output / "05_method").exists())
         self.assertFalse((self.temp / ".anechoic_other_project").exists())
-
 
     def test_explicit_release_child_places_remain_independent_of_canonical_target(
         self,
@@ -69,10 +72,21 @@ class CompilerTest(CompilerFixture):
         self.assertEqual(carrier("CA-M-001"), original.read_bytes())
         self.assertFalse((self.temp / canonical.output / "05_method").exists())
 
-
-    def test_duplicate_identity_blocks_apply_without_exact_approval(self) -> None:
-        self.write("001_CORE_META_MODEL", "04_requirement", "CA-R-001-A--one.md", carrier("CA-R-001"))
-        self.write("003_PROJECT_CONFIGURATION", "04_requirement", "CA-R-001-B--two.md", carrier("CA-R-001", version=2))
+    def test_duplicate_identity_blocks_apply_without_exact_approval(
+        self,
+    ) -> None:
+        self.write(
+            "001_CORE_META_MODEL",
+            "04_requirement",
+            "CA-R-001-A--one.md",
+            carrier("CA-R-001"),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "04_requirement",
+            "CA-R-001-B--two.md",
+            carrier("CA-R-001", version=2),
+        )
         code, report = self.invoke()
         self.assertEqual(code, 2)
         self.assertGreaterEqual(report["conflict_count"], 1)
@@ -85,7 +99,6 @@ class CompilerTest(CompilerFixture):
         self.assertFalse(applied["can_apply"])
         for _, role in module.ROLES:
             self.assertFalse((self.temp / self.output / role).exists())
-
 
     def test_duplicate_governed_term_definition_blocks_apply(self) -> None:
         self.write(
@@ -116,19 +129,33 @@ class CompilerTest(CompilerFixture):
         self.assertEqual(2, apply_code)
         self.assertFalse(applied["can_apply"])
 
-
     def test_current_and_legacy_term_definitions_conflict(self) -> None:
         current_subject = "ANECHOIC_MODEL <+ Term//Shared Term"
-        self.write("001_CORE_META_MODEL", "05_method", "CA-M-010--define.md",
-                   term_definition_carrier("CA-M-010", current_subject))
-        self.write("003_PROJECT_CONFIGURATION", "05_method", "CA-M-011--define.md",
-                   term_definition_carrier("CA-M-011", "Term//Shared Term"))
-        legacy_subject = "ANECHOIC_MODEL <+ Entity/Object/Continuant/Term//Shared Term"
-        self.write("001_CORE_META_MODEL", "04_requirement", "CA-R-013--define.md", (
-            "---\natom_id: CA-R-013\nrole: Requirement\nform: Term Definition\n"
-            f"subjects:\n  active: {legacy_subject}\n"
-            "status: Active\nversion: 1\nrelations: {}\n---\n# Define Shared Term\n"
-        ).encode())
+        self.write(
+            "001_CORE_META_MODEL",
+            "05_method",
+            "CA-M-010--define.md",
+            term_definition_carrier("CA-M-010", current_subject),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "05_method",
+            "CA-M-011--define.md",
+            term_definition_carrier("CA-M-011", "Term//Shared Term"),
+        )
+        legacy_subject = (
+            "ANECHOIC_MODEL <+ Entity/Object/Continuant/Term//Shared Term"
+        )
+        self.write(
+            "001_CORE_META_MODEL",
+            "04_requirement",
+            "CA-R-013--define.md",
+            (
+                "---\natom_id: CA-R-013\nrole: Requirement\nform: Term Definition\n"
+                f"subjects:\n  active: {legacy_subject}\n"
+                "status: Active\nversion: 1\nrelations: {}\n---\n# Define Shared Term\n"
+            ).encode(),
+        )
 
         code, report = self.invoke()
 
@@ -146,7 +173,6 @@ class CompilerTest(CompilerFixture):
         apply_code, applied = self.invoke("--apply")
         self.assertEqual(2, apply_code)
         self.assertFalse(applied["can_apply"])
-
 
     def test_separate_model_term_definitions_do_not_conflict(self) -> None:
         self.write(
@@ -170,10 +196,17 @@ class CompilerTest(CompilerFixture):
             {row["type"] for row in report["conflicts"]},
         )
 
-
-    def test_escaped_term_name_does_not_collide_with_model_qualified_term(self) -> None:
-        self.write("001_CORE_META_MODEL", "05_method", "CA-M-010--define.md",
-                   term_definition_carrier("CA-M-010", r"Term//MODEL\/\/Other \<\+ Term\/\/ID"))
+    def test_escaped_term_name_does_not_collide_with_model_qualified_term(
+        self,
+    ) -> None:
+        self.write(
+            "001_CORE_META_MODEL",
+            "05_method",
+            "CA-M-010--define.md",
+            term_definition_carrier(
+                "CA-M-010", r"Term//MODEL\/\/Other \<\+ Term\/\/ID"
+            ),
+        )
         self.write(
             "003_PROJECT_CONFIGURATION",
             "05_method",
@@ -194,18 +227,42 @@ class CompilerTest(CompilerFixture):
             output["CA-M-010"]["definition_term"],
             output["CA-M-011"]["definition_term"],
         )
-        self.assertEqual(("", "MODEL//Other <+ Term//ID"),
-                         (output["CA-M-010"]["definition_namespace"], output["CA-M-010"]["definition_term_name"]))
-        self.assertEqual(("MODEL//Other", "ID"),
-                         (output["CA-M-011"]["definition_namespace"], output["CA-M-011"]["definition_term_name"]))
+        self.assertEqual(
+            ("", "MODEL//Other <+ Term//ID"),
+            (
+                output["CA-M-010"]["definition_namespace"],
+                output["CA-M-010"]["definition_term_name"],
+            ),
+        )
+        self.assertEqual(
+            ("MODEL//Other", "ID"),
+            (
+                output["CA-M-011"]["definition_namespace"],
+                output["CA-M-011"]["definition_term_name"],
+            ),
+        )
 
-        self.write("001_CORE_META_MODEL", "05_method", "CA-M-012--define.md",
-                   term_definition_carrier("CA-M-012", "MODEL//Other <+ Term//ID"))
-        self.write("003_PROJECT_CONFIGURATION", "05_method", "CA-M-013--define.md",
-                   term_definition_carrier("CA-M-013", r"Term//MODEL\/\/Other \<\+ Term\/\/ID"))
+        self.write(
+            "001_CORE_META_MODEL",
+            "05_method",
+            "CA-M-012--define.md",
+            term_definition_carrier("CA-M-012", "MODEL//Other <+ Term//ID"),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "05_method",
+            "CA-M-013--define.md",
+            term_definition_carrier(
+                "CA-M-013", r"Term//MODEL\/\/Other \<\+ Term\/\/ID"
+            ),
+        )
         code, report = self.invoke()
         self.assertEqual(2, code)
-        conflicts = [row["details"] for row in report["conflicts"] if row["type"] == "duplicate_governed_term_definition"]
+        conflicts = [
+            row["details"]
+            for row in report["conflicts"]
+            if row["type"] == "duplicate_governed_term_definition"
+        ]
         self.assertEqual(2, len(conflicts))
         self.assertEqual(
             {"MODEL//Other <+ Term//ID"}, {row["term"] for row in conflicts}
@@ -221,18 +278,39 @@ class CompilerTest(CompilerFixture):
             all(len(row["definition_subject_paths"]) == 2 for row in conflicts)
         )
 
-
     def test_output_collision_is_reported(self) -> None:
-        self.write("001_CORE_META_MODEL", "04_requirement", "SHARED--claim.md", carrier("CA-R-001"))
-        self.write("003_PROJECT_CONFIGURATION", "04_requirement", "SHARED--claim.md", carrier("CA-R-002"))
+        self.write(
+            "001_CORE_META_MODEL",
+            "04_requirement",
+            "SHARED--claim.md",
+            carrier("CA-R-001"),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "04_requirement",
+            "SHARED--claim.md",
+            carrier("CA-R-002"),
+        )
         code, report = self.invoke()
         self.assertEqual(code, 2)
-        self.assertIn("output_path_collision", {item["type"] for item in report["conflicts"]})
-
+        self.assertIn(
+            "output_path_collision",
+            {item["type"] for item in report["conflicts"]},
+        )
 
     def test_dry_run_reports_all_five_conflict_classes(self) -> None:
-        self.write("001_CORE_META_MODEL", "04_requirement", "CA-R-001-A--one.md", carrier("CA-R-001"))
-        self.write("003_PROJECT_CONFIGURATION", "04_requirement", "CA-R-001-B--two.md", carrier("CA-R-001", version=2))
+        self.write(
+            "001_CORE_META_MODEL",
+            "04_requirement",
+            "CA-R-001-A--one.md",
+            carrier("CA-R-001"),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "04_requirement",
+            "CA-R-001-B--two.md",
+            carrier("CA-R-001", version=2),
+        )
         self.write(
             "001_CORE_META_MODEL",
             "04_requirement",
@@ -241,28 +319,56 @@ class CompilerTest(CompilerFixture):
                 "CA-R-002", relations="\n  replacement_of:\n    - CA-R-003"
             ),
         )
-        self.write("003_PROJECT_CONFIGURATION", "04_requirement", "CA-R-003--replaced.md", carrier("CA-R-003"))
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "04_requirement",
+            "CA-R-003--replaced.md",
+            carrier("CA-R-003"),
+        )
         self.write(
             "001_CORE_META_MODEL",
             "04_requirement",
             "CA-R-004--incompatible.md",
-            carrier("CA-R-004", relations="\n  incompatible_with:\n    - CA-R-005"),
+            carrier(
+                "CA-R-004", relations="\n  incompatible_with:\n    - CA-R-005"
+            ),
         )
-        self.write("003_PROJECT_CONFIGURATION", "04_requirement", "CA-R-005--other.md", carrier("CA-R-005"))
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "04_requirement",
+            "CA-R-005--other.md",
+            carrier("CA-R-005"),
+        )
         self.write(
             "001_CORE_META_MODEL",
             "05_method",
             "CA-M-001--priority-a.md",
-            carrier("CA-M-001", extra="applicable_methodology_priority_group: group-one\npriority: 10\n"),
+            carrier(
+                "CA-M-001",
+                extra="applicable_methodology_priority_group: group-one\npriority: 10\n",
+            ),
         )
         self.write(
             "003_PROJECT_CONFIGURATION",
             "05_method",
             "CA-M-002--priority-b.md",
-            carrier("CA-M-002", extra="applicable_methodology_priority_group: group-one\npriority: 20\n"),
+            carrier(
+                "CA-M-002",
+                extra="applicable_methodology_priority_group: group-one\npriority: 20\n",
+            ),
         )
-        self.write("001_CORE_META_MODEL", "06_evaluation", "SHARED--collision.md", carrier("CA-E-001"))
-        self.write("003_PROJECT_CONFIGURATION", "06_evaluation", "SHARED--collision.md", carrier("CA-E-002"))
+        self.write(
+            "001_CORE_META_MODEL",
+            "06_evaluation",
+            "SHARED--collision.md",
+            carrier("CA-E-001"),
+        )
+        self.write(
+            "003_PROJECT_CONFIGURATION",
+            "06_evaluation",
+            "SHARED--collision.md",
+            carrier("CA-E-002"),
+        )
 
         code, report = self.invoke()
         self.assertEqual(code, 2)
@@ -276,7 +382,6 @@ class CompilerTest(CompilerFixture):
                 "output_path_collision",
             },
         )
-
 
     def test_drafts_archives_cap_and_implementation_are_excluded(self) -> None:
         active = self.write(
@@ -312,14 +417,26 @@ class CompilerTest(CompilerFixture):
         )
         self.assertEqual(original, active.read_bytes())
 
-
     def test_failed_multi_directory_swap_rolls_back(self) -> None:
-        self.write("001_CORE_META_MODEL", "04_requirement", "CA-R-001--one.md", carrier("CA-R-001"))
-        self.write("001_CORE_META_MODEL", "05_method", "CA-M-001--two.md", carrier("CA-M-001"))
+        self.write(
+            "001_CORE_META_MODEL",
+            "04_requirement",
+            "CA-R-001--one.md",
+            carrier("CA-R-001"),
+        )
+        self.write(
+            "001_CORE_META_MODEL",
+            "05_method",
+            "CA-M-001--two.md",
+            carrier("CA-M-001"),
+        )
         code, _ = self.invoke("--apply")
         self.assertEqual(code, 0)
         output = self.temp / self.output
-        before = {path.relative_to(output): path.read_bytes() for path in output.rglob("*.md")}
+        before = {
+            path.relative_to(output): path.read_bytes()
+            for path in output.rglob("*.md")
+        }
         _, selected, snapshot = module.compile_report(self.temp)
         staging = module.stage_outputs(self.temp, selected, snapshot)
         real_replace = module.os.replace
@@ -335,5 +452,8 @@ class CompilerTest(CompilerFixture):
         with mock.patch.object(module.os, "replace", side_effect=fail_once):
             with self.assertRaises(module.CompileError):
                 module.replace_outputs_atomically(self.temp, staging)
-        after = {path.relative_to(output): path.read_bytes() for path in output.rglob("*.md")}
+        after = {
+            path.relative_to(output): path.read_bytes()
+            for path in output.rglob("*.md")
+        }
         self.assertEqual(before, after)

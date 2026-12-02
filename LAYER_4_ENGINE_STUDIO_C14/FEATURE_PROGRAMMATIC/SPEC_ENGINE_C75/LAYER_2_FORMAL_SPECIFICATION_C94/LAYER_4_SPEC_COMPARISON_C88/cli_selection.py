@@ -36,7 +36,8 @@ def _cli_profiles(claims, interface, *, action=None):
             or contract.get("interface") != interface
         ):
             raise ValueError(
-                f"No CLI Contract for Action {action!r} on interface {interface!r}"
+                f"No CLI Contract for Action {action!r} on interface "
+                f"{interface!r}"
             )
         return contract, workflow
     if "operations" in contract:

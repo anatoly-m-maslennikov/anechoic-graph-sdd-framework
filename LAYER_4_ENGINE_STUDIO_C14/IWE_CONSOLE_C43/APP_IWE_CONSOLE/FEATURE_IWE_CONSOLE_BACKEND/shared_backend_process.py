@@ -300,7 +300,9 @@ def create_app(config, gateway_factory=None):
             return _fault("invalid_tool_request")
         return await backend.dispatch(
             envelope,
-            expected_instance=request.headers.get("X-Anechoic-Project-Instance"),
+            expected_instance=request.headers.get(
+                "X-Anechoic-Project-Instance"
+            ),
         )
 
     return Starlette(

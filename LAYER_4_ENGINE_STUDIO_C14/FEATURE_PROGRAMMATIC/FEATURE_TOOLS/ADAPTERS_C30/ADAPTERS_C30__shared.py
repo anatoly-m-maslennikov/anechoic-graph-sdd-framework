@@ -39,6 +39,7 @@ from .ADAPTERS_C30__pub import (
     validate_directory_components as validate_directory_components,
 )
 from .native_status_domains import status_domains as status_domains
+from .carrier_syntax__pub import parse_carrier_syntax as parse_carrier_syntax
 from .carrier_read__pub import (
     CarrierError as CarrierError,
     ParsedCarrier as ParsedCarrier,

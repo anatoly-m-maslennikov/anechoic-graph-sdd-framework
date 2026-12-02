@@ -10,12 +10,13 @@ ROOT = Path(__file__).resolve().parents[4]
 TOOLS = ROOT / "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS"
 MCP = ROOT / "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP"
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.\
+    FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     HostRuntimeConfig,
     HostRuntimeConfigError,
     load_host_runtime_config,
     resolve_host_project,
-)
+)  # fmt: skip
 from .test_native_startup import RuntimeSelectionTests  # noqa: E402
 
 
@@ -51,7 +52,9 @@ class HostRuntimeConfigTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             body
-            or f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\nhttp_port = 54321\n',
+            or "schema_version = 1\n[shared_mcp]\n"
+            f'projects_root = "{self.projects}"\n'
+            "http_port = 54321\n",
             encoding="utf-8",
         )
         return path
@@ -96,7 +99,8 @@ class HostRuntimeConfigTests(unittest.TestCase):
 
     def test_optional_capacity_and_default_xdg_path_do_not_write(self):
         path = self._write_config(
-            f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\n'
+            "schema_version = 1\n[shared_mcp]\n"
+            f'projects_root = "{self.projects}"\n'
             "http_port = 1\nmax_loaded_projects = 64\n"
         )
         self.assertEqual(
@@ -115,12 +119,21 @@ class HostRuntimeConfigTests(unittest.TestCase):
     def test_rejects_unknown_keys_and_non_exact_numbers(self):
         cases = (
             "schema_version = 1\nextra = true\n",
-            'schema_version = 1\n[shared_mcp]\nprojects_root = "%s"\nhttp_port = 1\nextra = 1\n'
+            (
+                'schema_version = 1\n[shared_mcp]\nprojects_root = "%s"\n'
+                "http_port = 1\nextra = 1\n"
+            )
             % self.projects,
             "schema_version = true\n",
-            f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\nhttp_port = true\n',
-            f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\nhttp_port = 65536\n',
-            f'schema_version = 1\n[shared_mcp]\nprojects_root = "{self.projects}"\nmax_loaded_projects = 65\n',
+            "schema_version = 1\n[shared_mcp]\n"
+            f'projects_root = "{self.projects}"\n'
+            "http_port = true\n",
+            "schema_version = 1\n[shared_mcp]\n"
+            f'projects_root = "{self.projects}"\n'
+            "http_port = 65536\n",
+            "schema_version = 1\n[shared_mcp]\n"
+            f'projects_root = "{self.projects}"\n'
+            "max_loaded_projects = 65\n",
         )
         for body in cases:
             with (
@@ -131,7 +144,10 @@ class HostRuntimeConfigTests(unittest.TestCase):
 
     def test_rejects_unsafe_roots_and_config_files(self):
         for root in (self.base / "missing", Path("/")):
-            body = f'schema_version = 1\n[shared_mcp]\nprojects_root = "{root}"\nhttp_port = 1\n'
+            body = (
+                f'schema_version = 1\n[shared_mcp]\nprojects_root = "{root}"\n'
+                "http_port = 1\n"
+            )
             with (
                 self.subTest(root=root),
                 self.assertRaises(HostRuntimeConfigError),
@@ -177,11 +193,15 @@ class HostRuntimeConfigTests(unittest.TestCase):
             ):
                 resolve_host_project(config, candidate)
 
-    def test_single_project_and_defaults_are_applied_without_overriding_manifest(self):
+    def test_single_project_defaults_respect_manifest(
+        self,
+    ):
         root = self.projects / "alpha"
         path = self._write_config(
-            f'schema_version = 1\n[shared_mcp]\nproject_root = "{root}"\nhttp_port = 1\n'
-            '[project_defaults]\nworkbench_storage = "memory"\njournal_storage = "duckdb"\n'
+            f'schema_version = 1\n[shared_mcp]\nproject_root = "{root}"\n'
+            "http_port = 1\n"
+            '[project_defaults]\nworkbench_storage = "memory"\n'
+            'journal_storage = "duckdb"\n'
         )
         config = load_host_runtime_config(path)
         self.assertTrue(config.single_project)
@@ -196,9 +216,14 @@ class HostRuntimeConfigTests(unittest.TestCase):
             resolve_host_project(config, self.projects / "beta")
         with self.assertRaises(ValueError):
             resolve_host_project(config, root / ".anechoic_alpha")
+        self._assert_manifest_defaults(config, root, selection)
+
+    def _assert_manifest_defaults(self, config, root, selection):
         from dataclasses import replace
+
         with patch(
-            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.select_runtime_project",
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND."
+            "project_admission.select_runtime_project",
             return_value=replace(
                 selection,
                 parameters={"runtime": {"workbench": {"storage": "disk"}}},
@@ -211,10 +236,19 @@ class HostRuntimeConfigTests(unittest.TestCase):
         self.assertEqual(
             "duckdb", resolved.parameters["runtime"]["journal"]["storage"]
         )
-        with patch("IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission.select_runtime_project", return_value=replace(
-            selection, parameters={"runtime": {"workbench": {"storage": "memory"},
-                                               "iwe_console": {"storage": "disk"}}}
-        )):
+        with patch(
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND."
+            "project_admission.select_runtime_project",
+            return_value=replace(
+                selection,
+                parameters={
+                    "runtime": {
+                        "workbench": {"storage": "memory"},
+                        "iwe_console": {"storage": "disk"},
+                    }
+                },
+            ),
+        ):
             resolved = resolve_host_project(config, root)
         self.assertEqual(
             "disk", resolved.parameters["runtime"]["iwe_console"]["storage"]
@@ -224,7 +258,11 @@ class HostRuntimeConfigTests(unittest.TestCase):
         )
 
     def test_rejects_ambiguous_roots_and_invalid_defaults(self):
-        prefix = f'schema_version = 1\n[shared_mcp]\nproject_root = "{self.projects}"\nhttp_port = 1\n'
+        prefix = (
+            "schema_version = 1\n[shared_mcp]\n"
+            f'project_root = "{self.projects}"\n'
+            "http_port = 1\n"
+        )
         for suffix in (
             f'projects_root = "{self.projects}"\n',
             '[project_defaults]\nworkbench_storage = "other"\n',

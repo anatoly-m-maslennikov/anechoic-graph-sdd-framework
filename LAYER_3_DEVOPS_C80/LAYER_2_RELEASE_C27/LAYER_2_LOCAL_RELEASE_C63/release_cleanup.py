@@ -1,5 +1,4 @@
-"""Retire only inspected obsolete resources belonging to the selected Project."""
-
+"""Retire proven obsolete resources belonging to the selected Project."""
 
 from pathlib import Path
 import re
@@ -40,6 +39,25 @@ def _owned(row: Container, root: Path, project_id: str, control: str) -> bool:
     )
 
 
+def _inspect_container(root, runner, identifier):
+    projection = (
+        '{"Image":{{json .Image}},"State":{"Running":{{json .State.Running}},'
+        '"Status":{{json .State.Status}}},"Config":{"Labels":{{json .Config.'
+        "Labels}}}}"
+    )
+    return Container.model_validate_json(
+        run_docker(
+            root,
+            runner,
+            "container",
+            "inspect",
+            "--format",
+            projection,
+            identifier,
+        )
+    )
+
+
 def _remove_container(
     root: Path,
     runner: Runner | None,
@@ -50,13 +68,7 @@ def _remove_container(
     fingerprint: str,
     cleanup: Cleanup,
 ) -> None:
-    projection = (
-        '{"Image":{{json .Image}},"State":{"Running":{{json .State.Running}},'
-        '"Status":{{json .State.Status}}},"Config":{"Labels":{{json .Config.Labels}}}}'
-    )
-    row = Container.model_validate_json(
-        run_docker(root, runner, "container", "inspect", "--format", projection, identifier)
-    )
+    row = _inspect_container(root, runner, identifier)
     if not _owned(row, root, project_id, control):
         cleanup.notes.append(
             f"Container {identifier} retained: Project ownership unproven."
@@ -69,7 +81,8 @@ def _remove_container(
         or row.State.Status not in {"exited", "dead"}
     ):
         cleanup.notes.append(
-            f"Container {identifier} retained: current, running or not proven stopped."
+            f"Container {identifier} retained: current, running or not proven "
+            "stopped."
         )
         return
     if IMAGE.fullmatch(row.Image) is None:
@@ -80,6 +93,23 @@ def _remove_container(
     run_docker(root, runner, "container", "rm", identifier)
     cleanup.notes.append(
         f"Removed obsolete stopped Project container {identifier}."
+    )
+
+
+def _list_project_containers(root, runner, project_id):
+    return _identifiers(
+        run_docker(
+            root,
+            runner,
+            "container",
+            "ls",
+            "--all",
+            "--no-trunc",
+            "--filter",
+            f"label=org.anechoic.project={project_id}",
+            "--quiet",
+        ),
+        IDENTIFIER,
     )
 
 
@@ -96,20 +126,7 @@ def cleanup_stopped_containers(
     if cleanup is None:
         cleanup = Cleanup(owner=owner_labels(root, project_id, control))
     try:
-        identifiers = _identifiers(
-            run_docker(
-                root,
-                runner,
-                "container",
-                "ls",
-                "--all",
-                "--no-trunc",
-                "--filter",
-                f"label=org.anechoic.project={project_id}",
-                "--quiet",
-            ),
-            IDENTIFIER,
-        )
+        identifiers = _list_project_containers(root, runner, project_id)
     except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
         cleanup.pending = True
         cleanup.notes.append(
@@ -121,9 +138,19 @@ def cleanup_stopped_containers(
             continue
         try:
             _remove_container(
-                root, runner, identifier, project_id, control, current_image, fingerprint, cleanup
+                root,
+                runner,
+                identifier,
+                project_id,
+                control,
+                current_image,
+                fingerprint,
+                cleanup,
             )
         except OSError, RuntimeError, ValueError, subprocess.TimeoutExpired:
             cleanup.pending = True
-            cleanup.notes.append(f"Container {identifier} retained: inspection or removal failed.")
+            cleanup.notes.append(
+                f"Container {identifier} retained: inspection or removal "
+                "failed."
+            )
     return cleanup

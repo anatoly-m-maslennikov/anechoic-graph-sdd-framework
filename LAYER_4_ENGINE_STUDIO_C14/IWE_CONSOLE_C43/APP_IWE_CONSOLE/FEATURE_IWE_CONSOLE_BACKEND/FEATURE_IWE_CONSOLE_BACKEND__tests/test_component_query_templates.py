@@ -44,8 +44,12 @@ class ComponentQueryTests(TestCase):
             return [row[0] for row in db.execute(sql).fetchall()]
 
         for label in ("C00", "Project"):
-            self.assertEqual(["AN-S-1@1"], refs("get_component_manifest", label))
-            self.assertEqual(["AN-S-1@1"], refs("get_component_purpose", label))
+            self.assertEqual(
+                ["AN-S-1@1"], refs("get_component_manifest", label)
+            )
+            self.assertEqual(
+                ["AN-S-1@1"], refs("get_component_purpose", label)
+            )
         self.assertEqual(["AN-S-3@2"], refs("fetch_contracts", "C3"))
         self.assertEqual([], refs("fetch_contracts", "C4"))
         self.assertEqual(["AN-S-5@1"], refs("fetch_solutions", "C3"))

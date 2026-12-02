@@ -17,12 +17,12 @@ from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
     .carrier_model import _SOURCE, generate  # fmt: skip
 
 
-if __package__:
-    from . import _carrier_compare_helpers as helpers
-    from . import _carrier_compare_more_helpers as more_helpers
-else:
-    import _carrier_compare_helpers as helpers
-    import _carrier_compare_more_helpers as more_helpers
+from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
+    .IMPLEMENTATION_VERIFICATION_C74__tests.functional \
+    import _carrier_compare_helpers as helpers  # fmt: skip
+from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
+    .IMPLEMENTATION_VERIFICATION_C74__tests.functional \
+    import _carrier_compare_more_helpers as more_helpers  # fmt: skip
 
 
 ROOT = helpers.ROOT

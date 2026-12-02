@@ -15,7 +15,8 @@ from pydantic import (
 )
 
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.container_settings__pub import (
-    CONTAINER_SETTINGS_FILENAME, parse_container_settings,
+    CONTAINER_SETTINGS_FILENAME,
+    parse_container_settings,
 )
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings_carrier__pub import (
     read_settings_carrier,
@@ -144,7 +145,10 @@ def _read(source: Path) -> bytes:
 
 
 def load_host_runtime_settings(
-    path: Path | str | None, *, base: Path, mounted_folder: Path | str | None = None
+    path: Path | str | None,
+    *,
+    base: Path,
+    mounted_folder: Path | str | None = None,
 ) -> HostRuntimeSettings:
     if path is not None and mounted_folder is not None:
         raise ValueError("Only one settings locator is allowed")
@@ -193,13 +197,16 @@ def _native_settings(source: Path, document: dict) -> HostRuntimeSettings:
     if root.parent == root or not root.is_dir():
         raise ValueError("Shared host root must be a canonical directory")
     return HostRuntimeSettings(
-        source_path=source, projects_root=root,
+        source_path=source,
+        projects_root=root,
         http_port=settings.http_port,
         max_loaded_projects=settings.max_loaded_projects,
         single_project=settings.mode == "project",
         workbench_storage=settings.workbench_storage,
-        journal_storage=settings.journal_storage, log_level=settings.log_level,
-        image=settings.image, docker_context=settings.docker_context,
+        journal_storage=settings.journal_storage,
+        log_level=settings.log_level,
+        image=settings.image,
+        docker_context=settings.docker_context,
         startup_timeout_seconds=settings.startup_timeout_seconds,
         readiness_timeout_seconds=settings.readiness_timeout_seconds,
     )

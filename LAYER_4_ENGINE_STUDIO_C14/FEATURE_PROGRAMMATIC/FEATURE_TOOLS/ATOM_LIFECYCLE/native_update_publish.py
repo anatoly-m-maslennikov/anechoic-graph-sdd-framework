@@ -1,13 +1,27 @@
 """Publish a Ticket move and restore its source on a definite failure."""
+
 from . import effects
 from .common import result
 from .directory_effect import _read_tree
 from .source import bind_query_reader
 
 
-def _publish_ticket(selection, path, destination, digest, candidate, tree,
-                    companion, target_companion, recorded, recorded_errors,
-                    check, source_intact, rollback, move_directory_fn):
+def _publish_ticket(
+    selection,
+    path,
+    destination,
+    digest,
+    candidate,
+    tree,
+    companion,
+    target_companion,
+    recorded,
+    recorded_errors,
+    check,
+    source_intact,
+    rollback,
+    move_directory_fn,
+):
     with bind_query_reader(None):
         created = effects.create(selection.root, destination, candidate)
         recorded.extend(created.effects)
@@ -34,7 +48,8 @@ def _publish_ticket(selection, path, destination, digest, candidate, tree,
         recorded.extend(removed.effects)
         recorded_errors.extend(removed.errors)
         if (
-            removed.errors and not removed.effects
+            removed.errors
+            and not removed.effects
             and not any(
                 error.get("code") == "effect_uncertain"
                 for error in removed.errors
@@ -52,8 +67,17 @@ def _publish_ticket(selection, path, destination, digest, candidate, tree,
                 rollback()
 
 
-def _move_companion(selection, companion, target_companion, tree, recorded,
-                    recorded_errors, check, rollback, move_directory_fn):
+def _move_companion(
+    selection,
+    companion,
+    target_companion,
+    tree,
+    recorded,
+    recorded_errors,
+    check,
+    rollback,
+    move_directory_fn,
+):
     if tree is not None:
         try:
             if _read_tree(selection.root, companion) != tree:

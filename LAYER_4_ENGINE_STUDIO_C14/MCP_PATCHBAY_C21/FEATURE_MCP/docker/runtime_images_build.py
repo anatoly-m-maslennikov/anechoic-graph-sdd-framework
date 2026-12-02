@@ -42,7 +42,9 @@ except ImportError:
 
 
 class ImageBuild:
-    def _build(self, identity: ImageIdentity, *, use_packaged_assets: bool) -> str:
+    def _build(
+        self, identity: ImageIdentity, *, use_packaged_assets: bool
+    ) -> str:
         """Build one image, then add its inspect-derived display tag if safe."""
         self._current(identity, use_packaged_assets=use_packaged_assets)
         try:
@@ -65,25 +67,60 @@ class ImageBuild:
         self._current(identity, use_packaged_assets=use_packaged_assets)
         stack = self._stack_input(context)[0]
         target = ("--target", stack) if stack != "current" else ()
-        command = ("docker", "build", "--iidfile", str(iidfile),
-                   "--label", f"{SCHEMA_LABEL}={SCHEMA}",
-                   "--label", f"{FINGERPRINT_LABEL}={identity.fingerprint}",
-                   "--label", f"{OCI_VERSION_LABEL}={identity.version}",
-                   *label_arguments(self.build_provenance),
-                   *target,
-                   "--platform", identity.platform,
-                   "--build-arg", f"RUNTIME_UID={identity.uid}",
-                   "--build-arg", f"RUNTIME_GID={identity.gid}",
-                   "--file", str(context / DOCKERFILE), str(context))
-        self._run(("docker", "buildx", "prune", "--force", "--max-used-space", "4GB",
-                   "--min-free-space", "2GB"), code="BUILD_FAILED", cwd=context, buildx_config=buildx)
+        command = (
+            "docker",
+            "build",
+            "--iidfile",
+            str(iidfile),
+            "--label",
+            f"{SCHEMA_LABEL}={SCHEMA}",
+            "--label",
+            f"{FINGERPRINT_LABEL}={identity.fingerprint}",
+            "--label",
+            f"{OCI_VERSION_LABEL}={identity.version}",
+            *label_arguments(self.build_provenance),
+            *target,
+            "--platform",
+            identity.platform,
+            "--build-arg",
+            f"RUNTIME_UID={identity.uid}",
+            "--build-arg",
+            f"RUNTIME_GID={identity.gid}",
+            "--file",
+            str(context / DOCKERFILE),
+            str(context),
+        )
+        self._run(
+            (
+                "docker",
+                "buildx",
+                "prune",
+                "--force",
+                "--max-used-space",
+                "4GB",
+                "--min-free-space",
+                "2GB",
+            ),
+            code="BUILD_FAILED",
+            cwd=context,
+            buildx_config=buildx,
+        )
         self._verify_context(context, identity)
-        self._run(command, code="BUILD_FAILED", cwd=context, buildx_config=buildx)
+        self._run(
+            command, code="BUILD_FAILED", cwd=context, buildx_config=buildx
+        )
         self._current(identity, use_packaged_assets=use_packaged_assets)
         self._verify_context(context, identity)
         image = self._read_image_id(iidfile)
-        created, _ = self._inspect_details(image, identity, code="BUILD_FAILED", built=True)
-        self.ensure_display_tag(image, identity.version, created, role=self._identity_role(identity))
+        created, _ = self._inspect_details(
+            image, identity, code="BUILD_FAILED", built=True
+        )
+        self.ensure_display_tag(
+            image,
+            identity.version,
+            created,
+            role=self._identity_role(identity),
+        )
         self._current(identity, use_packaged_assets=use_packaged_assets)
         self._verify_context(context, identity)
         return image
@@ -135,15 +172,20 @@ class ImageBuild:
         self._verify_context(context, identity)
 
     def _verify_context_file(self, path, relative, expected):
-        if (path.name == ".DS_Store" and not path.is_symlink()
-                and path.is_file()):
+        if (
+            path.name == ".DS_Store"
+            and not path.is_symlink()
+            and path.is_file()
+        ):
             path.unlink(missing_ok=True)
             return False
         if relative not in expected or path.is_symlink() or not path.is_file():
             raise self._input_error()
         row = expected[relative]
-        if (hashlib.sha256(path.read_bytes()).hexdigest() != row.sha256
-                or path.stat().st_mode & 0o777 != row.mode):
+        if (
+            hashlib.sha256(path.read_bytes()).hexdigest() != row.sha256
+            or path.stat().st_mode & 0o777 != row.mode
+        ):
             raise self._input_error()
         return True
 

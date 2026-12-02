@@ -113,16 +113,17 @@ class ProductionControls:
                 1,
             ),
             source.replace(
-                "        new_id, result = self._materialize(old.sql",
+                "        new_id, result = self._materialize(",
                 (
                     "        self._stage_result_replacement = other\n  "
-                    "      new_id, result = self._materialize(old.sql"
+                    "      new_id, result = self._materialize("
                 ),
                 1,
             ),
         ]
         for variant in variants:
             with self.subTest(variant=variants.index(variant)):
+                self.assertNotEqual(variant, source)
                 self.assertTrue(
                     self.run_case(variant, ["A", "B"], [["A", "B"]])[
                         "unresolved"

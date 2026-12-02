@@ -4,16 +4,20 @@ from pathlib import Path
 import unittest
 
 
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    write_scope_unit_declarations,
+)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (
+    SourceReader,
+)
+
+
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import (
+    SourceReaderFixture,
+)
+
 APP_ROOT = Path(__file__).resolve().parents[3]
 TOOLS_ROOT = APP_ROOT.parent / "FEATURE_PROGRAMMATIC" / "FEATURE_TOOLS"
-
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import write_scope_unit_declarations  # noqa: E402
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # noqa: E402
-
-
-
-
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests._source_reader_fixture import SourceReaderFixture  # noqa: E402
 
 
 class SourceReaderTests(SourceReaderFixture, unittest.TestCase):
@@ -59,7 +63,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
         self.assertEqual(second_stderr, "")
         self.assertEqual(self.reader.excluded_count, 1)
 
-
     def test_editing_a_failed_source_makes_it_new_input(self) -> None:
         path = self._path("MAIN", "02_analysis", "repair.md")
         path.write_text(
@@ -85,8 +88,9 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
         )
         self.assertEqual(self.reader.excluded_count, 0)
 
-
-    def test_unchanged_success_reuses_row_but_changed_invalid_source_drops_it(self) -> None:
+    def test_unchanged_success_reuses_row_but_changed_invalid_source_drops_it(
+        self,
+    ) -> None:
         path = self._write_atom(
             "MAIN", "02_analysis", "cached.md", atom_id="CA-R-411"
         )
@@ -129,9 +133,15 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
 
             self.assertEqual(first_calls + 2, reads.count(path.resolve()))
         self.assertEqual(repaired_stderr, "")
-        self.assertEqual(next(row["version"] for row in repaired_atoms if row["id"] == "CA-R-411"), 3)
+        self.assertEqual(
+            next(
+                row["version"]
+                for row in repaired_atoms
+                if row["id"] == "CA-R-411"
+            ),
+            3,
+        )
         self.assertEqual(self.reader.excluded_count, 0)
-
 
     def test_release_cache_reparses_successes_but_keeps_failed_signatures(
         self,
@@ -174,7 +184,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
             self.assertEqual(second_stderr, "")
             self.assertEqual(self.reader.excluded_count, 1)
 
-
     def test_unrepresentable_source_and_nonregular_source_only_exclude_themselves(
         self,
     ) -> None:
@@ -210,7 +219,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
         self.assertIn(unsupported.relative_to(self.root).as_posix(), stderr)
         self.assertIn(nonregular.relative_to(self.root).as_posix(), stderr)
 
-
     def test_plain_review_markdown_is_ignored_without_a_diagnostic(
         self,
     ) -> None:
@@ -239,7 +247,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
         )
         self.assertEqual(self.reader.excluded_count, 0)
 
-
     def test_unterminated_plain_review_markdown_is_ignored_without_a_diagnostic(
         self,
     ) -> None:
@@ -254,7 +261,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
             {row["source_path"] for row in atoms},
         )
         self.assertEqual(self.reader.excluded_count, 0)
-
 
     def test_lifecycle_group_uses_paths_relative_to_the_selected_project(
         self,
@@ -297,7 +303,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
 
             row = next(row for row in atoms if row["id"] == "CA-R-701")
             self.assertEqual(row["status_group"], "Current")
-
 
 
 if __name__ == "__main__":

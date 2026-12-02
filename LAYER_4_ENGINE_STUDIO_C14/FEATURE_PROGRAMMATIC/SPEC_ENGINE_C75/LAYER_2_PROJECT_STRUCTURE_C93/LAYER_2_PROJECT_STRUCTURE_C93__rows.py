@@ -8,15 +8,20 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
-    ADAPTERS_C30__shared import (  # fmt: skip
-        manifest_inputs, manifest_purpose, native_header_view, spec_folder_layout,
-    )
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (  # fmt: skip
+    manifest_inputs,
+    manifest_purpose,
+    native_header_view,
+    spec_folder_layout,
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     atom_reference__pub import derive_atom_ref  # fmt: skip
 
 from .LAYER_2_PROJECT_STRUCTURE_C93__shared import (
-    _COMPONENT_DIR, _finish_structure, _record_carrier, _validation_fields,
+    _COMPONENT_DIR,
+    _finish_structure,
+    _record_carrier,
+    _validation_fields,
 )
 
 
@@ -60,18 +65,31 @@ def _row_inputs(project_root, control_root_name, rows):
             raise ValueError("Invalid structure row")
         path = root / source
         if path in carriers:
-            raise ValueError('Duplicate structure source path')
-        carrier = _Carrier.model_construct(metadata=row['metadata'],
-                                           body=row['body'])
+            raise ValueError("Duplicate structure source path")
+        carrier = _Carrier.model_construct(
+            metadata=row["metadata"], body=row["body"]
+        )
         header = native_header_view(carrier.metadata)
-        identity, state = header.get('identity'), header.get('state')
-        if (not isinstance(identity, dict) or not isinstance(state, dict)
-                or row.get('exact_ref') != derive_atom_ref(
-                    identity.get('atom_id'), state.get('version'), state.get('status'))):
-            raise ValueError('Invalid structure row reference')
+        identity, state = header.get("identity"), header.get("state")
+        if (
+            not isinstance(identity, dict)
+            or not isinstance(state, dict)
+            or row.get("exact_ref")
+            != derive_atom_ref(
+                identity.get("atom_id"),
+                state.get("version"),
+                state.get("status"),
+            )
+        ):
+            raise ValueError("Invalid structure row reference")
         carriers[path], fingerprints[str(path)] = carrier, digest
-    return root, control, carriers, _Reader.model_construct(
-        fingerprints=fingerprints,
+    return (
+        root,
+        control,
+        carriers,
+        _Reader.model_construct(
+            fingerprints=fingerprints,
+        ),
     )
 
 
@@ -102,7 +120,7 @@ def _row_manifest(
                 raise ValueError("Invalid Project Manifest location")
             candidates.append((path, carrier))
     if len(candidates) != 1:
-        raise ValueError('Expected exactly one active Project Manifest')
+        raise ValueError("Expected exactly one active Project Manifest")
     path, carrier = candidates[0]
     if (
         path.parent != (root if root_candidates else control)
@@ -146,19 +164,31 @@ def _walk_rows(control, carriers, reader, project_fields, model):
         "Component Manifest", "template"
     )
     if template is None:
-        template = 'component_manifest'
-    if not isinstance(template, str) or not template or template == 'component_seed_manifest':
-        raise ValueError('Invalid Component Manifest Template in Model')
-    templates = {'component_manifest': template, 'component_seed_manifest': 'component_seed_manifest'}
+        template = "component_manifest"
+    if (
+        not isinstance(template, str)
+        or not template
+        or template == "component_seed_manifest"
+    ):
+        raise ValueError("Invalid Component Manifest Template in Model")
+    templates = {
+        "component_manifest": template,
+        "component_seed_manifest": "component_seed_manifest",
+    }
     members, children = _inventory(control, carriers)
-    atoms, packages, components, directory_ids = {project_fields['atom_id']}, {}, {}, set()
-    pending = [(control, 'C00')]
+    atoms, packages, components, directory_ids = (
+        {project_fields["atom_id"]},
+        {},
+        {},
+        set(),
+    )
+    pending = [(control, "C00")]
     while pending:
         root, parent = pending.pop()
         child_dirs = {}
         for cid, directory in children[root]:
             if cid in directory_ids:
-                raise ValueError(f'Duplicate Component directory {cid}')
+                raise ValueError(f"Duplicate Component directory {cid}")
             directory_ids.add(cid)
             child_dirs[cid] = directory
         for directory, allowed in (
@@ -219,6 +249,10 @@ def compile_structure_rows(
             )
     components, packages = _walk_rows(control, carriers, reader, fields, model)
     return _finish_structure(
-        model, fields, manifest_sha256, components, packages,
+        model,
+        fields,
+        manifest_sha256,
+        components,
+        packages,
         project_purpose=purpose,
     )

@@ -26,8 +26,10 @@ class QueryEngineSpillTest(unittest.TestCase):
                         try:
                             values = dict(
                                 connection.execute(
-                                    "SELECT name, value FROM duckdb_settings() "
-                                    "WHERE name IN ('temp_directory', 'max_temp_directory_size', 'memory_limit')"
+                                    "SELECT name, value FROM duckdb_"
+                                    "settings() "
+                                    "WHERE name IN ('temp_directory', 'max_"
+                                    "temp_directory_size', 'memory_limit')"
                                 ).fetchall()
                             )
                             self.assertEqual(

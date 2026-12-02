@@ -8,5 +8,6 @@ def readsFresh : List Event → Bool → Bool → Bool
   | .materialize :: _, fresh, true => fresh
   | .drop :: rest, _, seen => readsFresh rest false seen
   | .bind :: rest, _, seen => readsFresh rest true seen
-def extractedEvents : List Event := [.materialize, .drop, .bind, .materialize, .drop, .bind]
+def extractedEvents : List Event := [.materialize, .drop, .bind, .materialize,
+  .drop, .bind]
 #eval readsFresh extractedEvents false false

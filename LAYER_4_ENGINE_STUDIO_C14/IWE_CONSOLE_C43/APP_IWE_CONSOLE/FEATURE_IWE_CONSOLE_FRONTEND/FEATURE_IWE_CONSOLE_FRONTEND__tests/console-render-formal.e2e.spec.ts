@@ -21,7 +21,8 @@ async function mockRun(page: Page, succeeds: boolean) {
     switch (name) {
       case 'query_schema': value = { tables: {} }; break;
       case 'iwe_console_status': value = { mode: 'unavailable' }; break;
-      case 'query_saved_list': case 'query_log_list': value = { items: [] }; break;
+      case 'query_saved_list': case 'query_log_list': value = { items: [] };
+      break;
       case 'workspace_open':
       case 'workspace_get': value = workspace; break;
       case 'view_run': value = succeeds ? { ...query, status: 'success' } :

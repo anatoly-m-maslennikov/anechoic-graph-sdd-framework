@@ -5,10 +5,11 @@ from unittest.mock import patch
 from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75._package__shared import (
     verify_formal_chain,
 )
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_4_SPEC_COMPARISON_C88._package__shared import (
-    check_trace_spec,
-    compare_obligations,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_4_SPEC_COMPARISON_C88._package__shared import (
+        check_trace_spec,
+        compare_obligations,
+    )  # fmt: skip
 
 LEAN = (
     os.environ.get("ANECHOIC_TEST_LEAN")
@@ -18,26 +19,55 @@ LEAN = (
 
 
 def order_model(early):
-    boundaries = {'io': {'server': {'invoke': {'outcomes': {'done': {
-        'must_effect': [['write', 'done', {'count': 1}]]}}}}}}
+    boundaries = {
+        "io": {
+            "server": {
+                "invoke": {
+                    "outcomes": {
+                        "done": {
+                            "must_effect": [["write", "done", {"count": 1}]]
+                        }
+                    }
+                }
+            }
+        }
+    }
     contract = (
-        "declare_trace_contract(action='invoke',output='done',must_effect=(('write','done',{'count':1}),),"
-        "must_precede=((('approve','done'),('write','done',{'count':1})),))")
+        "declare_trace_contract(action='invoke',output='done',must_"
+        "effect=(('write','done',{'count':1}),),"
+        "must_precede=((('approve','done'),('write','done',{'count':1})),))"
+    )
 
     def edge(target, kind, observed=None, detail=None):
-        params = {'kind': kind, 'outcome': 'done'}
+        params = {"kind": kind, "outcome": "done"}
         if observed is not None:
-            params['target'] = observed
+            params["target"] = observed
         if detail is not None:
-            params['detail'] = {'count': detail}
-        return {'on': {'step': {'target': target, 'guard': {'type': 'matchesTrace', 'params': params}}}}
+            params["detail"] = {"count": detail}
+        return {
+            "on": {
+                "step": {
+                    "target": target,
+                    "guard": {"type": "matchesTrace", "params": params},
+                }
+            }
+        }
 
-    machine = {'id': 'm', 'initial': 'before', 'states': {
-        'before': edge('gate', 'effect', 'write', early),
-        'gate': edge('after', 'effect', 'approve'),
-        'after': edge('finish', 'effect', 'write', 1),
-        'finish': edge('end', 'output'), 'end': {'type': 'final'}}}
-    solution = f"component_workflow(component='C52',action='invoke',machine={machine!r})"
+    machine = {
+        "id": "m",
+        "initial": "before",
+        "states": {
+            "before": edge("gate", "effect", "write", early),
+            "gate": edge("after", "effect", "approve"),
+            "after": edge("finish", "effect", "write", 1),
+            "finish": edge("end", "output"),
+            "end": {"type": "final"},
+        },
+    }
+    solution = (
+        "component_workflow(component='C52',action='invoke',machine="
+        f"{machine!r})"
+    )
     return {
         "component_id": "C52",
         "manifest": {
@@ -72,7 +102,8 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
             with self.subTest(early=early):
                 source = order_model(early)
                 with patch(
-                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model",
+                    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub."
+                    "load_boundary_model",
                     return_value=source,
                 ):
                     result = verify_formal_chain(
@@ -90,7 +121,8 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
         source = order_model(2)
         source["manifest"]["fields"]["name"] = "Core\N{NO-BREAK SPACE}label"
         with patch(
-            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_boundary_model",
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.formal_chain__pub.load_"
+            "boundary_model",
             return_value=source,
         ):
             result = verify_formal_chain(".", "C52", {}, {}, {}, lean=LEAN)
@@ -107,7 +139,7 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
             role: {"label": "Core\N{NO-BREAK SPACE}label"} for role in sources
         }
         result = compare_obligations(sources, obligations, lean=LEAN)
-        self.assertEqual('matched', result['status'])
+        self.assertEqual("matched", result["status"])
 
     def test_surrogate_effect_cannot_match_a_null_scalar(self):
         source = order_model(2)
@@ -122,7 +154,8 @@ class NumericUnicodeRegressionTests(unittest.TestCase):
         )
         language, workflow = source["solution"]["claims"][0]
         loader = (
-            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94."
+            "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_"
+            "SPECIFICATION_C94."
             "LAYER_2_SPEC_READING_C83._package__shared.load_boundary_model"
         )
         with patch(loader, return_value=source):

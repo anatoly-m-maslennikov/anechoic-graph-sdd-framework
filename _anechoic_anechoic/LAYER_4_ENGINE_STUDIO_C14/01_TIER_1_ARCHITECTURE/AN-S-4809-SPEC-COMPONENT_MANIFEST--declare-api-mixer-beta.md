@@ -37,7 +37,7 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': {'only': []}, 'exports': {}},
+{'code': {'imports': {'only': ['openapi.export_openapi']}, 'exports': {'api.descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static']}, 'openapi.export_openapi': {'private': ['LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/static', 'LAYER_4_ENGINE_STUDIO_C14/API_MIXER_beta_C91/API_MIXER_beta_C91__tests']}}},
  'io': {'server': {'project_api': {'transport': 'http',
                                    'socket': 'private Unix socket',
                                    'runner': 'managed_python',

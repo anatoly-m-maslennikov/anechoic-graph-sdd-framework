@@ -69,27 +69,77 @@ class LifecycleRouteSupport:
     write = fixtures.NativeDraftTests.write
 
     def _grid_expected(self, case, assets, project_specs):
-        family, template, situation, contained, route = (case[k] for k in
-            ('family', 'template', 'situation', 'contained', 'route'))
+        family, template, situation, contained, route = (
+            case[k]
+            for k in ("family", "template", "situation", "contained", "route")
+        )
         return (
-            route == 'create_draft' and situation == 'new' and
-                ((family == 'TKT' and template in {'task', 'epic'}) or
-                 (family == 'SPEC' and not contained and template in project_specs)) or
-            route in {'create_draft', 'update'} and situation == 'current' and
-                ((family == 'TKT' and template in {'task', 'epic'}) or
-                 (family == 'PROJECT_CONFIG' and template is not None and not contained) or
-                 (family == 'SPEC' and template not in {'project_manifest', 'component_contract'} and not contained)) or
-            route == 'create_asset' and situation == 'new' and family == 'TKT' and template in assets or
-            route == 'direct_update' and situation in {'current', 'draft'} and family == 'TKT' and template in assets or
-            route == 'promote_draft' and situation == 'draft' and
-                ((family == 'TKT' and template in {'task', 'epic'}) or
-                 (family == 'SPEC' and not contained and template in {None} | project_specs) or
-                 (family == 'PROJECT_CONFIG' and template is not None and not contained)) or
-            route == 'change_status' and situation == 'current' and
-                (family == 'TKT' and self._grid_ticket_transition_supported(case) or
-                 family == 'SPEC' and not contained and template not in {'project_manifest', 'component_contract'}) or
-            route == 'archive' and family == 'SPEC' and not contained and
-                (situation == 'draft' or situation == 'current' and template != 'project_manifest')
+            route == "create_draft"
+            and situation == "new"
+            and (
+                (family == "TKT" and template in {"task", "epic"})
+                or (
+                    family == "SPEC"
+                    and not contained
+                    and template in project_specs
+                )
+            )
+            or route in {"create_draft", "update"}
+            and situation == "current"
+            and (
+                (family == "TKT" and template in {"task", "epic"})
+                or (
+                    family == "PROJECT_CONFIG"
+                    and template is not None
+                    and not contained
+                )
+                or (
+                    family == "SPEC"
+                    and template
+                    not in {"project_manifest", "component_contract"}
+                    and not contained
+                )
+            )
+            or route == "create_asset"
+            and situation == "new"
+            and family == "TKT"
+            and template in assets
+            or route == "direct_update"
+            and situation in {"current", "draft"}
+            and family == "TKT"
+            and template in assets
+            or route == "promote_draft"
+            and situation == "draft"
+            and (
+                (family == "TKT" and template in {"task", "epic"})
+                or (
+                    family == "SPEC"
+                    and not contained
+                    and template in {None} | project_specs
+                )
+                or (
+                    family == "PROJECT_CONFIG"
+                    and template is not None
+                    and not contained
+                )
+            )
+            or route == "change_status"
+            and situation == "current"
+            and (
+                family == "TKT"
+                and self._grid_ticket_transition_supported(case)
+                or family == "SPEC"
+                and not contained
+                and template not in {"project_manifest", "component_contract"}
+            )
+            or route == "archive"
+            and family == "SPEC"
+            and not contained
+            and (
+                situation == "draft"
+                or situation == "current"
+                and template != "project_manifest"
+            )
         )
 
     def _grid_ticket_transition_supported(self, case):

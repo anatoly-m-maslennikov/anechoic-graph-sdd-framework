@@ -23,7 +23,8 @@ from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
 from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (  # noqa: E402
     declared_header_schema,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import canonical
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import canonical  # fmt: skip
 from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import (  # noqa: E402
     compile_project_schema,
     compile_schema,
@@ -31,7 +32,11 @@ from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CON
     schema_asset,
 )
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.workbench_schema_fixture import WorkbenchSchemaFixture, atom
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+    .FEATURE_IWE_CONSOLE_BACKEND__tests.workbench_schema_fixture import (
+        WorkbenchSchemaFixture,
+        atom,
+    )  # fmt: skip
 
 
 APP_ROOT = Path(__file__).resolve().parents[3]
@@ -86,7 +91,6 @@ declare_entity(entity_name="Summary", relation_name="IS_PROPERTY_OF", base_path=
             )
             self.assertEqual(compilation, load_image_schema(path))
 
-
     def test_inherited_header_format_preserves_both_declaration_sources(
         self,
     ) -> None:
@@ -135,19 +139,38 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         )
         self.assertEqual(compilation, load_image_schema(asset_path))
 
-
-    def test_image_asset_round_trips_all_content_rules_without_source_reads(self) -> None:
+    def test_image_asset_round_trips_all_content_rules_without_source_reads(
+        self,
+    ) -> None:
         source = DeclarationSource("CA-R-DECL", 7, "source/declaration.md")
-        content = _schema_from_rules([
-            ContentRule(("container",), frozenset({"Requirement"}), frozenset({"Declaration"}), False, source),
-            ContentRule(("container", "value"), None, None, True, source),
-            ContentRule(("container", "*"), None, None, False, source, prohibited=True),
-            ContentRule(("container", "**"), None, None, True, source),
-        ])
+        content = _schema_from_rules(
+            [
+                ContentRule(
+                    ("container",),
+                    frozenset({"Requirement"}),
+                    frozenset({"Declaration"}),
+                    False,
+                    source,
+                ),
+                ContentRule(("container", "value"), None, None, True, source),
+                ContentRule(
+                    ("container", "*"),
+                    None,
+                    None,
+                    False,
+                    source,
+                    prohibited=True,
+                ),
+                ContentRule(("container", "**"), None, None, True, source),
+            ]
+        )
         compilation = compile_schema([], content, declared_header_schema(()))
         path = Path(self.temporary.name) / "schema.json"
         path.write_bytes(schema_asset([], compilation))
-        with patch("IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_schema_asset.compile_schema", side_effect=AssertionError("source reread")):
+        with patch(
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_schema_asset.compile_schema",
+            side_effect=AssertionError("source reread"),
+        ):
             loaded = load_image_schema(path)
         self.assertEqual(compilation, loaded)
         self.assertEqual(content.rules, loaded.content.rules)
@@ -165,7 +188,6 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         with self.assertRaises(ValueError):
             load_image_schema(path)
 
-
     def test_header_ancestry_and_wildcard_provenance_round_trip(self) -> None:
         ancestor = DeclarationSource("CA-R-PARENT", 1, "parent.md")
         binding = DeclarationSource("CA-R-FORM", 2, "form.md")
@@ -177,20 +199,28 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         wildcard_binding = DeclarationSource(
             "CA-R-OTHER-FORM", 6, "other-form.md"
         )
-        rules = header_rules_from_statements([
-            ("Atom/Workflow", ancestor),
-            ("Workflow.Header.Form:: [in (Workflow)]", binding),
-            ("Workflow.Header.Context.Label:: {::1}", occurrence),
-            ("Atom/FormatOwner", wildcard_ancestor),
-            ("FormatOwner.Header.Form:: [in (Workflow)]", wildcard_binding),
-            ("FormatOwner.Header.Context.*:: [string]", wildcard),
-        ])
+        rules = header_rules_from_statements(
+            [
+                ("Atom/Workflow", ancestor),
+                ("Workflow.Header.Form:: [in (Workflow)]", binding),
+                ("Workflow.Header.Context.Label:: {::1}", occurrence),
+                ("Atom/FormatOwner", wildcard_ancestor),
+                (
+                    "FormatOwner.Header.Form:: [in (Workflow)]",
+                    wildcard_binding,
+                ),
+                ("FormatOwner.Header.Context.*:: [string]", wildcard),
+            ]
+        )
         child = next(
             rule for rule in rules if rule.path == ("context", "label")
         )
         self.assertEqual(occurrence, child.source)
         self.assertEqual(wildcard, child.format_source)
-        self.assertEqual((ancestor, binding, wildcard_ancestor, wildcard_binding), child.provenance)
+        self.assertEqual(
+            (ancestor, binding, wildcard_ancestor, wildcard_binding),
+            child.provenance,
+        )
         declared = declared_header_schema(rules)
         compilation = compile_schema([], _schema_from_rules([]), declared)
         path = Path(self.temporary.name) / "header-provenance.json"
@@ -199,8 +229,11 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         self.assertEqual(declared, loaded.mode_one)
         self.assertEqual(declared.shape, loaded.mode_one.shape)
         payload = json.loads(path.read_bytes())
-        rule = next(c for c in payload["modes"]["1"]["header"]["header_columns"]
-                    if c["name"] == "header.context.label")["rules"][0]
+        rule = next(
+            c
+            for c in payload["modes"]["1"]["header"]["header_columns"]
+            if c["name"] == "header.context.label"
+        )["rules"][0]
         rule["provenance"].append(rule["provenance"][0])
         payload.pop("input_digest")
         payload["input_digest"] = hashlib.sha256(
@@ -210,26 +243,32 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         with self.assertRaises(ValueError):
             load_image_schema(path)
 
-
-    def test_content_ancestry_provenance_round_trips_separately_from_occurrence(self) -> None:
+    def test_content_ancestry_provenance_round_trips_separately_from_occurrence(
+        self,
+    ) -> None:
         ancestry = DeclarationSource("CA-R-ANCESTRY", 1, "ancestry.md")
         binding = DeclarationSource("CA-R-BINDING", 2, "binding.md")
         occurrence = DeclarationSource("CA-R-PROPERTY", 3, "property.md")
-        content = content_schema_from_statements([
-            ("Atom/(.Header.Role: Operations)/Workflow", ancestry),
-            ("Workflow.Header.Form:: [in (Workflow)]", binding),
-            ("Workflow.Content.Steps[string]", occurrence),
-        ])
+        content = content_schema_from_statements(
+            [
+                ("Atom/(.Header.Role: Operations)/Workflow", ancestry),
+                ("Workflow.Header.Form:: [in (Workflow)]", binding),
+                ("Workflow.Content.Steps[string]", occurrence),
+            ]
+        )
         rule = next(rule for rule in content.rules if rule.path == ("steps",))
         self.assertEqual(occurrence, rule.source)
         self.assertEqual((ancestry, binding), rule.provenance)
         self.assertEqual({ancestry, binding, occurrence}, set(content.sources))
-        shared = content_schema_from_statements([
-            ("Atom/Workflow", ancestry), ("Atom/Workflow", ancestry),
-            ("Workflow.Header.Form:: [in (Workflow)]", occurrence),
-            ("Workflow.Header.Form:: [in (Workflow)]", occurrence),
-            ("Workflow.Content.Steps[string]", occurrence),
-        ])
+        shared = content_schema_from_statements(
+            [
+                ("Atom/Workflow", ancestry),
+                ("Atom/Workflow", ancestry),
+                ("Workflow.Header.Form:: [in (Workflow)]", occurrence),
+                ("Workflow.Header.Form:: [in (Workflow)]", occurrence),
+                ("Workflow.Content.Steps[string]", occurrence),
+            ]
+        )
         shared_rule = next(
             rule for rule in shared.rules if rule.path == ("steps",)
         )
@@ -241,8 +280,14 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         loaded = load_image_schema(path)
         self.assertEqual(content.rules, loaded.content.rules)
         self.assertEqual(content.shape, loaded.content.shape)
-        self.assertEqual(content.columns[0].applies({"role": "Operations", "form": "Workflow"}),
-                         loaded.content.columns[0].applies({"role": "Operations", "form": "Workflow"}))
+        self.assertEqual(
+            content.columns[0].applies(
+                {"role": "Operations", "form": "Workflow"}
+            ),
+            loaded.content.columns[0].applies(
+                {"role": "Operations", "form": "Workflow"}
+            ),
+        )
         payload = json.loads(path.read_bytes())
         contributors = payload["modes"]["1"]["content"]["rules"][0][
             "provenance"
@@ -256,15 +301,13 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         with self.assertRaises(ValueError):
             load_image_schema(path)
 
-
     def test_image_asset_rejects_missing_and_incomplete_payload(self) -> None:
         path = Path(self.temporary.name) / "missing.json"
         with self.assertRaises(ValueError):
             load_image_schema(path)
-        path.write_text('{}')
+        path.write_text("{}")
         with self.assertRaises(ValueError):
             load_image_schema(path)
-
 
     def test_project_generator_uses_one_reader_capture_and_writes_exact_bytes(
         self,
@@ -289,7 +332,6 @@ property_rule(address="Atom.Header.Carrier Destination.File.Name", values="1")
         self.assertEqual(first, second)
         self.assertEqual(2, reader.capture.call_count)
         self.assertEqual([], json.loads(first)["sources"])
-
 
     def test_project_generator_emits_declared_status_groups(self) -> None:
         row = atom(
@@ -326,6 +368,7 @@ declare_entity(
         self.assertEqual(
             [["Plan", "Backlog", "Backlog"]], asset["status_groups"]
         )
+
 
 if __name__ == "__main__":
     unittest.main()

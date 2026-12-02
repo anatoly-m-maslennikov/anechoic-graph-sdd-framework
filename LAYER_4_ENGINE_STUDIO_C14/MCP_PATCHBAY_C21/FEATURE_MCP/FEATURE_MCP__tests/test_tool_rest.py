@@ -4,11 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import httpx2
+from pydantic import BaseModel, ConfigDict
 
 from MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import BackendClient
 from MCP_PATCHBAY_C21.FEATURE_MCP.direct_gateway import DirectGateway
@@ -35,6 +35,16 @@ FAULT = {
     "message": "The Project Workbench is unavailable",
     "tool_result": {"outcome": "failed", "diagnostics": ["unavailable"]},
 }
+
+
+class _Selection(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+
+    root: Path
+    host_root: Path
+    project_prefix: str
+    project_name: str
+    instance_id: str
 
 
 def invocation(**changes):
@@ -258,14 +268,14 @@ class ToolRestTests(unittest.IsolatedAsyncioTestCase):
             return httpx2.Response(200, json={"result": RESULT})
 
         root = Path.cwd()
-        selection = SimpleNamespace(
+        selection = _Selection(
             root=root,
             host_root=Path(ROOT),
             project_prefix="AN",
             project_name="Project",
             instance_id=INSTANCE,
         )
-        owner = SimpleNamespace(start=lambda: None, selection=selection)
+        owner = Mock(spec=["selection", "start"], selection=selection)
         private = self.enterContext(
             httpx2.Client(
                 transport=httpx2.MockTransport(backend),

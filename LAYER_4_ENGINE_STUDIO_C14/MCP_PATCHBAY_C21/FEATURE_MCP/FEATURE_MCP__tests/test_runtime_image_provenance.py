@@ -88,7 +88,9 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
         with self.assertRaises(ValueError):
             replace(self.owner, control_root="_anechoic_")
 
-    def test_fresh_build_attaches_and_verifies_owner_name_and_head(self) -> None:
+    def test_fresh_build_attaches_and_verifies_owner_name_and_head(
+        self,
+    ) -> None:
         labels: dict[str, str] = {}
         calls: list[list[str]] = []
 
@@ -106,7 +108,9 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                         if value == "--label"
                     )
                 )
-                Path(argv[argv.index("--iidfile") + 1]).write_text(fixtures.IMAGE_ID)
+                Path(argv[argv.index("--iidfile") + 1]).write_text(
+                    fixtures.IMAGE_ID
+                )
             inspection = [
                 {
                     "Id": fixtures.IMAGE_ID,
@@ -117,7 +121,9 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                     "Config": {"Labels": labels},
                 }
             ]
-            return subprocess.CompletedProcess(argv, 0, json.dumps(inspection), "")
+            return subprocess.CompletedProcess(
+                argv, 0, json.dumps(inspection), ""
+            )
 
         manager = ImageManager(
             self.source,
@@ -132,7 +138,11 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
             {key: labels[key] for key in self.owner.labels()},
             self.owner.labels(),
         )
-        plain = ImageManager(self.source, platform="linux/amd64", project_root=fixtures.APP.parents[2])
+        plain = ImageManager(
+            self.source,
+            platform="linux/amd64",
+            project_root=fixtures.APP.parents[2],
+        )
         self.assertEqual(manager.identity(), plain.identity())
         self.assertEqual(sum("build" in call for call in calls), 1)
 
@@ -182,7 +192,9 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                 self.assertFalse(any("build" in call for call in calls))
                 self.assertNotIn("org.anechoic.source.head_commit", labels)
 
-    def test_fresh_build_with_missing_provenance_label_is_refused(self) -> None:
+    def test_fresh_build_with_missing_provenance_label_is_refused(
+        self,
+    ) -> None:
         labels: dict[str, str] = {}
 
         def executor(
@@ -199,7 +211,9 @@ class ImageProvenanceTests(fixtures.ImageFixture, unittest.TestCase):
                     )
                 )
                 labels.pop("org.anechoic.source.head_commit")
-                Path(argv[argv.index("--iidfile") + 1]).write_text(fixtures.IMAGE_ID)
+                Path(argv[argv.index("--iidfile") + 1]).write_text(
+                    fixtures.IMAGE_ID
+                )
             return subprocess.CompletedProcess(
                 argv,
                 0,

@@ -6,10 +6,15 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-if __package__:
-    from ._code_to_lean_helpers import _calls, _run, _tool, _tools, _translate
-else:
-    from _code_to_lean_helpers import _calls, _run, _tool, _tools, _translate
+from ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74 \
+    .IMPLEMENTATION_VERIFICATION_C74__tests.functional \
+    import _code_to_lean_helpers as helpers  # fmt: skip
+
+_calls = helpers._calls
+_run = helpers._run
+_tool = helpers._tool
+_tools = helpers._tools
+_translate = helpers._translate
 
 
 class CodeToLeanTests(unittest.TestCase):

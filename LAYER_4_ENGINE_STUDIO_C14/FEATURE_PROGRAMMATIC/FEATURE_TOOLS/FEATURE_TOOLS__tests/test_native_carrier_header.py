@@ -5,7 +5,12 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import canonical_native_header, native_header_model_fields, native_header_view
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        canonical_native_header,
+        native_header_model_fields,
+        native_header_view,
+    )  # fmt: skip
 
 
 class NativeCarrierHeaderTests(unittest.TestCase):
@@ -175,14 +180,24 @@ class NativeCarrierHeaderTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "cannot be converted"):
             canonical_native_header(historical)
-        self.assertEqual(canonical_native_header(header | {"concern": ["component(id=C51)"]})["concern"], [first])
+        self.assertEqual(
+            canonical_native_header(
+                header | {"concern": ["component(id=C51)"]}
+            )["concern"],
+            [first],
+        )
         grouped = {
             key: value
             for key, value in header.items()
             if key not in {"container", "priority"}
         }
-        grouped |= {"structure": {"container": header["container"], "priority": header["priority"]},
-                    "concern": {"components": ["C51"]}}
+        grouped |= {
+            "structure": {
+                "container": header["container"],
+                "priority": header["priority"],
+            },
+            "concern": {"components": ["C51"]},
+        }
         self.assertEqual(
             native_header_view(grouped)["concern"], {"components": ["C51"]}
         )

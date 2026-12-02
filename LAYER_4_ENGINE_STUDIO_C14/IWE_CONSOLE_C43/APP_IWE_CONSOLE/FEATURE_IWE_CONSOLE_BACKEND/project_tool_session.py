@@ -12,8 +12,8 @@ from time import monotonic
 import httpx2
 
 _MODULE = (
-    'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_proce'
-    'ss'
+    "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_proce"
+    "ss"
 )
 
 
@@ -42,8 +42,12 @@ class ProjectToolSession:
 
     @property
     def ready(self):
-        return (not self._closed and self._catalog_digest is not None
-                and self._process is not None and self._process.poll() is None)
+        return (
+            not self._closed
+            and self._catalog_digest is not None
+            and self._process is not None
+            and self._process.poll() is None
+        )
 
     @property
     def pid(self):
@@ -91,17 +95,28 @@ class ProjectToolSession:
                 "Project Tool session already started or closed"
             )
         try:
-            self._directory = TemporaryDirectory(prefix="anechoic-api-", dir="/tmp")
+            self._directory = TemporaryDirectory(
+                prefix="anechoic-api-", dir="/tmp"
+            )
             socket = Path(self._directory.name).resolve() / "api.sock"
-            self._http = httpx2.AsyncClient(transport=httpx2.AsyncHTTPTransport(uds=str(socket)),
-                                            base_url="http://anechoic-backend", trust_env=False, timeout=None)
+            self._http = httpx2.AsyncClient(
+                transport=httpx2.AsyncHTTPTransport(uds=str(socket)),
+                base_url="http://anechoic-backend",
+                trust_env=False,
+                timeout=None,
+            )
             self._process = self._start(socket)
-            expected = {"ready": True, "instance_id": self.selection.instance_id,
-                        "manifest_sha256": self.selection.manifest_sha256, "pid": self._process.pid}
+            expected = {
+                "ready": True,
+                "instance_id": self.selection.instance_id,
+                "manifest_sha256": self.selection.manifest_sha256,
+                "pid": self._process.pid,
+            }
             bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
             deadline = monotonic() + 90
-            while (self._process.poll() is None
-                   and (not bounded or monotonic() < deadline)):
+            while self._process.poll() is None and (
+                not bounded or monotonic() < deadline
+            ):
                 try:
                     response = await self._http.get("/health", timeout=0.5)
                 except httpx2.TransportError:
@@ -110,14 +125,24 @@ class ProjectToolSession:
                 try:
                     observed = response.json()
                 except ValueError as error:
-                    raise RuntimeError("Invalid Backend health response") from error
-                if (response.status_code != 200 or not isinstance(observed, dict)
-                        or any(observed.get(key) != value for key, value in expected.items())
-                        or not isinstance(observed.get("kernel_pid"), int)):
-                    raise RuntimeError((
-                        'Workbench Backend reported a different Project '
-                        'binding'
-                    ))
+                    raise RuntimeError(
+                        "Invalid Backend health response"
+                    ) from error
+                if (
+                    response.status_code != 200
+                    or not isinstance(observed, dict)
+                    or any(
+                        observed.get(key) != value
+                        for key, value in expected.items()
+                    )
+                    or not isinstance(observed.get("kernel_pid"), int)
+                ):
+                    raise RuntimeError(
+                        (
+                            "Workbench Backend reported a different Project "
+                            "binding"
+                        )
+                    )
                 timeout = max(0, deadline - monotonic()) if bounded else None
                 async with asyncio.timeout(timeout):
                     catalog, digest = await self._catalog()
@@ -220,8 +245,15 @@ class ProjectToolSession:
                 "tool_registry_stale", "Tool registry changed"
             )
 
-    async def call_tool(self, name, arguments, *, session_id=None, public_base_url=None,
-                        asserted_project_root=None):
+    async def call_tool(
+        self,
+        name,
+        arguments,
+        *,
+        session_id=None,
+        public_base_url=None,
+        asserted_project_root=None,
+    ):
         if not self.ready:
             raise ToolProtocolError(
                 "tool_runtime_failure", "Backend unavailable"
@@ -274,6 +306,7 @@ class ProjectToolSession:
                 process = self._process
                 if process.stdin is not None:
                     process.stdin.close()
+
                 def reap():
                     try:
                         process.wait(timeout=15)
@@ -284,6 +317,7 @@ class ProjectToolSession:
                         except subprocess.TimeoutExpired:
                             process.kill()
                             process.wait()
+
                 await asyncio.to_thread(reap)
             if self._directory is not None:
                 self._directory.cleanup()

@@ -1,4 +1,5 @@
 """Transport adapter for the private shared Workbench Backend coordinator."""
+
 from __future__ import annotations
 
 import asyncio
@@ -21,7 +22,9 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.mcp_startup_boundary import (
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.project_tool_context import valid_project_instance
+from MCP_PATCHBAY_C21.FEATURE_MCP.project_tool_context import (
+    valid_project_instance,
+)
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import runtime_stack
 from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
     call_mcp,
@@ -34,8 +37,9 @@ from MCP_PATCHBAY_C21.FEATURE_MCP.shared_gateway_support import (
 
 
 def _operation_timeout(seconds):
-    return (None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0"
-            else seconds)
+    return (
+        None if os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") == "0" else seconds
+    )
 
 
 class SharedGatewayRefusal(ValueError):
@@ -139,8 +143,8 @@ class SharedBackendGateway:
             "PYTHONPATH": str(engine),
         }
         module = (
-            'IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.share'
-            'd_backend_process'
+            "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.share"
+            "d_backend_process"
         )
         command = [
             sys.executable,
@@ -164,8 +168,9 @@ class SharedBackendGateway:
         return socket
 
     async def _load_catalog(self):
-        catalog = await self._request("GET", TOOL_REST_PATH,
-                                      timeout=_operation_timeout(45))
+        catalog = await self._request(
+            "GET", TOOL_REST_PATH, timeout=_operation_timeout(45)
+        )
         raw_tools = catalog.get("tools")
         if not isinstance(raw_tools, list):
             raise RuntimeError("Invalid Shared Backend catalog")
@@ -231,8 +236,9 @@ class SharedBackendGateway:
         _raise_fault(envelope)
 
     async def status(self) -> dict[str, Any]:
-        status = await self._request("GET", "/health",
-                                     timeout=_operation_timeout(45))
+        status = await self._request(
+            "GET", "/health", timeout=_operation_timeout(45)
+        )
         return {**status, **self.health_observations.snapshot()}
 
     async def select_project(self, value: object) -> dict[str, Any]:
@@ -250,33 +256,62 @@ class SharedBackendGateway:
             )
         return selection
 
-    async def call_tool(self, name: str, arguments: Any, *, public_base_url: str | None = None,
-                        project_instance_id: str | None = None) -> dict[str, Any]:
+    async def call_tool(
+        self,
+        name: str,
+        arguments: Any,
+        *,
+        public_base_url: str | None = None,
+        project_instance_id: str | None = None,
+    ) -> dict[str, Any]:
         context = current_request_context()
         response = None
         error = None
         project = None
         try:
-            if project_instance_id is None and isinstance(arguments, dict) and "project_root" in arguments:
+            if (
+                project_instance_id is None
+                and isinstance(arguments, dict)
+                and "project_root" in arguments
+            ):
                 selected = await self.select_project(arguments["project_root"])
                 project_instance_id = selected["instance_id"]
-            headers = {"X-Anechoic-Project-Instance": project_instance_id} if project_instance_id is not None else {}
-            status, envelope = await self.tool_rest("POST", json={
-                "name": name, "arguments": arguments,
-                "session_id": context.session_id if context else None,
-                "public_base_url": public_base_url,
-            }, headers=headers)
+            headers = (
+                {"X-Anechoic-Project-Instance": project_instance_id}
+                if project_instance_id is not None
+                else {}
+            )
+            status, envelope = await self.tool_rest(
+                "POST",
+                json={
+                    "name": name,
+                    "arguments": arguments,
+                    "session_id": context.session_id if context else None,
+                    "public_base_url": public_base_url,
+                },
+                headers=headers,
+            )
             project = envelope.get("project")
             result = envelope.get("result")
             if 200 <= status < 300 and valid_tool_response(result):
-                if (project_instance_id is None or not isinstance(project, dict)
-                        or project.get("instance_id") != project_instance_id):
+                if (
+                    project_instance_id is None
+                    or not isinstance(project, dict)
+                    or project.get("instance_id") != project_instance_id
+                ):
                     code = "project_receipt_mismatch"
                     message = (
-                        'The API receipt does not identify the selected '
-                        'Project.'
+                        "The API receipt does not identify the selected "
+                        "Project."
                     )
-                    raise ToolProtocolError(code, message, {"outcome": "failed", "diagnostics": [f"{code}: {message}"]})
+                    raise ToolProtocolError(
+                        code,
+                        message,
+                        {
+                            "outcome": "failed",
+                            "diagnostics": [f"{code}: {message}"],
+                        },
+                    )
                 response = result["value"]
                 return result
             try:
@@ -291,9 +326,15 @@ class SharedBackendGateway:
             raise
         finally:
             project = project if isinstance(project, dict) else {}
-            record_observation(self.health_observations, name, arguments, response, error,
-                               project_prefix=project.get("prefix"),
-                               project_instance_id=project.get("instance_id"))
+            record_observation(
+                self.health_observations,
+                name,
+                arguments,
+                response,
+                error,
+                project_prefix=project.get("prefix"),
+                project_instance_id=project.get("instance_id"),
+            )
 
     async def call(self, context: Any, params: Any) -> types.CallToolResult:
         try:

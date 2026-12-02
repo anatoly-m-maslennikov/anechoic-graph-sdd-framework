@@ -1,8 +1,4 @@
-
-(
-    'Opt-in, isolated Workbench profiler; it is never a latency or throughput '
-    'gate.'
-)
+"Opt-in, isolated Workbench profiler; it is never a latency or throughput gate."
 
 from __future__ import annotations
 
@@ -143,8 +139,21 @@ def _allocation_traces(snapshot: tracemalloc.Snapshot) -> list[dict[str, Any]]:
     ]
 
 
-def _measure_rebuilds(store, reader, atom_rows, scope_rows, relation_types, report, initial_started):
-    store.replace(atom_rows, scope_rows, relation_types=relation_types, content_schema=reader.content_schema)
+def _measure_rebuilds(
+    store,
+    reader,
+    atom_rows,
+    scope_rows,
+    relation_types,
+    report,
+    initial_started,
+):
+    store.replace(
+        atom_rows,
+        scope_rows,
+        relation_types=relation_types,
+        content_schema=reader.content_schema,
+    )
     current_bytes, peak_bytes = tracemalloc.get_traced_memory()
     report["measurements"].append(
         {
@@ -267,7 +276,8 @@ def profile(project_root: Path, output: Path) -> dict[str, Any]:
         QueryStore,
         materialize_with_registry,
     )
-    from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader
+    from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND \
+        .FEATURE_IWE_CONSOLE_BACKEND__shared import SourceReader  # fmt: skip
 
     report: dict[str, Any] = {
         "instrumented": True,
@@ -290,10 +300,20 @@ def profile(project_root: Path, output: Path) -> dict[str, Any]:
     tracemalloc.start(TRACE_FRAMES)
     profiler.enable()
     try:
-        _capture_and_measure(project_root, database_directory, report, SourceReader, QueryStore, materialize_with_registry)
+        _capture_and_measure(
+            project_root,
+            database_directory,
+            report,
+            SourceReader,
+            QueryStore,
+            materialize_with_registry,
+        )
     except BaseException as caught:
         error = caught
-        report["error"] = {"type": type(caught).__name__, "message": str(caught)}
+        report["error"] = {
+            "type": type(caught).__name__,
+            "message": str(caught),
+        }
     finally:
         _write_profile_artifacts(
             profiler, started, output, database_directory, report

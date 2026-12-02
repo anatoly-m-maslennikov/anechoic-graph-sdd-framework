@@ -1,28 +1,28 @@
 """Create and promote bounded same-ID native Draft revisions."""
+
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
 from hashlib import sha256
 import re
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    DRAFT_DIRECTORY,
-    native_header_view,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        DRAFT_DIRECTORY,
+        native_header_view,
+    )  # fmt: skip
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    revalidate_native,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    frontmatter_bounds,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_carrier,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS,
-    ReadContext,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import revalidate_native  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import frontmatter_bounds  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_carrier  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        CEILINGS,
+        ReadContext,
+    )  # fmt: skip
 
 from . import common
 from .native_draft_guards import (
@@ -69,8 +69,8 @@ def _validate_project_template(header, validate, body=None):
             raise common.InputError(
                 "target",
                 (
-                    'The compiled Model does not admit this Project SPEC '
-                    'Template.'
+                    "The compiled Model does not admit this Project SPEC "
+                    "Template."
                 ),
             )
         validate_project_spec(header, validate, body)
@@ -98,21 +98,46 @@ def create_draft(
         raise common.InputError(
             "newAtom", "Indexed creation requires a Component Task or Epic."
         )
-    if isinstance(params, dict) and 'newAtom' in params:
-        if set(params) != {'newAtom'}:
-            raise common.InputError('newAtom', 'Supply only new Task or Epic properties.')
-        values = params['newAtom']
-        template = values.get('template') if isinstance(values, dict) else None
-        _reject_component_contract(template, 'newAtom')
-        if isinstance(template, str) and template not in ('task', 'epic') and (
-                template in PROJECT_SPEC_TIERS or isinstance(values, dict) and 'lens' in values):
+    if isinstance(params, dict) and "newAtom" in params:
+        if set(params) != {"newAtom"}:
+            raise common.InputError(
+                "newAtom", "Supply only new Task or Epic properties."
+            )
+        values = params["newAtom"]
+        template = values.get("template") if isinstance(values, dict) else None
+        _reject_component_contract(template, "newAtom")
+        if (
+            isinstance(template, str)
+            and template not in ("task", "epic")
+            and (
+                template in PROJECT_SPEC_TIERS
+                or isinstance(values, dict)
+                and "lens" in values
+            )
+        ):
             if validate_project_spec_model is None:
-                raise common.InputError('newAtom', (
-                    'The compiled Model does not admit this Project SPEC '
-                    'Template.'
-                ))
-            return create_project_spec(selection, values, validate_project_spec_model, previous_capture)
-        return _create_task(selection, params['newAtom'], current_rows, structure_snapshot, ticket_labels, previous_capture, indexed_task)
+                raise common.InputError(
+                    "newAtom",
+                    (
+                        "The compiled Model does not admit this Project SPEC "
+                        "Template."
+                    ),
+                )
+            return create_project_spec(
+                selection,
+                values,
+                validate_project_spec_model,
+                previous_capture,
+            )
+        return _create_task(
+            selection,
+            params["newAtom"],
+            current_rows,
+            structure_snapshot,
+            ticket_labels,
+            previous_capture,
+            indexed_task,
+        )
     return _create_revision(
         selection, params, current_rows, structure_snapshot, previous_capture
     )
@@ -135,20 +160,58 @@ def _create_revision(
     with _project_write_lock(selection.root):
         try:
             capture = revalidate_native(selection, previous_capture)
-            fresh = [row for row in capture.atoms if row.get('id') == target['ref_id'] and row.get('status_group') == 'Current']
-            if capture.errors or len(fresh) != 1 or any(fresh[0].get(key) != selected.get(key) for key in (
-                    'source_path', 'id', 'ref', '_exact_ref', 'version', 'status', 'status_group',
-                    'header_json', '_content_bytes', '_source_sha256')):
-                raise common.SourceChanged('Current carrier source changed after selection.')
-            raw = ReadContext(roots=[str(selection.root)], limits=dict(CEILINGS)).read(path)
+            fresh = [
+                row
+                for row in capture.atoms
+                if row.get("id") == target["ref_id"]
+                and row.get("status_group") == "Current"
+            ]
+            if (
+                capture.errors
+                or len(fresh) != 1
+                or any(
+                    fresh[0].get(key) != selected.get(key)
+                    for key in (
+                        "source_path",
+                        "id",
+                        "ref",
+                        "_exact_ref",
+                        "version",
+                        "status",
+                        "status_group",
+                        "header_json",
+                        "_content_bytes",
+                        "_source_sha256",
+                    )
+                )
+            ):
+                raise common.SourceChanged(
+                    "Current carrier source changed after selection."
+                )
+            raw = ReadContext(
+                roots=[str(selection.root)], limits=dict(CEILINGS)
+            ).read(path)
             bounds = frontmatter_bounds(raw)
-            if (bounds is None or sha256(raw).hexdigest() != digest
-                    or raw[bounds[2]:] != selected.get('_content_bytes')
-                    or parse_carrier(raw, path).metadata != selected.get('header_json')):
-                raise common.SourceChanged('Current carrier source changed after selection.')
-            old_body = raw[bounds[2]:].decode('utf-8')
-            if '-T-' in target['ref_id']:
-                owner = _check_owner(selection, native_header_view(selected['header_json'])['context'].get('container'), current_rows, capture)
+            if (
+                bounds is None
+                or sha256(raw).hexdigest() != digest
+                or raw[bounds[2] :] != selected.get("_content_bytes")
+                or parse_carrier(raw, path).metadata
+                != selected.get("header_json")
+            ):
+                raise common.SourceChanged(
+                    "Current carrier source changed after selection."
+                )
+            old_body = raw[bounds[2] :].decode("utf-8")
+            if "-T-" in target["ref_id"]:
+                owner = _check_owner(
+                    selection,
+                    native_header_view(selected["header_json"])["context"].get(
+                        "container"
+                    ),
+                    current_rows,
+                    capture,
+                )
         except common.SourceChanged:
             raise
         except (OSError, RuntimeError, TypeError, ValueError) as error:
@@ -157,21 +220,83 @@ def _create_revision(
             ) from error
         body = changes.get("body", old_body)
         if _summary(body) != _summary(old_body):
-            raise common.InputError('summary', 'Changing a Summary is not supported.')
-        return _write_revision(selection, target, selected, path, root, raw, bounds, body, old_body,
-                               capture, previous_capture, digest, owner if '-T-' in target['ref_id'] else None)
+            raise common.InputError(
+                "summary", "Changing a Summary is not supported."
+            )
+        return _write_revision(
+            selection,
+            target,
+            selected,
+            path,
+            root,
+            raw,
+            bounds,
+            body,
+            old_body,
+            capture,
+            previous_capture,
+            digest,
+            owner if "-T-" in target["ref_id"] else None,
+        )
 
 
-def _write_revision(selection, target, selected, path, root, raw, bounds, body, old_body,
-                    capture, previous_capture, digest, owner):
-    version = max(getattr(capture, 'max_archived_version', 0),
-                  max(row['version'] for row in capture.atoms if row.get('id') == target['ref_id'])) + 1
-    if '-T-' in target['ref_id'] and 'atom_family' in selected['header_json']:
-        if _task_path(selection, selected['header_json'], old_body, selected['status'], target['version'], owner, root) != path:
-            raise common.InputError('sourceCurrent', 'Task path disagrees with its authored Header and Summary.')
+def _write_revision(
+    selection,
+    target,
+    selected,
+    path,
+    root,
+    raw,
+    bounds,
+    body,
+    old_body,
+    capture,
+    previous_capture,
+    digest,
+    owner,
+):
+    version = (
+        max(
+            getattr(capture, "max_archived_version", 0),
+            max(
+                row["version"]
+                for row in capture.atoms
+                if row.get("id") == target["ref_id"]
+            ),
+        )
+        + 1
+    )
+    if "-T-" in target["ref_id"] and "atom_family" in selected["header_json"]:
+        if (
+            _task_path(
+                selection,
+                selected["header_json"],
+                old_body,
+                selected["status"],
+                target["version"],
+                owner,
+                root,
+            )
+            != path
+        ):
+            raise common.InputError(
+                "sourceCurrent",
+                "Task path disagrees with its authored Header and Summary.",
+            )
     while version <= 2**63 - 1:
-        if '-T-' in target['ref_id'] and 'atom_family' in selected['header_json']:
-            destination = _task_path(selection, selected['header_json'], body, 'draft', version, owner, root)
+        if (
+            "-T-" in target["ref_id"]
+            and "atom_family" in selected["header_json"]
+        ):
+            destination = _task_path(
+                selection,
+                selected["header_json"],
+                body,
+                "draft",
+                version,
+                owner,
+                root,
+            )
         else:
             destination = (
                 root
@@ -186,15 +311,35 @@ def _write_revision(selection, target, selected, path, root, raw, bounds, body, 
             raw, bounds, path, version, body, "draft", update_timestamp=True
         )
         with bind_query_reader(None):
-            outcome = common.write_destination(selection.root, destination, candidate)
-        if not common.destination_collision({"effects": outcome.effects, "errors": outcome.errors}):
+            outcome = common.write_destination(
+                selection.root, destination, candidate
+            )
+        if not common.destination_collision(
+            {"effects": outcome.effects, "errors": outcome.errors}
+        ):
             break
-        _revalidate_revision_collision(selection, path, digest, previous_capture)
+        _revalidate_revision_collision(
+            selection, path, digest, previous_capture
+        )
         version += 1
     else:
-        raise common.SourceChanged('No representable revision Version remains.')
-    data = {} if outcome.errors else {'savedDraft': common.saved(selection, destination, target['ref_id'],
-                    f"{target['ref_id']}@{version}-draft", version, 'Draft')}
+        raise common.SourceChanged(
+            "No representable revision Version remains."
+        )
+    data = (
+        {}
+        if outcome.errors
+        else {
+            "savedDraft": common.saved(
+                selection,
+                destination,
+                target["ref_id"],
+                f"{target['ref_id']}@{version}-draft",
+                version,
+                "Draft",
+            )
+        }
+    )
     if data:
         timestamp = (
             parse_carrier(candidate, destination)
@@ -206,8 +351,6 @@ def _write_revision(selection, target, selected, path, root, raw, bounds, body, 
     return common.result(
         effects=outcome.effects, errors=outcome.errors, **data
     )
-
-
 
 
 def _revalidate_revision_collision(selection, path, digest, previous_capture):
@@ -249,13 +392,23 @@ def _revision_input(selection, params, current_rows):
             "sourceCurrent",
             "Supply one Current carrier and optional body change.",
         )
-    target = params['sourceCurrent']
-    if (not isinstance(target, dict) or set(target) != {'ref_id', 'version'}
-            or not isinstance(target['ref_id'], str)
-            or not re.fullmatch(re.escape(selection.project_prefix) + r'-[STPC]-[0-9]+', target['ref_id'])
-            or type(target['version']) is not int or target['version'] < 1):
-        raise common.InputError('sourceCurrent', 'Supply a Current carrier reference and positive Version.')
-    changes = params.get('changes', {})
+    target = params["sourceCurrent"]
+    if (
+        not isinstance(target, dict)
+        or set(target) != {"ref_id", "version"}
+        or not isinstance(target["ref_id"], str)
+        or not re.fullmatch(
+            re.escape(selection.project_prefix) + r"-[STPC]-[0-9]+",
+            target["ref_id"],
+        )
+        or type(target["version"]) is not int
+        or target["version"] < 1
+    ):
+        raise common.InputError(
+            "sourceCurrent",
+            "Supply a Current carrier reference and positive Version.",
+        )
+    changes = params.get("changes", {})
     if (
         not isinstance(changes, dict)
         or set(changes) - {"body"}
@@ -264,7 +417,12 @@ def _revision_input(selection, params, current_rows):
         raise common.InputError(
             "changes", "Supply only a Markdown body change."
         )
-    matches = [row for row in current_rows if row.get('id') == target['ref_id'] and row.get('status_group') == 'Current']
+    matches = [
+        row
+        for row in current_rows
+        if row.get("id") == target["ref_id"]
+        and row.get("status_group") == "Current"
+    ]
     if len(matches) != 1 or matches[0].get("version") != target["version"]:
         raise common.SourceChanged(
             "Current carrier selection is missing, ambiguous, or stale."

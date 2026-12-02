@@ -11,13 +11,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[5]
-STUDIO = ROOT / 'LAYER_4_ENGINE_STUDIO_C14'
+STUDIO = ROOT / "LAYER_4_ENGINE_STUDIO_C14"
 COMPONENT = Path(
-    'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/'
-    'LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_3_MERMAID_RENDERER_C87'
+    "LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/SPEC_ENGINE_C75/"
+    "LAYER_2_FORMAL_SPECIFICATION_C94/LAYER_3_MERMAID_RENDERER_C87"
 )
 SOURCE_NAMES = ("solution_diagram__pub.py", "shape_diagram__pub.py")
-SPECS = "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/SPEC_ENGINE_C75/"
+SPECS = (
+    "_anechoic_anechoic/LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC_C15/"
+    "SPEC_ENGINE_C75/"
+)
 COMPARATOR = (
     "ARCHITECTURE_ANALYSIS_C73.IMPLEMENTATION_VERIFICATION_C74.carrier_compare"
 )
@@ -26,15 +29,16 @@ C52 = "LAYER_2_FORMAL_MODEL_C51/"
 PAIRS = {
     "C87": (
         (
-            C87
-            + "01_TIER_1_ARCHITECTURE/AN-S-4934-SPEC-COMPONENT_MANIFEST--declare-mermaid-renderer.md",
+            C87 + "01_TIER_1_ARCHITECTURE/AN-S-4934-SPEC-COMPONENT_MANIFEST--"
+            "declare-mermaid-renderer.md",
             "AN-S-4934",
             1,
             "C94",
         ),
         (
             C87
-            + "LAYER_3_MERMAID_RENDERER_C87/AN-S-5028-DES-SOLUTION--render-a-mermaid-solution-diagram.md",
+            + "LAYER_3_MERMAID_RENDERER_C87/AN-S-5028-DES-SOLUTION--render-a-"
+            "mermaid-solution-diagram.md",
             "AN-S-5028",
             1,
             "C87",
@@ -42,15 +46,16 @@ PAIRS = {
     ),
     "C52": (
         (
-            C52
-            + "01_TIER_1_ARCHITECTURE/AN-S-3066-SPEC-COMPONENT_MANIFEST--declare-generated-model.md",
+            C52 + "01_TIER_1_ARCHITECTURE/AN-S-3066-SPEC-COMPONENT_MANIFEST--"
+            "declare-generated-model.md",
             "AN-S-3066",
             10,
             "C51",
         ),
         (
             C52
-            + "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION--represent-bundled-model-classes.md",
+            + "FEATURE_GENERATED_MODEL_C52/AN-S-5033-DES-SOLUTION--represent-"
+            "bundled-model-classes.md",
             "AN-S-5033",
             2,
             "C52",
@@ -121,52 +126,81 @@ def _compare(root, request):
 class RendererDispatchLeanTests(unittest.TestCase):
     def test_pinned_shape_runs_through_translated_dispatcher(self):
         with TemporaryDirectory() as directory:
-            root = Path(directory) / 'project'
-            digests = {name: _stage(root, COMPONENT / name) for name in SOURCE_NAMES}
-            export_path = COMPONENT / '_package__shared.py'
+            root = Path(directory) / "project"
+            digests = {
+                name: _stage(root, COMPONENT / name) for name in SOURCE_NAMES
+            }
+            export_path = COMPONENT / "_package__shared.py"
             export_digest = _stage(root, export_path)
-            pins = _pins(root, 'C87')
-            request = {**pins, 'witness': _pins(root, 'C52'), 'implementation_sha256': digests,
-                       'export_sha256': export_digest}
+            pins = _pins(root, "C87")
+            request = {
+                **pins,
+                "witness": _pins(root, "C52"),
+                "implementation_sha256": digests,
+                "export_sha256": export_digest,
+            }
             status, report = _compare(root, request)
             self.assertEqual(0, status, report)
-            self.assertEqual('no_mismatch_in_cases', report['status'], report)
-            self.assertEqual(pins, report['sources'])
-            self.assertEqual(request['witness'], report['witness'])
-            self.assertEqual({(COMPONENT / name).as_posix(): digest for name, digest in digests.items()},
-                             report['implementation'])
-            export = report['public_export']
-            self.assertEqual((export_path.as_posix(), export_digest, 'matched'),
-                             (export['path'], export['sha256'], export['status']))
-            self.assertTrue(export['unresolved'] and report['unresolved'])
-            self.assertEqual(['matched', 'matched'], [case['status'] for case in report['cases']])
+            self.assertEqual("no_mismatch_in_cases", report["status"], report)
+            self.assertEqual(pins, report["sources"])
+            self.assertEqual(request["witness"], report["witness"])
+            self.assertEqual(
+                {
+                    (COMPONENT / name).as_posix(): digest
+                    for name, digest in digests.items()
+                },
+                report["implementation"],
+            )
+            export = report["public_export"]
+            self.assertEqual(
+                (export_path.as_posix(), export_digest, "matched"),
+                (export["path"], export["sha256"], export["status"]),
+            )
+            self.assertTrue(export["unresolved"] and report["unresolved"])
+            self.assertEqual(
+                ["matched", "matched"],
+                [case["status"] for case in report["cases"]],
+            )
 
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            returned = b'return shape_to_mermaid(claim)'
+            returned = b"return shape_to_mermaid(claim)"
             self.assertEqual(original.count(returned), 1)
-            changed = original.replace(returned, b'return None')
+            changed = original.replace(returned, b"return None")
             dispatcher.write_bytes(changed)
             status, report = _compare(root, request)
-            self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-            self.assertIn('implementation source digest changed', json.dumps(report))
-            self.assertFalse(report['cases'])
+            self.assertEqual(
+                (1, "unresolved"), (status, report["status"]), report
+            )
+            self.assertIn(
+                "implementation source digest changed", json.dumps(report)
+            )
+            self.assertFalse(report["cases"])
 
             digests[SOURCE_NAMES[0]] = hashlib.sha256(changed).hexdigest()
             status, report = _compare(root, request)
-            self.assertEqual((1, 'mismatch'), (status, report['status']), report)
-            self.assertEqual(['conflicting', 'conflicting'], [case['status'] for case in report['cases']])
+            self.assertEqual(
+                (1, "mismatch"), (status, report["status"]), report
+            )
+            self.assertEqual(
+                ["conflicting", "conflicting"],
+                [case["status"] for case in report["cases"]],
+            )
 
             dispatcher.write_bytes(original)
             digests[SOURCE_NAMES[0]] = hashlib.sha256(original).hexdigest()
             leaf = root / COMPONENT / SOURCE_NAMES[1]
-            renamed = leaf.read_bytes().replace(b'ShapeRecord', b'OtherRecord')
+            renamed = leaf.read_bytes().replace(b"ShapeRecord", b"OtherRecord")
             leaf.write_bytes(renamed)
             digests[SOURCE_NAMES[1]] = hashlib.sha256(renamed).hexdigest()
             status, report = _compare(root, request)
-            self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-            self.assertEqual(['unresolved: different diagram text'] * 2,
-                             [case['status'] for case in report['cases']])
+            self.assertEqual(
+                (1, "unresolved"), (status, report["status"]), report
+            )
+            self.assertEqual(
+                ["unresolved: different diagram text"] * 2,
+                [case["status"] for case in report["cases"]],
+            )
 
     def test_blank_diagram_is_a_mismatch(self):
         with TemporaryDirectory() as directory:
@@ -177,7 +211,7 @@ class RendererDispatchLeanTests(unittest.TestCase):
             export = _stage(root, COMPONENT / "_package__shared.py")
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            returned = b'return shape_to_mermaid(claim)'
+            returned = b"return shape_to_mermaid(claim)"
             self.assertEqual(original.count(returned), 1)
             changed = original.replace(returned, "return ' \u00a0 '".encode())
             dispatcher.write_bytes(changed)
@@ -207,9 +241,9 @@ class RendererDispatchLeanTests(unittest.TestCase):
                 "implementation_sha256": digests,
             }
             status, report = _compare(root, request)
-        self.assertEqual((1, 'unresolved'), (status, report['status']), report)
-        self.assertIn('_package__shared.py', json.dumps(report['unresolved']))
-        self.assertFalse(report['cases'])
+        self.assertEqual((1, "unresolved"), (status, report["status"]), report)
+        self.assertIn("_package__shared.py", json.dumps(report["unresolved"]))
+        self.assertFalse(report["cases"])
 
     def test_renderer_must_accept_the_callers_action_keyword(self):
         with TemporaryDirectory() as directory:
@@ -220,7 +254,7 @@ class RendererDispatchLeanTests(unittest.TestCase):
             export = _stage(root, COMPONENT / "_package__shared.py")
             dispatcher = root / COMPONENT / SOURCE_NAMES[0]
             original = dispatcher.read_bytes()
-            signature = b'*, action=None):'
+            signature = b"*, action=None):"
             self.assertEqual(original.count(signature), 1)
             changed = original.replace(
                 signature, b"*, selection=None):\n    action = selection"

@@ -1,4 +1,3 @@
-
 """Project-Journal saved SQL with read-only legacy-file fallback."""
 
 from __future__ import annotations
@@ -11,15 +10,23 @@ import re
 import sys
 from typing import Any, Callable, Iterable, Literal
 from urllib.parse import parse_qs, urlparse
+
+from .saved_query_record import _SavedQueryRow, _is_uuid7
 import uuid
 
-from pydantic import BaseModel, ConfigDict
 
-
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import console_state_path
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import configured_journal_root, validated_journal_root  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import append_sealed_events  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import open_regular  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import console_state_path  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    configured_journal_root,
+    validated_journal_root,
+)  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    append_sealed_events,
+)  # noqa: E402
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
+    open_regular,
+)  # noqa: E402
 
 
 _LEGACY_ID = re.compile(r"^(?P<kind>[qw])_(?P<token>[0-9a-f]{32})$")
@@ -27,18 +34,6 @@ _LEGACY_FILE = re.compile(
     r"^(?P<id>[qw]_[0-9a-f]{32})\.(?P<extension>sql|json)$"
 )
 _JOURNAL_AUTHOR = "workbench-saved-items"
-
-
-class _SavedQueryRow(BaseModel):
-    model_config = ConfigDict(
-        strict=True, extra="forbid", hide_input_in_errors=True
-    )
-
-    saved_query_id: str
-    kind: Literal["query", "view", "worksheet"]
-    sql: str
-    saved_at: str
-    name: str | None = None
 
 
 class SavedQueryStore:
@@ -198,7 +193,8 @@ class SavedQueryStore:
         return _SavedQueryRow(
             saved_query_id=saved_query_id,
             kind="view" if value["kind"] == "worksheet" else value["kind"],
-            sql=SavedQueryStore._sql(value["sql"]), saved_at=value["saved_at"],
+            sql=SavedQueryStore._sql(value["sql"]),
+            saved_at=value["saved_at"],
             name=SavedQueryStore._name(value.get("name")),
         ).model_dump(exclude_none=True)
 
@@ -312,21 +308,15 @@ class SavedQueryStore:
             self._legacy_items() if self._journal_root is None else []
         )
         items.sort(key=lambda item: item["saved_at"], reverse=True)
-        return {"items": [
-            {
-                "saved_query_id": item["saved_query_id"],
-                "kind": item["kind"],
-                "preview": " ".join(item["sql"].split())[:150],
-                "saved_at": item["saved_at"],
-            }
-            | ({"name": item["name"]} if "name" in item else {})
-            for item in items[:limit]
-        ]}
-
-
-def _is_uuid7(value: str) -> bool:
-    try:
-        parsed = uuid.UUID(value)
-    except ValueError:
-        return False
-    return parsed.version == 7 and str(parsed) == value
+        return {
+            "items": [
+                {
+                    "saved_query_id": item["saved_query_id"],
+                    "kind": item["kind"],
+                    "preview": " ".join(item["sql"].split())[:150],
+                    "saved_at": item["saved_at"],
+                }
+                | ({"name": item["name"]} if "name" in item else {})
+                for item in items[:limit]
+            ]
+        }

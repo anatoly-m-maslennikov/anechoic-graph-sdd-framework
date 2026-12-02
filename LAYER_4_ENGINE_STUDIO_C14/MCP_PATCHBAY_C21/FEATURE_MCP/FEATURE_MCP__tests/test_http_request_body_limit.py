@@ -27,45 +27,90 @@ class HttpRequestBodyLimitTests(unittest.TestCase):
         with socket.socket() as probe:
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             probe.bind(("0.0.0.0", 8092))
-        root = Path(cls.enterClassContext(tempfile.TemporaryDirectory())).resolve()
+        root = Path(
+            cls.enterClassContext(tempfile.TemporaryDirectory())
+        ).resolve()
         project(root)
         marker = uuid4().hex
-        task = root / "_anechoic_anechoic/__TICKETS/TASKS/AN-T-9999999-TASK--probe.md"
+        task = (
+            root
+            / "_anechoic_anechoic/__TICKETS/TASKS/AN-T-9999999-TASK--probe.md"
+        )
         task.parent.mkdir(parents=True, exist_ok=True)
-        task.write_text("---\natom_family: TKT\natom_id: AN-T-9999999\ncontainer: {component: C00}\n"
-                        "priority: 2\ncontext: {template: task}\nstate: {status: active, version: 1, "
-                        "updated_at: '2026-11-22T00:00:00Z'}\n---\n\n## Summary\n\n" + marker + "\n")
+        task.write_text(
+            "---\natom_family: TKT\natom_id: AN-T-9999999\ncontainer: {component: C00}\n"
+            "priority: 2\ncontext: {template: task}\nstate: {status: active, version: 1, "
+            "updated_at: '2026-11-22T00:00:00Z'}\n---\n\n## Summary\n\n"
+            + marker
+            + "\n"
+        )
         log = cls.enterClassContext(tempfile.TemporaryFile(mode="w+"))
-        environment = {**os.environ, "PYTHONPATH": str(ENGINE), "ANECHOIC_RUNTIME_STACK": "beta_next",
-                       "PYTHONDONTWRITEBYTECODE": "1", "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
-                           "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY", str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"))}
+        environment = {
+            **os.environ,
+            "PYTHONPATH": str(ENGINE),
+            "ANECHOIC_RUNTIME_STACK": "beta_next",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY": os.environ.get(
+                "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+                str(ENGINE.parent / ".anechoic_tmp/workbench/extensions"),
+            ),
+        }
         cls.process = subprocess.Popen(
-            [sys.executable, "-B", "-P", "-m", "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-             "--project-root", str(root), "--transport", "streamable-http"],
-            cwd=ENGINE.parent, env=environment, stdout=log, stderr=log,
+            [
+                sys.executable,
+                "-B",
+                "-P",
+                "-m",
+                "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(root),
+                "--transport",
+                "streamable-http",
+            ],
+            cwd=ENGINE.parent,
+            env=environment,
+            stdout=log,
+            stderr=log,
         )
         cls.addClassCleanup(cls.stop_process, cls.process)
-        cls.client = cls.enterClassContext(httpx2.Client(base_url="http://127.0.0.1:8092", timeout=30, trust_env=False,
-                                                         headers={"content-type": "application/json"}))
+        cls.client = cls.enterClassContext(
+            httpx2.Client(
+                base_url="http://127.0.0.1:8092",
+                timeout=30,
+                trust_env=False,
+                headers={"content-type": "application/json"},
+            )
+        )
         deadline = time.monotonic() + 40
         while time.monotonic() < deadline:
             if cls.process.poll() is not None:
                 break
             try:
                 response = cls.client.get("/anechoic/health")
-                if response.status_code == 200 and response.json().get("state") == "ready":
-                    identity = cls.client.post("/anechoic/Anechoic/api/run", json={
-                        "sql": "SELECT \"content.summary\" FROM atoms WHERE reference='AN-T-9999999'",
-                        "result_delivery": "inline",
-                    })
-                    if (identity.status_code == 200 and identity.json().get("rows") == [[marker]]
-                            and cls.process.poll() is None):
+                if (
+                    response.status_code == 200
+                    and response.json().get("state") == "ready"
+                ):
+                    identity = cls.client.post(
+                        "/anechoic/Anechoic/api/run",
+                        json={
+                            "sql": "SELECT \"content.summary\" FROM atoms WHERE reference='AN-T-9999999'",
+                            "result_delivery": "inline",
+                        },
+                    )
+                    if (
+                        identity.status_code == 200
+                        and identity.json().get("rows") == [[marker]]
+                        and cls.process.poll() is None
+                    ):
                         return
-            except (httpx2.TransportError, ValueError):
+            except httpx2.TransportError, ValueError:
                 pass
-            time.sleep(.1)
+            time.sleep(0.1)
         log.seek(0)
-        raise RuntimeError("MCP HTTP process did not become ready: " + log.read()[-8000:])
+        raise RuntimeError(
+            "MCP HTTP process did not become ready: " + log.read()[-8000:]
+        )
 
     @staticmethod
     def stop_process(process):

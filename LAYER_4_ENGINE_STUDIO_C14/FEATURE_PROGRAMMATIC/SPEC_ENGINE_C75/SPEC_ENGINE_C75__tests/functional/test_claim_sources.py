@@ -3,13 +3,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83._package__shared import (
-    load_formal_claim,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    normalize_claim,
-    validate_declaration,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83._package__shared \
+    import load_formal_claim  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
+        normalize_claim,
+        validate_declaration,
+    )  # fmt: skip
 
 
 class ClaimSourceTests(unittest.TestCase):
@@ -35,8 +36,15 @@ class ClaimSourceTests(unittest.TestCase):
         return hashlib.sha256(content.encode()).hexdigest()
 
     def test_multiple_fences_keep_order_and_all_clauses(self):
-        first = "declare_trace_contract(action='run', output='ready', must_effect=(('db', 'saved', {'enabled': True, 'count': 1}),), forbid_effect=('cache',))"
-        second = "declare_trace_contract(action='run', output='failed', must_effect=(('log', 'written'),))"
+        first = (
+            "declare_trace_contract(action='run', output='ready', must_"
+            "effect=(('db', 'saved', {'enabled': True, 'count': 1}),), forbid_"
+            "effect=('cache',))"
+        )
+        second = (
+            "declare_trace_contract(action='run', output='failed', must_"
+            "effect=(('log', 'written'),))"
+        )
         digest = self.write(
             f"## Claim\n\n### Formal Claim\n\n```python trace\n{first}\n```\n\n~~~PYTHON TRACE\n{second}\n~~~\n"
         )
@@ -93,12 +101,14 @@ class ClaimSourceTests(unittest.TestCase):
             ("python unknown", "anything()", "issues"),
             (
                 "python trace",
-                "declare_trace_contract(action='run', output='ready', must_effect=[('db', 'saved')])",
+                "declare_trace_contract(action='run', output='ready', must_"
+                "effect=[('db', 'saved')])",
                 "unresolved",
             ),
             (
                 "python trace",
-                "declare_trace_contract(action='run', output='ready', must_effect=(('db', 'saved', {'n': True}),), extra=1)",
+                "declare_trace_contract(action='run', output='ready', must_"
+                "effect=(('db', 'saved', {'n': True}),), extra=1)",
                 "unresolved",
             ),
         ]

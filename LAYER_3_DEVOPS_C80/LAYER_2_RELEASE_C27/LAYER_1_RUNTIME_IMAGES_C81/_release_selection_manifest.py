@@ -128,18 +128,7 @@ def _manifest_identity(metadata, name):
     return identity, version
 
 
-def _manifest(
-    metadata: dict,
-    body: str,
-    name: str,
-    relative: Path | None,
-    digest: str,
-    root: Path,
-    controls: tuple[str, ...] = (),
-    explicit: Path | None = None,
-) -> ReleaseSelection:
-    identity, version = _manifest_identity(metadata, name)
-    fields = _claim(body)
+def _manifest_fields(fields, identity):
     project_name, prefix = fields["name"], fields["prefix"]
     parameters = fields.get("parameters", {})
     if (
@@ -160,6 +149,21 @@ def _manifest(
         if not isinstance(project, dict) or key in project:
             raise ValueError(f"Invalid or duplicate Project Manifest {key}")
         project[key] = parameters.pop(key)
+    return project_name, prefix, parameters
+
+
+def _manifest(
+    metadata: dict,
+    body: str,
+    name: str,
+    relative: Path | None,
+    digest: str,
+    root: Path,
+    controls: tuple[str, ...] = (),
+    explicit: Path | None = None,
+) -> ReleaseSelection:
+    identity, version = _manifest_identity(metadata, name)
+    project_name, prefix, parameters = _manifest_fields(_claim(body), identity)
     manifest_at_root = relative is None
     relative = _manifest_control(
         parameters, project_name, relative, controls, explicit

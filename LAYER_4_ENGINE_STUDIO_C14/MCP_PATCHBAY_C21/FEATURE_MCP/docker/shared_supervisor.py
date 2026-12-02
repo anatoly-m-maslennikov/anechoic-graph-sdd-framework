@@ -30,7 +30,9 @@ def _stop(process, *, graceful=False):
 
 
 class Child:
-    def __init__(self, command, environment, *, parent_pipe=False, socket=None):
+    def __init__(
+        self, command, environment, *, parent_pipe=False, socket=None
+    ):
         self.command = command
         self.environment = environment
         self.parent_pipe = parent_pipe
@@ -41,8 +43,11 @@ class Child:
         if self.process is not None and self.process.poll() is None:
             return
         self.stop()
-        self.process = subprocess.Popen(self.command, env=self.environment,
-                                        stdin=subprocess.PIPE if self.parent_pipe else subprocess.DEVNULL)
+        self.process = subprocess.Popen(
+            self.command,
+            env=self.environment,
+            stdin=subprocess.PIPE if self.parent_pipe else subprocess.DEVNULL,
+        )
 
     def stop(self, *, graceful=False):
         if self.process is not None:
@@ -53,8 +58,17 @@ class Child:
 
 
 def _service(module, path, settings):
-    return [sys.executable, "-B", "-P", "-m", module,
-            "--socket", str(path), "--host-settings", settings]
+    return [
+        sys.executable,
+        "-B",
+        "-P",
+        "-m",
+        module,
+        "--socket",
+        str(path),
+        "--host-settings",
+        settings,
+    ]
 
 
 def _manifest_version(path):
@@ -65,7 +79,14 @@ def _manifest_version(path):
 
 
 def _file_version(info):
-    return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_mode,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
 
 
 def _sealed_version(selection):
@@ -78,10 +99,11 @@ def _sealed_version(selection):
         if _file_version(os.fstat(stream.fileno())) != version:
             raise ValueError("The Project Manifest changed during admission")
         digest = file_digest(stream, "sha256").hexdigest()
-    if digest != selection.manifest_sha256 or version != _manifest_version(path):
+    if digest != selection.manifest_sha256 or version != _manifest_version(
+        path
+    ):
         raise ValueError("The Project Manifest changed during admission")
     return version
-
 
 
 class _LifecycleHealth(BaseModel):
@@ -90,20 +112,28 @@ class _LifecycleHealth(BaseModel):
     instance_id: str
     lifecycle_active: bool
 
+
 def _lifecycle_idle(owner, jobs_socket, instance_id):
     if owner.process is None or owner.process.poll() is not None:
         return True
     import httpx2
 
     try:
-        with httpx2.Client(transport=httpx2.HTTPTransport(uds=str(jobs_socket)),
-                           base_url="http://private", timeout=0.5, trust_env=False) as client:
+        with httpx2.Client(
+            transport=httpx2.HTTPTransport(uds=str(jobs_socket)),
+            base_url="http://private",
+            timeout=0.5,
+            trust_env=False,
+        ) as client:
             response = client.get("/health")
             if response.status_code != 200:
                 return False
             value = _LifecycleHealth.model_validate(response.json()["result"])
-            return value.instance_id == instance_id and value.lifecycle_active is False
-    except (httpx2.HTTPError, ValueError, KeyError, TypeError):
+            return (
+                value.instance_id == instance_id
+                and value.lifecycle_active is False
+            )
+    except httpx2.HTTPError, ValueError, KeyError, TypeError:
         return False
 
 
@@ -124,10 +154,16 @@ class ManifestReload:
             selected = self.select()
             version = _sealed_version(selected)
             commands = self.arguments(selected, backend.socket)
-        except (AttributeError, OSError, TypeError, ValueError):
+        except AttributeError, OSError, TypeError, ValueError:
             if not self.gate.exists():
-                self.gate.write_text("project_manifest_invalid", encoding="ascii")
-                print("WARNING: Project Manifest is missing or invalid", file=sys.stderr, flush=True)
+                self.gate.write_text(
+                    "project_manifest_invalid", encoding="ascii"
+                )
+                print(
+                    "WARNING: Project Manifest is missing or invalid",
+                    file=sys.stderr,
+                    flush=True,
+                )
             self.retry_at = monotonic() + 1
             return False
         self.configure(selected, version, owner, backend, commands)
@@ -157,7 +193,9 @@ class ManifestReload:
 
     def refresh(self, owner, backend, mcp, stopping):
         if self.selection is None:
-            if monotonic() < self.retry_at or not self.admit_initial(owner, backend):
+            if monotonic() < self.retry_at or not self.admit_initial(
+                owner, backend
+            ):
                 return False
             if not stopping.is_set():
                 owner.ensure()
@@ -179,10 +217,20 @@ class ManifestReload:
                 )
             sealed = _sealed_version(selected)
             commands = self.arguments(selected, backend.socket)
-        except (AttributeError, OSError, RuntimeError, TypeError, ValueError) as error:
+        except (
+            AttributeError,
+            OSError,
+            RuntimeError,
+            TypeError,
+            ValueError,
+        ) as error:
             self.rejected = version
             self.gate.write_text("project_manifest_invalid", encoding="ascii")
-            print(f"Project Manifest reload refused: {error}", file=sys.stderr, flush=True)
+            print(
+                f"Project Manifest reload refused: {error}",
+                file=sys.stderr,
+                flush=True,
+            )
             return False
         with self.transport.open("rb") as lock:
             flock(lock, LOCK_EX)
@@ -190,7 +238,9 @@ class ManifestReload:
             mcp.stop(graceful=True)
         self.wait_for_lifecycle(owner)
         owner.stop(graceful=True)
-        if stopping.is_set() or sealed != _manifest_version(selected.manifest_path):
+        if stopping.is_set() or sealed != _manifest_version(
+            selected.manifest_path
+        ):
             return False
         self.configure(selected, sealed, owner, backend, commands)
         self.rejected = ()
@@ -233,7 +283,14 @@ def _recover_owner(owner, stopping, restart):
 
 
 def _run_services(
-    owner, backend, mcp, ready, stopping, *, restart_owner, reload=None,
+    owner,
+    backend,
+    mcp,
+    ready,
+    stopping,
+    *,
+    restart_owner,
+    reload=None,
     diagnostics=None,
 ):
     admitted = serving = False
@@ -261,11 +318,15 @@ def _run_services(
             mcp.stop()
             backend.stop()
             serving = False
-        if owner_exited and (
-            exit_code := _recover_owner(
-                owner, stopping, restart_owner and admitted
+        if (
+            owner_exited
+            and (
+                exit_code := _recover_owner(
+                    owner, stopping, restart_owner and admitted
+                )
             )
-        ) is not None:
+            is not None
+        ):
             return exit_code
         stopping.wait(0.25)
     return 0
@@ -274,14 +335,23 @@ def _run_services(
 def _supervise(command, environment, configure, *, restart_owner=False):
     stopping = Event()
     signals = (signal.SIGINT, signal.SIGTERM)
-    previous = {sig: signal.signal(sig, lambda *_: stopping.set()) for sig in signals}
+    previous = {
+        sig: signal.signal(sig, lambda *_: stopping.set()) for sig in signals
+    }
     try:
         with ExitStack() as stack:
-            directory = Path(stack.enter_context(TemporaryDirectory(prefix="ane-beta-host-", dir="/tmp"))).resolve()
+            directory = Path(
+                stack.enter_context(
+                    TemporaryDirectory(prefix="ane-beta-host-", dir="/tmp")
+                )
+            ).resolve()
             owner, backend, ready, reload = configure(directory)
             if stopping.is_set():
                 return 0
-            mcp_environment = {**environment, "ANECHOIC_BETA_BACKEND_SOCKET": str(backend.socket)}
+            mcp_environment = {
+                **environment,
+                "ANECHOIC_BETA_BACKEND_SOCKET": str(backend.socket),
+            }
             diagnostics = None
             if reload is not None:
                 mcp_environment["ANECHOIC_BETA_DIRECT_TRANSPORT_GATE"] = str(
@@ -298,8 +368,16 @@ def _supervise(command, environment, configure, *, restart_owner=False):
             mcp = Child(command, mcp_environment)
             for service in (owner, backend, mcp):
                 stack.callback(service.stop)
-            return _run_services(owner, backend, mcp, ready, stopping, restart_owner=restart_owner,
-                                 reload=reload, diagnostics=diagnostics)
+            return _run_services(
+                owner,
+                backend,
+                mcp,
+                ready,
+                stopping,
+                restart_owner=restart_owner,
+                reload=reload,
+                diagnostics=diagnostics,
+            )
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)
@@ -307,21 +385,33 @@ def _supervise(command, environment, configure, *, restart_owner=False):
 
 def supervise(command, environment, settings):
     def configure(directory):
-        owner_socket, backend_socket = directory / "owner.sock", directory / "api.sock"
+        owner_socket, backend_socket = (
+            directory / "owner.sock",
+            directory / "api.sock",
+        )
         owner_module = "ORCHESTRATOR_beta_C68.shared_peer_owner"
-        owner = Child(_service(owner_module, owner_socket, settings),
-                      environment, parent_pipe=True)
+        owner = Child(
+            _service(owner_module, owner_socket, settings),
+            environment,
+            parent_pipe=True,
+        )
         module = "API_MIXER_beta_C91.shared_runtime"
-        backend = Child(_service(module, backend_socket, settings)
-                        + ["--peer-owner-socket", str(owner_socket)], environment,
-                        parent_pipe=True, socket=backend_socket)
+        backend = Child(
+            _service(module, backend_socket, settings)
+            + ["--peer-owner-socket", str(owner_socket)],
+            environment,
+            parent_pipe=True,
+            socket=backend_socket,
+        )
         return owner, backend, owner_socket.is_socket, None
 
     return _supervise(command, environment, configure)
 
 
 def _direct_arguments(selection, socket):
-    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import beta_runtime_arguments
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+        beta_runtime_arguments,
+    )
 
     module, *args = beta_runtime_arguments(selection, socket)
     owner = ["ORCHESTRATOR_beta_C68.project_peer_owner", *args]
@@ -330,7 +420,9 @@ def _direct_arguments(selection, socket):
 
 
 def supervise_project(command, environment, project_root):
-    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import select_runtime_project
+    from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
+        select_runtime_project,
+    )
 
     def select():
         return select_runtime_project(

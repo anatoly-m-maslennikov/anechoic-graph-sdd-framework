@@ -53,7 +53,17 @@ def render_scope_declaration(
         "relations: {}\n"
         "---\n"
     )
-    claim = _scope_claim(name, project_name, atom_id, project, scope_id, label, ordered, order_number, parent)
+    claim = _scope_claim(
+        name,
+        project_name,
+        atom_id,
+        project,
+        scope_id,
+        label,
+        ordered,
+        order_number,
+        parent,
+    )
     return (
         header
         + f"## Summary\n\nDeclare {name}\n\n## Claim\n\n### Formal Claim\n\n```python\n"

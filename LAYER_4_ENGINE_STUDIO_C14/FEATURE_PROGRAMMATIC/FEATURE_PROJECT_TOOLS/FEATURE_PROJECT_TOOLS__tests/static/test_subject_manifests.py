@@ -39,8 +39,11 @@ class SubjectManifestTests(unittest.TestCase):
             )
             write(2, base + "\n## Parent Subject\n\nAN-S-1\nAN-S-3\n")
             self.assertTrue(any("invalid" in e for e in findings(root)))
-            write(2, base + "\n## Parent Subject\n\nAN-S-3\n"
-                  "\n## Parent Subject\n\nAN-S-3\n")
+            write(
+                2,
+                base + "\n## Parent Subject\n\nAN-S-3\n"
+                "\n## Parent Subject\n\nAN-S-3\n",
+            )
             self.assertTrue(any("cannot read" in e for e in findings(root)))
 
     def test_dot_control_nested_sources_and_excluded_copies(self):

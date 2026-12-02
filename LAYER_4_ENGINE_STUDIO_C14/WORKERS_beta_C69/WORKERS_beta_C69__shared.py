@@ -159,15 +159,15 @@ def build_generation(
     defer_graph=False,
     domains=None,
 ):
-    options = _GenerationOptions(
-        managed,
-        watcher_guarded,
-        foreground,
-        replay_graph,
-        model_source,
-        batch_full,
-        defer_graph,
-        domains,
+    options = _GenerationOptions.model_construct(
+        managed=managed,
+        watcher_guarded=watcher_guarded,
+        foreground=foreground,
+        replay_graph=replay_graph,
+        model_source=model_source,
+        batch_full=batch_full,
+        defer_graph=defer_graph,
+        domains=domains,
     )
     return _build_generation(binding, output, _compile_and_capture, options)
 

@@ -5,10 +5,12 @@ import time
 import unittest
 
 
-APP_ROOT = Path(__file__).resolve().parents[3]
+from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
+    extension_directory,
+)
 
-from KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import QueryStore  # noqa: E402
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import extension_directory  # noqa: E402
+APP_ROOT = Path(__file__).resolve().parents[3]
 
 
 class ResultGridTest(unittest.TestCase):
@@ -20,7 +22,9 @@ class ResultGridTest(unittest.TestCase):
     def tearDown(self) -> None:
         self.store.close()
 
-    def test_native_grid_uses_positions_literal_filters_and_page_groups(self) -> None:
+    def test_native_grid_uses_positions_literal_filters_and_page_groups(
+        self,
+    ) -> None:
         result = self.store.run(
             "WITH source(ord, label, bucket) AS (VALUES "
             "(2, 'draft %', 'alpha'), (1, 'DRAFT plain', 'alpha'), "
@@ -28,11 +32,15 @@ class ResultGridTest(unittest.TestCase):
             'SELECT ord AS duplicate, ord AS duplicate, label AS "dotted.alias", bucket AS rowid FROM source'
         )
         query_id = result["query_id"]
-        self.assertEqual(["duplicate", "duplicate", "dotted.alias", "rowid"],
-                         [column["name"] for column in result["columns"]])
+        self.assertEqual(
+            ["duplicate", "duplicate", "dotted.alias", "rowid"],
+            [column["name"] for column in result["columns"]],
+        )
 
         grid = {
-            "filters": [{"column": 2, "operator": "contains", "value": "draft"}],
+            "filters": [
+                {"column": 2, "operator": "contains", "value": "draft"}
+            ],
             "sort": [{"column": 0, "direction": "asc"}],
             "group_by": {"column": 3, "direction": "desc"},
         }
@@ -51,15 +59,26 @@ class ResultGridTest(unittest.TestCase):
         self.assertEqual(result["columns"], first["columns"])
 
         literal = self.store.page(
-            query_id, 0, page_size=10,
-            grid={"filters": [{"column": 2, "operator": "contains", "value": "%"}]},
+            query_id,
+            0,
+            page_size=10,
+            grid={
+                "filters": [
+                    {"column": 2, "operator": "contains", "value": "%"}
+                ]
+            },
         )
-        self.assertEqual([[2, 2, "draft %", "alpha"], [3, 3, "draft %", "beta"]], literal["rows"])
+        self.assertEqual(
+            [[2, 2, "draft %", "alpha"], [3, 3, "draft %", "beta"]],
+            literal["rows"],
+        )
         self.assertEqual(2, literal["row_count"])
         self.assertNotIn("groups", literal)
 
         with self.assertRaisesRegex(ValueError, "out of range"):
-            self.store.page(query_id, 0, grid={"sort": [{"column": 4, "direction": "asc"}]})
+            self.store.page(
+                query_id, 0, grid={"sort": [{"column": 4, "direction": "asc"}]}
+            )
         for invalid in (
             {"unknown": []},
             {"group_by": None},
@@ -67,7 +86,9 @@ class ResultGridTest(unittest.TestCase):
         ):
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
                 self.store.page(query_id, 0, grid=invalid)
-        self.assertEqual(result["rows"], self.store.page(query_id, 0, page_size=100)["rows"])
+        self.assertEqual(
+            result["rows"], self.store.page(query_id, 0, page_size=100)["rows"]
+        )
 
     def test_cte_preview_and_unpinned_result_ttl_are_native(self) -> None:
         preview = self.store.run(

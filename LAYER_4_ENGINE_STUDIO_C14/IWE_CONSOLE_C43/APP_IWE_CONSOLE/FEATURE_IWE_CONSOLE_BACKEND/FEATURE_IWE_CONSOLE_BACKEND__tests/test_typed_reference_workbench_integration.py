@@ -16,9 +16,10 @@ class TypedReferenceWorkbenchIntegration(unittest.TestCase):
     def _create_folder(self, root):
         from pathlib import Path
 
-        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import (
-            write_scope_unit_declarations,
-        )
+        from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS \
+            .FEATURE_PROJECT_TOOLS__tests \
+            .FEATURE_PROJECT_TOOLS__tests__shared \
+            import write_scope_unit_declarations  # fmt: skip
 
         root.mkdir()
         control = root / ".anechoic_anechoic"

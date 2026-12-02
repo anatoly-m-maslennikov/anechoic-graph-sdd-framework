@@ -28,7 +28,7 @@ class BatchArtifact(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     path: str
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
-    bytes: int = Field(gt=0, le=1024 ** 3)
+    bytes: int = Field(gt=0, le=1024**3)
 
 
 _SNAPSHOT_LISTS = {
@@ -237,10 +237,22 @@ def _prepare_full(data, manifest_sha256):
     return prepare_generation(data, manifest_sha256)
 
 
-def generation_route(connection, instance_id, manifest_sha256, lock, queries, workspaces, journal_sync, read_object, error_response):
+def generation_route(
+    connection,
+    instance_id,
+    manifest_sha256,
+    lock,
+    queries,
+    workspaces,
+    journal_sync,
+    read_object,
+    error_response,
+):
     async def admit_generation(request: Request):
         try:
-            data = await read_full_generation(request, read_object, FULL_GENERATION_BODY_LIMIT)
+            data = await read_full_generation(
+                request, read_object, FULL_GENERATION_BODY_LIMIT
+            )
             if data["instance_id"] != instance_id:
                 return error_response(
                     "foreign_instance", "Instance does not match", 403
@@ -276,10 +288,16 @@ def generation_route(connection, instance_id, manifest_sha256, lock, queries, wo
                     }
             return JSONResponse({"result": result})
         except OSError:
-            return error_response("model_publication_failed", "Accepted Model publication failed; reconciliation required", 409)
+            return error_response(
+                "model_publication_failed",
+                "Accepted Model publication failed; reconciliation required",
+                409,
+            )
         except (ValueError, TypeError, UnicodeError, duckdb.Error) as error:
             return error_response("invalid_generation", str(error), 400)
         except RuntimeError:
-            return error_response("journal_unavailable", "Work Journal is unavailable", 409)
+            return error_response(
+                "journal_unavailable", "Work Journal is unavailable", 409
+            )
 
     return admit_generation

@@ -18,12 +18,12 @@ from pathlib import Path
 import re
 import sys
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (  # noqa: E402
     SETTINGS_PATH,
     atomic_write,
     current_timestamp,
     repository_root,
-)  # noqa: E402
+)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     ADAPTERS_C30__shared import (  # noqa: E402
     carrier_read_view,

@@ -45,42 +45,85 @@ _STARTUP_REUSE_RUNS = """
 """
 
 
-
-
 @contextmanager
 def archive_project(case, prepare=make_project):
     """Run lifecycle operations against a disposable Project."""
-    with tempfile.TemporaryDirectory(prefix="ane-archive-image-") as directory, ExitStack() as cleanup:
+    with (
+        tempfile.TemporaryDirectory(prefix="ane-archive-image-") as directory,
+        ExitStack() as cleanup,
+    ):
         root = Path(directory).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True)
         control = "_anechoic_anechoic"
         prepare(root)
         name = f"ane-archive-{uuid4().hex}"
         defer_container_cleanup(cleanup.callback, name)
-        container = subprocess.check_output([
-            "docker", "run", "--detach", "--pull=never", "--init", "--name", name,
-            "--label", "anechoic.test=import-graph-canary", "--read-only", "--tmpfs", "/tmp:rw,nosuid,nodev,size=256m",
-            "--pids-limit", "128", "--cpus", "1", "--publish", "127.0.0.1::8092", "--volume", f"{root}:/project:rw",
-            "--env", "ANECHOIC_RUNTIME_NAMESPACE=docker", "--env", f"ANECHOIC_CONTROL_ROOT={control}",
-            "--env", docker_deadline_env(), os.environ["ANECHOIC_IMAGE"], "mcp-http",
-        ], text=True, timeout=image_timeout(60)).strip()
+        container = subprocess.check_output(
+            [
+                "docker",
+                "run",
+                "--detach",
+                "--pull=never",
+                "--init",
+                "--name",
+                name,
+                "--label",
+                "anechoic.test=import-graph-canary",
+                "--read-only",
+                "--tmpfs",
+                "/tmp:rw,nosuid,nodev,size=256m",
+                "--pids-limit",
+                "128",
+                "--cpus",
+                "1",
+                "--publish",
+                "127.0.0.1::8092",
+                "--volume",
+                f"{root}:/project:rw",
+                "--env",
+                "ANECHOIC_RUNTIME_NAMESPACE=docker",
+                "--env",
+                f"ANECHOIC_CONTROL_ROOT={control}",
+                "--env",
+                docker_deadline_env(),
+                os.environ["ANECHOIC_IMAGE"],
+                "mcp-http",
+            ],
+            text=True,
+            timeout=image_timeout(60),
+        ).strip()
         binding = subprocess.check_output(
-            ["docker", "port", container, "8092/tcp"], text=True, timeout=image_timeout(10),
+            ["docker", "port", container, "8092/tcp"],
+            text=True,
+            timeout=image_timeout(10),
         ).strip()
         project = case.__class__("runTest")
-        project.root, project.url, project.container = root, f"http://{binding}", container
+        project.root, project.url, project.container = (
+            root,
+            f"http://{binding}",
+            container,
+        )
         project.api = f"{project.url}/anechoic/Anechoic/api"
         deadline = monotonic() + 90
         while observing(container, deadline):
             try:
-                if request(project.url + HEALTH_PATH) == (200, {"state": "ready"}):
+                if request(project.url + HEALTH_PATH) == (
+                    200,
+                    {"state": "ready"},
+                ):
                     break
             except OSError:
                 pass
-            sleep(.2)
+            sleep(0.2)
         else:
-            logs = subprocess.run(["docker", "logs", "--tail", "12", container], capture_output=True, text=True)
-            raise RuntimeError(f"Archive Project failed to start: {logs.stdout}{logs.stderr}")
+            logs = subprocess.run(
+                ["docker", "logs", "--tail", "12", container],
+                capture_output=True,
+                text=True,
+            )
+            raise RuntimeError(
+                f"Archive Project failed to start: {logs.stdout}{logs.stderr}"
+            )
         yield project
 
 
@@ -124,18 +167,30 @@ class WarmProjectionRestartCase:
             return
         deadline = monotonic() + 10
         observed = self._startup_reuse_runs()
-        while not observed.keys() - previous and observing(self.container, deadline):
-            sleep(.1)
+        while not observed.keys() - previous and observing(
+            self.container, deadline
+        ):
+            sleep(0.1)
             observed = self._startup_reuse_runs()
-        self.assertTrue(any(observed[run] for run in observed.keys() - previous),
-                        f"No new Beta startup reuse run. Before: {previous}. After: {observed}.")
+        self.assertTrue(
+            any(observed[run] for run in observed.keys() - previous),
+            f"No new Beta startup reuse run. Before: {previous}. After: "
+            f"{observed}.",
+        )
 
     def test_disk_journal_and_projection_survive_warm_restart(self):
-        receipt, = append_sealed_events(
-            self.root, [{"event_id": "host-canary"}], author="release-canary",
-            local_date="2026-11-21", timezone="UTC", storage="duckdb",
+        (receipt,) = append_sealed_events(
+            self.root,
+            [{"event_id": "host-canary"}],
+            author="release-canary",
+            local_date="2026-11-21",
+            timezone="UTC",
+            storage="duckdb",
         )
-        sql = "SELECT record_id FROM work_journal WHERE author = 'release-canary'"
+        sql = (
+            "SELECT record_id FROM work_journal WHERE author = 'release-"
+            "canary'"
+        )
         self._wait_rows(sql, [[receipt["record_id"]]])
         saved = self._post(
             "/run",
@@ -152,12 +207,19 @@ class WarmProjectionRestartCase:
         database = self.root / PROJECT_DATABASE
         inode = database.stat().st_ino
         previous_reuse = self._startup_reuse_before_restart()
-        subprocess.run(["docker", "container", "restart", self.container],
-                       check=True, capture_output=True, timeout=image_timeout(30))
+        subprocess.run(
+            ["docker", "container", "restart", self.container],
+            check=True,
+            capture_output=True,
+            timeout=image_timeout(30),
+        )
         self._wait_ready()
         self.assertEqual(inode, database.stat().st_ino)
         self.assertEqual([[receipt["record_id"]]], self._rows(sql))
-        self.assertEqual("SELECT 1", self._post("/load", {"reference": saved["saved_query_id"]})["sql"])
+        self.assertEqual(
+            "SELECT 1",
+            self._post("/load", {"reference": saved["saved_query_id"]})["sql"],
+        )
         self._assert_warm_projection_reused(previous_reuse)
 
 
@@ -193,7 +255,10 @@ class DockerBrowserAndMcpCases:
 
     def test_archive_requires_replacement_and_immediately_refreshes(self):
         async def exercise():
-            async with image_mcp_transport(project.url + MCP_PATH) as streams, ClientSession(*streams) as client:
+            async with (
+                image_mcp_transport(project.url + MCP_PATH) as streams,
+                ClientSession(*streams) as client,
+            ):
                 await client.initialize()
 
                 async def call(name, arguments, status="completed"):
@@ -203,46 +268,98 @@ class DockerBrowserAndMcpCases:
                     return value
 
                 async def create(summary):
-                    created = await call("atom_lifecycle_create_draft", {"newAtom": {"template": "task",
-                        "container": {"component": "C00"}, "body": f"## Summary\n\n{summary}\n"}})
+                    created = await call(
+                        "atom_lifecycle_create_draft",
+                        {
+                            "newAtom": {
+                                "template": "task",
+                                "container": {"component": "C00"},
+                                "body": f"## Summary\n\n{summary}\n",
+                            }
+                        },
+                    )
                     draft = created["savedDraft"]
-                    promoted = await call("atom_lifecycle_promote_draft", {"target": {
-                        "ref_id": draft["ref_id"], "version": draft["version"]}, "targetStatus": "backlog"})
+                    promoted = await call(
+                        "atom_lifecycle_promote_draft",
+                        {
+                            "target": {
+                                "ref_id": draft["ref_id"],
+                                "version": draft["version"],
+                            },
+                            "targetStatus": "backlog",
+                        },
+                    )
                     return promoted["artifact"]
 
                 original = await create("Archive original canary.")
                 atom = original["atom_id"]
-                arguments = {"target": {"ref_id": atom, "version": original["version"]}}
-                sql = (f'SELECT reference, "header.state.status" FROM atoms '
-                       f"WHERE reference IN ('{atom}', '{atom}@{original['version']}')")
+                arguments = {
+                    "target": {"ref_id": atom, "version": original["version"]}
+                }
+                sql = (
+                    f'SELECT reference, "header.state.status" FROM atoms '
+                    f"WHERE reference IN ('{atom}', '{atom}@{original['version']}')"
+                )
                 started = monotonic()
-                refused = await call("atom_lifecycle_archive", arguments, status="failed")
-                print(f"archive refusal: {monotonic() - started:.3f}s", flush=True)
-                self.assertEqual("invalid_input", refused["errors"][0]["code"], refused)
+                refused = await call(
+                    "atom_lifecycle_archive", arguments, status="failed"
+                )
+                print(
+                    f"archive refusal: {monotonic() - started:.3f}s",
+                    flush=True,
+                )
+                self.assertEqual(
+                    "invalid_input", refused["errors"][0]["code"], refused
+                )
                 self.assertEqual([], refused["effects"])
                 self.assertEqual([[atom, "backlog"]], project._rows(sql))
                 replacement = await create("Archive replacement canary.")
                 path = project.root / replacement["path"]
                 data = path.read_text(encoding="utf-8")
                 self.assertNotIn("\nrelations:", data)
-                path.write_text(data.replace(
-                    "\n---\n", f"\nrelations:\n  IS_REPLACEMENT_FOR: [{atom}]\n---\n", 1), encoding="utf-8")
-                relation_sql = ("SELECT source_ref, target_ref FROM relations WHERE source_kind = 'Atom' "
-                                f"AND source_ref = '{replacement['atom_id']}' AND target_kind = 'Atom' "
-                                f"AND target_ref = '{atom}' AND relation_type = 'IS_REPLACEMENT_FOR' AND NOT derived")
-                await asyncio.to_thread(project._wait_rows, relation_sql, [[replacement["atom_id"], atom]])
+                path.write_text(
+                    data.replace(
+                        "\n---\n",
+                        f"\nrelations:\n  IS_REPLACEMENT_FOR: [{atom}]\n---\n",
+                        1,
+                    ),
+                    encoding="utf-8",
+                )
+                relation_sql = (
+                    "SELECT source_ref, target_ref FROM relations WHERE "
+                    "source_kind = 'Atom' "
+                    f"AND source_ref = '{replacement['atom_id']}' AND target_kind = 'Atom' "
+                    f"AND target_ref = '{atom}' AND relation_type = 'IS_"
+                    "REPLACEMENT_FOR' AND NOT derived"
+                )
+                await asyncio.to_thread(
+                    project._wait_rows,
+                    relation_sql,
+                    [[replacement["atom_id"], atom]],
+                )
                 archived = await call("atom_lifecycle_archive", arguments)
                 self.assertEqual("archived", archived["artifact"]["status"])
-                self.assertEqual([[f"{atom}@{original['version']}", "archived"]], project._rows(sql))
+                self.assertEqual(
+                    [[f"{atom}@{original['version']}", "archived"]],
+                    project._rows(sql),
+                )
 
         with archive_project(self) as project:
             asyncio.run(exercise())
 
-
     def test_promotion_immediately_refreshes_workbench(self):
-        environment = subprocess.check_output([
-            "docker", "image", "inspect", "--format", "{{json .Config.Env}}", os.environ["ANECHOIC_IMAGE"],
-        ], text=True, timeout=image_timeout(10))
+        environment = subprocess.check_output(
+            [
+                "docker",
+                "image",
+                "inspect",
+                "--format",
+                "{{json .Config.Env}}",
+                os.environ["ANECHOIC_IMAGE"],
+            ],
+            text=True,
+            timeout=image_timeout(10),
+        )
         beta = bool(
             {"ANECHOIC_RUNTIME_STACK=beta", "ANECHOIC_RUNTIME_STACK=beta_next"}
             & set(json.loads(environment))
@@ -285,21 +402,36 @@ class DockerBrowserAndMcpCases:
         asyncio.run(exercise())
 
     async def _assert_ticket_promotion(self, call, beta):
-        created = await call("atom_lifecycle_create_draft", {"newAtom": {
-            "template": "task", "container": {"component": "C00"},
-            "body": "## Summary\n\nPromotion canary.\n",
-        }})
+        created = await call(
+            "atom_lifecycle_create_draft",
+            {
+                "newAtom": {
+                    "template": "task",
+                    "container": {"component": "C00"},
+                    "body": "## Summary\n\nPromotion canary.\n",
+                }
+            },
+        )
         draft = created["savedDraft"]
         atom = draft["atom_id"]
-        sql = ('SELECT reference, "header.state.version", "header.state.status" FROM atoms '
-               f"WHERE reference = '{atom}' OR reference LIKE '{atom}@%' "
-               'ORDER BY "header.state.version", reference')
+        sql = (
+            'SELECT reference, "header.state.version", "header.state.status" '
+            "FROM atoms "
+            f"WHERE reference = '{atom}' OR reference LIKE '{atom}@%' "
+            'ORDER BY "header.state.version", reference'
+        )
         if beta:
             self.assertEqual([[draft["ref_id"], 1, "draft"]], self._rows(sql))
-        await call("atom_lifecycle_promote_draft", {
-            "target": {"ref_id": draft["ref_id"], "version": draft["version"]},
-            "targetStatus": "backlog",
-        })
+        await call(
+            "atom_lifecycle_promote_draft",
+            {
+                "target": {
+                    "ref_id": draft["ref_id"],
+                    "version": draft["version"],
+                },
+                "targetStatus": "backlog",
+            },
+        )
         if beta:
             self.assertEqual([[atom, 1, "backlog"]], self._rows(sql))
         revised = await call(
@@ -318,10 +450,16 @@ class DockerBrowserAndMcpCases:
                 [[atom, 1, "backlog"], [revision["ref_id"], 2, "draft"]],
                 self._rows(sql),
             )
-        promoted = await call("atom_lifecycle_promote_draft", {
-            "target": {"ref_id": revision["ref_id"], "version": revision["version"]},
-            "targetStatus": "backlog",
-        })
+        promoted = await call(
+            "atom_lifecycle_promote_draft",
+            {
+                "target": {
+                    "ref_id": revision["ref_id"],
+                    "version": revision["version"],
+                },
+                "targetStatus": "backlog",
+            },
+        )
         if beta:
             self.assertEqual(2, promoted["artifact"]["version"])
         self.assertEqual(

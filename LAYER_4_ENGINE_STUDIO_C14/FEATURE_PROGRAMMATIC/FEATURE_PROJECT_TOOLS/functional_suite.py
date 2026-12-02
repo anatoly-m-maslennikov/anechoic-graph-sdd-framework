@@ -29,7 +29,7 @@ _CANARY_TEST_MODULES = (
 
 
 def _test_phase(root: Path, module: Path) -> str:
-    "Classify explicit phase folders beneath a canonical Component test package."
+    "Classify phase folders in a canonical Component test package."
     parts = module.relative_to(root).parts
     for index in range(1, len(parts) - 1):
         if (

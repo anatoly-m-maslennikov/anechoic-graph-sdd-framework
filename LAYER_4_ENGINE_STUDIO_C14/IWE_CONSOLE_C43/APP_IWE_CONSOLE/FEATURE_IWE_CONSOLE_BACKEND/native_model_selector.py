@@ -41,11 +41,13 @@ def _workbench_types():
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.content_schema import (
             compile_content_schema,
         )
+
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.header_columns import (
             HeaderColumn,
             HeaderSchema,
         )
+
         # import-graph: previous-image
         from LAYER_3_ENGINE_STUDIO_C14.KERNEL_MIXER_C59.query_store import (
             QueryStore,
@@ -55,11 +57,13 @@ def _workbench_types():
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.content_schema import (
             compile_content_schema,
         )
+
         # import-graph: previous-image
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.header_columns import (
             HeaderColumn,
             HeaderSchema,
         )
+
         # import-graph: previous-image
         from APP_WORKBENCH.FEATURE_WORKBENCH_BACKEND.query_store import (
             QueryStore,

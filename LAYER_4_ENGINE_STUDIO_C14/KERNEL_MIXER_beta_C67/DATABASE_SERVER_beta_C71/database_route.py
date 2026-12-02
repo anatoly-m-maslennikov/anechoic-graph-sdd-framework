@@ -140,7 +140,17 @@ def _result(connection, queries, data, root, saved_queries):
     return result
 
 
-def database_route(connection, instance_id, lock, queries, journal_sync, project_root, saved_queries, read_object, error):
+def database_route(
+    connection,
+    instance_id,
+    lock,
+    queries,
+    journal_sync,
+    project_root,
+    saved_queries,
+    read_object,
+    error,
+):
     async def database(request):
         try:
             data = await read_object(request, 65536, *_REQUESTS)

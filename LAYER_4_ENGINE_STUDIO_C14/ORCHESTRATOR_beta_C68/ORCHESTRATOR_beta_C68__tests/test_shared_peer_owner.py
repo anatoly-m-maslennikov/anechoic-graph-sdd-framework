@@ -42,7 +42,10 @@ def write_project(root):
     )
 
 
-_ADMISSION = "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.project_admission__pub"
+_ADMISSION = (
+    "FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_MODEL_C51.FEATURE_"
+    "MODEL_VALIDATION.project_admission__pub"
+)
 _OWNER = "ORCHESTRATOR_beta_C68.shared_peer_owner"
 _BUSY = {"error": "ValueError", "message": "project_gateway_busy"}
 
@@ -97,7 +100,9 @@ async def _admit(roots):
 
 class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
-        directory = self.enterContext(TemporaryDirectory(prefix="ane-peer-owner-", dir="/tmp"))
+        directory = self.enterContext(
+            TemporaryDirectory(prefix="ane-peer-owner-", dir="/tmp")
+        )
         root = Path(directory).resolve()
         projects = root / "projects"
         projects.mkdir()
@@ -111,12 +116,27 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
 
     async def _start_owner(self, maximum=1, *, project_root=None):
         settings = self.socket.with_name("host.toml")
-        root_field = f'project_root="{project_root}"' if project_root else f'projects_root="{self.projects}"'
-        settings.write_text(f'schema_version=1\n[shared_mcp]\n{root_field}\n'
-                            f'http_port=8092\nmax_loaded_projects={maximum}\n')
+        root_field = (
+            f'project_root="{project_root}"'
+            if project_root
+            else f'projects_root="{self.projects}"'
+        )
+        settings.write_text(
+            f"schema_version=1\n[shared_mcp]\n{root_field}\n"
+            f"http_port=8092\nmax_loaded_projects={maximum}\n"
+        )
         self.process = await asyncio.create_subprocess_exec(
-            sys.executable, "-B", "-P", "-m", _OWNER, "--socket", str(self.socket),
-            "--host-settings", str(settings), env=process_env(), stdin=asyncio.subprocess.PIPE,
+            sys.executable,
+            "-B",
+            "-P",
+            "-m",
+            _OWNER,
+            "--socket",
+            str(self.socket),
+            "--host-settings",
+            str(settings),
+            env=process_env(),
+            stdin=asyncio.subprocess.PIPE,
         )
         self.addAsyncCleanup(self._stop_owner)
         async with asyncio.timeout(20):
@@ -124,10 +144,13 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
                 try:
                     await self._status()
                     break
-                except (FileNotFoundError, ConnectionRefusedError):
+                except FileNotFoundError, ConnectionRefusedError:
                     await asyncio.sleep(0.02)
             else:
-                self.fail(f"Peer owner exited during startup with {self.process.returncode}")
+                self.fail(
+                    "Peer owner exited during startup with "
+                    f"{self.process.returncode}"
+                )
 
     async def _stop_owner(self):
         self.process.stdin.close()
@@ -153,30 +176,49 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
                 await writer.wait_closed()
 
     def _lease(self, binding, *, start=True):
-        return self._connection({"operation": "lease", "binding": binding, "start": start})
+        return self._connection(
+            {"operation": "lease", "binding": binding, "start": start}
+        )
 
     async def _status(self):
         async with self._connection({"operation": "status"}) as (reader, _):
             return (await _response(reader))["result"]
 
     async def _select(self, **arguments):
-        async with self._connection({"operation": "select", **arguments}) as (reader, _):
+        async with self._connection({"operation": "select", **arguments}) as (
+            reader,
+            _,
+        ):
             return await _response(reader)
 
     async def test_select_returns_lease_binding_without_starting_peers(self):
         await self._start_owner()
-        self.assertEqual({"error": "ValueError", "message": "missing_project_root"}, await self._select())
+        self.assertEqual(
+            {"error": "ValueError", "message": "missing_project_root"},
+            await self._select(),
+        )
         for value in (None, "", "alpha", 1):
-            self.assertEqual({"error": "ValueError", "message": "invalid_project_root"},
-                             await self._select(project_root=value))
-        self.assertEqual({"error": "ValueError", "message": "outside_project_root"},
-                         await self._select(project_root=str(self.projects.parent)))
-        selected = (await self._select(project_root=self.first["root"]))["result"]
+            self.assertEqual(
+                {"error": "ValueError", "message": "invalid_project_root"},
+                await self._select(project_root=value),
+            )
+        self.assertEqual(
+            {"error": "ValueError", "message": "outside_project_root"},
+            await self._select(project_root=str(self.projects.parent)),
+        )
+        selected = (await self._select(project_root=self.first["root"]))[
+            "result"
+        ]
         self.assertEqual(set(self.first), set(selected))
         self.assertEqual(self.first["root"], selected["root"])
         self.assertEqual(self.first["instance_id"], selected["instance_id"])
-        self.assertEqual({"iwe_console": {"storage": "disk"}, "journal": {"storage": "files"}},
-                         selected["parameters"]["runtime"])
+        self.assertEqual(
+            {
+                "iwe_console": {"storage": "disk"},
+                "journal": {"storage": "files"},
+            },
+            selected["parameters"]["runtime"],
+        )
         async with self._lease(selected, start=False) as (reader, _):
             self.assertEqual({"result": None}, await _response(reader))
         self.assertEqual(0, (await self._status())["loaded_project_count"])
@@ -185,34 +227,66 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
         await self._start_owner()
         invalid_request = (
             {"operation": "lease", "binding": self.first, "start": 1},
-            {"operation": "lease", "binding": self.first, "start": True, "extra": 1},
+            {
+                "operation": "lease",
+                "binding": self.first,
+                "start": True,
+                "extra": 1,
+            },
             {"operation": "lease", "binding": self.first},
         )
         for request in invalid_request:
             async with self._connection(request) as (reader, _):
-                self.assertEqual({"error": "ValueError", "message": "Invalid peer owner request"},
-                                 await _response(reader))
-        for binding in (self.first | {"tool_blacklist": [1]}, self.first | {"release_workflows_enabled": 1},
-                        self.first | {"extra": "unexpected"}, None):
+                self.assertEqual(
+                    {
+                        "error": "ValueError",
+                        "message": "Invalid peer owner request",
+                    },
+                    await _response(reader),
+                )
+        for binding in (
+            self.first | {"tool_blacklist": [1]},
+            self.first | {"release_workflows_enabled": 1},
+            self.first | {"extra": "unexpected"},
+            None,
+        ):
             async with self._lease(binding, start=False) as (reader, _):
-                self.assertEqual({"error": "RuntimeError", "message": "Invalid Project admission response"},
-                                 await _response(reader))
+                self.assertEqual(
+                    {
+                        "error": "RuntimeError",
+                        "message": "Invalid Project admission response",
+                    },
+                    await _response(reader),
+                )
         async with self._lease(self.first, start=False) as (reader, _):
             self.assertEqual({"result": None}, await _response(reader))
 
     async def test_changed_host_settings_rejects_selection(self):
         await self._start_owner()
         settings = self.socket.with_name("host.toml")
-        settings.write_text(settings.read_text() + "\n[logging]\nlevel='WARNING'\n")
-        self.assertEqual({"error": "ValueError", "message": "host_configuration_stale"},
-                         await self._select(project_root=self.first["root"]))
+        settings.write_text(
+            settings.read_text() + "\n[logging]\nlevel='WARNING'\n"
+        )
+        self.assertEqual(
+            {"error": "ValueError", "message": "host_configuration_stale"},
+            await self._select(project_root=self.first["root"]),
+        )
 
-    async def test_select_requires_explicit_project_on_single_project_host(self):
+    async def test_select_requires_explicit_project_on_single_project_host(
+        self,
+    ):
         await self._start_owner(project_root=self.first["root"])
-        self.assertEqual({"error": "ValueError", "message": "missing_project_root"}, await self._select())
-        self.assertEqual({"error": "ValueError", "message": "outside_project_root"},
-                         await self._select(project_root=self.second["root"]))
-        selected = (await self._select(project_root=self.first["root"]))["result"]
+        self.assertEqual(
+            {"error": "ValueError", "message": "missing_project_root"},
+            await self._select(),
+        )
+        self.assertEqual(
+            {"error": "ValueError", "message": "outside_project_root"},
+            await self._select(project_root=self.second["root"]),
+        )
+        selected = (await self._select(project_root=self.first["root"]))[
+            "result"
+        ]
         self.assertEqual(self.first["instance_id"], selected["instance_id"])
 
     async def _assert_busy(self, binding):
@@ -228,7 +302,9 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
                         self.assertIn("result", reply, reply)
                         writer.write(b"R")
                         await writer.drain()
-                        self.assertEqual({"result": None}, await _response(reader))
+                        self.assertEqual(
+                            {"result": None}, await _response(reader)
+                        )
                         return reply["result"]
                 await asyncio.sleep(0.01)
 
@@ -237,21 +313,35 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
         async with self._lease(self.first) as (reader, _):
             held = await _response(reader)
             self.assertIn("result", held, held)
-            self.assertTrue(Path(held["result"]["database_socket"]).is_socket())
+            self.assertTrue(
+                Path(held["result"]["database_socket"]).is_socket()
+            )
             await self._assert_busy(self.second)
         peers = await self._acquire(self.second)
         self.assertTrue(Path(peers["orchestrator_socket"]).is_socket())
         self.assertFalse(Path(held["result"]["database_socket"]).exists())
         report = await self._status()
         self.assertEqual(1, report["loaded_project_count"])
-        self.assertEqual(self.second["instance_id"], report["loaded_project_processes"][0]["instance_id"])
+        self.assertEqual(
+            self.second["instance_id"],
+            report["loaded_project_processes"][0]["instance_id"],
+        )
         async with self._lease(self.first, start=False) as (reader, _):
             self.assertEqual({"result": None}, await _response(reader))
-        self.assertTrue(Path((await self._acquire(self.first))["database_socket"]).is_socket())
+        self.assertTrue(
+            Path(
+                (await self._acquire(self.first))["database_socket"]
+            ).is_socket()
+        )
 
     async def test_disconnect_during_start_returns_slot(self):
         await self._start_owner()
-        storage = Path(self.first["root"]) / ".anechoic_runtime" / "iwe_console" / "beta"
+        storage = (
+            Path(self.first["root"])
+            / ".anechoic_runtime"
+            / "iwe_console"
+            / "beta"
+        )
         async with self._lease(self.first) as (reader, _):
             reply = asyncio.create_task(_response(reader))
             try:
@@ -260,7 +350,9 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
                         self.assertFalse(reply.done())
                         await asyncio.sleep(0.01)
                 await self._assert_busy(self.second)
-                self.assertFalse(reply.done(), "The cold lease already completed")
+                self.assertFalse(
+                    reply.done(), "The cold lease already completed"
+                )
             finally:
                 reply.cancel()
                 with suppress(asyncio.CancelledError):
@@ -272,14 +364,24 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
         await self._start_owner()
         wrong = self.first | {"manifest_path": self.second["manifest_path"]}
         async with self._lease(wrong) as (reader, _):
-            self.assertEqual({"error": "ValueError", "message": "project_declarations_stale"},
-                             await _response(reader))
+            self.assertEqual(
+                {
+                    "error": "ValueError",
+                    "message": "project_declarations_stale",
+                },
+                await _response(reader),
+            )
         self.assertEqual(0, (await self._status())["loaded_project_count"])
 
     async def _peer_pids(self):
         status = await self._status()
-        return {entry["instance_id"]: (entry["kernel_pid"], entry["orchestrator_pid"])
-                for entry in status["loaded_project_processes"]}
+        return {
+            entry["instance_id"]: (
+                entry["kernel_pid"],
+                entry["orchestrator_pid"],
+            )
+            for entry in status["loaded_project_processes"]
+        }
 
     async def _wait_for_exit(self, pid):
         async with asyncio.timeout(15):
@@ -328,9 +430,15 @@ class PeerOwnerTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(other, current[second])
         async with self._lease(self.first, start=False) as (reader, _):
             result = (await _response(reader))["result"]
-            transport = httpx2.AsyncHTTPTransport(uds=result["database_socket"])
-            async with httpx2.AsyncClient(transport=transport, base_url="http://private", trust_env=False) as kernel:
+            transport = httpx2.AsyncHTTPTransport(
+                uds=result["database_socket"]
+            )
+            async with httpx2.AsyncClient(
+                transport=transport, base_url="http://private", trust_env=False
+            ) as kernel:
                 health = (await kernel.get("/health")).json()["result"]
             self.assertIs(True, health["ready"])
-            self.assertEqual(self.first["manifest_sha256"], health["manifest_sha256"])
+            self.assertEqual(
+                self.first["manifest_sha256"], health["manifest_sha256"]
+            )
             self.assertIsNotNone(health["generation"])

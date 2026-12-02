@@ -2,16 +2,20 @@
 
 <script lang="ts">
   import { onMount, tick } from 'svelte';
+  import AppHeader from './AppHeader.svelte';
+  import AppQueryEditor from './AppQueryEditor.svelte';
   import { bindWorkspace, monitorWorkspace } from './app_bootstrap';
+  import { serverViewChanges } from './app_server_view';
   import { standaloneContext } from './standalone_context';
   import { performAction, fetchViewResult, resultPager, synchronizeDraft, gridCommands, type Tab } from './app_actions';
-  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, SqlEditor, SyncStatus, ViewTabs } from './lib/lib__shared';
+  import { Button, CommandPalette, NameDialog, OpenSavedDialog, Preferences, SavedPanel, ViewTabs } from './lib/lib__shared';
   import { WorkbenchApi, WorkspaceApi, formatSql, cleanAfterSave, newView, persistable, restore, storageKey, workspaceTabs } from './lib/lib__shared';
   import { AtomActions, AtomModal, ConsoleDiagnostics, ConsoleNavigation, ConsoleQueryPanel, consoleView, readConsoleStorage, setConsoleView, STRUCTURE_SQL } from './lib/lib__shared';
   import type { AtomDocumentData, ConsoleView } from './lib/lib__shared';
   import type { Command, PreferenceCommand, NativeBootstrap, OperationCaller, GridState, QueryLogItem, QueryResult, ResultDisplayPreferences, SavedIdentity, SavedItem, Schema, SourceSyncStatus, WorkspaceState, WorkspaceView } from './lib/lib__shared';
 
-  const props: { caller: OperationCaller; native?: NativeBootstrap } = $props();
+  const props: { caller: OperationCaller; native?: NativeBootstrap } =
+    $props();
   const caller = props.caller;
   const native = props.native;
   let browserStorageUnavailable = $state(false);
@@ -19,7 +23,8 @@
     if (browserStorageUnavailable) return;
     try { return operation(); } catch { browserStorageUnavailable = true; }
   }
-  const standalone = native === undefined ? standaloneContext(browserStorage) : undefined;
+  const standalone = native === undefined ?
+    standaloneContext(browserStorage) : undefined;
   let projectName = $state('');
   const workspaceId = native?.sessionId ?? standalone!.workspaceId;
   const embedded = native !== undefined || standalone?.embedded === true;
@@ -33,8 +38,10 @@
   let active = $derived(tabs.find((tab) => tab.id === activeId)); let commands = $derived(buildCommands());
   let check = $derived(active?.check && active.check.sql === active.sql ? active.check : undefined);
 
-  const nav = new ConsoleNavigation(caller, () => activeId, openAtomTab, () => view = 'view');
-  const rebuild = (target: string) => api.rebuild(target).finally(refreshStatus);
+  const nav = new ConsoleNavigation(caller, () => activeId, openAtomTab,
+    () => view = 'view');
+  const rebuild = (target: string) =>
+    api.rebuild(target).finally(refreshStatus);
   async function openAtomTab(ref: string) {
     if (!await addView('last', ref)) return;
     await tick();
@@ -49,7 +56,8 @@
       edit(setConsoleView(sql, kind), 0);
     } catch (error) { fail(active.id, error); }
   }
-  const message = (error: unknown) => error instanceof Error ? error.message : 'Request failed';
+  const message = (error: unknown) =>
+    error instanceof Error ? error.message : 'Request failed';
   function tabById(id: string) { return tabs.find((tab) => tab.id === id); }
   function tabName(tab: Tab) { return tab.name || tab.title; }
   function updateTab(id: string, changes: Partial<Tab>) { tabs = tabs.map((tab) => tab.id === id ? { ...tab, ...changes } : tab); }
@@ -81,15 +89,9 @@
     if (next === 'diagnostics') void refreshStatus();
   }
   function applyServerView(server: WorkspaceView, replace = false) {
-    const current = tabById(server.id); if (!current) return;
-    if (!replace && (current.syncDirty || current.dirty) && server.sql !== current.sql) {
-      updateTab(server.id, { ...(server.name === undefined ? { name: undefined } : { name: server.name }), run: server.result, serverSql: server.sql, serverRevision: server.revision });
-      return;
-    }
-    updateTab(server.id, {
-      ...(server.name === undefined ? { name: undefined } : { name: server.name }), revision: server.revision, run: server.result,
-      ...(replace ? { sql: server.sql, savedSql: server.sql, cursor: server.cursor_position, dirty: false, syncDirty: false, conflict: false, result: undefined, check: undefined, serverSql: undefined, serverRevision: undefined } : {}),
-    });
+    const current = tabById(server.id);
+    if (current) updateTab(server.id,
+      serverViewChanges(current, server, replace));
   }
   function fetchRemoteResult(id: string) {
     const tab = tabById(id); const queryId = tab?.run?.query_id;
@@ -273,7 +275,7 @@
   });
 </script>
 
-<main class="workbench"><header class="app-header"><span class="brand-mark">CA</span><span class="app-name">IWE Console</span>{#if projectName}<span class="project-label">Project: {projectName}</span>{/if}<div class="header-right"><SyncStatus status={syncStatus} /><div class="header-utilities" role="tablist" aria-label="IWE Console views"><button class:active={view === 'settings'} type="button" role="tab" aria-selected={view === 'settings'} onclick={() => showUtility('settings')}>Settings</button><button class:active={view === 'saved'} type="button" role="tab" aria-label="Bookmarks and saved Views" title="Bookmarks and saved Views" aria-selected={view === 'saved'} onclick={() => showUtility('saved')}>Saved</button><button class:active={view === 'diagnostics'} type="button" role="tab" aria-selected={view === 'diagnostics'} onclick={() => showUtility('diagnostics')}>Diagnostics</button></div></div></header><section class="workspace"><div class="work-main">
+<main class="workbench"><AppHeader {projectName} {syncStatus} {view} {showUtility} /><section class="workspace"><div class="work-main">
   <div class="workspace-toolbar"><div class="toolbar-main"><ViewTabs {tabs} {activeId} utility={view} ready={workspaceReady} onselect={navigateView} onclose={closeView} onadd={addView} onrenamerequest={requestRename} onduplicate={duplicateView} /></div><div class="toolbar-actions"><Button disabled={!workspaceReady} onclick={() => commandOpen = true}>Commands <span class="shortcut">Cmd+P</span></Button></div></div>
   {#if browserStorageUnavailable}<p class="error" role="alert">Browser storage is unavailable. Reloading or closing IWE Console may lose unsaved edits.</p>{/if}
   <Preferences storageKey={namespace} {embedded} visible={view === 'settings'} {resultDisplay} onresultdisplaychange={setResultDisplay} onlayoutchange={() => gridLayoutVersion += 1} oncommands={(items) => preferenceCommands = items} />
@@ -284,9 +286,7 @@
       {collapsed} {nav} {atomActions} query={api.graphQuery} onBuilderChange={(sql) => edit(sql, 0, true)} {selectView} display={resultDisplay}
       {grid} layoutVersion={gridLayoutVersion} {setResultDisplay} {setGrid} {adaptPage} {page}>
       {#snippet editor()}
-<div class="panel-heading"><button class="editor-heading" type="button" aria-expanded={!collapsed} aria-controls={`query-editor-${active.id}`} onclick={() => collapsed = !collapsed}><span>Query editor</span><span class="editor-heading-state">{collapsed ? 'Show editor' : 'Hide editor'}</span></button>{#if active.saved}<span class="saved-reference">Saved: <a href={active.saved.saved_query_url} onclick={(event) => savedLink(event, active.id)}>{active.saved.saved_query_id}</a></span>{/if}</div><div class="editor-content" id={`query-editor-${active.id}`} hidden={collapsed}>{#key active.id}<SqlEditor value={active.sql} cursor={active.cursor} disabled={!workspaceReady || active.busy} {schema} onchange={edit} onaction={(kind, cursor) => action(kind, cursor)} />{/key}</div><div class="query-actions"><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => action('run')}>Run <span class="shortcut">Cmd+Enter</span></Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => action('check')}>Check <span class="shortcut">Shift+Cmd+Enter</span></Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={formatActive}>Format</Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={requestSave}>Run &amp; Save</Button><Button disabled={!workspaceReady || active.busy || savedBusy} onclick={() => saveView()}>Save View</Button></div>
-        {#if active.error}<p class="error" role="alert">{active.error}</p>{/if}
-        {#if active.saveError}<p class="error" role="alert">{active.saveError}</p>{/if}
+        <AppQueryEditor {active} {collapsed} {workspaceReady} {savedBusy} {schema} toggle={() => collapsed = !collapsed} {savedLink} {edit} {action} {formatActive} {requestSave} {saveView} />
       {/snippet}
     </ConsoleQueryPanel>
   {/if}

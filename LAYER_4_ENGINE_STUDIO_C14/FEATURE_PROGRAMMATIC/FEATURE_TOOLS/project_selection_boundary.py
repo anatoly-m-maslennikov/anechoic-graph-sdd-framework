@@ -1,4 +1,5 @@
 """Pin and revalidate Project declaration boundaries."""
+
 from collections.abc import Iterable, Mapping
 from dataclasses import field
 import hashlib
@@ -9,16 +10,15 @@ from typing import Any
 from pydantic import ConfigDict
 from pydantic.dataclasses import dataclass
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    CEILINGS,
-    ReadContext,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    ProjectSelectionError,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import (
-    parse_settings_carrier,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import (
+        CEILINGS,
+        ReadContext,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import ProjectSelectionError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_settings_carrier  # fmt: skip
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.project_selection_paths import (
     SETTINGS_FILENAME,
     _control_relative,
@@ -44,7 +44,7 @@ class _DeclarationBoundaryProof:
         )
 
     def revalidate(self, *, reader: ReadContext | None = None) -> None:
-        """Reopen the original marker set without replacing any captured pin."""
+        """Reopen markers without replacing captured pins."""
         reader = (
             reader
             if reader is not None
@@ -69,8 +69,12 @@ class _DeclarationBoundaryProof:
                 )
 
 
-
-def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, str | None]) -> dict[str, Any] | None:
+def _marker(
+    root: Path,
+    directory: Path,
+    reader: ReadContext,
+    pins: dict[str, str | None],
+) -> dict[str, Any] | None:
     path = directory / SETTINGS_FILENAME
     key = path.relative_to(root).as_posix()
     try:
@@ -90,6 +94,10 @@ def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, st
     if reader.fingerprints[str(path)] != digest:
         raise ProjectSelectionError("Declaration boundary evidence changed")
     pins[key] = digest
+    return _marker_settings(raw, directory)
+
+
+def _marker_settings(raw, directory):
     try:
         settings = parse_settings_carrier(raw)
         project, paths = settings.get("project"), settings.get("paths")
@@ -112,7 +120,9 @@ def _marker(root: Path, directory: Path, reader: ReadContext, pins: dict[str, st
                 "Declaration boundary Settings contradict their control root"
             )
     except (UnicodeError, ValueError) as error:
-        raise ProjectSelectionError("Declaration boundary Settings are invalid or contradictory") from error
+        raise ProjectSelectionError(
+            "Declaration boundary Settings are invalid or contradictory"
+        ) from error
     return settings
 
 
@@ -161,10 +171,10 @@ def _declaration_boundary_proof(
     *,
     reader: ReadContext | None = None,
 ) -> _DeclarationBoundaryProof:
-    """Pin Settings-defined boundaries along only the supplied declaration paths.
+    """Pin Settings boundaries along the supplied declaration paths.
 
     This private refusal check neither resolves logical Settings Revisions nor
-    selects another Project.  Callers retain its proof through their final check.
+    selects another Project. Callers retain its proof through the final check.
     """
     root = _project_root(project_root)
     control = root / _control_relative(control_root)
@@ -189,7 +199,8 @@ def _declaration_boundary_proof(
                     directory.parent, Path(directory.name)
                 ) != _instance_id(root, control.relative_to(root)):
                     raise ProjectSelectionError(
-                        "Scope Unit Declaration path crosses another Project control root"
+                        "Scope Unit Declaration path crosses another Project "
+                        "control root"
                     )
         proof = _DeclarationBoundaryProof(root, pins, reader)
         proof.revalidate(reader=reader)
@@ -200,4 +211,3 @@ def _declaration_boundary_proof(
         raise ProjectSelectionError(
             "Project declaration boundary evidence is unavailable or unsafe"
         ) from error
-

@@ -16,7 +16,10 @@ from unittest.mock import Mock, patch
 import httpx2
 
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    DirectGateway, beta_runtime_arguments, runtime_stack, server_main,
+    DirectGateway,
+    beta_runtime_arguments,
+    runtime_stack,
+    server_main,
 )
 from MCP_PATCHBAY_C21.FEATURE_MCP.docker.docker__shared import (
     supervise_project,
@@ -211,13 +214,26 @@ class LauncherRuntimeProfileTests(unittest.TestCase):
 class DirectSupervisorProbe:
     command = [sys.executable, "-B", "fixture-mcp.py"]
 
-    def __init__(self, manifest, *, repair=None, invalid=False, lifecycle=(), diagnostics=None, bound=None):
+    def __init__(
+        self,
+        manifest,
+        *,
+        repair=None,
+        invalid=False,
+        lifecycle=(),
+        diagnostics=None,
+        bound=None,
+    ):
         self.manifest = manifest
         self.repair = repair
         self.invalid = invalid
         self.lifecycle = iter(lifecycle)
         self.diagnostics, self.bound = diagnostics, bound
-        self.real_popen, self.real_wait, self.real_is_socket = subprocess.Popen, Event.wait, Path.is_socket
+        self.real_popen, self.real_wait, self.real_is_socket = (
+            subprocess.Popen,
+            Event.wait,
+            Path.is_socket,
+        )
         self.api_sockets = set()
         self.launched = {"owner": [], "api": [], "mcp": [], "diagnostics": []}
         self.events = []
@@ -231,7 +247,11 @@ class DirectSupervisorProbe:
             return self.real_popen(command, **options)
         env = options["env"]
         if command == self.command:
-            role = "diagnostics" if env.get("ANECHOIC_BETA_DIRECT_DIAGNOSTICS") == "1" else "mcp"
+            role = (
+                "diagnostics"
+                if env.get("ANECHOIC_BETA_DIRECT_DIAGNOSTICS") == "1"
+                else "mcp"
+            )
         else:
             role = "api" if command[-2:] == ["--role", "api"] else "owner"
         self.launched[role].append((command, env))
@@ -277,7 +297,9 @@ class DirectSupervisorProbe:
     def wait_for_event(self, stopping, timeout=None):
         self.polls += 1
         if self.polls > 12:
-            raise AssertionError("Supervisor did not complete its fixture cycle")
+            raise AssertionError(
+                "Supervisor did not complete its fixture cycle"
+            )
         if self.diagnostics is not None and not self.launched["owner"]:
             return self.real_wait(stopping, timeout)
         if self.invalid and self.gate is not None and self.gate.exists():
@@ -299,20 +321,44 @@ class DirectSupervisorProbe:
         self.events.append(("lifecycle",))
         args = self.launched["owner"][-1][0]
         instance = args[args.index("--instance-id") + 1]
-        return httpx2.Response(200, json={"result": {"instance_id": instance,
-                                                    "lifecycle_active": next(self.lifecycle, False)}})
+        return httpx2.Response(
+            200,
+            json={
+                "result": {
+                    "instance_id": instance,
+                    "lifecycle_active": next(self.lifecycle, False),
+                }
+            },
+        )
 
     def run(self, root, stack):
         environment = dict(os.environ, ANECHOIC_RUNTIME_STACK=stack)
         environment.pop("ANECHOIC_RUNTIME_PROFILE", None)
         runtime_stack.cache_clear()
         try:
-            with (patch.dict(os.environ, environment, clear=True),
-                  patch.object(Event, "wait", autospec=True, side_effect=self.wait_for_event),
-                  patch.object(subprocess, "Popen", side_effect=self.start_child),
-                  patch.object(Path, "is_socket", autospec=True, side_effect=self.is_socket),
-                  patch.object(httpx2, "Client") as client, redirect_stderr(StringIO()) as stderr):
-                client.return_value.__enter__.return_value.get.side_effect = self.jobs_health
+            with (
+                patch.dict(os.environ, environment, clear=True),
+                patch.object(
+                    Event,
+                    "wait",
+                    autospec=True,
+                    side_effect=self.wait_for_event,
+                ),
+                patch.object(
+                    subprocess, "Popen", side_effect=self.start_child
+                ),
+                patch.object(
+                    Path,
+                    "is_socket",
+                    autospec=True,
+                    side_effect=self.is_socket,
+                ),
+                patch.object(httpx2, "Client") as client,
+                redirect_stderr(StringIO()) as stderr,
+            ):
+                client.return_value.__enter__.return_value.get.side_effect = (
+                    self.jobs_health
+                )
                 result = supervise_project(self.command, environment, root)
             return result, stderr.getvalue()
         finally:
@@ -320,5 +366,12 @@ class DirectSupervisorProbe:
 
 
 def runtime_flags(command):
-    return {name: command[command.index(name) + 1]
-            for name in ("--instance-id", "--manifest-sha256", "--workbench-storage", "--socket")}
+    return {
+        name: command[command.index(name) + 1]
+        for name in (
+            "--instance-id",
+            "--manifest-sha256",
+            "--workbench-storage",
+            "--socket",
+        )
+    }

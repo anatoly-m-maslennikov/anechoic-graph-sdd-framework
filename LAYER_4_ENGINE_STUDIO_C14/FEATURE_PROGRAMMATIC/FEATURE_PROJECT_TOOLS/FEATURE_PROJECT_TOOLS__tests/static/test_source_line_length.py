@@ -15,7 +15,8 @@ from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.test_suite__shared import (
 def finding(path, start, additional_lines=0):
     return {
         "location": {
-            "path": path, "lines": {"begin": start, "end": additional_lines},
+            "path": path,
+            "lines": {"begin": start, "end": additional_lines},
         },
         "description": "Line too long",
     }
@@ -38,12 +39,9 @@ class SourceLineLengthTests(unittest.TestCase):
                 self.assertEqual(lint.main(), 0)
                 scan.assert_not_called()
 
-                config = (
-                    Path(directory)
-                    / (
-                        'LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/py'
-                        'project.toml'
-                    )
+                config = Path(directory) / (
+                    "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/py"
+                    "project.toml"
                 )
                 config.parent.mkdir(parents=True)
                 config.write_text(
@@ -69,9 +67,15 @@ class SourceLineLengthTests(unittest.TestCase):
             (root / old).write_text("unchanged\n")
             lint.git(root, "add", "--all")
             lint.git(
-                root, "-c", "user.name=Test",
-                "-c", "user.email=test@example.org",
-                "commit", "--quiet", "-m", "Baseline",
+                root,
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.org",
+                "commit",
+                "--quiet",
+                "-m",
+                "Baseline",
             )
             lint.git(root, "mv", old, renamed)
             (root / script).write_text("inserted\nlegacy\nedited\n")
@@ -81,11 +85,15 @@ class SourceLineLengthTests(unittest.TestCase):
             )
 
             diagnostics = [
-                finding(script, 1), finding(script, 2, 1),
-                finding(renamed, 1), finding(new, 1),
+                finding(script, 1),
+                finding(script, 2, 1),
+                finding(renamed, 1),
+                finding(new, 1),
             ]
             with patch.object(
-                lint, "checker_findings", return_value=diagnostics,
+                lint,
+                "checker_findings",
+                return_value=diagnostics,
             ):
                 results = lint.line_length_findings(root, "HEAD")
 
@@ -94,7 +102,8 @@ class SourceLineLengthTests(unittest.TestCase):
                 [(path, line) for path, line, _ in results],
             )
             self.assertIn(
-                (new, 2, "Next-line suppression is disabled"), results,
+                (new, 2, "Next-line suppression is disabled"),
+                results,
             )
 
     def test_static_checks_all_covered_files_and_reports_tool_errors(self):
@@ -136,8 +145,7 @@ class SourceLineLengthTests(unittest.TestCase):
                 "root = true\n\n[*.py]\nmax_line_length = 79\n",
             )
             (root / "example.py").write_text(
-                "\n".join(["x" * 79, "x" * 80, "é" * 79, "é" * 80])
-                + "\n",
+                "\n".join(["x" * 79, "x" * 80, "é" * 79, "é" * 80]) + "\n",
                 encoding="utf-8",
             )
             results = lint.checker_findings(root, ["example.py"])
@@ -148,5 +156,6 @@ class SourceLineLengthTests(unittest.TestCase):
 
     def test_line_endings_do_not_create_changed_lines(self):
         self.assertEqual(
-            {2}, lint.new_lines(b"old\r\nkeep\r\n", b"keep\nnew\n"),
+            {2},
+            lint.new_lines(b"old\r\nkeep\r\n", b"keep\nnew\n"),
         )

@@ -8,16 +8,16 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-    FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    capture,
-    resolve_realization,
-    run_graph_build,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .import_graph__shared import (
+        capture,
+        resolve_realization,
+        run_graph_build,
+    )  # fmt: skip
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-    FEATURE_IMPORT_GRAPH_C61.FEATURE_IMPORT_GRAPH_C61__tests.\
-    _realization_cases import RealizationCases
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .FEATURE_IMPORT_GRAPH_C61__tests._realization_cases \
+    import RealizationCases  # fmt: skip
 
 
 _GRAPH_CLI = (
@@ -168,9 +168,7 @@ class RealizationTests(RealizationCases, unittest.TestCase):
         subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
         return tmp_path
 
-
-    def \
-    test_executables_define_packages_without_becoming_python_import_targets(
+    def test_executables_define_packages_without_becoming_python_import_targets(
         self,
     ):
         root = self._temporary_project()

@@ -31,8 +31,8 @@ os.kill(matches[0], signal.SIGKILL)
 """
 
 _KERNEL = (
-    'KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__'
-    'shared'
+    "KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.DATABASE_SERVER_beta_C71__"
+    "shared"
 )
 _ORCHESTRATOR = "ORCHESTRATOR_beta_C68.ORCHESTRATOR_beta_C68__shared"
 
@@ -87,7 +87,9 @@ async def _query_after_recovery(case, session, project):
             await asyncio.sleep(0.15)
 
 
-async def assert_core_recovery(case, endpoint, projects, http, unaffected_query_id):
+async def assert_core_recovery(
+    case, endpoint, projects, http, unaffected_query_id
+):
     base = await asyncio.to_thread(_pairs, case)
     case.assertEqual(2, len(base))
     facades = case._assert_project_processes(projects)
@@ -106,9 +108,22 @@ async def assert_core_recovery(case, endpoint, projects, http, unaffected_query_
     sibling = "alpha" if project == "beta" else "beta"
     for module in (_KERNEL, _ORCHESTRATOR):
         await asyncio.to_thread(
-            subprocess.run, ["docker", "exec", case._shared_candidate_container, "python", "-B",
-                             "-c", KILL_CHILD, module, instance],
-            timeout=image_timeout(10), check=True, capture_output=True, text=True,
+            subprocess.run,
+            [
+                "docker",
+                "exec",
+                case._shared_candidate_container,
+                "python",
+                "-B",
+                "-c",
+                KILL_CHILD,
+                module,
+                instance,
+            ],
+            timeout=image_timeout(10),
+            check=True,
+            capture_output=True,
+            text=True,
         )
         base[instance] = await _wait_for_pair(case, instance, base[instance])
         case.assertEqual(
@@ -120,11 +135,17 @@ async def assert_core_recovery(case, endpoint, projects, http, unaffected_query_
         ):
             await session.initialize()
             await _query_after_recovery(case, session, projects / project)
-            page = await session.call_tool("query_page", {
-                "project_root": str(projects / sibling), "query_id": unaffected_query_id[sibling],
-                "caller_context": {"session_id": "candidate-" + sibling},
-                "offset": 0, "page_size": 1, "result_delivery": "inline",
-            })
+            page = await session.call_tool(
+                "query_page",
+                {
+                    "project_root": str(projects / sibling),
+                    "query_id": unaffected_query_id[sibling],
+                    "caller_context": {"session_id": "candidate-" + sibling},
+                    "offset": 0,
+                    "page_size": 1,
+                    "result_delivery": "inline",
+                },
+            )
             case.assertFalse(page.is_error, page.structured_content)
             case.assertEqual(
                 [[f"{sibling.upper()}-S-001"]], page.structured_content["rows"]

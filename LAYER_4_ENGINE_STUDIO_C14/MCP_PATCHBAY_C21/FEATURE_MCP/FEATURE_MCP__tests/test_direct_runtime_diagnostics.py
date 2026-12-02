@@ -1,4 +1,5 @@
 """Check the direct transport's degraded startup and binding recovery."""
+
 import asyncio
 import os
 import socket
@@ -14,7 +15,11 @@ from unittest.mock import Mock, patch
 import httpx2
 from mcp.server.lowlevel import Server
 from MCP_PATCHBAY_C21.FEATURE_MCP.FEATURE_MCP__shared import (
-    HEALTH_PATH, MCP_PATH, BackendClient, create_http_app, http_main,
+    HEALTH_PATH,
+    MCP_PATH,
+    BackendClient,
+    create_http_app,
+    http_main,
 )
 from .FEATURE_MCP__tests__shared import write_manifest
 from .test_launcher_runtime_profiles import DirectSupervisorProbe
@@ -44,11 +49,27 @@ class DirectRuntimeDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             "ANECHOIC_BETA_DIRECT_TRANSPORT_GATE": str(gate),
             "ANECHOIC_BETA_DIRECT_DIAGNOSTICS": "1",
         }
-        process = subprocess.Popen([sys.executable, "-B", "-m", "MCP_PATCHBAY_C21.FEATURE_MCP.server",
-                                    "--project-root", str(gate.parent), "--transport", "streamable-http"],
-                                   env=environment, stdout=log, stderr=log)
+        process = subprocess.Popen(
+            [
+                sys.executable,
+                "-B",
+                "-m",
+                "MCP_PATCHBAY_C21.FEATURE_MCP.server",
+                "--project-root",
+                str(gate.parent),
+                "--transport",
+                "streamable-http",
+            ],
+            env=environment,
+            stdout=log,
+            stderr=log,
+        )
         self.addCleanup(self._stop_diagnostics, process)
-        client = await self.enterAsyncContext(httpx2.AsyncClient(base_url="http://127.0.0.1:8092", trust_env=False))
+        client = await self.enterAsyncContext(
+            httpx2.AsyncClient(
+                base_url="http://127.0.0.1:8092", trust_env=False
+            )
+        )
         deadline = time.monotonic() + 30
         while time.monotonic() < deadline and process.poll() is None:
             try:
@@ -87,7 +108,9 @@ class DirectRuntimeDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
             probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             probe.bind(("0.0.0.0", 8092))
 
-    def test_missing_manifest_serves_diagnostics_until_initial_binding_is_available(self):
+    def test_missing_manifest_serves_diagnostics_until_initial_binding_is_available(
+        self,
+    ):
         directory = Path(self.enterContext(TemporaryDirectory())).resolve()
         manifest = write_manifest(self, directory / "_anechoic_anechoic")
         raw = manifest.read_bytes()
@@ -132,9 +155,25 @@ class DirectRuntimeDiagnosticsTests(unittest.IsolatedAsyncioTestCase):
                 for role in ("diagnostics", "owner", "api", "mcp")
             ],
         )
-        self.assertEqual([((200, {"state": "degraded", "health_warning": "project_manifest_invalid"}),
-                           (409, {"error": "project_manifest_invalid"})),
-                          ((200, {"state": "pending"}), (200, {"error": "project_build_pending"}))], observed)
+        self.assertEqual(
+            [
+                (
+                    (
+                        200,
+                        {
+                            "state": "degraded",
+                            "health_warning": "project_manifest_invalid",
+                        },
+                    ),
+                    (409, {"error": "project_manifest_invalid"}),
+                ),
+                (
+                    (200, {"state": "pending"}),
+                    (200, {"error": "project_build_pending"}),
+                ),
+            ],
+            observed,
+        )
 
     def test_managed_backend_attaches_before_advertising_projection_readiness(
         self,

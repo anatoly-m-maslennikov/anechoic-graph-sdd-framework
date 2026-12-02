@@ -21,7 +21,8 @@ test('runs both formal Diagnostics rebuilds against the Project runtime',
   async ({ page }) => {
   const { inspect_console_diagnostics: cases } =
     formalCases<DiagnosticsCase>('inspect_console_diagnostics');
-  const healthy = cases.find(item => item.name === 'healthy')!.effect[2].runtime!;
+  const healthy = cases.find(
+    item => item.name === 'healthy')!.effect[2].runtime!;
   const rebuilds = cases.filter(item => item.input.reply === 'success');
   expect(rebuilds.map(item => item.input.target)).toEqual(
     ['realization_graph', 'all']);
@@ -45,7 +46,8 @@ test('runs both formal Diagnostics rebuilds against the Project runtime',
   }
 });
 
-test('opens a Document and restores authored SQL with a commented View directive',
+test(
+  'opens a Document and restores authored SQL with a commented View directive',
   async ({ page }) => {
   const sql = 'SELECT reference FROM atoms WHERE "header.context.template" = \'project_manifest\' '
     + 'AND status_group = \'Current\' LIMIT 1 VIEW /* display */ DOCUMENT -- keep';
@@ -53,8 +55,10 @@ test('opens a Document and restores authored SQL with a commented View directive
   const editor = page.getByRole('textbox', { name: 'Query editor' });
   await expect(editor).toBeEditable();
   await editor.fill(sql);
-  await page.getByRole('button', { name: 'Run Cmd+Enter', exact: true }).click();
-  await expect(page.locator('.document-stack').getByRole('article')).toBeVisible();
+  await page.getByRole('button',
+    { name: 'Run Cmd+Enter', exact: true }).click();
+  await expect(page.locator('.document-stack'
+    ).getByRole('article')).toBeVisible();
   await page.getByRole('button', { name: 'Save View', exact: true }).click();
   const saved = page.locator('.saved-reference').getByRole('link');
   await expect(saved).toHaveAttribute('href', /[?&]query=/);
@@ -66,7 +70,8 @@ test('opens a Document and restores authored SQL with a commented View directive
 
 async function runWithTerminalDiagnostics(page: Page) {
   const error = page.locator('.editor-panel p.error[role="alert"]').first();
-  const uiFailure = error.waitFor({ state: 'visible', timeout: 0 }).then(async () => {
+  const uiFailure = error.waitFor({ state: 'visible',
+      timeout: 0 }).then(async () => {
     throw new Error(`Workbench query failed: ${await error.innerText()}`);
   });
   const response = page.waitForResponse(reply =>

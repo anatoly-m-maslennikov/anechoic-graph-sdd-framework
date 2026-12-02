@@ -14,10 +14,16 @@ import httpx2
 from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_request_context import (
     current_request_context,
 )
-from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import beta_runtime_arguments, runtime_stack
+from MCP_PATCHBAY_C21.FEATURE_MCP.runtime_stack import (
+    beta_runtime_arguments,
+    runtime_stack,
+)
 
 
-_MODULE = "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_process"
+_MODULE = (
+    "IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.backend_"
+    "process"
+)
 _STARTUP_SECONDS = 180
 _DEV_LOCAL_STARTUP_SECONDS = 420
 
@@ -25,8 +31,12 @@ _DEV_LOCAL_STARTUP_SECONDS = 420
 def _validate_kernel_readiness(observed):
     kernel = observed.get("kernel_pid")
     generation = observed.get("generation")
-    if (type(kernel) is not int or kernel <= 1
-            or not isinstance(generation, str) or not generation):
+    if (
+        type(kernel) is not int
+        or kernel <= 1
+        or not isinstance(generation, str)
+        or not generation
+    ):
         raise RuntimeError("Invalid managed Kernel readiness")
 
 
@@ -50,10 +60,12 @@ class ToolProtocolError(RuntimeError):
             and isinstance(fault.get("message"), str)
         ):
             return cls(
-                fault["code"], fault["message"], result, status_code=status_code
+                fault["code"],
+                fault["message"],
+                result,
+                status_code=status_code,
             )
         return cls("tool_runtime_failure", "Invalid Backend response")
-
 
 
 class BackendClient:
@@ -246,9 +258,19 @@ class BackendClient:
 
 
 def _current_arguments(selection, socket, workbench_storage, journal_storage):
-    args = [_MODULE, "--socket", str(socket),
-            "--project-root", str(selection.root), "--control-root", selection.control_relative.as_posix(),
-            "--instance-id", selection.instance_id, "--manifest-sha256", selection.manifest_sha256]
+    args = [
+        _MODULE,
+        "--socket",
+        str(socket),
+        "--project-root",
+        str(selection.root),
+        "--control-root",
+        selection.control_relative.as_posix(),
+        "--instance-id",
+        selection.instance_id,
+        "--manifest-sha256",
+        selection.manifest_sha256,
+    ]
     if selection.host_root is not None:
         args += ["--host-project-root", str(selection.host_root)]
     if workbench_storage is not None:
@@ -295,12 +317,22 @@ def _stop_owner(owner):
 
 
 def _start_owner(selection, socket, workbench_storage, journal_storage, stack):
-    args = beta_runtime_arguments(selection, socket, workbench_storage, journal_storage)
+    args = beta_runtime_arguments(
+        selection, socket, workbench_storage, journal_storage
+    )
     args[0] = "ORCHESTRATOR_beta_C68.project_peer_owner"
     engine = Path(__file__).resolve().parents[2]
-    environment = {**{k: v for k, v in os.environ.items() if k != "PYTHONHOME"}, "PYTHONPATH": str(engine)}
-    owner = subprocess.Popen([sys.executable, "-B", "-P", "-m", *args],
-                             cwd=engine.parent, env=environment, stdin=subprocess.PIPE, stdout=2)
+    environment = {
+        **{k: v for k, v in os.environ.items() if k != "PYTHONHOME"},
+        "PYTHONPATH": str(engine),
+    }
+    owner = subprocess.Popen(
+        [sys.executable, "-B", "-P", "-m", *args],
+        cwd=engine.parent,
+        env=environment,
+        stdin=subprocess.PIPE,
+        stdout=2,
+    )
     stack.callback(_stop_owner, owner)
     deadline = monotonic() + _STARTUP_SECONDS
     bounded = os.getenv("ANECHOIC_TEST_IMAGE_DEADLINES") != "0"
@@ -314,7 +346,13 @@ def _start_owner(selection, socket, workbench_storage, journal_storage, stack):
 
 
 @contextmanager
-def backend_client(selection, *, workbench_storage=None, journal_storage=None, backend_socket=None):
+def backend_client(
+    selection,
+    *,
+    workbench_storage=None,
+    journal_storage=None,
+    backend_socket=None,
+):
     with ExitStack() as stack:
         if backend_socket is None:
             directory = stack.enter_context(
@@ -324,13 +362,27 @@ def backend_client(selection, *, workbench_storage=None, journal_storage=None, b
             transport = httpx2.HTTPTransport(uds=str(socket))
         else:
             socket = backend_socket
-            limits = httpx2.Limits(max_connections=100, max_keepalive_connections=0)
+            limits = httpx2.Limits(
+                max_connections=100, max_keepalive_connections=0
+            )
             transport = httpx2.HTTPTransport(uds=str(socket), limits=limits)
-        http = stack.enter_context(httpx2.Client(transport=transport, base_url="http://anechoic-backend",
-                                               trust_env=False, timeout=None))
+        http = stack.enter_context(
+            httpx2.Client(
+                transport=transport,
+                base_url="http://anechoic-backend",
+                trust_env=False,
+                timeout=None,
+            )
+        )
         if backend_socket is None and runtime_stack() == "beta_next":
-            _start_owner(selection, socket, workbench_storage, journal_storage, stack)
-        process = _start(selection, socket, workbench_storage, journal_storage) if backend_socket is None else None
+            _start_owner(
+                selection, socket, workbench_storage, journal_storage, stack
+            )
+        process = (
+            _start(selection, socket, workbench_storage, journal_storage)
+            if backend_socket is None
+            else None
+        )
         client = BackendClient(selection, process, http)
         try:
             yield client

@@ -1,7 +1,4 @@
-(
-    'Identify conflicts and deterministic frontier records for Methodology '
-    'candidates.'
-)
+"Identify conflicts and deterministic frontier records for Methodology candidates."
 
 from __future__ import annotations
 
@@ -10,9 +7,8 @@ import json
 from collections.abc import Iterable
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_candidate import (
-    Candidate,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY \
+    .methodology_candidate import Candidate  # fmt: skip
 
 
 def canonical_json(value: object) -> bytes:
@@ -96,7 +92,13 @@ def candidate_aliases(candidate: Candidate) -> set[str]:
     return {candidate.atom_id, stem, stem.split("--", 1)[0]}
 
 
-def _identity_conflicts(conflicts, by_identity, by_definition_term, involved_pairs, involved_priority):
+def _identity_conflicts(
+    conflicts,
+    by_identity,
+    by_definition_term,
+    involved_pairs,
+    involved_priority,
+):
     for atom_id, group in sorted(by_identity.items()):
         if len(group) <= 1:
             continue
@@ -194,11 +196,7 @@ def _group_conflicts(conflicts, by_priority_group, by_output):
                 group,
                 proposal,
                 output_path=(
-                    f'{group[0].output_relative}'
-                    '/'
-                    f'{role_directory}'
-                    '/'
-                    f'{basename}'
+                    f"{group[0].output_relative}/{role_directory}/{basename}"
                 ),
             )
         )
@@ -269,7 +267,13 @@ def detect_conflicts(candidates: list[Candidate]) -> list[dict[str, object]]:
         for candidate in group
     }
 
-    _identity_conflicts(conflicts, by_identity, by_definition_term, involved_pairs, involved_priority)
+    _identity_conflicts(
+        conflicts,
+        by_identity,
+        by_definition_term,
+        involved_pairs,
+        involved_priority,
+    )
     _relation_conflicts(
         conflicts, replacement_pairs, incompatibility_pairs, lookup
     )

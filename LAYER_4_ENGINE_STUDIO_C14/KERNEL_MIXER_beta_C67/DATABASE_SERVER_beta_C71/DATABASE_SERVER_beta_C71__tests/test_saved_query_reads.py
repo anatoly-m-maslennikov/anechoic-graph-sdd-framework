@@ -98,7 +98,12 @@ class SavedQueryReadsTest(unittest.TestCase):
         carrier = self.stage(_event(DISK_ID))
         with self.server("duckdb") as client:
             self.result(client.put("/generation", json=_generation()))
-            self.assertEqual([[1]], self.result(_query(client, "SELECT count(*) FROM work_journal"))["rows"])
+            self.assertEqual(
+                [[1]],
+                self.result(
+                    _query(client, "SELECT count(*) FROM work_journal")
+                )["rows"],
+            )
             self.assertFalse(carrier.exists())
             self.assert_saved_journal_items(client)
             pending = self.stage(_event(str(uuid7())))
@@ -241,7 +246,6 @@ class SavedQueryReadsTest(unittest.TestCase):
                 ),
             )
         self.assertEqual(rows, self.source.read_bytes())
-
 
     def test_journal_record_keeps_legacy_normalization(self):
         event = _event(FILE_ID, "worksheet", name="  ")

@@ -1,9 +1,11 @@
 from unittest.mock import patch
 
-from IWE_CONSOLE_C43.APP_IWE_CONSOLE.\
-    FEATURE_IMPORT_GRAPH_C61.import_graph__shared import (
-    capture, relevant_change, resolve_realization,
-)
+from IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IMPORT_GRAPH_C61 \
+    .import_graph__shared import (
+        capture,
+        relevant_change,
+        resolve_realization,
+    )  # fmt: skip
 
 
 class RealizationCases:

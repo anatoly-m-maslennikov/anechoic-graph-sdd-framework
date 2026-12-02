@@ -2,24 +2,76 @@
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+
+from pydantic import BaseModel, ConfigDict, SkipValidation
 
 from LAYER_1_RUNTIME_IMAGES_C81.LAYER_1_RUNTIME_IMAGES_C81__shared import (
     LocalReleaseError,
 )
 
+from .local_release_canary import canary_arguments, canary_endpoint
+
 _ROOT = Path(__file__).resolve().parents[3]
 _LOGS = Path(".anechoic_tmp/simple_local_release")
 _SUITE = "FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/test_suite__pub.py"
 _PREFLIGHT_SETUP = (
-    "Prepare the pinned Engine test environment with release.py local --prepare-environment "
+    "Prepare the pinned Engine test environment with release.py local --"
+    "prepare-environment "
     "--project-root <source-checkout> --run-id <id>."
 )
+
+
+class GateRun(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    root: Path
+    run_id: str
+    runner: Callable | None
+    # Keep the shared mapping used by the caller and its release journal.
+    log_paths: SkipValidation[dict[str, str]]
+    verify: Callable
+    target: Callable
+    named_file: Callable
+    logged_process: Callable
+    failed_output: Callable
+    record_logs: Callable | None = None
+    log_directory: Path | None = None
+
+
+class GateSource(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    project: Path
+    engine: Path
+    source_bound: bool
+    probe_help: bool
+    canary_root: Path | None
+    canary_settings_sha256: SkipValidation[str | None]
+
+
+def _gate_source(
+    gate,
+    source_root,
+    source_bound,
+    canary_root,
+    canary_settings_sha256,
+):
+    cwd = source_root or gate.root
+    source_bound = source_bound or source_root is not None
+    return GateSource(
+        project=cwd,
+        engine=(cwd if source_bound else _ROOT) / "LAYER_4_ENGINE_STUDIO_C14",
+        source_bound=source_bound,
+        probe_help=source_root is not None and gate.runner is None,
+        canary_root=canary_root,
+        canary_settings_sha256=canary_settings_sha256,
+    )
 
 
 def _gate_command(root, suite_phase, engine, source_bound):
@@ -107,51 +159,6 @@ def _source_image_phase(root, suite_phase, engine):
     )
 
 
-def _canary_arguments(
-    root, package, selection, run_id, canary_root, settings_sha256
-):
-    project = canary_root or root
-    project_mcp = selection.parameters.get("project_mcp", {})
-    blacklist = (
-        project_mcp.get("tool_blacklist", ())
-        if isinstance(project_mcp, dict)
-        else None
-    )
-    if not isinstance(blacklist, (tuple, list)) or any(
-        not isinstance(name, str) for name in blacklist
-    ):
-        raise LocalReleaseError("local-release-canary-selection-invalid")
-    handoff = {
-        "control_root": selection.control_relative.as_posix(),
-        "manifest_path": selection.manifest_path.relative_to(
-            project
-        ).as_posix(),
-        "manifest_ref": selection.manifest_ref,
-        "manifest_sha256": selection.manifest_sha256,
-        "project_name": selection.project_name,
-        "project_prefix": selection.project_prefix,
-        "query_enabled": "query_run" not in blacklist,
-    }
-    if project != root:
-        if settings_sha256 is not None and (
-            not isinstance(settings_sha256, str)
-            or re.fullmatch(r"[0-9a-f]{64}", settings_sha256) is None
-        ):
-            raise LocalReleaseError("local-release-canary-selection-invalid")
-        handoff["runtime_settings_sha256"] = settings_sha256
-    arguments = (
-        "--canary-package",
-        str(package),
-        "--run-id",
-        run_id,
-        "--canary-selection",
-        json.dumps(handoff, sort_keys=True),
-    )
-    if project != root:
-        arguments += ("--canary-project-root", str(project))
-    return arguments
-
-
 def _open_log(root, log_directory, run_id, suite_phase, target, named_file):
     relative = log_directory or _LOGS
     if not relative.is_relative_to(_LOGS) or ".." in relative.parts:
@@ -174,18 +181,26 @@ def _injected_gate(runner, argv, cwd):
         raise LocalReleaseError("local-release-command-unavailable") from error
 
 
-def _run_gate_command(root, cwd, run_id, suite_phase, argv, runner, log_paths, *, engine,
-                      target, named_file, logged_process, log_directory, record_logs):
-    if runner is not None and log_directory is None:
+def _run_gate_command(gate, source, suite_phase, argv):
+    runner = gate.runner
+    cwd = source.project
+    if runner is not None and gate.log_directory is None:
         return _injected_gate(runner, argv, cwd)
     with _open_log(
-        root, log_directory, run_id, suite_phase, target, named_file
+        gate.root,
+        gate.log_directory,
+        gate.run_id,
+        suite_phase,
+        gate.target,
+        gate.named_file,
     ) as log:
-        log_paths[suite_phase] = Path(log.name).relative_to(root).as_posix()
-        if record_logs is not None:
-            record_logs(log_paths)
+        gate.log_paths[suite_phase] = (
+            Path(log.name).relative_to(gate.root).as_posix()
+        )
+        if gate.record_logs is not None:
+            gate.record_logs(gate.log_paths)
         print(
-            f"Local release tests; output log: {log_paths[suite_phase]}",
+            f"Local release tests; output log: {gate.log_paths[suite_phase]}",
             file=sys.stderr,
             flush=True,
         )
@@ -199,42 +214,48 @@ def _run_gate_command(root, cwd, run_id, suite_phase, argv, runner, log_paths, *
                         else output.encode("utf-8")
                     )
             return result
-        try:
-            env = _test_environment(engine)
-            if suite_phase == "functional":
-                env.update(
-                    ANECHOIC_FUNCTIONAL_HISTORY_ROOT=str(root),
-                    ANECHOIC_FUNCTIONAL_SAMPLE_SEED=run_id,
-                )
-                if "--functional-suite" in argv:
-                    env.setdefault("ANECHOIC_TEST_FANOUT", "3")
-            return logged_process(argv, cwd, log, env=env)
-        except OSError as error:
-            guidance = (
-                f" {argv[0]}. {_PREFLIGHT_SETUP}"
-                if suite_phase == "preflight" or argv[0] != "uv"
-                else ""
+        return _run_logged_gate(gate, source, suite_phase, argv, log)
+
+
+def _run_logged_gate(gate, source, suite_phase, argv, log):
+    try:
+        env = _test_environment(source.engine)
+        if suite_phase == "functional":
+            env.update(
+                ANECHOIC_FUNCTIONAL_HISTORY_ROOT=str(gate.root),
+                ANECHOIC_FUNCTIONAL_SAMPLE_SEED=gate.run_id,
             )
-            raise LocalReleaseError(
-                f"local-release-command-unavailable:{guidance}"
-            ) from error
+            if "--functional-suite" in argv:
+                env.setdefault("ANECHOIC_TEST_FANOUT", "3")
+        return gate.logged_process(argv, source.project, log, env=env)
+    except OSError as error:
+        guidance = (
+            f" {argv[0]}. {_PREFLIGHT_SETUP}"
+            if suite_phase == "preflight" or argv[0] != "uv"
+            else ""
+        )
+        raise LocalReleaseError(
+            f"local-release-command-unavailable:{guidance}"
+        ) from error
 
 
-def run_gate(root, suite_phase, candidate_image, package, package_identity, selection, run_id, runner, log_paths,
-             *, verify, target, named_file, logged_process, failed_output, source_root=None,
-             source_bound=False, canary_root=None, log_directory=None, canary_settings_sha256=None,
-             record_logs=None, functional_fast=False):
-    cwd = source_root or root
-    source_bound = source_bound or source_root is not None
-    engine = (cwd if source_bound else _ROOT) / "LAYER_4_ENGINE_STUDIO_C14"
-    log_phase = "image" if suite_phase == "image-tests" else suite_phase
-    if (
-        source_root is not None
-        and runner is None
-        and suite_phase in {"image-tests", "canary"}
-    ):
-        suite_phase = _source_image_phase(cwd, suite_phase, engine)
-    argv = _gate_command(cwd, suite_phase, engine, source_bound)
+def _gate_arguments(
+    gate,
+    source,
+    suite_phase,
+    candidate_image,
+    package,
+    package_identity,
+    selection,
+    functional_fast,
+):
+    if source.probe_help and suite_phase in {"image-tests", "canary"}:
+        suite_phase = _source_image_phase(
+            source.project, suite_phase, source.engine
+        )
+    argv = _gate_command(
+        source.project, suite_phase, source.engine, source.source_bound
+    )
     if suite_phase == "functional" and functional_fast:
         argv += ("--functional-suite", "fast")
     if suite_phase in {"image", "image-tests", "canary"} and functional_fast:
@@ -243,32 +264,58 @@ def run_gate(root, suite_phase, candidate_image, package, package_identity, sele
         if candidate_image is None:
             raise LocalReleaseError("local-release-candidate-image-invalid")
         argv += ("--candidate-image", candidate_image)
-        verify(package, package_identity)
+        gate.verify(package, package_identity)
     if suite_phase in {"image", "canary"}:
-        argv += _canary_arguments(cwd, package, selection, run_id, canary_root, canary_settings_sha256)
-    result = _run_gate_command(root, cwd, run_id, log_phase, argv, runner, log_paths, engine=engine,
-                               target=target, named_file=named_file, logged_process=logged_process,
-                               log_directory=log_directory, record_logs=record_logs)
+        argv += canary_arguments(
+            source.project,
+            package,
+            selection,
+            gate.run_id,
+            source.canary_root,
+            source.canary_settings_sha256,
+        )
+    return suite_phase, argv
+
+
+def run_gate(
+    gate,
+    suite_phase,
+    candidate_image,
+    package,
+    package_identity,
+    selection,
+    *,
+    source_root=None,
+    source_bound=False,
+    canary_root=None,
+    canary_settings_sha256=None,
+    functional_fast=False,
+):
+    source = _gate_source(
+        gate, source_root, source_bound, canary_root, canary_settings_sha256
+    )
+    log_phase = "image" if suite_phase == "image-tests" else suite_phase
+    suite_phase, argv = _gate_arguments(
+        gate,
+        source,
+        suite_phase,
+        candidate_image,
+        package,
+        package_identity,
+        selection,
+        functional_fast,
+    )
+    result = _run_gate_command(gate, source, log_phase, argv)
     if getattr(result, "returncode", 1) != 0:
-        detail = failed_output(
-            root, run_id, result, log_path=log_paths.get(log_phase)
+        detail = gate.failed_output(
+            gate.root,
+            gate.run_id,
+            result,
+            log_path=gate.log_paths.get(log_phase),
         )
         if suite_phase == "preflight":
             detail = f"{detail}\n{_PREFLIGHT_SETUP}"
         raise LocalReleaseError(f"local-release-command-failed: {detail}")
     if suite_phase in {"image", "canary"}:
-        return _canary_endpoint(result.stdout)
+        return canary_endpoint(result.stdout)
     return None
-
-
-def _canary_endpoint(output):
-    observed = re.findall(
-        (
-            '(?m)^ANECHOIC_CANARY_ENDPOINT (http://127\\.0\\.0\\.1:([1-9][0-9]'
-            '{0,4})/anechoic/mcp)$'
-        ),
-        output,
-    )
-    if len(observed) != 1 or int(observed[0][1]) > 65535:
-        raise LocalReleaseError("local-release-canary-endpoint-invalid")
-    return observed[0][0]

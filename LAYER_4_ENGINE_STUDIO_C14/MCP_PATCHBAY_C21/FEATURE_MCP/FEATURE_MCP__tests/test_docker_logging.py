@@ -93,8 +93,8 @@ class DockerLoggingTests(unittest.TestCase):
 
     def test_beta_entrypoint_uses_supervised_project_http(self):
         supervisor = (
-            'MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_supervisor.supervise_p'
-            'roject'
+            "MCP_PATCHBAY_C21.FEATURE_MCP.docker.shared_supervisor.supervise_p"
+            "roject"
         )
         for stack in ("beta_next",):
             environment = {"ANECHOIC_RUNTIME_STACK": stack}
@@ -153,14 +153,28 @@ class DockerLoggingTests(unittest.TestCase):
                 "MCP_PATCHBAY_C21.FEATURE_MCP.shared_http_server", command
             )
             owner, api, _, _ = configure(directory)
-            self.assertEqual(owner.command[4:], [
-                owner_module, "--socket", str(directory / "owner.sock"),
-                "--host-settings", settings,
-            ])
-            self.assertEqual(api.command[4:], [
-                module, "--socket", str(directory / "api.sock"), "--host-settings", settings,
-                "--peer-owner-socket", str(directory / "owner.sock"),
-            ])
+            self.assertEqual(
+                owner.command[4:],
+                [
+                    owner_module,
+                    "--socket",
+                    str(directory / "owner.sock"),
+                    "--host-settings",
+                    settings,
+                ],
+            )
+            self.assertEqual(
+                api.command[4:],
+                [
+                    module,
+                    "--socket",
+                    str(directory / "api.sock"),
+                    "--host-settings",
+                    settings,
+                    "--peer-owner-socket",
+                    str(directory / "owner.sock"),
+                ],
+            )
             self.assertEqual(directory / "api.sock", api.socket)
 
     def test_base_runtime_services_use_bounded_local_logging(self):
@@ -193,16 +207,23 @@ class DockerLoggingTests(unittest.TestCase):
         self.assertEqual({"framework-db"}, set(config["volumes"]))
 
     def test_entrypoint_uses_built_python_without_retained_uv_supervisor(self):
-        line = next(line for line in _dockerfile().splitlines()
-                    if line.startswith("ENTRYPOINT "))
-        self.assertEqual([
-            "/opt/venv/bin/python",
-            "-B",
-            (
-                'LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/docker'
-                '/entrypoint.py'
-            ),
-        ], json.loads(line.removeprefix("ENTRYPOINT ")))
+        line = next(
+            line
+            for line in _dockerfile().splitlines()
+            if line.startswith("ENTRYPOINT ")
+        )
+        self.assertEqual(
+            [
+                "/opt/venv/bin/python",
+                "-B",
+                (
+                    "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/"
+                    "docker"
+                    "/entrypoint.py"
+                ),
+            ],
+            json.loads(line.removeprefix("ENTRYPOINT ")),
+        )
 
     def test_image_carries_framework_version_into_workspace(self):
         dockerfile = _dockerfile()
@@ -211,17 +232,17 @@ class DockerLoggingTests(unittest.TestCase):
         )
         self.assertIn(
             (
-                'COPY LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pypro'
-                'ject.toml LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/'
-                'uv.lock ./LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/'
+                "COPY LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pypro"
+                "ject.toml LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/"
+                "uv.lock ./LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/"
             ),
             dockerfile,
         )
         self.assertIn(
             (
-                '--mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv '
-                'sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/en'
-                'gine --locked'
+                "--mount=type=cache,id=anechoic-uv,target=/tmp/uv-cache uv "
+                "sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/en"
+                "gine --locked"
             ),
             dockerfile,
         )
@@ -229,8 +250,8 @@ class DockerLoggingTests(unittest.TestCase):
             dockerfile.index("COPY version.toml "),
             dockerfile.index(
                 (
-                    ' uv sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENT'
-                    'S_C72/engine --locked'
+                    " uv sync --project LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENT"
+                    "S_C72/engine --locked"
                 )
             ),
         )

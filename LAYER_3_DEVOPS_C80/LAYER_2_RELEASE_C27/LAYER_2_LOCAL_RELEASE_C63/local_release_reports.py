@@ -201,6 +201,13 @@ def _write_failure_report(
     )
 
 
+def retained_staging_note(staging, root):
+    if staging is None:
+        return ""
+    relative = staging.relative_to(root).as_posix()
+    return f"Retained temporary staging: `{relative}`.\n"
+
+
 def write_failure(
     root,
     run_id,

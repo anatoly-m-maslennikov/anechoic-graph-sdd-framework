@@ -6,11 +6,16 @@ import unittest
 from pathlib import Path
 
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import ScopeDeclarationError
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import parse_scope_unit_declaration
-from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests.FEATURE_PROJECT_TOOLS__tests__shared import PROJECT
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared import read_scope_unit_declarations
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests.scope_unit_declaration_test_support import ScopeUnitFixture
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import ScopeDeclarationError  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import parse_scope_unit_declaration  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_PROJECT_TOOLS.FEATURE_PROJECT_TOOLS__tests \
+    .FEATURE_PROJECT_TOOLS__tests__shared import PROJECT  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.ADAPTERS_C30__shared \
+    import read_scope_unit_declarations  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__tests \
+    .scope_unit_declaration_test_support import ScopeUnitFixture  # fmt: skip
 
 TOOLS = Path(__file__).resolve().parents[1]
 
@@ -42,7 +47,10 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
         source = self.declaration("demo", "CA-R-1", project=True)
         current = source.read_text(encoding="utf-8")
         start = current.index("```python\n")
-        old = current[:start] + '```python\nset_value(address="Project//demo.Name", value="demo")\n```\n'
+        old = (
+            current[:start]
+            + '```python\nset_value(address="Project//demo.Name", value="demo")\n```\n'
+        )
         with self.assertRaises(ScopeDeclarationError):
             parse_scope_unit_declaration(old.encode(), source)
 
@@ -55,9 +63,12 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
             end = text.index("\n```", start) + len("\n```")
             return text[:start] + "```python\n" + claim + "\n```" + text[end:]
 
-        root_claim = ('from anechoic.model import Project\n'
-                      'from anechoic.formal_claims import declare_entity\n'
-                      'declare_entity(entity_name="demo", instance=Project(id="CA-SU-00", name="demo"))')
+        root_claim = (
+            "from anechoic.model import Project\n"
+            "from anechoic.formal_claims import declare_entity\n"
+            'declare_entity(entity_name="demo", instance=Project(id="CA-SU-'
+            '00", name="demo"))'
+        )
         parent_claim = (
             "from anechoic.model import ScopeUnit\n"
             "from anechoic.formal_claims import declare_entity\n"
@@ -70,39 +81,83 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
         self.assertEqual(
             original, parse_scope_unit_declaration(native.encode(), parent)
         )
-        self.assertEqual(parse_scope_unit_declaration(root.read_bytes(), root),
-                         parse_scope_unit_declaration(convert(root, root_claim).encode(), root))
-        with_level = native.replace('container="demo"', 'container="demo", structural_level=2')
-        self.assertEqual(2, parse_scope_unit_declaration(with_level.encode(), parent).structural_level)
+        self.assertEqual(
+            parse_scope_unit_declaration(root.read_bytes(), root),
+            parse_scope_unit_declaration(
+                convert(root, root_claim).encode(), root
+            ),
+        )
+        with_level = native.replace(
+            'container="demo"', 'container="demo", structural_level=2'
+        )
+        self.assertEqual(
+            2,
+            parse_scope_unit_declaration(
+                with_level.encode(), parent
+            ).structural_level,
+        )
         invalid = (
-            parent_claim.replace('entity_name="PARENT"', 'entity_name="OTHER"'),
+            parent_claim.replace(
+                'entity_name="PARENT"', 'entity_name="OTHER"'
+            ),
             parent_claim.replace('name="PARENT"', 'name="OTHER"'),
-            parent_claim.replace('ordered=True', 'ordered=False'),
-            parent_claim.replace('order_number=1', 'order_number=True'),
-            parent_claim.replace('order_number=1', 'order_number=0'),
+            parent_claim.replace("ordered=True", "ordered=False"),
+            parent_claim.replace("order_number=1", "order_number=True"),
+            parent_claim.replace("order_number=1", "order_number=0"),
             parent_claim.replace('container="demo"', 'container="../bad"'),
-            parent_claim.replace('container="demo"', 'container="demo", structural_level=-1'),
+            parent_claim.replace(
+                'container="demo"', 'container="demo", structural_level=-1'
+            ),
             parent_claim.replace('id="CA-SU-1"', 'id=__import__("os")'),
             parent_claim + '\nprint("side effect")',
         )
         for claim in invalid:
-            with self.subTest(claim=claim), self.assertRaises(ScopeDeclarationError):
-                parse_scope_unit_declaration(convert(parent, claim).encode(), parent)
+            with (
+                self.subTest(claim=claim),
+                self.assertRaises(ScopeDeclarationError),
+            ):
+                parse_scope_unit_declaration(
+                    convert(parent, claim).encode(), parent
+                )
         with self.assertRaises(ScopeDeclarationError):
-            parse_scope_unit_declaration(convert(root, root_claim.replace("CA-SU-00", "CA-SU-01")).encode(), root)
+            parse_scope_unit_declaration(
+                convert(
+                    root, root_claim.replace("CA-SU-00", "CA-SU-01")
+                ).encode(),
+                root,
+            )
         root.write_text(convert(root, root_claim))
         parent.write_text(native)
         self._assert_native_lint_and_discovery(root, parent)
 
-    def _assert_native_lint_and_discovery(self, root: Path, parent: Path) -> None:
-        addresses, relations = self.root / "addresses.json", self.root / "relations.json"
+    def _assert_native_lint_and_discovery(
+        self, root: Path, parent: Path
+    ) -> None:
+        addresses, relations = (
+            self.root / "addresses.json",
+            self.root / "relations.json",
+        )
         addresses.write_text('["Scope Unit", "Project"]')
         relations.write_text("[]")
-        linter = TOOLS.parent / "FEATURE_FORMAL_MODEL_ENGINE/lint_python_model_claim__pub.py"
+        linter = (
+            TOOLS.parent
+            / "FEATURE_FORMAL_MODEL_ENGINE/lint_python_model_claim__pub.py"
+        )
         lint = subprocess.run(
-            [sys.executable, "-B", str(linter), str(parent), str(root),
-             "--addresses", str(addresses), "--relations", str(relations)],
-            capture_output=True, text=True, timeout=15,
+            [
+                sys.executable,
+                "-B",
+                str(linter),
+                str(parent),
+                str(root),
+                "--addresses",
+                str(addresses),
+                "--relations",
+                str(relations),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=15,
         )
         self.assertEqual(0, lint.returncode, lint.stderr)
         result = read_scope_unit_declarations(self.root, self.control.name)
@@ -130,12 +185,19 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
             row["scope_unit_name"]: row
             for row in result.as_structure()["scope_units"]
         }
-        self.assertEqual(rows["demo"], {
-            "scope_unit_name": "demo", "parent": "PROJECT", "scope_unit_id": None,
-            "scope_unit_label": None, "scope_unit_type": "Unordered",
-            "admitted_role_forms": (),
-            "authority_path": ".anechoic_demo", "delivery_path": ".",
-        })
+        self.assertEqual(
+            rows["demo"],
+            {
+                "scope_unit_name": "demo",
+                "parent": "PROJECT",
+                "scope_unit_id": None,
+                "scope_unit_label": None,
+                "scope_unit_type": "Unordered",
+                "admitted_role_forms": (),
+                "authority_path": ".anechoic_demo",
+                "delivery_path": ".",
+            },
+        )
         self.assertEqual(
             rows["PARENT"]["authority_path"],
             ".anechoic_demo/CA-SU-1_LAYER_1_PARENT",
@@ -152,8 +214,16 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
     def test_structure_topics_follow_discovered_names(self) -> None:
         root, parent, child = self.complete_tree()
         import re
+
         def topic(path, value):
-            path.write_text(re.sub(r'(?m)^  active: .*$', f'  active: "{value}"', path.read_text()))
+            path.write_text(
+                re.sub(
+                    r"(?m)^  active: .*$",
+                    f'  active: "{value}"',
+                    path.read_text(),
+                )
+            )
+
         root.write_text(
             root.read_text()
             .replace('entity_name="demo"', 'entity_name="anechoic"')
@@ -164,11 +234,15 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
                 'container="demo"', 'container="anechoic"'
             )
         )
-        topic(root, 'ANECHOIC_STRUCTURE')
-        topic(parent, 'ANECHOIC_STRUCTURE/PARENT')
-        topic(child, 'ANECHOIC_STRUCTURE/PARENT/CHILD')
-        delegation = child.parent / 'CA-R-4-delegation.md'
-        raw = child.read_text().replace('CA-R-3', 'CA-R-4').replace('form: Scope Unit Declaration', 'form: Scope Delegation')
+        topic(root, "ANECHOIC_STRUCTURE")
+        topic(parent, "ANECHOIC_STRUCTURE/PARENT")
+        topic(child, "ANECHOIC_STRUCTURE/PARENT/CHILD")
+        delegation = child.parent / "CA-R-4-delegation.md"
+        raw = (
+            child.read_text()
+            .replace("CA-R-3", "CA-R-4")
+            .replace("form: Scope Unit Declaration", "form: Scope Delegation")
+        )
         raw = (
             raw[: raw.index("### Formal Claim")]
             + "### Prose Claim\n\nDelegated responsibility.\n"
@@ -176,31 +250,67 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
         delegation.write_text(
             raw.replace("---\n", "---\ncontainer:\n  scope_unit: CA-SU-1\n", 1)
         )
-        self.assertEqual({'anechoic', 'PARENT', 'CHILD'}, set(read_scope_unit_declarations(self.root, self.control.name).by_name))
-        delegation.write_text(delegation.read_text().replace('ANECHOIC_STRUCTURE/PARENT/CHILD', 'ANECHOIC_STRUCTURE/WRONG/CHILD'))
+        self.assertEqual(
+            {"anechoic", "PARENT", "CHILD"},
+            set(
+                read_scope_unit_declarations(
+                    self.root, self.control.name
+                ).by_name
+            ),
+        )
+        delegation.write_text(
+            delegation.read_text().replace(
+                "ANECHOIC_STRUCTURE/PARENT/CHILD",
+                "ANECHOIC_STRUCTURE/WRONG/CHILD",
+            )
+        )
         with self.assertRaisesRegex(
             ScopeDeclarationError, "contradicts declared containment"
         ):
             read_scope_unit_declarations(self.root, self.control.name)
         delegation.unlink()
-        child.write_text(child.read_text().replace('ANECHOIC_STRUCTURE/PARENT/CHILD', 'ANECHOIC_STRUCTURE/WRONG/CHILD'))
+        child.write_text(
+            child.read_text().replace(
+                "ANECHOIC_STRUCTURE/PARENT/CHILD",
+                "ANECHOIC_STRUCTURE/WRONG/CHILD",
+            )
+        )
         with self.assertRaisesRegex(
             ScopeDeclarationError, "contradicts declared containment"
         ):
             read_scope_unit_declarations(self.root, self.control.name)
 
-    def test_prefixed_active_subjects_roundtrip_while_claims_stay_local(self) -> None:
+    def test_prefixed_active_subjects_roundtrip_while_claims_stay_local(
+        self,
+    ) -> None:
         root_source = self.declaration(
-            "anechoic", "CA-R-1", source=self.control / "CA-R-1-anechoic.md",
-            project=True, project_name="anechoic",
+            "anechoic",
+            "CA-R-1",
+            source=self.control / "CA-R-1-anechoic.md",
+            project=True,
+            project_name="anechoic",
         )
         parent_source = self.declaration(
-            "PARENT", "CA-R-2", scope_id="CA-SU-1", label="LAYER", ordered=True,
-            order_number=1, parent=PROJECT, project_name="anechoic",
+            "PARENT",
+            "CA-R-2",
+            scope_id="CA-SU-1",
+            label="LAYER",
+            ordered=True,
+            order_number=1,
+            parent=PROJECT,
+            project_name="anechoic",
         )
         child_source = self.declaration(
-            "CHILD", "CA-R-3", source=self.control / "CA-SU-1_LAYER_1_PARENT" / "04_requirement" / "child.md",
-            scope_id="CA-SU-2", label="FEATURE", parent="PARENT", project_name="anechoic",
+            "CHILD",
+            "CA-R-3",
+            source=self.control
+            / "CA-SU-1_LAYER_1_PARENT"
+            / "04_requirement"
+            / "child.md",
+            scope_id="CA-SU-2",
+            label="FEATURE",
+            parent="PARENT",
+            project_name="anechoic",
         )
 
         for source, local_subject in (
@@ -222,22 +332,40 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
 
     def test_legacy_bare_active_subject_remains_compatible(self) -> None:
         source = self.declaration(
-            "UNIT", "CA-R-2", scope_id="CA-SU-2", parent=PROJECT, project_name="anechoic",
+            "UNIT",
+            "CA-R-2",
+            scope_id="CA-SU-2",
+            parent=PROJECT,
+            project_name="anechoic",
         )
         raw = source.read_text(encoding="utf-8").replace(
-            'ANECHOIC_STRUCTURE <+ Scope Unit//UNIT', "Scope Unit//UNIT",
+            "ANECHOIC_STRUCTURE <+ Scope Unit//UNIT",
+            "Scope Unit//UNIT",
         )
         source.write_text(raw, encoding="utf-8")
 
-        self.assertEqual(parse_scope_unit_declaration(source.read_bytes(), source).name, "UNIT")
+        self.assertEqual(
+            parse_scope_unit_declaration(source.read_bytes(), source).name,
+            "UNIT",
+        )
 
     def test_current_main_subject_replaces_legacy_active_subject(self) -> None:
         source = self.declaration(
-            "UNIT", "CA-R-2", scope_id="CA-SU-2", parent=PROJECT, project_name="anechoic",
+            "UNIT",
+            "CA-R-2",
+            scope_id="CA-SU-2",
+            parent=PROJECT,
+            project_name="anechoic",
         )
-        source.write_text(source.read_text(encoding="utf-8").replace(
-            "subjects:\n  active:", "topics:\n  main_subject:",
-        ).replace("\n  passive: []", ""), encoding="utf-8")
+        source.write_text(
+            source.read_text(encoding="utf-8")
+            .replace(
+                "subjects:\n  active:",
+                "topics:\n  main_subject:",
+            )
+            .replace("\n  passive: []", ""),
+            encoding="utf-8",
+        )
 
         self.assertEqual(
             parse_scope_unit_declaration(source.read_bytes(), source).name,
@@ -290,12 +418,19 @@ class ScopeUnitDeclarationReaderTests(ScopeUnitFixture, unittest.TestCase):
 
     def test_prefixed_active_subject_wrong_branch_refuses(self) -> None:
         source = self.declaration(
-            "UNIT", "CA-R-2", scope_id="CA-SU-2", parent=PROJECT, project_name="anechoic",
+            "UNIT",
+            "CA-R-2",
+            scope_id="CA-SU-2",
+            parent=PROJECT,
+            project_name="anechoic",
         )
-        source.write_text(source.read_text(encoding="utf-8").replace(
-            "ANECHOIC_STRUCTURE <+ Scope Unit//UNIT",
-            "ANECHOIC_MODEL <+ Scope Unit//UNIT",
-        ), encoding="utf-8")
+        source.write_text(
+            source.read_text(encoding="utf-8").replace(
+                "ANECHOIC_STRUCTURE <+ Scope Unit//UNIT",
+                "ANECHOIC_MODEL <+ Scope Unit//UNIT",
+            ),
+            encoding="utf-8",
+        )
 
         with self.assertRaisesRegex(ScopeDeclarationError, "namespace branch"):
             parse_scope_unit_declaration(source.read_bytes(), source)

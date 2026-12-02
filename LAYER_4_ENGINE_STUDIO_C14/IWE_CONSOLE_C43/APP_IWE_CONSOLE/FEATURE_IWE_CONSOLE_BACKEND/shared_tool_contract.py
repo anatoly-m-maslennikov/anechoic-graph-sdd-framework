@@ -63,7 +63,8 @@ def public_tool(tool: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Native Tool input schema is invalid") from error
     if _UNADAPTABLE_ROOT_KEYS.intersection(schema):
         raise ValueError(
-            "Native Tool input schema cannot safely add project_root at its root"
+            "Native Tool input schema cannot safely add project_root at its "
+            "root"
         )
     if {"project_root", "caller_context"} & schema.get(
         "properties", {}

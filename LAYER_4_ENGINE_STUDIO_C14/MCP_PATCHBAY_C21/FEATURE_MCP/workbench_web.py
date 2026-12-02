@@ -197,6 +197,34 @@ def _frontend_page(frontend, selection):
     )
 
 
+async def _call_operation(gateway, shared, request, name, arguments, url):
+    selection = await _selection(
+        gateway, arguments.get("project_root"), shared
+    )
+    if not _project_name_matches(
+        selection, request.path_params["project_name"]
+    ):
+        return None, _unknown_project()
+    asserted_root = arguments.get("project_root")
+    if not shared:
+        try:
+            arguments = native_arguments(arguments, selection, gateway.root)
+        except ValueError as error:
+            raise WorkbenchRequestError(str(error)) from error
+    routing = (
+        {"project_instance_id": selection["instance_id"]}
+        if shared
+        else {"asserted_project_root": asserted_root}
+    )
+    response = await gateway.call_tool(
+        name,
+        arguments,
+        public_base_url=url,
+        **routing,
+    )
+    return response, None
+
+
 def _operation(gateway, shared, fixed_name=None):
     async def endpoint(request: Request) -> Response:
         public_base_url = str(request.base_url)
@@ -214,32 +242,11 @@ def _operation(gateway, shared, fixed_name=None):
                 name, arguments = fixed_name, await _arguments(request, shared)
                 if name == "query_run":
                     arguments = {"result_delivery": "file", **arguments}
-            selection = await _selection(
-                gateway, arguments.get("project_root"), shared
+            response, refusal = await _call_operation(
+                gateway, shared, request, name, arguments, public_base_url
             )
-            if not _project_name_matches(
-                selection, request.path_params["project_name"]
-            ):
-                return _unknown_project()
-            asserted_root = arguments.get("project_root")
-            if not shared:
-                try:
-                    arguments = native_arguments(
-                        arguments, selection, gateway.root
-                    )
-                except ValueError as error:
-                    raise WorkbenchRequestError(str(error)) from error
-            routing = (
-                {"project_instance_id": selection["instance_id"]}
-                if shared
-                else {"asserted_project_root": asserted_root}
-            )
-            response = await gateway.call_tool(
-                name,
-                arguments,
-                public_base_url=public_base_url,
-                **routing,
-            )
+            if refusal is not None:
+                return refusal
             return StreamingResponse(
                 _json_stream(response["value"]), media_type="application/json"
             )

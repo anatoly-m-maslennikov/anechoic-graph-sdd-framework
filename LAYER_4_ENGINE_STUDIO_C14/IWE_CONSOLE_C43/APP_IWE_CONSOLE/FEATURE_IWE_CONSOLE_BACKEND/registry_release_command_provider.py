@@ -42,15 +42,18 @@ def tool_descriptors():
                         {
                             "base": {
                                 "type": "string",
-                                "description": "PR base Git ref. Defaults to origin/main.",
+                                "description": "PR base Git ref. Defaults to "
+                                "origin/main.",
                             },
                             "head": {
                                 "type": "string",
-                                "description": "PR head Git ref. Defaults to amm/dev.",
+                                "description": "PR head Git ref. Defaults to "
+                                "amm/dev.",
                             },
                             "content_draft": {
                                 "type": "string",
-                                "description": "Host path to the reviewed changelog evidence JSON.",
+                                "description": "Host path to the reviewed "
+                                "changelog evidence JSON.",
                             },
                         }
                         if name == "public_release_command"

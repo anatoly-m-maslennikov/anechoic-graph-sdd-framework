@@ -32,7 +32,10 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'code': {'imports': ['source_sizes',
+{'code': {'imports': ['ADAPTERS_C30__shared.parse_carrier_syntax',
+                      'ADAPTERS_C30__shared.parse_content',
+                      'subject_manifests.findings',
+                      'source_sizes',
                       'functional_history.select_fast',
                       'suite_cli.run_phase',
                       'suite_report.suite_report',
@@ -75,7 +78,8 @@ ComponentManifest(
                       'ADAPTERS_C30__shared.TICKET_DIRECTORY',
                       'ADAPTERS_C30__shared.native_ticket_asset',
                       'ADAPTERS_C30__shared.spec_lens_directories'],
-          'exports': {'source_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
+          'exports': {'subject_manifests.findings': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
+                      'source_sizes': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests/static']},
                       'functional_history.select_fast': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests']},
                       'suite_cli.run_phase': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests']},
                       'suite_report.suite_report': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_PROJECT_TOOLS/FEATURE_PROJECT_TOOLS__tests']},

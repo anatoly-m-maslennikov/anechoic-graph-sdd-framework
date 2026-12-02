@@ -29,10 +29,13 @@ def descriptor(extra=""):
 
 def database():
     connection = duckdb.connect()
-    connection.execute((
-        'CREATE TABLE ops_generation (id VARCHAR, model VARCHAR, structure '
-        'VARCHAR)'
-    ))
+    connection.execute(
+        (
+            "CREATE TABLE ops_generation (id VARCHAR, model VARCHAR, "
+            "structure "
+            "VARCHAR)"
+        )
+    )
     return connection
 
 
@@ -65,7 +68,7 @@ class AcceptedModelTests(unittest.TestCase):
                 db.execute(
                     (
                         "SELECT id, json_extract(model, '$.ticket_labels') "
-                        'FROM main.int_lifecycle_generation'
+                        "FROM main.int_lifecycle_generation"
                     )
                 ).fetchone(),
             )
@@ -265,42 +268,72 @@ class AcceptedModelTests(unittest.TestCase):
             _server,
         )
 
-        with TemporaryDirectory(dir='/tmp') as directory:
+        with TemporaryDirectory(dir="/tmp") as directory:
             root = Path(directory).resolve()
-            database_path = root / 'projection.duckdb'
+            database_path = root / "projection.duckdb"
             data = _generation()
             model = json.loads(descriptor())
-            model['model_sha256'] = 'b' * 64
-            data['model'] = json.dumps(model, indent=2)
-            data['receipt']['model_descriptor_sha256'] = sha256(data['model'].encode()).hexdigest()
-            asset = root / '.anechoic_runtime/assets/generated_model.json'
-            with _server(database_path, '--project-root', str(root)) as client:
-                response = client.put('/generation', json=data)
+            model["model_sha256"] = "b" * 64
+            data["model"] = json.dumps(model, indent=2)
+            data["receipt"]["model_descriptor_sha256"] = sha256(
+                data["model"].encode()
+            ).hexdigest()
+            asset = root / ".anechoic_runtime/assets/generated_model.json"
+            with _server(database_path, "--project-root", str(root)) as client:
+                response = client.put("/generation", json=data)
                 self.assertEqual(200, response.status_code, response.text)
                 before = asset.stat().st_mtime_ns
-                self.assertEqual(200, client.put('/generation', json=data).status_code)
+                self.assertEqual(
+                    200, client.put("/generation", json=data).status_code
+                )
                 self.assertEqual(before, asset.stat().st_mtime_ns)
                 asset.unlink()
-                self.assertEqual(200, client.put('/generation', json=data).status_code)
-                self.assertEqual(data['model'], asset.read_text())
-                expected = data['model'].encode('utf-8')
-                for different in (expected.replace(b'\n', b'\r\n'), b'\xff'):
+                self.assertEqual(
+                    200, client.put("/generation", json=data).status_code
+                )
+                self.assertEqual(data["model"], asset.read_text())
+                expected = data["model"].encode("utf-8")
+                for different in (expected.replace(b"\n", b"\r\n"), b"\xff"):
                     asset.write_bytes(different)
-                    self.assertEqual(200, client.put('/generation', json=data).status_code)
+                    self.assertEqual(
+                        200, client.put("/generation", json=data).status_code
+                    )
                     self.assertEqual(expected, asset.read_bytes())
-                invalid = dict(data, snapshot={'manifest_sha256': 'wrong', 'atoms': []})
-                self.assertEqual(400, client.put('/generation', json=invalid).status_code)
-                self.assertEqual(data['model'], asset.read_text())
-                self.assertEqual(data['model'], client.get('/model', params=BINDING).text)
+                invalid = dict(
+                    data, snapshot={"manifest_sha256": "wrong", "atoms": []}
+                )
+                self.assertEqual(
+                    400, client.put("/generation", json=invalid).status_code
+                )
+                self.assertEqual(data["model"], asset.read_text())
+                self.assertEqual(
+                    data["model"], client.get("/model", params=BINDING).text
+                )
             with duckdb.connect(str(database_path)) as db:
-                self.assertEqual(data['receipt']['model_descriptor_sha256'],
-                                 db.execute('SELECT model FROM ops_generation').fetchone()[0])
-                db.execute('DROP TABLE mrt_model_entities')
-            with _server(database_path, '--project-root', str(root)) as client:
-                self.assertEqual(data['model'], client.get('/model', params=BINDING).text)
+                self.assertEqual(
+                    data["receipt"]["model_descriptor_sha256"],
+                    db.execute("SELECT model FROM ops_generation").fetchone()[
+                        0
+                    ],
+                )
+                db.execute("DROP TABLE mrt_model_entities")
+            with _server(database_path, "--project-root", str(root)) as client:
+                self.assertEqual(
+                    data["model"], client.get("/model", params=BINDING).text
+                )
             with duckdb.connect(str(database_path), read_only=True) as db:
-                self.assertEqual(0, db.execute('SELECT count(*) FROM mrt_model_entities').fetchone()[0])
-            with _server(root / 'fresh.duckdb', '--project-root', str(root)) as client:
-                response = client.get('/model', params=BINDING)
+                self.assertEqual(
+                    0,
+                    db.execute(
+                        "SELECT count(*) FROM mrt_model_entities"
+                    ).fetchone()[0],
+                )
+            with _server(
+                root / "fresh.duckdb", "--project-root", str(root)
+            ) as client:
+                response = client.get("/model", params=BINDING)
                 self.assertEqual(409, response.status_code)
-                self.assertIn('no generation receipt', response.json()['error']['message'])
+                self.assertIn(
+                    "no generation receipt",
+                    response.json()["error"]["message"],
+                )

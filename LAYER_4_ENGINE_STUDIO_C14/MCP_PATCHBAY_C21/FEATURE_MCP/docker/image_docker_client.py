@@ -1,8 +1,8 @@
 """Bounded Docker CLI execution for runtime-image admission."""
 
-
 from __future__ import annotations
 
+from functools import partial
 import os
 import selectors
 import subprocess
@@ -60,19 +60,29 @@ def _read_stdout(selector, max_output, remaining):
     return output
 
 
-def bounded_run(argv, *, cwd, timeout, capture_stdout=True, max_output=MAX_OUTPUT,
-                buildx_config=None, report_stderr=False):
+def _remaining(argv, timeout, deadline):
+    if deadline is None:
+        return None
+    seconds = deadline - time.monotonic()
+    if seconds <= 0:
+        raise subprocess.TimeoutExpired(argv, timeout)
+    return seconds
+
+
+def bounded_run(
+    argv,
+    *,
+    cwd,
+    timeout,
+    capture_stdout=True,
+    max_output=MAX_OUTPUT,
+    buildx_config=None,
+    report_stderr=False,
+):
     """Read a finite stdout prefix without retaining stderr or build logs."""
     deadline = None if timeout is None else time.monotonic() + timeout
 
-    def remaining():
-        if deadline is None:
-            return None
-        remaining_seconds = deadline - time.monotonic()
-        if remaining_seconds <= 0:
-            raise subprocess.TimeoutExpired(argv, timeout)
-        return remaining_seconds
-
+    remaining = partial(_remaining, argv, timeout, deadline)
     environment = docker_client_environment(buildx_config=buildx_config)
     process = subprocess.Popen(
         argv,

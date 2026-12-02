@@ -5,12 +5,11 @@ import re
 import sys
 from pathlib import Path
 
-# isort: off
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.carrier_syntax__pub \
-    import parse_carrier_syntax  # fmt: skip
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.markdown_content__pub \
-    import parse_content  # fmt: skip
-# isort: on
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30 \
+    .ADAPTERS_C30__shared import (
+        parse_carrier_syntax,
+        parse_content,
+    )  # fmt: skip
 
 _ID = re.compile(r"[A-Z][A-Z0-9]*-S-[0-9]+")
 
@@ -32,13 +31,20 @@ def findings(root):
     manifests, errors = {}, []
     controls = [*root.glob("_anechoic_*"), *root.glob(".anechoic_*")]
     for control in controls:
-        if control.name in {".anechoic_tmp", ".anechoic_runtime",
-                            ".anechoic_install"}:
+        if control.name in {
+            ".anechoic_tmp",
+            ".anechoic_runtime",
+            ".anechoic_install",
+        }:
             continue
         for folder, dirs, files in os.walk(control, followlinks=False):
-            dirs[:] = [d for d in dirs if d not in {
-                "09_archived", "01_draft", "000_ANECHOIC_framework"
-            } and (not d.startswith(".") or d.startswith(".anechoic_"))]
+            dirs[:] = [
+                d
+                for d in dirs
+                if d
+                not in {"09_archived", "01_draft", "000_ANECHOIC_framework"}
+                and (not d.startswith(".") or d.startswith(".anechoic_"))
+            ]
             for name in files:
                 if not name.endswith(".md"):
                     continue
@@ -51,19 +57,21 @@ def findings(root):
                     if item is None:
                         continue
                     atom_id, fields = item
-                    if not isinstance(atom_id, str) or not _ID.fullmatch(
-                        atom_id
-                    ):
-                        errors.append(f"{path}: invalid stable Atom ID")
-                    elif atom_id in manifests:
-                        errors.append(f"{path}: duplicate active ID {atom_id}")
-                    else:
-                        manifests[atom_id] = (path, fields)
+                    _record(manifests, errors, path, atom_id, fields)
                 except (OSError, ValueError, AttributeError) as error:
                     errors.append(
                         f"{path}: cannot read Subject Manifest: {error}"
                     )
     return errors + _structure(manifests)
+
+
+def _record(manifests, errors, path, atom_id, fields):
+    if not isinstance(atom_id, str) or not _ID.fullmatch(atom_id):
+        errors.append(f"{path}: invalid stable Atom ID")
+    elif atom_id in manifests:
+        errors.append(f"{path}: duplicate active ID {atom_id}")
+    else:
+        manifests[atom_id] = (path, fields)
 
 
 def _structure(manifests):

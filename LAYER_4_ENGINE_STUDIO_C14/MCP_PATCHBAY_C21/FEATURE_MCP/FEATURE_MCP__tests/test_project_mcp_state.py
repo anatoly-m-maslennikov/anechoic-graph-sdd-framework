@@ -23,7 +23,8 @@ class ProjectStateTests(unittest.TestCase):
         self.assertEqual(["mcp-http"], service["command"])
         self.assertEqual(
             [
-                "127.0.0.1:${ANECHOIC_MCP_HTTP_PORT:?Project Settings HTTP port is required}:8092"
+                "127.0.0.1:${ANECHOIC_MCP_HTTP_PORT:?Project Settings HTTP "
+                "port is required}:8092"
             ],
             service["ports"],
         )

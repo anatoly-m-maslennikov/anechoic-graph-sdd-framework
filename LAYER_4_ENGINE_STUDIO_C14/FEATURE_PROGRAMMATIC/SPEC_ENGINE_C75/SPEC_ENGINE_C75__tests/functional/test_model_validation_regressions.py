@@ -1,13 +1,14 @@
 import sys
 import unittest
 
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    parse_cli_contract,
-    parse_trace_contract,
-)
-from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94.LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
-    parse_shape,
-)
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared import (
+        parse_cli_contract,
+        parse_trace_contract,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.SPEC_ENGINE_C75.LAYER_2_FORMAL_SPECIFICATION_C94 \
+    .LAYER_2_SPEC_READING_C83.SPECIFICATION_MODEL_C85._package__shared \
+    import parse_shape  # fmt: skip
 
 
 class ModelValidationRegressions(unittest.TestCase):
@@ -19,7 +20,8 @@ class ModelValidationRegressions(unittest.TestCase):
             ),
             (
                 parse_cli_contract,
-                "declare_cli_contract(interface='i', action='a', runner='r', path='p', output='o', ",
+                "declare_cli_contract(interface='i', action='a', runner='r', "
+                "path='p', output='o', ",
             ),
         ):
             for required, endpoint in (
@@ -33,9 +35,8 @@ class ModelValidationRegressions(unittest.TestCase):
                     + "must_effect=(('target', 'done', {'value': "
                     + required
                     + "}),), "
-                    "must_precede=((('before', 'done'), ('target', 'done', {'value': "
-                    + endpoint
-                    + "})),))"
+                    "must_precede=((('before', 'done'), ('target', 'done', "
+                    "{'value': " + endpoint + "})),))"
                 )
                 with self.subTest(
                     parser=parser.__name__,

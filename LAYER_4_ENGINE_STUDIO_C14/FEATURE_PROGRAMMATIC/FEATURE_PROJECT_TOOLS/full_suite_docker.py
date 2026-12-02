@@ -1,6 +1,5 @@
 """One current-source test image, never a running Project MCP installation."""
 
-
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -33,12 +32,7 @@ def image_timeout(seconds: float, environment=None) -> float | None:
     )
 
 
-def _image_command(root: Path, operation: str, attempt: str, *arguments: str) -> str:
-    argv = (
-        "uv", "run", "--project", str(CODE_ROOT.parent / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"), "--locked", "--python", "3.14",
-        "--managed-python", "--no-env-file", "python", "-B", "-P", "-m", IMAGE_CLI,
-        operation, "--project-root", str(root), "--attempt", attempt, *arguments,
-    )
+def _image_command_environment():
     environment = {
         **os.environ,
         "UV_PROJECT_ENVIRONMENT": str(CODE_ROOT / ".venv-dev"),
@@ -47,6 +41,38 @@ def _image_command(root: Path, operation: str, attempt: str, *arguments: str) ->
     environment.pop("PYTHONHOME", None)
     environment.pop("VIRTUAL_ENV", None)
     environment[IMAGE_DEADLINES] = image_deadline_mode(environment)
+    return environment
+
+
+def _image_command(
+    root: Path, operation: str, attempt: str, *arguments: str
+) -> str:
+    argv = (
+        "uv",
+        "run",
+        "--project",
+        str(
+            CODE_ROOT.parent
+            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine"
+        ),
+        "--locked",
+        "--python",
+        "3.14",
+        "--managed-python",
+        "--no-env-file",
+        "python",
+        "-B",
+        "-P",
+        "-m",
+        IMAGE_CLI,
+        operation,
+        "--project-root",
+        str(root),
+        "--attempt",
+        attempt,
+        *arguments,
+    )
+    environment = _image_command_environment()
     result = subprocess.run(
         argv,
         cwd=CODE_ROOT,

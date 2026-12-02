@@ -1,4 +1,5 @@
 """Admit Worker generations through the private Kernel socket."""
+
 import http.client
 from contextlib import closing
 import json
@@ -16,7 +17,6 @@ from .worker_reply import parse_worker_result as parse_worker_result
 REUSE_FIELDS = {"inputs", "graph_config", "endpoints"}
 TICKET_ROOTS = {"__TICKETS", "001_TICKETS", "__TKT"}
 MAX_WARM_DELTA_PATHS = 32
-
 
 
 class GenerationBaseChanged(RuntimeError):
@@ -78,23 +78,38 @@ def replace_ingestion_issues(
         data["model_diagnostics"] = model_diagnostics
     payload = json.dumps(data, ensure_ascii=False)
     with closing(UnixConnection(socket_path)) as connection:
-        connection.request("PUT", "/ingestion/issues", payload.encode("utf-8"),
-                           {"Content-Type": "application/json"})
+        connection.request(
+            "PUT",
+            "/ingestion/issues",
+            payload.encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
         response = connection.getresponse()
         body = response.read()
         if response.status != 200:
-            raise RuntimeError("Kernel rejected ingestion issues: " + body.decode("utf-8", "replace")[:2048])
+            raise RuntimeError(
+                "Kernel rejected ingestion issues: "
+                + body.decode("utf-8", "replace")[:2048]
+            )
 
 
 def ticket_delta_paths(binding, changes):
     root = Path(binding["root"])
     control = root / binding["control_root"]
-    if not control.name.startswith(("_anechoic_", ".")) or not control.is_dir():
+    if (
+        not control.name.startswith(("_anechoic_", "."))
+        or not control.is_dir()
+    ):
         return None
-    ticket = re.compile(rf"{re.escape(binding['project_prefix'])}-T-[0-9]+(?:@[1-9][0-9]*(?:-draft)?)?[-.].*\.md\Z")
+    ticket = re.compile(
+        rf"{re.escape(binding['project_prefix'])}-T-[0-9]+(?:@[1-9][0-9]*(?:-draft)?)?[-.].*\.md\Z"
+    )
     paths = set()
     for change in changes:
-        if not isinstance(change, dict) or change.get("is_directory") is not False:
+        if (
+            not isinstance(change, dict)
+            or change.get("is_directory") is not False
+        ):
             return None
         event = change.get("event_type")
         source, destination = change.get("old_path"), change.get("new_path")
@@ -102,7 +117,10 @@ def ticket_delta_paths(binding, changes):
             if destination == source:
                 return None
             endpoints = (source, destination)
-        elif event in ("created", "deleted", "modified") and destination in (None, ""):
+        elif event in ("created", "deleted", "modified") and destination in (
+            None,
+            "",
+        ):
             endpoints = (source,)
         else:
             return None
@@ -120,8 +138,13 @@ def _ticket_path(root, control, ticket, value):
     if not isinstance(value, str) or not value:
         return None
     path = Path(value)
-    if (not path.is_absolute() or str(path) != value or ".." in path.parts
-            or not ticket.fullmatch(path.name) or not path.is_relative_to(control)):
+    if (
+        not path.is_absolute()
+        or str(path) != value
+        or ".." in path.parts
+        or not ticket.fullmatch(path.name)
+        or not path.is_relative_to(control)
+    ):
         return None
     parts = path.relative_to(control).parts
     relative = path.relative_to(root).as_posix()
@@ -134,21 +157,34 @@ def _ticket_path(root, control, ticket, value):
             return None
     except FileNotFoundError:
         pass
-    except (OSError, ValueError, RuntimeError):
+    except OSError, ValueError, RuntimeError:
         return None
     return relative
 
 
 def live_reuse(socket_path, instance_id, generation, result, prior, witness):
-    carrier_delta = ("paths" in result and "compiler" not in result and "reuse" not in result
-                     and prior is not None and result.get("base_generation") == prior.get("base_generation")
-                     and isinstance(prior.get("status_domains"), dict))
+    carrier_delta = (
+        "paths" in result
+        and "compiler" not in result
+        and "reuse" not in result
+        and prior is not None
+        and result.get("base_generation") == prior.get("base_generation")
+        and isinstance(prior.get("status_domains"), dict)
+    )
     if result.get("unchanged") is True or carrier_delta:
         domains = witness.get("status_domains")
     else:
         admitted = read_reuse(socket_path, instance_id)
-        domains = admitted.status_domains if admitted is not None and admitted.base_generation == generation else None
-    fields = {key: value for key, value in witness.items() if key not in CHECKPOINT_FIELDS | {"status_domains"}}
+        domains = (
+            admitted.status_domains
+            if admitted is not None and admitted.base_generation == generation
+            else None
+        )
+    fields = {
+        key: value
+        for key, value in witness.items()
+        if key not in CHECKPOINT_FIELDS | {"status_domains"}
+    }
     fields["base_generation"] = generation
     if domains is not None:
         fields["status_domains"] = domains
@@ -159,18 +195,36 @@ def read_reuse(socket_path, instance_id, scope=None):
     connection = None
     try:
         connection = UnixConnection(socket_path)
-        connection.request("GET", "/generation/reuse?" + urlencode({"instance_id": instance_id} | ({"scope": scope} if scope else {})))
+        connection.request(
+            "GET",
+            "/generation/reuse?"
+            + urlencode(
+                {"instance_id": instance_id}
+                | ({"scope": scope} if scope else {})
+            ),
+        )
         response = connection.getresponse()
         if response.status != 200:
             return None
         result = json.loads(response.read())["result"]
-        if (not isinstance(result, dict)
-                or set(result) - CHECKPOINT_FIELDS - {"status_domains"} != REUSE_FIELDS | {"base_generation"}
-                or not isinstance(result["base_generation"], str) or not result["base_generation"]
-                or not isinstance(result["inputs"], dict) or not isinstance(result["endpoints"], dict)
-                or ("archive_pending" in result and result["archive_pending"] is not True)
-                or result.get("checkpoint_scope") != scope
-                or any(key in result and not isinstance(result[key], dict) for key in ("carrier_hashes", "folder_hashes"))):
+        if (
+            not isinstance(result, dict)
+            or set(result) - CHECKPOINT_FIELDS - {"status_domains"}
+            != REUSE_FIELDS | {"base_generation"}
+            or not isinstance(result["base_generation"], str)
+            or not result["base_generation"]
+            or not isinstance(result["inputs"], dict)
+            or not isinstance(result["endpoints"], dict)
+            or (
+                "archive_pending" in result
+                and result["archive_pending"] is not True
+            )
+            or result.get("checkpoint_scope") != scope
+            or any(
+                key in result and not isinstance(result[key], dict)
+                for key in ("carrier_hashes", "folder_hashes")
+            )
+        ):
             return None
         return ReuseRecord.model_validate(result)
     except OSError, ValueError, TypeError, KeyError, http.client.HTTPException:
@@ -182,15 +236,21 @@ def read_reuse(socket_path, instance_id, scope=None):
 
 def read_accepted_model(socket_path, instance_id):
     with closing(UnixConnection(socket_path)) as connection:
-        connection.request("GET", "/model?" + urlencode({"instance_id": instance_id}))
+        connection.request(
+            "GET", "/model?" + urlencode({"instance_id": instance_id})
+        )
         response = connection.getresponse()
         if response.status == 409:
             try:
-                reason = json.loads(response.read()).get("error", {}).get("message")
-            except (AttributeError, ValueError):
+                reason = (
+                    json.loads(response.read()).get("error", {}).get("message")
+                )
+            except AttributeError, ValueError:
                 reason = None
-            print(f"Using the bundled Model: {reason or 'Project Model asset is unavailable'}",
-                  file=sys.stderr)
+            print(
+                f"Using the bundled Model: {reason or 'Project Model asset is unavailable'}",
+                file=sys.stderr,
+            )
             return None
         if response.status != 200:
             raise ValueError("Cannot retrieve the accepted Project Model")
@@ -200,9 +260,16 @@ def read_accepted_model(socket_path, instance_id):
         return model
 
 
-
 def worker_request(binding, socket_path, instance_id, reuse, paths):
-    witness = None if reuse is None else {key: value for key, value in reuse.items() if key not in {"archive_pending", "checkpoint_scope"}}
+    witness = (
+        None
+        if reuse is None
+        else {
+            key: value
+            for key, value in reuse.items()
+            if key not in {"archive_pending", "checkpoint_scope"}
+        }
+    )
     request = {"binding": binding, "reuse": witness}
     if paths is not None:
         request["paths"] = paths
@@ -280,11 +347,23 @@ def _admission_route(result, archive):
     if "paths" in result:
         return "/generation/native-delta", "native_delta"
     if "base_generation" in result:
-        return "/generation/native", "graph_refresh" if "graph" in result else "native_refresh"
+        return (
+            "/generation/native",
+            "graph_refresh" if "graph" in result else "native_refresh",
+        )
     return "/generation", "full"
 
 
-def admit_generation(socket_path, instance_id, directory, result, target, *, archive=False, force_graph=False):
+def admit_generation(
+    socket_path,
+    instance_id,
+    directory,
+    result,
+    target,
+    *,
+    archive=False,
+    force_graph=False,
+):
     path, kind = _admission_route(result, archive)
     payload = {"instance_id": instance_id, **result}
     if force_graph:
@@ -295,7 +374,11 @@ def admit_generation(socket_path, instance_id, directory, result, target, *, arc
         del payload["unchanged"]
     if kind == "full":
         for field in ("model", "structure"):
-            payload[field] = (Path(directory) / f"{field}.json").read_bytes().decode("utf-8")
+            payload[field] = (
+                (Path(directory) / f"{field}.json")
+                .read_bytes()
+                .decode("utf-8")
+            )
     if kind in ("full", "archive") and "batch_artifact" in payload:
         artifact = Path(directory) / "generation-batches.jsonl"
         payload["batch_artifact"] = payload["batch_artifact"] | {
@@ -305,8 +388,14 @@ def admit_generation(socket_path, instance_id, directory, result, target, *, arc
         payload["refresh_target"] = target
     connection = UnixConnection(socket_path)
     try:
-        connection.request("PUT", path, json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8"),
-                           {"Content-Type": "application/json"})
+        connection.request(
+            "PUT",
+            path,
+            json.dumps(
+                payload, ensure_ascii=False, separators=(",", ":")
+            ).encode("utf-8"),
+            {"Content-Type": "application/json"},
+        )
         response = connection.getresponse()
         body = response.read()
         if response.status != 200:
@@ -330,14 +419,28 @@ def _admitted_result(body, kind, target):
 
 def wait_build(job, timeout):
     if not job.event.wait(timeout):
-        return 504, {"error": {"code": "generation_timeout", "message": "Generation deadline exceeded"}}
+        return 504, {
+            "error": {
+                "code": "generation_timeout",
+                "message": "Generation deadline exceeded",
+            }
+        }
     outcome = job.outcome
     if outcome is None:
-        return 503, {"error": {"code": "orchestrator_stopping", "message": "Orchestrator is stopping"}}
+        return 503, {
+            "error": {
+                "code": "orchestrator_stopping",
+                "message": "Orchestrator is stopping",
+            }
+        }
     if outcome["state"] != "succeeded":
-        return 502, {"error": {"code": outcome["code"], "message": outcome.get("message", "Generation failed")}}
+        return 502, {
+            "error": {
+                "code": outcome["code"],
+                "message": outcome.get("message", "Generation failed"),
+            }
+        }
     result = {"generation": outcome["generation"]}
     if job.target is not None:
         result["result_ids"] = outcome["result_ids"]
     return 200, {"result": result}
-

@@ -31,7 +31,8 @@ class FunctionalSuiteTests(unittest.TestCase):
     def test_engine_config_takes_precedence(self):
         engine = (
             self.root
-            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject.toml"
+            / "LAYER_3_DEVOPS_C80/LAYER_1_ENVIRONMENTS_C72/engine/pyproject."
+            "toml"
         )
         engine.parent.mkdir(parents=True)
         engine.write_text("[tool.ruff]\n")
@@ -127,7 +128,10 @@ class FunctionalSuiteTests(unittest.TestCase):
         self.assertNotEqual(0, self.run_cli().returncode)
         (self.root / "pyproject.toml").unlink()
         self.assertNotEqual(0, self.run_cli().returncode)
-        docker = "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/test_one_docker_e2e.py"
+        docker = (
+            "LAYER_4_ENGINE_STUDIO_C14/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_"
+            "MCP__tests/test_one_docker_e2e.py"
+        )
         path = self.root / docker
         path.parent.mkdir(parents=True)
         path.write_text(self.module.read_text())

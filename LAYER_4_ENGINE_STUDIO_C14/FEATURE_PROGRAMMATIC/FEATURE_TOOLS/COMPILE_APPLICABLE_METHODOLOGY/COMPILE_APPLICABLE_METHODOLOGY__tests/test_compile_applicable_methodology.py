@@ -3,15 +3,15 @@
 import os
 from pathlib import Path
 
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.COMPILE_APPLICABLE_METHODOLOGY__tests.methodology_test_support import (
-    CompilerFixture,
-    module,
-    carrier,
-    term_definition_carrier,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY.methodology_paths__shared import (
-    declaration_source_pins,
-)
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY \
+    .COMPILE_APPLICABLE_METHODOLOGY__tests.methodology_test_support import (
+        CompilerFixture,
+        module,
+        carrier,
+        term_definition_carrier,
+    )  # fmt: skip
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.COMPILE_APPLICABLE_METHODOLOGY \
+    .methodology_paths__shared import declaration_source_pins  # fmt: skip
 
 
 class CompilerTest(CompilerFixture):
