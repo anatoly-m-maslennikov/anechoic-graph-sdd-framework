@@ -28,7 +28,7 @@ FROM rust_build AS atom_loader
 WORKDIR /atom-loader
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/Cargo.* ./
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/FEATURE_TOOLS/ADAPTERS_C30/atom_ingest/src ./src
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/atom-loader/target \
     cargo build --locked --release --no-default-features --features event-source \
     && install -s target/release/anechoic-atom-ingest /anechoic-atom-ingest
@@ -38,7 +38,7 @@ ARG TARGETARCH
 WORKDIR /graph-loader
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust/Cargo.* ./
 COPY LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IMPORT_GRAPH_C61/source_capture_rust/src ./src
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,id=anechoic-c61-target-${TARGETARCH},target=/graph-loader/target \
     DUCKDB_DOWNLOAD_LIB=1 cargo build --locked --release \
     && install -s target/release/anechoic-graph-source-capture /anechoic-graph-source-capture \
