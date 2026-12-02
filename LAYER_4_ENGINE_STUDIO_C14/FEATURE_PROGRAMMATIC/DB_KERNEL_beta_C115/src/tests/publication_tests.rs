@@ -234,3 +234,217 @@ fn frozen_rebuild_publishes_graph_and_results_atomically() {
         assert_eq!(rows(&restarted, &sql), rows(&control, &sql), "{table}");
     }
 }
+
+#[test]
+#[ignore = "requires the hash-verified frozen database, staged upload, and edited source"]
+fn scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts() {
+    let root = env::temp_dir().join(format!("c115-scope-{}", uuid::Uuid::new_v4().simple()));
+    fs::create_dir(&root).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(root.clone());
+    let db = root.join("project.duckdb");
+    fs::copy(env::var("C115_FROZEN_DB").unwrap(), &db).unwrap();
+    let state = fixture_base(INSTANCE, db.to_str().unwrap(), false);
+    let socket = start(Arc::clone(&state));
+    let rw = |statements| {
+        let (status, result) = write(&socket, INSTANCE, statements, Some("secret"));
+        assert_eq!(status, 200, "{result}");
+    };
+    rw(json!([
+        {"sql":"CREATE TABLE ops.capture_uploads (generation UUID PRIMARY KEY, part_count BIGINT, submission VARCHAR)", "parameters":[]},
+        {"sql":"CREATE TABLE stg.capture_parts (generation UUID, ordinal BIGINT, payload BLOB, PRIMARY KEY (generation, ordinal))", "parameters":[]},
+        {"sql":"CREATE TABLE marks (value INTEGER)", "parameters":[]},
+        {"sql":"INSERT INTO marks VALUES (1)", "parameters":[]}
+    ]));
+    let artifact = std::path::PathBuf::from(env::var("C115_REBUILD_ARTIFACT").unwrap());
+    let mut header: Value =
+        serde_json::from_slice(&fs::read(artifact.join("submission.json")).unwrap()).unwrap();
+    header["instance_id"] = json!(INSTANCE);
+    let submit = |header: &Value, frames: &[Value]| {
+        let generation = uuid::Uuid::new_v4().to_string();
+        let stream: String = frames.iter().map(|frame| format!("{frame}\n")).collect();
+        let mut statements = vec![json!({
+            "sql":"INSERT INTO ops.capture_uploads VALUES (?::UUID, ?, ?)",
+            "parameters":[generation, u64::from(!stream.is_empty()), header.to_string()]
+        })];
+        if !stream.is_empty() {
+            statements.push(json!({
+                "sql":"INSERT INTO stg.capture_parts VALUES (?::UUID, 0, encode(?))",
+                "parameters":[generation, stream]
+            }));
+        }
+        rw(json!(statements));
+        generation
+    };
+    let publish = |generation: &str| {
+        call(
+            &socket,
+            ROUTE,
+            json!({"generation":generation}),
+            Some("secret"),
+        )
+    };
+    let input = fs::read_to_string(artifact.join("upload-stream.bin")).unwrap();
+    let mut facts: Vec<Value> = input
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let mut graph = facts.remove(0);
+    graph["result"]["facts"][3] = json!([["package:local:pkg", "C00"]]);
+    graph["result"]["facts"][4] = json!(["package:local:pkg"]);
+    header["has_capture"] = json!(false);
+    header["target"] = json!("realization_graph");
+
+    let import_id = retain(&socket, IMPORTS);
+    let atom_id = retain(
+        &socket,
+        "SELECT \"content.summary\" FROM atoms WHERE reference = 'AN-S-2'",
+    );
+    let mark_id = retain(&socket, "SELECT value FROM marks");
+    let mark_dependent = retain(
+        &socket,
+        &format!("SELECT value FROM workbench_results.query_{mark_id}"),
+    );
+    let graph_generation = submit(&header, &[graph]);
+    let (status, response) = publish(&graph_generation);
+    assert_eq!(status, 200, "{response}");
+    let graph_ids = &response["result"]["result_ids"];
+    assert_eq!(graph_ids.as_object().unwrap().len(), 1, "{response}");
+    let import_id = graph_ids[&import_id].as_str().unwrap();
+    assert_eq!(
+        operation(&socket, "page", json!([import_id, 1]))["result"]["rows"],
+        json!([["pkg/later.py"]])
+    );
+    assert_eq!(
+        operation(&socket, "page", json!([atom_id, 0]))["result"]["rows"],
+        json!([["Link"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT src, dest FROM GRAPH_TABLE(anechoic
+        MATCH (s:ImportNode)-[e:TESTS_COMPONENT]->(t:Reference)
+        COLUMNS (s.node_key AS src, t.ref AS dest))"
+        ),
+        json!([["package:local:pkg", "C00"]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT COUNT(*) FROM main.tested_by_edges"),
+        json!([[1]])
+    );
+
+    rw(json!([{"sql":"UPDATE marks SET value = 2", "parameters":[]}]));
+    header["has_graph"] = json!(false);
+    header["graph_epoch"] = json!(1);
+    header["target"] = json!(format!("workbench_results.query_{mark_id}"));
+    let (status, response) = publish(&submit(&header, &[]));
+    assert_eq!(status, 200, "{response}");
+    let replacements = &response["result"]["result_ids"];
+    assert_eq!(replacements.as_object().unwrap().len(), 2, "{response}");
+    for old in [&mark_id, &mark_dependent] {
+        assert_eq!(
+            operation(&socket, "page", json!([replacements[old], 0]))["result"]["rows"],
+            json!([[2]])
+        );
+    }
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis"
+        ),
+        json!([[1, 1]])
+    );
+
+    let changed_file = "_anechoic_test/AN-S-2--relation.md";
+    let source = fs::read_to_string(artifact.join("source-after-edit").join(changed_file)).unwrap();
+    let new_source = source.replace("\nLink\n", "\nNote\n");
+    assert_ne!(source, new_source);
+    let changed = {
+        let reader = state.readers[0].lock().unwrap();
+        reader
+            .read_params(
+                "SELECT sha256(?), to_base64(encode(?))",
+                &[json!(new_source), json!("\n## Summary\n\nNote\n")],
+            )
+            .unwrap()
+    };
+    for frame in &mut facts {
+        if frame[0] == "atoms" && frame[1]["source_path"] == changed_file {
+            frame[1]["_source_sha256"] = changed[0][0].clone();
+            frame[1]["_content_bytes"]["@"][1] = changed[0][1].clone();
+        }
+        if frame[0] == "carrier_hashes" && frame[1][0] == changed_file {
+            frame[1][1] = changed[0][0].clone();
+        }
+    }
+    header["target"] = json!("atoms");
+    header["has_capture"] = json!(true);
+    let generation = submit(&header, &facts);
+    let failing = retain(&socket, "SELECT CASE WHEN \"content.summary\" = 'Note'
+        THEN error('forced late rollback') ELSE 1 END AS marker FROM atoms WHERE reference = 'AN-S-2'");
+    let (status, _) = publish(&generation);
+    assert_eq!(status, 400);
+    assert_eq!(
+        operation(&socket, "page", json!([atom_id, 0]))["result"]["rows"],
+        json!([["Link"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis"
+        ),
+        json!([[1, 1]])
+    );
+    assert_eq!(
+        call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id": INSTANCE, "operation":"drop", "args":[failing], "kwargs":{}
+            }),
+            None
+        )
+        .1,
+        json!({"result":null})
+    );
+
+    let (status, response) = publish(&generation);
+    assert_eq!(status, 200, "{response}");
+    let atom_ids = &response["result"]["result_ids"];
+    assert_eq!(atom_ids.as_object().unwrap().len(), 1, "{response}");
+    assert_eq!(
+        operation(&socket, "page", json!([atom_ids[&atom_id], 0]))["result"]["rows"],
+        json!([["Note"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis"
+        ),
+        json!([[2, 1]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT decode(body) FROM stg.atoms WHERE atom_id = 'AN-S-2'"
+        ),
+        json!([["\n## Summary\n\nNote\n"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT sha256 FROM src.atom_carriers WHERE ends_with(relative_path, 'AN-S-2--relation.md')"
+        ),
+        json!([[changed[0][0]]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT COUNT(*) FROM internal.native_frontier"),
+        json!([[0]])
+    );
+    assert_eq!(publish(&generation).0, 409);
+}

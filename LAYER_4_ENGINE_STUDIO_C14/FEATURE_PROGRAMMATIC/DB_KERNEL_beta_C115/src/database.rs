@@ -135,8 +135,22 @@ impl Connection {
         Ok(count)
     }
     pub fn read(&self, sql: &str) -> Result<Vec<Vec<Value>>> {
+        self.read_params(sql, &[])
+    }
+    pub fn read_params(&self, sql: &str, parameters: &[Value]) -> Result<Vec<Vec<Value>>> {
+        self.read_only(sql, parameters, false)
+    }
+    pub fn read_workbench(&self, sql: &str, parameters: &[Value]) -> Result<Vec<Vec<Value>>> {
+        self.read_only(sql, parameters, true)
+    }
+    fn read_only(
+        &self,
+        sql: &str,
+        parameters: &[Value],
+        workbench: bool,
+    ) -> Result<Vec<Vec<Value>>> {
         self.exec("BEGIN TRANSACTION READ ONLY")?;
-        let result = self.read_in_transaction(sql);
+        let result = self.read_values(sql, parameters, workbench);
         if self.exec("ROLLBACK").is_err() {
             self.1.set(false);
             return Err(error());
@@ -144,60 +158,32 @@ impl Connection {
         result
     }
     pub fn read_in_transaction(&self, sql: &str) -> Result<Vec<Vec<Value>>> {
+        self.read_params_in_transaction(sql, &[])
+    }
+    pub fn read_params_in_transaction(
+        &self,
+        sql: &str,
+        parameters: &[Value],
+    ) -> Result<Vec<Vec<Value>>> {
+        self.read_values(sql, parameters, false)
+    }
+    fn read_values(
+        &self,
+        sql: &str,
+        parameters: &[Value],
+        workbench: bool,
+    ) -> Result<Vec<Vec<Value>>> {
         let stmt = self.prepare(sql, &[1])?;
+        self.bind(&stmt, parameters)?;
         let mut result = ResultSet(unsafe { std::mem::zeroed() });
         if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
             return Err(native_error(unsafe {
                 d::duckdb_result_error(&mut result.0)
             }));
         }
-        let rows = unsafe { d::duckdb_row_count(&mut result.0) };
-        let cols = unsafe { d::duckdb_column_count(&mut result.0) };
-        let mut out = Vec::new();
-        let mut size = 0usize;
-        for row in 0..rows {
-            let mut values = Vec::new();
-            for col in 0..cols {
-                unsafe {
-                    let r = &mut result.0;
-                    let value = if d::duckdb_value_is_null(r, col, row) {
-                        Value::Null
-                    } else {
-                        match d::duckdb_column_type(r, col) {
-                            1 => json!(d::duckdb_value_boolean(r, col, row)),
-                            2..=8 => json!(d::duckdb_value_int64(r, col, row)),
-                            9 => json!(d::duckdb_value_uint64(r, col, row)),
-                            10 | 11 => {
-                                let value = d::duckdb_value_double(r, col, row);
-                                if !value.is_finite() {
-                                    return Err("query result contains NaN or infinity".into());
-                                }
-                                json!(value)
-                            }
-                            17 => {
-                                let p = d::duckdb_value_varchar(r, col, row);
-                                if p.is_null() {
-                                    return Err(error());
-                                }
-                                let s = CStr::from_ptr(p).to_str().map(str::to_owned);
-                                d::duckdb_free(p.cast());
-                                json!(s?)
-                            }
-                            _ => return Err("unsupported result type".into()),
-                        }
-                    };
-                    size = size.saturating_add(serde_json::to_vec(&value)?.len() + 1);
-                    if size > 8 * 1024 * 1024 - 1024 {
-                        return Err("read result exceeds limit".into());
-                    }
-                    values.push(value);
-                }
-            }
-            out.push(values);
-        }
-        Ok(out)
+        crate::output::rows(&mut result.0, workbench)
     }
-    fn columns(&self, sql: &str) -> Result<Vec<(String, &'static str)>> {
+    pub fn columns(&self, sql: &str) -> Result<Vec<(String, String)>> {
         let stmt = self.prepare(sql, &[1])?;
         let count = unsafe { d::duckdb_prepared_statement_column_count(stmt.0) };
         let mut columns = Vec::new();
@@ -222,19 +208,63 @@ impl Connection {
                 9 => "UBIGINT",
                 10 => "FLOAT",
                 11 => "DOUBLE",
-                17 => "VARCHAR",
+                12 => "TIMESTAMP",
+                13 => "DATE",
+                14 => "TIME",
+                16 => "HUGEINT",
+                17 => {
+                    let alias = unsafe {
+                        let mut ty =
+                            d::duckdb_prepared_statement_column_logical_type(stmt.0, index);
+                        let ptr = d::duckdb_logical_type_get_alias(ty);
+                        let alias = (!ptr.is_null())
+                            .then(|| CStr::from_ptr(ptr).to_string_lossy().into_owned());
+                        d::duckdb_free(ptr.cast());
+                        d::duckdb_destroy_logical_type(&mut ty);
+                        alias
+                    };
+                    columns.push((name?, alias.unwrap_or_else(|| "VARCHAR".to_owned())));
+                    continue;
+                }
+                18 => "BLOB",
+                19 => {
+                    let kind = unsafe {
+                        let mut ty =
+                            d::duckdb_prepared_statement_column_logical_type(stmt.0, index);
+                        let width = d::duckdb_decimal_width(ty);
+                        let scale = d::duckdb_decimal_scale(ty);
+                        d::duckdb_destroy_logical_type(&mut ty);
+                        format!("DECIMAL({width},{scale})")
+                    };
+                    columns.push((name?, kind));
+                    continue;
+                }
+                20 => "TIMESTAMP_S",
+                21 => "TIMESTAMP_MS",
+                22 => "TIMESTAMP_NS",
+                32 => "UHUGEINT",
+                39 => "TIME_NS",
+                36 => "\"NULL\"",
+                24 | 25 | 26 | 33 => {
+                    let description = self.read_in_transaction(&format!("DESCRIBE {sql}"))?;
+                    return description
+                        .into_iter()
+                        .map(|entry| {
+                            Ok((
+                                entry[0].as_str().ok_or_else(error)?.to_owned(),
+                                entry[1].as_str().ok_or_else(error)?.to_owned(),
+                            ))
+                        })
+                        .collect();
+                }
                 _ => return Err("unsupported result type".into()),
             };
-            columns.push((name?, kind));
+            columns.push((name?, kind.to_owned()));
         }
         Ok(columns)
     }
     pub fn retain(&self, sql: &str, id: &str, preview: Option<u64>) -> Result<(Vec<Value>, u64)> {
-        if id.len() != 32
-            || !id
-                .bytes()
-                .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-        {
+        if !crate::results::valid_id(id) {
             return Err(error());
         }
         let temp = format!("snapshot_{id}");
@@ -264,20 +294,33 @@ impl Connection {
             }
         };
         let limit = preview.map(|n| format!(" LIMIT {n}")).unwrap_or_default();
-        let saved = self.exec(&format!(
-            "CREATE TABLE {table} AS SELECT row_number() OVER () AS {ordinal}, * FROM {temp}{limit}"
-        ));
+        let saved = self.transaction(|| {
+            self.exec(&format!(
+                "CREATE TABLE {table} AS SELECT row_number() OVER () AS {ordinal}, * FROM {temp}{limit}"
+            ))?;
+            self.execute_write("INSERT INTO c115_private.owned_results VALUES (?)", &[json!(id)])?;
+            self.retained_metadata(&table, &columns)
+        });
         let cleaned = self.exec(&format!("DROP TABLE {temp}"));
-        saved?;
+        let metadata = saved?;
         if cleaned.is_err() {
-            let _ = self.exec(&format!("DROP TABLE {table}"));
+            let _ = self.transaction(|| self.remove_retained(id));
             return Err(error());
         }
-        let metadata = self.retained_metadata(&table, &columns);
-        if metadata.is_err() {
-            let _ = self.exec(&format!("DROP TABLE {table}"));
+        Ok(metadata)
+    }
+
+    pub fn remove_retained(&self, id: &str) -> Result<()> {
+        if !crate::results::valid_id(id) {
+            return Err(error());
         }
-        metadata
+        self.exec(&format!(
+            "DROP TABLE IF EXISTS workbench_results.query_{id}"
+        ))?;
+        self.execute_write(
+            "DELETE FROM c115_private.owned_results WHERE physical_id = ?",
+            &[json!(id)],
+        )
     }
 
     pub fn refresh_retained(
@@ -308,7 +351,7 @@ impl Connection {
     fn retained_metadata(
         &self,
         table: &str,
-        columns: &[(String, &'static str)],
+        columns: &[(String, String)],
     ) -> Result<(Vec<Value>, u64)> {
         let stored = self.columns(&format!("SELECT * FROM {table} LIMIT 0"))?;
         if stored.len() != columns.len() + 1 {
@@ -317,7 +360,7 @@ impl Connection {
         let mut expressions = Vec::new();
         for ((name, kind), _) in stored.iter().skip(1).zip(columns) {
             let quoted = format!("\"{}\"", name.replace('"', "\"\""));
-            let condition = if *kind == "VARCHAR" {
+            let condition = if kind == "VARCHAR" {
                 format!("{quoted} IS NOT NULL AND {quoted} != ''")
             } else {
                 format!("{quoted} IS NOT NULL")
@@ -358,6 +401,17 @@ impl Connection {
 
     pub fn execute_write(&self, sql: &str, parameters: &[Value]) -> Result<()> {
         let stmt = self.prepare(sql, &[2, 3, 5, 7, 9, 15, 30])?;
+        self.bind(&stmt, parameters)?;
+        let mut result = ResultSet(unsafe { std::mem::zeroed() });
+        if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
+            return Err(native_error(unsafe {
+                d::duckdb_result_error(&mut result.0)
+            }));
+        }
+        Ok(())
+    }
+
+    fn bind(&self, stmt: &Statement, parameters: &[Value]) -> Result<()> {
         if unsafe { d::duckdb_nparams(stmt.0) } != parameters.len() as u64 {
             return Err(error());
         }
@@ -389,13 +443,30 @@ impl Connection {
                 }
             }
         }
-        let mut result = ResultSet(unsafe { std::mem::zeroed() });
-        if unsafe { d::duckdb_execute_prepared(stmt.0, &mut result.0) } != 0 {
-            return Err(native_error(unsafe {
-                d::duckdb_result_error(&mut result.0)
-            }));
-        }
         Ok(())
+    }
+
+    pub fn table_names(&self, sql: &str) -> Option<std::collections::BTreeSet<String>> {
+        let sql = c(sql).ok()?;
+        unsafe {
+            let mut list = d::duckdb_get_table_names(self.0, sql.as_ptr(), false);
+            if list.is_null() {
+                return None;
+            }
+            let names = (0..d::duckdb_get_list_size(list))
+                .map(|i| {
+                    let mut name = d::duckdb_get_list_child(list, i);
+                    let ptr = d::duckdb_get_varchar(name);
+                    let value = (!ptr.is_null())
+                        .then(|| CStr::from_ptr(ptr).to_string_lossy().to_lowercase());
+                    d::duckdb_free(ptr.cast());
+                    d::duckdb_destroy_value(&mut name);
+                    value
+                })
+                .collect();
+            d::duckdb_destroy_value(&mut list);
+            names
+        }
     }
 
     pub fn transaction<T>(&self, execute: impl FnOnce() -> Result<T>) -> Result<T> {

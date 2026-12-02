@@ -1,7 +1,10 @@
-use crate::{State, database::Connection};
+use crate::{State, database::Connection, delivery, grid::Grid, saved};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::time::{Duration, Instant};
+use std::{
+    collections::{BTreeSet, HashMap},
+    time::{Duration, Instant},
+};
 use uuid::Uuid;
 
 #[derive(Clone)]
@@ -12,6 +15,15 @@ pub struct Retained {
     physical_id: String,
     sql: String,
     preview: Option<u64>,
+    dependencies: BTreeSet<String>,
+    unknown_dependencies: bool,
+    pinned: bool,
+    released: bool,
+}
+impl Retained {
+    pub fn visible(&self, ttl: Duration) -> bool {
+        !self.released && (self.pinned || self.created.elapsed() < ttl)
+    }
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -53,12 +65,70 @@ struct PageOptions {
     #[serde(default)]
     preview: Option<u64>,
     #[serde(default)]
-    grid: Option<Value>,
+    grid: Option<Grid>,
     #[serde(default = "default_delivery")]
     result_delivery: String,
     #[serde(default = "default_format")]
     result_format: String,
 }
+fn validate_cursor(sql: &str, cursor: Option<u64>) -> Result<(), &'static str> {
+    let Some(cursor) = cursor else { return Ok(()) };
+    let mut units = 0;
+    for ch in sql.chars() {
+        if units == cursor {
+            return Ok(());
+        }
+        units += ch.len_utf16() as u64;
+        if units > cursor {
+            return Err("cursor_position must be a UTF-16 boundary");
+        }
+    }
+    if units == cursor {
+        Ok(())
+    } else {
+        Err("cursor_position is outside SQL")
+    }
+}
+
+fn workbench_sql<'a>(conn: &Connection, sql: &'a str) -> &'a str {
+    if !sql.to_ascii_uppercase().contains("VIEW") || conn.statement_count(sql).unwrap_or(0) != 0 {
+        return sql;
+    }
+    let trimmed = sql.trim_end();
+    let statement = trimmed.strip_suffix(';').unwrap_or(trimmed).trim_end();
+    let mut suffix = statement.split_whitespace().rev();
+    let (Some(last), Some(previous)) = (suffix.next(), suffix.next()) else {
+        return sql;
+    };
+    let last = last.to_ascii_uppercase();
+    let previous_upper = previous.to_ascii_uppercase();
+    let marker = if matches!(
+        last.as_str(),
+        "TABLE" | "DOC" | "DOCUMENT" | "STRUCTURE" | "GRAPH" | "IMPORTS"
+    ) && previous_upper == "VIEW"
+    {
+        previous
+    } else if matches!(last.as_str(), "VERTICAL" | "HORIZONTAL")
+        && matches!(previous_upper.as_str(), "GRAPH" | "IMPORTS")
+    {
+        let Some(marker) = suffix
+            .next()
+            .filter(|word| word.eq_ignore_ascii_case("VIEW"))
+        else {
+            return sql;
+        };
+        marker
+    } else {
+        return sql;
+    };
+    let source = sql[..marker.as_ptr() as usize - sql.as_ptr() as usize].trim_end();
+    if conn.statement_count(source).is_ok_and(|count| count == 1) {
+        source
+    } else {
+        sql
+    }
+}
+
 fn default_size() -> u64 {
     100
 }
@@ -69,12 +139,12 @@ fn default_format() -> String {
     "json_matrix".into()
 }
 fn supported(size: u64, delivery: &str, format: &str) -> bool {
-    (1..=1000).contains(&size) && delivery == "inline" && matches!(format, "json_matrix" | "toon")
+    (1..=1000).contains(&size) && delivery::valid(delivery, format)
 }
 fn fail(code: &str, message: &str) -> Value {
     json!({"error":{"code":code,"message":message}})
 }
-fn valid_id(id: &str) -> bool {
+pub fn valid_id(id: &str) -> bool {
     id.len() == 32
         && id
             .bytes()
@@ -86,6 +156,7 @@ fn result_page(
     result: &Retained,
     offset: u64,
     size: u64,
+    grid: &Grid,
 ) -> Result<Value, ()> {
     if !valid_id(id) {
         return Err(());
@@ -95,9 +166,25 @@ fn result_page(
     let sql = format!(
         "SELECT * EXCLUDE ({ordinal}) FROM workbench_results.query_{physical} ORDER BY {ordinal} LIMIT {size} OFFSET {offset}"
     );
-    let mut rows = connection.read(&sql).map_err(|_| ())?;
+    let (mut rows, row_count) = if offset > i64::MAX as u64 {
+        if grid.empty() {
+            (Vec::new(), result.row_count)
+        } else {
+            grid.page(connection, physical, i64::MAX as u64, 0)
+                .map_err(|_| ())?
+        }
+    } else if grid.empty() {
+        (
+            connection.read_workbench(&sql, &[]).map_err(|_| ())?,
+            result.row_count,
+        )
+    } else {
+        grid.page(connection, physical, offset, size)
+            .map_err(|_| ())?
+    };
+    let source_width = result.columns.len();
     for row in &mut rows {
-        for value in row {
+        for value in row.iter_mut().take(source_width) {
             if let Some(n) = value.as_i64() {
                 if n.unsigned_abs() > 9_007_199_254_740_991 {
                     *value = json!(n.to_string());
@@ -109,43 +196,128 @@ fn result_page(
             }
         }
     }
-    let has_more = offset.saturating_add(rows.len() as u64) < result.row_count;
-    Ok(
-        json!({"query_id":id,"columns":result.columns,"rows":rows,"row_count":result.row_count,
-        "source_row_count":result.row_count,"column_count":result.columns.len(),"offset":offset,"page_size":size,"has_more":has_more}),
-    )
+    let groups = grid.groups(&mut rows);
+    let has_more = offset.saturating_add(rows.len() as u64) < row_count;
+    let mut page = json!({"query_id":id,"columns":result.columns,"rows":rows,"row_count":row_count,
+        "source_row_count":result.row_count,"column_count":source_width,"offset":offset,"page_size":size,"has_more":has_more});
+    if let Some(groups) = groups {
+        page["groups"] = json!(groups);
+    }
+    Ok(page)
 }
-fn reader(state: &State) -> std::sync::LockResult<std::sync::MutexGuard<'_, Connection>> {
+pub fn reader(state: &State) -> std::sync::LockResult<std::sync::MutexGuard<'_, Connection>> {
     let idx = state
         .next
         .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         % state.readers.len();
     state.readers[idx].lock()
 }
-fn drop_expired(state: &State, conn: &Connection) -> Result<(), ()> {
-    let mut registry = state.results.lock().map_err(|_| ())?;
-    let expired: Vec<_> = registry
+pub fn init(conn: &Connection) -> crate::database::Result<()> {
+    conn.exec(
+        "CREATE TABLE IF NOT EXISTS c115_private.owned_results (physical_id VARCHAR PRIMARY KEY)",
+    )?;
+    conn.transaction(|| {
+        for row in conn.read_in_transaction("SELECT physical_id FROM c115_private.owned_results")? {
+            conn.remove_retained(row[0].as_str().ok_or("Invalid retained Result identity")?)?;
+        }
+        Ok(())
+    })
+}
+
+fn retained_ids(registry: &HashMap<String, Retained>, ttl: Duration) -> BTreeSet<String> {
+    let by_table: std::collections::BTreeMap<_, _> = registry
         .iter()
-        .filter(|(_, r)| r.created.elapsed() >= Duration::from_secs(3600))
+        .map(|(id, r)| (format!("query_{}", r.physical_id), id))
+        .collect();
+    let mut live: BTreeSet<_> = registry
+        .iter()
+        .filter(|(_, r)| r.visible(ttl))
         .map(|(id, _)| id.clone())
         .collect();
-    for id in expired {
-        let physical = &registry[&id].physical_id;
-        conn.exec(&format!(
-            "DROP TABLE IF EXISTS workbench_results.query_{physical}"
-        ))
-        .map_err(|_| ())?;
-        registry.remove(&id);
+    let mut pending: Vec<_> = live.iter().cloned().collect();
+    while let Some(id) = pending.pop() {
+        for name in &registry[&id].dependencies {
+            if let Some(&dep) = by_table.get(name)
+                && live.insert(dep.clone())
+            {
+                pending.push(dep.clone());
+            }
+        }
     }
+    live
+}
+
+fn prune(
+    registry: &mut HashMap<String, Retained>,
+    conn: &Connection,
+    ttl: Duration,
+) -> crate::database::Result<()> {
+    let live = retained_ids(registry, ttl);
+    let expired: Vec<_> = registry
+        .keys()
+        .filter(|id| !live.contains(*id))
+        .cloned()
+        .collect();
+    if expired.is_empty() {
+        return Ok(());
+    }
+    conn.transaction(|| {
+        for id in &expired {
+            let physical = &registry[id].physical_id;
+            conn.remove_retained(physical)?;
+        }
+        Ok(())
+    })?;
+    registry.retain(|id, _| live.contains(id));
     Ok(())
 }
 
+fn drop_expired(state: &State, conn: &Connection) -> crate::database::Result<()> {
+    let mut registry = state
+        .results
+        .lock()
+        .map_err(|_| "Result registry unavailable")?;
+    prune(&mut registry, conn, state.result_ttl)
+}
+
 pub fn operation(state: &State, body: &[u8]) -> Value {
-    let Ok(env) = serde_json::from_slice::<Envelope>(body) else {
+    let Ok(mut env) = serde_json::from_slice::<Envelope>(body) else {
         return fail("value_error", "Invalid request envelope");
     };
     if env.instance_id != state.instance {
         return fail("value_error", "Invalid Project binding");
+    }
+    let (required, optional): (&[&str], &[&str]) = match env.operation.as_str() {
+        "run" => (&["sql"], &["page_size", "cursor_position"]),
+        "check" => (&["sql"], &["cursor_position"]),
+        "page" => (&["query_id", "offset"], &["page_size"]),
+        "save_view" => (&["sql"], &["name"]),
+        "load" => (&["reference"], &[]),
+        "saved_list" => (&[], &["limit"]),
+        _ => (&[], &[]),
+    };
+    let Some(kwargs) = env.kwargs.as_object_mut() else {
+        return fail("value_error", "Invalid request envelope");
+    };
+    if !(required.is_empty() && optional.is_empty()) {
+        if env.args.len() > required.len() + optional.len() {
+            return fail("value_error", "Invalid request arguments");
+        }
+        for (position, name) in required.iter().enumerate() {
+            if position >= env.args.len() {
+                let Some(value) = kwargs.remove(*name) else {
+                    return fail("value_error", "Invalid request arguments");
+                };
+                env.args.push(value);
+            } else if kwargs.contains_key(*name) {
+                return fail("value_error", "Invalid request arguments");
+            }
+        }
+        for (name, value) in optional.iter().zip(env.args.drain(required.len()..)) {
+            if kwargs.insert((*name).to_owned(), value).is_some() {
+                return fail("value_error", "Invalid request arguments");
+            }
+        }
     }
     match env.operation.as_str() {
         "run" => {
@@ -162,11 +334,12 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                 options.page_size,
                 &options.result_delivery,
                 &options.result_format,
-            ) || options.cursor_position.is_some()
-                || options.save
-                || options.name.is_some()
+            ) || (!options.save && options.name.is_some())
             {
                 return fail("value_error", "Run option is not supported by this Beta");
+            }
+            if let Err(error) = validate_cursor(sql, options.cursor_position) {
+                return fail("value_error", error);
             }
             let Ok(_capture) = state.publication.read() else {
                 return fail(
@@ -188,41 +361,82 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                     "Result cleanup failed; restart required",
                 );
             }
-            let Ok((columns, row_count)) = conn.retain(sql, &id, options.preview) else {
-                let _ = state
-                    .log_tx
-                    .try_send((sql.to_owned(), "failed".into(), None, None));
+            let selected = workbench_sql(&conn, sql);
+            let Ok((columns, row_count)) = conn.retain(selected, &id, options.preview) else {
+                let _ = state.log_tx.try_send((
+                    sql.to_owned(),
+                    Some("query failed during execution"),
+                    None,
+                    None,
+                ));
                 return fail("query_error", "query failed during execution");
             };
+            let names = conn.table_names(selected);
+            let unknown_dependencies =
+                names.is_none() || sql.to_ascii_lowercase().contains("graph_table");
+            let mut dependencies = names.unwrap_or_default();
+            dependencies.extend(
+                sql.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+                    .map(str::to_ascii_lowercase)
+                    .filter(|word| word.strip_prefix("query_").is_some_and(valid_id)),
+            );
             let result = Retained {
                 columns,
                 row_count,
                 created,
                 physical_id: id.clone(),
-                sql: sql.to_owned(),
+                sql: selected.to_owned(),
                 preview: options.preview,
+                dependencies,
+                unknown_dependencies,
+                pinned: false,
+                released: false,
             };
-            let page = result_page(&conn, &id, &result, 0, options.page_size);
+            let page = result_page(&conn, &id, &result, 0, options.page_size, &Grid::default());
             if page.is_err() {
-                let _ = conn.exec(&format!("DROP TABLE workbench_results.query_{id}"));
+                let _ = conn.transaction(|| conn.remove_retained(&id));
+                let _ = state.log_tx.try_send((
+                    sql.to_owned(),
+                    Some("query result delivery failed"),
+                    None,
+                    None,
+                ));
                 return fail("query_error", "query result delivery failed");
             }
             if let Ok(mut registry) = state.results.lock() {
-                registry.insert(id, result.clone());
+                registry.insert(id.clone(), result.clone());
             } else {
-                let _ = conn.exec(&format!("DROP TABLE workbench_results.query_{id}"));
+                let _ = conn.transaction(|| conn.remove_retained(&id));
                 return fail(
                     "workbench_unavailable",
                     "Workbench unavailable; restart required",
                 );
             }
+            let mut page = page.unwrap();
+            if options.save {
+                match saved::save(state, "query", sql, options.name.as_deref()) {
+                    Ok(record) => page
+                        .as_object_mut()
+                        .unwrap()
+                        .extend(record.as_object().unwrap().clone()),
+                    Err(error) => {
+                        page["outcome"] = json!("partial");
+                        page["save_error"] = json!(error.to_string());
+                    }
+                }
+            }
             let _ = state.log_tx.try_send((
                 sql.to_owned(),
-                "success".into(),
+                None,
                 Some(row_count),
                 Some(result.columns.len() as u64),
             ));
-            json!({"result":page.unwrap()})
+            let read = |offset, size| {
+                result_page(&conn, &id, &result, offset, size, &Grid::default())
+                    .map_err(|_| "query result delivery failed".into())
+            };
+            json!({"result": delivery::deliver(state.fixture_directory.as_deref(), page,
+                &options.result_delivery, &options.result_format, Some(read))})
         }
         "check" => {
             let Ok(options) = serde_json::from_value::<CheckOptions>(env.kwargs) else {
@@ -234,8 +448,8 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
             else {
                 return fail("value_error", "Invalid Check SQL");
             };
-            if options.cursor_position.is_some() {
-                return fail("value_error", "Check option is not supported by this Beta");
+            if let Err(error) = validate_cursor(sql, options.cursor_position) {
+                return fail("value_error", error);
             }
             let id = Uuid::new_v4().simple().to_string();
             let Ok(conn) = reader(state) else {
@@ -244,13 +458,11 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
-            let Ok((columns, row_count)) = conn.retain(sql, &id, None) else {
+            let selected = workbench_sql(&conn, sql);
+            let Ok((columns, row_count)) = conn.retain(selected, &id, None) else {
                 return fail("query_error", "query failed during execution");
             };
-            if conn
-                .exec(&format!("DROP TABLE workbench_results.query_{id}"))
-                .is_err()
-            {
+            if conn.transaction(|| conn.remove_retained(&id)).is_err() {
                 return fail(
                     "workbench_unavailable",
                     "Result cleanup failed; restart required",
@@ -266,8 +478,7 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                 options.page_size,
                 &options.result_delivery,
                 &options.result_format,
-            ) || options.grid.is_some()
-            {
+            ) {
                 return fail("value_error", "Page option is not supported by this Beta");
             }
             if env.args.len() != 2 {
@@ -296,44 +507,194 @@ pub fn operation(state: &State, body: &[u8]) -> Value {
                     "Workbench unavailable; restart required",
                 );
             };
-            let Some(result) = registry
-                .get(id)
-                .filter(|r| r.created.elapsed() < Duration::from_secs(3600))
-            else {
+            let Some(result) = registry.get(id).filter(|r| r.visible(state.result_ttl)) else {
                 return fail("value_error", "unknown query_id");
             };
             let size = options
                 .preview
                 .map_or(options.page_size, |n| n.min(options.page_size));
-            match result_page(&conn, id, result, offset, size) {
-                Ok(page) => json!({"result":page}),
+            let grid = options.grid.unwrap_or_default();
+            if grid.validate(result.columns.len()).is_err() {
+                return fail("value_error", "grid column is out of range");
+            }
+            match result_page(&conn, id, result, offset, size, &grid) {
+                Ok(page) => json!({"result": delivery::deliver(state.fixture_directory.as_deref(),
+                    page, &options.result_delivery, &options.result_format,
+                    None::<fn(u64, u64) -> crate::database::Result<Value>>)}),
                 Err(_) => fail("query_error", "query result delivery failed"),
             }
+        }
+        "schema" | "interface_call" => {
+            let result = if env.operation == "schema" {
+                crate::catalog::schema(state, &env.args, &env.kwargs)
+            } else {
+                crate::catalog::log(state, &env.args, &env.kwargs)
+            };
+            match result {
+                Ok(value) => json!({"result":value}),
+                Err(error) => fail("value_error", &error.to_string()),
+            }
+        }
+        "save_view" | "load" | "saved_list" => {
+            match saved::operation(state, &env.operation, &env.args, env.kwargs) {
+                Ok(value) => json!({"result":value}),
+                Err(error) => fail("value_error", &error.to_string()),
+            }
+        }
+        "pin" | "unpin" | "drop" => {
+            let [argument] = env.args.as_slice() else {
+                return fail("value_error", "Invalid Result arguments");
+            };
+            let Some(id) = argument
+                .as_str()
+                .filter(|_| env.kwargs.as_object().is_some_and(|v| v.is_empty()))
+            else {
+                return fail("value_error", "Invalid Result arguments");
+            };
+            let unavailable = || {
+                fail(
+                    "workbench_unavailable",
+                    "Workbench unavailable; restart required",
+                )
+            };
+            let Ok(_capture) = state.publication.read() else {
+                return unavailable();
+            };
+            let Ok(conn) = reader(state) else {
+                return unavailable();
+            };
+            let Ok(mut registry) = state.results.lock() else {
+                return unavailable();
+            };
+            let Some(result) = registry.get_mut(id).filter(|r| r.visible(state.result_ttl)) else {
+                return fail("value_error", "unknown query_id");
+            };
+            match env.operation.as_str() {
+                "pin" => result.pinned = true,
+                "unpin" => result.pinned = false,
+                _ => {
+                    result.released = true;
+                    if prune(&mut registry, &conn, state.result_ttl).is_err() {
+                        registry
+                            .get_mut(id)
+                            .expect("rollback retains Result metadata")
+                            .released = false;
+                        return unavailable();
+                    }
+                }
+            }
+            json!({"result":null})
         }
         _ => fail("value_error", "Operation is not supported by this Beta"),
     }
 }
 
-// "all" refreshes every retained Result in dependency creation order.
+pub fn selector(target: &str) -> Option<&str> {
+    let id = target.strip_prefix("workbench_results.").unwrap_or(target);
+    let id = id.strip_prefix("query_").unwrap_or(id);
+    valid_id(id).then_some(id)
+}
+
+pub enum Refresh<'a> {
+    All,
+    Graph,
+    Atoms,
+    One(&'a str),
+}
+
+const GRAPH_TABLES: &[&str] = &[
+    "anechoic",
+    "import_nodes",
+    "module_imports",
+    "import_edges",
+    "package_imports",
+    "package_external_imports",
+    "test_edges",
+    "tested_by_edges",
+    "import_read_issues",
+    "implementation_rmedo",
+    "component_metrics",
+    "package_audit",
+    "boundary_declarations",
+    "code_access_findings",
+    "state_effect_findings",
+    "call_sites",
+    "sources",
+    "sites",
+    "version",
+    "realization_sources",
+    "realization_files",
+    "realization_bindings",
+    "realization_source_generation",
+    "realization_binding_generation",
+    "ingestion_issues_realization",
+    "package_tests",
+    "package_tested_by",
+    "component_tests",
+    "component_tested_by",
+];
+
 pub fn stage_refresh(
     state: &State,
     conn: &Connection,
+    scope: Refresh<'_>,
 ) -> crate::database::Result<Vec<(String, String, Retained)>> {
-    let mut retained: Vec<_> = state
+    let registry = state
         .results
         .lock()
-        .map_err(|_| "Result registry unavailable")?
-        .iter()
-        .filter(|(_, r)| r.created.elapsed() < Duration::from_secs(3600))
-        .map(|(id, result)| (id.clone(), result.clone()))
-        .collect();
-    retained.sort_by_key(|(_, result)| result.created);
-    retained
+        .map_err(|_| "Result registry unavailable")?;
+    let live = retained_ids(&registry, state.result_ttl);
+    let mut affected: BTreeSet<String> = match scope {
+        Refresh::All => BTreeSet::new(),
+        Refresh::Graph => GRAPH_TABLES.iter().map(|s| (*s).to_owned()).collect(),
+        Refresh::Atoms => [
+            "atoms",
+            "relations",
+            "native_references",
+            "components",
+            "component_seeds",
+            "atom_schema_issues",
+            "scope_units",
+            "reference",
+            "native_exact_refs",
+            "native_frontier",
+            "atom_carriers",
+            "source_generations",
+            "anechoic",
+        ]
         .into_iter()
-        .map(|(old, mut result)| {
-            (result.columns, result.row_count) =
-                conn.refresh_retained(&result.sql, &result.physical_id, result.preview)?;
-            Ok((old, Uuid::new_v4().simple().to_string(), result))
-        })
-        .collect()
+        .map(str::to_owned)
+        .collect(),
+        Refresh::One(id) => {
+            let selected = registry
+                .iter()
+                .find(|(key, r)| {
+                    (key.as_str() == id || r.physical_id == id) && r.visible(state.result_ttl)
+                })
+                .ok_or("unknown query_id")?;
+            BTreeSet::from([format!("query_{}", selected.1.physical_id)])
+        }
+    };
+    let mut candidates: Vec<_> = live
+        .into_iter()
+        .map(|id| (id.clone(), registry[&id].clone()))
+        .collect();
+    drop(registry);
+    candidates.sort_by_key(|(_, result)| result.created);
+    let mut staged = Vec::new();
+    for (old, mut result) in candidates {
+        let table = format!("query_{}", result.physical_id);
+        if !matches!(scope, Refresh::All)
+            && !affected.contains(&table)
+            && result.dependencies.is_disjoint(&affected)
+            && !result.unknown_dependencies
+        {
+            continue;
+        }
+        (result.columns, result.row_count) =
+            conn.refresh_retained(&result.sql, &result.physical_id, result.preview)?;
+        affected.insert(table);
+        staged.push((old, Uuid::new_v4().simple().to_string(), result));
+    }
+    Ok(staged)
 }
