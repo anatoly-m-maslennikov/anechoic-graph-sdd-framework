@@ -762,3 +762,421 @@ fn scoped_rebuilds_retain_unaffected_ids_and_publish_owned_facts() {
         json!([[1]])
     );
 }
+
+#[test]
+#[ignore = "requires the hash-verified frozen checkpoint and staged capture"]
+fn archive_duplicates_and_authored_references_commit_on_owned_copies() {
+    let root = env::temp_dir().join(format!("c115-admit-{}", uuid::Uuid::new_v4().simple()));
+    fs::create_dir(&root).unwrap();
+    struct Cleanup(std::path::PathBuf);
+    impl Drop for Cleanup {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let _cleanup = Cleanup(root.clone());
+    let db = root.join("project.duckdb");
+    fs::copy(env::var("C115_FROZEN_DB").unwrap(), &db).unwrap();
+    let state = fixture_base(INSTANCE, db.to_str().unwrap(), false);
+    let socket = start(Arc::clone(&state));
+    let (status, reply) = write(
+        &socket,
+        INSTANCE,
+        json!([
+            {"sql":"CREATE TABLE ops.capture_uploads (generation UUID PRIMARY KEY, part_count BIGINT, submission VARCHAR)", "parameters":[]},
+            {"sql":"CREATE TABLE stg.capture_parts (generation UUID, ordinal BIGINT, payload BLOB, PRIMARY KEY (generation, ordinal))", "parameters":[]}
+        ]),
+        Some("secret"),
+    );
+    assert_eq!(status, 200, "{reply}");
+    let artifact = std::path::PathBuf::from(env::var("C115_REBUILD_ARTIFACT").unwrap());
+    let input = fs::read_to_string(artifact.join("upload-stream.bin")).unwrap();
+    let mut header: Value =
+        serde_json::from_slice(&fs::read(artifact.join("submission.json")).unwrap()).unwrap();
+    header["instance_id"] = json!(INSTANCE);
+    header["target"] = json!("atoms");
+    header["has_graph"] = json!(false);
+    let full: Vec<Value> = input
+        .lines()
+        .skip(1)
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    let atom = full
+        .iter()
+        .find(|f| f[0] == "atoms" && f[1]["id"] == "AN-S-2")
+        .unwrap()[1]
+        .clone();
+    let model_path = std::path::Path::new(header["model_pin"][0].as_str().unwrap())
+        .parent()
+        .unwrap()
+        .to_owned();
+    let submit_at = |route: &str, header: &Value, capture: &[Value]| {
+        let generation = uuid::Uuid::new_v4().to_string();
+        let stream: String = capture.iter().map(|frame| format!("{frame}\n")).collect();
+        let (status, response) = write(
+            &socket,
+            INSTANCE,
+            json!([
+                {"sql":"INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)", "parameters":[generation, header.to_string()]},
+                {"sql":"INSERT INTO stg.capture_parts VALUES (?::UUID, 0, encode(?))", "parameters":[generation, stream]}
+            ]),
+            Some("secret"),
+        );
+        assert_eq!(status, 200, "{response}");
+        let (status, response) = call(
+            &socket,
+            route,
+            json!({"generation":generation}),
+            Some("secret"),
+        );
+        (generation, status, response)
+    };
+    let submit = |header: &Value, capture: &[Value]| submit_at(ROUTE, header, capture);
+    let capture_row = |path: &str, mut value: Value, source: &str, body: &str| {
+        let facts = state.readers[0]
+            .lock()
+            .unwrap()
+            .read_params(
+                "SELECT sha256(?), to_base64(encode(?))",
+                &[json!(source), json!(body)],
+            )
+            .unwrap();
+        value["source_path"] = json!(path);
+        value["_source_sha256"] = facts[0][0].clone();
+        value["_source_bytes"] = json!(source.len());
+        value["_source_lines"] = json!(source.lines().count());
+        value["_content_bytes"]["@"][1] = facts[0][1].clone();
+        let version =
+            json!(["versions", [model_path.join(path), {"@":["tuple",[1,2,source.len(),0,0]]}]]);
+        let digest = json!(["carrier_hashes", [path, facts[0][0]]]);
+        let reference = value["ref"].as_str().unwrap();
+        let edge = json!({"source_kind":"Atom","source_ref":reference,"target_kind":"Component",
+            "target_ref":"C00","relation_type":"CONTAINED_BY","derived":false});
+        (value, edge, version, digest)
+    };
+    let before = rows(&socket, BASIS);
+    let mut deferred = full.clone();
+    deferred.insert(
+        1,
+        json!(["deferred_archives", ["_anechoic_test/09_archived"]]),
+    );
+    let (_, status, response) = submit(&header, &deferred);
+    assert_eq!(
+        (status, response["error"]["message"].as_str()),
+        (400, Some("Atom rebuild requires a complete capture"))
+    );
+    assert_eq!(rows(&socket, BASIS), before);
+
+    let archive = "_anechoic_test/09_archived/AN-S-2@7--link.md";
+    let mut archived = atom.clone();
+    archived["status_group"] = json!("Archived");
+    archived["version"] = json!(7);
+    archived["status"] = json!("archived");
+    archived["ref"] = json!("AN-S-2@7");
+    archived["_exact_ref"] = json!("AN-S-2@7");
+    archived["header_json"]["state"]["version"] = json!(7);
+    archived["header_json"]["state"]["status"] = json!("archived");
+    let archived_body = "\n## Summary\n\nArchived note\n";
+    let archived_source = "---\nidentity:\n  atom_id: AN-S-2\ncontext:\n  container:\n    component: C00\nrelations:\n  REFERENCES: [AN-S-1]\nstate:\n  status: archived\n  version: 7\n---\n\n## Summary\n\nArchived note\n";
+    let (archived, edge, version, digest) =
+        capture_row(archive, archived, archived_source, archived_body);
+    let candidate_archive = json!(["candidates", [archive, {"@":["tuple",[archived,edge]]}]]);
+    let delta_archive_version = json!(["versions", [archive, version[1][1]]]);
+    let delta_archive_hash = json!(["hashes", digest[1]]);
+    let mut with_archive = full.clone();
+    with_archive.splice(
+        full.len() - 1..full.len() - 1,
+        [
+            json!(["atoms", archived]),
+            json!(["containment", edge]),
+            version,
+            digest,
+        ],
+    );
+    let metric = "SELECT spec_full_kb, spec_body_lines FROM component_metrics ORDER BY denominator";
+    let metrics = rows(&socket, metric);
+    let failing = retain(
+        &socket,
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM atoms WHERE status_group = 'Archived')
+        THEN error('owned Archive rollback') ELSE 1 END AS probe",
+    );
+    assert_eq!(submit(&header, &with_archive).1, 400);
+    assert_eq!(rows(&socket, BASIS), before);
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM atoms WHERE status_group = 'Archived'"
+        ),
+        json!([[0]])
+    );
+    assert_eq!(
+        call(
+            &socket,
+            "/database",
+            json!({
+                "instance_id":INSTANCE,"operation":"drop","args":[failing],"kwargs":{}
+            }),
+            None
+        )
+        .1,
+        json!({"result":null})
+    );
+    let (generation, status, response) = submit(&header, &with_archive);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT reference, exact_ref FROM native_references WHERE status_group = 'Archived'"
+        ),
+        json!([["AN-S-2@7", "AN-S-2@7"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT generation::VARCHAR, carrier_count, parsed_count FROM ops.source_generations WHERE scope = 'atoms_archive'"
+        ),
+        json!([[generation, 1, 1]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT target_ref FROM main.relations WHERE source_ref = 'AN-S-2@7' AND relation_type = 'REFERENCES'"
+        ),
+        json!([["AN-S-1"]])
+    );
+    assert_eq!(rows(&socket, metric), metrics);
+
+    header["atom_epoch"] = json!(2);
+    let original = atom["source_path"].as_str().unwrap();
+    let mut edited = atom.clone();
+    edited["header_json"]["relations"]["REFERENCES"] = json!(["AN-S-2@7", "AN-S-1"]);
+    let source = fs::read_to_string(artifact.join("source-after-edit").join(original)).unwrap();
+    let changed_source = source.replace("[AN-S-1]", "[AN-S-1, AN-S-2@7]");
+    assert_ne!(source, changed_source);
+    let (edited, _, observed_version, digest) =
+        capture_row(original, edited, &changed_source, "\n## Summary\n\nLink\n");
+    let mut with_references = with_archive.clone();
+    for frame in &mut with_references {
+        if frame[0] == "atoms" && frame[1]["source_path"] == original {
+            frame[1] = edited.clone();
+        }
+        if frame[0] == "carrier_hashes" && frame[1][0] == original {
+            *frame = digest.clone();
+        }
+        if frame[0] == "versions" && frame[1][0].as_str().is_some_and(|p| p.ends_with(original)) {
+            *frame = observed_version.clone();
+        }
+    }
+    let (_, status, response) = submit(&header, &with_references);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(rows(&socket, "SELECT dst_ref FROM GRAPH_TABLE(anechoic
+        MATCH (a:Reference)-[e:\"REFERENCES\"]->(b:Reference) COLUMNS (a.ref AS src_ref, b.ref AS dst_ref))
+        WHERE src_ref = 'AN-S-2' ORDER BY dst_ref"), json!([["AN-S-1"],["AN-S-2@7"]]));
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT json_array_length(\"header.relations\", '$.REFERENCES') FROM atoms WHERE reference = 'AN-S-2'"
+        ),
+        json!([[2]])
+    );
+
+    header["atom_epoch"] = json!(3);
+    let (_, status, response) = submit(&header, &full);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM internal.reference WHERE kind='Atom' AND ref='AN-S-2@7'"
+        ),
+        json!([[0]])
+    );
+    assert_eq!(rows(&socket, metric), metrics);
+
+    header["atom_epoch"] = json!(4);
+    let duplicate = "_anechoic_test/other/AN-S-2--duplicate.md";
+    let (candidate, edge, version, digest) = capture_row(
+        duplicate,
+        atom.clone(),
+        &source.replace("Link", "Collision"),
+        "\n## Summary\n\nCollision\n",
+    );
+    let original_edge = full
+        .iter()
+        .find(|f| f[0] == "containment" && f[1]["source_ref"] == "AN-S-2")
+        .unwrap()[1]
+        .clone();
+    let mut collided: Vec<_> = full
+        .iter()
+        .filter(|frame| {
+            !(frame[0] == "atoms" && frame[1]["id"] == "AN-S-2"
+                || frame[0] == "containment" && frame[1]["source_ref"] == "AN-S-2")
+        })
+        .cloned()
+        .collect();
+    collided.pop();
+    collided.extend([
+        version,
+        digest,
+        json!(["rejected_duplicates",[original,{"@":["tuple",[atom,original_edge]]}]]),
+        json!(["rejected_duplicates",[duplicate,{"@":["tuple",[candidate,edge]]}]]),
+    ]);
+    for path in [original, duplicate] {
+        collided.push(json!([
+            "errors",
+            [path, "Duplicate native revision or Current identity"]
+        ]));
+        for code in ["duplicate_revision", "duplicate_current"] {
+            collided.push(json!(["ingestion_issues",{"relative_path":path,"code":code,
+                "message":"Duplicate native revision or Current identity","atom_ref":"AN-S-2@1",
+                "related_paths":[original,duplicate]}]));
+        }
+    }
+    collided.push(Value::Null);
+    let (_, status, response) = submit(&header, &collided);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT decode(body), admitted FROM stg.atoms WHERE atom_id = 'AN-S-2' ORDER BY relative_path"
+        ),
+        json!([
+            ["\n## Summary\n\nLink\n", false],
+            ["\n## Summary\n\nCollision\n", false]
+        ])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT reference FROM atoms ORDER BY reference"),
+        json!([["AN-S-1"]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT parsed_count, issue_count FROM ops.source_generations WHERE scope='atoms'"
+        ),
+        json!([[3, 4]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT code, count(*) FROM ops.ingestion_issues_atoms GROUP BY code ORDER BY code"
+        ),
+        json!([["duplicate_current", 2], ["duplicate_revision", 2]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM atom_duplicate_revision_issues"
+        ),
+        json!([[2]])
+    );
+
+    header["atom_epoch"] = json!(5);
+    let (_, status, response) = submit(&header, &full);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(
+        rows(&socket, "SELECT reference FROM atoms ORDER BY reference"),
+        json!([["AN-S-1"], ["AN-S-2"]])
+    );
+    assert_eq!(
+        rows(&socket, "SELECT count(*) FROM stg.atoms WHERE NOT admitted"),
+        json!([[0]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT count(*) FROM atom_duplicate_revision_issues"
+        ),
+        json!([[0]])
+    );
+    assert_eq!(rows(&socket, metric), metrics);
+    let manifest_version = full
+        .iter()
+        .find(|f| {
+            f[0] == "versions"
+                && f[1][0]
+                    .as_str()
+                    .is_some_and(|p| p.contains("AN-S-1-PROJECT_MANIFEST"))
+        })
+        .unwrap();
+    let scope = "_anechoic_test/09_archived";
+    let (status, response) = write(
+        &socket,
+        INSTANCE,
+        json!([
+            {"sql":"UPDATE ops.source_generations SET capture_mode = 'foreground', deferred = ['_anechoic_test/09_archived'] WHERE scope IN ('atoms','atoms_foreground')","parameters":[]},
+            {"sql":"DELETE FROM ops.source_generations WHERE scope = 'atoms_archive'","parameters":[]}
+        ]),
+        Some("secret"),
+    );
+    assert_eq!(status, 200, "{response}");
+    let foreground = rows(
+        &socket,
+        "SELECT generation::VARCHAR, capture_mode FROM ops.source_generations WHERE scope='atoms_foreground'",
+    );
+    let retained = retain(&socket, "SELECT count(*) FROM atoms");
+    let route = "/database/atom-publication";
+    let mut archive_header = json!({"instance_id":INSTANCE,"model_pin":header["model_pin"],
+        "epoch":6,"operation":"capture_delta","paths":[scope],"archive":true,"selection":null});
+    let delta = [
+        json!(["scopes", scope]),
+        json!(["addressed", archive]),
+        json!([
+            "versions",
+            [
+                "_anechoic_test/AN-S-1-PROJECT_MANIFEST--manifest.md",
+                manifest_version[1][1]
+            ]
+        ]),
+        candidate_archive,
+        delta_archive_version,
+        delta_archive_hash,
+        Value::Null,
+    ];
+    assert_eq!(
+        call(
+            &socket,
+            route,
+            json!({"generation":uuid::Uuid::new_v4().to_string()}),
+            None
+        )
+        .0,
+        403
+    );
+    let (generation, status, response) = submit_at(route, &archive_header, &delta);
+    assert_eq!(status, 200, "{response}");
+    assert_eq!(response, json!({"result":{"accepted":true,"epoch":7}}));
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT generation::VARCHAR, capture_mode, parsed_count, coverage, deferred FROM ops.source_generations WHERE scope='atoms_archive'"
+        ),
+        json!([[generation, "archive", 1, [scope], []]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT deferred FROM ops.source_generations WHERE scope='atoms'"
+        ),
+        json!([[[]]])
+    );
+    assert_eq!(
+        rows(
+            &socket,
+            "SELECT generation::VARCHAR, capture_mode FROM ops.source_generations WHERE scope='atoms_foreground'"
+        ),
+        foreground
+    );
+    assert_eq!(rows(&socket, "SELECT count(*) FROM atoms"), json!([[3]]));
+    assert_eq!(
+        operation(&socket, "page", json!([retained, 0]))["result"]["rows"],
+        json!([[2]])
+    );
+    assert_eq!(submit_at(route, &archive_header, &delta).1, 409);
+    archive_header["epoch"] = json!(7);
+    let (_, status, response) = submit_at(route, &archive_header, &delta);
+    assert_eq!(status, 409, "{response}");
+    assert_eq!(
+        response["error"]["message"],
+        "Archive publication scope has changed"
+    );
+}

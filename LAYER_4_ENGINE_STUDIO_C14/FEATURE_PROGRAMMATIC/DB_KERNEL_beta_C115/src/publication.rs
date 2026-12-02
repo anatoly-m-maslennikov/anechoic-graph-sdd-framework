@@ -62,7 +62,7 @@ fn receipt(status: u16, code: &str, message: &str) -> (u16, Value) {
     (status, json!({"error":{"code":code,"message":message}}))
 }
 
-pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
+pub fn handle(state: &State, body: &[u8], archive: bool) -> (u16, Value) {
     let Ok(request) = serde_json::from_slice::<Request>(body) else {
         return receipt(400, "value_error", "Invalid publication upload reference");
     };
@@ -82,6 +82,18 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
     let generation = generation.hyphenated().to_string();
     if conn.begin().is_err() {
         return unavailable();
+    }
+    if archive {
+        let result = upload(&conn, &generation).and_then(|(header, stream)| {
+            atom_capture::archive::complete(&conn, &generation, &state.instance, &header, &stream)
+        });
+        return match conn.finish(result) {
+            Ok(epoch) => (200, json!({"result":{"accepted":true,"epoch":epoch}})),
+            Err(error) if error.is::<atom_capture::archive::Stale>() => {
+                receipt(409, "stale_projection_basis", &error.to_string())
+            }
+            Err(error) => receipt(400, "value_error", &error.to_string()),
+        };
     }
     let staged = (|| {
         let target = publish(&conn, &generation, &state.instance)?;
@@ -139,6 +151,9 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
             }
             receipt(400, "value_error", &error.to_string())
         }
+        Err(err) if err.is::<atom_capture::InvalidCapture>() => {
+            receipt(400, "value_error", &err.to_string())
+        }
         Err(err) if err.to_string() == STALE => receipt(409, "stale_projection_basis", STALE),
         Err(err) => {
             eprintln!("C115 rebuild rolled back: {err}");
@@ -147,7 +162,7 @@ pub fn rebuild(state: &State, body: &[u8]) -> (u16, Value) {
     }
 }
 
-fn upload(conn: &Connection, generation: &str) -> Result<(Submission, Vec<u8>)> {
+fn upload(conn: &Connection, generation: &str) -> Result<(String, Vec<u8>)> {
     // generation is rendered from a parsed UUID.
     let records = conn.read_in_transaction(&format!(
         "SELECT part_count, CASE WHEN length(submission) <= 16384 THEN submission END
@@ -160,7 +175,7 @@ fn upload(conn: &Connection, generation: &str) -> Result<(Submission, Vec<u8>)> 
         .as_u64()
         .filter(|n| *n <= 32)
         .ok_or("Invalid capture part count")?;
-    let header: Submission = serde_json::from_str(record[1].as_str().ok_or("Invalid submission")?)?;
+    let header = record[1].as_str().ok_or("Invalid submission")?.to_owned();
     let parts = conn.read_in_transaction(&format!(
         "SELECT ordinal, CASE WHEN octet_length(payload) BETWEEN 1 AND 65536 THEN hex(payload) END
          FROM stg.capture_parts WHERE generation = '{generation}'::UUID ORDER BY ordinal LIMIT 33"
@@ -182,7 +197,8 @@ fn upload(conn: &Connection, generation: &str) -> Result<(Submission, Vec<u8>)> 
 }
 
 fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String> {
-    let (submission, stream) = upload(conn, generation)?;
+    let (header, stream) = upload(conn, generation)?;
+    let submission: Submission = serde_json::from_str(&header)?;
     if submission.instance_id != instance {
         return Err("Publication fixture binding differs".into());
     }
@@ -265,12 +281,16 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
         atom_capture::publish(conn, &submission.model_pin.0, frames)?;
         conn.execute_write(
             "UPDATE ops.source_generations g SET generation = ?::UUID,
+             capture_mode = 'full', coverage = ['.'], deferred = [],
              carrier_count = (SELECT count(*) FROM src.atom_carriers c
                WHERE g.scope = 'atoms' OR
                  list_contains(string_split(c.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')),
              parsed_count = (SELECT count(*) FROM stg.atoms a
                WHERE g.scope = 'atoms' OR
-                 list_contains(string_split(a.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive'))
+                 list_contains(string_split(a.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')),
+             issue_count = (SELECT count(*) FROM ops.ingestion_issues_atoms i
+               WHERE NOT i.attempted AND (g.scope = 'atoms' OR
+                 list_contains(string_split(i.relative_path, '/'), '09_archived') = (g.scope = 'atoms_archive')))
              WHERE scope IN ('atoms', 'atoms_foreground', 'atoms_archive')",
             &[json!(generation)],
         )?;

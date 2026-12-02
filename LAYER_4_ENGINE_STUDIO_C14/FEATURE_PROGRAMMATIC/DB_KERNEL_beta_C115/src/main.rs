@@ -152,7 +152,10 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
             ),
         };
     }
-    if path == "/database/rebuild-publication" {
+    if matches!(
+        path,
+        "/database/rebuild-publication" | "/database/atom-publication"
+    ) {
         let expected = format!("Bearer {}", state.grant);
         if !authorization.is_some_and(|v| equal(v.as_bytes(), expected.as_bytes())) {
             return (
@@ -160,7 +163,7 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
                 json!({"error":{"code":"value_error","message":"Publication grant denied"}}),
             );
         }
-        return publication::rebuild(state, body);
+        return publication::handle(state, body, path == "/database/atom-publication");
     }
     if path == "/database/write" {
         let expected = format!("Bearer {}", state.grant);
