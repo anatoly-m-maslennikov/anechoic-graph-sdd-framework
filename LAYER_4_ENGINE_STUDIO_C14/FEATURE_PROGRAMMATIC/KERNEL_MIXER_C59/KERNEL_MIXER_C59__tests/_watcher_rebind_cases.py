@@ -14,6 +14,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_batc
     BATCH,
     _WatcherSelection,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_runtime_fixture import (
+    new_watcher_runtime,
+)
 
 
 def rebind_has_freshness_witness_and_does_not_append(tmp_path):
@@ -263,11 +266,8 @@ def _manifest_rebind_owner(tmp_path, carrier):
     from hashlib import sha256
     from pathlib import Path
 
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
         NativeProjectSelection,
-    )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime import (
-        NativeQueryRuntime,
     )
 
     control = tmp_path / "control"
@@ -289,7 +289,7 @@ def _manifest_rebind_owner(tmp_path, carrier):
         manifest_ref="AN-S-1@1",
         manifest_sha256=sha256(b"manifest").hexdigest(),
     )
-    owner = NativeQueryRuntime.__new__(NativeQueryRuntime)
+    owner = new_watcher_runtime()
     owner.selection = selection
     owner._interface_lock = threading.RLock()
     owner._inputs = Mock(

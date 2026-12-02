@@ -5,6 +5,12 @@ from pathlib import Path
 from unittest.mock import patch
 from pydantic import BaseModel
 
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_runtime_fixture import (
+    admitted_watcher_manifest,
+    stage_watcher_entry,
+    watcher_entry,
+)
+
 
 @contextmanager
 def _transaction(store):
@@ -28,11 +34,8 @@ class _WatcherSelection(BaseModel):
 def _watcher_retry_after_intervening_rebuild(self, *, expire):
     import datetime as dt
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_rebuild import (
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
         NativeQueryRebuild,
-    )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime import (
-        NativeQueryRuntime,
     )
     from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
         WatcherChangeLog,
@@ -83,7 +86,6 @@ def _watcher_retry_after_intervening_rebuild(self, *, expire):
             expire,
             before,
             request,
-            NativeQueryRuntime,
         )
 
 
@@ -100,11 +102,8 @@ def watcher_retry_after_rebuild_expiry_uses_retained_snapshot(self):
 def rebind_refreshes_snapshot_after_owner_rebuild_expiry(self):
     import datetime as dt
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_rebuild import (
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
         NativeQueryRebuild,
-    )
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime import (
-        NativeQueryRuntime,
     )
     from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
         WatcherChangeLog,
@@ -148,7 +147,7 @@ def rebind_refreshes_snapshot_after_owner_rebuild_expiry(self):
                 owner, store, "change_log", []
             )
         before = owner._change_log._path.read_bytes()
-        _check_rebind_refusal(self, owner, rebound, new, NativeQueryRuntime)
+        _check_rebind_refusal(self, owner, rebound, new)
         self.assertEqual(owner._change_log._path.read_bytes(), before)
         self.assertEqual(
             0,
@@ -165,7 +164,6 @@ def rebind_refreshes_snapshot_after_owner_rebuild_expiry(self):
             owner,
             before,
             admitted,
-            NativeQueryRuntime,
         )
 
 
@@ -174,7 +172,7 @@ def watcher_rebuild_tracks_expiry_and_refuses_disappeared_history(
 ):
     import datetime as dt
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_rebuild import (
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
         NativeQueryRebuild,
     )
     from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
@@ -246,7 +244,6 @@ def _check_watcher_rebuild(
     expire,
     before,
     request,
-    NativeQueryRuntime,
 ):
     self.assertEqual(
         expected,
@@ -255,7 +252,7 @@ def _check_watcher_rebuild(
         ).fetchone()[0],
     )
     with store._lock, _transaction(store):
-        NativeQueryRuntime._stage_watcher_entry(owner, store, entry)
+        stage_watcher_entry(owner, store, entry)
     self.assertEqual(
         expected,
         store._connection.execute(
@@ -267,24 +264,18 @@ def _check_watcher_rebuild(
     self.assertEqual(request["batch_id"], entry["receipt"]["batch_id"])
 
 
-def _check_rebind_refusal(self, owner, rebound, new, NativeQueryRuntime):
+def _check_rebind_refusal(self, owner, rebound, new):
     from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
         StaleProjectionBasis,
     )
 
-    with patch(
-        "FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.query_services.native_query_runtime.check_native_manifest"
-    ):
+    with admitted_watcher_manifest():
         with self.assertRaises(StaleProjectionBasis):
-            NativeQueryRuntime._watcher_entry(
-                owner, rebound["receipt"], selection=new
-            )
+            watcher_entry(owner, rebound["receipt"], selection=new)
         self.assertEqual("uncommitted", rebound["sql_state"])
         rebound["sql_state"] = "unknown"
         with self.assertRaises(ValueError) as refused:
-            NativeQueryRuntime._watcher_entry(
-                owner, rebound["receipt"], selection=new
-            )
+            watcher_entry(owner, rebound["receipt"], selection=new)
         self.assertIs(type(refused.exception), ValueError)
         rebound["sql_state"] = "uncommitted"
 
@@ -298,7 +289,6 @@ def _check_rebound_snapshot(
     owner,
     before,
     admitted,
-    NativeQueryRuntime,
 ):
     refreshed = batches.rebind(rebound["receipt"], new)
     self.assertNotEqual(refreshed["receipt"], rebound["receipt"])
@@ -308,7 +298,7 @@ def _check_rebound_snapshot(
     with self.assertRaises(ValueError):
         batches.lookup(rebound["receipt"])
     with store._lock, _transaction(store):
-        NativeQueryRuntime._stage_watcher_entry(owner, store, refreshed)
+        stage_watcher_entry(owner, store, refreshed)
     self.assertEqual(
         0,
         store._connection.execute(

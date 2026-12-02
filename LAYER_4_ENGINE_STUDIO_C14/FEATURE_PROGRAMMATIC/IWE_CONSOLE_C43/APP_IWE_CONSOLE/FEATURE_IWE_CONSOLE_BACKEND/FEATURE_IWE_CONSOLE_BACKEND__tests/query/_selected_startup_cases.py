@@ -9,12 +9,12 @@ from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution import (
     kernel_client as kernel_module,
-    selected_publication as publication_module,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.kernel_client import (
     kernel_client,
 )
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.selected_publication import (
+    SelectedPublication,
     pin_selected_schema_mode,
 )
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
@@ -100,9 +100,10 @@ def startup_confirms_only_the_committed_c45_basis(
 
 def _mock_startup_owner(precommit_code, postcommit_override, monkeypatch):
     monkeypatch.setattr(
-        publication_module, "capture_request", Mock(return_value={})
+        "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.workbench_queries.execution.selected_publication.capture_request",
+        Mock(return_value={}),
     )
-    owner = object.__new__(publication_module.SelectedPublication)
+    owner = object.__new__(SelectedPublication)
     owner.binding = _StartupBinding(
         selection=object(),
         model_pin=("dir", "fingerprint", "descriptor"),

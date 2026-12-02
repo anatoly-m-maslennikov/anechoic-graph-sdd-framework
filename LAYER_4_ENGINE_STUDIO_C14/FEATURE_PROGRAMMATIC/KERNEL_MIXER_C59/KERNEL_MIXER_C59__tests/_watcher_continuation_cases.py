@@ -179,7 +179,7 @@ def continuation_binds_real_successor_selection_and_model(tmp_path):
     from hashlib import sha256
     from pathlib import Path
 
-    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
+    from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
         NativeProjectSelection,
     )
 

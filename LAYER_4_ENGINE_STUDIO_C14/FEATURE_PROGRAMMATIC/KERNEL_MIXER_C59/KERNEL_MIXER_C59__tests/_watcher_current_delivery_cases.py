@@ -13,6 +13,9 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_batc
     BATCH,
     _WatcherSelection,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_runtime_fixture import (
+    stage_watcher_entry,
+)
 
 
 def admission_keeps_equal_observations_and_reuses_only_batch_id(tmp_path):
@@ -228,10 +231,6 @@ def current_delivery_lifecycle_binds_epoch_and_bounded_receipts(tmp_path):
 def current_unknown_reconciliation_refuses_missing_history(tmp_path):
     from unittest.mock import Mock
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime import (
-        NativeQueryRuntime,
-    )
-
     selection = _WatcherSelection(
         root=tmp_path,
         control_relative="control",
@@ -261,7 +260,7 @@ def current_unknown_reconciliation_refuses_missing_history(tmp_path):
     store = Mock(_connection=Mock())
     owner = Mock(_watcher_batches=batches, _change_log=history)
     with pytest.raises(Exception, match="history unavailable"):
-        NativeQueryRuntime._stage_watcher_entry(owner, store, entry)
+        stage_watcher_entry(owner, store, entry)
     store._connection.execute.assert_not_called()
 
 

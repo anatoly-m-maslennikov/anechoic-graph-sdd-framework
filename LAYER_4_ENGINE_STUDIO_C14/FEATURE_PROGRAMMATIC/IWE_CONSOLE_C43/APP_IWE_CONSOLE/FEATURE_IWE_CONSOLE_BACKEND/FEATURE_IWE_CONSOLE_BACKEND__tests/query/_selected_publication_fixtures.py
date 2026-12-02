@@ -10,15 +10,31 @@ import sys
 import httpx2
 import pytest
 from pydantic import BaseModel
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
-    AtomReference,
-)
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     open_read,
 )
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.selection.selection__shared import (
-    _instance_id,
+from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.FEATURE_TOOLS__shared import (
+    resolve_native_project,
 )
+
+
+class _LifecycleReference(BaseModel):
+    atom_id: str
+    version: int | None = None
+    draft: bool = False
+
+
+class _FixtureManifestIdentity(BaseModel):
+    name: str
+    prefix: str
+
+
+def _validate_fixture_manifest(fields, component_id):
+    assert component_id == "C00"
+    assert fields["name"] == "Example" and fields["prefix"] == "AN"
+    return _FixtureManifestIdentity(
+        name=fields["name"], prefix=fields["prefix"]
+    )
 
 
 class _ProjectArgs(BaseModel):
@@ -69,12 +85,15 @@ def _project(root, sealed):
     archive = control / "09_archived" / "AN-S-3@1-archived--record.md"
     archive.parent.mkdir()
     archive.write_bytes((sealed / "archived.md").read_bytes())
+    selection = resolve_native_project(
+        root, control.name, validate_manifest=_validate_fixture_manifest
+    )
     return control, _ProjectArgs(
         project_root=str(root),
         control_root=control.name,
-        instance_id=_instance_id(root, Path(control.name)),
+        instance_id=selection.instance_id,
         host_project_root=None,
-        manifest_sha256=sha256(manifest.read_bytes()).hexdigest(),
+        manifest_sha256=selection.manifest_sha256,
         default_workbench_storage="memory",
         default_journal_storage="files",
     )
@@ -114,9 +133,10 @@ def _catalog_reader(owner):
     )
 
 
-def _lookup(reader, generation, number):
+def _lookup(reader, generation, number, *, version=None):
     return reader.lifecycle_atom_path(
-        generation, AtomReference(f"AN-S-{number}", None, False)
+        generation,
+        _LifecycleReference(atom_id=f"AN-S-{number}", version=version),
     )
 
 

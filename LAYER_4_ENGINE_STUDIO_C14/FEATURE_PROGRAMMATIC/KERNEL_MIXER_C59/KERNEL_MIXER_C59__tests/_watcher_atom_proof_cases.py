@@ -20,8 +20,8 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_batc
 def current_atom_proof_requires_completed_exact_active_attempt(
     tmp_path, monkeypatch
 ):
-    owner, batches, selection, receipt = _proof_publication_owner(
-        tmp_path, monkeypatch
+    owner, batches, selection, receipt, capture = _proof_publication_owner(
+        tmp_path
     )
     submission = _AtomSubmission(
         epoch=4,
@@ -55,7 +55,14 @@ def current_atom_proof_requires_completed_exact_active_attempt(
         return _AtomProofScope(**(defaults | changes))
 
     _commit_atom_proof(
-        owner, batches, monkeypatch, scope, attempt, submission, generation
+        owner,
+        batches,
+        monkeypatch,
+        scope,
+        attempt,
+        submission,
+        generation,
+        capture,
     )
     proof_copy = owner.atom_basis(scope(attempt))
     proof_copy["watcher_commit"]["paths"].reverse()
@@ -71,7 +78,7 @@ def current_atom_proof_requires_completed_exact_active_attempt(
     with pytest.raises(ValueError, match="already committed"):
         owner.publish_atoms(
             submission,
-            _AtomCapture(deferred_archives=None),
+            capture,
             generation=generation,
         )
     assert (
@@ -90,11 +97,11 @@ def current_atom_proof_requires_completed_exact_active_attempt(
         owner.atom_basis(scope(attempt))
 
 
-def _proof_publication_owner(tmp_path, monkeypatch):
+def _proof_publication_owner(tmp_path):
     import threading
 
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime import (
-        native_query_projection as projection,
+    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projection import (
+        NativeQueryProjection,
     )
 
     selection = _WatcherSelection(
@@ -102,6 +109,7 @@ def _proof_publication_owner(tmp_path, monkeypatch):
         control_relative="control",
         instance_id="project",
         manifest_sha256="manifest",
+        manifest_path=tmp_path / "control/manifest.md",
     )
     batches = WatcherChangeLog(tmp_path).batch_owner(
         selection, owner_epoch=EPOCH
@@ -123,7 +131,7 @@ def _proof_publication_owner(tmp_path, monkeypatch):
         }
     )
     receipt = entry["receipt"]
-    owner = projection.NativeQueryProjection()
+    owner = NativeQueryProjection()
     owner.selection = selection
     owner._projection_selection = selection
     owner._inputs = Mock(
@@ -137,20 +145,28 @@ def _proof_publication_owner(tmp_path, monkeypatch):
     owner._admit_projection_selection = lambda _selection: None
     owner._watcher_entry = lambda receipt, **_kwargs: batches.lookup(receipt)
     owner._record_atom_failure = lambda *_args: None
-    owner._publish_atom_capture = lambda *_args, **_kwargs: _AtomCapture()
+    owner._publish_atom_capture = lambda *_args, **_kwargs: capture
 
     def retain(_capture):
         owner._capture_epoch += 1
 
     owner._retain_capture = retain
-    monkeypatch.setattr(
-        projection, "require_capture_binding", lambda *_args: None
+    capture = _AtomCapture(
+        versions=[str(selection.manifest_path)],
+        carrier_hashes={"control/manifest.md": selection.manifest_sha256},
     )
-    return owner, batches, selection, receipt
+    return owner, batches, selection, receipt, capture
 
 
 def _commit_atom_proof(
-    owner, batches, monkeypatch, scope, attempt, submission, generation
+    owner,
+    batches,
+    monkeypatch,
+    scope,
+    attempt,
+    submission,
+    generation,
+    capture,
 ):
     lookup = batches.lookup
 
@@ -167,15 +183,15 @@ def _commit_atom_proof(
     with pytest.raises(ValueError, match="failed after DB stage"):
         owner.publish_atoms(
             submission,
-            _AtomCapture(deferred_archives=None),
+            capture,
             generation=generation,
         )
     with pytest.raises(ValueError, match="proof is unavailable"):
         owner.atom_basis(scope(attempt))
-    owner._publish_atom_capture = lambda *_args, **_kwargs: _AtomCapture()
+    owner._publish_atom_capture = lambda *_args, **_kwargs: capture
     owner.publish_atoms(
         submission,
-        _AtomCapture(deferred_archives=None),
+        capture,
         generation=generation,
     )
     assert owner.atom_basis(scope(attempt)) == {

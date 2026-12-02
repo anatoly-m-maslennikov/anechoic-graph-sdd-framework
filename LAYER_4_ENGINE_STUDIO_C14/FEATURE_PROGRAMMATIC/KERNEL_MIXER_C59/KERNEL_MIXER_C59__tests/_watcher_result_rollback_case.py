@@ -10,12 +10,12 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_pro
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_result_cases import (
     _WatcherSelection,
 )
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__tests._watcher_runtime_fixture import (
+    stage_watcher_entry,
+)
 
 
 def watcher_history_rolls_back_with_atom_results_and_reconciles(self):
-    from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.native_query_runtime import (
-        NativeQueryRuntime,
-    )
     from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.watcher_change_log import (
         WatcherChangeLog,
     )
@@ -49,9 +49,7 @@ def watcher_history_rolls_back_with_atom_results_and_reconciles(self):
             "events": [event],
         }
     )
-    owner._stage_watcher_entry = MethodType(
-        NativeQueryRuntime._stage_watcher_entry, owner
-    )
+    owner._stage_watcher_entry = MethodType(stage_watcher_entry, owner)
     affected = store.run("SELECT new_path FROM change_log")
     self._write_atom(
         selection.control_root / "AN-S-3--new.md", "New", atom_id="AN-S-3"

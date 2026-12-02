@@ -7,9 +7,6 @@ from pathlib import Path
 from time import monotonic, sleep
 import httpx2
 import pytest
-from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
-    AtomReference,
-)
 from FEATURE_PROGRAMMATIC.DATABASE_ADAPTER.read import (
     KernelReadError,
     open_read,
@@ -158,9 +155,7 @@ def _check_atom_refusal_and_retry(
 ):
     with owner._interface_lock:
         owner.complete_startup_archive()
-        assert reader.lifecycle_atom_path(
-            generation, AtomReference("AN-S-3", 1, False)
-        )
+        assert _lookup(reader, generation, 3, version=1)
         assert owner._publish_watched_atoms([], full=True)["accepted"]
         valid = _carrier(control, 4)
         bad = _carrier(control, 5, bad_timestamp=True)
