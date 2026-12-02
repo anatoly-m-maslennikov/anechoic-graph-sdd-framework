@@ -28,10 +28,10 @@ _ORIGIN = re.compile(r"http://(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\Z")
 
 
 def _destination(path):
-    if path == "/anechoic/mcp":
+    if path in {"/anechoic/mcp", "/anechoic/health"}:
         return "mcp"
     if (
-        path in {"/", "/anechoic/health"}
+        path == "/"
         or path.startswith(("/anechoic/iwe-console/", "/anechoic/workbench/"))
         or _PROJECT_API.fullmatch(path)
     ):

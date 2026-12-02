@@ -128,7 +128,15 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
     async def backend(request):
         calls.append((request.method, request.url.path))
         if request.url.path == "/health":
-            return JSONResponse({"result": {"pid": 123, "initialized": True}})
+            return JSONResponse(
+                {
+                    "result": {
+                        "pid": 123,
+                        "initialized": True,
+                        "advertised_tools": ["example"],
+                    }
+                }
+            )
         if request.url.path == "/selection":
             return JSONResponse({"result": {"instance_id": instance}})
         if request.method == "GET":
@@ -202,6 +210,9 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
     ):
         assert process.pid != os.getpid()
         assert backend_process.pid not in {os.getpid(), process.pid}
+        health = await client.get("/anechoic/health")
+        assert health.status_code == 200
+        assert health.json()["state"] == "ready"
         browser = await client.post(
             "/",
             json={
