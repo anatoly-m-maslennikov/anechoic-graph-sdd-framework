@@ -1,5 +1,7 @@
 import asyncio
+import os
 import socket
+import sys
 from contextlib import asynccontextmanager
 
 import httpx2
@@ -109,9 +111,6 @@ def test_sdk_mcp_and_browser_paths_use_the_backend(tmp_path):
 async def _sdk_mcp_and_browser_paths(tmp_path):
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
-    from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server import (
-        create_app as create_mcp,
-    )
 
     calls = []
     instance = "a" * 64
@@ -144,19 +143,48 @@ async def _sdk_mcp_and_browser_paths(tmp_path):
         routes=[Route("/{path:path}", backend, methods=["GET", "POST"])]
     )
     api_path, mcp_path = tmp_path / "api.sock", tmp_path / "mcp.sock"
-    api_sock, mcp_sock = unix_socket(api_path), unix_socket(mcp_path)
+    api_sock = unix_socket(api_path)
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.bind(("127.0.0.1", 0))
     listener.listen()
     port = listener.getsockname()[1]
+
+    @asynccontextmanager
+    async def mcp_process():
+        process = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-B",
+            "-m",
+            "FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.gateway.shared_http_server",
+            "--socket",
+            str(mcp_path),
+            "--backend-socket",
+            str(api_path),
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            async with asyncio.timeout(10):
+                while not mcp_path.exists():
+                    if process.returncode is not None:
+                        raise RuntimeError("MCP process exited during startup")
+                    await asyncio.sleep(0.02)
+            yield process
+        finally:
+            if process.returncode is None:
+                process.terminate()
+            async with asyncio.timeout(10):
+                await process.wait()
+
     async with (
         server(api, api_sock),
-        server(create_mcp(None, backend_socket=str(api_path)), mcp_sock),
+        mcp_process() as process,
         server(create_app(str(mcp_path), str(api_path)), listener),
         httpx2.AsyncClient(
             base_url=f"http://127.0.0.1:{port}", trust_env=False
         ) as client,
     ):
+        assert process.pid != os.getpid()
         browser = await client.post("/", json={"name": "example"})
         assert browser.json()["result"]["value"] == {"ok": True}
         async with (
