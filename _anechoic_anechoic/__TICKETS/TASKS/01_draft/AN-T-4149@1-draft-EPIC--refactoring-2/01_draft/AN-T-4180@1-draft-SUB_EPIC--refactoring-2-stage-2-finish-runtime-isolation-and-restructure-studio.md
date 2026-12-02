@@ -46,19 +46,22 @@ Implement the target runtime and database changes in this order.
 
 1. AN-T-4181 · Isolate the passive DB Server and the L0 SQL libraries
 2. AN-T-4182 · Stage Project source facts and generations in DuckDB
-3. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
-4. AN-T-4200 · Deliver Atom changes through the shared Rust watcher
-5. AN-T-4201 · Route Rust watcher events to the Realization source loader
-6. AN-T-4183 · Migrate Project tables and views to the AN-T-4179 data roles
-7. AN-T-4184 · Publish Project generations atomically and recover ingestion issues
-8. AN-T-4185 · Drive Model and Structure rebuilds from formal hashes in DuckDB
-9. AN-T-4186 · Separate Realization Graph building from Console and Code Analysis
-10. AN-T-4187 · Unify Studio API routing and retire API Mixer Beta
-11. AN-T-4188 · Retire the superseded Model and Concern Tree command entries
-12. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
-13. AN-T-4189 · Qualify shared Projects through real Studio interfaces
+3. AN-T-4200 · Deliver Atom changes through the shared Rust watcher
+4. AN-T-4201 · Route Rust watcher events to the Realization source loader
+5. AN-T-4183 · Migrate Project tables and views to the AN-T-4179 data roles
+6. AN-T-4184 · Publish Project generations atomically and recover ingestion issues
+7. AN-T-4185 · Drive Model and Structure rebuilds from formal hashes in DuckDB
+8. AN-T-4186 · Separate Realization Graph building from Console and Code Analysis
+9. AN-T-4187 · Unify Studio API routing and retire API Mixer Beta
+10. AN-T-4188 · Retire the superseded Model and Concern Tree command entries
+11. AN-T-4191 · Retire legacy Atom lifecycle tools and superseded Single Actions
+12. AN-T-4189 · Qualify shared Projects through real Studio interfaces
+13. AN-T-4190 · Port the passive DB Server to Rust behind the SQL contract
 
-AN-T-4190 owns the isolated DB Kernel Beta alongside the Current Kernel. DB Kernel Beta makes no cross-Component imports or calls in either direction. AN-T-4200 owns watcher delivery and C45 integration through the Current Kernel.
+AN-T-4190 owns the isolated DB Kernel Beta (C115). C115 has no
+cross-Component imports, calls, grants, or selection in either direction.
+AN-T-4200 uses only C45 and the Current Kernel (C59) for watcher
+delivery and public queries.
 
 AN-T-4173 owns the direct Atom lifecycle Tools. Use its L0 RO and L1
 File Reader and Writer libraries. AN-T-3463 owns the wider DuckDB
