@@ -146,7 +146,6 @@ ComponentManifest(
                       'backend_process._release_command': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'backend_tool_api.tool_failure_result': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/sessions/server']},
                       'project_admission.project_tool_policy': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution/process']},
-                      'generate_tool_registry.generate': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_1', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/integration/tools/group_2']},
                       'registry_lifecycle_provider.LIFECYCLE_TOOL_NAMES': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests/runtime/core/group_2']},
                       'registry_lifecycle_provider.NativeLifecycleProvider': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
                       'registry_lifecycle_provider.tool_descriptors': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/MCP_PATCHBAY_C21/FEATURE_MCP/FEATURE_MCP__tests']},
@@ -640,7 +639,14 @@ ComponentManifest(
                       'runtime_contracts.runtime_contracts__shared.ExplicitBlockingRuntimeFailure',
                       'settings.selection.selection__shared.is_native_control_name',
                       'settings.project.native_workflow_definition__pub.declared_release_entrypoint']},
- 'io': {'server': {'project_admission': {'transport': 'stdio',
+ 'io': {'server': {'generate_tool_registry': {
+                        'transport': 'cli',
+                        'runner': 'managed_python',
+                        'module': 'FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.generate_tool_registry',
+                        'path': 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/generate_tool_registry.py',
+                        'arguments': ['--package-root', '<private-package-root>'],
+                        'output': 'generated registry path on stdout or CLI error on stderr'},
+                   'project_admission': {'transport': 'stdio',
                                          'module': 'APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.project_admission',
                                          'protocol': 'newline-delimited '
                                                      'JSON',
