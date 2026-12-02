@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +40,7 @@ class ProjectToolSession:
         self.tools = ()
         self.tool_blacklist = frozenset()
         self._catalog_digest = None
+        self._tool_context_token = secrets.token_urlsafe(32)
 
     @property
     def ready(self):
@@ -60,6 +62,7 @@ class ProjectToolSession:
         environment = {
             **os.environ,
             "PYTHONPATH": os.pathsep.join(map(str, paths)),
+            "ANECHOIC_TOOL_CONTEXT_TOKEN": self._tool_context_token,
         }
         selection = self.selection
         command = [sys.executable, "-B", "-P", "-m", _MODULE]
@@ -244,6 +247,9 @@ class ProjectToolSession:
             response = await self._http.get(
                 "/tool-context",
                 params={"instance_id": self.selection.instance_id},
+                headers={
+                    "X-Anechoic-Tool-Context-Token": self._tool_context_token
+                },
             )
             value = self._response(response)
             expected = {

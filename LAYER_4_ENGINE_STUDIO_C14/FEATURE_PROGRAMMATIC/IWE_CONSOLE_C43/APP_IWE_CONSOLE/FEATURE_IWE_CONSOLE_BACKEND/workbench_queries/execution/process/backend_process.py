@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import asynccontextmanager
+import hmac
 import logging
 import os
 from pathlib import Path
@@ -209,6 +210,14 @@ def _health_route(owner, instance_id):
 
 def _tool_context_route(owner, instance_id):
     async def context(request):
+        token = os.environ.get("ANECHOIC_TOOL_CONTEXT_TOKEN")
+        supplied = request.headers.getlist("X-Anechoic-Tool-Context-Token")
+        if (
+            not token
+            or len(supplied) != 1
+            or not hmac.compare_digest(token.encode(), supplied[0].encode())
+        ):
+            return _error("tool_unavailable", "Unknown Tool")
         if list(request.query_params.multi_items()) != [
             ("instance_id", instance_id)
         ]:

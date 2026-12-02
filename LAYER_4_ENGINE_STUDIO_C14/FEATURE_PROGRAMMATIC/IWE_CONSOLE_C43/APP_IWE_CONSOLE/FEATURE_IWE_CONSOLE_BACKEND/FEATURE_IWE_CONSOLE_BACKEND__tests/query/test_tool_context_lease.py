@@ -73,6 +73,7 @@ def test_context_lease_is_released_when_reader_closes():
 
 
 def test_tool_context_uses_the_pinned_project_binding(tmp_path):
+    import os
     from unittest.mock import patch
     import httpx2
     from starlette.applications import Starlette
@@ -97,16 +98,30 @@ def test_tool_context_uses_the_pinned_project_binding(tmp_path):
         async with httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app=app), base_url="http://peer"
         ) as client:
-            with patch(target, return_value=selected):
+            with (
+                patch(target, return_value=selected),
+                patch.dict(
+                    os.environ, {"ANECHOIC_TOOL_CONTEXT_TOKEN": "secret"}
+                ),
+            ):
+                headers = {"X-Anechoic-Tool-Context-Token": "secret"}
                 good = await client.get(
-                    "/tool-context", params={"instance_id": "instance"}
+                    "/tool-context",
+                    params={"instance_id": "instance"},
+                    headers=headers,
                 )
                 assert good.json()["result"]["binding"]["root"] == str(
                     tmp_path
                 )
                 denied = await client.get(
-                    "/tool-context", params={"instance_id": "other"}
+                    "/tool-context",
+                    params={"instance_id": "other"},
+                    headers=headers,
                 )
                 assert "error" in denied.json()
+                untrusted = await client.get(
+                    "/tool-context", params={"instance_id": "instance"}
+                )
+                assert untrusted.json()["error"]["code"] == "tool_unavailable"
 
     asyncio.run(check())
