@@ -106,6 +106,13 @@ async def invoke(
     )
 
 
+async def invoke_current(
+    name, arguments, database_socket, binding, instance_id
+):
+    """Dispatch a lifecycle call under C45's admitted Current lease."""
+    return await invoke(name, arguments, database_socket, binding, instance_id)
+
+
 def invoke_sync(
     name,
     arguments,

@@ -26,7 +26,7 @@ from FEATURE_PROGRAMMATIC.runtime_contracts.runtime_contracts__shared import (
 )
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared import (
     descriptors as lifecycle_descriptors,
-    invoke as invoke_lifecycle,
+    invoke_current as invoke_lifecycle,
 )
 
 from . import workbench_web

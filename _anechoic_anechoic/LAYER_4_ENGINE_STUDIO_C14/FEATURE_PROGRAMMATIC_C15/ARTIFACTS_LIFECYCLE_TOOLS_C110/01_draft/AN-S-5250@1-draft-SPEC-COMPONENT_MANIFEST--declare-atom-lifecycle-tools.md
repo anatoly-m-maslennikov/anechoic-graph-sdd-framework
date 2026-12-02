@@ -32,8 +32,14 @@ ComponentManifest(
 ## Component Boundaries
 
 ```python
-{'process': {'host': 'C43'},
- 'io': {'client': [{'component': 'C115', 'interface': 'database_read'}]},
+{'io': {'server': {
+            'current_lifecycle_descriptors': {
+                'transport': 'in_process',
+                'entry': 'atom_lifecycle_tools__shared.descriptors'},
+            'current_lifecycle_invoke': {
+                'transport': 'in_process',
+                'entry': 'atom_lifecycle_tools__shared.invoke_current'}},
+        'client': [{'component': 'C115', 'interface': 'database_read'}]},
  'code': {'imports': ['DATABASE_ADAPTER.read.open_read',
                       'DATABASE_ADAPTER.read.KernelReadError',
                       'DATABASE_READ_ONLY.database_reader__pub.open_project_database',
@@ -42,15 +48,19 @@ ComponentManifest(
                       'CS7',
                       'tool_http_contract.tool_http_contract__shared.tool_failure',
                       'runtime_contracts.model_runtime_client'],
-          'exports': {'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke': {'private': ['C45',
-                                                                                                                                              'C91']},
-                      'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors': {'private': ['C45',
-                                                                                                                                                   'C91']}}}}
+          'exports': {
+              'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.descriptors': {'private': ['C45', 'C91', 'C116', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/providers']},
+              'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke': {'private': ['C45', 'C91', 'LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+              'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke_sync': {'private': ['LAYER_4_ENGINE_STUDIO_C14/FEATURE_PROGRAMMATIC/IWE_CONSOLE_C43/APP_IWE_CONSOLE/FEATURE_IWE_CONSOLE_BACKEND/workbench_queries/execution']},
+              'FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.atom_lifecycle_tools__shared.invoke_current': {'private': ['C116']}}}}
 ```
 
 ## Component Contract
 
-Provide one Tool dispatch entry for the Current and Beta Backend. It owns the
+Provide a host-neutral in-process Tool library. C116 invokes the Current
+entry under C45's private lifecycle lease. In selected mode the C45
+Project Backend invokes the library locally and supplies its catalog-only
+credential. C116 receives no selected credential. It owns the
 legacy argument adapter and the C75 validation call.
 
 Create Update Atom creates, revises, copies, or edits one Draft. Change Atom Status moves one selected revision through an admitted transition and applies its replacement and containment effects.
