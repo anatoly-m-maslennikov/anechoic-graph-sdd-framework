@@ -1,35 +1,25 @@
 """Qualify lifecycle role storage and public SQL on an isolated Project file."""
 
 import json
-from contextlib import ExitStack, closing, contextmanager
+from os import environ
+from contextlib import ExitStack, closing
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 import duckdb
 import pytest
-from FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.lifecycle_catalog__pub import (
-    read_catalog,
-)
 from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.inventory.inventory__shared import (
     capture_native,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_query.query_database.sql_read import (
-    sql_read_route,
-)
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.lifecycle_catalog import (
-    publish_lifecycle_catalog,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    NativeQueryOwner,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.kernel_runtime.native_query_projection import (
     NativeQueryProjection,
 )
 from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.query_store import QueryStore
-from FEATURE_PROGRAMMATIC.test_support.test_support__shared import (
-    extension_directory,
-)
 from pydantic import BaseModel
-from starlette.applications import Starlette
-from starlette.testclient import TestClient
 
 
 class _Selection(BaseModel):
@@ -94,43 +84,57 @@ def _binding(root, name):
 
 
 class _Read:
-    def __init__(self, store, instance):
-        @contextmanager
-        def database():
-            with closing(store._connection.cursor()) as reader:
-                yield reader
-
-        self.client = TestClient(
-            Starlette(routes=[sql_read_route(database, instance)])
-        )
-        self.instance = instance
+    def __init__(self, store):
+        self.store = store
 
     def select(self, sql):
-        response = self.client.post(
-            "/database/read", json={"instance_id": self.instance, "sql": sql}
-        ).json()
-        if "error" in response:
-            raise ValueError(response["error"]["code"])
-        return response["result"]["rows"]
+        with self.store._result_sessions.lease(self.store) as session:
+            return [
+                list(row)
+                for row in session._connection.execute(sql).fetchall()
+            ]
+
+    def catalog(self):
+        [(generation, structure)] = self.select(
+            "SELECT id, structure FROM main.int_lifecycle_generation"
+        )
+        component = json.loads(structure)["components"]["C1"]
+        return generation, component["spec_directory"]
+
+
+def _extensions():
+    return Path(
+        environ.get(
+            "ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY",
+            Path.cwd() / ".anechoic_tmp/workbench/extensions",
+        )
+    )
 
 
 def _open(db):
     return QueryStore(
-        extension_directory=extension_directory(
-            Path(__file__).resolve().parents[4]
-        ),
+        extension_directory=_extensions(),
         database_path=db,
         native=True,
     )
+
+
+def _commit_startup_binding(store, pin, selection):
+    owner = Mock()
+    owner.selection = selection
+    owner._inputs.model_generation = pin
+    owner._realization_options = None
+    owner._project.side_effect = lambda *_, before_commit, **kw: before_commit(
+        None, None
+    )
+    NativeQueryOwner._startup_projection(owner, store, None, None)
 
 
 def _publish(store, pin, selection):
     store.replace(
         [],
         [],
-        before_commit=lambda _: publish_lifecycle_catalog(
-            store._connection, pin, selection
-        ),
+        before_commit=lambda _: _commit_startup_binding(store, pin, selection),
     )
 
 
@@ -141,15 +145,15 @@ def test_reopen_requires_an_admitted_binding(tmp_path):
     store = _open(path)
     try:
         _publish(store, first, alpha)
-        reader = _Read(store, "alpha")
-        catalog = read_catalog(reader)
-        assert catalog.components["C1"]["spec_directory"] == "alpha"
+        reader = _Read(store)
+        catalog = reader.catalog()
+        assert catalog[1] == "alpha"
         assert reader.select(
             "SELECT id, instance_id FROM ontology.applicable_model"
-        ) == [[catalog.generation, "alpha"]]
+        ) == [[catalog[0], "alpha"]]
         assert reader.select(
             "SELECT generation FROM mrt.project_structure GROUP BY generation"
-        ) == [[catalog.generation]]
+        ) == [[catalog[0]]]
     finally:
         store.close()
 
@@ -160,25 +164,25 @@ def test_reopen_requires_an_admitted_binding(tmp_path):
 
     store = _open(path)
     try:
-        reader = _Read(store, "beta")
+        reader = _Read(store)
         for table in (
             "ontology.applicable_model",
             "mrt.project_structure",
             "main.int_lifecycle_generation",
             "main.mrt_project_structure",
         ):
-            with pytest.raises(ValueError, match="query_error"):
+            with pytest.raises(duckdb.CatalogException):
                 reader.select(f"SELECT * FROM {table}")
         with pytest.raises(
             ValueError, match="differs from the Project binding"
         ):
-            publish_lifecycle_catalog(store._connection, first, beta)
-        publish_lifecycle_catalog(store._connection, None, beta)
+            _commit_startup_binding(store, first, beta)
+        _commit_startup_binding(store, None, beta)
         assert "mrt.project_structure" not in store.schema()["tables"]
         _publish(store, second, beta)
-        admitted = read_catalog(reader)
-        assert admitted.components["C1"]["spec_directory"] == "beta"
-        assert admitted.generation != catalog.generation
+        admitted = reader.catalog()
+        assert admitted[1] == "beta"
+        assert admitted[0] != catalog[0]
         assert store.schema()["tables"]["mrt.project_structure"]
         assert store.run("SELECT instance_id FROM ontology.applicable_model")[
             "rows"
@@ -194,24 +198,24 @@ def test_refresh_uses_the_callers_transaction(tmp_path):
     store = _open(tmp_path / "project.duckdb")
     try:
         _publish(store, pin, selection)
-        reader = _Read(store, selection.instance_id)
-        original = read_catalog(reader)
+        reader = _Read(store)
+        original = reader.catalog()
 
         store._connection.begin()
-        publish_lifecycle_catalog(store._connection, updated, refresh)
+        _commit_startup_binding(store, updated, refresh)
         assert store._connection.execute(
             "SELECT model_sha256 FROM ontology.applicable_model"
         ).fetchall() == [("updated",)]
         store._connection.rollback()
-        assert read_catalog(reader) == original
+        assert reader.catalog() == original
 
         with pytest.raises(ValueError, match="Project instance changed"):
-            publish_lifecycle_catalog(
-                store._connection,
+            _commit_startup_binding(
+                store,
                 pin,
                 selection.model_copy(update={"instance_id": "foreign"}),
             )
-        assert read_catalog(reader) == original
+        assert reader.catalog() == original
     finally:
         store.close()
 
@@ -236,13 +240,13 @@ def test_journal_attachment_excludes_previous_generation(tmp_path, writable):
         disk.close()
 
     memory = QueryStore(
-        extension_directory=extension_directory(Path.cwd()),
+        extension_directory=_extensions(),
         journal_path=path,
         journal_disk=writable,
         native=True,
     )
     try:
-        reader = _Read(memory, "beta")
+        reader = _Read(memory)
         for table in (
             "main.work_journal",
             "ops.work_journal",
@@ -255,13 +259,11 @@ def test_journal_attachment_excludes_previous_generation(tmp_path, writable):
             "journal_store.ontology.applicable_model",
             "journal_store.mrt.project_structure",
         ):
-            with pytest.raises(ValueError, match="query_error"):
+            with pytest.raises(duckdb.CatalogException):
                 reader.select(f"SELECT * FROM {table}")
         pin, beta = _binding(tmp_path / "beta", "beta")
         _publish(memory, pin, beta)
-        assert (
-            read_catalog(reader).components["C1"]["spec_directory"] == "beta"
-        )
+        assert reader.catalog()[1] == "beta"
         assert reader.select(
             "SELECT instance_id FROM ontology.applicable_model"
         ) == [["beta"]]
@@ -287,7 +289,7 @@ def test_inbox_retries_if_the_mirror_write_fails(tmp_path):
         )
     )
     store = QueryStore(
-        extension_directory=extension_directory(Path.cwd()),
+        extension_directory=_extensions(),
         journal_path=source,
         journal_disk=True,
     )
@@ -327,18 +329,16 @@ def test_startup_clears_reviewed_current_legacy_tables(tmp_path):
 
     store = _open(path)
     try:
-        reader = _Read(store, "alpha")
+        reader = _Read(store)
         for table in (
             "main.int_lifecycle_generation",
             "main.mrt_project_structure",
         ):
-            with pytest.raises(ValueError, match="query_error"):
+            with pytest.raises(duckdb.CatalogException):
                 reader.select(f"SELECT * FROM {table}")
         pin, selection = _binding(tmp_path / "alpha", "alpha")
         _publish(store, pin, selection)
-        assert (
-            read_catalog(reader).components["C1"]["spec_directory"] == "alpha"
-        )
+        assert reader.catalog()[1] == "alpha"
     finally:
         store.close()
 
@@ -391,12 +391,12 @@ def _project_with_relation(stack, root, name, *, allows_relation):
     )
 
     def publish(*_):
-        publish_lifecycle_catalog(store._connection, pin, selection)
+        _commit_startup_binding(store, pin, selection)
 
     owner._capture = owner._project(
         store, capture=capture_native(selection), before_commit=publish
     )
-    return store, _Read(store, name), owner, publish
+    return store, _Read(store), owner, publish
 
 
 def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
@@ -413,9 +413,7 @@ def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
             assert reader.select(
                 "SELECT model_sha256 FROM ontology.applicable_model"
             ) == [[name]]
-            assert (
-                read_catalog(reader).components["C1"]["spec_directory"] == name
-            )
+            assert reader.catalog()[1] == name
             sql = """SELECT "content.summary" FROM main.atoms WHERE reference = 'AN-S-2'"""
             assert reader.select(sql) == store.run(sql)["rows"] == [[name]]
         edge = "SELECT source_ref, target_ref FROM mrt.atom_graph_relations WHERE relation_type = 'RELATED'"
@@ -423,7 +421,7 @@ def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
         assert read_a.select(edge) == read_b.select(issue) == []
         assert read_a.select(issue) == [["AN-S-2@1"]]
         assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]
-        baseline = read_catalog(read_a)
+        baseline = read_a.catalog()
         broken = owner.selection.control_root / "AN-S-3--invalid.md"
         broken.write_text("---\nidentity: [\n---\n")
         candidate = capture_native(owner.selection)
@@ -445,7 +443,7 @@ def test_two_projects_keep_overlapping_atoms_and_relation_admission_scoped(
             [broken.relative_to(owner.selection.root).as_posix()]
         ]
         assert read_b.select(attempted) == []
-        assert read_catalog(read_a) == baseline
+        assert read_a.catalog() == baseline
         assert read_a.select(issue) == [["AN-S-2@1"]]
         assert read_b.select(edge) == [["AN-S-2", "AN-S-1"]]
         assert read_b.select("SELECT * FROM ops.runtime_diagnostics") == []

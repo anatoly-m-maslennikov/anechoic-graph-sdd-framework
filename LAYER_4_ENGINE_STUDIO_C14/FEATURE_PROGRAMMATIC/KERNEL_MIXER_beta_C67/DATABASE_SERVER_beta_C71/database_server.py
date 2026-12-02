@@ -104,8 +104,7 @@ from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.analysi
 from .storage.journal.journal__shared import (
     _file_binding as _file_binding,
     initialize_file_journal,
-    initialize_journal,
-    open_journal_source as open_journal_source,
+    initialize_journal as initialize_journal,
     sync_file_journal as sync_file_journal,
     sync_journal as sync_journal,
 )
@@ -166,7 +165,7 @@ def open_database(
     manifest_sha256=None,
     instance_id=None,
     *,
-    journal_source=None,
+    mount_journal=None,
     file_journal=None,
 ):
     if database_path is not None:
@@ -190,8 +189,8 @@ def open_database(
             initialize_checkpoint(connection)
         connection.execute("COMMIT")
         _prepare_database_tables(connection, database_path)
-        if journal_source is not None:
-            initialize_journal(connection, journal_source)
+        if mount_journal is not None:
+            mount_journal(connection)
         elif file_journal is not None:
             initialize_file_journal(connection, *file_journal)
         initialize_flows(connection)

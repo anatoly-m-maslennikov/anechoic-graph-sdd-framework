@@ -17,15 +17,6 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
     )  # fmt: skip
 
 
-from .atom_roles import (
-    CARRIER_FIELDS,
-    carrier_key as carrier_key,
-    create_atom_tables,
-    drop_atom_roles as drop_atom_roles,
-    migrate_atom_roles as migrate_atom_roles,
-)
-
-
 ATOM_METADATA_FIELDS = (
     "relative_path",
     "filename",
@@ -33,6 +24,7 @@ ATOM_METADATA_FIELDS = (
     "reference",
 )
 ATOM_TRAILER_FIELDS = ("header.relations", "hash")
+_CARRIER_FIELDS = ("relative_path", "filename", "reference", "hash")
 SCOPE_FIELDS = (
     "name",
     "scope_unit_id",
@@ -47,6 +39,10 @@ SCOPE_FIELDS = (
 )
 Row = dict[str, Any]
 Outgoing = dict[tuple[str, str], dict[str, list[dict[str, object]]]]
+
+
+def carrier_key(path: str, filename: str) -> str:
+    return hashlib.sha256(f"{path}\0{filename}".encode()).hexdigest()
 
 
 def atom_fields(
@@ -249,7 +245,7 @@ def insert_atom_rows(connection, fields, rows, *, json_fields):
     insert_public_rows(
         connection,
         "int.atom_projection_carriers",
-        ("carrier_key", *CARRIER_FIELDS),
+        ("carrier_key", *_CARRIER_FIELDS),
         keyed,
         json_fields=frozenset(),
     )
@@ -258,14 +254,16 @@ def insert_atom_rows(connection, fields, rows, *, json_fields):
         "mrt.atoms",
         (
             "carrier_key",
-            *(field for field in fields if field not in CARRIER_FIELDS),
+            *(field for field in fields if field not in _CARRIER_FIELDS),
         ),
         keyed,
         json_fields=json_fields,
     )
 
 
-def _create_public_tables(connection, header_schema, content_schema):
+def _create_public_tables(
+    connection, header_schema, content_schema, create_atom_tables
+):
     columns = [
         "status_group VARCHAR NOT NULL",
         *(
@@ -299,6 +297,7 @@ def insert_rows(
     atoms: list[Row],
     scopes: list[Row],
     *,
+    create_atom_tables,
     header_schema: HeaderSchema,
     content_schema: ContentSchema,
     relation_types: set[str] | None = None,
@@ -308,7 +307,9 @@ def insert_rows(
     fields = atom_fields(header_schema, content_schema)
     outgoing = _outgoing(atoms, scopes)
     scope_rows = [_scope(row, outgoing) for row in scopes]
-    _create_public_tables(connection, header_schema, content_schema)
+    _create_public_tables(
+        connection, header_schema, content_schema, create_atom_tables
+    )
     atom_rows = []
     for offset in range(0, len(atoms), 1000):
         batch = [

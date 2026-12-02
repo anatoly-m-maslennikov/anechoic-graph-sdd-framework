@@ -13,7 +13,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.\
         attach_framework as attach_framework,
     )  # fmt: skip
 
-from . import database_file_adapter, query_schema
+from . import atom_roles, database_file_adapter, query_schema
 from .result_sessions import ResultSessions
 from ._query_store_access import (
     QueryStoreAccess,
@@ -27,7 +27,7 @@ from ...graph_store import register_graph
 from ...header_columns import HeaderSchema, HeaderSchemaState
 from ...content_schema import compile_content_schema
 from ...projection_delta import ProjectionSnapshot, snapshot
-from ...public_rows import drop_atom_roles, insert_rows, migrate_atom_roles
+from ...public_rows import insert_rows
 from ...query_admission import (
     is_one_tokenized_read_query as is_one_tokenized_read_query,
 )
@@ -40,7 +40,6 @@ from ...journal_table import initialize_journal as initialize_journal
 
 
 create_audit_tables = _audit_tables.create_tables
-PUBLIC_ROLES = query_schema.PUBLIC_ROLES
 
 
 def _connect(
@@ -89,6 +88,8 @@ class QueryStore(
     QueryObservability,
 ):
     """Serialize refresh and public SQL over one DuckDB connection."""
+
+    public_roles = frozenset(query_schema.PUBLIC_ROLES)
 
     def __init__(
         self,
@@ -190,7 +191,7 @@ class QueryStore(
                 self._connection.execute(
                     "DROP SCHEMA IF EXISTS internal CASCADE"
                 )
-                drop_atom_roles(self._connection)
+                atom_roles.drop_atom_roles(self._connection)
                 self._connection.execute(
                     "DROP TABLE IF EXISTS main.scope_units"
                 )
@@ -205,7 +206,7 @@ class QueryStore(
             query_schema.migrate_retained_roles(self._connection)
             self._connection.begin()
             try:
-                migrate_atom_roles(self._connection)
+                atom_roles.migrate_atom_roles(self._connection)
                 self._connection.commit()
             except BaseException:
                 self._connection.rollback()
@@ -265,6 +266,7 @@ class QueryStore(
                 self._connection,
                 atom_rows,
                 scope_rows,
+                create_atom_tables=atom_roles.create_atom_tables,
                 header_schema=header_schema,
                 content_schema=content_schema,
                 relation_types=relation_types,
@@ -288,7 +290,7 @@ class QueryStore(
         self.mark_graph_registration_changed()
         self._connection.execute("DROP PROPERTY GRAPH IF EXISTS anechoic")
         self._connection.execute("DROP SCHEMA internal CASCADE")
-        drop_atom_roles(self._connection)
+        atom_roles.drop_atom_roles(self._connection)
         self._connection.execute("DROP TABLE main.scope_units")
 
     def _legacy_projection(

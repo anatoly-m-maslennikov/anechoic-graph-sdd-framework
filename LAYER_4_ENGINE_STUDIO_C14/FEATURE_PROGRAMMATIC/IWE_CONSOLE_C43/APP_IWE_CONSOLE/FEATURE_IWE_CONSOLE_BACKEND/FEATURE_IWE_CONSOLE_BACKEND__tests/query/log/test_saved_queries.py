@@ -59,6 +59,21 @@ class SavedQueryTests(unittest.TestCase):
         self.assertIn("saved query skipped", errors.getvalue())
         reader.assert_called_with("workbench-saved-items")
 
+    def test_legacy_role_query_keeps_saved_identity_and_exact_sql(self):
+        saved_id = "01940000-0002-7000-8000-000000000003"
+        saved = {
+            "saved_query_id": saved_id,
+            "kind": "query",
+            "sql": 'SELECT path, kind, container_path FROM "main"."implementation_objects" ORDER BY path',
+            "saved_at": "2026-12-01T00:00:00+00:00",
+        }
+        store = SavedQueryStore(
+            self.root,
+            journal_mode="duckdb",
+            read_journal_events=lambda _: [saved],
+        )
+        self.assertEqual(saved, store.load(saved_id))
+
     def test_files_mode_reads_database_history_when_available(self):
         reader = Mock(return_value=[])
         SavedQueryStore(self.root, read_journal_events=reader).list()

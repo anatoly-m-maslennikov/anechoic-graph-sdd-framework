@@ -141,7 +141,7 @@ def validate_journal_schema(connection, catalog):
         )
 
 
-def open_journal_source(project_root: Path):
+def _open_journal_source(project_root: Path):
     import duckdb
 
     path = journal_database_path(project_root, create=True)
@@ -191,22 +191,28 @@ def _refresh_journal(connection, source):
         raise
 
 
-def initialize_journal(connection: Any, source: Any) -> None:
+def initialize_journal(connection: Any, project_root: Path) -> Any:
     """Expose only the Work Journal of the separately held Project file."""
     if connection.execute(
         "SELECT 1 FROM information_schema.tables WHERE table_catalog = current_database() "
         "AND table_schema = 'main' AND table_name = 'work_journal'"
     ).fetchone():
         raise ValueError("Database already has a Work Journal object")
-    connection.execute("ATTACH ':memory:' AS journal_store")
-    connection.execute(f"CREATE TABLE {TABLE} ({_COLUMNS})")
-    _refresh_journal(connection, source)
-    connection.execute(
-        f"CREATE TEMP VIEW ops_work_journal AS SELECT * FROM {TABLE}"
-    )
-    connection.execute(
-        "CREATE TEMP VIEW work_journal AS SELECT * FROM ops_work_journal"
-    )
+    source = _open_journal_source(project_root)
+    try:
+        connection.execute("ATTACH ':memory:' AS journal_store")
+        connection.execute(f"CREATE TABLE {TABLE} ({_COLUMNS})")
+        _refresh_journal(connection, source)
+        connection.execute(
+            f"CREATE TEMP VIEW ops_work_journal AS SELECT * FROM {TABLE}"
+        )
+        connection.execute(
+            "CREATE TEMP VIEW work_journal AS SELECT * FROM ops_work_journal"
+        )
+        return source
+    except BaseException:
+        source.close()
+        raise
 
 
 def _canonical_json_bytes(value):

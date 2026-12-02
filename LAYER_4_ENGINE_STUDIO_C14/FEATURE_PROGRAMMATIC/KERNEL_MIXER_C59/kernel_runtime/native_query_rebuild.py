@@ -26,7 +26,7 @@ from ..audit_tables import create_tables
 from ..import_cache import clear_import_sources
 from ..import_tables import remove_imports
 from ..kernel_model.audit_ingest.audit_ingest__shared import audit_storage
-from ..query_store import PUBLIC_ROLES, QueryStore
+from ..query_store import QueryStore
 from ..spec_trace import remove_native_traces
 from ..watcher_change_log import mirror_change_log
 from .atom_result_publication import ATOM_RESULT_INPUTS
@@ -96,7 +96,7 @@ QUERY_TABLES = (
     | OBSERVATION_TABLES
     | frozenset(AUDIT_TABLES)
     | {"work_journal", "ops.work_journal"}
-    | PUBLIC_ROLES
+    | QueryStore.public_roles
 )
 OTHER_AUDIT_TABLES = tuple(
     table for table in AUDIT_TABLES if table != audit_storage.SCHEMA_ISSUES

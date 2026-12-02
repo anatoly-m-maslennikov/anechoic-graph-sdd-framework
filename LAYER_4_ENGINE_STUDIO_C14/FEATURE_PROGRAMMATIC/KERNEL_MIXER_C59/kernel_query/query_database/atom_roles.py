@@ -1,16 +1,10 @@
 """Store Atom domain fields and the legacy carrier lookup separately."""
 
-import hashlib
-
 from ...graph_store import quote_identifier
 
 
 CARRIER_FIELDS = ("relative_path", "filename", "reference", "hash")
 _CARRIER_KEY_SQL = "sha256(relative_path || chr(0) || filename)"
-
-
-def carrier_key(path: str, filename: str) -> str:
-    return hashlib.sha256(f"{path}\0{filename}".encode()).hexdigest()
 
 
 def create_atom_tables(connection, fields, domain_ddl):

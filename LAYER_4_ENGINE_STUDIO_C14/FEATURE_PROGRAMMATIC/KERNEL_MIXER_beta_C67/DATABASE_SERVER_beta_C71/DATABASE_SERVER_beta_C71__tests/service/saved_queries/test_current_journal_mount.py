@@ -1,27 +1,19 @@
 """Check that the Beta Journal bridge only exposes its bound Project Journal."""
 
-import argparse
-from contextlib import ExitStack, closing
+import json
+from contextlib import closing
 from uuid import uuid7
 
 import duckdb
 import pytest
 
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71 import (
-    database_server,
-)
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_beta_C67.DATABASE_SERVER_beta_C71.storage.journal.journal__shared import (
-    _canonical_json_bytes,
-)
-from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.settings.project.project_database__pub import (
-    PROJECT_DATABASE,
-)
+from ..._database_fixture import _generation, _query, _server
 
 
 @pytest.mark.parametrize("disk", [False, True])
 def test_native_journal_mount_reads_only_the_durable_journal(tmp_path, disk):
     root = tmp_path.resolve()
-    project = root / PROJECT_DATABASE
+    project = root / ".anechoic_runtime/db/project.duckdb"
     project.parent.mkdir(parents=True)
     with closing(duckdb.connect(str(project))) as old:
         old.execute(
@@ -38,48 +30,45 @@ def test_native_journal_mount_reads_only_the_durable_journal(tmp_path, disk):
             "INSERT INTO main.work_journal VALUES ('old', 1, 'author', '2026-12-02', '{}')"
         )
 
-    args = argparse.Namespace(
-        journal_storage="duckdb",
-        project_root=root,
-        journal_relative=None,
-        database_path=str(root / "beta.duckdb") if disk else None,
-        manifest_sha256="a" * 64,
-        instance_id="beta-owner",
-    )
     inbox = root / ".anechoic_runtime/iwe_console/journal-inbox"
     inbox.mkdir(parents=True)
     event = inbox / f"{uuid7()}.json"
-    event.write_bytes(
-        _canonical_json_bytes(
+    event.write_text(
+        json.dumps(
             {
                 "author": "author",
                 "local_date": "2026-12-02",
                 "event": {"new": True},
-            }
+            },
+            sort_keys=True,
+            separators=(",", ":"),
         )
     )
-    with ExitStack() as resources:
-        connection, sync, _ = database_server._open_sources(
-            args, argparse.ArgumentParser(), resources
-        )
-        resources.enter_context(closing(connection))
+    with _server(
+        root / "beta.duckdb" if disk else None,
+        "--project-root",
+        str(root),
+        "--journal-storage",
+        "duckdb",
+    ) as client:
+        assert client.put("/generation", json=_generation()).status_code == 200
         for table in ("ontology.applicable_model", "mrt.project_structure"):
-            with pytest.raises(duckdb.CatalogException):
-                connection.execute(f"SELECT * FROM journal_store.{table}")
-        assert connection.execute(
-            "SELECT record_id FROM journal_store.main.work_journal"
-        ).fetchall() == [("old",)]
-        sync()
-        sync()
-        assert not event.exists()
+            response = _query(client, f"SELECT * FROM journal_store.{table}")
+            assert response.status_code == 400, response.text
         for table in (
             "work_journal",
             "ops_work_journal",
             "journal_store.main.work_journal",
         ):
-            assert connection.execute(
-                f"SELECT record_id, position FROM {table} ORDER BY position"
-            ).fetchall() == [("old", 1), (event.stem, 2)]
+            response = _query(
+                client,
+                f"SELECT record_id, position FROM {table} ORDER BY position",
+            )
+            assert response.json()["result"]["rows"] == [
+                ["old", 1],
+                [event.stem, 2],
+            ]
+        assert not event.exists()
 
     with closing(duckdb.connect(str(project), read_only=True)) as reopened:
         assert reopened.execute(

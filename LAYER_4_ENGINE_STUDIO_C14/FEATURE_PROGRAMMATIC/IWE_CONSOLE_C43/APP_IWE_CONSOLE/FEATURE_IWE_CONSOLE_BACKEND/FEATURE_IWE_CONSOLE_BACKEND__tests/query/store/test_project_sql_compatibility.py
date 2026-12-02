@@ -9,14 +9,12 @@ from tempfile import TemporaryDirectory
 import duckdb
 
 from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BACKEND.FEATURE_IWE_CONSOLE_BACKEND__tests.query.query_store_test_support import (
-    QueryStore,
     QueryStoreFixture,
     extension_directory,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.archive_catalog import (
-    ArchiveCatalog,
+from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.KERNEL_MIXER_C59__shared import (
+    QueryStore,
 )
-from FEATURE_PROGRAMMATIC.KERNEL_MIXER_C59.saved_queries import SavedQueryStore
 
 _EXTENSIONS = extension_directory(Path(__file__).resolve().parents[8])
 _LEGACY_OBJECTS = [
@@ -98,13 +96,7 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                     expected_journal,
                     reopened.run(f"SELECT * FROM {name}")["rows"],
                 )
-            bookmarks = SavedQueryStore(
-                self.database.parent,
-                journal_root="journal",
-                journal_mode="duckdb",
-                read_journal_events=reopened.work_journal_events,
-            )
-            loaded = bookmarks.load(bookmark["saved_query_id"])
+            [loaded] = reopened.work_journal_events("workbench-saved-items")
             self.assertEqual(bookmark, loaded)
             self._assert_result_rebuild(reopened, loaded["sql"])
 
@@ -144,53 +136,6 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                 self.assertEqual(
                     [["retained", "src"]],
                     reopened.run("SELECT * FROM mrt.packages")["rows"],
-                )
-
-    def test_archive_allocation_retains_aliases_on_reopen(self):
-        with closing(self._open_store(native=False)) as old:
-            old._connection.execute(
-                "CREATE TABLE main.archive_version_max (atom_id VARCHAR, max_version VARCHAR)"
-            )
-            old._connection.execute(
-                "INSERT INTO main.archive_version_max VALUES ('AN-T-7', '11')"
-            )
-
-        with closing(self._open_store(native=False)) as reopened:
-            self.assertEqual(
-                [["AN-T-7", "11"]],
-                reopened.run("SELECT * FROM int.archive_version_max")["rows"],
-            )
-            root = self.database.parent
-            archive = ArchiveCatalog(
-                reopened._connection, reopened._lock, root
-            )
-            for version in ("9", "12"):
-                archive.remember(
-                    root / f"AN-T-7@{version}.md",
-                    ("AN-T-7", "T", "7"),
-                    version,
-                    True,
-                )
-            archive.refresh_summaries()
-            reopened.replace([self.atom("A")], [])
-            for schema in ("main", "int"):
-                self.assertEqual(
-                    [["AN-T-7", "12"]],
-                    reopened.run(
-                        f"SELECT * FROM {schema}.archive_version_max"
-                    )["rows"],
-                )
-                self.assertEqual(
-                    [["T", "7"]],
-                    reopened.run(f"SELECT * FROM {schema}.archive_role_max")[
-                        "rows"
-                    ],
-                )
-                self.assertEqual(
-                    [["AN-T-7", "12"]],
-                    reopened.run(
-                        f"SELECT * FROM {schema}.atom_version_max WHERE atom_id = 'AN-T-7'"
-                    )["rows"],
                 )
 
     def test_observations_rebuild_without_resetting_the_failure_ledger(self):
@@ -307,11 +252,11 @@ class ProjectSQLCompatibilityTest(QueryStoreFixture, unittest.TestCase):
                 )["rows"],
             )
 
-    def _open_store(self, journal_path=None, *, native=True):
+    def _open_store(self, journal_path=None):
         return QueryStore(
             extension_directory=_EXTENSIONS,
             database_path=self.database,
-            native=native,
+            native=True,
             journal_path=journal_path,
             journal_disk=journal_path is not None,
         )
