@@ -73,6 +73,6 @@ Import no other Component and export no code symbols. Make no outbound
 Component calls. RO and RW are in-process libraries. They have no Runtime,
 entry point, server, or separately granted caller identity.
 
-This Draft defines the target boundary. The current C115 executable remains
-a standalone test fixture. Studio keeps Current selected. Connecting a
-client or selecting C115 needs separate authorization.
+The scoped server validates each Project grant before it dispatches a request.
+The disposable Beta selection admits C111 for catalog SELECT and C45 for the
+granted Workbench operations. Studio keeps Current selected by default.

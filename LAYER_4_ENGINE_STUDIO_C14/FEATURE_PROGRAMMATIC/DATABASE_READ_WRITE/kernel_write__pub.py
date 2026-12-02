@@ -10,13 +10,40 @@ class KernelWriteError(RuntimeError):
 
 
 class KernelWrite:
-    def __init__(self, socket_path, instance_id, *, write_grant, timeout=None):
-        if not isinstance(write_grant, str) or not write_grant:
-            raise ValueError("A write grant is required")
+    def __init__(
+        self,
+        socket_path,
+        instance_id,
+        *,
+        write_grant=None,
+        grant=None,
+        timeout=None,
+    ):
+        if grant is None:
+            if not isinstance(write_grant, str) or not write_grant:
+                raise ValueError("A write grant is required")
+            headers = {"Authorization": f"Bearer {write_grant}"}
+        else:
+            if write_grant is not None:
+                raise ValueError("Supply one write grant")
+            headers = grant.headers(instance_id)
         self.socket_path = socket_path
         self.instance_id = instance_id
         self.write_grant = write_grant
+        self._headers = {"Content-Type": "application/json", **headers}
         self.timeout = timeout
+
+    def operation(self, name, args, kwargs):
+        """Run a Workbench operation through the admitted RW interface."""
+        return self._write(
+            {
+                "instance_id": self.instance_id,
+                "operation": name,
+                "args": args,
+                "kwargs": kwargs,
+            },
+            path="/database",
+        )
 
     def _stage_spec(self, manifest_sha256, generation, operation, **fields):
         """Write one bounded batch to a Beta Project's Spec staging scope."""
@@ -39,7 +66,7 @@ class KernelWrite:
             raise KernelWriteError("Kernel returned invalid write count")
         return executed
 
-    def _write(self, payload):
+    def _write(self, payload, *, path="/database/write"):
         request = json.dumps(
             payload, ensure_ascii=False, allow_nan=False
         ).encode("utf-8")
@@ -47,12 +74,9 @@ class KernelWrite:
             status, raw = post_json(
                 self.socket_path,
                 self.timeout,
-                "/database/write",
+                path,
                 request,
-                {
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {self.write_grant}",
-                },
+                self._headers,
             )
             result = json.loads(raw)
             if status != 200 or "error" in result:

@@ -47,7 +47,11 @@ RO and RW run inside admitted callers. RO has no Programmatic imports.
 RW may import RO for the shared transport. The DB server imports no
 Component, exports no code symbols, and makes no outbound Component calls.
 
-Verify first with C115-owned disposable fixtures and frozen Current
-artifacts. Keep Studio on Current. Wiring caller and adapter bindings,
-checking the routed Workbench endpoints, and profiling the full routed
-path require separate integration authorization.
+Start the scoped server with a private grant file for the Project instance.
+Supply each adapter with the calling Component's credential. Use distinct
+operations for SELECT, SQL batches, each publication route, and each
+Workbench operation. Require a separate grant for Run with Bookmark save.
+Only explicit standalone fixture runs can use a single fixture token.
+
+Keep Current as the default. Use disposable projects and frozen Current
+artifacts to qualify the scoped Beta path.

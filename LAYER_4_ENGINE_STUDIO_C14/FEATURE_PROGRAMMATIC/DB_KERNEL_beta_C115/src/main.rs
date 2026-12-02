@@ -1,3 +1,4 @@
+mod admission;
 mod atom_capture;
 mod catalog;
 mod database;
@@ -61,7 +62,7 @@ struct State {
     instance: String,
     fixture_directory: Option<std::path::PathBuf>,
     result_ttl: Duration,
-    grant: String,
+    admission: admission::Admission,
     _database: Database,
     publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
@@ -98,14 +99,19 @@ fn start_logging(state: &Arc<State>, receiver: std::sync::mpsc::Receiver<LogReco
         }
     });
 }
-fn equal(a: &[u8], b: &[u8]) -> bool {
-    let mut diff = a.len() ^ b.len();
-    for i in 0..a.len().max(b.len()) {
-        diff |= (a.get(i).copied().unwrap_or(0) ^ b.get(i).copied().unwrap_or(0)) as usize;
+fn route(
+    state: &State,
+    path: &str,
+    caller: Option<&str>,
+    authorization: Option<&str>,
+    body: &[u8],
+) -> (u16, Value) {
+    if !state.admission.permits(path, caller, authorization, body) {
+        return (
+            403,
+            json!({"error":{"code":"database_grant_denied","message":"Database grant denied"}}),
+        );
     }
-    diff == 0
-}
-fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) -> (u16, Value) {
     let fail = || {
         (
             400,
@@ -113,13 +119,6 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
         )
     };
     if path == "/database/startup-publication" {
-        let expected = format!("Bearer {}", state.grant);
-        if !authorization.is_some_and(|value| equal(value.as_bytes(), expected.as_bytes())) {
-            return (
-                403,
-                json!({"error":{"code":"value_error","message":"Publication grant denied"}}),
-            );
-        }
         return publication::startup(state, body);
     }
     if state.await_startup.load(Ordering::Acquire) {
@@ -173,23 +172,9 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
         path,
         "/database/rebuild-publication" | "/database/atom-publication"
     ) {
-        let expected = format!("Bearer {}", state.grant);
-        if !authorization.is_some_and(|v| equal(v.as_bytes(), expected.as_bytes())) {
-            return (
-                403,
-                json!({"error":{"code":"value_error","message":"Publication grant denied"}}),
-            );
-        }
         return publication::handle(state, body, path == "/database/atom-publication");
     }
     if path == "/database/write" {
-        let expected = format!("Bearer {}", state.grant);
-        if !authorization.is_some_and(|v| equal(v.as_bytes(), expected.as_bytes())) {
-            return (
-                403,
-                json!({"error":{"code":"write_denied","message":"SQL write grant denied"}}),
-            );
-        }
         let Ok(req) = serde_json::from_slice::<WriteRequest>(body) else {
             return fail();
         };
@@ -233,7 +218,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
     let mut bytes = Vec::new();
     let mut buf = [0; 8192];
     let response = (|| {
-        let (end, path, auth, length) = loop {
+        let (end, path, caller, auth, length) = loop {
             if bytes.len() > 16384 {
                 return None;
             }
@@ -252,6 +237,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                     }
                     let mut len = None;
                     let mut auth = None;
+                    let mut caller = None;
                     for h in req.headers.iter() {
                         if h.name.eq_ignore_ascii_case("transfer-encoding") {
                             return None;
@@ -262,6 +248,12 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                             }
                             len = Some(std::str::from_utf8(h.value).ok()?.parse::<usize>().ok()?);
                         }
+                        if h.name.eq_ignore_ascii_case("x-anechoic-component") {
+                            if caller.is_some() {
+                                return None;
+                            }
+                            caller = Some(std::str::from_utf8(h.value).ok()?.to_owned());
+                        }
                         if h.name.eq_ignore_ascii_case("authorization") {
                             if auth.is_some() {
                                 return None;
@@ -269,7 +261,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
                             auth = Some(std::str::from_utf8(h.value).ok()?.to_owned());
                         }
                     }
-                    break (end, req.path?.to_owned(), auth, len?);
+                    break (end, req.path?.to_owned(), caller, auth, len?);
                 }
             }
         };
@@ -286,6 +278,7 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
         Some(route(
             &state,
             &path,
+            caller.as_deref(),
             auth.as_deref(),
             &bytes[end..end + length],
         ))
@@ -319,16 +312,20 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
     state.active.fetch_sub(1, Ordering::Release);
 }
 fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let args: Vec<String> = env::args().collect();
+    let mut args: Vec<String> = env::args().collect();
+    let fixture = args.get(1).is_some_and(|arg| arg == "--fixture-grant");
+    if fixture {
+        args.remove(1);
+    }
     let await_startup = args.get(6).is_some_and(|arg| arg == "--await-startup");
     if args.len() != 6 + usize::from(await_startup) {
-        return Err("usage: anechoic-db-kernel-beta DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY [--await-startup]".into());
+        return Err("usage: anechoic-db-kernel-beta [--fixture-grant] DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY [--await-startup]".into());
     }
     let meta = fs::symlink_metadata(&args[4])?;
     if !meta.file_type().is_file()
         || meta.mode() & 0o077 != 0
         || meta.uid() != unsafe { getuid() }
-        || meta.len() > 4096
+        || meta.len() > 16384
     {
         return Err("grant file must be a private regular file".into());
     }
@@ -337,6 +334,11 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if grant.is_empty() || args[3].is_empty() {
         return Err("empty Project binding or grant".into());
     }
+    let admission = if fixture {
+        admission::Admission::Fixture(grant)
+    } else {
+        admission::Admission::scoped(&grant, &args[3])?
+    };
     let socket = Path::new(&args[2]);
     let parent = socket
         .parent()
@@ -398,7 +400,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         instance: args[3].clone(),
         fixture_directory: Some(parent.to_owned()),
         result_ttl,
-        grant,
+        admission,
         _database: db,
         publication: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
@@ -485,7 +487,7 @@ mod tests {
             instance: instance.into(),
             fixture_directory: None,
             result_ttl: Duration::from_secs(3600),
-            grant: "secret".into(),
+            admission: admission::Admission::Fixture("secret".into()),
             _database: db,
             publication: std::sync::RwLock::new(()),
             results: Mutex::new(std::collections::HashMap::new()),

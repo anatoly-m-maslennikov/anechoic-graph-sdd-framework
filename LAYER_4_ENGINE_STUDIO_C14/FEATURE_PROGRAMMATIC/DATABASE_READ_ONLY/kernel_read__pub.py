@@ -1,9 +1,12 @@
 """Send SELECT requests to the Project's read-only Kernel endpoint."""
 
 from contextlib import closing
+from dataclasses import field
 from http.client import HTTPConnection
 import json
 import socket
+
+from pydantic.dataclasses import dataclass
 
 
 _RESPONSE_LIMIT = 8 * 1024 * 1024
@@ -11,6 +14,25 @@ _RESPONSE_LIMIT = 8 * 1024 * 1024
 
 class KernelReadError(RuntimeError):
     pass
+
+
+@dataclass(frozen=True)
+class DatabaseGrant:
+    component: str
+    instance_id: str
+    token: str = field(repr=False)
+
+    def headers(self, instance_id):
+        if (
+            self.component in {"C21", "C46"}
+            or self.instance_id != instance_id
+            or not self.token
+        ):
+            raise ValueError("Database grant binding denied")
+        return {
+            "X-Anechoic-Component": self.component,
+            "Authorization": f"Bearer {self.token}",
+        }
 
 
 class _Connection(HTTPConnection):
@@ -38,10 +60,11 @@ def post_json(socket_path, timeout, path, request, headers):
 
 
 class KernelRead:
-    def __init__(self, socket_path, instance_id, *, timeout=None):
+    def __init__(self, socket_path, instance_id, *, timeout=None, grant=None):
         self.socket_path = socket_path
         self.instance_id = instance_id
         self.timeout = timeout
+        self.grant = grant
 
     def _spec_page(self, manifest_sha256, generation, position=0, offset=0):
         """Read a page of one committed Beta Spec staging generation."""
@@ -67,13 +90,19 @@ class KernelRead:
 
     def _read(self, payload):
         request = json.dumps(payload)
+        headers = {"Content-Type": "application/json"}
+        if self.grant is not None:
+            try:
+                headers.update(self.grant.headers(self.instance_id))
+            except ValueError as error:
+                raise KernelReadError(str(error)) from error
         try:
             status, raw = post_json(
                 self.socket_path,
                 self.timeout,
                 "/database/read",
                 request,
-                {"Content-Type": "application/json"},
+                headers,
             )
             if len(raw) > _RESPONSE_LIMIT:
                 raise KernelReadError(

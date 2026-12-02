@@ -262,6 +262,16 @@ class BackendToolAPI:
                 self._database_socket,
                 binding,
                 selected.instance_id,
+                **(
+                    {"database_grant": grant}
+                    if (
+                        grant := getattr(
+                            self._owner, "lifecycle_catalog_grant", None
+                        )
+                    )
+                    is not None
+                    else {}
+                ),
             )
         )
 

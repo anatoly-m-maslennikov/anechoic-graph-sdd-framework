@@ -8,9 +8,17 @@ bindings. Use only disposable fixture databases.
 
 The executable takes a database path, socket path, fixture instance ID,
 private grant file, and DuckPGQ extension directory. An optional final
-`--await-startup` flag enables staged startup. The grant file and socket directory must be owned by the process user and deny
-group and other access. The socket must not exist. The database must be a
-direct child of the private socket directory.
+`--await-startup` flag enables staged startup. The grant file and socket
+directory must be owned by the process user and deny group and other access.
+The socket must not exist. Its private directory also holds the database.
+
+For a scoped process, the grant file is JSON with an `instance_id` and a
+`grants` list. Each entry has a Component ID in `component`, a distinct
+token in `token`, and an `operations` list. The process checks the token
+and `X-Anechoic-Component` against the Project and operation. C21 and C46
+cannot receive a grant. Run with a Bookmark uses the `run_save` grant.
+Standalone replay uses the explicit `--fixture-grant` flag before the
+database path and the sealed fixture token file.
 
 Build against DuckDB 2.0.0 with Rust 1.100.1. Set `DUCKDB_LIB_DIR` to a
 compatible shared library and `CARGO_TARGET_DIR` to private build storage.

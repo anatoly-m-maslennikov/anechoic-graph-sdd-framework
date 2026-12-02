@@ -84,19 +84,50 @@ def descriptors():
     }
 
 
-async def invoke(name, arguments, database_socket, binding, instance_id):
+async def invoke(
+    name,
+    arguments,
+    database_socket,
+    binding,
+    instance_id,
+    *,
+    database_grant=None,
+):
     return await asyncio.to_thread(
-        invoke_sync, name, arguments, database_socket, binding, instance_id
+        invoke_sync,
+        name,
+        arguments,
+        database_socket,
+        binding,
+        instance_id,
+        database_grant=database_grant,
     )
 
 
-def invoke_sync(name, arguments, database_socket, binding, instance_id):
+def invoke_sync(
+    name,
+    arguments,
+    database_socket,
+    binding,
+    instance_id,
+    *,
+    database_grant=None,
+):
     if database_socket is None or binding is None:
         return failure(
             "workbench_unavailable", "Admitted Project catalog is unavailable"
         )
+    if database_grant is not None and (
+        database_grant.component != "C111"
+        or database_grant.instance_id != instance_id
+    ):
+        return failure(
+            "workbench_unavailable", "Lifecycle catalog grant denied"
+        )
     if name == "atom_lifecycle_archive" and "targets" in arguments:
-        return _archive_many(arguments, database_socket, binding, instance_id)
+        return _archive_many(
+            arguments, database_socket, binding, instance_id, database_grant
+        )
     try:
         command, args = _request(name, arguments)
     except KeyError, TypeError, ValueError:
@@ -104,7 +135,14 @@ def invoke_sync(name, arguments, database_socket, binding, instance_id):
             "tool_input_invalid", "Invalid Atom lifecycle arguments"
         )
     try:
-        value = _execute(command, args, database_socket, binding, instance_id)
+        value = _execute(
+            command,
+            args,
+            database_socket,
+            binding,
+            instance_id,
+            database_grant,
+        )
     except KernelReadError as error:
         return failure("workbench_unavailable", str(error))
     except StaleDraft as error:
@@ -119,7 +157,7 @@ def invoke_sync(name, arguments, database_socket, binding, instance_id):
     return {"result": {"value": value, "text": None}}
 
 
-def _archive_many(arguments, socket, binding, instance):
+def _archive_many(arguments, socket, binding, instance, database_grant):
     targets = arguments["targets"]
     if (
         set(arguments) != {"targets"}
@@ -152,6 +190,7 @@ def _archive_many(arguments, socket, binding, instance):
             socket,
             binding,
             instance,
+            database_grant=database_grant,
         )
         value = reply.get("result", {}).get("value")
         action = value or {"status": "failed", "errors": [reply["error"]]}
@@ -182,10 +221,11 @@ def _request(name, arguments):
     return command, args
 
 
-def _execute(name, args, socket, binding, instance):
+def _execute(name, args, socket, binding, instance, database_grant):
     database_connection = {
         "socket": socket,
         "instance": instance,
+        **({"grant": database_grant} if database_grant is not None else {}),
         "timeout": runtime_timeout("request"),
         "validate": partial(
             validate_candidate, timeout=runtime_timeout("lifecycle")

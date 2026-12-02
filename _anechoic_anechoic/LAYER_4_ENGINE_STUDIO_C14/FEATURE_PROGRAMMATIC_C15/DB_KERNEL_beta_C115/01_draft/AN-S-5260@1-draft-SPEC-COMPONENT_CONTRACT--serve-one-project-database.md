@@ -43,6 +43,6 @@ C115 has zero cross-Component code imports and exports and zero outbound
 Component calls. Each adapter is a library in the caller's process. RO
 imports no Programmatic Component. RW may import only RO.
 
-The standalone fixture supplies evidence for the supported private SQL
-and publication shapes. It does not establish caller grants, general
-Project or Model admission, or Workbench routing. Current remains selected.
+C111 reads its catalog through RO under its own principal. Its Project file
+validation and write guard apply independently. Its source receipt remains
+separate from projection publication. Current remains the default.

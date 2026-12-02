@@ -37,8 +37,15 @@ class DatabaseReader:
         return self._find_atom(reference)
 
 
-def open_project_database(binding, *, socket, instance, timeout, validate):
-    kernel = KernelRead(socket, instance, timeout=timeout)
+def open_project_database(
+    binding, *, socket, instance, timeout, validate, grant=None
+):
+    kernel = KernelRead(
+        socket,
+        instance,
+        timeout=timeout,
+        **({"grant": grant} if grant is not None else {}),
+    )
     catalog = read_catalog(kernel)
     if (
         catalog.components.get("C00", {}).get("sha256")

@@ -35,14 +35,15 @@ ComponentManifest(
 {'code': {'imports': [],
           'exports': {'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.database_reader__pub.open_project_database': {'private': ['C111']},
                       'FEATURE_PROGRAMMATIC.DATABASE_READ_ONLY.kernel_read__pub.KernelReadError': {'private': ['C91']}}},
- 'io': {'client': {'lifecycle_catalog': {'component': 'C59', 'interface': 'sql_read'}}}}
+ 'io': {'client': []}}
 ```
 
 ## Component Contract
 
-Provide an in-process Library imported by both Atom Lifecycle Tools. Send read-only
-SQL requests to the existing Kernel process. For one admitted Project,
-return one governing catalog generation for validation and placement.
+Provide an in-process Library without a Runtime or a caller identity.
+Send read-only SQL to the selected Kernel. Carry the calling Component's
+Project grant on the C115 path. For one admitted Project, return one
+governing catalog generation for validation and placement.
 Provide exact Atom lookup when published coverage can establish a
 unique revision. The caller decides when to fall back to the filesystem.
 
