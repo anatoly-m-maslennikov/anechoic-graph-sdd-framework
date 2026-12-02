@@ -96,15 +96,21 @@ fn main() -> Result<()> {
                 .next()
                 .ok_or("event source needs a control path")?,
         );
-        let fence = match arguments.next() {
-            None => false,
-            Some(value) if value == "--startup-fence" => true,
-            Some(_) => return Err("invalid event source option".into()),
-        };
+        let first = arguments.next();
+        let fence = first
+            .as_ref()
+            .is_some_and(|value| value == "--startup-fence");
+        let extra =
+            if fence { arguments.next() } else { first }.map(PathBuf::from);
         if arguments.next().is_some() {
             return Err("invalid event source option".into());
         }
-        return event_source::serve(&project, &control, fence);
+        return event_source::serve(
+            &project,
+            &control,
+            extra.as_deref(),
+            fence,
+        );
     }
     if root == Path::new("--studio-capture") {
         let project =

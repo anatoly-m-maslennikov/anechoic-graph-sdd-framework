@@ -1,17 +1,20 @@
 //! Project-bound notifications for a host that owns reconciliation and dispatch.
-#[path = "native.rs"]
+#[path = "poll/project_native.rs"]
 mod native;
 #[path = "poll/poll__shared.rs"]
 mod poll;
 #[path = "source_events.rs"]
 mod source_events;
+#[cfg(test)]
 use source_events::batch;
+use source_events::batch_extra;
 #[cfg(test)]
 use source_events::scoped;
 
 use crate::Result;
-use notify::{Event, RecursiveMode, Watcher};
+use notify::{Event, Watcher};
 use std::{
+    collections::HashSet,
     io::{self, Write},
     os::unix::fs::MetadataExt,
     path::{Component, Path},
@@ -41,9 +44,7 @@ fn enqueue(
 ) {
     match event {
         Ok(event) if !event.kind.is_access() => {
-            if event.paths.iter().any(|path| {
-                path == control || path.parent() == control.parent()
-            }) {
+            if event.paths.iter().any(|path| path == control) {
                 lost.store(true, Ordering::Release);
             }
             if event.need_rescan()
@@ -62,6 +63,7 @@ fn enqueue(
 pub(crate) fn serve(
     root: &Path,
     control_relative: &Path,
+    extra: Option<&Path>,
     startup_fence: bool,
 ) -> Result<()> {
     if root.to_str().is_none()
@@ -74,6 +76,17 @@ pub(crate) fn serve(
     {
         return Err("event source requires an admitted Project root and relative control directory".into());
     }
+    if let Some(extra) = extra {
+        if !extra.is_absolute()
+            || !extra.starts_with(root)
+            || extra
+                .components()
+                .any(|c| matches!(c, Component::ParentDir))
+            || extra.canonicalize()? != extra
+        {
+            return Err("invalid extra source path".into());
+        }
+    }
     let control = root.join(control_relative);
     let root_id = identity(root)?;
     let mut control_id = Some(identity(&control)?);
@@ -81,7 +94,7 @@ pub(crate) fn serve(
         || std::env::var_os("ANECHOIC_RUNTIME_NAMESPACE").as_deref()
             == Some(std::ffi::OsStr::new("docker"))
     {
-        return poll::serve(root, &control, root_id, startup_fence);
+        return poll::serve(root, &control, root_id, extra, startup_fence);
     }
     let (tx, rx) = sync_channel::<Event>(CAPACITY);
     let lost = Arc::new(AtomicBool::new(false));
@@ -89,13 +102,19 @@ pub(crate) fn serve(
     let callback_control = control.clone();
     let handler =
         move |event| enqueue(&tx, &callback_lost, event, &callback_control);
-    let mut watcher = native::native_paths(root, &control, handler)?;
+    let mut watcher = notify::RecommendedWatcher::new(
+        handler,
+        notify::Config::default().with_follow_symlinks(false),
+    )?;
+    let mut watched = HashSet::new();
+    native::sync(root, &control, extra, &mut watcher, &mut watched)?;
     if identity(&control)? != control_id.ok_or("missing control")? {
         return Err("control directory changed; restart event source".into());
     }
     let mut output = io::BufWriter::new(io::stdout().lock());
     // Registration precedes the initial reconciliation so changes cannot be missed.
-    let mut initial = batch(root, &control, [], true);
+    let mut initial = batch_extra(root, &control, extra, [], true);
+    initial["coverage_lost"] = true.into();
     initial["watch_backend"] = "native".into();
     initial["coverage"] = true.into();
     serde_json::to_writer(&mut output, &initial)?;
@@ -122,37 +141,26 @@ pub(crate) fn serve(
             Err(error) => return Err(error.into()),
         };
         if coverage || current != control_id {
-            if control_id.is_some() {
-                match watcher.unwatch(&control) {
-                    Ok(()) => (),
-                    Err(error)
-                        if matches!(
-                            error.kind,
-                            notify::ErrorKind::WatchNotFound
-                                | notify::ErrorKind::PathNotFound
-                        ) => {}
-                    Err(error) => return Err(error.into()),
-                }
-            }
-            control_id = None;
-            if let Some(id) = current {
-                watcher.watch(&control, RecursiveMode::Recursive)?;
-                if identity(&control)? != id {
-                    return Err(
-                        "control directory changed; restart event source"
-                            .into(),
-                    );
-                }
-                control_id = Some(id);
-            }
+            control_id = current;
             coverage = true;
         }
-        let mut value = batch(
+        let events: Vec<_> = first
+            .into_iter()
+            .chain(rx.try_iter())
+            .take(CAPACITY)
+            .collect();
+        native::refresh(
             root,
             &control,
-            first.into_iter().chain(rx.try_iter()).take(CAPACITY),
-            coverage,
-        );
+            extra,
+            &events,
+            &mut coverage,
+            control_id,
+            &mut watcher,
+            &mut watched,
+        )?;
+        let mut value = batch_extra(root, &control, extra, events, coverage);
+        value["coverage_lost"] = coverage.into();
         value["watch_backend"] = "native".into();
         value["coverage"] = control_id.is_some().into();
         if value["reconcile"] == true
