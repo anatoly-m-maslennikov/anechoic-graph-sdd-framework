@@ -895,56 +895,15 @@ class TypedPublication(unittest.TestCase):
     def test_current_delta_stale_commit_rollback_and_scope(self):
         self.start()
         pins = self.startup()
-        self.assertIsNone(
-            self.atom_basis(scope(event("create", new_path="pkg/example.py")))[
-                "capture"
-            ]
-        )
-        generated = f"{self.control}/000_ANECHOIC_framework/AN-S-123.md"
-        self.assertIsNone(
-            self.atom_basis(scope(event("create", new_path=generated)))[
-                "capture"
-            ]
-        )
-        self.atom_basis(
-            scope(event("create", new_path=f"{self.control}/../foreign")),
-            expected=400,
-        )
-        self.atom_basis(
-            scope(
-                event("create", new_path=self.added),
-                directories=[self.control],
-            ),
-            expected=400,
-        )
-        root_goal = "AN-S-9-SPEC-PROJECT_GOAL--goal.md"
-        self.assertEqual(
-            self.atom_basis(scope(event("create", new_path=root_goal)))[
-                "capture"
-            ]["paths"],
-            [root_goal],
-        )
+        self._assert_atom_scope_filtering()
 
         selected_scope = scope(event("create", new_path=self.added))
         basis = self.atom_basis(selected_scope)
         self.assertEqual(basis["capture"], self.delta)
         self.assertEqual(basis["atom_epoch"], 1)
-        submission = self.atom_submission(basis, selected_scope)
-        delta = self.inputs["delta.jsonl"]
-        bad = delta.replace(
-            b'"context": {"container": {"component": "C00"}}',
-            b'"context": {"template": "epic", "container": {"component": "C00"}}',
-            1,
+        submission, delta = self._assert_bad_delta_rejected(
+            pins, selected_scope, basis
         )
-        self.assertNotEqual(bad, delta)
-        generation = self.stage(ATOM, bad)
-        self.seal(ATOM, generation, submission)
-        failure = self.commit(ATOM, generation, expected=400)
-        self.assertEqual(failure["scope"], [self.added])
-        self.assertEqual(failure["generation"], generation)
-        self.assertIn("direct Component containment", failure["message"])
-        self.assertEqual(self.atom_basis(selected_scope), basis)
-        self.assertEqual(self.lookup(pins, "AN-S-2"), [])
         generation = self.stage(ATOM, delta)
         self.seal(
             ATOM,
@@ -984,6 +943,28 @@ class TypedPublication(unittest.TestCase):
             "publication_state_conflict",
         )
         self.assertEqual(self.atom_basis(selected_scope), new_basis)
+        self._assert_moved_atom_scope()
+
+    def _assert_bad_delta_rejected(self, pins, selected_scope, basis):
+        submission = self.atom_submission(basis, selected_scope)
+        delta = self.inputs["delta.jsonl"]
+        bad = delta.replace(
+            b'"context": {"container": {"component": "C00"}}',
+            b'"context": {"template": "epic", "container": {"component": "C00"}}',
+            1,
+        )
+        self.assertNotEqual(bad, delta)
+        generation = self.stage(ATOM, bad)
+        self.seal(ATOM, generation, submission)
+        failure = self.commit(ATOM, generation, expected=400)
+        self.assertEqual(failure["scope"], [self.added])
+        self.assertEqual(failure["generation"], generation)
+        self.assertIn("direct Component containment", failure["message"])
+        self.assertEqual(self.atom_basis(selected_scope), basis)
+        self.assertEqual(self.lookup(pins, "AN-S-2"), [])
+        return submission, delta
+
+    def _assert_moved_atom_scope(self):
         old_directory, _ = self.added.rsplit("/", 1)
         new_directory = f"{self.control}/moved"
         moved = self.atom_basis(
@@ -999,6 +980,37 @@ class TypedPublication(unittest.TestCase):
         self.assertEqual(
             self.atom_basis(scope(full=True))["capture"]["operation"],
             "capture",
+        )
+
+    def _assert_atom_scope_filtering(self):
+        self.assertIsNone(
+            self.atom_basis(scope(event("create", new_path="pkg/example.py")))[
+                "capture"
+            ]
+        )
+        generated = f"{self.control}/000_ANECHOIC_framework/AN-S-123.md"
+        self.assertIsNone(
+            self.atom_basis(scope(event("create", new_path=generated)))[
+                "capture"
+            ]
+        )
+        self.atom_basis(
+            scope(event("create", new_path=f"{self.control}/../foreign")),
+            expected=400,
+        )
+        self.atom_basis(
+            scope(
+                event("create", new_path=self.added),
+                directories=[self.control],
+            ),
+            expected=400,
+        )
+        root_goal = "AN-S-9-SPEC-PROJECT_GOAL--goal.md"
+        self.assertEqual(
+            self.atom_basis(scope(event("create", new_path=root_goal)))[
+                "capture"
+            ]["paths"],
+            [root_goal],
         )
 
     def test_archive_uses_committed_pending_scope(self):
