@@ -15,6 +15,37 @@ from LAYER_1_TEST_GATES_C96.suite_runner import (
 
 
 class CanaryCLITests(unittest.TestCase):
+    def test_dev_canary_requires_shared_project_evidence(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        argv = [
+            "suite",
+            "--phase",
+            "dev-canary",
+            "--project-root",
+            str(root),
+            "--run-id",
+            "session-1",
+            "--canary-selection",
+            "{}",
+        ]
+        for evidence, expected in (({}, 1), ({"status": "passed"}, 0)):
+            with (
+                self.subTest(evidence=evidence),
+                patch.object(sys, "argv", argv),
+                patch("sys.stdout", io.StringIO()),
+                patch("sys.stderr", io.StringIO()),
+                patch.object(dispatch, "run_studio_canary") as driver,
+            ):
+
+                def reply(request, report):
+                    self.assertEqual(request["operation"], "dev-canary")
+                    report["shared_projects"] = evidence
+                    return 0
+
+                driver.side_effect = reply
+                self.assertEqual(expected, suite.main())
+                driver.assert_called_once()
+
     def test_cli_reports_endpoint_and_rejects_missing_arguments(self):
         image = "sha256:" + "c" * 64
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))

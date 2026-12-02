@@ -1,5 +1,6 @@
 """Check staged Model selection against both selector runtimes."""
 
+from hashlib import sha256
 import json
 import os
 import subprocess
@@ -21,7 +22,6 @@ stage_model = stage.stage_model
 
 
 def selected_sources(project):
-    from hashlib import sha256
 
     component = project / ONTOLOGY
     cont = component / "_DOM" / "CONT"
@@ -164,10 +164,55 @@ def test_selector_and_staged_parity_for_continuant_and_typed_properties():
             assert stage_model(project, project, 5, IMAGE_ID) == "fingerprint"
 
 
+def test_previous_selection_requires_frozen_filenames_and_source_hashes():
+    with tempfile.TemporaryDirectory() as temporary:
+        project = Path(temporary).resolve()
+        (project / ".anechoic_tmp").mkdir()
+        _, expected = selected_sources(project)
+
+        def previous_claims(staged, image, *, timeout):
+            assert image == IMAGE_ID
+            assert staged.parent.parent == project / ".anechoic_tmp"
+            hashes = {
+                path.name: sha256(path.read_bytes()).hexdigest()
+                for path in staged.rglob("*.md")
+            }
+            assert all(hashes[name] == digest for name, digest in expected)
+            return [
+                [filename, digest],
+                *expected[1:],
+            ]
+
+        with (
+            patch.object(
+                stage, "previous_claims", side_effect=previous_claims
+            ),
+            patch.object(subprocess, "run", side_effect=compile_model),
+        ):
+            filename, digest = expected[0]
+            assert stage_model(project, project, 5, IMAGE_ID) == "fingerprint"
+            case = unittest.TestCase()
+            with case.assertRaisesRegex(
+                ValueError, "selection does not match"
+            ):
+                filename = "different.md"
+                stage_model(project, project, 5, IMAGE_ID)
+            with case.assertRaisesRegex(
+                ValueError, "selection does not match"
+            ):
+                filename, digest = expected[0][0], "0" * 64
+                stage_model(project, project, 5, IMAGE_ID)
+
+
 def load_tests(loader, tests, pattern):
     tests.addTest(
         unittest.FunctionTestCase(
             test_selector_and_staged_parity_for_continuant_and_typed_properties
+        )
+    )
+    tests.addTest(
+        unittest.FunctionTestCase(
+            test_previous_selection_requires_frozen_filenames_and_source_hashes
         )
     )
     return tests

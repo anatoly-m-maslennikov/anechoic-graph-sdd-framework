@@ -60,7 +60,7 @@ def verify_candidate_image(
     skip_archives=False,
     dev_report=None,
 ) -> str:
-    """Start the immutable image and verify that MCP serves a real query."""
+    """Start the immutable image and verify its MCP and Tool API readbacks."""
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", image):
         raise CanaryError("local-release-canary-image-invalid")
     staging = _workspace(root, package, run_id)
@@ -287,6 +287,8 @@ def _await_evidence(
             )
         if result == "inventory-mismatch":
             raise CanaryError("local-release-canary-inventory-mismatch")
+        if result == "api-evidence-failed":
+            raise CanaryError("local-release-canary-api-evidence-failed")
         if result != "pending":
             raise CanaryError("local-release-canary-mcp-evidence-failed")
         running, health = _inspect_canary(root, container, image_timeout(30))
