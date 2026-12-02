@@ -386,6 +386,17 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     if fixture {
         args.remove(1);
     }
+    let profile = match args.get(1).map(String::as_str) {
+        Some("--fixture-publication") => typed_publication::Profile::ReducedFixture,
+        Some("--fixture-declared-content") => typed_publication::Profile::DeclaredContentFixture,
+        _ => typed_publication::Profile::Native,
+    };
+    if profile != typed_publication::Profile::Native {
+        if fixture || !cfg!(feature = "fixture-publication") {
+            return Err("Publication fixture profiles require a fixture build".into());
+        }
+        args.remove(1);
+    }
     let await_startup = args.get(6).is_some_and(|arg| arg == "--await-startup");
     if args.len() != 6 + usize::from(await_startup) {
         return Err("usage: anechoic-db-kernel-beta [--fixture-grant] DATABASE SOCKET INSTANCE_ID GRANT_FILE EXTENSION_DIRECTORY [--await-startup]".into());
@@ -407,7 +418,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let admission = if fixture {
         admission::Admission::Fixture(grant)
     } else {
-        admission::Admission::scoped(&grant, &args[3], socket, await_startup)?
+        admission::Admission::scoped(&grant, &args[3], socket, await_startup, profile)?
     };
     let parent = socket
         .parent()

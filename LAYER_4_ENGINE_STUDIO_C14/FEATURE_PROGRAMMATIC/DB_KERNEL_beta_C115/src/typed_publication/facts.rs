@@ -1,6 +1,9 @@
-use super::Binding;
+use super::{Binding, Profile};
 use crate::{
-    atom_capture,
+    atom_capture::{
+        self,
+        declared_content::{self, Content},
+    },
     database::{Connection, Result},
 };
 use serde::{Deserialize, Serialize};
@@ -29,6 +32,8 @@ struct Coverage {
     live_runs: bool,
     runtime_diagnostics: bool,
     audit_roles: BTreeSet<String>,
+    #[serde(default)]
+    declared_content: bool,
 }
 
 #[derive(Deserialize, Serialize)]
@@ -60,7 +65,11 @@ pub(super) enum Phase<'a> {
 }
 
 impl Facts {
-    pub(super) fn read(mut stream: impl BufRead, prefixed: bool) -> Result<(Self, impl BufRead)> {
+    pub(super) fn read(
+        mut stream: impl BufRead,
+        prefixed: bool,
+        conn: Option<&Connection>,
+    ) -> Result<(Self, impl BufRead)> {
         let mut facts = Self::default();
         if prefixed {
             let mut frames = atom_capture::frames::read(&mut stream);
@@ -75,14 +84,44 @@ impl Facts {
                 return Err("Invalid publication facts coverage".into());
             }
             facts.coverage = coverage;
+            let mut content = None::<Content>;
+            let mut buffered = Vec::new();
+            let mut bytes = 0;
             loop {
-                let (role, row): (String, Value) = serde_json::from_slice(
-                    &frames
-                        .next()
-                        .ok_or("Missing publication facts terminator")??,
-                )?;
+                let frame = frames
+                    .next()
+                    .ok_or("Missing publication facts terminator")??;
+                let (role, row): (String, Value) = serde_json::from_slice(&frame)?;
                 match role.as_str() {
                     "publication_facts_end" if row.is_null() => break,
+                    "declared_content_schema"
+                        if facts.coverage.declared_content && content.is_none() =>
+                    {
+                        if frame.len() > 1024 * 1024 {
+                            return Err("Declared Content schema exceeds the size limit".into());
+                        }
+                        let schema: Content = serde_json::from_value(row)?;
+                        schema.check()?;
+                        if let Some(conn) = conn {
+                            schema.stage(conn)?;
+                        }
+                        content = Some(schema);
+                    }
+                    "declared_content_row" if content.is_some() => {
+                        if frame.len() > declared_content::MAX_ROW_BYTES {
+                            return Err("Declared Content row exceeds the size limit".into());
+                        }
+                        let row = content.as_ref().unwrap().row(&frame)?;
+                        if let Some(conn) = conn {
+                            bytes += frame.len();
+                            buffered.push(row);
+                            if bytes >= declared_content::MAX_ROW_BYTES || buffered.len() >= 500 {
+                                declared_content::write_rows(conn, &buffered)?;
+                                buffered.clear();
+                                bytes = 0;
+                            }
+                        }
+                    }
                     "change_log" if facts.coverage.watcher.is_some() => {
                         push(&mut facts.watcher, row)?
                     }
@@ -100,17 +139,34 @@ impl Facts {
                     _ => return Err("Unexpected publication fact role".into()),
                 }
             }
+            if facts.coverage.declared_content && content.is_none() {
+                return Err("Missing declared Content schema".into());
+            }
+            if let Some(conn) = conn {
+                declared_content::write_rows(conn, &buffered)?;
+            }
         }
         Ok((facts, stream))
     }
 
     pub(super) fn check(&self, binding: &Binding, phase: Phase<'_>) -> Result<()> {
         let coverage = &self.coverage;
+        let source = matches!(
+            phase,
+            Phase::Startup | Phase::Atom { .. } | Phase::Rebuild("all" | "atoms")
+        );
+        let declared = binding.profile == Profile::DeclaredContentFixture;
+        if coverage.declared_content != (declared && source) {
+            return Err("Missing required declared Content or unexpected Content scope".into());
+        }
+        if !declared && !coverage.audit_roles.is_empty() {
+            return Err("Caller-supplied audit facts require a declared-Content fixture".into());
+        }
         let watcher_required =
             matches!(phase, Phase::Startup | Phase::Rebuild("all" | "change_log"));
         let live = matches!(phase, Phase::Rebuild("all" | "live_runs"));
         let runtime = matches!(phase, Phase::Rebuild("all" | "runtime_diagnostics"));
-        if (binding.audit_facts
+        if (binding.profile != Profile::ReducedFixture
             && watcher_required
             && coverage.watcher != Some(WatcherMode::Snapshot))
             || (coverage.watcher.is_some()
@@ -118,9 +174,11 @@ impl Facts {
                 && !matches!(phase, Phase::Atom { watcher: true }))
             || (watcher_required && coverage.watcher == Some(WatcherMode::Delta))
             || (coverage.live_runs && !live)
-            || (binding.audit_facts && live && !coverage.live_runs)
+            || (binding.profile != Profile::ReducedFixture && live && !coverage.live_runs)
             || (coverage.runtime_diagnostics && !runtime)
-            || (binding.audit_facts && runtime && !coverage.runtime_diagnostics)
+            || (binding.profile != Profile::ReducedFixture
+                && runtime
+                && !coverage.runtime_diagnostics)
         {
             return Err(
                 "Missing required observation snapshot or unexpected observation scope".into(),

@@ -202,27 +202,63 @@ pub(crate) fn basis(state: &State, binding: &Binding, body: &[u8]) -> Reply {
 }
 
 fn content_page(conn: &Connection, job: &Job, after: Option<&str>, limit: u64) -> Result<Value> {
-    let mut rows = conn.read_params_in_transaction(
+    let fields = conn.read_in_transaction(
+        "SELECT column_name FROM information_schema.columns
+         WHERE table_catalog=current_database() AND table_schema='main' AND table_name='atoms'
+           AND starts_with(column_name, 'content.') ORDER BY ordinal_position",
+    )?;
+    let fields = fields
+        .iter()
+        .map(|row| {
+            let name = row[0].as_str().ok_or("Invalid projected Content column")?;
+            Ok(format!(
+                "'{}', \"{}\"",
+                name.replace('\'', "''"),
+                name.replace('"', "\"\"")
+            ))
+        })
+        .collect::<Result<Vec<_>>>()?
+        .join(", ");
+    let sql = format!(
         "WITH projected AS (
             SELECT CASE WHEN relative_path='.' THEN filename ELSE relative_path || '/' || filename END AS path,
-                   relative_path, filename, \"content.summary\"
+                   relative_path, filename, json_object({fields})::VARCHAR AS content
             FROM main.atoms WHERE status_group <> 'Archived'
+         ), scoped AS (
+            SELECT * FROM projected WHERE path > ? AND EXISTS (
+                SELECT 1 FROM unnest(?::JSON::VARCHAR[]) c(scope)
+                WHERE scope='.' OR path=scope OR starts_with(path, scope || '/'))
+            ORDER BY path LIMIT ?
+         ), ordered AS (
+            SELECT *, row_number() OVER by_path AS ordinal, lead(path) OVER by_path AS next,
+                sum(octet_length(encode(content)) + octet_length(encode(to_json(relative_path)::VARCHAR))
+                    + octet_length(encode(to_json(filename)::VARCHAR)) + 6) OVER by_path AS bytes
+            FROM scoped WINDOW by_path AS (ORDER BY path)
          )
-         SELECT path, relative_path, filename, \"content.summary\" FROM projected
-         WHERE path > ? AND EXISTS (SELECT 1 FROM unnest(?::JSON::VARCHAR[]) c(scope)
-            WHERE scope='.' OR path=scope OR starts_with(path, scope || '/')) ORDER BY path LIMIT ?",
-        &[json!(after.unwrap_or_default()), json!(serde_json::to_string(&job.coverage)?), json!(limit + 1)],
+         SELECT path, relative_path, filename, content, next FROM ordered
+         WHERE ordinal <= ? AND (bytes <= 8388608 OR ordinal=1) ORDER BY path"
+    );
+    let rows = conn.read_params_in_transaction(
+        &sql,
+        &[
+            json!(after.unwrap_or_default()),
+            json!(serde_json::to_string(&job.coverage)?),
+            json!(limit + 1),
+            json!(limit),
+        ],
     )?;
-    let next = if rows.len() as u64 > limit {
-        rows.pop();
-        rows.last().map(|row| row[0].clone())
-    } else {
-        None
-    };
+    let next = rows
+        .last()
+        .filter(|row| !row[4].is_null())
+        .map(|row| row[0].clone());
     let rows = rows
         .into_iter()
-        .map(|row| json!([row[1],row[2],{"content.summary":row[3]}]))
-        .collect::<Vec<_>>();
+        .map(|row| {
+            let content: Value =
+                serde_json::from_str(row[3].as_str().ok_or("Invalid projected Content row")?)?;
+            Ok(json!([row[1], row[2], content]))
+        })
+        .collect::<Result<Vec<_>>>()?;
     Ok(json!({"basis":job.ticket,"rows":rows,"next":next}))
 }
 
@@ -265,7 +301,7 @@ pub(super) fn publish(
 ) -> Result<(Uuid, Value)> {
     let id = check(conn, jobs, submission)?;
     let job = &jobs.registered[&id];
-    let (facts, mut rest) = Facts::read(stream, prefixed)?;
+    let (facts, mut rest) = Facts::read(stream, prefixed, None)?;
     facts.check(binding, Phase::AsyncAudit)?;
     if !rest.fill_buf()?.is_empty() {
         return Err("Audit publication accepts only covered audit rows".into());

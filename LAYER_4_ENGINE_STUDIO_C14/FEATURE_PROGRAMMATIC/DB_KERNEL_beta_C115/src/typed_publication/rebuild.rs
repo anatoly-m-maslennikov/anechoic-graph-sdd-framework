@@ -1,5 +1,5 @@
 use super::{
-    Binding, Reply, audit, denied,
+    Binding, Profile, Reply, audit, denied,
     facts::{Facts, Phase},
     invalid, publication_error,
 };
@@ -256,7 +256,7 @@ pub(super) fn validate_frames(
     stream: impl BufRead,
     fact_prefix: bool,
 ) -> Result<()> {
-    let (facts, stream) = Facts::read(stream, fact_prefix)?;
+    let (facts, stream) = Facts::read(stream, fact_prefix, None)?;
     facts.check(binding, phase(submission))?;
     let mut frames = atom_capture::frames::read(stream);
     if submission.basis["has_graph"] == true {
@@ -289,7 +289,7 @@ pub(super) fn publish(
     fact_prefix: bool,
 ) -> Result<(String, results::StagedRefresh)> {
     let scope = check(conn, binding, &submission)?;
-    let (facts, stream) = Facts::read(stream, fact_prefix)?;
+    let (facts, stream) = Facts::read(stream, fact_prefix, scope.atom().then_some(conn))?;
     facts.check(binding, phase(&submission))?;
     let mut frames = atom_capture::frames::read(stream);
     let graph = if scope.graph(binding) {
@@ -332,7 +332,7 @@ pub(super) fn publish(
         &[json!(u64::from(scope.atom())), json!(u64::from(scope.graph(binding)))],
     )?;
     facts.apply_audit(conn, binding, &[".".to_owned()])?;
-    if binding.audit_facts && scope.atom() {
+    if binding.profile == Profile::DeclaredContentFixture && scope.atom() {
         audit::record_source(
             conn,
             super::atom_basis::read_pins(conn)?.atom_epoch,

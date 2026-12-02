@@ -1,3 +1,4 @@
+pub(crate) mod declared_content;
 pub mod delta;
 mod evidence;
 pub(crate) mod frames;
@@ -313,7 +314,7 @@ pub fn publish(
     }
     if let Some(native) = &mut native {
         native.clear_carriers(conn)?;
-        native.collect(conn, &atoms, &containment, &versions, prefix)?;
+        native.collect(conn, &atoms, &containment, &versions, prefix, None)?;
         native.persist_edges(conn)?;
     }
     let mut changed = false;
@@ -424,6 +425,10 @@ pub fn publish(
         return Err("Foreground capture contains an Archive diagnostic".into());
     }
     evidence::publish_issues(conn, &issues, deferred.is_some())?;
+    if !admitted.is_some_and(|binding| binding.profile == crate::typed_publication::Profile::Native)
+    {
+        evidence::refresh_duplicate_audit(conn)?;
+    }
     conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
     Ok(deferred)
 }

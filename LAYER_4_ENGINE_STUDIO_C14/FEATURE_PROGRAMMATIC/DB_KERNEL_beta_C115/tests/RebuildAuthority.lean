@@ -150,3 +150,21 @@ def auditPending (job : AuditJob) (sourceEpoch : Nat) : Bool :=
 
 theorem old_seed_preserves_pending j s (h : j.epoch < s) : auditPending j s = true := by
   simpa [auditPending] using Nat.ne_of_lt h
+
+inductive PublicationProfile where
+  | native | reducedFixture | declaredContentFixture
+  deriving DecidableEq
+
+def auditEndpoint (profile : PublicationProfile) (caller : Caller)
+    (grant : AuditGrant) (write : Bool) : Prop :=
+  profile = .declaredContentFixture ∧ auditPermit caller grant write
+
+theorem native_has_no_async_audit_endpoint c g w :
+    ¬ auditEndpoint .native c g w := by
+  simp [auditEndpoint]
+
+def sourceContract (profile : PublicationProfile) : Prop :=
+  profile ≠ .reducedFixture
+
+theorem native_requires_source_contract : sourceContract .native := by
+  simp [sourceContract]

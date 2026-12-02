@@ -22,7 +22,11 @@ impl Native {
         conn: &Connection,
         binding: &crate::typed_publication::Binding,
     ) -> Result<Option<Self>> {
-        let Some((label, inverse)) = model_relations(conn, binding.audit_facts)? else {
+        let Some((label, inverse)) = model_relations(
+            conn,
+            binding.profile == crate::typed_publication::Profile::ReducedFixture,
+        )?
+        else {
             return Ok(None);
         };
         Ok(Some(Self {
@@ -85,15 +89,29 @@ impl Native {
 
     pub(super) fn clear_carriers(&self, conn: &Connection) -> Result<()> {
         conn.exec("DELETE FROM stg.atoms; DELETE FROM src.atom_carriers")?;
-        self.reset_projection(conn)
+        self.reset_projection(conn, None)
     }
 
-    fn reset_projection(&self, conn: &Connection) -> Result<()> {
+    fn reset_projection(&self, conn: &Connection, paths: Option<&BTreeSet<&str>>) -> Result<()> {
+        conn.execute_write(
+            "WITH projected AS (
+                SELECT relative_path, filename,
+                    CASE WHEN relative_path='.' THEN filename ELSE relative_path || '/' || filename END AS path
+                FROM main.atom_schema_issues WHERE issue_category='undeclared_relation'
+             )
+             DELETE FROM main.atom_schema_issues issue USING projected p
+             WHERE issue.relative_path=p.relative_path AND issue.filename=p.filename AND issue_category='undeclared_relation' AND (
+               ? OR EXISTS (SELECT 1 FROM unnest(coalesce(?::JSON::VARCHAR[], [])) t(scope)
+                   WHERE p.path=scope OR starts_with(p.path, scope || '/'))
+                 OR NOT EXISTS (SELECT 1 FROM stg.atoms s WHERE s.admitted AND s.relative_path=p.path)
+             )
+             ",
+            &[json!(paths.is_none()), json!(serde_json::to_string(&paths)?)]
+        )?;
         conn.exec(
             "DELETE FROM internal.native_exact_refs; DELETE FROM internal.native_frontier;
              DELETE FROM internal.reference WHERE kind = 'Atom' OR
                  (kind = 'Component' AND ref NOT IN (SELECT component_id FROM mrt.project_structure));
-             DELETE FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation';
              UPDATE main.component_metrics SET spec_full_kb = 0, spec_body_kb = 0, spec_body_lines = 0,
                 spec_full_kb_ratio = 0 / nullif(realization_kb, 0),
                 spec_body_kb_ratio = 0 / nullif(realization_kb, 0),
@@ -133,6 +151,7 @@ impl Native {
         containment: &BTreeMap<String, Value>,
         versions: &BTreeMap<String, Value>,
         prefix: &str,
+        paths: Option<&BTreeSet<&str>>,
     ) -> Result<()> {
         let components: BTreeSet<String> = conn
             .read_in_transaction("SELECT component_id FROM mrt.project_structure")?
@@ -187,11 +206,28 @@ impl Native {
             let Some(relations) = atom["header_json"].get("relations") else {
                 continue;
             };
-            for (label, targets) in relations
+            let relations = relations
                 .as_object()
-                .ok_or("Invalid authored Relation map")?
+                .ok_or("Invalid authored Relation map")?;
+            let (citation, derived) = if self.inverse.get("IS_REFERENCE").and_then(Option::as_deref)
+                == Some("HAS_REFERENCE")
             {
-                let label = self.authored_label(label);
+                ("IS_REFERENCE", "HAS_REFERENCE")
+            } else {
+                ("HAS_REFERENCE", "IS_REFERENCE_FOR")
+            };
+            let has_citation = self.inverse.contains_key(citation);
+            if has_citation && relations.contains_key(derived) {
+                return Err(format!("Native relation {derived} is derived").into());
+            }
+            let report = paths.is_none_or(|paths| super::delta::covered(path, paths));
+            let mut undeclared = BTreeSet::new();
+            for (label, targets) in relations {
+                let label = if has_citation && label == "REFERENCES" {
+                    citation
+                } else {
+                    self.authored_label(label)
+                };
                 for value in targets
                     .as_array()
                     .ok_or("Invalid authored Relation targets")?
@@ -203,15 +239,18 @@ impl Native {
                     let kind = projection::reference_kind(target)?;
                     if self.inverse.contains_key(label) {
                         self.add_edge(("Atom", reference), (kind, target), label);
-                    } else {
-                        let (directory, filename) = path.rsplit_once('/').unwrap_or((".", path));
-                        conn.execute_write(
+                    } else if report {
+                        undeclared.insert(label);
+                    }
+                }
+            }
+            let (directory, filename) = path.rsplit_once('/').unwrap_or((".", path));
+            for label in undeclared {
+                conn.execute_write(
                             "INSERT INTO main.atom_schema_issues VALUES (?, ?, ?, 'undeclared_relation', 'relations', ?, NULL, ?)",
                             &[atom["_exact_ref"].clone(), json!(directory), json!(filename), json!(label),
                                 json!(format!("Undeclared native relation: {label}"))],
-                        )?;
-                    }
-                }
+                )?;
             }
         }
         Ok(())
@@ -260,7 +299,12 @@ impl Native {
         )
     }
 
-    pub(super) fn refresh_staged(&mut self, conn: &Connection, prefix: &str) -> Result<()> {
+    pub(super) fn refresh_staged(
+        &mut self,
+        conn: &Connection,
+        prefix: &str,
+        paths: &BTreeSet<&str>,
+    ) -> Result<()> {
         let mut atoms = BTreeMap::new();
         let mut containment = BTreeMap::new();
         let mut versions = BTreeMap::new();
@@ -280,10 +324,10 @@ impl Native {
             insert(&mut atoms, path, atom)?;
             insert(&mut versions, path, row[3].clone())?;
         }
-        self.reset_projection(conn)?;
-        self.collect(conn, &atoms, &containment, &versions, prefix)?;
+        self.reset_projection(conn, Some(paths))?;
+        self.collect(conn, &atoms, &containment, &versions, prefix, Some(paths))?;
         self.persist_edges(conn)?;
-        header_projection::publish(conn, &atoms)?;
+        header_projection::publish(conn, &atoms, Some(paths))?;
         conn.exec(include_str!("native_metadata.sql"))
     }
 
@@ -330,14 +374,14 @@ impl Native {
         if !batch.is_empty() {
             stage_batch(conn, &batch)?;
         }
-        header_projection::publish(conn, atoms)?;
+        header_projection::publish(conn, atoms, None)?;
         conn.exec(include_str!("native_metadata.sql"))
     }
 }
 
 type Inverses = BTreeMap<String, Option<String>>;
 
-fn model_relations(conn: &Connection, legacy: bool) -> Result<Option<(&'static str, Inverses)>> {
+fn model_relations(conn: &Connection, fixture: bool) -> Result<Option<(&'static str, Inverses)>> {
     let rows = conn.read_in_transaction(
             "SELECT json_extract(model, '$.bindings.endpoints')::VARCHAR FROM ontology.applicable_model",
         )?;
@@ -351,10 +395,12 @@ fn model_relations(conn: &Connection, legacy: bool) -> Result<Option<(&'static s
         .ok_or("Invalid Model relation catalog")?;
     let containment = if map.contains_key(NATIVE_CONTAINMENT) {
         NATIVE_CONTAINMENT
-    } else if legacy {
+    } else if fixture {
+        return Ok(None);
+    } else if map.contains_key(LEGACY_CONTAINMENT) {
         LEGACY_CONTAINMENT
     } else {
-        return Ok(None);
+        return Err("Admitted Model lacks containment relations".into());
     };
     let mut inverse = BTreeMap::new();
     for (name, value) in map {
@@ -397,7 +443,10 @@ pub(crate) fn graph_edges(
     admitted: Option<&crate::typed_publication::Binding>,
 ) -> Result<Vec<(String, String)>> {
     if let Some(binding) = admitted
-        && let Some((_, inverse)) = model_relations(conn, binding.audit_facts)?
+        && let Some((_, inverse)) = model_relations(
+            conn,
+            binding.profile == crate::typed_publication::Profile::ReducedFixture,
+        )?
     {
         return Ok(inverse
             .into_keys()

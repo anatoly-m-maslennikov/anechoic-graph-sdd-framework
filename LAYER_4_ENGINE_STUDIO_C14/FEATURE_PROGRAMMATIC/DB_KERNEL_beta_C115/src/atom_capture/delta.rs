@@ -496,14 +496,20 @@ fn apply(
             )?,
         }
     }
-    if !replaced.is_empty() {
-        if let Some(native) = &mut native {
-            native.refresh_staged(conn, prefix)?;
-        } else {
-            conn.exec("DELETE FROM internal.native_frontier")?;
+    if let Some(native) = &mut native {
+        if !replaced.is_empty()
+            || admitted.is_some_and(|binding| {
+                binding.profile == crate::typed_publication::Profile::DeclaredContentFixture
+            })
+        {
+            native.refresh_staged(conn, prefix, paths)?;
         }
+    } else if !replaced.is_empty() {
+        conn.exec("DELETE FROM internal.native_frontier")?;
     }
-    evidence::refresh_duplicate_audit(conn)?;
+    if !admitted.is_some_and(|b| b.profile == crate::typed_publication::Profile::Native) {
+        evidence::refresh_duplicate_audit(conn)?;
+    }
     let coverage = json!(paths);
     conn.execute_write(
         "DELETE FROM ops.ingestion_issues_atoms i WHERE i.attempted AND EXISTS (
@@ -537,6 +543,7 @@ fn apply(
             )?;
         }
     }
+    evidence::refresh_relation_intake(conn)?;
     conn.exec("DELETE FROM ops.runtime_diagnostics WHERE operation = 'atom_publication'")?;
     let mode = if is_completion {
         "archive"
@@ -686,7 +693,7 @@ fn carrier(value: &Value) -> Result<(&Value, &Value)> {
     }
 }
 
-fn covered(path: &str, scopes: &BTreeSet<&str>) -> bool {
+pub(super) fn covered(path: &str, scopes: &BTreeSet<&str>) -> bool {
     scopes.iter().any(|scope| within(path, scope))
 }
 

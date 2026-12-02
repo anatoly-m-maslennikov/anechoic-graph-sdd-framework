@@ -66,7 +66,7 @@ class FrozenAnechoic(unittest.TestCase):
                 return reply.get("result", reply.get("error"))
 
             with subprocess.Popen([
-                os.environ["DB_KERNEL_BETA_BINARY"], str(directory / "db"), str(socket), instance, str(grant),
+                os.environ["DB_KERNEL_BETA_BINARY"], "--fixture-publication", str(directory / "db"), str(socket), instance, str(grant),
                 os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"], "--await-startup",
             ]) as process:
                 try:

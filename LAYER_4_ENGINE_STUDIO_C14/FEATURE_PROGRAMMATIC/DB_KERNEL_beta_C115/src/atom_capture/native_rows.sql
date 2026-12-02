@@ -27,9 +27,9 @@ WITH records AS (
     FROM grouped GROUP BY source_ref
 )
 SELECT directory AS relative_path, filename, status_group, reference,
-    /* C115 HEADER */CASE WHEN (header->>'$.context.template') = 'component_seed_manifest' THEN
+    /* C115 HEADER *//* C115 CONTENT START */CASE WHEN (header->>'$.context.template') = 'component_seed_manifest' THEN
         coalesce((list_filter((parsed->'content_properties_json')::JSON[],
             lambda r: (r->>'heading_level') = '1')[1])->>'heading', summary)
-    ELSE summary END AS "content.summary",
+    ELSE summary END AS "content.summary",/* C115 CONTENT END */
     coalesce(relations, '{}'::JSON) AS "header.relations"
-FROM summaries LEFT JOIN outgoing ON reference=source_ref;
+FROM summaries LEFT JOIN outgoing ON reference=source_ref /* C115 CONTENT JOIN */;

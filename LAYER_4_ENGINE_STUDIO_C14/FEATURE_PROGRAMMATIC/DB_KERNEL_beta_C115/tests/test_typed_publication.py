@@ -112,7 +112,7 @@ class TypedPublication(unittest.TestCase):
             },
         }
 
-    def start(self, *, config=None, fixture=False, awaiting=True, rejected=False):
+    def start(self, *, config=None, fixture=False, profile="reduced", awaiting=True, rejected=False):
         self.grant.write_text(
             "fixture-only-token"
             if fixture
@@ -123,7 +123,8 @@ class TypedPublication(unittest.TestCase):
             self.process = subprocess.Popen(
                 [
                     os.environ["DB_KERNEL_BETA_BINARY"],
-                    *(["--fixture-grant"] if fixture else []),
+                    *(["--fixture-grant"] if fixture else ["--fixture-publication"] if profile == "reduced"
+                      else ["--fixture-declared-content"] if profile == "declared" else []),
                     str(self.db),
                     str(self.socket),
                     self.instance,
@@ -152,7 +153,8 @@ class TypedPublication(unittest.TestCase):
 
     def call(self, route, body=None, *, credential=None, expected=200):
         base = next((r for r in (STARTUP, ATOM) if route.startswith(r + "/")), route)
-        caller, _, token = CREDENTIALS[
+        base = REBUILD if route.startswith(REBUILD + "/") else base
+        caller, _, token = (CREDENTIALS | REBUILD_CREDENTIALS)[
             credential or (CATALOG if base == LOOKUP else base)
         ]
         status, reply = request(
@@ -961,7 +963,10 @@ class TypedPublication(unittest.TestCase):
         call(REBUILD + "/discard", {"generation": unsealed}, expected=409)
         self.assertEqual(self.workbench("run", [sql], inline)["result"]["rows"], [[1]])
 
-    @unittest.skipUnless(os.environ.get("C115_ACCEPTANCE_ORACLE"), "no pinned Current facts")
+    @unittest.skipUnless(
+        os.environ.get("C115_ACCEPTANCE_ORACLE") and os.environ.get("C115_DECLARED_CONTENT_CONTROL"),
+        "no pinned Current facts",
+    )
     def test_current_header_audit_and_observation(self):
         current = json.loads(Path(os.environ["C115_ACCEPTANCE_ORACLE"]).read_bytes())
         self.assertEqual(current["source_commit"], "34ff806b0b7b3192f61b24f72f7474e5d22b3c19")
@@ -978,7 +983,7 @@ class TypedPublication(unittest.TestCase):
             {"component": c, "token": t, "operations": [operation]}
             for c, operation, t in grants.values()
         ]
-        self.start(config=config)
+        self.start(config=config, profile="declared")
 
         def call(path, values, status=200, credential=None):
             base = path if path in grants or path in CREDENTIALS else path.rsplit("/", 1)[0]
@@ -1007,8 +1012,18 @@ class TypedPublication(unittest.TestCase):
                 return sealed
             return call(base + "/commit", {"generation": generation}, commit_status)
 
-        def facts(*, watcher=None, live=False, runtime=False, audit=(), rows=()):
-            return {"watcher": watcher, "live_runs": live, "runtime_diagnostics": runtime, "audit_roles": list(audit)}, list(rows)
+        def facts(*, watcher=None, live=False, runtime=False, audit=(), rows=(), content=None):
+            return {"watcher": watcher, "live_runs": live, "runtime_diagnostics": runtime,
+                    "audit_roles": list(audit), "declared_content": content is not None}, [*(content or []), *rows]
+
+        declarations = json.loads(Path(os.environ["C115_DECLARED_CONTENT_CONTROL"]).read_bytes())["native"]
+
+        def content(case, only=None):
+            rows = declarations[case]
+            if only is not None:
+                rows = [row for row in rows if f"{row[0]}/{row[1]}" == only]
+            return [["declared_content_schema", declarations["schema"]],
+                    *[["declared_content_row", row] for row in rows]]
 
         inline = {"result_delivery": "inline"}
 
@@ -1026,7 +1041,7 @@ class TypedPublication(unittest.TestCase):
 
         startup = {"capture": self.header, "catalog": self.catalog}
         publish(STARTUP, startup, self.inputs["stream.jsonl"], commit_status=400)
-        publish(STARTUP, startup, self.inputs["stream.jsonl"], facts(watcher="snapshot"))
+        publish(STARTUP, startup, self.inputs["stream.jsonl"], facts(watcher="snapshot", content=content("startup")))
         check_atoms("startup")
         old_atom = run('SELECT count(*) FROM atoms WHERE "content.summary" IS NOT NULL')["query_id"]
         independent = run("SELECT 99")["query_id"]
@@ -1045,7 +1060,8 @@ class TypedPublication(unittest.TestCase):
         atom = self.atom_basis(area)
         watch = next(row for row in current["watcher"] if row["operation"] == "create")
         publish(ATOM, self.atom_submission(atom, area), self.inputs["delta.jsonl"],
-                facts(watcher="delta", rows=[["change_log", watch]]))
+                facts(watcher="delta", rows=[["change_log", watch]],
+                      content=content("full", only=self.added)))
         check_atoms("delta")
         self.assertEqual(self.workbench("page", [old_atom, 0], inline)["result"]["rows"], [[2]])
         self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[99]])
@@ -1096,7 +1112,7 @@ class TypedPublication(unittest.TestCase):
         )
         replaced = publish(REBUILD, {"basis": candidate["basis"]}, full_source,
                            facts(watcher="snapshot", live=True, runtime=True, audit=audit_roles,
-                                 rows=snapshot_rows))
+                                 rows=snapshot_rows, content=content("full")))
         independent = replaced["result_ids"][independent]
         check_atoms("delta")
         for role in audit_roles:
@@ -1116,16 +1132,161 @@ class TypedPublication(unittest.TestCase):
         changed_header = run('SELECT "header.context.container.component" FROM atoms ORDER BY reference')
         watch_id = run("SELECT operation FROM ops.change_log ORDER BY observed_at")
         publish(REBUILD, {"basis": before["basis"]}, self.inputs["stream.jsonl"],
-                facts(watcher="snapshot", live=True, runtime=True), commit_status=400)
+                facts(watcher="snapshot", live=True, runtime=True,
+                      content=content("startup")), commit_status=400)
         self.assertEqual(call(REBUILD_BASIS, {"target": "all"}), before)
         check_atoms("delta")
         for retained in (changed_header, watch_id):
             self.assertEqual(self.workbench("page", [retained["query_id"], 0], inline)["result"]["rows"], retained["rows"])
         self.assertEqual(self.workbench("page", [independent, 0], inline)["result"]["rows"], [[99]])
 
+    @unittest.skipUnless(os.environ.get("C115_DECLARED_CONTENT_CONTROL"), "no pinned Content oracle")
+    def test_strict_declared_content_without_audit_credentials(self):
+        control = Path(os.environ["C115_DECLARED_CONTENT_CONTROL"])
+        declarations = json.loads(control.read_bytes())
+        self.start(config=self.workbench_config(), profile="declared")
+        startup = {"capture": self.header, "catalog": self.catalog}
+        inline = {"result_delivery": "inline"}
+
+        def publish(route, submission, source, case, *, watcher=None, status=200, rows=None):
+            facts = {
+                "watcher": watcher, "live_runs": False, "runtime_diagnostics": False,
+                "audit_roles": [], "declared_content": case is not None,
+            }
+            prefix = [["publication_facts", facts]]
+            if case is not None:
+                prefix += [["declared_content_schema", case["schema"]]]
+                prefix += [["declared_content_row", row] for row in rows]
+            prefix += [["publication_facts_end", None]]
+            payload = b"".join(json.dumps(frame).encode() + b"\n" for frame in prefix) + source
+            generation = self.stage(route, payload)
+            self.call(route + "/seal", {
+                "generation": generation, "part_count": 2, "byte_count": len(payload),
+                "stream_sha256": hashlib.sha256(payload).hexdigest(), "fact_prefix": True,
+                "submission": submission,
+            })
+            return self.commit(route, generation, status)
+
+        source = self.inputs["stream.jsonl"]
+        selected = declarations["selected"]
+        expanded = declarations["expanded"]
+        publish(STARTUP, startup, source, None, watcher="snapshot", status=400)
+        publish(STARTUP, startup, source, selected, rows=selected["startup"], status=400)
+        publish(STARTUP, startup, source, selected, watcher="snapshot", status=400, rows=[])
+        wrong_digest = deepcopy(selected["startup"])
+        wrong_digest[0][2] = "0" * 64
+        publish(STARTUP, startup, source, selected, watcher="snapshot", status=400, rows=wrong_digest)
+        publish(STARTUP, startup, source, selected, watcher="snapshot", rows=selected["startup"])
+        audit_status, _ = request(self.socket, "/database/atom-audit-basis",
+                                  {"instance_id": self.instance, "mode": "full"}, WORKBENCH_TOKEN, caller="C45")
+        self.assertEqual(audit_status, 403)
+
+        sql = 'SELECT "content.claim.formal_claim" FROM atoms ORDER BY reference'
+        old = self.workbench("run", [sql], inline)["result"]
+        self.assertEqual(old["rows"], [[None]])
+        self.assertEqual(self.workbench("run", ["SELECT count(*) FROM mrt.atom_graph_relations"],
+                                        inline)["result"]["rows"], [[2]])
+        area = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(area)
+        delta = self.atom_submission(basis, area)
+        source = self.inputs["delta.jsonl"]
+        delta_row = next(row for row in selected["full"] if f"{row[0]}/{row[1]}" == self.added)
+        publish(ATOM, delta, source, expanded, status=400, rows=[delta_row])
+        self.assertEqual(self.atom_basis(area), basis)
+        publish(ATOM, delta, source, selected, rows=[delta_row])
+        self.assertEqual(self.workbench("page", [old["query_id"], 0], inline)["result"]["rows"],
+                         [[None], [None]])
+
+        area = scope(full=True)
+        basis = self.atom_basis(area)
+        full_source = control.parent.joinpath("current-full-refresh.jsonl").read_bytes()
+        publish(ATOM, self.atom_submission(basis, area), full_source, expanded, rows=expanded["full"])
+        rows = [[row[3]["content.claim.formal_claim"]] for row in expanded["full"]]
+        self.assertEqual(self.workbench("page", [old["query_id"], 0], inline)["result"]["rows"], rows)
+
+    def test_native_profile_required_facts_and_query_log_remap(self):
+        config = self.workbench_config()
+        config["grants"] += [
+            {"component": c, "operations": [operation], "token": token}
+            for c, operation, token in REBUILD_CREDENTIALS.values()
+        ]
+        invalid = deepcopy(config)
+        invalid["grants"] += [
+            {"component": "C45", "operations": [op], "token": letter * 32}
+            for op, letter in (("atom_audit_basis", "A"), ("atom_audit_publication", "B"))
+        ]
+        self.start(config=invalid, profile="native", rejected=True)
+        self.start(config=config, profile="native")
+        inline = {"result_delivery": "inline"}
+        startup = {"capture": self.header, "catalog": self.catalog}
+
+        def publish(route, submission, source=b"", facts=None, result=200, seal=200):
+            parts = 0
+            if source or facts is not None:
+                if facts is not None:
+                    coverage = dict(watcher=None, live_runs=False, runtime_diagnostics=False, audit_roles=[])
+                    prefix = [["publication_facts", coverage | facts], ["publication_facts_end", None]]
+                    source = b"".join(json.dumps(row).encode() + b"\n" for row in prefix) + source
+                generation = self.stage(route, source)
+                parts = 2
+            else:
+                generation = str(uuid4())
+            self.call(route + "/seal", {
+                "generation": generation, "part_count": parts, "byte_count": len(source),
+                "stream_sha256": hashlib.sha256(source).hexdigest(), "fact_prefix": facts is not None,
+                "submission": submission,
+            }, expected=seal)
+            if seal != 200:
+                self.call(route + "/discard", {"generation": generation}, expected=409)
+                return
+            return self.commit(route, generation, expected=result)
+
+        source = self.inputs["stream.jsonl"]
+        publish(STARTUP, startup, source, result=400)
+        publish(STARTUP, startup, source, {"watcher": "snapshot", "declared_content": True}, result=400)
+        publish(STARTUP, startup, source, {"watcher": "snapshot"})
+        columns = self.workbench("run", [
+            "SELECT column_name FROM information_schema.columns WHERE table_schema='main' AND table_name='atoms' "
+            "AND starts_with(column_name, 'content.') ORDER BY column_name"
+        ], inline)["result"]["rows"]
+        self.assertEqual(columns, [["content.summary"]])
+        self.assertEqual(self.workbench("run", ['SELECT "content.claim" FROM atoms'], inline)["error"]["code"],
+                         "query_error")
+
+        def run(sql):
+            return self.workbench("run", [sql], inline)["result"]
+
+        atom = run("SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference")
+        independent = run("SELECT 99")
+        basis = self.call(REBUILD_BASIS, {"target": "workbench_results"})
+        rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
+        atom_id = rebuilt[atom["query_id"]]
+        independent_id = rebuilt[independent["query_id"]]
+        basis = self.call(REBUILD_BASIS, {"target": "ops.query_log_records"})
+        rebuilt = publish(REBUILD, {"basis": basis["basis"]})["result_ids"]
+        self.assertIn(atom_id, rebuilt)
+        self.assertNotIn(independent_id, rebuilt)
+        atom_id = rebuilt[atom_id]
+        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], atom["rows"])
+
+        area = scope(event("create", new_path=self.added))
+        basis = self.atom_basis(area)
+        publish(ATOM, self.atom_submission(basis, area), self.inputs["delta.jsonl"])
+        self.assertEqual(self.workbench("page", [atom_id, 0], inline)["result"]["rows"], [["AN-S-1"], ["AN-S-2"]])
+        self.assertEqual(self.workbench("page", [independent_id, 0], inline)["result"]["rows"], [[99]])
+
+        for target, required in (
+            ("ops.live_runs", {"live_runs": True}),
+            ("ops.runtime_observations", {"runtime_diagnostics": True}),
+            ("ops.change_log", {"watcher": "snapshot"}),
+        ):
+            basis = self.call(REBUILD_BASIS, {"target": target})
+            publish(REBUILD, {"basis": basis["basis"]}, seal=400)
+            publish(REBUILD, {"basis": basis["basis"]}, facts=required)
+
     def test_selected_requires_observed_header_mode(self):
         config = self.workbench_config()
         config["publication"]["selection"].setdefault("parameters", {}).setdefault("runtime", {})[
             "iwe_console"
         ] = {"schema_mode": 1}
-        self.start(config=config, rejected=True)
+        self.start(config=config, profile="native", rejected=True)

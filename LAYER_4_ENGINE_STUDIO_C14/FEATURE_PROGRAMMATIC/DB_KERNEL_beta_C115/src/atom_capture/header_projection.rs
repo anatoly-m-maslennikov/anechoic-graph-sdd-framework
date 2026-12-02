@@ -192,11 +192,11 @@ fn inferred<'a>(
     Ok(columns)
 }
 
-fn identifier(value: &str) -> String {
+pub(crate) fn identifier(value: &str) -> String {
     format!("\"{}\"", value.replace('"', "\"\""))
 }
 
-fn literal(value: &str) -> Result<String> {
+pub(super) fn literal(value: &str) -> Result<String> {
     if value.contains('\0') {
         return Err("Invalid NUL in Header path".into());
     }
@@ -233,7 +233,16 @@ fn expression(name: &str, path: &[String], format: Format, for_hash: bool) -> Re
     Ok(format!("{sql} AS {}", identifier(name)))
 }
 
-pub(super) fn publish(conn: &Connection, atoms: &BTreeMap<String, Value>) -> Result<()> {
+pub(super) fn publish(
+    conn: &Connection,
+    atoms: &BTreeMap<String, Value>,
+    delta: Option<&BTreeSet<&str>>,
+) -> Result<()> {
+    let content = super::declared_content::prepare(conn, delta)?;
+    let content_names: Vec<&str> = content.as_ref().map_or_else(
+        || vec!["content.summary"],
+        |names| names.iter().map(String::as_str).collect(),
+    );
     let columns = inferred(atoms.values())?;
     conn.exec(
         "CREATE TEMP TABLE c115_normalized_headers(relative_path VARCHAR PRIMARY KEY, header JSON)",
@@ -263,8 +272,29 @@ pub(super) fn publish(conn: &Connection, atoms: &BTreeMap<String, Value>) -> Res
             temporal_fields.insert(name.as_str(), alias);
         }
     }
+    let mut projection = include_str!("native_rows.sql").to_owned();
+    if content.is_some() {
+        let start = projection.find("/* C115 CONTENT START */").unwrap();
+        let end = projection.find("/* C115 CONTENT END */").unwrap();
+        let expressions = content_names
+            .iter()
+            .map(|name| {
+                Ok(format!(
+                    "json_extract_string(c115_content_incoming.properties, {}) AS {}, ",
+                    literal(&format!("/{name}"))?,
+                    identifier(name)
+                ))
+            })
+            .collect::<Result<Vec<_>>>()?
+            .concat();
+        projection.replace_range(start..end, &expressions);
+        projection = projection.replace(
+            "/* C115 CONTENT JOIN */",
+            "JOIN c115_content_incoming ON summaries.relative_path=c115_content_incoming.path",
+        );
+    }
     conn.exec(
-        &include_str!("native_rows.sql").replace(
+        &projection.replace(
             "/* C115 HEADER */",
             &header_sql
                 .iter()
@@ -299,7 +329,8 @@ pub(super) fn publish(conn: &Connection, atoms: &BTreeMap<String, Value>) -> Res
     let fields: Vec<_> = ["relative_path", "filename", "status_group", "reference"]
         .into_iter()
         .chain(columns.keys().map(String::as_str))
-        .chain(["content.summary", "header.relations"])
+        .chain(content_names.iter().copied())
+        .chain(["header.relations"])
         .collect();
     let mut sorted = fields.clone();
     sorted.sort_unstable();
@@ -323,10 +354,12 @@ pub(super) fn publish(conn: &Connection, atoms: &BTreeMap<String, Value>) -> Res
             .iter()
             .map(|(name, (_, format))| format!("{} {}", identifier(name), format.sql())),
     );
-    ddl.extend([
-        "\"content.summary\" VARCHAR".into(),
-        "\"header.relations\" JSON NOT NULL".into(),
-    ]);
+    ddl.extend(
+        content_names
+            .iter()
+            .map(|name| format!("{} VARCHAR", identifier(name))),
+    );
+    ddl.push("\"header.relations\" JSON NOT NULL".into());
     conn.exec(&format!(
         "CREATE TABLE mrt.atoms (carrier_key VARCHAR PRIMARY KEY, {})",
         ddl.join(", ")
@@ -362,7 +395,11 @@ pub(super) fn publish(conn: &Connection, atoms: &BTreeMap<String, Value>) -> Res
              JOIN int.atom_projection_carriers c USING (carrier_key);
          CREATE VIEW mrt.tickets AS SELECT a.* FROM mrt.atoms a JOIN int.atom_projection_carriers c USING(carrier_key)
              WHERE regexp_full_match(c.reference, '[A-Z][A-Z0-9]*-T-[0-9]+(@[0-9]+(-draft)?)?')"
-    ))
+    ))?;
+    if content.is_some() {
+        conn.exec("DROP TABLE c115_content_incoming")?;
+    }
+    Ok(())
 }
 
 fn write_normalized(conn: &Connection, rows: &[Value]) -> Result<()> {

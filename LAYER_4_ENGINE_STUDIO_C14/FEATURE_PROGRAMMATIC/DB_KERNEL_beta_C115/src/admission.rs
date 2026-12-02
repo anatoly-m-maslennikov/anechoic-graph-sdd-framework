@@ -71,12 +71,14 @@ impl Admission {
         instance: &str,
         socket: &Path,
         await_startup: bool,
+        profile: typed_publication::Profile,
     ) -> Result<Self, &'static str> {
         let mut grants: ProjectGrants =
             serde_json::from_str(data).map_err(|_| "Invalid Project grant file")?;
         let mut tokens = HashSet::new();
         if grants.instance_id != instance
             || grants.grants.is_empty()
+            || (profile != typed_publication::Profile::Native && grants.publication.is_none())
             || !grants.grants.iter().all(|grant| {
                 eligible_caller(&grant.component)
                     && grant.token.len() >= 32
@@ -120,6 +122,8 @@ impl Admission {
             if !await_startup
                 || audit_basis != audit_publication
                 || audit_basis > 1
+                || (audit_basis != 0
+                    && profile != typed_publication::Profile::DeclaredContentFixture)
                 || has_operation(workbench) > 1
                 || has_operation(workbench_save) > 1
                 || ["rebuild_basis", "rebuild_publication"]
@@ -151,7 +155,7 @@ impl Admission {
             {
                 return Err("Invalid C115 Runtime publication grants");
             }
-            binding.audit_facts = audit_basis == 1;
+            binding.profile = profile;
             binding
                 .selection
                 .check_observed_schema_mode()

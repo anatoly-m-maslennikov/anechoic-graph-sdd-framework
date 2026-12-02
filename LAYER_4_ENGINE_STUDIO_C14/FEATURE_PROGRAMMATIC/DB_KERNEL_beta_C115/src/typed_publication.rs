@@ -21,6 +21,14 @@ use std::{
 };
 use uuid::Uuid;
 
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Profile {
+    #[default]
+    Native,
+    ReducedFixture,
+    DeclaredContentFixture,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Binding {
@@ -30,7 +38,7 @@ pub(crate) struct Binding {
     pub(crate) model_pin: (String, String, String),
     structure_sha256: String,
     #[serde(skip)]
-    pub(crate) audit_facts: bool,
+    pub(crate) profile: Profile,
     realization_options: Option<serde_json::Map<String, Value>>,
     pub(crate) status_domains: StatusDomains,
 }
@@ -514,11 +522,12 @@ fn run_action(
                 }
                 source => source,
             };
-            let mut workspace = if binding.audit_facts && operation == Operation::Atom {
-                Some(state.workspaces.lock().map_err(|_| unavailable())?)
-            } else {
-                None
-            };
+            let mut workspace =
+                if binding.profile != Profile::ReducedFixture && operation == Operation::Atom {
+                    Some(state.workspaces.lock().map_err(|_| unavailable())?)
+                } else {
+                    None
+                };
             let _publication = state.publication.write().map_err(|_| unavailable())?;
             let conn = state.writer.lock().map_err(|_| unavailable())?;
             let scope = match &submission {
@@ -529,7 +538,7 @@ fn run_action(
             };
             conn.begin().map_err(publication_error)?;
             let staged = (|| {
-                let (facts, stream) = facts::Facts::read(stream, fact_prefix)?;
+                let (facts, stream) = facts::Facts::read(stream, fact_prefix, Some(&conn))?;
                 if operation == Operation::Startup {
                     check_retained_checkpoint(&conn)?;
                 }
@@ -553,8 +562,12 @@ fn run_action(
                         }
                         facts.apply_observations(&conn)?;
                         facts.apply_audit(&conn, binding, &scope)?;
-                        if binding.audit_facts {
-                            audit::record_source(&conn, basis.atom_epoch, &scope)?;
+                        match binding.profile {
+                            Profile::Native => atom_capture::admit_revision_role(&conn)?,
+                            Profile::DeclaredContentFixture => {
+                                audit::record_source(&conn, basis.atom_epoch, &scope)?
+                            }
+                            Profile::ReducedFixture => {}
                         }
                         Ok((basis, Vec::new()))
                     }
@@ -570,7 +583,7 @@ fn run_action(
                         let pins =
                             atom_basis::publish(&conn, binding, &generation, submission, stream)?;
                         facts.apply_audit(&conn, binding, &scope)?;
-                        if binding.audit_facts {
+                        if binding.profile == Profile::DeclaredContentFixture {
                             audit::record_source(&conn, pins.atom_epoch, &scope)?;
                         }
                         let refresh = if workspace.is_some() {
