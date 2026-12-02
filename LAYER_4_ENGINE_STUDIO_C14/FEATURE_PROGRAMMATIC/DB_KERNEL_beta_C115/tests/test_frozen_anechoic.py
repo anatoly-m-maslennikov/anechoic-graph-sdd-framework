@@ -134,99 +134,146 @@ class FrozenAnechoic(unittest.TestCase):
                 ]
             ) as process:
                 try:
-                    for _ in range(200):
-                        if socket.exists() or process.poll() is not None:
-                            break
-                        time.sleep(0.02)
-                    self.assertTrue(socket.exists())
-                    self.assertEqual(capture.stat().st_size, size)
-                    generation = str(uuid4())
-                    with capture.open("rb") as stream:
-                        ordinal = -1
-                        chunks = iter(lambda: stream.read(65_536), b"")
-                        submitted = hashlib.sha256()
-                        byte_count = 0
-                        for ordinal, data in enumerate(chunks):
-                            submitted.update(data)
-                            byte_count += len(data)
-                            call(
-                                route + "/stage",
-                                "startup_publication",
-                                {
-                                    "generation": generation,
-                                    "ordinal": ordinal,
-                                    "payload": list(data),
-                                },
-                            )
-                    self.assertEqual(ordinal + 1, parts)
-                    self.assertEqual(byte_count, size)
-                    self.assertEqual(submitted.hexdigest(), digest)
-                    call(
-                        route + "/seal",
-                        "startup_publication",
-                        {
-                            "generation": generation,
-                            "part_count": parts,
-                            "byte_count": byte_count,
-                            "stream_sha256": submitted.hexdigest(),
-                            "submission": submission,
-                        },
+                    self.run_capture(
+                        (
+                            process,
+                            socket,
+                            capture,
+                            size,
+                            digest,
+                            parts,
+                            submission,
+                            call,
+                            route,
+                            matches_pin,
+                            count,
+                            parents,
+                        )
                     )
-                    receipt = call(
-                        route + "/commit",
-                        "startup_publication",
-                        {"generation": generation},
-                        expected=200 if matches_pin else 400,
+                finally:
+                    process.terminate()
+                    process.wait(timeout=10)
+
+    def run_capture(self, context):
+        (
+            process,
+            socket,
+            capture,
+            size,
+            digest,
+            parts,
+            submission,
+            call,
+            route,
+            matches_pin,
+            count,
+            parents,
+        ) = context
+        for _ in range(200):
+            if socket.exists() or process.poll() is not None:
+                break
+            time.sleep(0.02)
+        self.assertTrue(socket.exists())
+        self.assertEqual(capture.stat().st_size, size)
+        generation, submitted = self.stage_capture(
+            (capture, size, digest, parts, submission, call, route)
+        )
+        receipt = call(
+            route + "/commit",
+            "startup_publication",
+            {"generation": generation},
+            expected=200 if matches_pin else 400,
+        )
+        if not matches_pin:
+            self.assertEqual(
+                receipt["message"],
+                "Atom capture differs from admitted Status domains",
+            )
+            call(
+                route + "/discard",
+                "startup_publication",
+                {"generation": generation},
+                expected=409,
+            )
+            print(
+                json.dumps(
+                    {
+                        "capture": str(capture),
+                        "sha256": digest,
+                        "receipt": receipt,
+                    }
+                ),
+                flush=True,
+            )
+            return
+        self.assertTrue(receipt["accepted"])
+        self.check_current_headers(capture, digest, call)
+        self.check_capture_rows(
+            (capture, count, parents, call, submitted, receipt)
+        )
+
+    def stage_capture(self, context):
+        capture, size, digest, parts, submission, call, route = context
+        generation = str(uuid4())
+        with capture.open("rb") as stream:
+            ordinal = -1
+            chunks = iter(lambda: stream.read(65_536), b"")
+            submitted = hashlib.sha256()
+            byte_count = 0
+            for ordinal, data in enumerate(chunks):
+                submitted.update(data)
+                byte_count += len(data)
+                call(
+                    route + "/stage",
+                    "startup_publication",
+                    {
+                        "generation": generation,
+                        "ordinal": ordinal,
+                        "payload": list(data),
+                    },
+                )
+        self.assertEqual(ordinal + 1, parts)
+        self.assertEqual(byte_count, size)
+        self.assertEqual(submitted.hexdigest(), digest)
+        call(
+            route + "/seal",
+            "startup_publication",
+            {
+                "generation": generation,
+                "part_count": parts,
+                "byte_count": byte_count,
+                "stream_sha256": submitted.hexdigest(),
+                "submission": submission,
+            },
+        )
+        return generation, submitted
+
+    def check_capture_rows(self, context):
+        capture, count, parents, call, submitted, receipt = context
+        references = {}
+        containment = {}
+        with capture.open("rb") as wire:
+            for line in wire:
+                if line.startswith(b'["atoms"'):
+                    _, atom = json.loads(line)
+                    references[atom["ref"]] = (
+                        atom["_exact_ref"],
+                        atom["status_group"],
                     )
-                    if not matches_pin:
-                        self.assertEqual(
-                            receipt["message"],
-                            "Atom capture differs from admitted Status domains",
-                        )
-                        call(
-                            route + "/discard",
-                            "startup_publication",
-                            {"generation": generation},
-                            expected=409,
-                        )
-                        print(
-                            json.dumps(
-                                {
-                                    "capture": str(capture),
-                                    "sha256": digest,
-                                    "receipt": receipt,
-                                }
-                            ),
-                            flush=True,
-                        )
-                        return
-                    self.assertTrue(receipt["accepted"])
-                    self.check_current_headers(capture, digest, call)
-                    references = {}
-                    containment = {}
-                    with capture.open("rb") as wire:
-                        for line in wire:
-                            if line.startswith(b'["atoms"'):
-                                _, atom = json.loads(line)
-                                references[atom["ref"]] = (
-                                    atom["_exact_ref"],
-                                    atom["status_group"],
-                                )
-                            elif line.startswith(b'["containment"'):
-                                _, edge = json.loads(line)
-                                containment[edge["source_ref"]] = (
-                                    edge["target_kind"],
-                                    edge["target_ref"],
-                                )
+                elif line.startswith(b'["containment"'):
+                    _, edge = json.loads(line)
+                    containment[edge["source_ref"]] = (
+                        edge["target_kind"],
+                        edge["target_ref"],
+                    )
 
-                    def ordered_hash(rows):
-                        text = "\n".join(
-                            "\t".join((ref, *rows[ref]))
-                            for ref in sorted(rows)
-                        )
-                        return hashlib.sha256(text.encode()).hexdigest()
+        def ordered_hash(rows):
+            text = "\n".join(
+                "\t".join((ref, *rows[ref])) for ref in sorted(rows)
+            )
+            return hashlib.sha256(text.encode()).hexdigest()
 
-                    sql = """SELECT
+        sql = """SELECT
                         (SELECT count(*) FROM atoms),
                         (SELECT count(*) FROM native_references),
                         (SELECT count(*) FROM relations WHERE relation_type='IS_CONTAINED_BY' AND NOT derived),
@@ -238,43 +285,40 @@ class FrozenAnechoic(unittest.TestCase):
                                        ORDER BY source_ref))
                          FROM relations WHERE relation_type='IS_CONTAINED_BY' AND NOT derived)
                     """
-                    reply = call(
-                        "/database",
-                        "run",
-                        {
-                            "operation": "run",
-                            "args": [sql],
-                            "kwargs": {"result_delivery": "inline"},
-                        },
-                    )
-                    self.assertEqual(
-                        reply["rows"],
-                        [
-                            [
-                                count,
-                                count,
-                                count,
-                                count,
-                                parents,
-                                ordered_hash(references),
-                                ordered_hash(containment),
-                            ]
-                        ],
-                    )
-                    print(
-                        json.dumps(
-                            {
-                                "capture": capture.name,
-                                "sha256": submitted.hexdigest(),
-                                "receipt": receipt,
-                                "rows": reply["rows"],
-                            }
-                        ),
-                        flush=True,
-                    )
-                finally:
-                    process.terminate()
-                    process.wait(timeout=10)
+        reply = call(
+            "/database",
+            "run",
+            {
+                "operation": "run",
+                "args": [sql],
+                "kwargs": {"result_delivery": "inline"},
+            },
+        )
+        self.assertEqual(
+            reply["rows"],
+            [
+                [
+                    count,
+                    count,
+                    count,
+                    count,
+                    parents,
+                    ordered_hash(references),
+                    ordered_hash(containment),
+                ]
+            ],
+        )
+        print(
+            json.dumps(
+                {
+                    "capture": capture.name,
+                    "sha256": submitted.hexdigest(),
+                    "receipt": receipt,
+                    "rows": reply["rows"],
+                }
+            ),
+            flush=True,
+        )
 
     def check_current_headers(self, capture, digest, call):
         path = os.environ.get("C115_FROZEN_HEADER_ORACLE")
