@@ -1,4 +1,5 @@
 mod database;
+mod publication;
 mod results;
 mod values;
 
@@ -50,6 +51,7 @@ struct State {
     instance: String,
     grant: String,
     _database: Database,
+    publication: std::sync::RwLock<()>,
     results: Mutex<std::collections::HashMap<String, results::Retained>>,
     log_tx: std::sync::mpsc::SyncSender<LogRecord>,
     #[cfg(test)]
@@ -137,6 +139,16 @@ fn route(state: &State, path: &str, authorization: Option<&str>, body: &[u8]) ->
                 json!({"error":{"code":"query_error","message":"Lifecycle SQL failed"}}),
             ),
         };
+    }
+    if path == "/database/rebuild-publication" {
+        let expected = format!("Bearer {}", state.grant);
+        if !authorization.is_some_and(|v| equal(v.as_bytes(), expected.as_bytes())) {
+            return (
+                403,
+                json!({"error":{"code":"value_error","message":"Publication grant denied"}}),
+            );
+        }
+        return publication::rebuild(state, body);
     }
     if path == "/database/write" {
         let expected = format!("Bearer {}", state.grant);
@@ -260,6 +272,8 @@ fn serve(mut stream: UnixStream, state: Arc<State>) {
         200 => "OK",
         403 => "Forbidden",
         404 => "Not Found",
+        409 => "Conflict",
+        503 => "Service Unavailable",
         _ => "Bad Request",
     };
     let _ = write!(
@@ -338,6 +352,7 @@ fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         instance: args[3].clone(),
         grant,
         _database: db,
+        publication: std::sync::RwLock::new(()),
         results: Mutex::new(std::collections::HashMap::new()),
         log_tx,
         #[cfg(test)]
@@ -370,6 +385,9 @@ fn main() {
 mod tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[path = "publication_tests.rs"]
+    mod publication_tests;
 
     fn fixture(instance: &str) -> Arc<State> {
         fixture_at(instance, ":memory:")
@@ -414,6 +432,7 @@ mod tests {
             instance: instance.into(),
             grant: "secret".into(),
             _database: db,
+            publication: std::sync::RwLock::new(()),
             results: Mutex::new(std::collections::HashMap::new()),
             log_tx,
             pause: Mutex::new(None),
@@ -443,11 +462,8 @@ mod tests {
         }
     }
     fn start(state: Arc<State>) -> SocketFixture {
-        let dir = std::env::temp_dir().join(format!(
-            "ane-db-beta-{}-{}",
-            std::process::id(),
-            state.instance
-        ));
+        let id = uuid::Uuid::new_v4().simple().to_string();
+        let dir = std::env::temp_dir().join(format!("c115-{}", &id[..12]));
         fs::create_dir(&dir).unwrap();
         let path = dir.join("s");
         let listener = UnixListener::bind(&path).unwrap();
