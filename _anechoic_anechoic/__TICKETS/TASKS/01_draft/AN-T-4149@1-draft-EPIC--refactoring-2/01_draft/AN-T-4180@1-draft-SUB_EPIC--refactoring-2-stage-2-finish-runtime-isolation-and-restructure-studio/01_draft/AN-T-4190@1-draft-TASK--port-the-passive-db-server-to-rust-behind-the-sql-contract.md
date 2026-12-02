@@ -22,10 +22,16 @@ Port the passive DB Server to Rust behind the SQL contract
 - Retain the RO and RW library contract, DuckDB Project isolation, transactional publication, error receipts and query behavior.
 - Profile the full path before selecting further Rust ports.
 
-Build DB Kernel Beta as a separate, isolated Component. Use only its own
-fixtures and tests. Declare no cross-Component imports or calls in either
-direction. Keep Current selected. Integration and selection require separate
-authorization. The original Definition of Done remains open.
+Prepare DB Kernel Beta with its own disposable fixtures and tests. Keep
+Current selected and leave Component bindings disconnected in this phase.
+
+The target is a passive DB Runtime. Authorized non-frontend Components
+use its RO and RW interfaces through the corresponding in-process
+libraries. MCP and the IWE Console frontend are excluded. C115 has zero
+cross-Component code imports and exports and zero outbound calls.
+
+Integration and selection require separate authorization. The original
+Definition of Done remains open. See AN-S-5259, AN-S-5260, and AN-S-5261.
 
 ## Definition of Done
 
