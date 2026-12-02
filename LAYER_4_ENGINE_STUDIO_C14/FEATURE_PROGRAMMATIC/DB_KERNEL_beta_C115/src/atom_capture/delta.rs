@@ -72,10 +72,7 @@ pub fn publish(
                 .ok_or_else(|| "Invalid pending Archive path".into())
         })
         .collect::<Result<_>>()?;
-    conn.exec("CREATE TABLE IF NOT EXISTS ops.c115_rebuild_basis (
-        singleton BOOLEAN PRIMARY KEY CHECK (singleton), atom_epoch UBIGINT NOT NULL, graph_epoch UBIGINT NOT NULL
-    )")?;
-    conn.exec("INSERT INTO ops.c115_rebuild_basis VALUES (true, 1, 0) ON CONFLICT DO NOTHING")?;
+    crate::publication::init_epochs(conn)?;
     if conn.read_in_transaction("SELECT atom_epoch FROM ops.c115_rebuild_basis")?
         != vec![vec![json!(header.epoch)]]
     {
@@ -95,6 +92,7 @@ pub fn publish(
             conn,
             &header.model_pin.0,
             frames.split(|byte| *byte == b'\n'),
+            CaptureMode::Complete,
         )
         .map_err(|error| {
             if error.is::<InvalidCapture>() {
@@ -352,7 +350,16 @@ fn apply(
                 &[json!(version.to_string()), json!(path)],
             )?,
             Some(_) => projection::replace_summary(conn, path, atom, edge, version, hash, prefix)?,
-            None => projection::add_atom(conn, path, atom, edge, version, hash, prefix)?,
+            None => projection::add_atom(
+                conn,
+                path,
+                atom,
+                edge,
+                version,
+                hash,
+                prefix,
+                projection::Admission::Retained,
+            )?,
         }
     }
     if !replaced.is_empty() {

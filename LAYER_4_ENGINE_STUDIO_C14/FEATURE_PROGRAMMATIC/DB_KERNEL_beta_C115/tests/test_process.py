@@ -935,14 +935,25 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
         cases = manifest["ordered_cases"]
         self.assertEqual([case["case"] for case in cases],
                          ["01-archive", "02-duplicate", "03-recovery", "04-relation"])
+        startup = manifest.get("startup")
+        if "provider_identity" in manifest:
+            name = manifest["provider_identity"]
+            self.assertEqual(hashes[name], manifest["provider_identity_sha256"])
+            pinned(name)
         instance = manifest["instance_id"]
         binary = Path(os.environ["DB_KERNEL_BETA_BINARY"])
         observations = []
+        startup_observation = None
+        pin_atoms = f"{cases[0]['before']}/outcomes.json"
+        initial_atoms = json.loads(pinned(pin_atoms).read_text())["atoms"]["rows"]
+        self.assertEqual(len(initial_atoms), 2)
         compared_files = {"manifest.json"}
 
         with tempfile.TemporaryDirectory(prefix="c115-atom-", dir="/private/tmp") as tmp:
             root = Path(tmp)
-            baseline = f"{cases[0]['before']}/project.duckdb"
+            baseline = startup["before_database"] if startup else f"{cases[0]['before']}/project.duckdb"
+            if startup:
+                self.assertEqual(hashes[baseline], startup["before_database_sha256"])
             db, sock, grant = root / "project.duckdb", root / "s", root / "grant"
             self.assertFalse(Path(str(packet / baseline) + ".wal").exists())
             shutil.copyfile(pinned(baseline), db)
@@ -952,7 +963,20 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
             grant.chmod(0o600)
             launched = time.perf_counter_ns()
             process = subprocess.Popen([str(binary), str(db), str(sock), instance, str(grant),
-                                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"]])
+                                        os.environ["ANECHOIC_DUCKPGQ_EXTENSION_DIRECTORY"],
+                                        *(["--await-startup"] if startup else [])])
+
+            compared_files.add(baseline)
+
+            def verify_staged(generation, submission, stream):
+                for sql, rows in (
+                    (f"SELECT submission FROM ops.capture_uploads WHERE generation = '{generation}'::UUID",
+                     [[submission]]),
+                    (f"SELECT decode(payload) FROM stg.capture_parts WHERE generation = '{generation}'::UUID ORDER BY ordinal",
+                     [[stream.decode("utf-8")]]),
+                ):
+                    self.assertEqual(request(sock, "/database/read", {"instance_id": instance, "sql": sql}),
+                                     (200, {"result": {"rows": rows}}))
 
             def compare_snapshot(label):
                 checkpoint = f"{label}/project.duckdb"
@@ -986,11 +1010,68 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
                 else:
                     self.fail("Atom replay did not become ready")
                 startup_ns = time.perf_counter_ns() - launched
+                if startup:
+                    name = startup["pre_state"]
+                    pre = json.loads(pinned(name).read_text())
+                    self.assertFalse(pre["prepared_store_initialized"])
+                    self.assertTrue(pre["capture_is_none"])
+                    compared_files.add(name)
+                    for key in ("submission", "stream"):
+                        self.assertEqual(hashes[startup[key]], startup[f"{key}_sha256"])
+                    for key in ("wire", "request_body", "response_body", "submission", "stream"):
+                        pinned(startup[key])
+                        compared_files.add(startup[key])
+                    reference = json.loads(pinned(startup["wire"]).read_text())
+                    request_body = pinned(startup["request_body"]).read_bytes()
+                    response_body = pinned(startup["response_body"]).read_bytes()
+                    self.assertEqual(reference["request_json"], json.loads(request_body))
+                    self.assertEqual(reference["response_json"], json.loads(response_body))
+                    self.assertEqual(reference["request_json"], {"generation": startup["generation"]})
+                    self.assertEqual(reference["route"], startup["route"])
+                    read_request = {"instance_id": instance, "sql": "SELECT 1"}
+                    self.assertEqual(request(sock, "/database/read", read_request)[0], 503)
+                    self.assertEqual(raw_request(sock, startup["route"], request_body)[0], 403)
+                    missing = {"generation": "00000000-0000-0000-0000-000000000000"}
+                    self.assertEqual(request(sock, startup["route"], missing, secret)[0], 400)
+                    self.assertEqual(request(sock, "/database/read", read_request)[0], 503)
+                    before = time.perf_counter_ns()
+                    reply = raw_request(sock, startup["route"], request_body, secret)
+                    elapsed = time.perf_counter_ns() - before
+                    self.assertEqual(reply, (reference["status"], response_body))
+                    self.assertEqual(hashes[f"{startup['after']}/project.duckdb"], startup["after_database_sha256"])
+                    verify_staged(startup["generation"],
+                                  pinned(startup["submission"]).read_text().removesuffix("\n"),
+                                  pinned(startup["stream"]).read_bytes())
+                    expected_scopes = next(frame[1] for frame in map(json.loads, pinned(startup["stream"]).read_text().splitlines())
+                                           if isinstance(frame, list) and frame[0] == "deferred_archives")
+                    for sql, rows in (
+                        ("SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis", [[1, 0]]),
+                        ("SELECT capture_mode, deferred FROM ops.source_generations WHERE scope='atoms'",
+                         [["foreground", expected_scopes]]),
+                    ):
+                        self.assertEqual(request(sock, "/database/read", {"instance_id": instance, "sql": sql}),
+                                         (200, {"result": {"rows": rows}}))
+                    matched = compare_snapshot(startup["after"])
+                    source_graph = json.loads(pinned(startup["stream"]).read_bytes().splitlines()[-1])["result"]
+                    for table, expected in (
+                        ("import_nodes", [row + [None] for row in source_graph["facts"][0]]),
+                        ("module_imports", source_graph["facts"][1]),
+                        ("import_edges", source_graph["facts"][2]),
+                    ):
+                        status, observed = request(sock, "/database/read",
+                                                   {"instance_id": instance, "sql": f"SELECT * FROM {table}"})
+                        self.assertEqual(status, 200)
+                        self.assertCountEqual(observed["result"]["rows"], expected)
+                    self.assertEqual(request(sock, startup["route"], reference["request_json"], secret)[0], 400)
+                    startup_observation = dict(status=reply[0], body=json.loads(reply[1]),
+                                               elapsed_ns=elapsed, after_queries=matched,
+                                               graph_fact_tables=["import_nodes", "module_imports", "import_edges"])
+
                 _, retained = request(sock, "/database",
                                       {"instance_id": instance, "operation": "run",
                                        "args": ["SELECT reference FROM atoms ORDER BY reference"],
                                        "kwargs": {"page_size": 1, "result_delivery": "inline"}})
-                self.assertEqual(retained["result"]["rows"], [["AN-S-1"]])
+                self.assertEqual(retained["result"]["rows"], [[initial_atoms[0][0]]])
                 result_id = retained["result"]["query_id"]
                 for position, case in enumerate(cases):
                     with self.subTest(case=case["case"]):
@@ -1012,7 +1093,7 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
                         self.assertEqual(reference["request_json"], {"generation": generation})
                         self.assertEqual(reference["request_json"], json.loads(artifacts["request_body"]))
                         self.assertEqual(reference["response_json"], json.loads(artifacts["response_body"]))
-                        if position:
+                        if startup or position:
                             statements = [
                                 {"sql": "INSERT INTO ops.capture_uploads VALUES (?::UUID, 1, ?)",
                                  "parameters": [generation, submission]},
@@ -1022,15 +1103,7 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
                             self.assertEqual(request(sock, "/database/write",
                                                      {"instance_id": instance, "statements": statements},
                                                      secret), (200, {"result": {"executed": 2}}))
-                        for sql, rows in (
-                            (f"SELECT submission FROM ops.capture_uploads WHERE generation = '{generation}'::UUID",
-                             [[submission]]),
-                            (f"SELECT decode(payload) FROM stg.capture_parts WHERE generation = '{generation}'::UUID ORDER BY ordinal",
-                             [[stream.decode("utf-8")]]),
-                        ):
-                            self.assertEqual(request(sock, "/database/read",
-                                                     {"instance_id": instance, "sql": sql}),
-                                             (200, {"result": {"rows": rows}}))
+                        verify_staged(generation, submission, stream)
                         start = time.perf_counter_ns()
                         status, raw_body = raw_request(sock, reference["route"], artifacts["request_body"], secret)
                         elapsed = time.perf_counter_ns() - start
@@ -1041,7 +1114,7 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
                                           {"instance_id": instance, "operation": "page",
                                            "args": [result_id, 1],
                                            "kwargs": {"page_size": 1, "result_delivery": "inline"}})
-                        self.assertEqual(page["result"]["rows"], [["AN-S-2"]])
+                        self.assertEqual(page["result"]["rows"], [[initial_atoms[1][0]]])
                         observations.append(dict(case=case["case"], status=status, body=body,
                                                  elapsed_ns=elapsed, before_queries=before,
                                                  after_queries=after))
@@ -1055,6 +1128,7 @@ class FrozenAtomPublicationReplay(unittest.TestCase):
         print("C115_ATOM_REPLAY=" + json.dumps(
             dict(packet_sha256=ledger_hash, binary_sha256=digest(binary),
                  source_commit=manifest["source_commit"], startup_ns=startup_ns,
+                 project_manifest=manifest["manifest_ref"], startup_publication=startup_observation,
                  standalone_checks=["DuckPGQ REFERENCES", "retained Result paging"],
                  cases=observations), sort_keys=True), flush=True)
 

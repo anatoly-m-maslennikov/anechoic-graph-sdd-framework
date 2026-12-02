@@ -60,7 +60,7 @@ pub(super) fn replace_summary(
     if relation_edit {
         let before = references(&previous)?;
         let after = references(&candidate)?;
-        set_references(conn, ref_id, &before, &after)?;
+        set_references(conn, ref_id, &before, &after, false)?;
         let header = previous["header_json"]
             .as_object_mut()
             .ok_or("Invalid Atom header")?;
@@ -159,7 +159,12 @@ fn is_spec(reference: &str, prefix: &str) -> bool {
     })
 }
 
-fn require_simple<'a>(atom: &'a Value, edge: &Value, prefix: &str) -> Result<(&'a str, &'a str)> {
+fn require_simple<'a>(
+    atom: &'a Value,
+    edge: &Value,
+    prefix: &str,
+    startup_manifest: bool,
+) -> Result<(&'a str, &'a str)> {
     let reference = atom["ref"].as_str().ok_or("Missing Atom reference")?;
     let exact = atom["_exact_ref"].as_str().ok_or("Missing Atom revision")?;
     let version = atom["version"]
@@ -183,7 +188,7 @@ fn require_simple<'a>(atom: &'a Value, edge: &Value, prefix: &str) -> Result<(&'
         || !matches!(
             header["context"]["template"].as_str(),
             None | Some("solution")
-        )
+        ) && !(startup_manifest && header["context"]["template"] == "project_manifest")
         || !atom["relation_edges_json"]
             .as_array()
             .is_some_and(Vec::is_empty)
@@ -202,6 +207,35 @@ fn require_simple<'a>(atom: &'a Value, edge: &Value, prefix: &str) -> Result<(&'
     Ok((reference, exact))
 }
 
+pub(super) fn manifest_summary(conn: &Connection, atom: &Value) -> Result<String> {
+    let tagged = &atom["_content_bytes"]["@"];
+    let encoded = tagged[1]
+        .as_str()
+        .filter(|_| tagged[0] == "bytes")
+        .ok_or("Invalid Manifest body")?;
+    let body =
+        conn.read_params_in_transaction("SELECT decode(from_base64(?))", &[json!(encoded)])?;
+    let body = body[0][0].as_str().ok_or("Invalid Manifest body")?;
+    let summary = extracted_manifest_summary(body)?;
+    Ok(summary.to_owned())
+}
+
+fn extracted_manifest_summary(body: &str) -> Result<&str> {
+    body.strip_prefix("\n## Summary\n\n")
+        .and_then(|text| text.split_once("\n\n## Claim\n"))
+        .map(|(summary, _)| summary)
+        .filter(|summary| {
+            !summary.is_empty() && summary.trim() == *summary && !summary.contains(['\n', '\r'])
+        })
+        .ok_or_else(|| "Invalid startup Manifest Summary".into())
+}
+
+pub(super) enum Admission {
+    Retained,
+    Startup { manifest: bool },
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn add_atom(
     conn: &Connection,
     path: &str,
@@ -210,8 +244,11 @@ pub(super) fn add_atom(
     version: &Value,
     hash: &str,
     prefix: &str,
+    admission: Admission,
 ) -> Result<()> {
-    let (reference, exact) = require_simple(atom, edge, prefix)?;
+    let startup_manifest = matches!(admission, Admission::Startup { manifest: true });
+    let cold = matches!(admission, Admission::Startup { .. });
+    let (reference, exact) = require_simple(atom, edge, prefix, startup_manifest)?;
     let component = edge["target_ref"]
         .as_str()
         .ok_or("Missing Atom Component")?;
@@ -233,10 +270,15 @@ pub(super) fn add_atom(
     let body =
         conn.read_params_in_transaction("SELECT decode(from_base64(?))", &[json!(encoded)])?;
     let body = body[0][0].as_str().ok_or("Invalid Atom body")?;
-    let summary = simple_summary(body)?;
-    if atom["content_properties_json"]
-        .as_array()
-        .is_none_or(|rows| rows.len() != 1 || rows[0]["property_path"] != json!(["summary"]))
+    let summary = if startup_manifest {
+        extracted_manifest_summary(body)?
+    } else {
+        simple_summary(body)?
+    };
+    if !startup_manifest
+        && atom["content_properties_json"]
+            .as_array()
+            .is_none_or(|rows| rows.len() != 1 || rows[0]["property_path"] != json!(["summary"]))
     {
         return Err("New Atom does not have one admitted Summary".into());
     }
@@ -253,15 +295,15 @@ pub(super) fn add_atom(
     )?;
     conn.execute_write(
         &format!("INSERT INTO internal.{} VALUES ('Atom', ?, 'Component', ?, 'CONTAINED_BY', false, sha256(?))",
-            edge_table(conn, "CONTAINED_BY")?),
+            if cold { "edge_1".to_owned() } else { edge_table(conn, "CONTAINED_BY")? }),
         &[json!(reference), json!(component), json!(edge.to_string())])?;
     let inverse = json!({"source_kind":"Component","source_ref":component,"target_kind":"Atom",
         "target_ref":reference,"relation_type":"CONTAINS","derived":true});
     conn.execute_write(
         &format!("INSERT INTO internal.{} VALUES ('Component', ?, 'Atom', ?, 'CONTAINS', true, sha256(?))",
-            edge_table(conn, "CONTAINS")?),
+            if cold { "edge_2".to_owned() } else { edge_table(conn, "CONTAINS")? }),
         &[json!(component), json!(reference), json!(inverse.to_string())])?;
-    set_references(conn, reference, &BTreeSet::new(), &authored)?;
+    set_references(conn, reference, &BTreeSet::new(), &authored, cold)?;
     size_delta(
         conn,
         prefix,
@@ -292,7 +334,7 @@ pub(super) fn remove_atom(
     let atom: Value = serde_json::from_str(row[0].as_str().ok_or("Invalid Atom record")?)?;
     let edge: Value = serde_json::from_str(row[1].as_str().ok_or("Invalid Atom containment")?)?;
     let body = row[2].as_str().ok_or("Invalid Atom body")?;
-    let (reference, _) = require_simple(&atom, &edge, prefix)?;
+    let (reference, _) = require_simple(&atom, &edge, prefix, false)?;
     let edges = conn.read_params_in_transaction(
         "SELECT source_kind, source_ref, target_kind, target_ref, relation_type, derived FROM main.relations
          WHERE (source_kind = 'Atom' AND source_ref = ?) OR (target_kind = 'Atom' AND target_ref = ?)",
@@ -322,7 +364,13 @@ pub(super) fn remove_atom(
     {
         return Err("Cannot remove a carrier with other admitted Relations".into());
     }
-    set_references(conn, reference, &references(&atom)?, &BTreeSet::new())?;
+    set_references(
+        conn,
+        reference,
+        &references(&atom)?,
+        &BTreeSet::new(),
+        false,
+    )?;
     if retain_rejected {
         conn.execute_write(
             "UPDATE stg.atoms SET admitted = false WHERE relative_path = ?",
@@ -608,12 +656,17 @@ fn set_references(
     source: &str,
     before: &BTreeSet<Target>,
     after: &BTreeSet<Target>,
+    cold: bool,
 ) -> Result<()> {
     if before == after {
         return Ok(());
     }
-    let table = edge_table(conn, "REFERENCES")?;
-    if !conn.read_in_transaction(
+    let table = if cold {
+        "edge_3".to_owned()
+    } else {
+        edge_table(conn, "REFERENCES")?
+    };
+    if !cold && !conn.read_in_transaction(
         "SELECT label FROM main.__duckpgq_internal WHERE property_graph = 'anechoic' AND schema = 'internal'
          AND (label IN ('IS_REFERENCE', 'HAS_REFERENCE', 'IS_REFERENCE_FOR') OR
              (label = 'REFERENCES' AND is_vertex_table))"

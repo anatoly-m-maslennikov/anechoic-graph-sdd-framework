@@ -6,13 +6,23 @@ use crate::{
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::atomic::Ordering,
+};
 use uuid::Uuid;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Request {
     generation: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Startup {
+    instance_id: String,
+    model_pin: (String, String, String),
 }
 
 #[derive(Deserialize)]
@@ -169,6 +179,138 @@ pub fn handle(state: &State, body: &[u8], atoms: bool) -> (u16, Value) {
     }
 }
 
+pub(crate) fn init_epochs(conn: &Connection) -> Result<()> {
+    conn.exec(
+        "CREATE TABLE IF NOT EXISTS ops.c115_rebuild_basis (
+        singleton BOOLEAN PRIMARY KEY CHECK (singleton),
+        atom_epoch UBIGINT NOT NULL, graph_epoch UBIGINT NOT NULL
+    )",
+    )?;
+    conn.exec("INSERT INTO ops.c115_rebuild_basis VALUES (true, 1, 0) ON CONFLICT DO NOTHING")?;
+    Ok(())
+}
+
+pub fn startup(state: &State, body: &[u8]) -> (u16, Value) {
+    let Ok(request) = serde_json::from_slice::<Request>(body) else {
+        return receipt(400, "value_error", "Invalid publication upload reference");
+    };
+    let Ok(generation) = Uuid::parse_str(&request.generation) else {
+        return receipt(400, "value_error", "Invalid publication generation");
+    };
+    let unavailable = || receipt(503, "workbench_unavailable", "Workbench unavailable");
+    let Ok(conn) = state.writer.lock() else {
+        return unavailable();
+    };
+    if !state.await_startup.load(Ordering::Acquire) {
+        return receipt(400, "value_error", "Startup publication is unavailable");
+    }
+    let result = conn.transaction(|| seed_startup(&conn, &generation.to_string(), &state.instance));
+    match result {
+        Ok(()) => {
+            state.await_startup.store(false, Ordering::Release);
+            (200, json!({"result":{"accepted":true}}))
+        }
+        Err(error) if error.is::<atom_capture::DiscoveryFailure>() => {
+            let error = error.downcast::<atom_capture::DiscoveryFailure>().unwrap();
+            if atom_capture::startup::prepare_diagnostics(&conn)
+                .and_then(|()| error.record(&conn))
+                .is_err()
+            {
+                return unavailable();
+            }
+            receipt(400, "value_error", &error.to_string())
+        }
+        Err(error) if error.is::<CaptureFailure>() => {
+            let error = error.downcast::<CaptureFailure>().unwrap();
+            if atom_capture::startup::prepare_diagnostics(&conn)
+                .and_then(|()| error.record(&conn))
+                .is_err()
+            {
+                return unavailable();
+            }
+            receipt(400, "value_error", &error.to_string())
+        }
+        Err(error) => receipt(400, "value_error", &error.to_string()),
+    }
+}
+
+fn seed_startup(conn: &Connection, generation: &str, instance: &str) -> Result<()> {
+    let (header, stream) = upload(conn, generation)?;
+    let header: Startup = serde_json::from_str(&header)?;
+    let cold = conn.read_in_transaction(
+        "SELECT count(*) FROM information_schema.tables WHERE table_catalog=current_database()
+         AND table_schema='ops' AND table_name='source_generations'",
+    )? == vec![vec![json!(0)]];
+    let model_matches = if cold {
+        [&header.model_pin.1, &header.model_pin.2]
+            .iter()
+            .all(|digest| atom_capture::valid_digest(digest))
+    } else {
+        conn.read_in_transaction(
+            "SELECT model_sha256 FROM ops.source_generations WHERE scope = 'atoms'",
+        )? == vec![vec![json!(header.model_pin.1)]]
+    };
+    if header.instance_id != instance
+        || !model_matches
+        || !std::path::Path::new(&header.model_pin.0).is_absolute()
+    {
+        return Err("Publication Project or Model binding differs".into());
+    }
+    let retained = conn.read_in_transaction(
+        "SELECT count(*) FROM information_schema.tables
+         WHERE table_catalog=current_database()
+           AND table_schema='ops' AND table_name='c115_rebuild_basis'",
+    )? == vec![vec![json!(1)]];
+    let stream = stream
+        .strip_suffix(b"\n")
+        .ok_or("Incomplete startup publication")?;
+    let mut frames = stream.split(|byte| *byte == b'\n');
+    let mut atoms = Vec::new();
+    for frame in frames.by_ref() {
+        atoms.push(frame);
+        if frame == b"null" {
+            break;
+        }
+    }
+    let pending = atom_capture::publish(
+        conn,
+        &header.model_pin.0,
+        atoms.into_iter(),
+        atom_capture::CaptureMode::Startup(cold.then_some((
+            generation,
+            instance,
+            &header.model_pin.1,
+        ))),
+    )?;
+    if pending.is_some() && !cold {
+        return Err("Retained Atom generation requires a complete startup capture".into());
+    }
+    atom_capture::startup_receipts(conn, generation, pending)?;
+    init_epochs(conn)?;
+    let graph = frames
+        .next()
+        .map(serde_json::from_slice::<GraphFrame>)
+        .transpose()?;
+    if frames.next().is_some() {
+        return Err("Trailing startup publication frames".into());
+    }
+    let graph_increment = u64::from(retained && graph.is_some());
+    match graph {
+        Some(GraphFrame::Success(frame)) => {
+            write_graph(conn, generation, instance, &frame.result)?;
+        }
+        Some(GraphFrame::Failure(error)) => return Err(Box::new(error)),
+        None => {}
+    }
+    if cold {
+        atom_capture::startup::register_graph(conn)?;
+    }
+    conn.execute_write(
+        "UPDATE ops.c115_rebuild_basis SET atom_epoch = atom_epoch + ?, graph_epoch = graph_epoch + ?",
+        &[json!(u64::from(retained)), json!(graph_increment)],
+    )
+}
+
 fn upload(conn: &Connection, generation: &str) -> Result<(String, Vec<u8>)> {
     // generation is rendered from a parsed UUID.
     let records = conn.read_in_transaction(&format!(
@@ -245,13 +387,7 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
     {
         return Err("Unsupported standalone rebuild scope".into());
     }
-    conn.exec(
-        "CREATE TABLE IF NOT EXISTS ops.c115_rebuild_basis (
-        singleton BOOLEAN PRIMARY KEY CHECK (singleton),
-        atom_epoch UBIGINT NOT NULL, graph_epoch UBIGINT NOT NULL
-    )",
-    )?;
-    conn.exec("INSERT INTO ops.c115_rebuild_basis VALUES (true, 1, 0) ON CONFLICT DO NOTHING")?;
+    init_epochs(conn)?;
     if conn.read_in_transaction("SELECT atom_epoch, graph_epoch FROM ops.c115_rebuild_basis")?
         != vec![vec![
             json!(submission.atom_epoch),
@@ -285,7 +421,12 @@ fn publish(conn: &Connection, generation: &str, instance: &str) -> Result<String
         None
     };
     if atoms {
-        atom_capture::publish(conn, &submission.model_pin.0, frames)?;
+        atom_capture::publish(
+            conn,
+            &submission.model_pin.0,
+            frames,
+            atom_capture::CaptureMode::Complete,
+        )?;
         atom_capture::full_receipts(conn, generation)?;
     } else if frames.next().is_some() {
         return Err("Trailing rebuild frames".into());
