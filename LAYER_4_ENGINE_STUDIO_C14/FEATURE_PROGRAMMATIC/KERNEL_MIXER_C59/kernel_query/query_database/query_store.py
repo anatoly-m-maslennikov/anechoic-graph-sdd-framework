@@ -50,14 +50,14 @@ def _connect(
     journal_disk: bool = False,
     *,
     readers=None,
-) -> Any:
+) -> tuple[Any, Any | None]:
     connection = database_file_adapter.open_database(
         extension_directory, database_path
     )
-    _initialize_connection(
+    journal_source = _initialize_connection(
         connection, database_path, journal_path, journal_disk, readers
     )
-    return connection
+    return connection, journal_source
 
 
 def _validate_settings(
@@ -118,10 +118,9 @@ class QueryStore(
         self.inline_result_limit_bytes = inline_result_limit_kib * 1024
         self._lock = threading.RLock()
         self._journal_lock = threading.Lock()
-        self._journal_path = journal_path
         self._journal_disk = journal_disk
         readers = [] if native else None
-        self._connection = _connect(
+        self._connection, self._journal_source = _connect(
             extension_directory,
             database_path,
             journal_path,
@@ -200,6 +199,13 @@ class QueryStore(
             )
             self._connection.execute(
                 "DROP SCHEMA IF EXISTS lifecycle_private CASCADE"
+            )
+            # The private SQL endpoint opens before the startup pin is published.
+            self._connection.execute(
+                "BEGIN TRANSACTION; "
+                "DROP TABLE IF EXISTS mrt.project_structure; "
+                "DROP TABLE IF EXISTS ontology.applicable_model; "
+                "COMMIT"
             )
             self._create_runtime_tables()
             query_schema.migrate_retained_roles(self._connection)

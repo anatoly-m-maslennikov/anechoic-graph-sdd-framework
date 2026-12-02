@@ -96,9 +96,13 @@ class QueryStoreAccess:
                         file=runtime.sys.stderr,
                     )
             self._retain_legacy = False
-            if self._result_sessions is not None:
-                self._result_sessions.close()
-            self._connection.close()
+            try:
+                if self._result_sessions is not None:
+                    self._result_sessions.close()
+                self._connection.close()
+            finally:
+                if self._journal_source is not None:
+                    self._journal_source.close()
 
 
 def _initialize_connection(
@@ -113,7 +117,7 @@ def _initialize_connection(
             "DuckPGQ runtime initialization failed"
         ) from exc
     try:
-        runtime.initialize_journal(
+        journal_source = runtime.initialize_journal(
             connection, database_path, journal_path, journal_disk
         )
     except Exception as exc:
@@ -125,6 +129,8 @@ def _initialize_connection(
         runtime.attach_framework(connection)
     except Exception as exc:
         connection.close()
+        if journal_source is not None:
+            journal_source.close()
         raise runtime.WorkbenchUnavailableError(
             f"Framework database initialization failed: {exc}"
         ) from exc
@@ -142,9 +148,12 @@ def _initialize_connection(
         for reader in readers or ():
             reader.close()
         connection.close()
+        if journal_source is not None:
+            journal_source.close()
         raise runtime.WorkbenchUnavailableError(
             "DuckPGQ runtime initialization failed"
         ) from exc
+    return journal_source
 
 
 def _legacy_projection_fingerprint(

@@ -284,17 +284,21 @@ class JournalTableTest(unittest.TestCase):
             memory.run("SELECT node_key FROM main.import_nodes")["rows"],
         )
         self.assertEqual(
-            [("disk",)],
+            [("work_journal",)],
             memory._connection.execute(
-                "SELECT node_key FROM journal_store.main.import_nodes"
+                "SELECT table_name FROM information_schema.tables "
+                "WHERE table_catalog = 'journal_store'"
             ).fetchall(),
         )
         self.assertEqual(
-            [("disk.py",)],
-            memory._connection.execute(
-                "SELECT path FROM journal_store._anechoic_import_cache.sources"
-            ).fetchall(),
+            [],
+            memory.run("SELECT * FROM journal_store.main.work_journal")[
+                "rows"
+            ],
         )
+        for table in ("main.import_nodes", "_anechoic_import_cache.sources"):
+            with self.assertRaises(QueryExecutionError):
+                memory.run(f"SELECT * FROM journal_store.{table}")
 
 
 if __name__ == "__main__":
