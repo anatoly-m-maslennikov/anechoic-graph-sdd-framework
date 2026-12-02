@@ -2,6 +2,7 @@
 
 import argparse
 from contextlib import redirect_stdout
+from functools import partial
 from io import StringIO
 from hashlib import sha256
 import json
@@ -23,10 +24,13 @@ from .LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.\
     manifest_compiler_CS1.manifest_compiler_CS1__shared \
     import write_model  # fmt: skip
 from .LAYER_2_FORMAL_MODEL_C51.FEATURE_FORMAL_MODEL_GENERATOR.\
-    manifest_compiler_CS1.ingestion._package__shared import compile_ingested_cli  # fmt: skip
+    manifest_compiler_CS1.ingestion._package__shared import (
+        compile_ingested,
+        compile_ingested_cli,
+    )  # fmt: skip
 from .LAYER_2_FORMAL_MODEL_C51.FEATURE_MODEL_VALIDATION.\
     FEATURE_MODEL_VALIDATION__shared \
-    import open_admitted_model  # fmt: skip
+    import open_admitted_model, open_serialized_model  # fmt: skip
 from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__shared \
     import compile_structure  # fmt: skip
 from .LAYER_2_PROJECT_STRUCTURE_C93.LAYER_2_PROJECT_STRUCTURE_C93__rows \
@@ -87,6 +91,48 @@ def compile_static_structure(root):
         "control_root": selection.control_root.as_posix(),
         "config": config or {},
     }
+
+
+def compile_committed_catalog(
+    args,
+    spec_rows,
+    manifest_path,
+    *,
+    accepted_model,
+    model_inputs=None,
+    alias_issues=(),
+):
+    """Build a catalog candidate from committed rows without a file scan."""
+    snapshot = SpecSnapshot(spec_rows)
+    if (
+        not isinstance(manifest_path, str)
+        or snapshot.lookup(manifest_path) is None
+    ):
+        raise ValueError("Missing Project Manifest in committed Spec snapshot")
+    compile_snapshot = partial(
+        _compile_snapshot, snapshot=snapshot, alias_issues=alias_issues
+    )
+    if model_inputs is None:
+        with open_serialized_model(accepted_model) as model:
+            structure = compile_snapshot(args, model, None, manifest_path)
+        return {"model": accepted_model, "structure": structure}
+
+    request = {
+        **model_inputs,
+        "accepted_model": accepted_model,
+        "spec_rows": list(snapshot.rows),
+        "manifest_path": manifest_path,
+    }
+    _assert_snapshot_sources(
+        args.control_root, request["rows"], snapshot, manifest_path
+    )
+    outcome = compile_ingested(
+        args, request, compile_structure, compile_snapshot=compile_snapshot
+    )
+    if "error" in outcome or outcome["model_diagnostics"]:
+        raise ValueError(outcome.get("error") or outcome["model_diagnostics"])
+    model = json.loads((args.generation / "model.json").read_bytes())
+    return {"model": model, "structure": outcome["structure"]}
 
 
 def _parse_args():
@@ -151,17 +197,9 @@ def _compile_ingested(args):
     sys.stdin = StringIO(json.dumps(raw))
     output = StringIO()
 
-    def compile_snapshot(args, model, _rows, manifest_path):
-        return compile_structure_rows(
-            args.project_root,
-            args.control_root,
-            args.project_manifest_sha256,
-            model,
-            snapshot.rows,
-            manifest_path=manifest_path,
-            alias_issues=alias_issues,
-        )
-
+    compile_snapshot = partial(
+        _compile_snapshot, snapshot=snapshot, alias_issues=alias_issues
+    )
     with redirect_stdout(output):
         compile_ingested_cli(
             args, compile_structure, compile_snapshot=compile_snapshot
@@ -169,6 +207,20 @@ def _compile_ingested(args):
     result = json.loads(output.getvalue())
     result["snapshot_id"] = snapshot_id
     print(json.dumps(result, separators=(",", ":"), sort_keys=True))
+
+
+def _compile_snapshot(
+    args, model, _rows, manifest_path, *, snapshot, alias_issues
+):
+    return compile_structure_rows(
+        args.project_root,
+        args.control_root,
+        args.project_manifest_sha256,
+        model,
+        snapshot.rows,
+        manifest_path=manifest_path,
+        alias_issues=alias_issues,
+    )
 
 
 def _assert_snapshot_sources(control_root, model_rows, snapshot, snapshot_id):

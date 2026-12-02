@@ -1,6 +1,6 @@
 """Exercise worker state with real child processes."""
 
-import importlib.util
+from importlib import import_module
 import json
 import os
 from pathlib import Path
@@ -13,11 +13,10 @@ import tempfile
 import unittest
 
 
-_PATH = Path(__file__).resolve().parents[1] / "ORCHESTRATOR_C66__shared.py"
-_SPEC = importlib.util.spec_from_file_location("orchestrator", _PATH)
-_MODULE = importlib.util.module_from_spec(_SPEC)
-_SPEC.loader.exec_module(_MODULE)
-Orchestrator = _MODULE.Orchestrator
+Orchestrator = import_module(
+    "FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE."
+    "FEATURE_IWE_CONSOLE_BACKEND.ORCHESTRATOR_C66.ORCHESTRATOR_C66__shared"
+).Orchestrator
 
 
 def _run(owner, code, *, kind="model_build", timeout=5, cwd=None, env=None):

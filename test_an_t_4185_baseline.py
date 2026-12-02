@@ -371,13 +371,15 @@ def test_failed_model_attempt_and_retry_bind_the_same_admitted_model(
             assert model.fingerprint == descriptor["model_sha256"]
 
 
-def test_lifecycle_catalog_needs_republication_after_connection_restart(
+def test_released_lifecycle_catalog_survives_database_reconnect(
     project, accepted, tmp_path
 ):
     _, stage, output, descriptor = accepted
     snapshot = tmp_path / "structure.json"
     snapshot.write_text(json.dumps(output["structure"]))
     project.structure_snapshot = snapshot
+    project.instance_id = "checkpoint-project"
+    project.manifest_ref = output["structure"]["project"]["ref"]
     pin = (
         stage,
         descriptor["model_sha256"],
@@ -396,9 +398,6 @@ def test_lifecycle_catalog_needs_republication_after_connection_restart(
         assert writer.execute(query).fetchone() == before
         project.manifest_sha256 = output["structure"]["project"]["sha256"]
     with duckdb.connect(database) as restarted:
-        with pytest.raises(duckdb.CatalogException):
-            restarted.execute(query)
-        publish_lifecycle_catalog(restarted, pin, project)
         catalog = read_catalog(
             SimpleNamespace(
                 select=lambda sql: restarted.execute(sql).fetchall()
