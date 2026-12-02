@@ -267,7 +267,9 @@ def _owner(reader, database, container, *, source=None):
             else None
         )
         if parent is None:
-            parent, _ = reader.select(reference, owner=True)
+            parent, _ = reader.select(
+                reference, owner=True, allow_draft_owner=True
+            )
         return parent.path.with_suffix(""), parent.header.get("context", {})
     raise ValueError("Container needs one Component or Atom ID")
 

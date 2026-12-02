@@ -183,6 +183,15 @@ def test_copy_inherits_relations_and_uses_current_file_in_database_mode(
 
 def test_task_uses_its_current_epic_companion_directory(project):
     reader, writer = project
+    _seed(
+        writer,
+        CONTROL / "__TICKETS/TASKS/01_draft/AN-T-1@3-draft-EPIC--epic.md",
+        "AN-T-1",
+        3,
+        "draft",
+        "Epic",
+        TICKET,
+    )
     epic = _seed(
         writer,
         CONTROL / "__TICKETS/TASKS/in_queue/AN-T-1-EPIC--epic.md",
@@ -209,6 +218,30 @@ def test_task_uses_its_current_epic_companion_directory(project):
     )
     assert reader.root / result["path"] == expected
     assert expected.exists()
+
+
+def test_task_uses_the_only_draft_epic_companion_directory(project):
+    reader, writer = project
+    epic = _seed(
+        writer,
+        CONTROL / "__TICKETS/TASKS/01_draft/AN-T-1@1-draft-EPIC--epic.md",
+        "AN-T-1",
+        1,
+        "draft",
+        "Epic",
+        TICKET,
+    )
+    header = {
+        **TICKET,
+        "container": {"atom": "AN-T-1"},
+        "context": {"template": "task"},
+    }
+    result = create_update_atom(
+        reader, writer, _database([]), header=header, summary="Child task"
+    )
+    path = reader.root / result["path"]
+    assert path.parent == epic.with_suffix("") / "01_draft"
+    assert reader.read(path).header["container"] == {"atom": "AN-T-1"}
 
 
 def test_wrong_projected_version_falls_back_to_exact_carrier(project):

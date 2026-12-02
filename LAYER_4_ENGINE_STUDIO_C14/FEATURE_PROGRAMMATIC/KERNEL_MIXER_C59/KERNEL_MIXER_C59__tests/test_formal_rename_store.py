@@ -70,10 +70,11 @@ class FormalRenameStoreTests(TestCase):
                 "SELECT value FROM fixture_output"
             ).fetchall() == [("after move",)]
             assert connection.execute(
-                "SELECT digest, source_generation, prior_catalog_generation, catalog_generation "
+                "SELECT digest, source_generation, prior_catalog_generation, "
+                "catalog_generation, candidate_sha256 "
                 "FROM ops.formal_publication_receipts"
             ).fetchall() == [
-                (current.digest, *current.basis, current.basis[1])
+                (current.digest, *current.basis, current.basis[1], "0" * 64)
             ]
 
     def _check_refusals(self, connection, before, intent):
