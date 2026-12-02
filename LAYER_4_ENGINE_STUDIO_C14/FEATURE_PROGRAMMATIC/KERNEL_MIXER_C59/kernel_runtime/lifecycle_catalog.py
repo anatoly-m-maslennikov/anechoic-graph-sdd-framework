@@ -222,6 +222,7 @@ def publish_formal_catalog(
     publish_dependents,
     *,
     realization_generation=None,
+    include_structure=False,
 ):
     """Switch the durable binding and dependent projections in the owner's transaction."""
     if (
@@ -243,4 +244,5 @@ def publish_formal_catalog(
         job,
         admit,
         realization_generation=realization_generation,
+        include_structure=include_structure,
     )

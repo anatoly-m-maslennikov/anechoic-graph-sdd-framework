@@ -50,6 +50,7 @@ class FormalHost:
             timeout=client.sql_writer.timeout,
         )
         self.staged = None
+        self._described = None
         self.resources = ExitStack()
         self.changed = Condition()
         self.generation = None
@@ -207,8 +208,23 @@ class FormalHost:
         """):
             self.staged = job.basis
             return False
-        request = self._request(selection, job)
-        description = self._describe(selection, job, request)
+        ((catalog, witness),) = self.reader.select("""
+            SELECT basis.catalog_generation,
+                   sha256(to_json(list([spec.relative_path, spec.sha256] ORDER BY spec.relative_path)))
+            FROM int.formal_committed_basis basis
+            LEFT JOIN int.formal_committed_specs spec
+                ON spec.source_generation = basis.source_generation
+               AND spec.catalog_generation = basis.catalog_generation
+            GROUP BY basis.catalog_generation
+        """)
+        key = catalog, witness
+        if self._described is not None and self._described[0] == key:
+            description = self._described[1]
+        else:
+            request = self._request(selection, job)
+            description = self._describe(selection, job, request)
+            if catalog == job.basis[1]:
+                self._described = key, description
         self._stage(selection, job, description)
         self.staged = job.basis
         return True
@@ -473,9 +489,9 @@ class FormalHost:
         ), model
 
     def _publish(self, job, binding, model):
+        graph = None
+        generation = None
         with self.client._interface_lock:
-            graph = None
-            generation = None
             if binding.realization_options is not None:
                 graph = self.client.write_request(
                     "graph_basis", {"events": [], "full": True}
@@ -487,10 +503,10 @@ class FormalHost:
                     SELECT generation::VARCHAR FROM ops.realization_source_generation
                     WHERE scope = 'realization'
                 """)
-            return self.client.publish_formal_rebuild(
-                job,
-                binding,
-                model,
-                graph=graph,
-                realization_generation=generation,
-            )
+        return self.client.publish_formal_rebuild(
+            job,
+            binding,
+            model,
+            graph=graph,
+            realization_generation=generation,
+        )

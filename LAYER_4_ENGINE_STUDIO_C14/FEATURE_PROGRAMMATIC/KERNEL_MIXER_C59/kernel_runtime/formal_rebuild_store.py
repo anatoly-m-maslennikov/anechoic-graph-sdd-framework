@@ -195,8 +195,41 @@ def remember_formal_rename(connection, job, plan):
     return True
 
 
+def _pending_structure_peers(connection, job):
+    return connection.execute(
+        """
+        SELECT p.scope, p.digest FROM int.pending_formal_rebuilds p
+        WHERE p.project = ? AND p.source_generation = ? AND p.catalog_generation = ?
+          AND p.rebuilder = 'structure_refresh'
+          AND NOT EXISTS (
+              SELECT 1 FROM ops.formal_component_renames r
+              WHERE r.project = p.project AND r.scope = p.scope
+          )
+    """,
+        [job.project, *job.basis],
+    ).fetchall()
+
+
+def _write_applied(connection, key, digest, generation):
+    if digest is None:
+        connection.execute(
+            "DELETE FROM ops.formal_rebuild_applied WHERE project = ? AND rebuilder = ? AND scope = ?",
+            key,
+        )
+    else:
+        connection.execute(
+            "INSERT OR REPLACE INTO ops.formal_rebuild_applied VALUES (?, ?, ?, ?, ?)",
+            [*key, digest, generation],
+        )
+
+
 def publish_formal_result(
-    connection, job, publish_output, *, realization_generation=None
+    connection,
+    job,
+    publish_output,
+    *,
+    realization_generation=None,
+    include_structure=False,
 ):
     """Join the owner's guarded transaction for output and applied state."""
     if not _pending(connection, job):
@@ -212,6 +245,9 @@ def publish_formal_result(
     ):
         return False
     key = [job.project, job.rebuilder, job.scope]
+    peers = (
+        _pending_structure_peers(connection, job) if include_structure else ()
+    )
     if publish_output(connection) is not True:
         raise ValueError("Formal rebuild output was not admitted")
     generation = _catalog_generation(connection, job.project)
@@ -221,19 +257,14 @@ def publish_formal_result(
             "WHERE project = ? AND catalog_generation = ?",
             [generation, job.project, prior_generation],
         )
-    if job.digest is None:
-        connection.execute(
-            """
-            DELETE FROM ops.formal_rebuild_applied
-            WHERE project = ? AND rebuilder = ? AND scope = ?
-            """,
-            key,
+    for scope, digest in peers:
+        _write_applied(
+            connection,
+            [job.project, "structure_refresh", scope],
+            digest,
+            generation,
         )
-    else:
-        connection.execute(
-            "INSERT OR REPLACE INTO ops.formal_rebuild_applied VALUES (?, ?, ?, ?, ?)",
-            [*key, job.digest, generation],
-        )
+    _write_applied(connection, key, job.digest, generation)
     connection.execute(
         "INSERT OR REPLACE INTO ops.formal_publication_receipts VALUES (?, ?, ?, ?, ?, ?, ?)",
         [*key, job.digest, *job.basis, generation],

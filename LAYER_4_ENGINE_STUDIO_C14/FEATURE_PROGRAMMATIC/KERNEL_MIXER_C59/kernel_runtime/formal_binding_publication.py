@@ -108,6 +108,7 @@ def publish_formal_binding(
                 selection,
                 publish_dependents,
                 realization_generation=realization_generation,
+                include_structure=True,
             ):
                 raise StaleProjectionBasis(
                     "Formal publication basis has changed"

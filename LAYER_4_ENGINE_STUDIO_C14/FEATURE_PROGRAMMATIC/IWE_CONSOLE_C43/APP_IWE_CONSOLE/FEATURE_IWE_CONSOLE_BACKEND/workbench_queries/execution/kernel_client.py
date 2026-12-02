@@ -190,47 +190,44 @@ class KernelClient:
         self, job, binding, model, *, graph=None, realization_generation=None
     ):
         """Publish a prepared candidate and adopt only the committed receipt."""
-        with self._interface_lock:
-            selection = binding.selection
-            if selection.instance_id != self.selection.instance_id:
-                raise ValueError("Formal rebuild belongs to another Project")
-            if (graph is None) != (binding.realization_options is None):
-                raise ValueError(
-                    "Formal rebuild requires its Realization input"
-                )
-            submission = FormalPublication(
-                instance_id=selection.instance_id,
-                model_pin=self._model_pin,
-                job=FormalJobBasis(
-                    project=job.project,
-                    rebuilder=job.rebuilder,
-                    scope=job.scope,
-                    digest=job.digest,
-                    basis=job.basis,
-                ),
-                binding=binding,
-                realization_generation=realization_generation,
-            )
-            generation = sha256(
-                binding.model_pin[2].encode("ascii")
-                + selection.structure_snapshot.read_bytes()
-            ).hexdigest()
+        selection = binding.selection
+        if selection.instance_id != self.selection.instance_id:
+            raise ValueError("Formal rebuild belongs to another Project")
+        if (graph is None) != (binding.realization_options is None):
+            raise ValueError("Formal rebuild requires its Realization input")
+        submission = FormalPublication(
+            instance_id=selection.instance_id,
+            model_pin=self._model_pin,
+            job=FormalJobBasis(
+                project=job.project,
+                rebuilder=job.rebuilder,
+                scope=job.scope,
+                digest=job.digest,
+                basis=job.basis,
+            ),
+            binding=binding,
+            realization_generation=realization_generation,
+        )
+        generation = sha256(
+            binding.model_pin[2].encode("ascii")
+            + selection.structure_snapshot.read_bytes()
+        ).hexdigest()
+
+        with (
+            closing(
+                SourceProviders(self.selection, selection.structure_snapshot)
+            ) as source,
+            self._staged_capture(
+                submission,
+                capture=capture_request(selection, binding.status_domains),
+                graph=graph,
+                graph_after_atoms=True,
+                source=source,
+            ) as upload,
+            self._interface_lock,
+        ):
             try:
-                with closing(
-                    SourceProviders(
-                        self.selection, selection.structure_snapshot
-                    )
-                ) as source:
-                    receipt = self._publish_capture(
-                        FORMAL_PUBLICATION_PATH,
-                        submission,
-                        capture=capture_request(
-                            selection, binding.status_domains
-                        ),
-                        graph=graph,
-                        graph_after_atoms=True,
-                        source=source,
-                    )
+                receipt = self._send_capture(FORMAL_PUBLICATION_PATH, upload)
             except (
                 httpx2.TransportError,
                 StaleProjectionBasis,
@@ -626,9 +623,21 @@ class KernelClient:
             raise WorkbenchUnavailableError("Atom facts were not published")
         return result
 
-    def _publish_capture(
+    def _send_capture(self, path, generation):
+        return self._call(
+            "POST",
+            path,
+            json={"generation": generation},
+            headers=self._lifecycle_headers(),
+        )
+
+    def _publish_capture(self, path, submission, **sources):
+        with self._staged_capture(submission, **sources) as generation:
+            return self._send_capture(path, generation)
+
+    @contextmanager
+    def _staged_capture(
         self,
-        path,
         submission,
         *,
         capture=None,
@@ -658,12 +667,7 @@ class KernelClient:
                 submission.model_dump_json(),
                 count,
             )
-            return self._call(
-                "POST",
-                path,
-                json={"generation": generation},
-                headers=self._lifecycle_headers(),
-            )
+            yield generation
         finally:
             try:
                 discard_capture(self.sql_writer, generation)

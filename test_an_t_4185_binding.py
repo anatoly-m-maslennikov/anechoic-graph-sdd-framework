@@ -1,6 +1,7 @@
 """Executable AN-T-4185 controls on the released Project data roles."""
 
 from argparse import Namespace
+from contextlib import contextmanager
 import json
 from dataclasses import replace
 from hashlib import sha256
@@ -277,7 +278,13 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         rebounds = []
         calls = []
 
-        def lost_reply(path, submitted, **_):
+        @contextmanager
+        def prepare_upload(submitted, **_):
+            assert not client._interface_lock._is_owned()
+            yield submitted
+
+        def lost_reply(path, submitted):
+            assert client._interface_lock._is_owned()
             stream = BytesIO(
                 b"".join(
                     json.dumps(row).encode() + b"\n"
@@ -300,7 +307,8 @@ def test_native_owner_keeps_prior_binding_on_rollback(
         client.database_socket = "fixture"
         client._interface_lock = RLock()
         client._model_pin = prior_inputs.model_generation
-        client._publish_capture = lost_reply
+        client._staged_capture = prepare_upload
+        client._send_capture = lost_reply
         client._source = Mock(rebind_structure=rebounds.append)
         assert client._recover_formal_publication(job) is None
         rows = client.read_committed_specs(job)
@@ -762,6 +770,43 @@ def test_normal_host_detects_formal_carrier_change(project, monkeypatch):
         original = wait_for(
             lambda: reader.select(applied), lambda rows: len(rows) == 3
         )
+        assert reader.select(
+            "SELECT count(*) FROM ops.formal_publication_receipts"
+        ) == [[1]]
+        staged_basis = (
+            "SELECT DISTINCT source_generation FROM int.formal_rebuild_inputs"
+        )
+        wait_for(
+            lambda: reader.select(staged_basis),
+            lambda rows: rows == reader.select(basis),
+        )
+
+        def describe_worker():
+            return next(
+                item["id"]
+                for item in client.worker_runs()["latest"]
+                if item["kind"] == "formal_inputs"
+            )
+
+        description = describe_worker()
+        previous = reader.select(basis)
+        drafts = old / "01_draft"
+        drafts.mkdir()
+        (drafts / "AN-S-3@1-draft-SPEC--unrelated.md").write_text(
+            model_sources.carrier(identifier="AN-S-3", status="draft").replace(
+                "component: C9", "component: C14"
+            )
+        )
+        wait_for(
+            lambda: reader.select(basis),
+            lambda rows: rows and rows != previous,
+        )
+        wait_for(
+            lambda: reader.select(staged_basis),
+            lambda rows: rows == reader.select(basis),
+        )
+        assert describe_worker() == description
+        assert reader.select(applied) == original
         previous = reader.select(basis)
         carrier.write_text(
             text.replace("Provide the engine.", "Run the engine.")
