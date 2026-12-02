@@ -9,11 +9,11 @@ context:
   lens: SPEC
 relations:
   IS_REPLACEMENT_FOR:
-  - AN-S-3395@15
+  - AN-S-3395@16
 state:
   status: active
-  version: 16
-  updated_at: '2026-12-02T10:25:33.575383+00:00'
+  version: 17
+  updated_at: '2026-12-02T12:54:09.887366+00:00'
 ---
 ## Summary
 
@@ -204,6 +204,21 @@ ComponentManifest(
 ```
 
 ## Component Contract
+
+### Admit the reviewed Model Status authority
+
+Version 1 binds the reviewed Model fingerprint
+`5a6d9bac92f1b1c0b9edb20fd1feb08b6a47fc8cad23cdb41075cb75eb8f85e8`
+to the selected Project's delivered Framework in
+`000_ANECHOIC_framework`. Check the installed source paths and
+SHA-256 identities for AN-S-2125@13, AN-S-4913@7, AN-S-4914@6,
+AN-S-1604@41 and AN-S-1831@3. Use the C30 Framework Markdown digest
+for the installation.
+
+Use this binding only with the reviewed Model and its existing SPEC
+and Ticket Status domains. Keep the direct transition rule. A Project
+Model selection takes precedence. Refuse a missing, invalid,
+ambiguous, or changed installation or Model selection.
 
 ### Prepare a managed Project
 

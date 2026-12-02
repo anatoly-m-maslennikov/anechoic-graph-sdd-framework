@@ -25,11 +25,29 @@ def write_model(
     directory: Path, control_root: Path, *, verify_lean: bool = False
 ) -> str:
     """Write a complete generation into an empty staging directory."""
+    node_locations, node_metadata = {}, {}
+    declarations = read_project_model_sources(
+        control_root,
+        node_locations=node_locations,
+        node_metadata=node_metadata,
+    )
+    return write_model_records(
+        directory,
+        declarations,
+        verify_lean=verify_lean,
+        node_locations=node_locations,
+        node_metadata=node_metadata,
+    )
+
+
+def read_project_model_sources(
+    control_root, *, node_locations=None, node_metadata=None
+):
+    """Select Project declarations, or None for the reviewed Model."""
     ontology = (
         find_ontology_component(control_root)
         or control_root / "LAYER_1_META_ONTOLOGY_C9"
     )
-    node_locations, node_metadata = {}, {}
     declarations = read_active_model_sources(
         control_root,
         ontology,
@@ -40,13 +58,7 @@ def write_model(
         if declarations:
             raise ValueError("Custom Model sources require an active C9 Model")
         declarations = None
-    return write_model_records(
-        directory,
-        declarations,
-        verify_lean=verify_lean,
-        node_locations=node_locations,
-        node_metadata=node_metadata,
-    )
+    return declarations
 
 
 def write_model_records(

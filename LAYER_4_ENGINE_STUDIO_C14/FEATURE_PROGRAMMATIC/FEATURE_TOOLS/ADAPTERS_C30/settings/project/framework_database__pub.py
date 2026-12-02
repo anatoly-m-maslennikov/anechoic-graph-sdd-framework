@@ -13,21 +13,44 @@ LAYERS = ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58")
 _SOURCE = Path(__file__).resolve().parents[6]
 
 
-def _inputs(source: Path):
+def _inputs(source: Path, *, reader=None):
     digest = sha256(b"framework-atoms-v1\0")
     records = []
     for layer in LAYERS:
-        paths = sorted((source / layer).rglob("*.md"))
+        directory = source / layer
+        paths = (
+            sorted(directory.rglob("*.md"))
+            if reader is None
+            else [
+                path
+                for path in reader.inventory(directory)
+                if path.is_symlink() or path.suffix == ".md"
+            ]
+        )
         if not paths:
             raise ValueError(f"Missing delivered Framework Atoms in {layer}")
         for path in paths:
             relative = path.relative_to(source).as_posix()
-            raw = path.read_bytes()
+            raw = path.read_bytes() if reader is None else reader.read(path)
             digest.update(
                 relative.encode("utf-8") + b"\0" + sha256(raw).digest()
             )
             records.append((relative, raw))
     return digest.hexdigest(), records
+
+
+def read_framework_installation(source: Path):
+    """Read the delivered Markdown inventory and its existing Framework digest."""
+    from ...ADAPTERS_C30__pub import CEILINGS, ReadContext
+
+    reader = ReadContext([str(source)], dict(CEILINGS))
+    digest, records = _inputs(source, reader=reader)
+    if reader.currentness()["state"] != "unchanged":
+        raise ValueError("Delivered Framework changed during selection")
+    return digest, [
+        (*_atom(relative, raw)[:3], sha256(raw).hexdigest())
+        for relative, raw in records
+    ]
 
 
 def _current(database: Path, digest: str) -> bool:

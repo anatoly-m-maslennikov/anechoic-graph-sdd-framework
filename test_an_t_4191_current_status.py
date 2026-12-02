@@ -93,6 +93,31 @@ def _prepare(directory):
     return selection
 
 
+def _prepare_foreign(directory):
+    root, _ = model_fixture.project(directory)
+    (manifest,) = root.glob("*.md")
+    text = manifest.read_text().replace("AN-S-1", "CA-S-1")
+    manifest.unlink()
+    manifest.with_name(manifest.name.replace("AN-S-1", "CA-S-1")).write_text(
+        text.replace("prefix='AN'", "prefix='CA'")
+    )
+    control = root / "_anechoic_anechoic"
+    installed = control / "000_ANECHOIC_framework"
+    for layer in ("LAYER_1_META_ONTOLOGY_C9", "LAYER_2_META_METHODOLOGY_C58"):
+        copytree(
+            _SOURCE.parents[1] / layer,
+            installed / layer,
+            ignore=ignore_patterns("09_archived", "01_draft"),
+        )
+    project = resolve_native_project(
+        root,
+        control.name,
+        validate_manifest=reviewed_native_model().validate_manifest,
+    )
+    assert project.project_prefix == "CA"
+    return project
+
+
 def _binding(project):
     return {
         "root": str(project.root),
@@ -104,12 +129,15 @@ def _binding(project):
 
 
 @pytest.fixture
-def admitted(tmp_path, monkeypatch):
-    project = _prepare(tmp_path)
+def admitted(tmp_path, monkeypatch, request):
+    prepare = getattr(request, "param", _prepare)
+    project = prepare(tmp_path)
     output = tmp_path / "model"
     output.mkdir()
     fingerprint = write_model(output, project.control_root)
     raw = (output / "model.json").read_bytes()
+    if project.project_prefix == "CA":
+        assert json.loads(raw)["declarations"] is None
     pin = (output, fingerprint, sha256(raw).hexdigest())
     structure = output / "structure.json"
     with open_admitted_model(*pin) as model:
@@ -352,3 +380,137 @@ def test_refused_current_status_keeps_carriers(
         path.relative_to(project.root): path.read_bytes()
         for path in project.root.rglob("*.md")
     }
+
+
+@pytest.mark.parametrize(
+    "admitted", [_prepare, _prepare_foreign], indirect=True, ids=["AN", "CA"]
+)
+def test_direct_current_status_for_each_project(admitted, tmp_path):
+    project, socket, _ = admitted
+    draft = _draft(project, socket)
+    reply = _change(project, socket, draft)
+    assert "error" not in reply, reply
+    result = reply["result"]["value"]
+    source = result["source"]
+    saved = source["saved"]
+    assert (saved["status"], saved["version"], saved["updated_at"]) == (
+        "ready",
+        draft["version"],
+        draft["updated_at"],
+    )
+    assert saved["ref_id"].startswith(project.project_prefix + "-S-")
+    assert (project.root / saved["path"]).is_file()
+    assert not (project.root / draft["path"]).exists()
+    receipt = source["status_authority"]
+    assert receipt["project"] == project.instance_id
+    assert receipt["manifest_sha256"] == project.manifest_sha256
+    assert (
+        receipt["catalog_generation"]
+        == result["publication"]["input_generation"]
+    )
+    assert receipt["source_generation"] and receipt["model_sha256"]
+    assert receipt["policy"] == "direct_atom_status"
+    if project.project_prefix == "CA":
+        assert receipt["authority_owner"] == "framework"
+        assert receipt["specifications"] == []
+        framework = receipt["framework"]
+        assert framework["version"] == 1
+        assert framework["model_sha256"] == receipt["model_sha256"]
+        assert len(framework["framework_sha256"]) == 64
+        assert {pin["ref"] for pin in framework["specifications"]} == {
+            "AN-S-2125@13",
+            "AN-S-4913@7",
+            "AN-S-4914@6",
+            "AN-S-1604@41",
+            "AN-S-1831@3",
+        }
+        assert not list(project.control_root.glob("*_C9"))
+        for pin in framework["specifications"]:
+            file = (
+                project.control_root / framework["installation"] / pin["path"]
+            )
+            assert sha256(file.read_bytes()).hexdigest() == pin["sha256"]
+    else:
+        assert receipt["authority_owner"] == "project"
+        assert len(receipt["specifications"]) == 5
+    (tmp_path / "direct-status-receipt.json").write_text(
+        json.dumps(result, indent=2) + "\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "admitted", [_prepare_foreign], indirect=True, ids=["CA"]
+)
+@pytest.mark.parametrize(
+    ("case", "message"),
+    [
+        ("wrong_project", "differs from the Project binding"),
+        ("stale_model", "Current Status authority is missing or stale"),
+        ("stale_catalog", "Current Status authority changed before effects"),
+        (
+            "missing_policy",
+            "Missing delivered Framework Status Specifications",
+        ),
+        ("changed_policy", "changed delivered Status Specification"),
+        (
+            "changed_installation",
+            "Delivered Framework Status authority changed",
+        ),
+        ("wrong_installation", "no admitted Framework Status authority"),
+        ("project_override", "Project Model selection changed"),
+    ],
+)
+def test_foreign_status_refusal_preserves_bytes(
+    admitted, tmp_path, monkeypatch, case, message
+):
+    project, socket, publish_sources = admitted
+    draft = _draft(project, socket)
+    instance = project.instance_id
+    installed = project.control_root / "000_ANECHOIC_framework"
+    (rule,) = installed.rglob("AN-S-1604-*.md")
+    if case == "wrong_project":
+        other = _prepare_foreign(tmp_path / "other")
+        assert other.manifest_sha256 == project.manifest_sha256
+        destination = other.root / draft["path"]
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        copy2(project.root / draft["path"], destination)
+        project = other
+    elif case == "stale_model":
+        publish_sources(model_sha256="0" * 64)
+    elif case == "missing_policy":
+        rule.unlink()
+    elif case == "wrong_installation":
+        historical = _SOURCE / "OCCURRENT_METRONOME_C58/09_archived"
+        (old,) = historical.glob("AN-S-1604@40-*.md")
+        copy2(old, rule)
+        publish_sources()
+    elif case == "project_override":
+        (project.control_root / "CONTINUANT_PITCHFORK_C9").mkdir()
+    elif case == "changed_installation":
+        (unrelated,) = installed.rglob("AN-S-1846-*.md")
+        unrelated.write_bytes(unrelated.read_bytes() + b"\n")
+    elif case in {"changed_policy", "stale_catalog"}:
+        validate_candidate = lifecycle.validate_candidate
+
+        def validate_then_change(*args, **kwargs):
+            validate_candidate(*args, **kwargs)
+            if case == "stale_catalog":
+                publish_sources()
+            else:
+                rule.write_bytes(rule.read_bytes() + b"\n")
+                expected[rule.relative_to(project.root)] = rule.read_bytes()
+
+        monkeypatch.setattr(
+            lifecycle, "validate_candidate", validate_then_change
+        )
+
+    def snapshot():
+        return {
+            path.relative_to(project.root): path.read_bytes()
+            for path in project.root.rglob("*.md")
+        }
+
+    expected = snapshot()
+    reply = _change(project, socket, draft, bound_instance=instance)
+    assert message in reply.get("error", {}).get("message", ""), reply
+    assert snapshot() == expected
