@@ -1,13 +1,17 @@
 """Qualify C45 publication against the sealed C115 process over its UDS."""
 
-from contextlib import ExitStack
+import asyncio
+from contextlib import ExitStack, asynccontextmanager
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import httpx2
 import pytest
 
 from FEATURE_PROGRAMMATIC.ARTIFACTS_LIFECYCLE_TOOLS.ATOM_LIFECYCLE_TOOLS.ATOM_FILE_READER.atom_file_reader__pub import (
@@ -32,6 +36,12 @@ from FEATURE_PROGRAMMATIC.IWE_CONSOLE_C43.APP_IWE_CONSOLE.FEATURE_IWE_CONSOLE_BA
 from FEATURE_PROGRAMMATIC.MCP_PATCHBAY_C21.FEATURE_MCP.backend_client import (
     backend_client,
 )
+from FEATURE_PROGRAMMATIC.STUDIO_INGRESS_C117.shared_runtime import (
+    _API,
+    _WORKBENCH,
+    _start,
+    _stop,
+)
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     WorkbenchUnavailableError,
 )
@@ -54,7 +64,7 @@ def sealed(monkeypatch):
         )
     specimen, binary, _, _ = map(Path, paths)
     assert sha256(binary.read_bytes()).hexdigest() == (
-        "5bad1abd3cdc287cf51af349a333c6a54304c12e256984dd1dd2c3f73e3aea48"
+        "ffc5ccf5655643dd8c7b47f68ddcda8f230254d592e279103e17308850d1f60c"
     )
     ledger = (specimen / "sha256.txt").read_bytes()
     assert sha256(ledger).hexdigest() == (
@@ -309,3 +319,193 @@ def test_partial_direct_effect_reaches_the_tool_receipt():
         ],
         full=False,
     )
+
+
+@asynccontextmanager
+async def _public_workbench(args):
+    with TemporaryDirectory(prefix="an-c116-", dir="/tmp") as directory:
+        root = Path(directory).resolve()
+        workbench, api = root / "workbench.sock", root / "api.sock"
+        owner = await _start(
+            _WORKBENCH,
+            workbench,
+            "--project-root",
+            args.project_root,
+            "--control-root",
+            args.control_root,
+            "--instance-id",
+            args.instance_id,
+        )
+        try:
+            backend = await _start(
+                _API, api, "--workbench-socket", workbench, "--pinned"
+            )
+            try:
+                async with httpx2.AsyncClient(
+                    transport=httpx2.AsyncHTTPTransport(uds=str(api)),
+                    base_url="http://localhost:8092",
+                    timeout=30,
+                ) as client:
+                    yield client
+            finally:
+                await _stop(backend)
+        finally:
+            await _stop(owner, parent_pipe=True)
+
+
+_SQL = "SELECT reference FROM atoms WHERE status_group = 'Current' ORDER BY reference"
+_INLINE = {"result_delivery": "inline"}
+
+
+async def _view_operations(call, interface, *, root, rows):
+    workspace = await interface("workspace_open", session_id="session")
+    assert workspace["project_root"] == root
+    key = {"workspace_id": workspace["workspace_id"]}
+    ids = {**key, "view_id": workspace["active_view_id"]}
+    assert (await interface("workspace_list"))["items"] == [key]
+    assert (await interface("workspace_get", **key))["active_view_id"] == ids[
+        "view_id"
+    ]
+    update = await interface(
+        "view_update", **ids, sql=_SQL, expected_revision=0
+    )
+    assert update["revision"] == 1
+    assert (await interface("view_check", **ids))["valid"]
+    run = await interface("view_run", **ids)
+    view = await interface("view_fetch", **ids, **_INLINE)
+    assert view["query_id"] == run["query_id"]
+    assert view["rows"] == rows
+    saved_run = await interface("view_run", **ids, save=True)
+    saved_view = await call("view-save", ids)
+    for op, arguments in (("view_create", key), ("view_duplicate", ids)):
+        created = await interface(op, **arguments)
+        other = {**key, "view_id": created["view_id"]}
+        await interface("view_rename", **other, name="Renamed")
+        assert (await interface("view_get", **other))["name"] == "Renamed"
+        focus = await interface("view_focus", **other)
+        assert focus["active_view_id"] == other["view_id"]
+        await interface("view_remove", **other)
+    assert len((await interface("view_list", **key))["views"]) == 1
+    return saved_run, saved_view
+
+
+async def _routed_workbench(args, *, selected):
+    async with _public_workbench(args) as client:
+
+        async def call(route, arguments, status=200):
+            reply = await client.post(
+                f"/anechoic/Example/api/{route}", json=arguments
+            )
+            assert reply.status_code == status, (route, arguments, reply.text)
+            return reply.json()
+
+        async def interface(operation, **arguments):
+            return await call(
+                "interface", {"operation": operation, "arguments": arguments}
+            )
+
+        run = await call("run", {"sql": _SQL, **_INLINE})
+        rows = run["rows"]
+        assert rows == [["AN-S-1"], ["AN-S-2"]]
+        page = await call("page", {"query_id": run["query_id"], **_INLINE})
+        assert page == run
+        check = await call("check", {"sql": _SQL})
+        assert check["valid"]
+        schema = await call("schema", {})
+        reference = {"name": "reference", "type": "VARCHAR"}
+        assert reference in schema["tables"]["atoms"]
+        exported = await call("run", {"sql": _SQL, "result_delivery": "file"})
+        report = Path(exported["result_file"]["path"])
+        assert report.is_absolute() == selected
+        assert (
+            json.loads((Path(args.project_root) / report).read_bytes())["rows"]
+            == rows
+        )
+
+        saved_run = await call(
+            "run", {"sql": _SQL, **_INLINE, "save": True, "name": "Run"}
+        )
+        bookmark = await call("view-save", {"sql": _SQL, "name": "Bookmark"})
+        view_run, view_save = await _view_operations(
+            call,
+            interface,
+            root=args.project_root,
+            rows=rows,
+        )
+        saved = (saved_run, bookmark, view_run, view_save)
+        assert [value["kind"] for value in saved] == [
+            "query",
+            "view",
+            "query",
+            "view",
+        ]
+        assert len((await call("saved-list", {}))["items"]) == len(saved)
+        for value in saved:
+            loaded = await call("load", {"reference": value["saved_query_id"]})
+            assert loaded["sql"] == _SQL
+            assert loaded["kind"] == value["kind"]
+        log = (await interface("query_log_list"))["items"][0]
+        assert await interface("query_log_get", log_id=log["log_id"]) == log
+
+        malformed = await call("run", {"sql": _SQL, "save": "false"}, 400)
+        assert malformed["code"] == "tool_input_invalid"
+        external = await call("page", {"query_id": "unknown", **_INLINE}, 400)
+        assert external["code"] == "value_error"
+        for target in ("atoms", "unknown_table"):
+            permitted = not selected and target == "atoms"
+            rebuild = await call(
+                "rebuild", {"target": target}, 200 if permitted else 400
+            )
+            if permitted:
+                assert rebuild["target"] == "atoms"
+                assert run["query_id"] in rebuild["result_ids"]
+            else:
+                assert rebuild["code"] == (
+                    "workbench_unavailable" if selected else "value_error"
+                )
+
+        effect = await client.post(
+            "/",
+            json={
+                "name": "atom_lifecycle_change_atom_status",
+                "arguments": {
+                    "atom_id": "AN-S-2",
+                    "target_status": "archived",
+                },
+                "session_id": None,
+                "public_base_url": None,
+            },
+        )
+        assert effect.status_code == 200
+        receipt = effect.json()["result"]["value"]
+        assert receipt["status"] == "completed"
+        if selected:
+            assert receipt["publication"]["state"] == "published"
+            assert (await call("run", {"sql": _SQL, **_INLINE}))["rows"] == [
+                ["AN-S-1"]
+            ]
+        return (
+            {key: value for key, value in run.items() if key != "query_id"},
+            check,
+            receipt["source"],
+        )
+
+
+def test_public_c116_workbench_selected_and_current(
+    tmp_path, sealed, monkeypatch
+):
+    monkeypatch.setenv("ANECHOIC_WORKBENCH_STORAGE", "memory")
+    monkeypatch.setenv("ANECHOIC_JOURNAL_STORAGE", "files")
+    outcomes = []
+    for kernel in ("Current", "C115"):
+        selected = kernel == "C115"
+        if selected:
+            monkeypatch.setenv("ANECHOIC_DATABASE_KERNEL", kernel)
+        else:
+            monkeypatch.delenv("ANECHOIC_DATABASE_KERNEL", raising=False)
+        control, args = _project(tmp_path / kernel, sealed)
+        _carrier(control, 2)
+        outcomes.append(
+            asyncio.run(_routed_workbench(args, selected=selected))
+        )
+    assert outcomes[0] == outcomes[1]

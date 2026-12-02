@@ -27,6 +27,7 @@ from FEATURE_PROGRAMMATIC.FEATURE_TOOLS.ADAPTERS_C30.sources.capture.capture_bas
 from FEATURE_PROGRAMMATIC.kernel_http_contract.kernel_http_contract__shared import (
     ATOM_PUBLICATION_PATH,
     PROJECT_SELECTION,
+    QueryExecutionError,
     STARTUP_PUBLICATION_PATH,
     StaleProjectionBasis,
     WorkbenchUnavailableError,
@@ -44,6 +45,52 @@ _OPERATIONS = {
     "atom_basis": "C45",
     "select": "C111",
 }
+
+_WORKBENCH_DIRECT = ("run", "page", "check", "schema", "load", "saved_list")
+_WORKBENCH_INTERFACE = (
+    "query_log_list",
+    "query_log_get",
+    "workspace_open",
+    "workspace_list",
+    "workspace_get",
+    "view_create",
+    "view_duplicate",
+    "view_list",
+    "view_get",
+    "view_update",
+    "view_run",
+    "view_check",
+    "view_fetch",
+    "view_focus",
+    "view_rename",
+    "view_remove",
+)
+_WORKBENCH_SAVE = ("run_save", "view_run_save", "save_view", "view_save")
+_EXPORT_DIRECTORY = Path(".anechoic_tmp/workbench/query_results")
+
+
+def _effective_operation(operation, args, kwargs):
+    if operation == "interface_call":
+        if len(args) != 2 or kwargs or not isinstance(args[1], dict):
+            raise ValueError(
+                "Expected one Workbench interface operation and arguments"
+            )
+        name, options = args
+        if name == "view_save":
+            return name
+        if name not in _WORKBENCH_INTERFACE:
+            raise ValueError("Unknown Workbench interface operation")
+    elif operation == "save_view" or operation in _WORKBENCH_DIRECT:
+        name, options = operation, kwargs
+    else:
+        raise WorkbenchUnavailableError("C115 operation is unavailable")
+    if name in ("run", "view_run"):
+        save = options.get("save", False)
+        if type(save) is not bool:
+            raise ValueError("save must be a boolean")
+        if save:
+            return f"{name}_save"
+    return name
 
 
 def selected_kernel():
@@ -115,6 +162,13 @@ class SelectedPublication:
             for operation, component in _OPERATIONS.items()
         }
         self.lifecycle_catalog_grant = self._grants["select"]
+        self._workbench_grants = {
+            operations: DatabaseGrant("C45", self.instance, token_urlsafe(32))
+            for operations in (
+                _WORKBENCH_DIRECT + _WORKBENCH_INTERFACE,
+                _WORKBENCH_SAVE,
+            )
+        }
         self._basis = KernelRead(
             socket,
             self.instance,
@@ -137,15 +191,19 @@ class SelectedPublication:
             raise WorkbenchUnavailableError(
                 "C115 requires an absolute DuckPGQ extension directory"
             )
+        grants = [
+            ((operation,), grant) for operation, grant in self._grants.items()
+        ]
+        grants.extend(self._workbench_grants.items())
         config = {
             "instance_id": self.instance,
             "grants": [
                 {
                     "component": grant.component,
                     "token": grant.token,
-                    "operations": [operation],
+                    "operations": operations,
                 }
-                for operation, grant in self._grants.items()
+                for operations, grant in grants
             ],
             "publication": {
                 "kernel": "C115",
@@ -235,6 +293,38 @@ class SelectedPublication:
                 "C115 startup catalog or Atom epoch differs"
             )
         self.catalog = None
+
+    def workbench_operation(self, operation, args, kwargs):
+        effective = _effective_operation(operation, args, kwargs)
+        grant = next(
+            grant
+            for names, grant in self._workbench_grants.items()
+            if effective in names
+        )
+        writer = KernelWrite(
+            self.socket,
+            self.instance,
+            grant=grant,
+            timeout=runtime_timeout("request"),
+        )
+        try:
+            value = writer.operation(operation, args, kwargs)
+        except KernelWriteError as error:
+            code = error.receipt.get("code")
+            if code == "value_error":
+                raise ValueError(str(error)) from error
+            if code == "query_error":
+                raise QueryExecutionError(str(error)) from error
+            raise WorkbenchUnavailableError(str(error)) from error
+        artifact = value.get("result_file")
+        if artifact is not None:
+            path = Path(artifact["path"])
+            if path.parent != _EXPORT_DIRECTORY or path.name == "..":
+                raise WorkbenchUnavailableError(
+                    "Invalid C115 Result export path"
+                )
+            artifact["path"] = str(self.socket.parent / path)
+        return value
 
     def publish_atoms(self, source, scope):
         try:

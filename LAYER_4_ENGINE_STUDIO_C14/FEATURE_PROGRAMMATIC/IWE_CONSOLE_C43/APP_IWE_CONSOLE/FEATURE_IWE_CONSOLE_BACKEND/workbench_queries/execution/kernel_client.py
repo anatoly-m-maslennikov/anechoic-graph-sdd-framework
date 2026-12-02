@@ -425,8 +425,8 @@ class KernelClient:
 
     def _request(self, operation, *args, **kwargs):
         if self.typed_publication:
-            raise WorkbenchUnavailableError(
-                "C115 Workbench operations are unavailable"
+            return self._publication.workbench_operation(
+                operation, args, kwargs
             )
         return self._call(
             "POST",
@@ -778,6 +778,10 @@ class KernelClient:
         return fields
 
     def rebuild(self, target):
+        if self.typed_publication:
+            raise WorkbenchUnavailableError(
+                "C115 rebuild publication is unavailable"
+            )
         with self._interface_lock:
             try:
                 return self._publish_rebuild(target)

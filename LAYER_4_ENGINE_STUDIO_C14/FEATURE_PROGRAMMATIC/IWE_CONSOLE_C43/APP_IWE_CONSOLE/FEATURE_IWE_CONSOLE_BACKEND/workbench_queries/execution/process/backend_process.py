@@ -222,7 +222,11 @@ def _tool_context_route(owner, instance_id):
             ("instance_id", instance_id)
         ]:
             return _error("value_error", "Invalid Tool request binding")
-        if not owner.available or owner.database_socket is None:
+        if (
+            getattr(owner, "typed_publication", False) is True
+            or not owner.available
+            or owner.database_socket is None
+        ):
             return _error(
                 "workbench_unavailable", "Project catalog unavailable"
             )
