@@ -44,8 +44,9 @@ def publish_lifecycle_catalog(connection, pin, selection):
         )
     generation = sha256(pin[2].encode("ascii") + structure).hexdigest()
     published = connection.execute(
-        "SELECT 1 FROM duckdb_views() WHERE temporary "
-        "AND view_name = 'int_lifecycle_generation'"
+        "SELECT 1 FROM duckdb_tables() "
+        "WHERE database_name = current_database() AND schema_name = 'ontology' "
+        "AND table_name = 'applicable_model'"
     ).fetchone()
     if published:
         prior = connection.execute(
@@ -98,11 +99,11 @@ def publish_lifecycle_catalog(connection, pin, selection):
         ],
     )
     connection.execute(
-        "CREATE OR REPLACE TEMP VIEW int_lifecycle_generation AS "
+        "CREATE OR REPLACE VIEW main.int_lifecycle_generation AS "
         "SELECT id, model, structure FROM ontology.applicable_model"
     )
     connection.execute(
-        "CREATE OR REPLACE TEMP VIEW mrt_project_structure AS SELECT "
+        "CREATE OR REPLACE VIEW main.mrt_project_structure AS SELECT "
         "component_id, parent, source_path, fields, component_extra, ref, sha256 "
         "FROM mrt.project_structure"
     )
