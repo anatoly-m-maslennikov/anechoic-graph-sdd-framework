@@ -24,6 +24,7 @@ from .replacement import (
     predecessors,
     promoted_header,
 )
+from .status_authority import StatusAuthority
 from .status_policy import (
     check_promotion,
     check_transition,
@@ -32,7 +33,9 @@ from .status_policy import (
 )
 
 
-def run_change_status(binding, database_connection, args, *, write_grant=None):
+def run_change_status(
+    binding, database_connection, args, *, write_grant=None, current=False
+):
     """Open the Project Adapters and return the verified effect and catalog ID."""
     require_project_grant(
         write_grant, binding, database_connection["instance"], "change_status"
@@ -49,8 +52,17 @@ def run_change_status(binding, database_connection, args, *, write_grant=None):
         tier_one=catalog.tier_one_directory(),
         write_grant=write_grant,
     )
+    authority = None
+    if current:
+        authority = StatusAuthority(
+            catalog,
+            binding,
+            database_connection["instance"],
+            reader,
+            lambda: open_project_database(binding, **database_connection)[1],
+        )
     return change_atom_status(
-        reader, writer, database, **args
+        reader, writer, database, authority=authority, **args
     ), catalog.generation
 
 
@@ -63,6 +75,7 @@ def change_atom_status(
     target_status,
     version=None,
     read_mode="filesystem",
+    authority=None,
 ):
     """Return the verified Status receipt and individual file effects."""
     if reader.root != writer.root:
@@ -78,7 +91,12 @@ def change_atom_status(
         source = _source(
             reader, database, revisions, reference, version, read_mode
         )
-        check_transition(source, target_status)
+        decision = (
+            check_transition
+            if authority is None
+            else authority.check_transition
+        )
+        decision(source, target_status)
         return revisions, source
 
     def preflight():
@@ -98,14 +116,22 @@ def change_atom_status(
     with writer.guard(preflight):
         revisions, source = prepare()
         return _execute(
-            reader, writer, database, revisions, source, target_status
+            reader,
+            writer,
+            database,
+            revisions,
+            source,
+            target_status,
+            authority,
         )
 
 
-def _execute(reader, writer, database, revisions, source, target):
+def _execute(reader, writer, database, revisions, source, target, authority):
     rejected = {}
     while True:
         effects = _plan(reader, writer, database, revisions, source, target)
+        if authority is not None:
+            authority.recheck()
         try:
             with writer.changes(effect.change() for effect in effects):
                 verified = [effect.verify(reader) for effect in effects]
@@ -126,7 +152,12 @@ def _execute(reader, writer, database, revisions, source, target):
             )
             revisions = Revisions(reader, rejected)
         else:
-            return {"saved": verified[0], "effects": verified}
+            receipt = {"saved": verified[0], "effects": verified}
+            if authority is not None:
+                receipt["status_authority"] = authority.receipt(
+                    source, target
+                )
+            return receipt
 
 
 def _source(reader, database, revisions, reference, version, read_mode):

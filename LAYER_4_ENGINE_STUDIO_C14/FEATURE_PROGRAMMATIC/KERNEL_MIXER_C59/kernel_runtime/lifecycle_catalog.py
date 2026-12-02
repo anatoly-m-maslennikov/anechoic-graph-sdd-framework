@@ -119,7 +119,9 @@ def publish_lifecycle_catalog(connection, pin, selection):
         "CREATE OR REPLACE TABLE ontology.applicable_model AS SELECT "
         "?::VARCHAR AS id, ?::VARCHAR AS model, ?::VARCHAR AS structure, "
         "?::VARCHAR AS instance_id, ?::VARCHAR AS manifest_ref, "
-        "?::VARCHAR AS manifest_sha256, ?::VARCHAR AS model_sha256",
+        "?::VARCHAR AS manifest_sha256, ?::VARCHAR AS model_sha256, "
+        "?::VARCHAR AS project_root, ?::VARCHAR AS host_root, "
+        "?::VARCHAR AS control_root, ?::VARCHAR AS manifest_path",
         [
             generation,
             model,
@@ -128,6 +130,10 @@ def publish_lifecycle_catalog(connection, pin, selection):
             selection.manifest_ref,
             selection.manifest_sha256,
             pin[1],
+            str(selection.root),
+            str(getattr(selection, "host_root", None) or selection.root),
+            selection.control_root.relative_to(selection.root).as_posix(),
+            selection.manifest_path.relative_to(selection.root).as_posix(),
         ],
     )
     connection.execute(
@@ -166,15 +172,56 @@ def publish_lifecycle_catalog(connection, pin, selection):
             for cid, item in components.items()
         ],
     )
-    connection.execute(
-        "CREATE OR REPLACE VIEW main.int_lifecycle_generation AS "
-        "SELECT id, model, structure FROM ontology.applicable_model"
-    )
+    if not publish_status_authority_view(connection):
+        connection.execute(
+            "CREATE OR REPLACE VIEW main.int_lifecycle_generation AS "
+            "SELECT id, model, json_merge_patch(structure, "
+            "json_object('status_authority', NULL))::VARCHAR AS structure "
+            "FROM ontology.applicable_model"
+        )
     connection.execute(
         "CREATE OR REPLACE VIEW main.mrt_project_structure AS SELECT "
         "component_id, parent, source_path, fields, component_extra, ref, sha256 "
         "FROM mrt.project_structure"
     )
+
+
+def publish_status_authority_view(connection):
+    """Expose committed Current authority through the existing catalog read."""
+    if (
+        connection.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE database_name = current_database() AND "
+            "(schema_name, table_name) IN (('ontology', 'applicable_model'), "
+            "('ops', 'source_generations'), ('src', 'atom_carriers'), ('stg', 'atoms'))"
+        ).fetchone()[0]
+        != 4
+    ):
+        return False
+    connection.execute("""
+        CREATE OR REPLACE VIEW main.int_lifecycle_generation AS
+        SELECT g.id, g.model, json_merge_patch(g.structure, json_object(
+            'status_authority', CASE WHEN s.generation IS NOT NULL THEN json_object(
+                'instance', g.instance_id, 'root', g.project_root,
+                'host_root', g.host_root, 'control', g.control_root,
+                'manifest_ref', g.manifest_ref, 'manifest_sha256', g.manifest_sha256,
+                'manifest_path', g.manifest_path, 'policy', 'direct_atom_status',
+                'model_sha256', g.model_sha256, 'source_generation', s.generation::VARCHAR,
+                'specifications', (
+                    SELECT list(struct_pack(
+                        atom_id := a.atom_id, ref := a.exact_ref, path := a.relative_path,
+                        sha256 := f.sha256, admitted := a.admitted
+                    ) ORDER BY a.relative_path)
+                    FROM stg.atoms a LEFT JOIN src.atom_carriers f USING (relative_path)
+                    WHERE a.status_group = 'Current'
+                      AND a.atom_id IN ('AN-S-1604', 'AN-S-1831', 'AN-S-2125', 'AN-S-4913', 'AN-S-4914')
+                )
+            ) END
+        ))::VARCHAR AS structure
+        FROM ontology.applicable_model g
+        LEFT JOIN ops.source_generations s ON s.scope = 'atoms'
+            AND s.manifest_sha256 = g.manifest_sha256 AND s.model_sha256 = g.model_sha256
+    """)
+    return True
 
 
 def _confirm_formal_destination(writer, job, selection):

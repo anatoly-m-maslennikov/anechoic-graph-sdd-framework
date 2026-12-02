@@ -142,6 +142,11 @@ class AtomFileReader:
             if match[1] == atom_id
         )
 
+    def active_declaration_paths(self, atom_ids):
+        for path, match in self._matching_names(f"{self.prefix}-S-"):
+            if match[1] in atom_ids and match[2] is None:
+                yield match[1], Path(path)
+
     def read_revision(self, name):
         carrier = self.read(name.path, header_only=True)
         _identity(carrier.header, name)

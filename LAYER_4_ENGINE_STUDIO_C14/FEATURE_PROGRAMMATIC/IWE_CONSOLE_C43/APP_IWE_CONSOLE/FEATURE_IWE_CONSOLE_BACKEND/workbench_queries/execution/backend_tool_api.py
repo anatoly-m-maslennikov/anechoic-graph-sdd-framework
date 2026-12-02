@@ -264,6 +264,7 @@ class BackendToolAPI:
                 self._database_socket,
                 binding,
                 selected.instance_id,
+                current=True,
             )
         )
 
