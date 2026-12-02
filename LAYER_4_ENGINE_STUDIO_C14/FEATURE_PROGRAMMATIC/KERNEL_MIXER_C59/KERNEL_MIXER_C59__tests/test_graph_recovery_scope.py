@@ -40,15 +40,24 @@ def test_empty_full_publication_is_accepted():
     owner._changed_paths.return_value = set()
     owner._received_graph.return_value = {}
     submission = SimpleNamespace(
-        instance_id="project-a", model_pin=("one", "two", "three"),
-        epoch=4, events=[], full=False,
+        instance_id="project-a",
+        model_pin=("one", "two", "three"),
+        epoch=4,
+        events=[],
+        full=False,
     )
     with pytest.raises(ValueError, match="scope is unavailable"):
         projection.NativeQueryProjection.publish_graph(owner, submission, {})
     submission.full = True
     with (
-        patch.object(projection.realization_projection, "source_basis", return_value={}),
-        patch.object(projection.realization_projection, "prepared_graph", return_value=None),
+        patch.object(
+            projection.realization_projection, "source_basis", return_value={}
+        ),
+        patch.object(
+            projection.realization_projection,
+            "prepared_graph",
+            return_value=None,
+        ),
     ):
         assert projection.NativeQueryProjection.publish_graph(
             owner, submission, {}

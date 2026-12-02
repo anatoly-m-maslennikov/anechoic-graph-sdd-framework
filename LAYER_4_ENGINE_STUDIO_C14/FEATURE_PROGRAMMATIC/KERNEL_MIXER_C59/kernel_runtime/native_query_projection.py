@@ -236,9 +236,8 @@ class NativeQueryProjection:
         if submission.epoch != self._realization_epoch:
             raise StaleProjectionBasis("Graph publication basis has changed")
         if (
-            (not submission.events and not submission.full)
-            or self._realization_options is None
-        ):
+            not submission.events and not submission.full
+        ) or self._realization_options is None:
             raise ValueError("Graph publication scope is unavailable")
         store = self._owner()
         result = self._received_graph(store, response)
@@ -286,7 +285,8 @@ class NativeQueryProjection:
             if prepared is None:
                 return {"accepted": True, "epoch": self._realization_epoch}
             self._publish_watched_graph(
-                store, prepared,
+                store,
+                prepared,
                 submission.full or self._structure_changed(paths),
             )
         self._realization_epoch += 1

@@ -53,7 +53,8 @@ def _paths(change, control, extra=None):
         path = PurePosixPath(raw_path)
         private = any(
             part in (".ssh", ".aws", ".gnupg", ".env")
-            or part.startswith(".env.") or part.endswith(".env")
+            or part.startswith(".env.")
+            or part.endswith(".env")
             for part in path.parts
         )
         if (
@@ -62,8 +63,11 @@ def _paths(change, control, extra=None):
             or path.as_posix() != raw_path
             or private
             or path.is_relative_to(control / "000_ANECHOIC_framework")
-            or (not path.is_relative_to(control) and path != extra
-                and excluded_source_path(raw_path, directory=True))
+            or (
+                not path.is_relative_to(control)
+                and path != extra
+                and excluded_source_path(raw_path, directory=True)
+            )
         ):
             raise ValueError("Rust event escaped its Project")
     return paths
@@ -229,15 +233,23 @@ class RustEvents:
 
     def _accept(self, line, client, stopped, send, covered):
         batch, reconcile, backend, coverage, lost = _decode(
-            line, self.root, self.control,
-            PurePosixPath(self.extra.relative_to(self.root)) if self.extra else None
+            line,
+            self.root,
+            self.control,
+            PurePosixPath(self.extra.relative_to(self.root))
+            if self.extra
+            else None,
         )
         lost |= not covered
         if not reconcile and (not coverage or not covered):
             raise ValueError("Rust event coverage was not reconciled")
         if not send(
-            client, stopped, batch, atom_source=True, reconcile=reconcile,
-            coverage_lost=lost
+            client,
+            stopped,
+            batch,
+            atom_source=True,
+            reconcile=reconcile,
+            coverage_lost=lost,
         ):
             raise OSError("Rust event reconciliation was not accepted")
         if coverage and not covered and self.process.poll() is None:

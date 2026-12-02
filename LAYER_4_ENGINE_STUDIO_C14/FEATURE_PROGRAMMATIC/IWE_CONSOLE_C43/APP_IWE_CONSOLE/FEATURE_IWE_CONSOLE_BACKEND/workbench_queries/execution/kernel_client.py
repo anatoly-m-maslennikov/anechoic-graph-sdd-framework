@@ -9,7 +9,7 @@ import threading
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from functools import partial
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from secrets import token_urlsafe
 from socket import socketpair
 from tempfile import TemporaryDirectory
@@ -239,7 +239,11 @@ class KernelClient:
     ):
         with self._interface_lock:
             if atom_source:
-                key = (json.dumps(batch, sort_keys=True), reconcile, coverage_lost)
+                key = (
+                    json.dumps(batch, sort_keys=True),
+                    reconcile,
+                    coverage_lost,
+                )
                 if self._rust_batch is None or self._rust_batch[0] != key:
                     self._rust_batch = [key, False, False]
                 atoms, graph = partition_source_events(
@@ -254,9 +258,7 @@ class KernelClient:
                 self.complete_startup_archive()
                 if not self._rust_batch[2]:
                     if graph or coverage_lost:
-                        self._publish_watched_graph(
-                            graph, full=coverage_lost
-                        )
+                        self._publish_watched_graph(graph, full=coverage_lost)
                     self._rust_batch[2] = True
                 if batch:
                     self.write_request("source_events", batch)
@@ -677,7 +679,6 @@ def _kernel_binding(args):
 def kernel_client(args):
     with _kernel_binding(args) as (binding, orchestrator, model):
         selection = binding.selection
-        snapshot = selection.structure_snapshot
         journal = journal_storage(selection.parameters) == "duckdb"
         thread = None
         rust_watcher = None

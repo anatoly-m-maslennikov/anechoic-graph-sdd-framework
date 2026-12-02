@@ -59,7 +59,9 @@ def partition_source_events(selection, batch):
     generated = control / "000_ANECHOIC_framework"
     manifest = selection.manifest_path.relative_to(selection.root).as_posix()
     snapshot = selection.structure_snapshot
-    snapshot = snapshot.relative_to(selection.root).as_posix() if snapshot else None
+    snapshot = (
+        snapshot.relative_to(selection.root).as_posix() if snapshot else None
+    )
     atoms, realization = [], []
     for event in batch:
         paths = [
@@ -68,7 +70,10 @@ def partition_source_events(selection, batch):
             if path is not None
         ]
         if any(
-            (path.is_relative_to(control) and not path.is_relative_to(generated))
+            (
+                path.is_relative_to(control)
+                and not path.is_relative_to(generated)
+            )
             or path.as_posix() == manifest
             or (len(path.parts) == 1 and project_goal_filename(path.name))
             for path in paths
@@ -81,7 +86,8 @@ def partition_source_events(selection, batch):
                 and not excluded_source_path(path.as_posix())
                 and not any(
                     part in (".ssh", ".aws", ".gnupg", ".env")
-                    or part.startswith(".env.") or part.endswith(".env")
+                    or part.startswith(".env.")
+                    or part.endswith(".env")
                     for part in path.parts
                 )
             )
@@ -92,16 +98,23 @@ def partition_source_events(selection, batch):
 
 
 def _send_events(
-    client, stopped, batch, *, atom_source=False, reconcile=False,
-    coverage_lost=False
+    client,
+    stopped,
+    batch,
+    *,
+    atom_source=False,
+    reconcile=False,
+    coverage_lost=False,
 ):
     first_attempt = True
     while client.available and not stopped.is_set():
         try:
             if atom_source:
                 client.source_events(
-                    batch, atom_source=True, reconcile=reconcile,
-                    coverage_lost=coverage_lost
+                    batch,
+                    atom_source=True,
+                    reconcile=reconcile,
+                    coverage_lost=coverage_lost,
                 )
             else:
                 client.source_events(batch)
