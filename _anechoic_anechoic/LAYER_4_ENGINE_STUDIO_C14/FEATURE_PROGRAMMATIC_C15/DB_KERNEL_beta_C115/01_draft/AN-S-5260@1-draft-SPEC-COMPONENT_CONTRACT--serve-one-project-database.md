@@ -120,8 +120,21 @@ under the existing publication grants. Startup and the rebuild targets
 that own those roles require an explicit snapshot. Covered-empty is a
 snapshot. Graph and Result rebuilds admit no observation facts.
 
-C45 uses separate `atom_audit_basis` and `atom_audit_publication`
-credentials. Bind each audit job to the committed catalog, Atom epoch,
-coverage, and audit fence. Admit typed rows for the four Atom audit
-roles. Derive revision issues in C115. Async audit changes no source,
-catalog, Atom or Graph epoch, observation, or Result.
+Selected native mode 2 requires admitted Model relations and the scoped
+observation and Result refresh contract independently of the credentials
+in the grant file. The native Atom projection exposes the synthetic
+`content.summary` shape of Current `34ff806b`. This evidence does not
+establish the general declared Content contract of AN-S-2565.
+
+Derive undeclared relation findings from the committed Model and the
+admitted Atom rows. Keep intake evidence in its own role. Rebuild
+`atom_schema_issues` with the Atom projection. Reset the other native
+audit roles in the admitted rebuild scope.
+
+The separately built declared Content fixture admits the named C45
+`atom_audit_basis` and `atom_audit_publication` credentials. It binds
+audit jobs to the admitted Project, catalog, Atom generation, coverage
+and ordering fence. The basis pages committed Content. Async publication
+can replace only its four scoped audit roles and derived revision issues.
+Normal native selection rejects both async audit credentials and
+caller-supplied Content and audit facts.

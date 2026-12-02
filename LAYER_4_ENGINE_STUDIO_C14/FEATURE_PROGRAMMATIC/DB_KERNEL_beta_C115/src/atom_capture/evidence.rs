@@ -134,15 +134,19 @@ pub(super) fn publish_issues(conn: &Connection, issues: &[Issue], foreground: bo
     for (ordinal, issue) in issues.iter().enumerate() {
         issue.insert(conn, ordinal)?;
     }
+    refresh_relation_intake(conn)
+}
+
+pub(super) fn refresh_relation_intake(conn: &Connection) -> Result<()> {
     conn.exec(
-        "INSERT INTO ops.ingestion_issues_atoms
+        "DELETE FROM ops.ingestion_issues_atoms WHERE NOT attempted AND code='undeclared_relation';
+         INSERT INTO ops.ingestion_issues_atoms
          SELECT (SELECT coalesce(max(ordinal), -1) FROM ops.ingestion_issues_atoms)
                     + row_number() OVER (ORDER BY relative_path, filename, observed),
                 CASE WHEN relative_path = '.' THEN filename ELSE relative_path || '/' || filename END,
                 issue_category, diagnostic, reference, []::VARCHAR[], false, 'validation'
          FROM main.atom_schema_issues WHERE issue_category = 'undeclared_relation'",
-    )?;
-    refresh_duplicate_audit(conn)
+    )
 }
 
 impl Issue {

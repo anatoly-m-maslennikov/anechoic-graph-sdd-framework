@@ -3,6 +3,9 @@ name = "anechoic-db-kernel-beta"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+fixture-publication = []
+
 [dependencies]
 libduckdb-sys = { version = "=1.20000.2", default-features = false, features = ["capi-v1"] }
 serde = { version = "1", features = ["derive"] }
